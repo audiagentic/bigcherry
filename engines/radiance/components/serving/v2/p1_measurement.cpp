@@ -45,10 +45,11 @@ Result<Json> publish_p1_measurement(const P1Native& m) {
     return fail("targets", "missing or inconsistent context/session/retention targets");
   const auto& p = m.engine_plan;
   if (p.plan_version != 1 || p.producer != "radiance --plan-memory (rad0011)" ||
-      !positive(p.kv_one_session.bytes) ||
-      p.kv_one_session.bytes % m.context_target_tokens)
-    return fail("engine_plan.kv_one_session", "engine KV bytes must cover exactly one full context in integral bytes/token");
-  const int64_t kv_per_token = p.kv_one_session.bytes / m.context_target_tokens;
+      !positive(p.kv_one_session.bytes))
+    return fail("engine_plan.kv_one_session", "engine KV bytes of one full context required");
+  // One session's KV is its pages plus fixed per-sequence state, so it need not
+  // divide by the context; rounding up never undersizes retained KV.
+  const int64_t kv_per_token = (p.kv_one_session.bytes - 1) / m.context_target_tokens + 1;
   if (!positive(kv_per_token) || !count(m.unowned_expert_bytes) ||
       !count(m.resident_other_bytes) || !count(m.host_reserve_bytes) ||
       !positive(m.mem_available_bytes) || !positive(m.cgroup_headroom_bytes) ||

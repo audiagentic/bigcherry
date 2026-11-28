@@ -99,8 +99,13 @@ int main() {
   auto j2 = nlohmann::json::parse(out2.value().s11_wire_json);
   assert(!j2.at("resource_inputs").at("helper_footprints").empty());
 
-  // refusal: non-divisible KV
+  // fixed per-sequence state need not divide by the context: rounded up
   in.engine_plan.kv_one_session.bytes = 1281;
+  auto uneven = produce_native_measurement(in);
+  assert(uneven);
+  assert(nlohmann::json::parse(uneven.value().s11_wire_json).at("scope").at("kv_bytes_per_token") == 11);
+  // refusal: no measured KV
+  in.engine_plan.kv_one_session.bytes = 0;
   assert(!produce_native_measurement(in));
   in.engine_plan.kv_one_session.bytes = 1280;
 

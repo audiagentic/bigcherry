@@ -64,24 +64,23 @@ int main() {
     v2::EnginePlan live = expected;
     const int64_t required = 4 * MiB + 7 * MiB + 2 * MiB + 3 * MiB;
     live.vram.claimable = required - MiB;
-    auto refused = v2::check_engine_plan(expected, live, 0, kBdf);
+    auto refused = v2::check_engine_plan(expected, live, kBdf);
     assert(refused);
     check_wire(*refused, "gpu_room", "vram", MiB, true);
     Json components = Json::parse(v2::room_refusal_json(*refused->room_refusal)).at("component_breakdown");
     assert(components == Json({{"statics", 4 * MiB}, {"experts", 7 * MiB},
-                               {"stage", 2 * MiB}, {"kv_required", 3 * MiB}}));
+                               {"stage", 2 * MiB}, {"kv", 3 * MiB}}));
 
-    // A round-up/partition near-miss also produces a true GPU ceiling, not
-    // a misleading KV-only byte requirement.
+    // A resolved pool that does not fit is the same GPU refusal.
     live.vram.claimable = required;
-    live.vram.kv_resolved = 3 * MiB - MiB;
-    refused = v2::check_engine_plan(expected, live, 0, kBdf);
+    live.vram.kv_resolved = 3 * MiB + MiB;
+    refused = v2::check_engine_plan(expected, live, kBdf);
     assert(refused);
     check_wire(*refused, "gpu_room", "vram", MiB, true);
 
     // No authoritative BDF: offline tests can inspect the config error, but
     // must not manufacture a retryable S11 wire result.
-    refused = v2::check_engine_plan(expected, live, 0);
+    refused = v2::check_engine_plan(expected, live);
     assert(refused && !refused->room_refusal);
 
     // The calibrated backing fraction applies when the engine allocates its
@@ -95,14 +94,13 @@ int main() {
                                 backed.vram.stage + 6 * MiB;
         backed.vram.kv = backed.kv_one_session.bytes;
         backed.vram.kv_resolved = backed.vram.kv;
-        assert(v2::check_engine_plan(backed, backed, calibrated_ppm));
         const auto fitted_backing = v2::refit_serving_pools(
             backed.vram.claimable, backed.vram.statics, backed.vram.experts,
             backed.vram.stage, backed.vram.expert_floor, backed.vram.kv,
             backed.kv_one_session.bytes, backed.vram.kv_ceiling, calibrated_ppm);
         assert(fitted_backing);
         assert(fitted_backing.value().kv_bytes >=
-               v2::kv_required(backed.vram.kv_ceiling,
+               v2::kv_preferred(backed.vram.kv_ceiling,
                                backed.kv_one_session.bytes, calibrated_ppm));
         assert(fitted_backing.value().experts_bytes == backed.vram.experts);
         assert((fitted_backing.value().weights_mib +
@@ -111,14 +109,35 @@ int main() {
         backed.vram.experts = fitted_backing.value().experts_bytes;
         backed.vram.kv = fitted_backing.value().kv_bytes;
         backed.vram.kv_resolved = fitted_backing.value().kv_mib * MiB;
-        assert(!v2::check_engine_plan(backed, backed, calibrated_ppm, kBdf));
+        assert(!v2::check_engine_plan(backed, backed, kBdf));
         // Preserve the expert ownership floor, rather than silently reducing
-        // its resident set to satisfy an impossible calibrated backing floor.
-        const auto impossible = v2::refit_serving_pools(
-            backed.vram.claimable - 2 * MiB, backed.vram.statics,
+        // its resident set to reach a KV preference the card cannot hold: the
+        // cache takes what is left, here below one full-length session.
+        const auto short_card = v2::refit_serving_pools(
+            backed.vram.claimable - 4 * MiB, backed.vram.statics,
             backed.vram.experts, backed.vram.stage, backed.vram.expert_floor,
             3 * MiB, backed.kv_one_session.bytes, backed.vram.kv_ceiling,
             calibrated_ppm);
+        assert(short_card);
+        assert(short_card.value().experts_bytes == backed.vram.experts);
+        assert(short_card.value().kv_bytes == 2 * MiB);
+        assert(short_card.value().kv_bytes < backed.kv_one_session.bytes);
+        // One session larger than the card (--max-model-len past the pool): the
+        // engine's split takes the experts below their floor; the refit gives
+        // the floor back and the cache keeps the rest.
+        const auto oversize = v2::refit_serving_pools(
+            backed.vram.claimable, backed.vram.statics, 0, 0,
+            backed.vram.expert_floor, 8 * MiB, 100 * MiB, 800 * MiB, 0);
+        assert(oversize);
+        assert(oversize.value().experts_bytes == backed.vram.expert_floor);
+        assert(oversize.value().kv_bytes ==
+               backed.vram.claimable - backed.vram.statics - backed.vram.expert_floor);
+        // Statics, expert floor and staging that do not fit stay refused.
+        const auto impossible = v2::refit_serving_pools(
+            backed.vram.statics + backed.vram.expert_floor + backed.vram.stage - MiB,
+            backed.vram.statics, backed.vram.experts, backed.vram.stage,
+            backed.vram.expert_floor, 3 * MiB, backed.kv_one_session.bytes,
+            backed.vram.kv_ceiling, calibrated_ppm);
         assert(!impossible &&
                impossible.error().code == v2::ConfigErrorCode::admission_refused);
     }
@@ -148,8 +167,8 @@ int main() {
     assert(invalid && invalid->code == v2::ConfigErrorCode::invalid_value);
     // RUM05: the R9700 measured KV ceiling (347090944) was 1036288 bytes
     // smaller than the engine's own one-session KV size (348127232).
-    // A budget that caps KV at the ceiling fails admission even against
-    // the very measurement that produced it.
+    // A resolved KV of one session beside every expert does not fit the card;
+    // the refit pays for it from the experts.
     v2::EnginePlan r9700 = expected;
     r9700.vram.statics = 5800083456LL;
     r9700.vram.experts = 26852414456LL;
@@ -159,7 +178,7 @@ int main() {
     r9700.vram.kv_resolved = 348127232LL;
     r9700.kv_one_session.bytes = 348127232LL;
     r9700.vram.claimable = 32999588856LL;
-    refused = v2::check_engine_plan(r9700, r9700, 0, kBdf);
+    refused = v2::check_engine_plan(r9700, r9700, kBdf);
     assert(refused && refused->room_refusal);
     check_wire(*refused, "gpu_room", "vram", 1036288LL, true);
     // Spending exactly the one-session shortfall from the *elastic expert*
@@ -185,8 +204,12 @@ int main() {
         exact_pool_bytes - 1, r9700.vram.statics, fitted.value().experts_bytes,
         0, fitted.value().experts_bytes, r9700.vram.kv_ceiling,
         r9700.kv_one_session.bytes, r9700.vram.kv_ceiling, 0);
-    assert(!one_byte_short && one_byte_short.error().code ==
-                 v2::ConfigErrorCode::admission_refused);
+    // One byte short takes the cache below one session; the expert floor holds.
+    assert(one_byte_short);
+    assert(one_byte_short.value().experts_bytes == fitted.value().experts_bytes);
+    assert(one_byte_short.value().kv_bytes < r9700.kv_one_session.bytes);
+    assert((one_byte_short.value().weights_mib + one_byte_short.value().kv_mib) * MiB
+               <= exact_pool_bytes - 1);
     // An otherwise admissible split can miss the exact MiB boundary only
     // because weights and KV are rounded independently. Keep the available
     // KV backing, rather than dropping to the minimum one-session allowance.
@@ -214,7 +237,7 @@ int main() {
     planned.vram.experts = fitted.value().experts_bytes;
     planned.vram.kv = fitted.value().kv_bytes;
     planned.vram.kv_resolved = fitted.value().kv_mib * MiB;
-    assert(!v2::check_engine_plan(planned, planned, 0, kBdf));
+    assert(!v2::check_engine_plan(planned, planned, kBdf));
     auto drifting = planned;
     drifting.vram.claimable -= 1;
     auto live_fit = v2::refit_serving_pools(
@@ -225,11 +248,11 @@ int main() {
     drifting.vram.experts = live_fit.value().experts_bytes;
     drifting.vram.kv = live_fit.value().kv_bytes;
     drifting.vram.kv_resolved = live_fit.value().kv_mib * MiB;
-    assert(!v2::check_engine_plan(planned, drifting, 0, kBdf));
+    assert(!v2::check_engine_plan(planned, drifting, kBdf));
     r9700.vram.experts -= 1036288LL;
-    assert(!v2::check_engine_plan(r9700, r9700, 0, kBdf));
+    assert(!v2::check_engine_plan(r9700, r9700, kBdf));
     r9700.vram.claimable -= 1;
-    refused = v2::check_engine_plan(r9700, r9700, 0, kBdf);
+    refused = v2::check_engine_plan(r9700, r9700, kBdf);
     assert(refused && refused->room_refusal);
     check_wire(*refused, "gpu_room", "vram", 1, true);
     return 0;

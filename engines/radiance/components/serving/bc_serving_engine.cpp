@@ -103,10 +103,9 @@ void bc_serving_install_engine_state(const bc::serving::EngineAdmission& a, cons
     g_engine_settings = settings;
 }
 
-bool bc_serving_expected_plan(v2::EnginePlan* expected, int64_t* floor_ppm) {
+bool bc_serving_expected_plan(v2::EnginePlan* expected) {
     if (!g_have_expected) return false;
     *expected = g_expected;
-    *floor_ppm = g_floor_ppm;
     return true;
 }
 

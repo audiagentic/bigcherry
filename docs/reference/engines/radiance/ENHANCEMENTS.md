@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (44)
+## Engine patches (45)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -57,6 +57,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0063_vhead_world_ranks](../../../../engines/radiance/patches/rad0063_vhead_world_ranks/SUMMARY.md) | `untested` | The vocabulary-weighted head tool builds its width classes for two ranks only (it splits the vocabulary in halves). The engine shards a class by rows over the rank count and needs every rank's slice of a class to be the same number of rows, a multiple of 256, holding exactly the ids of that rank's vocabulary share; a row whose id lies outside the rank's share is dropped by the head kernel (it is never written, never read back). |
 | [rad0064_owned_weighted_head](../../../../engines/radiance/patches/rad0064_owned_weighted_head/SUMMARY.md) | `validated` | The uneven ownership split of the 27B layout (two XTX and one R9700) refused any container whose output head is stored as width classes: it read only a plain `output.weight`. The three-rank vocabulary-weighted head gives every rank the same number of rows per class (a multiple of 256 x 3, padded with dropped rows), so the classes shard by rows exactly as in the even split; only the vocabulary-sized tensors need the explicit span of the rank's vocabulary share: the token table and the id-to-row map. This patch declares those two spans instead of refusing, and leaves the plain-head path unchanged. Requires rad0019. |
 | [rad0070_managed_native_entry](../../../../engines/radiance/patches/rad0070_managed_native_entry/SUMMARY.md) | `validated` | A managed start binds the owner's derived host sizes and rank devices onto the parsed YAML (an absent or auto value takes the derived one, an agreeing value stays, a disagreement refuses naming both), checks that the cards Fleet chose are the admitted ranks before the engine exists, and refuses reload (SIGHUP and HTTP), model admin and restart of an engine that stopped. Without the flag nothing changes. |
+| [rad0074_session_beyond_pool](../../../../engines/radiance/patches/rad0074_session_beyond_pool/SUMMARY.md) | `untested` | BigCherry no longer refuses a start whose KV pool is smaller than one `--max-model-len` session (admission change in `components/serving`, rad0011). The engine already refuses a prompt the pool cannot hold, with a context-length error that names the figure, and fails a reply that outgrows it with `kv_exhausted`. This patch adds the figure to size `max-model-len` from: after the carve, one `kv capacity:` line per rank with the tokens and bytes of its KV cache, and one line for the pool as a whole: the most one session can hold when that is below `--max-model-len`, else how many such sessions it holds. `bc-serve` repeats these lines when the session reaches `running`. |
 
 ## Components (7)
 
