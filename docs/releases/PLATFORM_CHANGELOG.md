@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.91.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.90.2...bc-platform-1.91.0) (2026-11-28)
+
+
+### New and changed
+
+* **patch:** promote rad0074_session_beyond_pool ([#1822](https://github.com/audiagentic/bigcherry/issues/1822)) ([5b63454](https://github.com/audiagentic/bigcherry/commit/5b63454585fb32e0329030d3ee732a49c3f292cf))
+
 ## [1.90.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.90.1...bc-platform-1.90.2) (2026-11-28)
 
 
