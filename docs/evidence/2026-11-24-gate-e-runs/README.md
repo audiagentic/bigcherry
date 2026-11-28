@@ -51,6 +51,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2030.6.1 | 59ed1034 | 229 s | 27 s | An installed release with retired config names no longer blocks the upgrade; this one installed over 2030.6.0 |
 | 2030.7.0 | af33ebe6 | 273 s | 22 s | New config qwen27b-tp3-long-q6; the vocabulary head skips padding rows |
 | 2030.8.0 | ecbad47a | 205 s | 21 s | New config qwen27b-tp3-long-q4bc |
+| 2030.8.1 | 954e2271 | 192 s | 21 s | The per-rank memory report counts queue scratch and expert prefetch (reporting only) |
 
 ## How to read this, and when Gate E need not be run again
 
