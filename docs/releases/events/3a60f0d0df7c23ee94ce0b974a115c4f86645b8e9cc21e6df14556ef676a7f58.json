@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261128_181037_qwen-27b-can-be-served-on-thre_2303",
+  "files": [
+    "engines/radiance/configs/qwen27b-tp3-long-q4bc.yaml",
+    "engines/radiance/components/serving/release_archive.cpp",
+    "tools/bigcherry/release/runtime_assets.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New native config qwen27b-tp3-long-q4bc: three-card layout with the upstream IQ4R-L V4 trunk, a three-rank re-cut vocabulary head and a 6-bit token table (upstream's 4-bit trellis table has 256-row runs that the 128-row three-rank vocabulary split cuts).",
+  "timestamp-utc": "2026-11-28T18:10:37.136780Z",
+  "user-summary-candidate": "Qwen 27B can be served on three cards with a 4-bit model (qwen27b-tp3-long-q4bc); its quality is not yet measured."
+}
