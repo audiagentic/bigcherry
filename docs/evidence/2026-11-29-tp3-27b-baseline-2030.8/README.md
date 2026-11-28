@@ -16,7 +16,27 @@ release metadata and the added q4bc config are byte-identical; the other three c
 | q6 | upstream IQ6R-L V4, plain head |
 | q4bc | upstream IQ4R-L V4 trunk, our three-rank vocabulary head, 6-bit token table |
 
-Output quality was not measured in these runs, for any of the four. q4bc's quality has not been measured at all.
+The speed runs did not measure output quality; it was scored the same day (Quality, below).
+
+## Quality against bf16
+
+2030.8.0, each release `long` config with its exact wire, no speculation, stock power, scored with `bc-serve quality`
+against a stored bf16-weights reference (rad-kld-corpus-4, 8,240 positions).
+
+| Model | Mean KLD | Median | p99 | p99.9 | Top-1 | Perplexity ratio |
+|---|---|---|---|---|---|---|
+| q8 | 0.001454 | 0.000525 | 0.0126 | 0.043 | 97.33% | 1.0008 |
+| q6 | 0.001674 | 0.000599 | 0.0139 | 0.044 | 97.22% | 1.0010 |
+| q6bc | 0.001923 | 0.000689 | 0.0153 | 0.064 | 96.81% | 1.0018 |
+| q4bc | 0.008575 | 0.003133 | 0.0850 | 0.183 | 94.55% | 1.0055 |
+
+- The same method on 2020.8.7 with the short TP3 config gave q8 0.001511 (p99 0.0126, top-1 97.27%) and q6bc 0.001906
+  (p99 0.0164, top-1 96.82%). Today's q8 and q6bc are the reference points for this table.
+- q6 (upstream IQ6R-L) is 15% above q8 in mean KLD and 13% below q6bc, with top-1 0.1 points under q8.
+- q4bc has 5.9 times q8's mean KLD and top-1 2.8 points under it. Upstream publishes 0.00297 for its IQ4R-L-V4 against
+  0.00046 for IQ8R-V4 (6.5 times), on its own corpus and one card, so only the ratios can be set side by side. That is
+  in line, and does not isolate what our three-rank head and 6-bit token table change: upstream's own head was not
+  scored on this corpus.
 
 ## Capacity
 
@@ -87,9 +107,23 @@ Decode is compared with 2030.5.2 (`../2026-11-29-eng09-2.3-baseline`, same workl
   2030.5.2 q6bc arms themselves read 0.6007 and 0.6000 on one seed). The 255,743-token session's acceptance equals
   2030.5.0's for both. This is consistent with unchanged tokens but is not a comparison of the output text. Above one
   stream, acceptance differs between two runs of one release and shows nothing.
-- Single-stream first-token time against 2030.5.0, the last prefill measurement (one arm each): from 2K to 32K, q8 is
-  0.2 to 2.6% slower and q6bc 2.1 to 3.6% slower; at 255,743 tokens both are 0.4 to 0.5% slower. At 516 tokens q8 is
-  6 ms slower and q6bc 1 ms faster, inside a 20 to 35 ms spread between seeds. Not explained
-  here: the releases differ in several changes and no same-day arm of the old release exists.
+
+## First-token time: same-day pairs
+
+The prefill table above reads above 2030.5.0's earlier numbers (`../2026-11-29-eng09-2.3-baseline`; 2K to 32K prompts: q8
+0.2 to 2.6%, q6bc 2.1 to 3.6%). Same-day mirrored pairs (old, new, new, old; five seeds at about 2K, 8K and 32K tokens,
+one stream) show no release behind it:
+
+| Mean over seeds of newer/older - 1 | q8 2K / 8K / 32K | q6bc 2K / 8K / 32K |
+|---|---|---|
+| 2030.8.0 against 2030.5.2 | +0.3 / +0.1 / +0.1% | -0.2 / -0.5 / +0.1% |
+| 2030.5.2 against 2030.5.0 | -0.4 / -0.4 / +0.1% | +0.1 / +0.1 / +0.1% |
+
+- Single launches are noisy: one seed repeated on one release differs by up to 6.7% at 2K, 2.9% at 8K and 3.1% at 32K.
+  The medians of an arm's five seeds differ between its release's two arms by at most 1.5% at 2K and 0.8% at 8K and 32K.
+- 2030.5.0 itself now reads like the newer releases: at 32K its q8 arm medians are 13.89 and 13.85 s and its q6bc
+  medians 13.69 and 13.72 s, where its earlier session read 13.73 and 13.36 s (three seeds there, five here). The gap
+  came with that session, not with a release. What differed then was not identified.
+- So compare first-token times across releases with same-day pairs, not with a stored session.
 
 Per-arm values and per-seed figures are in `summary.json`. Raw run folders were not kept.
