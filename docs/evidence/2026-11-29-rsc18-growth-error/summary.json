@@ -1,0 +1,368 @@
+{
+ "arms": {
+  "A1": {
+   "streams": {
+    "1": {
+     "ms_per_step": 24.333,
+     "tok_per_step": 3.345,
+     "ttft_ms_max": 247.69,
+     "draft_acceptance": 0.782,
+     "ms_per_step_all": [
+      24.1432,
+      24.1475,
+      24.3134,
+      24.3313,
+      24.333,
+      24.4854,
+      33.307,
+      33.324,
+      33.6346
+     ]
+    },
+    "6": {
+     "ms_per_step": 47.428,
+     "tok_per_step": 17.269,
+     "ttft_ms_max": 1201.84,
+     "draft_acceptance": 0.72,
+     "ms_per_step_all": [
+      45.4431,
+      47.1125,
+      47.2179,
+      47.2588,
+      47.4285,
+      48.347,
+      48.4141,
+      49.661,
+      50.6347
+     ]
+    },
+    "8": {
+     "ms_per_step": 54.793,
+     "tok_per_step": 22.0,
+     "ttft_ms_max": 1528.66,
+     "draft_acceptance": 0.708,
+     "ms_per_step_all": [
+      53.7797,
+      53.791,
+      54.008,
+      54.4031,
+      54.7926,
+      55.3621,
+      55.5399,
+      56.1395,
+      57.6154
+     ]
+    }
+   },
+   "ttft_prompt": {
+    "ttft-2048": {
+     "ttft_ms": 738,
+     "ms_per_step": 34.5757
+    },
+    "ttft-32768": {
+     "ttft_ms": 9538,
+     "ms_per_step": 24.9524
+    },
+    "ttft-8192": {
+     "ttft_ms": 3040,
+     "ms_per_step": 34.5298
+    }
+   }
+  },
+  "A2": {
+   "streams": {
+    "1": {
+     "ms_per_step": 24.351,
+     "tok_per_step": 3.345,
+     "ttft_ms_max": 242.06,
+     "draft_acceptance": 0.782,
+     "ms_per_step_all": [
+      24.1744,
+      24.1759,
+      24.2387,
+      24.2417,
+      24.3507,
+      24.3559,
+      24.3717,
+      24.4667,
+      24.5025
+     ]
+    },
+    "6": {
+     "ms_per_step": 47.361,
+     "tok_per_step": 17.224,
+     "ttft_ms_max": 1198.76,
+     "draft_acceptance": 0.71,
+     "ms_per_step_all": [
+      45.408,
+      45.4454,
+      47.1309,
+      47.3042,
+      47.3613,
+      47.5464,
+      48.015,
+      48.154,
+      48.291
+     ]
+    },
+    "8": {
+     "ms_per_step": 54.301,
+     "tok_per_step": 22.391,
+     "ttft_ms_max": 1533.2,
+     "draft_acceptance": 0.707,
+     "ms_per_step_all": [
+      52.4025,
+      53.4863,
+      53.9449,
+      54.2276,
+      54.3006,
+      54.4491,
+      54.5416,
+      55.3306,
+      56.7647
+     ]
+    }
+   },
+   "ttft_prompt": {
+    "ttft-2048": {
+     "ttft_ms": 724,
+     "ms_per_step": 25.3854
+    },
+    "ttft-32768": {
+     "ttft_ms": 9724,
+     "ms_per_step": 24.932
+    },
+    "ttft-8192": {
+     "ttft_ms": 3128,
+     "ms_per_step": 25.5239
+    }
+   }
+  },
+  "B1": {
+   "streams": {
+    "1": {
+     "ms_per_step": 24.341,
+     "tok_per_step": 3.345,
+     "ttft_ms_max": 241.82,
+     "draft_acceptance": 0.782,
+     "ms_per_step_all": [
+      24.1659,
+      24.1721,
+      24.234,
+      24.2456,
+      24.3412,
+      24.3435,
+      24.3587,
+      24.4322,
+      24.4751
+     ]
+    },
+    "6": {
+     "ms_per_step": 47.418,
+     "tok_per_step": 17.059,
+     "ttft_ms_max": 1204.53,
+     "draft_acceptance": 0.736,
+     "ms_per_step_all": [
+      45.5219,
+      45.6014,
+      46.4993,
+      46.5356,
+      47.4177,
+      47.4513,
+      48.0771,
+      48.3201,
+      76.1432
+     ]
+    },
+    "8": {
+     "ms_per_step": 53.294,
+     "tok_per_step": 21.361,
+     "ttft_ms_max": 1532.69,
+     "draft_acceptance": 0.692,
+     "ms_per_step_all": [
+      51.8769,
+      52.9338,
+      53.1306,
+      53.2811,
+      53.2936,
+      53.5363,
+      53.7052,
+      53.819,
+      55.3135
+     ]
+    }
+   },
+   "ttft_prompt": {
+    "ttft-2048": {
+     "ttft_ms": 741,
+     "ms_per_step": 34.6927
+    },
+    "ttft-32768": {
+     "ttft_ms": 9370,
+     "ms_per_step": 34.7089
+    },
+    "ttft-8192": {
+     "ttft_ms": 2984,
+     "ms_per_step": 34.6213
+    }
+   }
+  },
+  "B2": {
+   "streams": {
+    "1": {
+     "ms_per_step": 24.347,
+     "tok_per_step": 3.345,
+     "ttft_ms_max": 242.4,
+     "draft_acceptance": 0.782,
+     "ms_per_step_all": [
+      24.1741,
+      24.1747,
+      24.2348,
+      24.2499,
+      24.3466,
+      24.3505,
+      24.3839,
+      24.4447,
+      24.4981
+     ]
+    },
+    "6": {
+     "ms_per_step": 47.122,
+     "tok_per_step": 16.985,
+     "ttft_ms_max": 1207.24,
+     "draft_acceptance": 0.721,
+     "ms_per_step_all": [
+      46.5469,
+      46.9489,
+      46.9516,
+      47.106,
+      47.1217,
+      48.0419,
+      48.0929,
+      48.2753,
+      48.3253
+     ]
+    },
+    "8": {
+     "ms_per_step": 53.985,
+     "tok_per_step": 22.319,
+     "ttft_ms_max": 1541.54,
+     "draft_acceptance": 0.696,
+     "ms_per_step_all": [
+      52.2262,
+      53.2569,
+      53.4069,
+      53.5014,
+      53.9852,
+      54.5774,
+      54.7195,
+      54.9528,
+      55.0348
+     ]
+    }
+   },
+   "ttft_prompt": {
+    "ttft-2048": {
+     "ttft_ms": 721,
+     "ms_per_step": 34.5946
+    },
+    "ttft-32768": {
+     "ttft_ms": 9589,
+     "ms_per_step": 34.7307
+    },
+    "ttft-8192": {
+     "ttft_ms": 3054,
+     "ms_per_step": 34.5933
+    }
+   }
+  },
+  "P-A3": {
+   "probes": {
+    "probe-32768-1": {
+     "ttft_ms": 12086,
+     "ms_per_step": 24.5521
+    },
+    "probe-32768-2": {
+     "ttft_ms": 12355,
+     "ms_per_step": 24.7654
+    },
+    "probe-32768-3": {
+     "ttft_ms": 12257,
+     "ms_per_step": 24.6381
+    },
+    "probe-32768-4": {
+     "ttft_ms": 12453,
+     "ms_per_step": 24.6977
+    },
+    "probe-32768-5": {
+     "ttft_ms": 12346,
+     "ms_per_step": 24.7528
+    },
+    "probe-8192-1": {
+     "ttft_ms": 2992,
+     "ms_per_step": 24.7221
+    },
+    "probe-8192-2": {
+     "ttft_ms": 2895,
+     "ms_per_step": 24.6229
+    },
+    "probe-8192-3": {
+     "ttft_ms": 2967,
+     "ms_per_step": 24.6264
+    },
+    "probe-8192-4": {
+     "ttft_ms": 2898,
+     "ms_per_step": 24.6987
+    },
+    "probe-8192-5": {
+     "ttft_ms": 2986,
+     "ms_per_step": 24.6776
+    }
+   }
+  },
+  "P-B3": {
+   "probes": {
+    "probe-32768-1": {
+     "ttft_ms": 12425,
+     "ms_per_step": 24.5666
+    },
+    "probe-32768-2": {
+     "ttft_ms": 12344,
+     "ms_per_step": 24.7521
+    },
+    "probe-32768-3": {
+     "ttft_ms": 11979,
+     "ms_per_step": 24.6238
+    },
+    "probe-32768-4": {
+     "ttft_ms": 12453,
+     "ms_per_step": 24.6592
+    },
+    "probe-32768-5": {
+     "ttft_ms": 12324,
+     "ms_per_step": 24.7422
+    },
+    "probe-8192-1": {
+     "ttft_ms": 2923,
+     "ms_per_step": 24.7051
+    },
+    "probe-8192-2": {
+     "ttft_ms": 2959,
+     "ms_per_step": 24.6028
+    },
+    "probe-8192-3": {
+     "ttft_ms": 2898,
+     "ms_per_step": 24.6016
+    },
+    "probe-8192-4": {
+     "ttft_ms": 2900,
+     "ms_per_step": 24.6962
+    },
+    "probe-8192-5": {
+     "ttft_ms": 2926,
+     "ms_per_step": 24.6544
+    }
+   }
+  }
+ }
+}

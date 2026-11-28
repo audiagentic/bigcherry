@@ -71,6 +71,8 @@ Runs after RSC17 steps 1 and 2.
 
 2026-11-29 steps 1-3 run card-free on the patched source (docs/evidence/2026-11-29-rsc18-scheduler-tests): sched, mem, kv_window and paging_fence programs pass. Step 1: only the 5+1 page case at block 16 was missing; added in scratch, passes. Step 2: NOTFOUND is unreachable from the running loop by reading; but the item's premise is wrong, ensure also returns the loan reclaim's error (RAD_E_DEVICE where the cache lends), and a probe shows the running loop treats it as a full pool: evicts cached prefixes, preempts a healthy request and fails the request as KV exhausted, losing the error. No code changed; lead decides. Step 3: block conservation covered by two randomized tests; physical backing of elastic pools not covered card-free. These tests are not in CI (managed builds turn upstream tests off).
 
+2026-11-29 lead decided to fix the lost error: rad0073 (experiment growth-error-status until promoted) treats only RAD_E_FULL as KV pressure in the running loop; any other status fails that request with it and takes nothing from the cache or another request. Asserting sched_test case fails before and passes after (run by hand, not CI). Same-day mirrored flashnext-4gpu pairs level (docs/evidence/2026-11-29-rsc18-growth-error). Open: carrying on after a loan recall fails with a device error is not shown safe (as before the patch); four optional-work callers of ensure_from still skip on any negative status.
+
 ## Change Log
 
 - 2026-11-27T03:42:08.275428+00:00 (created-by): Created by agent
@@ -92,3 +94,4 @@ Runs after RSC17 steps 1 and 2.
 - 2026-11-28T20:11:21.427462+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-11-28T21:11:08.380485+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T22:48:47.106295+00:00 (updated-by): Updated: section:validation
+- 2026-11-28T23:45:26.340263+00:00 (updated-by): Updated: section:notes

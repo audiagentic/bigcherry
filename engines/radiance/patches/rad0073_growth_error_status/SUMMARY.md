@@ -13,7 +13,7 @@ cache or from another request, as admission already does. The success path and t
 
 ## Outcome
 
-Untested.
+Card-free scheduler case and same-day flashnext-4gpu pairs: docs/evidence/2026-11-29-rsc18-growth-error.
 
 ## Detail
 
