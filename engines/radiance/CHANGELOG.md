@@ -1,5 +1,17 @@
 # Changelog
 
+## [2030.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.6.1...bc-radiance-2030.7.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** qwen27b-tp3-long-q6 config for the upstream IQ6R-L V4 container ([#1796](https://github.com/audiagentic/bigcherry/issues/1796)) ([da5a420](https://github.com/audiagentic/bigcherry/commit/da5a420463533badd0786c5bd2f13a8d06a83b54))
+
+
+### Performance
+
+* **bc-iqr:** the vocabulary head skips blocks of padding rows ([#1797](https://github.com/audiagentic/bigcherry/issues/1797)) ([210fddb](https://github.com/audiagentic/bigcherry/commit/210fddb3d12e5ec7bc682e7081c253636de6b24a))
+
 ## [2030.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.6.0...bc-radiance-2030.6.1) (2026-11-28)
 
 
