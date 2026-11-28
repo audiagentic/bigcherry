@@ -418,10 +418,10 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     }
     if (native_config.empty() &&
         !config_name.empty() && (cmd == "serve" || cmd == "start")) {
-        // A config is its YAML: NAME.yaml of the verified bundle, else of --configs / BIGCHERRY_CONFIGS.
-        std::vector<fs::path> sources = opts.configs;
-        if (prefix) sources.insert(sources.begin(), *prefix / "configs");
-        if (const fs::path found = bc::serving::config_yaml_for(config_name, sources); !found.empty())
+        // A config is its YAML: NAME.yaml of --configs (else BIGCHERRY_CONFIGS), else of the verified bundle.
+        if (const fs::path found = bc::serving::config_yaml_for(config_name, opts.configs,
+                                                                prefix ? *prefix / "configs" : fs::path{});
+            !found.empty())
             native_config = found;
     }
     if (!native_config.empty()) {

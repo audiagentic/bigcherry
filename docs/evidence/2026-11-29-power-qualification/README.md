@@ -38,3 +38,16 @@ The start after an applying run reported `stored plan not replayable ... power p
 engines/radiance/power-profiles.yaml` and measured again from the stored measurement. Live S8 requalification passed
 the stored profile's name without its rules. It sizes memory only, so it now asks for no profile; the stored-replay test
 replays a plan of a non-stock profile, and fails with that message without the change.
+
+## The qualifying runs' config copy was not read
+
+Both attempts passed a copy of the config under its shipped name with `--configs`. The release's own `NAME.yaml` was
+served: the first attempt's owner reported port 36080 while its script called the copy's port. The code searched the
+release before `--configs`, and never read `BIGCHERRY_CONFIGS` inside a release, against `docs/reference/build/RELEASES.md`
+(explicit arguments and environment keep precedence). Fixed: `--configs`, else `BIGCHERRY_CONFIGS`, override the
+release's file of the same name, with a unit test. The power values above are therefore the shipped config's.
+
+Scripts and surviving run folders were checked for the same trap on an installed release. Gate E, fn-profile, the
+Flash-Next parity and power baseline scripts, and the CLI's native arms pass `--native-config`; the other copies found
+either did too or had a name the release does not ship. Run folders already deleted could not be checked.
+

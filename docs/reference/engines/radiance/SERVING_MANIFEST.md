@@ -31,7 +31,8 @@ bc-serve start CONFIG --native-config NAME.yaml --model-root DIR --run-dir DIR  
 bc-serve explain CONFIG --native-config NAME.yaml --model-root DIR                 # the same admission, offline: no engine, helper or GPU
 ```
 
-- `CONFIG` is the file name without `.yaml` in the verified bundle (or `--configs DIR`, `BIGCHERRY_CONFIGS`); `--native-config` names another file,
+- `CONFIG` is the file name without `.yaml`: of `--configs DIR` (else `BIGCHERRY_CONFIGS`) when that source holds it,
+  else of the verified bundle; `--native-config` names another file,
   which is sealed like any config. The site file keeps machine facts, power and calibration; it carries no engine options.
 - The owner seals the YAML, asks the matched engine to inspect it (`radiance --bc-inspect-native-config`), reconciles the result with the
   `x-bigcherry` section and writes the manifest. The manifest is written in-process by the owner (there is no `--write-manifest` command). A manifest is immutable: an existing file is refused, and the result is read

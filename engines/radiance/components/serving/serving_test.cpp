@@ -2675,6 +2675,34 @@ void power_profile_selection() {
     assert(qualify_alone.exit_code != 0 && qualify_alone.output.find("--allow-power-apply") != std::string::npos);
 }
 
+// `serve NAME`: an explicit config source overrides the release's NAME.yaml; the release answers for other names.
+void config_source_precedence() {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::current_path() / "bc-config-precedence";
+    fs::remove_all(root);
+    for (const char* dir : {"bundle", "given", "environment"}) fs::create_directories(root / dir);
+    for (const char* file : {"bundle/shipped.yaml", "bundle/other.yaml", "given/shipped.yaml", "environment/shipped.yaml"})
+        std::ofstream(root / file) << "x\n";
+    const char* saved = std::getenv("BIGCHERRY_CONFIGS");
+    const std::string before = saved ? saved : "";
+    ::unsetenv("BIGCHERRY_CONFIGS");
+    const auto found = [&](const char* name, const std::vector<fs::path>& given) {
+        return bc::serving::config_yaml_for(name, given, root / "bundle");
+    };
+    const bool plain = found("shipped", {}) == root / "bundle/shipped.yaml";
+    const bool given = found("shipped", {root / "given"}) == root / "given/shipped.yaml";
+    const bool rest = found("other", {root / "given"}) == root / "bundle/other.yaml";
+    ::setenv("BIGCHERRY_CONFIGS", (root / "environment").c_str(), 1);
+    const bool environment = found("shipped", {}) == root / "environment/shipped.yaml";
+    const bool argument_first = found("shipped", {root / "given"}) == root / "given/shipped.yaml";
+    const bool no_bundle = bc::serving::config_yaml_for("other", {}, {}).empty();
+    if (saved) ::setenv("BIGCHERRY_CONFIGS", before.c_str(), 1);
+    else ::unsetenv("BIGCHERRY_CONFIGS");
+    fs::remove_all(root);
+    if (!(plain && given && rest && environment && argument_first && no_bundle))
+        throw std::runtime_error("config source precedence: explicit sources must override the bundled NAME.yaml");
+}
+
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--bc-serve-exe" && i + 1 < argc) {
@@ -2686,6 +2714,7 @@ int main(int argc, char** argv) {
     }
     try {
         sha256_vectors();
+        config_source_precedence();
         Fixture t;
         detection(t);
         detection_limits(t);
