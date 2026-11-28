@@ -111,6 +111,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 - against the shipped libbciqr of bc-radiance-2030.5.2, gfx1100 and gfx1201: 44 hashes equal on each (identical across the two cards too), selftest failures 0/0, refusal rc equal, 6 vocab kernel records identical. The tool's verdict is nonpass only through timing: one small built-in head read 5% (gfx1100) and 32% (gfx1201) slower with identical kernel records; the partition timings are within 4.2%.
 - cold timings, M 1-16 (stock): XTX our TP3 ranks 867-915 us, upstream 6-bit 969-1029, 4-bit 922-987; R9700 our TP3 ranks 758-779 us.
 
+2026-11-29 vocabulary head padding: each 128-row tile block now returns before decoding when none of its rows' ids is in the rank's share (decided on the device from the ids; no stored count, no suffix assumption). Against 2030.6.0's libbciqr on gfx1100 and gfx1201: 44 hashes equal, selftest 0/0, unpadded heads within 2% (XTX) and 0.4% (R9700); our three-rank head 12-21% (XTX) and 15-23% (R9700) faster per rank, the slowest rank at M 1 14% and 15%. Cost on unpadded heads by --perfvocab: at most 0.8% at K 5120, 0.5-0.6 us on a 1792-row K 512 head (which put two built-in cases just over the harness's 4% line on the R9700). Evidence: docs/evidence/2026-11-29-iqr-vocab-padding-skip.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -128,3 +130,4 @@ No replay: the family's kernel code is identical to the release, and there is no
 - 2026-11-28T13:25:13.949344+00:00 (updated-by): Updated: section:notes_append
 - 2026-11-28T15:17:04.940789+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T16:06:46.946274+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T17:47:30.481789+00:00 (updated-by): Updated: section:notes

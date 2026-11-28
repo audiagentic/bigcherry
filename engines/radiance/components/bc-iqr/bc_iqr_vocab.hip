@@ -463,6 +463,21 @@ void vocab_tile_kernel(Head h, const int8_t* __restrict__ XH, const int8_t* __re
     for (uint32_t i = 1; i < kMaxClass; ++i)
         if (i < h.n && blockIdx.x >= h.c[i].blk0) cl = h.c[i];
     const uint32_t bx = blockIdx.x - cl.blk0;
+    /* A block none of whose rows carries an id of this rank's share stores nothing: the direct store drops each such
+     * row's logits, and the gather, which reads the staging plane through `vrow`, never reads its rows. A head cut for
+     * uneven rank shares pads each class's slice with id -1, whole blocks of it, so the block leaves here before reading
+     * a code. Decided from the ids themselves every launch, by the test the store applies; it assumes nothing about
+     * where the padding is. The flag uses the wave tiles' LDS, which nothing holds yet. */
+    uint32_t* const any = (uint32_t*)s_tr;
+    if (threadIdx.x == 0) *any = 0u;
+    __syncthreads();
+    if (threadIdx.x < MW * 16u &&
+        (uint32_t)(cl.ids[bx * MW * 16u + threadIdx.x] - h.off) < h.n_vocab)
+        *(volatile uint32_t*)any = 1u;
+    __syncthreads();
+    const uint32_t live_rows = *any;
+    __syncthreads();   /* every thread has the flag before a tile writes over it */
+    if (!live_rows) return;
     switch (cl.bits) {
 #define R4D_VOCAB_CASE(b)                                                                         \
         case b: vocab_tile<VF<b>, NT, MW, STAGE>(h, cl, bx, XH, XL, XS, out, c_ld, nb, s_bh, s_bl, s_tr); \

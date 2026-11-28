@@ -78,6 +78,8 @@ class HarnessTests(unittest.TestCase):
         text = (uh.DEVICE_ANCHOR + uh.SYM_ANCHOR + uh.HASH_ANCHOR + uh.CASES_ANCHOR + uh.IQ8R_SHAPES_ANCHOR + uh.IQ8R_HASH_ANCHOR + uh.HEAD_CASES_ANCHOR + uh.HEAD_HASH_ANCHOR + uh.I8A8_CASES_ANCHOR + uh.I8A8_HASH_ANCHOR + uh.MOE_LARGE_PASSES
                 + uh.MOE_FUNCTION + ") {\n" + uh.MOE_HASH_ANCHOR + "}\nstatic void other() {}\n"
                 + uh.VOCAB_PART_INCLUDE_ANCHOR + uh.VOCAB_PART_FUNC_ANCHOR
+                + "static void vocab_perf(int x) {\n" + uh.PERFVOCAB_ROWS_ANCHOR + uh.PERFVOCAB_TIMED_ANCHOR
+                + "}\nstatic void after_perfvocab() {}\n"
                 + uh.FIND_ANCHOR + uh.EMBED_ANCHOR + uh.EMBED_CASES_ANCHOR + uh.VOCAB_ANCHOR + uh.VOCAB_CASES_ANCHOR
                 + uh.OWNED_GEMM_ANCHOR + uh.OWNED_GATED_ANCHOR + uh.GATED_HASH_ANCHOR + uh.GATED_CASES_ANCHOR + uh.PIN_ANCHOR
                 + uh.RUN_STRUCT_ANCHOR + uh.RUN_FUNCTION + ") {\n" + uh.RUN_NAME_ANCHOR + uh.RUN_TABLE_ANCHOR
@@ -87,6 +89,8 @@ class HarnessTests(unittest.TestCase):
                 + uh.W2A8_FUNC_ANCHOR + uh.W2A8_CASES_ANCHOR)
         edited = uh.inject_selftest(text)
         self.assertIn(uh.VOCAB_PART_FUNC + uh.VOCAB_PART_FUNC_ANCHOR, edited)
+        self.assertNotIn(uh.PERFVOCAB_ROWS_ANCHOR, edited)
+        self.assertIn(uh.PERFVOCAB_TIMED, edited)
         self.assertIn(uh.VOCAB_CASES_ANCHOR + uh.VOCAB_PART_CALL, edited)
         self.assertIn("#include <thread>", edited)
         # the IQR case's run length: 256 by default (existing forms and names unchanged), 512 for the IQR-V4 gate_up forms
