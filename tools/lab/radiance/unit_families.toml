@@ -7,8 +7,9 @@
 
 [family.iqr]
 units = ["r4d_gemm_iqr", "r4d_gemm_iqr_p1", "r4d_gemm_iqr_p2", "r4d_gemm_iqr_p3"]
-# built only so the selftest case has its int8 reference rows (their kernels are not part of the family)
-support_units = ["r4d_gemm_i8a8", "r4d_gemm_w8a8_tiled", "r4d_keyed"]
+# built only so the selftest case has its int8 reference rows and the gated row its quantiser (their kernels are not
+# part of the family)
+support_units = ["r4d_gemm_i8a8", "r4d_gemm_w8a8_tiled", "r4d_keyed", "r4d_quant_act_fp8", "r4d_fused_quant"]
 # Mangled kernel names (regular expression) of the family: a kernel of the shipped library that matches and is gone from
 # the build is reported removed.
 kernels = "iqr_prefill_kernel|iqr_fused|iqr_gemm"
@@ -83,6 +84,28 @@ rows = [1, 8, 9, 33, 64]
 tail_rows = [1, 64]
 tail_shape = [82688, 5120]
 
+# The DFlash2/MTP draft head (gemm_w2a8_nt): unsigned 2-bit codes with an f16 scale and a u8 zero point per 128 of K
+# (asymmetric), against an int8 activation with an f32 scale a row and its group sums. The 27B drafter's head over the
+# 248,320-token vocabulary, one TP3 rank's shard each. The case (injected by the harness) checks every output against a
+# double-precision oracle over sampled columns, hashes it, and checks the row's refusals (no group sums, N not a
+# multiple of 16, a plain bf16 weight at the layout hook). On gfx1100 the unit is libr3's port through the int8 WMMA
+# emulation, whose layouts had no output check before this case.
+[family.draft_u2]
+units = ["r4d_gemm_w2a8_nt"]
+support_units = []
+kernels = "w2a8"
+case = "gemm_w2a8_nt"
+rows = ["gemm_w2a8_nt"]
+# No replay: changed draft head code stays inconclusive until a timing command is configured.
+
+[family.draft_u2.hash]
+# The 248,320-token head in TP3 shards (82816, 82816, 82688) at K = 5120, at the decode and draft row counts 1 to 4 and
+# a 16-row verify.
+shapes = [[82816, 5120]]
+rows = [1, 2, 3, 4, 16]
+tail_rows = [1, 16]
+tail_shape = [82688, 5120]
+
 # The int8 trunk rows at group 128 (int8 codes with a bf16 scale per row per 128 of K, int8 activations with an f32 scale
 # per 128): Flash-Next's engine trunk, the 16-token row up to 64 rows and the tiled row above.
 [family.i8a8]
@@ -149,6 +172,34 @@ cases-env = "UH_VOCAB_CASES"
 # "M:K:rows" (one class of 4-bit codes) besides the case's own tables: a prefill-sized and a decode-sized head
 cases = "8:5120:4096,64:5120:2048"
 
+# The vocabulary head over real models' rank partitions (RCS27 gap 4), against the shipped libbciqr (overlay-build
+# --reference-overlay). UH_VOCAB_PARTS is what `unit_harness.py vocab-parts` derives from each container: a rank's share
+# and, per width class, its rows and how many carry an id (the rest is the converter's id -1 padding).
+#   iq6r-w3    qwen3.8-27b-iq6r-v4-bc-df2-tp3.rad (was ...-df2-w3.rad), 3 ranks (ours, sha256 9f6a91fa591d4fc6...): 25% of each rank's rows pad
+#   up-iq6r    upstream qwen3.8-27b-iq6r-v4.rad, 2 ranks (sha256 35f022d7ceb11371...), no padding
+#   up-iq4rl   upstream qwen3.8-27b-iq4r-l-v4.rad, 2 ranks (sha256 d57d1428218e20a4...), mostly 4-bit, no padding
+# Each partition runs at M 1-4 and 16 (the decode, draft and verify row counts), checked for unwritten and out-of-bounds
+# logits, hashed, compared with the f64 product at M 4, and timed cold. The case's own small heads run too.
+[overlay.iqr_vocab_parts]
+component = "bc-iqr"
+plugin = "libbciqr"
+case = "logits_gemm_vocab_iqr"
+row-prefix = "bc_"
+kernels = "vocab"
+rounds = 2
+
+[overlay.iqr_vocab_parts.env]
+UH_TIME_ITERS = "31"
+UH_VOCAB_PARTS_M = "1,2,3,4,16"
+UH_VOCAB_PARTS = """\
+iq6r-w3-r0=0:82816:4/59648/32160,5/12800/12637,6/16128/16125,7/22016/21894;\
+iq6r-w3-r1=82816:82816:4/59648/59530,5/12800/8168,6/16128/7327,7/22016/7791;\
+iq6r-w3-r2=165632:82688:4/59648/38870,5/12800/12475,6/16128/14948,7/22016/16395;\
+up-iq6r-r0=0:124160:4/65280/65280,5/16640/16640,6/19200/19200,7/23040/23040;\
+up-iq6r-r1=124160:124160:4/65280/65280,5/16640/16640,6/19200/19200,7/23040/23040;\
+up-iq4rl-r0=0:124160:4/85504/85504,5/21504/21504,6/11008/11008,7/6144/6144;\
+up-iq4rl-r1=124160:124160:4/85504/85504,5/21504/21504,6/11008/11008,7/6144/6144"""
+
 # The IQR GEMM family: the three rows of the unit r4d_gemm_iqr and its fused single-band tile. The base the overlay runs over carries
 # the int8 reference rows (and the counters and geometry helpers the unit asks of its base) but not the IQR units; the case's
 # hashes are the family's (trunk shapes at row counts around the tile edges, tails, ragged N), and the replay is the family's
@@ -166,3 +217,28 @@ replay-family = "iqr"
 replay-bits = [4, 7]
 replay-rows = [1, 16, 64, 65, 96, 128, 129, 256, 512, 2048]
 replay-shapes = [[13312, 5120], [6144, 5120], [5120, 2304]]
+
+# The IQR GEMM family's 16/64-token row and its gated form (gemm_iqr_nt_m64, gemm_iqr_gated: the decode and draft rows
+# Qwen 27B serves), on the forms bc-iqr owns only (UH_IQR_OWNED: the V4 computed trellis at 6 and 7 bits). The gated row's
+# chain needs gated_had_quant_i8g from the base, so r4d_fused_quant (and the quantiser's group, r4d_quant_act_fp8) are
+# base units. The reference is a harness build of the iqr family (the release library carries no IQR rows: bc-iqr owns them). Hashes: the case's own matrix plus the
+# trunk shapes at the row counts of the GEMV, the 16-token tile and the narrow tile, and the gate_up shape gated at decode,
+# draft and verify counts.
+[overlay.iqr_gemm_m64]
+component = "bc-iqr"
+plugin = "libbciqr"
+case = "gemm_iqr"
+row-prefix = "bc_"
+kernels = "."
+base-units = ["r4d_gemm_i8a8", "r4d_gemm_w8a8_tiled", "r4d_keyed", "r4d_quant_act_fp8", "r4d_fused_quant"]
+rounds = 1
+
+[overlay.iqr_gemm_m64.env]
+UH_IQR_OWNED = "1"
+UH_GATED_CASES = "1:17408:5120,2:17408:5120,5:17408:5120,16:17408:5120"
+
+[overlay.iqr_gemm_m64.hash]
+shapes = [[5376, 2560], [5120, 2304], [6144, 5120], [5120, 6656]]
+rows = [1, 2, 4, 8, 9, 16, 17, 32, 64]
+tail_rows = [1, 16, 64]
+tail_shape = [13312, 5120]

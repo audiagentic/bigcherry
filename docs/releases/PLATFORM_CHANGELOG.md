@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.88.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.87.2...bc-platform-1.88.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** name the weight width in the Qwen 27B TP3 config names ([#1787](https://github.com/audiagentic/bigcherry/issues/1787)) ([0cf55e3](https://github.com/audiagentic/bigcherry/commit/0cf55e3ffe3c9a9e87b6dd04c9eab42a6a05d50c))
+
+## [1.87.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.87.1...bc-platform-1.87.2) (2026-11-28)
+
+
+### Fixes
+
+* **radiance:** bc-iqr's 6-bit gated tile runs the native gfx1100 path ([#1780](https://github.com/audiagentic/bigcherry/issues/1780)) ([a60d0fb](https://github.com/audiagentic/bigcherry/commit/a60d0fb7c2c45f7f00ed46054298c0164ed6d9d6))
+
+## [1.87.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.87.0...bc-platform-1.87.1) (2026-11-28)
+
+
+### Fixes
+
+* **lab:** Flash-Next parity sess8 covariate counts mixed steps on 2.3 ([#1773](https://github.com/audiagentic/bigcherry/issues/1773)) ([1b4b421](https://github.com/audiagentic/bigcherry/commit/1b4b4211262f8d4aee56a13caa611ead49f3fdcc))
+
+## [1.87.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.86.0...bc-platform-1.87.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** IQR-V4 TP3 long config with a bf16-key, int8-value cache ([#1767](https://github.com/audiagentic/bigcherry/issues/1767)) ([20421c6](https://github.com/audiagentic/bigcherry/commit/20421c673975f4976988595b2aef3403de1fecdd))
+
 ## [1.86.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.85.0...bc-platform-1.86.0) (2026-11-28)
 
 

@@ -82,6 +82,35 @@ Detailed design and boundaries: docs/design/radiance-kernel-group-qualification.
 
 2026-11-28 bc-iqr M64/gated rows (qwen27b selects bc_gemm_iqr_nt_m64 and bc_gemm_iqr_gated): tried running the iqr_gemm overlay through the selftest's broader `gemm_iqr` case on gfx1100 against a harness-built base IQR reference (bc-radiance-2030.4.0 tree). Not shippable as is: (1) the gated check needs gated_had_quant_i8g, so r4d_fused_quant must be in both the base reference and the overlay's base stage (every gated case reported rows absent); (2) `gemm_iqr` runs every upstream IQR form (about 1000 hashed outputs on the reference), while the owned rows serve only the production forms, so the overlay hashed 21 and the rest read as missing. Tiled replay over the run was level (0.996 to 1.007), and no compared hash differed. Next: a selection restricted to the owned forms (V4 trellis-mad B=6/7) for the M64 and gated checks, plus r4d_fused_quant in the overlay base; the code change was not merged.
 
+
+2026-11-29 gap (3), the draft_u2 family: gemm_w2a8_nt (the DFlash2/MTP draft head) had only the selftest's execution-only gemm_case. The harness now injects a numeric case:
+- U2 codes, an f16 scale and a u8 zero per 128 of K (the IQ6R container's drafter head encoding), stored through the row's own layout hook;
+- an exact int8 activation written in quant_act_i8's fragment order, with its f32 row scale and [K/128][Mpad] group sums;
+- a double-precision oracle over sampled columns, and a hash of every output;
+- the row's refusals: no group sums, N not a multiple of 16, and a plain bf16 weight at the layout hook.
+Shapes: the case's own 512 x 1024 at M 1/4/16, plus the 27B drafter head's TP3 shards of the 248,320-token vocabulary (82816 and 82688 x 5120) at M 1, 2, 3, 4 and 16.
+Results against bc-radiance-2030.5.0, on gfx1201 (R9700) and gfx1100 (XTX, libr3's port through the int8 WMMA emulation):
+- 48 kernels resource-unchanged, 10 outputs hash-equal, selftest failures 0/0, checks_passed;
+- rel_l2 1.5e-3 to 1.9e-3 against the oracle (bf16 rounding);
+- negative control: the same oracle without the zero points misses by 0.70 to 1.24, so it tells a wrong decode apart;
+- the gfx1100 and gfx1201 output hashes are identical. This settles libr3's note that the emulated w2a8 byte layout was assumed.
+No replay: the family's kernel code is identical to the release, and there is no timing command for the head yet.
+
+2026-11-29 gap 1, IQR 512-row runs (Qwen 27B IQR-V4 ffn_gate_up) in the unit harness:
+- forms: the iqr case gains a run length (256 by default, existing hash names unchanged) and the 6/7-bit 512-row trellis forms; the gated row gains 6 and 7 bits at M 1/4/16, n 6656, K 5120 at 512-row runs; UH_IQR_RUN sets the run of the --perfiqr planes.
+- U6/U7: BF16-scale storage is covered by the case's existing bf16s forms.
+- family iqr, gfx1201 against bc-radiance-2030.5.0: 655 hashes equal (100 at run=512), selftest failures 0/0.
+- family iqr, gfx1100: the release's gfx1100 base library has no IQR rows (bc-iqr owns them), so there is no release reference. The candidate has 0 selftest failures and all 655 output hashes equal gfx1201's, including the 100 at run=512.
+- overlay iqr_gemm_m64, gfx1100 (bc-iqr of main with #1780, against that family build): 480 hashes equal, 18 gated, 6 of them at run=512, byte-equal to the unfused chain; selftest failures 0/0; checks_passed.
+- run length is a runtime value in bc-iqr (same kernel instantiations). Cold --perfiqr 13312x5120, XTX, stock, 256-row against 512-row runs, ABBA: gated and plain times within 0.8 us at B 6/7, M 1/4/16 (gated 6-bit: 67.1, 76.8, 79.9 us).
+
+2026-11-29 gap 4, the vocabulary-weighted head over real rank partitions (overlay iqr_vocab_parts; `unit_harness.py vocab-parts` derives them from a container's id tables and refuses any table that is not a share's ids then -1 padding):
+- partitions: our 6-bit TP3 head (3 ranks: 82816, 82816, 82688 ids, the last a partial share), upstream 6-bit and 4-bit (IQ4R-L) 2-rank heads (124160 a rank).
+- finding: our TP3 cut holds 110592 head rows a rank for 82816 ids (rank 2: 82688); 25% are id -1 padding, a suffix of every class slice, and the head computes them. Weighted by code bits: 20%, 31%, 23% by rank. The upstream 2-rank heads have none.
+- each partition at M 1-4 and 16: every logit written, nothing past the output, hash, f64 product at M 4 (no logit outside rms x 2^-18, rel_l2 1.2e-7), cold timing.
+- against the shipped libbciqr of bc-radiance-2030.5.2, gfx1100 and gfx1201: 44 hashes equal on each (identical across the two cards too), selftest failures 0/0, refusal rc equal, 6 vocab kernel records identical. The tool's verdict is nonpass only through timing: one small built-in head read 5% (gfx1100) and 32% (gfx1201) slower with identical kernel records; the partition timings are within 4.2%.
+- cold timings, M 1-16 (stock): XTX our TP3 ranks 867-915 us, upstream 6-bit 969-1029, 4-bit 922-987; R9700 our TP3 ranks 758-779 us.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -92,3 +121,10 @@ Detailed design and boundaries: docs/design/radiance-kernel-group-qualification.
 - 2026-11-28T08:33:47.490967+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T09:24:04.635107+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T10:32:11.511099+00:00 (updated-by): Updated: section:notes
+
+## Notes Append
+
+2026-11-28 coverage map of the required forms on 2.3 (GPT read-only review). Verified: M64/gated IQR (iqr_gemm_m64), group256 IQ8R (iq8r), Flash-Next w4nl64a8i8h engine form (moe_w4a8i8). Real tests exist but need linking to selected provider/device: E4M3 HC/MTP/ngram (hc_read_e4m3, mtp_enter, ngram_*, r3_ngram_test --selftest, r3_e4m3_f16_test), protected BF16 experts (moe_gemm_bf16 F64 oracle plus worker topology tests). Remaining gaps, smallest additions, in order: (1) U6/U7 run512 and the BF16-scale variant in family.iqr (the selftest's trellis uses 256-row runs); (2) the DFlash U4 I8-table drafter at real draft M/N/K in the IQR overlay's form matrix; (3) a draft_u2 family: gemm_w2a8_nt is execution-only today, needs an output oracle and hashes for the U2/F16/U8 layout; (4) iqr_vocab with model-derived class partitions and rank spans; (5) a bc-gfx12 HC overlay entry on hc_read_e4m3 (decode; prefill delegates upstream); (6) one assertion in the existing worker tests that protected BF16 experts stay on their provider; (7) packed-cache rows (fp8v4/k6v4 stores, fused vs standalone, page boundaries, refusal) by extending the selected selftest cases. Items 1 to 3 sit on the IQ6R decode path that ENG09 found 15% slower than IQ8R, so they go first.
+- 2026-11-28T13:25:13.949344+00:00 (updated-by): Updated: section:notes_append
+- 2026-11-28T15:17:04.940789+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T16:06:46.946274+00:00 (updated-by): Updated: section:notes

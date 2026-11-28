@@ -677,6 +677,91 @@ MOE_HASH_PRINT = ('        {\n'
                   '        }\n')
 
 
+# The IQR case's trellis forms run 256-row runs only; Qwen 27B IQR-V4 stores its ffn_gate_up with 512-row runs (the
+# computed trellis at 6 and 7 bits under one f32 scale a row, rotated). The case gains a run length (256 by default, so
+# every existing form and its hash name is unchanged), its table and host decode window follow it, and the form list
+# gains the two 512-row forms. A trellis weight is whole runs (the layout and the rows refuse anything else with
+# RAD_E_SHAPE), so a 512-row form skips a shape whose N is not a multiple of 512; its hash name carries "run=512".
+RUN_STRUCT_ANCHOR = "struct IqrCase { int kind, B, V, L, rb; bool two, rot; bool rowf = false; };\n"
+RUN_STRUCT_NEW = "struct IqrCase { int kind, B, V, L, rb; bool two, rot; bool rowf = false; int run = 256; };\n"
+RUN_FUNCTION = "static void iqr_gemm_case("
+RUN_NAME_ANCHOR = ("    const RadKernelInfo* r = find(pl, row);\n"
+                   "    const RadKernelInfo* ri = find(pl, ref);\n")
+RUN_NAME = ("    if (f.run != 256) {\n"
+            "        const size_t uh_l = std::strlen(nm);\n"
+            "        std::snprintf(nm + uh_l, sizeof nm - uh_l, \" run=%d\", f.run);\n"
+            "        if (N % f.run) return;   /* a trellis weight is whole runs: the layout and the rows refuse a part */\n"
+            "    }\n")
+RUN_TABLE_ANCHOR = "        p.enc.plane[t].block[0] = 256;\n"
+RUN_TABLE_NEW = "        p.enc.plane[t].block[0] = f.run;\n"
+RUN_WINDOW_ANCHOR = "                const int64_t rr = n / 256 * 256 + (n % 256 - q + 256) % 256;\n"
+RUN_WINDOW_NEW = "                const int64_t rr = n / f.run * f.run + (n % f.run - q + f.run) % f.run;\n"
+RUN_FORMS_ANCHOR = "                { 6, 2, 0, 15, 1, false, true, true },\n"
+RUN_FORMS_NEW = (RUN_FORMS_ANCHOR +
+                 "                { 6, 6, 0, 16, 1, false, true, true, 512 }, { 6, 7, 0, 16, 1, false, true, true, 512 },\n")
+
+# The gated row (gemm_iqr_gated: the gate_up GEMM with its gated activation folded in) is checked byte for byte against
+# its chain on planes from iqr_v4_planes, which also builds the --perfiqr timing planes; both had 256-row runs only.
+# iqr_v4_planes takes a run (0: UH_IQR_RUN, else 256, so --perfiqr can time 512-row runs), the gated case passes its own,
+# and the case gains the 27B gate_up per XTX rank (n 6656, so N 13312 = 26 runs of 512, K 5120) at 512-row runs, B 6
+# and 7, decode, draft and verify row counts.
+V4_PLANES_FUNCTION = "static Planes iqr_v4_planes("
+V4_PLANES_SIG = "static Planes iqr_v4_planes(int64_t N, int64_t K, int B, uint64_t z, bool bf16s = false) {\n"
+V4_PLANES_SIG_NEW = ("static Planes iqr_v4_planes(int64_t N, int64_t K, int B, uint64_t z, bool bf16s = false, int run = 0) {\n"
+                     "    if (run <= 0) run = std::getenv(\"UH_IQR_RUN\") ? std::atoi(std::getenv(\"UH_IQR_RUN\")) : 256;\n")
+V4_PLANES_RUN_ANCHOR = "    p.enc.plane[t].block[0] = 256;\n"
+V4_PLANES_RUN_NEW = "    p.enc.plane[t].block[0] = run;\n"
+GATED_SIG = "static void iqr_gated_case(const Plugin& pl, int B, int64_t M, int64_t n, int64_t K) {\n"
+GATED_SIG_NEW = "static void iqr_gated_case(const Plugin& pl, int B, int64_t M, int64_t n, int64_t K, int run = 256) {\n"
+GATED_NAME_ANCHOR = ('    std::snprintf(nm, sizeof nm, "gemm_iqr_gated trellis-mad B=%d row-f32 M=%lld n=%lld K=%lld", B,\n'
+                     '                  (long long)M, (long long)n, (long long)K);\n')
+GATED_NAME_RUN = ("    if (run != 256) {\n"
+                  "        const size_t uh_l = std::strlen(nm);\n"
+                  "        std::snprintf(nm + uh_l, sizeof nm - uh_l, \" run=%d\", run);\n"
+                  "        if (N % run) return;   /* a trellis weight is whole runs */\n"
+                  "    }\n")
+GATED_PLANES_ANCHOR = "    Planes p = iqr_v4_planes(N, K, B, 0x6A7ED00Du + (uint64_t)(B * 97 + M));\n"
+GATED_PLANES_NEW = "    Planes p = iqr_v4_planes(N, K, B, 0x6A7ED00Du + (uint64_t)(B * 97 + M), false, run);\n"
+RUN_GATED_CASES = ("            for (const int uh_b : { 6, 7 })\n"
+                   "                for (const int64_t uh_m : { (int64_t)1, (int64_t)4, (int64_t)16 })\n"
+                   "                    iqr_gated_case(pl, uh_b, uh_m, 6656, 5120, 512);\n")
+
+# The DFlash2/MTP draft head (gemm_w2a8_nt): the shipped selftest only runs it on unset operands (gemm_case). The family
+# adds a numeric case: U2 codes with an f16 scale and a u8 zero per 128 of K through the row's own layout, an exact int8
+# activation in quant_act_i8's fragment order with its group sums, a double-precision oracle over sampled columns, a
+# hash of every output, and the row's refusals. Extra "N:K:M" shapes from UH_HASH_CASES run grouped by (N, K), so a
+# head shard's weight is built and stored once for all its row counts. The function goes ahead of
+# w4a8_multi_user_exact, after every helper it uses; the call follows the row's execution-only case.
+W2A8_FUNC_ANCHOR = "static void w4a8_multi_user_exact(const Plugin& pl) {\n"
+W2A8_FUNC = "/* unit harness: gemm_w2a8_nt (the DFlash2/MTP draft head) against an output oracle. U2 codes, an f16 scale and a u8 zero\n * point per 128 of K (asymmetric, w ~ sc * (q - zp)), stored through the row's own layout hook; an exact int8\n * activation with an f32 scale a row, written in quant_act_i8's fragment order with its [K/128][Mpad] group sums. The\n * oracle is the double-precision product over sampled columns (every row), held to a relative L2; the whole output is\n * hashed per shape. */\nstatic void w2a8_numeric(const Plugin& pl, int64_t N, int64_t K, const std::vector<int64_t>& Ms) {\n    const char* row = \"gemm_w2a8_nt\";\n    if (!sel(row)) return;\n    char nm[192];\n    const RadKernelInfo* r = find(pl, row);\n    std::snprintf(nm, sizeof nm, \"%s numeric N=%lld K=%lld\", row, (long long)N, (long long)K);\n    if (!r || !r->layout || !r->relayout) { ok(nm, false, \"row or hooks absent\"); return; }\n    const int64_t G = K / 128;\n    Planes p;\n    p.enc = rad_enc_affine(RAD_U2, RAD_F16, 1, 128);\n    rad_enc_add_plane(&p.enc, \"zero\", RAD_U8, 1, 128);\n    p.size(N, K);\n    const int ic = p.find(\"codes\"), is = p.find(\"scale\"), iz = p.find(\"zero\");\n    const int64_t rb = p.row_bytes(ic), zb = p.row_bytes(iz);\n    st_par_for(N, [&](int64_t n) {\n        for (int64_t k = 0; k < K; ++k)\n            rad_store_code(p.data[(size_t)ic].data() + n * rb, RAD_U2, k,\n                           (int)(st_mix32((uint32_t)(n * K + k) ^ 0x2b2bu) & 3u));\n        for (int64_t g = 0; g < G; ++g) {\n            const uint32_t h = st_mix32((uint32_t)(n * G + g) ^ 0x7a11u);\n            rad_store_f32(p.data[(size_t)is].data(), RAD_F16, n * G + g, 0.002f * (float)(1 + h % 40));\n            rad_store_code(p.data[(size_t)iz].data() + n * zb, RAD_U8, g, (int)((h >> 8) & 3u));\n        }\n    });\n    std::vector<RadParam> lp = { PI(\"N\", N), PI(\"K\", K), PI(\"group\", 128), PS(\"dtype\", \"w2a8\") };\n    std::vector<uint8_t> wq, ws;\n    const int rw = stored(r, lp, 2, p, { \"codes\" }, &wq);\n    const int rs = stored(r, lp, 3, p, { \"scale\", \"zero\" }, &ws);\n    if (rw != RAD_OK || rs != RAD_OK) { ok(nm, false, \"relayout rc \" + std::to_string(rw) + \"/\" + std::to_string(rs)); return; }\n    void* d_w = dalloc(wq.size());\n    void* d_s = dalloc(ws.size());\n    if (!d_w || !d_s) { ok(nm, false, \"hipMalloc failed\"); return; }\n    st_memcpy(d_w, wq.data(), wq.size(), hipMemcpyHostToDevice);\n    st_memcpy(d_s, ws.data(), ws.size(), hipMemcpyHostToDevice);\n    for (const int64_t M : Ms) {\n        std::snprintf(nm, sizeof nm, \"%s numeric M=%lld N=%lld K=%lld\", row, (long long)M, (long long)N, (long long)K);\n        const int64_t Mpad = (M + 15) / 16 * 16;\n        std::vector<int8_t> code((size_t)(M * K));       /* the activation's codes, in K order */\n        std::vector<uint8_t> ha((size_t)(M * K));        /* the same codes in quant_act_i8's fragment order */\n        std::vector<float> as((size_t)M), asum((size_t)(G * Mpad), 0.0f);\n        for (int64_t m = 0; m < M; ++m) {\n            as[(size_t)m] = 0.001f * (float)(1 + st_mix32((uint32_t)m ^ 0x5ca1eu) % 50);\n            for (int64_t k = 0; k < K; ++k) {\n                const int c = (int)(st_mix32((uint32_t)(m * K + k) ^ 0xac7u) % 255u) - 127;\n                code[(size_t)(m * K + k)] = (int8_t)c;\n                asum[(size_t)((k / 128) * Mpad + m)] += (float)c;\n            }\n            for (int64_t i = 0; i < K; ++i) {\n                const int64_t s = i >> 4, j = i & 15;\n                const int64_t src = (s << 4) + 8 * ((j & 7) >> 2) + 4 * (j >> 3) + (j & 3);\n                ha[(size_t)(m * K + i)] = (uint8_t)code[(size_t)(m * K + src)];\n            }\n        }\n        void* d_a = dalloc(ha.size());\n        void* d_as = dalloc(as.size() * 4);\n        void* d_sum = dalloc(asum.size() * 4);\n        void* d_y = dalloc((size_t)(M * N * 2));\n        if (!d_a || !d_as || !d_sum || !d_y) { ok(nm, false, \"hipMalloc failed\"); return; }\n        st_memcpy(d_a, ha.data(), ha.size(), hipMemcpyHostToDevice);\n        st_memcpy(d_as, as.data(), as.size() * 4, hipMemcpyHostToDevice);\n        st_memcpy(d_sum, asum.data(), asum.size() * 4, hipMemcpyHostToDevice);\n        auto launch = [&](int64_t n_rows, bool with_sum) {\n            std::vector<RadTensor> ts = {\n                T(d_a, RAD_I8, { M, K }), T(d_as, RAD_F32, { M }),\n                T(d_w, RAD_U8, { (int64_t)wq.size() }), T(d_s, RAD_U8, { (int64_t)ws.size() }),\n                T(d_y, RAD_BF16, { M, n_rows }), T(d_sum, RAD_F32, { (int64_t)asum.size() }), T(nullptr, RAD_U8, { 1 }),\n            };\n            if (!with_sum) absent(ts[5]);\n            absent(ts[6]);\n            return launch_row(r, ts, { PI(\"M\", M), PI(\"N\", n_rows), PI(\"K\", K), PI(\"group\", 128), PS(\"dtype\", \"w2a8\") });\n        };\n        const int rc = launch(N, true);\n        if (rc != RAD_OK) { ok(nm, false, \"rc=\" + std::to_string(rc)); continue; }\n        std::vector<uint16_t> hy((size_t)(M * N));\n        st_memcpy(hy.data(), d_y, hy.size() * 2, hipMemcpyDeviceToHost);\n        {\n            uint64_t uh = 1469598103934665603ull;\n            for (uint16_t hv : hy) { uh ^= hv; uh *= 1099511628211ull; }\n            std::printf(\"UNITHASH gemm_w2a8_nt N=%lld K=%lld M=%lld %016llx\\n\", (long long)N, (long long)K,\n                        (long long)M, (unsigned long long)uh);\n        }\n        const int64_t nstep = N > 96 ? N / 96 : 1;\n        double num = 0, den = 0, num_nz = 0;   /* num_nz: the same product with the zero points left out */\n        for (int64_t m = 0; m < M; ++m)\n            for (int64_t n = 0; n < N; n = (n + 1 == N) ? N : std::min(n + nstep, N - 1)) {\n                double acc = 0, acc_nz = 0;\n                for (int64_t g = 0; g < G; ++g) {\n                    const double z = rad_load_f32(p.data[(size_t)iz].data() + n * zb, RAD_U8, g);\n                    const double sc = rad_load_f32(p.data[(size_t)is].data(), RAD_F16, n * G + g);\n                    double grp = 0, grp_nz = 0;\n                    for (int64_t k = g * 128; k < (g + 1) * 128; ++k) {\n                        const double a = (double)code[(size_t)(m * K + k)];\n                        const double q = rad_load_f32(p.data[(size_t)ic].data() + n * rb, RAD_U2, k);\n                        grp += a * (q - z);\n                        grp_nz += a * q;\n                    }\n                    acc += grp * sc;\n                    acc_nz += grp_nz * sc;\n                }\n                acc *= (double)as[(size_t)m];\n                acc_nz *= (double)as[(size_t)m];\n                const double y = (double)h_bf16(hy[(size_t)(m * N + n)]);\n                num += (y - acc) * (y - acc);\n                num_nz += (y - acc_nz) * (y - acc_nz);\n                den += acc * acc;\n            }\n        const double rel = den > 0 ? std::sqrt(num / den) : std::sqrt(num);\n        const double rel_nz = den > 0 ? std::sqrt(num_nz / den) : std::sqrt(num_nz);\n        std::printf(\"        rel_l2 %.3e (zero points left out: %.3e)\\n\", rel, rel_nz);\n        ok(nm, rel < 1e-2, fmt(\"rel_l2 %.3e\", rel));\n        /* the oracle tells a wrong decode from a right one: without the zero points it must miss by far */\n        ok(fmt(\"%s: the oracle rejects a decode without the zero points\", nm).c_str(), rel_nz > 0.1,\n           fmt(\"rel_l2 %.3e\", rel_nz));\n        if (M == Ms.front()) {\n            /* The contract's refusals: the 2-bit grid is always asymmetric, so a call without the group sums is\n             * refused, as is an N that is not a multiple of 16; a plain bf16 table is not a w2a8 weight. */\n            ok(\"gemm_w2a8_nt refuses a call without the activation group sums\", launch(N, false) != RAD_OK);\n            ok(\"gemm_w2a8_nt refuses N not a multiple of 16\", launch(N - 8, true) != RAD_OK);\n            Planes pp; pp.enc = rad_enc_plain(RAD_BF16); pp.size(256, 256);\n            std::vector<uint8_t> po;\n            const std::vector<RadParam> plp = { PI(\"N\", 256), PI(\"K\", 256), PI(\"group\", 128), PS(\"dtype\", \"w2a8\") };\n            const int prc = stored(r, plp, 2, pp, { \"codes\" }, &po);\n            ok(\"gemm_w2a8_nt's layout refuses a plain bf16 weight\", prc != RAD_OK && prc != RAD_E_UNSUPPORTED,\n               \"rc \" + std::to_string(prc));\n        }\n    }\n}\n\n"
+W2A8_CASES_ANCHOR = ('        gemm_case(pl, "gemm_w2a8_nt",        "w2a8",    M, N, K, RAD_I8,  1, 1, 0, N*K/4, '
+                     'N*(K/128)*4);\n')
+W2A8_CASES_BLOCK = ('        if (sel("gemm_w2a8_nt")) {\n'
+                    '            w2a8_numeric(pl, 512, 1024, { 1, 4, 16 });\n'
+                    '            if (const char* uh_cases = std::getenv("UH_HASH_CASES")) {\n'
+                    '                std::vector<std::pair<std::pair<long long, long long>, std::vector<int64_t>>> uh_g;\n'
+                    '                for (const char* s = uh_cases; *s;) {\n'
+                    '                    long long un = 0, uk = 0, um = 0; int used = 0;\n'
+                    '                    if (std::sscanf(s, "%lld:%lld:%lld%n", &un, &uk, &um, &used) < 3) break;\n'
+                    '                    if (uh_g.empty() || uh_g.back().first != std::make_pair(un, uk))\n'
+                    '                        uh_g.push_back({ { un, uk }, {} });\n'
+                    '                    uh_g.back().second.push_back(um);\n'
+                    '                    s += used;\n'
+                    "                    if (*s == ',') ++s;\n"
+                    '                }\n'
+                    '                for (const auto& uh_nk : uh_g) w2a8_numeric(pl, uh_nk.first.first, uh_nk.first.second, uh_nk.second);\n'
+                    '            }\n'
+                    '        }\n')
+
+
+# The vocabulary head over a model's own rank partitions (vocab_partitions derives them from the container): per class the
+# rows a rank holds and how many carry an id, the converter's id -1 padding after them. The case is the harness's own,
+# placed ahead of the embed case after the helpers it uses; it runs with the vocabulary head's other cases.
+VOCAB_PART_INCLUDE_ANCHOR = "#include <algorithm>\n"
+VOCAB_PART_FUNC_ANCHOR = "struct IqrEmbedCase { int kind, B, L; bool two, rot; };\n"
+VOCAB_PART_CALL = "        vocab_part_cases(pl);\n"
+VOCAB_PART_FUNC = "/* unit harness: the vocabulary head's rank partitions as a model's container cuts them. UH_VOCAB_PARTS is\n * \"label=off:share:B/rows/real,...\" entries separated by ';': a rank's share [off, off + share) of the vocabulary and,\n * per width class, the rows the rank holds and how many of them carry an id. The rest are the converter's padding: id -1\n * in a suffix of the class's slice, no entry in the id map, no logit. Each partition's weights are built and stored once,\n * with random codes in every row, padding included; the row then runs at each M of UH_VOCAB_PARTS_M. Every logit of the\n * share must be written (the output starts as NaN), nothing past the output may change, and the output is hashed. At M 4\n * the logits are also compared with the f64 product, as vocab_head_case does. UH_TIME_ITERS times each M cold. */\nstatic void vocab_part_case(const Plugin& pl, const std::string& label, int64_t off, int64_t V,\n                            const std::vector<VocabClass>& cls, const std::vector<int64_t>& real,\n                            const std::vector<int64_t>& Ms, int64_t K) {\n    const char* row = \"logits_gemm_vocab_iqr\";\n    const RadKernelInfo* r = find(pl, row);\n    const std::string base_nm = std::string(row) + \" part \" + label;\n    if (!r || !r->layout || !r->relayout || !r->scratch) { ok(base_nm.c_str(), false, \"row or hooks absent\"); return; }\n    int64_t sum_real = 0, sum_rows = 0;\n    for (size_t i = 0; i < cls.size(); ++i) { sum_real += real[i]; sum_rows += cls[i].rows; }\n    if (cls.empty() || cls.size() > 4 || sum_real != V || K % 256) {\n        ok(base_nm.c_str(), false, \"malformed partition: real rows \" + std::to_string(sum_real) + \" for share \" + std::to_string(V));\n        return;\n    }\n    /* the rank's place in an even split: every earlier rank holds a share of the first rank's size, none smaller than V */\n    const int64_t rank = off == 0 ? 0 : off / V;\n    const int64_t nkb = K / 128;\n    uint64_t z = 0x9E3779B97F4A7C15ull * (uint64_t)(V + off * 7 + K + sum_rows);\n    auto rnd = [&]() {\n        z += 0x9E3779B97F4A7C15ull;\n        uint64_t x = z;\n        x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull;\n        x = (x ^ (x >> 27)) * 0x94D049BB133111EBull;\n        return x ^ (x >> 31);\n    };\n    static const uint32_t kU[] = { 0, RAD_U1, RAD_U2, RAD_U3, RAD_U4, RAD_U5, RAD_U6, RAD_U7 };\n    std::vector<int32_t> perm((size_t)V);\n    for (int64_t i = 0; i < V; ++i) perm[(size_t)i] = (int32_t)i;\n    for (int64_t i = V - 1; i > 0; --i) std::swap(perm[(size_t)i], perm[(size_t)(rnd() % (uint64_t)(i + 1))]);\n    bool oracle = false;\n    for (const int64_t M : Ms) oracle = oracle || M == 4;\n\n    std::vector<RadParam> gp = { PI(\"M\", Ms[0]), PI(\"n_vocab\", V), PI(\"n_embd\", K), PS(\"dtype\", \"bf16\"),\n                                 PI(\"vocab_offset\", off) };\n    static const char* kRows[] = { \"rows0\", \"rows1\", \"rows2\", \"rows3\" };\n    for (size_t i = 0; i < cls.size(); ++i) gp.push_back(PI(kRows[i], cls[i].rows));\n    std::vector<double> Wd(oracle ? (size_t)(V * K) : 0u);\n    std::vector<RadTensor> ts(1 + 3 * 4 + 2);\n    std::vector<int32_t> vrow((size_t)V, -1);\n    int64_t base = 0;\n    for (size_t ci = 0; ci < cls.size(); ++ci) {\n        const VocabClass& vc = cls[ci];\n        const int64_t N = vc.rows, R = real[ci];\n        Planes p;\n        rad_enc_clear(&p.enc);\n        rad_enc_copy_str(p.enc.scheme, \"trellis\");\n        rad_enc_add_plane(&p.enc, \"codes\", kU[vc.B], 1, 1);\n        rad_enc_add_plane(&p.enc, \"scale\", RAD_F32, 1, 0);\n        const int t = rad_enc_add_table(&p.enc, \"trellis\", RAD_I8, (int64_t)1 << 16, 1);\n        p.enc.plane[t].block[0] = 256;   /* runs of 256 rows */\n        p.enc.plane[t].block[1] = 0;\n        rad_enc_add_table(&p.enc, \"trellis.mad\", RAD_U32, 2, 1);\n        rad_enc_add_plane(&p.enc, \"scale.col\", RAD_F32, 0, 128);\n        rad_enc_copy_str(p.enc.transform, \"fwht128\");\n        p.size(N, K);\n        const int ic = p.find(\"codes\"), is = p.find(\"scale\"), ia = p.find(\"trellis\");\n        for (int64_t n = 0; n < N; ++n)\n            for (int64_t c = 0; c < K; ++c)\n                rad_store_bits(p.data[(size_t)ic].data() + n * p.row_bytes(ic), vc.B, c,\n                               (uint32_t)(rnd() & ((1ull << vc.B) - 1)));\n        const uint32_t A = (uint32_t)(rnd() & 0xFFFFFFu) | 1u, Bc = (uint32_t)rnd();\n        uint32_t* ab = (uint32_t*)p.data[(size_t)p.find(\"trellis.mad\")].data();\n        ab[0] = A;\n        ab[1] = Bc;\n        for (uint32_t st = 0; st < (1u << 16); ++st) {\n            const uint32_t h = ((st & 0xFFFFFFu) * A + Bc) & 0x3F3F3F3Fu;\n            p.data[(size_t)ia][st] = (uint8_t)(int8_t)((int)((h & 0xFFu) + ((h >> 8) & 0xFFu) +\n                                                             ((h >> 16) & 0xFFu) + (h >> 24)) - 126);\n        }\n        std::vector<float> rs((size_t)N), cf((size_t)nkb);\n        for (int64_t n = 0; n < N; ++n) rs[(size_t)n] = std::ldexp(1.0f + (float)(rnd() % 1000) / 1000.0f, -9 - (int)(rnd() % 3));\n        for (int64_t g = 0; g < nkb; ++g) cf[(size_t)g] = 0.5f + (float)(rnd() % 1000) / 1000.0f;\n        for (int64_t n = 0; n < N; ++n) ((float*)p.data[(size_t)is].data())[n] = rs[(size_t)n];\n        for (int64_t g = 0; g < nkb; ++g) ((float*)p.data[(size_t)p.find(\"scale.col\")].data())[g] = cf[(size_t)g];\n        /* a class's ids ascending, as the converter writes them */\n        std::sort(perm.begin() + base, perm.begin() + base + R);\n        if (oracle) {\n            const int C = (16 + vc.B - 1) / vc.B;\n            const int8_t* aux = (const int8_t*)p.data[(size_t)ia].data();\n            for (int64_t n = 0; n < R; ++n) {\n                const int64_t id = perm[(size_t)(base + n)];\n                for (int64_t k = 0; k < K; ++k) {\n                    uint32_t st = 0;\n                    for (int q = C - 1; q >= 0; --q) {\n                        const int64_t rr = n / 256 * 256 + (n % 256 - q + 256) % 256;\n                        st = ((st << vc.B) | rad_load_bits(p.data[(size_t)ic].data() + rr * p.row_bytes(ic), vc.B, k)) & 0xFFFFu;\n                    }\n                    Wd[(size_t)(id * K + k)] = (double)aux[st] * rs[(size_t)n] * cf[(size_t)(k / 128)];\n                }\n            }\n        }\n        const int op = 1 + 3 * (int)ci;\n        std::vector<uint8_t> wq, wsc;\n        RadLayout lw, ls;\n        const int rw = stored(r, gp, op, p, { \"codes\", \"trellis\", \"trellis.mad\" }, &wq, &lw);\n        const int rsc = stored(r, gp, op + 1, p, { \"scale\", \"scale.col\" }, &wsc, &ls);\n        if (rw != RAD_OK || rsc != RAD_OK) {\n            ok(base_nm.c_str(), false, \"relayout rc \" + std::to_string(rw) + \"/\" + std::to_string(rsc));\n            return;\n        }\n        std::vector<int32_t> ids((size_t)N, -1);\n        for (int64_t n = 0; n < R; ++n) {\n            ids[(size_t)n] = perm[(size_t)(base + n)] + (int32_t)off;\n            vrow[(size_t)perm[(size_t)(base + n)]] = (int32_t)((uint32_t)vc.B << 28) | (int32_t)(n + rank * N);\n        }\n        void* d_w = dalloc(wq.size());\n        void* d_s = dalloc(wsc.size());\n        void* d_r = dalloc(ids.size() * 4);\n        if (!d_w || !d_s || !d_r) { ok(base_nm.c_str(), false, \"hipMalloc failed\"); return; }\n        st_memcpy(d_w, wq.data(), wq.size(), hipMemcpyHostToDevice);\n        st_memcpy(d_s, wsc.data(), wsc.size(), hipMemcpyHostToDevice);\n        st_memcpy(d_r, ids.data(), ids.size() * 4, hipMemcpyHostToDevice);\n        ts[(size_t)op] = T(d_w, lw.dtype, { N, K });\n        ts[(size_t)op + 1] = T(d_s, ls.dtype, { N, nkb });\n        ts[(size_t)op + 2] = T(d_r, RAD_I32, { N });\n        base += R;\n    }\n    for (size_t ci = cls.size(); ci < 4; ++ci)\n        for (int j = 0; j < 3; ++j) {\n            ts[1 + 3 * ci + (size_t)j] = T(nullptr, RAD_U8, { 1 });\n            absent(ts[1 + 3 * ci + (size_t)j]);\n        }\n    void* d_m = dalloc(vrow.size() * 4);\n    if (!d_m) { ok(base_nm.c_str(), false, \"hipMalloc failed\"); return; }\n    st_memcpy(d_m, vrow.data(), vrow.size() * 4, hipMemcpyHostToDevice);\n    ts[13] = T(d_m, RAD_I32, { V, 1 });\n\n    int64_t Mx = 0;\n    for (const int64_t M : Ms) Mx = std::max(Mx, M);\n    const size_t guard = 1u << 16;\n    void* d_x = dalloc((size_t)(Mx * K) * 2);\n    void* d_y = dalloc(((size_t)(Mx * V) + guard) * 4);\n    if (!d_x || !d_y) { ok(base_nm.c_str(), false, \"hipMalloc failed\"); return; }\n    void* scratch = nullptr;\n    int64_t scratch_bytes = 0;\n    for (const int64_t M : Ms) {\n        char nm[240];\n        std::snprintf(nm, sizeof nm, \"%s off=%lld V=%lld rows=%lld K=%lld M=%lld\", base_nm.c_str(), (long long)off,\n                      (long long)V, (long long)sum_rows, (long long)K, (long long)M);\n        gp[0] = PI(\"M\", M);\n        std::vector<uint16_t> hx((size_t)(M * K));\n        for (auto& v : hx) v = h_to_bf16((float)((double)(int64_t)(rnd() % 20001 - 10000) / 4000.0));\n        st_memcpy(d_x, hx.data(), hx.size() * 2, hipMemcpyHostToDevice);\n        std::vector<float> nan((size_t)(M * V) + guard, std::nanf(\"\"));\n        for (size_t i = (size_t)(M * V); i < nan.size(); ++i) nan[i] = 12345.0f;\n        st_memcpy(d_y, nan.data(), nan.size() * 4, hipMemcpyHostToDevice);\n        ts[0] = T(d_x, RAD_BF16, { M, K });\n        ts[14] = T(d_y, RAD_F32, { M, V });\n        RadArgs a;\n        std::memset(&a, 0, sizeof(a));\n        a.t = ts.data(); a.n_t = (int)ts.size();\n        a.p = gp.data(); a.n_p = (int)gp.size();\n        a.world_size = 1;\n        const int64_t need = r->scratch(&a);\n        if (need > scratch_bytes) { scratch = dalloc((size_t)need); scratch_bytes = need; }\n        if (need > 0) { a.scratch = scratch; a.scratch_bytes = need; }\n        const int rc = r->launch(&a, (RadStream) nullptr);\n        if (rc != RAD_OK || st_stream_sync(nullptr) != hipSuccess) { ok(nm, false, \"rc \" + std::to_string(rc)); continue; }\n        std::vector<float> y((size_t)(M * V) + guard);\n        st_memcpy(y.data(), d_y, y.size() * 4, hipMemcpyDeviceToHost);\n        int64_t unset = 0, past = 0, bad = 0;\n        uint64_t uh = 1469598103934665603ull;\n        for (size_t i = 0; i < (size_t)(M * V); ++i) {\n            if (std::isnan(y[i])) ++unset;\n            uint32_t u; std::memcpy(&u, &y[i], 4); uh ^= u; uh *= 1099511628211ull;\n        }\n        for (size_t i = (size_t)(M * V); i < y.size(); ++i) past += y[i] != 12345.0f;\n        std::printf(\"UNITHASH %s %016llx\\n\", nm, (unsigned long long)uh);\n        {   /* a plain bf16 table is not an IQR weight: the row must refuse it as the base does */\n            Planes pp; pp.enc = rad_enc_plain(RAD_BF16); pp.size(256, 256);\n            std::vector<uint8_t> po; RadLayout pl2{};\n            const int prc = stored(r, gp, 1, pp, { \"codes\" }, &po, &pl2);\n            std::printf(\"UNITLAYOUT plain_bf16 rc=%d\\n\", prc);\n        }\n        std::string note;\n        if (oracle && M == 4) {\n            std::vector<double> xr((size_t)(M * K)), ref((size_t)(M * V));\n            for (int64_t m = 0; m < M; ++m)\n                for (int64_t g = 0; g < nkb; ++g) {\n                    float v[128];\n                    for (int j = 0; j < 128; ++j) v[j] = h_bf16(hx[(size_t)(m * K + g * 128 + j)]);\n                    h_fwht(v, 128);\n                    float am = 0.0f;\n                    for (int j = 0; j < 128; ++j) am = std::max(am, std::fabs(v[j]));\n                    const float inv = am > 0.0f ? 16256.0f / am : 0.0f, sc = am / 16256.0f;\n                    for (int j = 0; j < 128; ++j) {\n                        const float q = std::fmin(std::fmax(rintf(v[j] * inv), -16256.0f), 16256.0f);\n                        xr[(size_t)(m * K + g * 128 + j)] = (double)q * (double)sc;\n                    }\n                }\n            std::vector<std::thread> th;\n            const int nt = 8;\n            for (int w = 0; w < nt; ++w)\n                th.emplace_back([&, w]() {\n                    for (int64_t v = w; v < V; v += nt)\n                        for (int64_t m = 0; m < M; ++m) {\n                            double s = 0.0;\n                            for (int64_t k = 0; k < K; ++k) s += Wd[(size_t)(v * K + k)] * xr[(size_t)(m * K + k)];\n                            ref[(size_t)(m * V + v)] = s;\n                        }\n                });\n            for (auto& t_ : th) t_.join();\n            double r2 = 0.0, e2 = 0.0;\n            for (const double v : ref) r2 += v * v;\n            const double rms = std::sqrt(r2 / (double)ref.size());\n            for (size_t i = 0; i < ref.size(); ++i) {\n                const double d = (double)y[i] - ref[i];\n                e2 += d * d;\n                if (!(std::fabs(d) <= std::ldexp(rms, -18))) ++bad;\n            }\n            note = \", rel_l2 \" + std::to_string(std::sqrt(e2 / (r2 > 0 ? r2 : 1.0)));\n            std::printf(\"UNITORACLE %s: %lld of %lld logits outside rms * 2^-18, rel_l2 %.3g\\n\", nm, (long long)bad,\n                        (long long)ref.size(), std::sqrt(e2 / (r2 > 0 ? r2 : 1.0)));\n        }\n        ok(nm, !unset && !past && !bad,\n           std::to_string(unset) + \" unwritten, \" + std::to_string(past) + \" written past the output, \" +\n               std::to_string(bad) + \" off\" + note);\n        if (const char* it = std::getenv(\"UH_TIME_ITERS\")) {\n            const int n = std::atoi(it);\n            const size_t fb = 256ull << 20;\n            void* flush = dalloc(fb);\n            hipEvent_t e0, e1;\n            (void)hipEventCreate(&e0); (void)hipEventCreate(&e1);\n            std::vector<float> us;\n            for (int i = 0; i < n + 1 && flush; ++i) {\n                (void)hipMemset(flush, i, fb); (void)hipDeviceSynchronize();\n                (void)hipEventRecord(e0);\n                const int rc2 = r->launch(&a, (RadStream) nullptr);\n                (void)hipEventRecord(e1); (void)hipEventSynchronize(e1);\n                float ms = 0; (void)hipEventElapsedTime(&ms, e0, e1);\n                if (rc2 == RAD_OK && i) us.push_back(ms * 1000.0f);\n            }\n            if (!us.empty()) { std::sort(us.begin(), us.end()); std::printf(\"UNITTIME %s %.2f\\n\", nm, us[us.size() / 2]); }\n        }\n        std::fflush(stdout);\n    }\n    dfree_all();\n}\n\n/* UH_VOCAB_PARTS and UH_VOCAB_PARTS_M (see vocab_part_case); a malformed list fails the case. */\nstatic void vocab_part_cases(const Plugin& pl) {\n    const char* parts = std::getenv(\"UH_VOCAB_PARTS\");\n    if (!parts || !sel(\"logits_gemm_vocab_iqr\")) return;\n    std::vector<int64_t> Ms;\n    if (const char* s = std::getenv(\"UH_VOCAB_PARTS_M\"))\n        while (*s) {\n            char* e = nullptr;\n            const long long m = std::strtoll(s, &e, 10);\n            if (e == s || m < 1) break;\n            Ms.push_back(m);\n            s = *e == ',' ? e + 1 : e;\n        }\n    if (Ms.empty()) { ok(\"vocab partitions\", false, \"UH_VOCAB_PARTS_M names no row count\"); return; }\n    const std::string all = parts;\n    size_t at = 0;\n    while (at < all.size()) {\n        size_t end = all.find(';', at);\n        if (end == std::string::npos) end = all.size();\n        const std::string one = all.substr(at, end - at);\n        at = end + 1;\n        const size_t eq = one.find('=');\n        long long off = 0, share = 0;\n        int used = 0;\n        if (eq == std::string::npos || std::sscanf(one.c_str() + eq + 1, \"%lld:%lld:%n\", &off, &share, &used) < 2 || !used) {\n            ok(\"vocab partitions\", false, \"malformed entry \" + one);\n            return;\n        }\n        std::vector<VocabClass> cls;\n        std::vector<int64_t> real;\n        for (const char* q = one.c_str() + eq + 1 + used; *q;) {\n            int B = 0, n = 0;\n            long long rows = 0, rr = 0;\n            if (std::sscanf(q, \"%d/%lld/%lld%n\", &B, &rows, &rr, &n) < 3 || B < 1 || B > 7 || rr > rows || rr < 0) {\n                ok(\"vocab partitions\", false, \"malformed class in \" + one);\n                return;\n            }\n            cls.push_back({ B, rows });\n            real.push_back(rr);\n            q += n;\n            if (*q == ',') ++q;\n        }\n        vocab_part_case(pl, one.substr(0, eq), off, share, cls, real, Ms, 5120);\n    }\n}\n\n"
+
 def _edit_function(text: str, function: str, anchor: str, replacement: str) -> str:
     """Replace ``anchor`` once inside the body of ``function`` (up to the next top-level static function)."""
     start = text.find(function)
@@ -703,7 +788,13 @@ FIND_ANCHOR = ("static const RadKernelInfo* find(const Plugin& pl, const char* n
                "        if (!std::strcmp(pl.kernel_at(k)->name, name)) return pl.kernel_at(k);\n"
                "    return nullptr;\n"
                "}\n")
-FIND_NEW = ("static const RadKernelInfo* find(const Plugin& pl, const char* name) {\n"
+FIND_NEW = ("/* an overlay run: the base plugin the overlay's absent rows (the int8 reference rows) come from */\n"
+            "static const Plugin* uh_base() {\n"
+            "    static Plugin uh_pl; static bool uh_tried = false, uh_ok = false;\n"
+            "    if (!uh_tried) { uh_tried = true; if (const char* b = std::getenv(\"UH_BASE_PLUGIN\")) uh_ok = load(&uh_pl, b); }\n"
+            "    return uh_ok ? &uh_pl : nullptr;\n"
+            "}\n"
+            "static const RadKernelInfo* find(const Plugin& pl, const char* name) {\n"
             "    if (const char* uh_pre = std::getenv(\"UH_ROW_PREFIX\")) {\n"
             "        const std::string uh_name = std::string(uh_pre) + name;\n"
             "        for (int k = 0; k < pl.kernel_count(); ++k)\n"
@@ -711,14 +802,9 @@ FIND_NEW = ("static const RadKernelInfo* find(const Plugin& pl, const char* name
             "    }\n"
             "    for (int k = 0; k < pl.kernel_count(); ++k)\n"
             "        if (!std::strcmp(pl.kernel_at(k)->name, name)) return pl.kernel_at(k);\n"
-            "    /* an overlay run: the rows the overlay does not carry (the int8 reference rows) come from the base plugin */\n"
-            "    if (const char* uh_base = std::getenv(\"UH_BASE_PLUGIN\")) {\n"
-            "        static Plugin uh_pl; static bool uh_tried = false, uh_ok = false;\n"
-            "        if (!uh_tried) { uh_tried = true; uh_ok = load(&uh_pl, uh_base); }\n"
-            "        if (uh_ok)\n"
-            "            for (int k = 0; k < uh_pl.kernel_count(); ++k)\n"
-            "                if (!std::strcmp(uh_pl.kernel_at(k)->name, name)) return uh_pl.kernel_at(k);\n"
-            "    }\n"
+            "    if (const Plugin* uh_pl = uh_base())\n"
+            "        for (int k = 0; k < uh_pl->kernel_count(); ++k)\n"
+            "            if (!std::strcmp(uh_pl->kernel_at(k)->name, name)) return uh_pl->kernel_at(k);\n"
             "    return nullptr;\n"
             "}\n")
 EMBED_ANCHOR = ("    std::vector<uint16_t> got((size_t)(M * dim)), want((size_t)dim);\n"
@@ -822,6 +908,52 @@ DEVICE_CHECK = r"""#ifdef RAD_HAVE_HIP
 """
 
 
+# The owned IQR forms (bc-iqr serves the V4 trunk: the computed trellis, 6 and 7-bit codes). With UH_IQR_OWNED set the
+# selftest's `gemm_iqr` case runs only those forms through its GEMM rows and its gated row, so an overlay that owns them is
+# compared on what it serves rather than reported missing on every other form; the gated row hashes its three outputs and
+# takes extra "M:n:K" cases from UH_GATED_CASES (each at both owned widths).
+OWNED_GEMM_ANCHOR = ('    if (!sel(row) && !sel("gemm_iqr")) return;\n'
+                     '    static const char* kKind[] = { "", "signed", "zero", "table", "grid", "trellis", "trellis-mad" };\n')
+OWNED_GEMM_SKIP = '    if (std::getenv("UH_IQR_OWNED") && !(f.kind == 6 && (f.B == 6 || f.B == 7))) return;\n'
+OWNED_GATED_ANCHOR = ('    if (!sel("gemm_iqr_gated") && !sel("gemm_iqr")) return;\n'
+                      '    const int64_t N = 2 * n, nkb = K / 128;\n')
+OWNED_GATED_SKIP = '    if (std::getenv("UH_IQR_OWNED") && B != 6 && B != 7) return;\n'
+GATED_HASH_ANCHOR = ('    std::snprintf(d, sizeof d, "%zu codes, %zu scales, %zu products differ", dq, ds, dy);\n'
+                     '    ok(nm, dq == 0 && ds == 0 && dy == 0, d);\n')
+GATED_HASH_PRINT = ('    {\n'
+                    '        uint64_t uh = 1469598103934665603ull;\n'
+                    '        for (const std::vector<uint8_t>* v : { &q, &sc, &yb })\n'
+                    '            for (uint8_t c : *v) { uh ^= c; uh *= 1099511628211ull; }\n'
+                    '        std::printf("UNITHASH %s %016llx\\n", nm, (unsigned long long)uh);\n'
+                    '        {   /* a plain bf16 table is not an IQR weight: the gated row must refuse it as the base does */\n'
+                    '            Planes pp; pp.enc = rad_enc_plain(RAD_BF16); pp.size(256, 256);\n'
+                    '            std::vector<uint8_t> po; RadLayout pl2{};\n'
+                    '            std::printf("UNITLAYOUT plain_bf16 rc=%d\\n", stored(rg, lp, 2, pp, { "codes" }, &po, &pl2));\n'
+                    '        }\n'
+                    '    }\n')
+GATED_CASES_ANCHOR = "            iqr_gated_case(pl, 4, 9, 17408, 5120);\n"
+GATED_CASES_BLOCK = ('            if (const char* uh_g = std::getenv("UH_GATED_CASES"))\n'
+                     '                for (const char* s = uh_g; *s;) {\n'
+                     '                    long long um = 0, un = 0, uk = 0; int used = 0;\n'
+                     '                    if (std::sscanf(s, "%lld:%lld:%lld%n", &um, &un, &uk, &used) < 3) break;\n'
+                     '                    for (const int b : { 6, 7 }) iqr_gated_case(pl, b, um, un, uk);\n'
+                     '                    s += used;\n'
+                     '                    if (*s == \',\') ++s;\n'
+                     '                }\n')
+
+
+# The IQR case pins the int8 reference row's K split to the IQR row's, so the two sum their partials in one order. In an
+# overlay run the int8 row comes from the base plugin, so the pin must reach the base too (else the reference sums in its
+# own order and differs from the IQR row by rounding at M 17 to 64, while the IQR output itself is unchanged).
+PIN_ANCHOR = ("    if (M <= 64 && pl.pin_split_waves) pl.pin_split_waves(512);\n"
+              "    const int rr = launch(ri, ti, gp);\n"
+              "    if (M <= 64 && pl.pin_split_waves) pl.pin_split_waves(0);\n")
+PIN_NEW = ("    const Plugin* uh_pin = uh_base() ? uh_base() : &pl;\n"
+           "    if (M <= 64 && uh_pin->pin_split_waves) uh_pin->pin_split_waves(512);\n"
+           "    const int rr = launch(ri, ti, gp);\n"
+           "    if (M <= 64 && uh_pin->pin_split_waves) uh_pin->pin_split_waves(0);\n")
+
+
 def inject_selftest(text: str) -> str:
     if text.count(DEVICE_ANCHOR)!=1:
         raise HarnessError("selftest main anchor missing or ambiguous")
@@ -835,6 +967,17 @@ def inject_selftest(text: str) -> str:
                                f"({anchor.splitlines()[0].strip()!r})")
     text = text.replace(HASH_ANCHOR, HASH_ANCHOR.splitlines(keepends=True)[0] + HASH_PRINT + HASH_ANCHOR.splitlines(keepends=True)[1], 1)
     text = text.replace(CASES_ANCHOR, CASES_ANCHOR + CASES_BLOCK, 1)
+    for anchor in (OWNED_GEMM_ANCHOR, OWNED_GATED_ANCHOR, GATED_HASH_ANCHOR, GATED_CASES_ANCHOR):
+        if text.count(anchor) != 1:
+            raise HarnessError("the selftest changed: the harness's owned-IQR edit anchor is not found exactly once "
+                               f"({anchor.splitlines()[0].strip()!r})")
+    first = OWNED_GEMM_ANCHOR.splitlines(keepends=True)
+    text = text.replace(OWNED_GEMM_ANCHOR, first[0] + OWNED_GEMM_SKIP + first[1], 1)
+    first = OWNED_GATED_ANCHOR.splitlines(keepends=True)
+    text = text.replace(OWNED_GATED_ANCHOR, first[0] + OWNED_GATED_SKIP + first[1], 1)
+    last = GATED_HASH_ANCHOR.splitlines(keepends=True)
+    text = text.replace(GATED_HASH_ANCHOR, last[0] + GATED_HASH_PRINT + last[1], 1)
+    text = text.replace(GATED_CASES_ANCHOR, GATED_CASES_ANCHOR + GATED_CASES_BLOCK, 1)
     for anchor in (IQ8R_SHAPES_ANCHOR, IQ8R_HASH_ANCHOR):
         if text.count(anchor) != 1:
             raise HarnessError("the selftest changed: the harness's IQ8R edit anchor is not found exactly once "
@@ -861,14 +1004,51 @@ def inject_selftest(text: str) -> str:
     text = text.replace(HEAD_HASH_ANCHOR, head[0] + head[1] + HEAD_HASH_PRINT + head[2], 1)
     lines = IQ8R_HASH_ANCHOR.splitlines(keepends=True)
     text = text.replace(IQ8R_HASH_ANCHOR, lines[0] + lines[1] + IQ8R_HASH_PRINT + lines[2], 1)
+    for anchor in (RUN_STRUCT_ANCHOR, RUN_FORMS_ANCHOR):
+        if text.count(anchor) != 1:
+            raise HarnessError("the selftest changed: the harness's IQR run-length edit anchor is not found exactly once "
+                               f"({anchor.splitlines()[0].strip()!r})")
+    text = text.replace(RUN_STRUCT_ANCHOR, RUN_STRUCT_NEW, 1)
+    text = text.replace(RUN_FORMS_ANCHOR, RUN_FORMS_NEW, 1)
+    text = _edit_function(text, RUN_FUNCTION, RUN_NAME_ANCHOR, RUN_NAME + RUN_NAME_ANCHOR)
+    text = _edit_function(text, RUN_FUNCTION, RUN_TABLE_ANCHOR, RUN_TABLE_NEW)
+    text = _edit_function(text, RUN_FUNCTION, RUN_WINDOW_ANCHOR, RUN_WINDOW_NEW)
+    for anchor in (V4_PLANES_SIG, GATED_SIG, GATED_NAME_ANCHOR, GATED_PLANES_ANCHOR):
+        if text.count(anchor) != 1:
+            raise HarnessError("the selftest changed: the harness's gated run-length edit anchor is not found exactly once "
+                               f"({anchor.splitlines()[0].strip()!r})")
+    text = text.replace(V4_PLANES_SIG, V4_PLANES_SIG_NEW, 1)
+    text = _edit_function(text, V4_PLANES_FUNCTION, V4_PLANES_RUN_ANCHOR, V4_PLANES_RUN_NEW)
+    text = text.replace(GATED_SIG, GATED_SIG_NEW, 1)
+    text = text.replace(GATED_NAME_ANCHOR, GATED_NAME_ANCHOR + GATED_NAME_RUN, 1)
+    text = text.replace(GATED_PLANES_ANCHOR, GATED_PLANES_NEW, 1)
+    if text.count(GATED_CASES_ANCHOR + GATED_CASES_BLOCK) != 1:
+        raise HarnessError("the gated cases block is not in place for the run-length cases")
+    text = text.replace(GATED_CASES_ANCHOR + GATED_CASES_BLOCK, GATED_CASES_ANCHOR + GATED_CASES_BLOCK + RUN_GATED_CASES, 1)
+    for anchor in (W2A8_FUNC_ANCHOR, W2A8_CASES_ANCHOR):
+        if text.count(anchor) != 1:
+            raise HarnessError("the selftest changed: the harness's draft head edit anchor is not found exactly once "
+                               f"({anchor.splitlines()[0].strip()!r})")
+    text = text.replace(W2A8_FUNC_ANCHOR, W2A8_FUNC + W2A8_FUNC_ANCHOR, 1)
+    text = text.replace(W2A8_CASES_ANCHOR, W2A8_CASES_ANCHOR + W2A8_CASES_BLOCK, 1)
     for anchor in (FIND_ANCHOR, EMBED_ANCHOR, EMBED_CASES_ANCHOR, VOCAB_ANCHOR, VOCAB_CASES_ANCHOR):
         if text.count(anchor) != 1:
             raise HarnessError(f"the selftest changed: the harness's edit anchor is not found exactly once ({anchor.splitlines()[0].strip()!r})")
     text = text.replace(FIND_ANCHOR, FIND_NEW, 1)
+    if text.count(PIN_ANCHOR) != 1:
+        raise HarnessError("the selftest changed: the int8 reference split pin is not found exactly once")
+    text = text.replace(PIN_ANCHOR, PIN_NEW, 1)
     text = text.replace(EMBED_ANCHOR, EMBED_ANCHOR + EMBED_PRINT, 1)
     text = text.replace(EMBED_CASES_ANCHOR, EMBED_CASES_ANCHOR + EMBED_CASES_BLOCK, 1)
     text = text.replace(VOCAB_ANCHOR, VOCAB_ANCHOR + VOCAB_PRINT, 1)
-    return text.replace(VOCAB_CASES_ANCHOR, VOCAB_CASES_ANCHOR + VOCAB_CASES_BLOCK, 1)
+    text = text.replace(VOCAB_CASES_ANCHOR, VOCAB_CASES_ANCHOR + VOCAB_CASES_BLOCK, 1)
+    for anchor in (VOCAB_PART_FUNC_ANCHOR, VOCAB_PART_INCLUDE_ANCHOR):
+        if text.count(anchor) < 1 or (anchor == VOCAB_PART_FUNC_ANCHOR and text.count(anchor) != 1):
+            raise HarnessError("the selftest changed: the harness's vocabulary partition edit anchor is not found "
+                               f"({anchor.strip()!r})")
+    text = text.replace(VOCAB_PART_INCLUDE_ANCHOR, VOCAB_PART_INCLUDE_ANCHOR + "#include <thread>\n", 1)
+    text = text.replace(VOCAB_PART_FUNC_ANCHOR, VOCAB_PART_FUNC + VOCAB_PART_FUNC_ANCHOR, 1)
+    return text.replace(VOCAB_CASES_ANCHOR, VOCAB_CASES_ANCHOR + VOCAB_PART_CALL, 1)
 
 
 def run(argv: list[str], log: Path, *, env: dict | None = None, cwd: Path | None = None) -> None:
@@ -1425,6 +1605,73 @@ def summary(out: Path) -> tuple[str, bool]:
     return "\n".join(lines), outcome == "checks_passed"
 
 
+# ---------------------------------------------------------------------------------------------- vocabulary partitions
+
+RAD_INFO_ID_LINE = re.compile(r"^\s*output\.(k[1-7]\.ids|vrow)\s+i32\s+(\d+)x1\s.*?@(\d+)", re.M)
+
+
+def vocab_shares(vocab: int, ranks: int, block: int = 128) -> list[tuple[int, int]]:
+    """Each rank's (offset, count) of the vocabulary: an equal share rounded up to whole blocks, the last rank the rest."""
+    share = (-(-vocab // ranks) + block - 1) // block * block
+    spans = [(r * share, min(share, vocab - r * share)) for r in range(ranks)]
+    if ranks < 1 or any(n <= 0 for _, n in spans):
+        raise HarnessError(f"a vocabulary of {vocab} does not split over {ranks} ranks")
+    return spans
+
+
+def vocab_partitions(rad_info_text: str, read_ids, ranks: int) -> list[dict]:
+    """A container's vocabulary-weighted head as `ranks` tensor-parallel ranks hold it: each class's rows split evenly,
+    and each rank's slice carries its share's ids ahead of the converter's id -1 padding. read_ids(offset, count) gives a
+    table's int32 values. Anything else (a gap, a repeated or foreign id, padding that is not a suffix) is refused."""
+    found = {m[1]: (int(m[2]), int(m[3])) for m in RAD_INFO_ID_LINE.finditer(rad_info_text)}
+    if "vrow" not in found or len(found) < 2:
+        raise HarnessError("the container lists no vocabulary-weighted head (output.vrow and output.k<B>.ids)")
+    vocab = found.pop("vrow")[0]
+    tables = {int(name[1]): (rows, read_ids(offset, rows)) for name, (rows, offset) in found.items()}
+    seen: set[int] = set()
+    parts = []
+    for rank, (off, share) in enumerate(vocab_shares(vocab, ranks)):
+        classes = []
+        for bits in sorted(tables):
+            rows, ids = tables[bits]
+            if rows % ranks or rows // ranks % 256:
+                raise HarnessError(f"class {bits}'s {rows} rows do not split into whole 256-row runs over {ranks} ranks")
+            mine = [int(i) for i in ids[rank * rows // ranks:(rank + 1) * rows // ranks]]
+            real = next((n for n, i in enumerate(mine) if i == -1), len(mine))
+            if any(i != -1 for i in mine[real:]):
+                raise HarnessError(f"class {bits}, rank {rank}: the padding is not a suffix")
+            if any(not off <= i < off + share for i in mine[:real]) or seen.intersection(mine[:real]) or len(set(mine[:real])) != real:
+                raise HarnessError(f"class {bits}, rank {rank}: an id is outside the rank's share or repeated")
+            seen.update(mine[:real])
+            classes.append((bits, len(mine), real))
+        if sum(c[2] for c in classes) != share:
+            raise HarnessError(f"rank {rank}: {sum(c[2] for c in classes)} ids for a share of {share}")
+        parts.append({"off": off, "share": share, "classes": classes})
+    return parts
+
+
+def vocab_parts_text(label: str, parts: list[dict]) -> str:
+    """The partitions in UH_VOCAB_PARTS' form."""
+    return ";".join(f"{label}-r{r}={p['off']}:{p['share']}:" + ",".join(f"{b}/{n}/{k}" for b, n, k in p["classes"])
+                    for r, p in enumerate(parts))
+
+
+def stage_vocab_parts(args) -> int:
+    container = Path(args.container).resolve(strict=True)
+    listing = subprocess.run([args.rad_info, "-v", str(container)], capture_output=True, text=True, check=True).stdout
+
+    def read_ids(offset: int, count: int):
+        with container.open("rb") as handle:
+            handle.seek(offset)
+            data = handle.read(count * 4)
+        if len(data) != count * 4:
+            raise HarnessError("the container ends inside an id table")
+        return memoryview(data).cast("i")
+
+    print(vocab_parts_text(args.label, vocab_partitions(listing, read_ids, args.ranks)))
+    return 0
+
+
 # ------------------------------------------------------------------------------------------------------------ overlays
 
 def build_overlay(tree: Path, component: Path, plugin: str, out: Path) -> Path:
@@ -1450,6 +1697,8 @@ def stage_overlay_build(args) -> Path:
     started = time.monotonic()
     tree = compose(args.patch or [], Path(args.tree) if args.tree else None, out, args.without or [])
     ref_plugin = Path(args.reference).resolve(strict=True) if args.reference else release_plugin(args.release, args.arch)
+    if args.reference_overlay and args.reference:
+        raise HarnessError("--reference-overlay takes the release's overlay plugin; it excludes --reference")
     # The base the overlay runs over is a minimal build of the same source (one unit; every other row's entry point is a stub, the
     # embed launch included), so a launch that reaches the base's kernel fails and a hash that matches the real base's proves
     # that the overlay's own kernel ran.
@@ -1462,12 +1711,20 @@ def stage_overlay_build(args) -> Path:
     shutil.copy2(minimal, stage / PLUGIN[args.arch])
     staged = stage / so.name
     shutil.copy2(so, staged)
+    if args.reference_overlay:   # the shipped overlay plugin is the reference: both arms run over the same base
+        shipped = release_dir(args.release) / "radiance_home" / "kernels" / so.name
+        if not shipped.is_file():
+            raise HarnessError(f"{shipped} is missing")
+        (stage / "reference").mkdir(exist_ok=True)
+        ref_plugin = Path(shutil.copy2(shipped, stage / "reference" / so.name))
     pattern = re.compile(ov["kernels"])
     ref = {k: v for k, v in kernel_records(ref_plugin, args.arch).items() if pattern.search(k)}
     cand = {k: v for k, v in kernel_records(staged, args.arch).items() if pattern.search(k)}
     diff = diff_records(ref, cand, None)   # what the base has beyond the overlay is not "removed": the overlay owns a part
     state = {"overlay": args.overlay, "arch": args.arch, "plugin": str(staged), "base_stage": str(stage / PLUGIN[args.arch]), "selftest": str(binary), "reference_plugin": str(ref_plugin),
-             "release": ref_plugin.parts[-4] if not args.reference else "reference plugin " + str(ref_plugin), "resources": diff, "kernels_compared": len(cand), "build_seconds": round(time.monotonic() - started, 1)}
+             "reference_is_overlay": bool(args.reference_overlay),
+             "release": (release_dir(args.release).name + " " + so.name if args.reference_overlay else
+                         ref_plugin.parts[-4] if not args.reference else "reference plugin " + str(ref_plugin)), "resources": diff, "kernels_compared": len(cand), "build_seconds": round(time.monotonic() - started, 1)}
     state["artifact_sha256"] = artifact_identity(state)
     (out / "build.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     print(f"built overlay {ov['plugin']} for {args.arch}: {len(cand)} kernels matching {ov['kernels']!r}; against {state['release']}: "
@@ -1562,8 +1819,12 @@ def stage_overlay_measure(out: Path, rounds: int | None = None, replay_only: boo
         env_base[ov.get("cases-env", "UH_EMBED_CASES")] = ov["cases"]
     if "hash-family" in ov:
         env_base["UH_HASH_CASES"] = hash_cases(families()[ov["hash-family"]]["hash"])
+    if "hash" in ov:                                      # the overlay's own extra shapes
+        env_base["UH_HASH_CASES"] = hash_cases(ov["hash"])
+    env_base.update(ov.get("env", {}))                    # selections both arms run under (UH_IQR_OWNED, UH_GATED_CASES)
     cand_env = {"UH_ROW_PREFIX": ov["row-prefix"], "UH_BASE_PLUGIN": state["base_stage"]}
-    arms = {"ref": (ref_plugin, {}), "cand": (cand_plugin, cand_env)}
+    ref_env = cand_env if state.get("reference_is_overlay") else {}
+    arms = {"ref": (ref_plugin, ref_env), "cand": (cand_plugin, cand_env)}
     texts: dict[str, list[str]] = {"ref": [], "cand": []}
     for r in range(0 if replay_only else rounds):
         for arm in (("ref", "cand") if r % 2 == 0 else ("cand", "ref")):
@@ -1599,7 +1860,7 @@ def stage_overlay_measure(out: Path, rounds: int | None = None, replay_only: boo
                 small = point["M"] <= 64
                 got = replay_point(binary, ref_plugin, cand_plugin, arch, device, {**spec, "label": "iqr k{B} m64" if small else spec["label"]},
                                    point, "gemm_iqr_nt_m64" if small else row, iters=15, tol=0.015, max_windows=10,
-                                   arm_env={"cand": cand_env})
+                                   arm_env={"ref": ref_env, "cand": cand_env})
                 got["row"], got["verdict"] = ("gemm_iqr_nt_m64" if small else row), classify(got["ratio"], 0.04)
                 result["replay"].append(got)
                 print(f"overlay replay {got['row']} {point['mode']} N={point['N']} K={point['K']} M={point['M']} B={point['B']}: {got['ref_us']} -> {got['cand_us']} us "
@@ -1661,6 +1922,12 @@ def main(argv: list[str] | None = None) -> int:
     ob = commands.add_parser("overlay-build", help="build an overlay plugin and compare its kernels' resource records with the base release's")
     add_build_arguments(ob)
     ob.add_argument("--overlay", required=True, help="an [overlay.*] of unit_families.toml")
+    ob.add_argument("--reference-overlay", action="store_true", help="compare against the release's own overlay plugin")
+    vp = commands.add_parser("vocab-parts", help="a container's vocabulary head partitions, as UH_VOCAB_PARTS (no card)")
+    vp.add_argument("container", help="a model container with a vocabulary-weighted head")
+    vp.add_argument("--ranks", type=int, required=True)
+    vp.add_argument("--label", required=True)
+    vp.add_argument("--rad-info", required=True, help="a rad-info binary")
     om = commands.add_parser("overlay-measure", help="hash and cold timing of the overlay row against the base row (holds the card: run under the gpu lease)")
     om.add_argument("out")
     om.add_argument("--bdf",required=True)
@@ -1682,6 +1949,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "build":
             stage_build(args)
             return 0
+        if args.command == "vocab-parts":
+            return stage_vocab_parts(args)
         if args.command == "overlay-build":
             stage_overlay_build(args)
             return 0

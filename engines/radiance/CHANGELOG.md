@@ -1,5 +1,33 @@
 # Changelog
 
+## [2030.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.5.2...bc-radiance-2030.6.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** name the weight width in the Qwen 27B TP3 config names ([#1787](https://github.com/audiagentic/bigcherry/issues/1787)) ([0cf55e3](https://github.com/audiagentic/bigcherry/commit/0cf55e3ffe3c9a9e87b6dd04c9eab42a6a05d50c))
+
+## [2030.5.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.5.1...bc-radiance-2030.5.2) (2026-11-28)
+
+
+### Fixes
+
+* **radiance:** bc-iqr's 6-bit gated tile runs the native gfx1100 path ([#1780](https://github.com/audiagentic/bigcherry/issues/1780)) ([a60d0fb](https://github.com/audiagentic/bigcherry/commit/a60d0fb7c2c45f7f00ed46054298c0164ed6d9d6))
+
+## [2030.5.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.5.0...bc-radiance-2030.5.1) (2026-11-28)
+
+
+### Fixes
+
+* **serving:** the runtime MTP guard exempts a native profile-ops start ([#1778](https://github.com/audiagentic/bigcherry/issues/1778)) ([daa11e0](https://github.com/audiagentic/bigcherry/commit/daa11e0be0191738e4fe614f72c7e8a75497924e))
+
+## [2030.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.4.0...bc-radiance-2030.5.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** IQR-V4 TP3 long config with a bf16-key, int8-value cache ([#1767](https://github.com/audiagentic/bigcherry/issues/1767)) ([20421c6](https://github.com/audiagentic/bigcherry/commit/20421c673975f4976988595b2aef3403de1fecdd))
+
 ## [2030.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.3.0...bc-radiance-2030.4.0) (2026-11-28)
 
 

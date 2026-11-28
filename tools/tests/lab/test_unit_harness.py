@@ -33,6 +33,38 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual((got["compared"], got["differ"], got["missing_in_candidate"], got["only_in_candidate"]),
                          (2, ["y"], ["z"], ["w"]))
 
+    def test_vocab_partitions_from_a_container_listing(self):
+        # 2 ranks over a 512-id vocabulary: shares of 256; class 4 holds 512 rows (a run a rank), padding is id -1
+        tables = {100: [*range(200), *[-1] * 56, *range(256, 456), *[-1] * 56],
+                  200: [*range(200, 256), *[-1] * 200, *range(456, 512), *[-1] * 200]}
+        listing = ("      output.k4.ids      i32   512x1   2.00 KiB  @100   checkpoint\n"
+                   "      output.k4.weight   trellis:codes=u4[1x1] 512x5120  1 MiB  @999\n"
+                   "      output.k7.ids      i32   512x1   2.00 KiB  @200   checkpoint\n"
+                   "      output.vrow        i32   512x1   2.00 KiB  @300   checkpoint\n")
+        parts = uh.vocab_partitions(listing, lambda offset, count: tables[offset], 2)
+        self.assertEqual(parts[1], {"off": 256, "share": 256, "classes": [(4, 256, 200), (7, 256, 56)]})
+        self.assertEqual(uh.vocab_parts_text("m", parts), "m-r0=0:256:4/256/200,7/256/56;m-r1=256:256:4/256/200,7/256/56")
+        self.assertEqual(uh.vocab_shares(248320, 3), [(0, 82816), (82816, 82816), (165632, 82688)])
+        for broken, why in (({100: [*tables[100][:199], -1, 199, *tables[100][201:]]}, "suffix"),
+                            ({100: [300, *tables[100][1:]]}, "outside"),
+                            ({100: [1, *tables[100][1:]]}, "repeated"),
+                            ({100: [*tables[100][:199], -1, *tables[100][200:]]}, "ids for a share")):
+            with self.subTest(why), self.assertRaisesRegex(uh.HarnessError, why):
+                uh.vocab_partitions(listing, lambda offset, count: {**tables, **broken}[offset], 2)
+        with self.assertRaisesRegex(uh.HarnessError, "no vocabulary-weighted head"):
+            uh.vocab_partitions("output.weight bf16", lambda offset, count: [], 2)
+
+    def test_vocab_partition_overlay_entry(self):
+        env = uh.overlays()["iqr_vocab_parts"]["env"]
+        entries = env["UH_VOCAB_PARTS"].split(";")
+        self.assertEqual(len(entries), 7)
+        for entry in entries:
+            label, spec = entry.split("=")
+            _, share, classes = spec.split(":")
+            rows = [tuple(map(int, c.split("/"))) for c in classes.split(",")]
+            self.assertEqual(sum(r[2] for r in rows), int(share), label)
+            self.assertTrue(all(r[1] % 256 == 0 and r[2] <= r[1] for r in rows), label)
+
     def test_estimator_ignores_slow_mode_windows(self):
         self.assertFalse(uh.converged([300.0, 301.0, 300.5], 0.015))      # too few windows
         self.assertTrue(uh.converged([300.0, 150.0, 151.0, 300.0], 0.015))
@@ -45,8 +77,44 @@ class HarnessTests(unittest.TestCase):
     def test_selftest_edit_needs_both_anchors_once(self):
         text = (uh.DEVICE_ANCHOR + uh.SYM_ANCHOR + uh.HASH_ANCHOR + uh.CASES_ANCHOR + uh.IQ8R_SHAPES_ANCHOR + uh.IQ8R_HASH_ANCHOR + uh.HEAD_CASES_ANCHOR + uh.HEAD_HASH_ANCHOR + uh.I8A8_CASES_ANCHOR + uh.I8A8_HASH_ANCHOR + uh.MOE_LARGE_PASSES
                 + uh.MOE_FUNCTION + ") {\n" + uh.MOE_HASH_ANCHOR + "}\nstatic void other() {}\n"
-                + uh.FIND_ANCHOR + uh.EMBED_ANCHOR + uh.EMBED_CASES_ANCHOR + uh.VOCAB_ANCHOR + uh.VOCAB_CASES_ANCHOR)
+                + uh.VOCAB_PART_INCLUDE_ANCHOR + uh.VOCAB_PART_FUNC_ANCHOR
+                + uh.FIND_ANCHOR + uh.EMBED_ANCHOR + uh.EMBED_CASES_ANCHOR + uh.VOCAB_ANCHOR + uh.VOCAB_CASES_ANCHOR
+                + uh.OWNED_GEMM_ANCHOR + uh.OWNED_GATED_ANCHOR + uh.GATED_HASH_ANCHOR + uh.GATED_CASES_ANCHOR + uh.PIN_ANCHOR
+                + uh.RUN_STRUCT_ANCHOR + uh.RUN_FUNCTION + ") {\n" + uh.RUN_NAME_ANCHOR + uh.RUN_TABLE_ANCHOR
+                + uh.RUN_WINDOW_ANCHOR + "}\nstatic void after_iqr() {}\n" + uh.RUN_FORMS_ANCHOR
+                + uh.V4_PLANES_SIG + uh.V4_PLANES_RUN_ANCHOR + "}\nstatic void after_v4() {}\n"
+                + uh.GATED_SIG + uh.GATED_NAME_ANCHOR + uh.GATED_PLANES_ANCHOR
+                + uh.W2A8_FUNC_ANCHOR + uh.W2A8_CASES_ANCHOR)
         edited = uh.inject_selftest(text)
+        self.assertIn(uh.VOCAB_PART_FUNC + uh.VOCAB_PART_FUNC_ANCHOR, edited)
+        self.assertIn(uh.VOCAB_CASES_ANCHOR + uh.VOCAB_PART_CALL, edited)
+        self.assertIn("#include <thread>", edited)
+        # the IQR case's run length: 256 by default (existing forms and names unchanged), 512 for the IQR-V4 gate_up forms
+        self.assertIn(uh.RUN_STRUCT_NEW, edited)
+        self.assertIn(uh.RUN_NAME + uh.RUN_NAME_ANCHOR, edited)
+        self.assertIn(uh.RUN_TABLE_NEW, edited)
+        self.assertIn(uh.RUN_WINDOW_NEW, edited)
+        self.assertNotIn(uh.RUN_TABLE_ANCHOR, edited)
+        self.assertIn("{ 6, 6, 0, 16, 1, false, true, true, 512 }", edited)
+        self.assertIn("{ 6, 7, 0, 16, 1, false, true, true, 512 }", edited)
+        # the gated row and the --perfiqr planes: a run argument (env UH_IQR_RUN by default) and the gate_up run512 cases
+        self.assertIn(uh.V4_PLANES_SIG_NEW, edited)
+        self.assertIn(uh.V4_PLANES_RUN_NEW, edited)
+        self.assertIn(uh.GATED_SIG_NEW, edited)
+        self.assertIn(uh.GATED_NAME_ANCHOR + uh.GATED_NAME_RUN, edited)
+        self.assertIn(uh.GATED_PLANES_NEW, edited)
+        self.assertIn(uh.GATED_CASES_BLOCK + uh.RUN_GATED_CASES, edited)
+        self.assertEqual(13312 % 512, 0)
+        # the draft head's numeric case is defined ahead of the function it precedes, and called after its execution-only case
+        self.assertIn(uh.W2A8_FUNC + uh.W2A8_FUNC_ANCHOR, edited)
+        self.assertIn(uh.W2A8_CASES_ANCHOR + uh.W2A8_CASES_BLOCK, edited)
+        self.assertIn("UNITHASH gemm_w2a8_nt N=%lld K=%lld M=%lld", edited)
+        # the owned-form selection sits after each row's own selection, the gated hash before its verdict
+        self.assertIn(uh.OWNED_GEMM_ANCHOR.splitlines(keepends=True)[0] + uh.OWNED_GEMM_SKIP, edited)
+        self.assertIn(uh.OWNED_GATED_ANCHOR.splitlines(keepends=True)[0] + uh.OWNED_GATED_SKIP, edited)
+        self.assertIn(uh.GATED_HASH_PRINT + uh.GATED_HASH_ANCHOR.splitlines(keepends=True)[1], edited)
+        self.assertIn(uh.GATED_CASES_ANCHOR + uh.GATED_CASES_BLOCK, edited)
+        self.assertIn(uh.PIN_NEW, edited)                               # the base plugin's int8 row is pinned too
         self.assertIn("uh_extra[uh_i]", edited)
         self.assertIn("sub=%d top_k", edited)                       # the MoE case's per-form output hash                      # the IQ8R case's extra shapes and output hash
         self.assertIn("UNITHASH", edited)
@@ -60,12 +128,31 @@ class HarnessTests(unittest.TestCase):
             uh.inject_selftest(text.replace(uh.IQ8R_HASH_ANCHOR, ""))
         with self.assertRaises(uh.HarnessError):
             uh.inject_selftest("nothing")
+        with self.assertRaises(uh.HarnessError):   # the run-length edits are made inside iqr_gemm_case only
+            uh.inject_selftest(text.replace(uh.RUN_WINDOW_ANCHOR, ""))
+        with self.assertRaises(uh.HarnessError):
+            uh.inject_selftest(text + uh.RUN_FORMS_ANCHOR)
+        with self.assertRaises(uh.HarnessError):
+            uh.inject_selftest(text.replace(uh.W2A8_CASES_ANCHOR, ""))   # the draft head's case anchor is required
+        with self.assertRaises(uh.HarnessError):
+            uh.inject_selftest(text + uh.W2A8_FUNC_ANCHOR)              # and must be unambiguous
 
     def test_families_are_well_formed(self):
         for name, fam in uh.families().items():
             self.assertTrue(fam["units"], name)
             self.assertIn("hash", fam)
             self.assertIn("rows", fam)
+        owned = uh.overlays()["iqr_gemm_m64"]
+        self.assertTrue({"r4d_fused_quant", "r4d_quant_act_fp8"} <= set(owned["base-units"]))   # the gated chain's quantiser
+        self.assertIn("13312:5120:64", uh.hash_cases(owned["hash"]).split(","))
+        draft = uh.families()["draft_u2"]
+        self.assertEqual(draft["case"], "gemm_w2a8_nt")
+        self.assertNotIn("expected_skips", draft)                    # no skip is part of this case's contract
+        u2 = uh.hash_cases(draft["hash"]).split(",")
+        # the 27B drafter head's TP3 shards of the 248,320-token vocabulary at K 5120, M 1..4 and 16, grouped by shard
+        self.assertEqual(u2[:5], ["82816:5120:1", "82816:5120:2", "82816:5120:3", "82816:5120:4", "82816:5120:16"])
+        self.assertIn("82688:5120:16", u2)
+        self.assertEqual(2 * 82816 + 82688, 248320)
         cases = uh.hash_cases(uh.families()["iqr"]["hash"]).split(",")
         self.assertIn("5376:2560:129", cases)
         self.assertEqual(len(cases), len(set(cases)))
