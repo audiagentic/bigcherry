@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261128_161811_renaming-a-serving-config-no-l_1199",
+  "files": [
+    "engines/radiance/components/serving/release_archive.cpp",
+    "engines/radiance/components/serving/release_archive.h",
+    "engines/radiance/components/serving/release_install.cpp",
+    "engines/radiance/components/serving/release_install_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The profile-name allowlist is an admission rule for a candidate release only; an installed release is verified against its own tag-bound receipt and manifest with the same structural rules. Before, a config rename made the new installer refuse the installed older release, blocking upgrade and rollback.",
+  "timestamp-utc": "2026-11-28T16:18:11.827174Z",
+  "user-summary-candidate": "Renaming a serving config no longer blocks upgrading or rolling back an installed engine release."
+}
