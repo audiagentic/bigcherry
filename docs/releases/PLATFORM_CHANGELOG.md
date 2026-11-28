@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.87.2...bc-platform-1.88.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** name the weight width in the Qwen 27B TP3 config names ([#1787](https://github.com/audiagentic/bigcherry/issues/1787)) ([0cf55e3](https://github.com/audiagentic/bigcherry/commit/0cf55e3ffe3c9a9e87b6dd04c9eab42a6a05d50c))
+
 ## [1.87.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.87.1...bc-platform-1.87.2) (2026-11-28)
 
 
