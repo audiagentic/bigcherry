@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.90.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.90.0...bc-platform-1.90.1) (2026-11-28)
+
+
+### Fixes
+
+* **radiance:** count queue scratch and prefetch in each rank's memory ledger (RSC17) ([#1808](https://github.com/audiagentic/bigcherry/issues/1808)) ([47185b2](https://github.com/audiagentic/bigcherry/commit/47185b250a088fe04675ddbf7949821ea1c455fe))
+
 ## [1.90.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.89.0...bc-platform-1.90.0) (2026-11-28)
 
 
