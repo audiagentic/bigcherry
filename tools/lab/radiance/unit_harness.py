@@ -1657,11 +1657,11 @@ def vocab_parts_text(label: str, parts: list[dict]) -> str:
 
 
 def stage_vocab_parts(args) -> int:
-    model = Path(args.model).resolve(strict=True)
-    listing = subprocess.run([args.rad_info, "-v", str(model)], capture_output=True, text=True, check=True).stdout
+    container = Path(args.container).resolve(strict=True)
+    listing = subprocess.run([args.rad_info, "-v", str(container)], capture_output=True, text=True, check=True).stdout
 
     def read_ids(offset: int, count: int):
-        with model.open("rb") as handle:
+        with container.open("rb") as handle:
             handle.seek(offset)
             data = handle.read(count * 4)
         if len(data) != count * 4:
@@ -1924,7 +1924,7 @@ def main(argv: list[str] | None = None) -> int:
     ob.add_argument("--overlay", required=True, help="an [overlay.*] of unit_families.toml")
     ob.add_argument("--reference-overlay", action="store_true", help="compare against the release's own overlay plugin")
     vp = commands.add_parser("vocab-parts", help="a container's vocabulary head partitions, as UH_VOCAB_PARTS (no card)")
-    vp.add_argument("model", help="a .rad container with a vocabulary-weighted head")
+    vp.add_argument("container", help="a model container with a vocabulary-weighted head")
     vp.add_argument("--ranks", type=int, required=True)
     vp.add_argument("--label", required=True)
     vp.add_argument("--rad-info", required=True, help="a rad-info binary")
