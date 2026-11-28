@@ -73,6 +73,10 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 
 2026-11-29 step 2 measured on the real KVManager (docs/evidence/2026-11-29-rsc17-page-arithmetic). Block allocation and per-session counting are exact. Inexact: the aggregate token figure exceeds blocks x b by under one block (27B up to 15, Flash-Next up to 3), and pool_mib_for_tokens can be one block short for a target not a multiple of b; no shipped max-model-len is one. A user-set length that is not could be one block short; the scheduler then refuses the longest prompts at the exact limit. Do not make the inverse round up for the per-rank split: the limiting rank could not reach its own token figure and the split would turn off. No patch yet; lead decides among the evidence README's options.
 
+2026-11-29 STEP 2 CLOSED without a patch (lead decision): no shipped layout loses or misallocates a block (token figure above blocks x b by at most 15 on 27B, 3 on Flash-Next; inverse short on 5490-68776 of the non-multiple targets 1..300000 per geometry, never on multiples; every shipped max-model-len is a multiple of 256). Known limitation: a user-set max-model-len that is not a block multiple can leave a one-session pool one block short, refusing only the longest prompts at the exact limit. The inverse must not round up for the per-rank split: its target is the limiting rank's own token figure, so that rank could not reach it and the split would turn off.
+
+2026-11-29 STEP 3 reproduced, not yet changed (docs/evidence/2026-11-29-rsc17-startup-refusal): a 27B TP3 bf16_i8 start at 524288 tokens was refused because the shared pool (12431 MiB) is 0.940 of the dearest rank's one session (13223 MiB), while that rank's own split could take 23217 MiB. Per-rank figures are reconstructed from a served 262144 start of the same configuration. The same shared minimum is checked in the stored and live admission checks, so a fix is more than a reorder. No shipped layout is refused.
+
 ## Change Log
 
 - 2026-11-27T03:42:00.914197+00:00 (created-by): Created by agent
@@ -94,3 +98,4 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 - 2026-11-28T20:11:16.574705+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-11-28T20:19:04.866885+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T20:58:34.251196+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T21:03:55.814726+00:00 (updated-by): Updated: section:notes
