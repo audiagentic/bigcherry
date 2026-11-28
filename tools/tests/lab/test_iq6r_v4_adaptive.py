@@ -17,6 +17,11 @@ assert spec and spec.loader
 adaptive = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(adaptive)
 
+# Local inputs, which a plain checkout does not have: the two recipes of the pinned Radiance source.
+RECIPES = [adaptive.PINNED / "data/recipes" / n for n in ("q38-27b-iq6r-v4.recipe", "q38-27b-w8a8-df2.recipe")]
+NEEDS_RECIPES = unittest.skipUnless(all(p.is_file() for p in RECIPES),
+                                    "set BC_RADIANCE_SOURCE to a Radiance source that has the IQ6R recipes")
+
 
 class AdaptiveTests(unittest.TestCase):
     def test_batch_selector(self):
@@ -27,6 +32,7 @@ class AdaptiveTests(unittest.TestCase):
         self.assertEqual(adaptive.choose_batch([{"elapsed_s": 580}, {"elapsed_s": 570}]), 4)
         self.assertEqual(adaptive.choose_batch([{"elapsed_s": 550}, {"elapsed_s": 1801}]), 1)
 
+    @NEEDS_RECIPES
     def test_exact_count_recipe_map(self):
         sources = adaptive.source_recipes()
         self.assertEqual(len(sources), 289)
