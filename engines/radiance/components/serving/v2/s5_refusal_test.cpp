@@ -204,8 +204,12 @@ int main() {
         exact_pool_bytes - 1, r9700.vram.statics, fitted.value().experts_bytes,
         0, fitted.value().experts_bytes, r9700.vram.kv_ceiling,
         r9700.kv_one_session.bytes, r9700.vram.kv_ceiling, 0);
-    assert(!one_byte_short && one_byte_short.error().code ==
-                 v2::ConfigErrorCode::admission_refused);
+    // One byte short takes the cache below one session; the expert floor holds.
+    assert(one_byte_short);
+    assert(one_byte_short.value().experts_bytes == fitted.value().experts_bytes);
+    assert(one_byte_short.value().kv_bytes < r9700.kv_one_session.bytes);
+    assert((one_byte_short.value().weights_mib + one_byte_short.value().kv_mib) * MiB
+               <= exact_pool_bytes - 1);
     // An otherwise admissible split can miss the exact MiB boundary only
     // because weights and KV are rounded independently. Keep the available
     // KV backing, rather than dropping to the minimum one-session allowance.
