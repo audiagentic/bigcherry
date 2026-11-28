@@ -37,8 +37,21 @@ ms a decode step; decode tokens/s (decoded tokens over decode-step time); tokens
   acceptance moves tokens a step between runs, so the q8 changes there are inside the noise.
 - Time to first token (largest in the batch, mean of arms): level at 1 stream; at 8 streams q8 2,220 and 2,307 ms,
   q6bc 2,207 and 2,210 ms. Mean running requests, which counts prefill too, are in `summary.json`.
-- The 21.5 ms one-stream q6bc figure of the 2020.9-2020.12 series did not reproduce on 2020.24.1 here (23.25). That
-  series used another harness workload (192 new tokens), so it is not a same-cohort comparison.
+
+### Open: the 2020.9.2 to 2020.12.0 one-stream q6bc figure (unexplained)
+
+2020.24.1 q6bc reads 23.25 ms a step at one stream here; the 2020.9.2 to 2020.12.0 records have about 21.5
+(`docs/evidence/2026-11-25-release-series` and the notes it names). The records do not explain the 1.7 ms.
+
+- IQ8R at one stream does reproduce, within 1%: 20.42 ms here, 20.23 to 20.25 in those records. So the gap is on the
+  6-bit side, not a general shift of this host or harness. At 6 and 8 streams today's 2020.24.1 is also further above
+  the records for q6bc (31.79 and 35.59 against about 29.9 and 33.0) than for q8.
+- The workloads differ: those records used 192 new tokens and seeds 1 to 3, this run 256 and seeds 7, 21 and 42, and
+  one stream decoded 2.93 tokens a step there and 2.80 here. The records do not show whether that moves ms a step.
+- The releases differ (2020.12.0 at the latest there, 2020.24.1 here), and no 6-bit pair across that range is on
+  record: VTP61's release bisect used IQ8R only. One change in the range touches this path (from 2020.17 the IQR rows
+  live only in libbciqr); its effect on this figure was not tested. Today's 2020.24.1 is also a local rebuild.
+- No run was made to separate these.
 
 ## Settings pair: short against long on 2030.8.1, q8
 
