@@ -981,8 +981,18 @@ class TestPlanMemoryPatch(unittest.TestCase):
             assert source.index("bc_plan_memory_note(cfg_, facts, vb,") < source.index("vram_budget_rank_split(")
             assert source.index("vram_budget_rank_split(") < source.index(
                 "if (ri == 0) {") < source.index("r->pools.configure(")
-            assert "c.vram_weights_mib + (__int128)c.vram_kv_mib" in plan
-            assert "f.n_queues * f.queue_bytes" in plan
+            for line in ("room.weights_mib = c.vram_weights_mib;", "room.kv_mib = c.vram_kv_mib;",
+                         "room.queue_bytes = f.queue_bytes;", "room.host_pinned = f.unified ? f.host_pinned : 0;",
+                         "room.claim = c.vram_claim > 0 ? c.vram_claim : 0;", "room.stage = g_rank_stage;"):
+                self.assertIn(line, plan)
+            # RSC17: the rank's costs are the native budget's, the queue scratch and prefetch ring among them, and its
+            # reserve is the budget's own headroom rule and drift (the arithmetic is bc_plan_check's, compiled below).
+            for field in ("arena", "staging", "n_queues", "queue_bytes", "queue_scratch", "prefetch", "statics",
+                          "held_out", "host_reserve"):
+                self.assertIn(f"room.{field} = f.{field};", plan)
+            self.assertIn("room.headroom = rad::vram_budget_headroom_mib(c, i) * mib;", plan)
+            self.assertIn("g_rank_drift = vb.drift;", plan)
+            self.assertIn("bc_plan::rank_ledger_report(rooms, ledgers)", plan)
             assert '"radiance_p1_rank_demand"' in plan
             assert "rad::dev_pci_address(actual_rank_devices[i]) != bdfs[i]" in plan
             assert "c.devices.front()" not in plan

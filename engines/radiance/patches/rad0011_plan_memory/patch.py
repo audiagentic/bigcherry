@@ -84,6 +84,43 @@ int report_host_room_if_short(std::string_view resource, int64_t headroom_bytes,
                              const std::vector<std::pair<std::string, int64_t>>& components);
 int report_exact_pool_shortfall(int64_t available_bytes, int64_t required_bytes);
 
+/* One rank's usable VRAM (RSC17), all in bytes except the two pool sizes. The costs and reserve rules are the native
+ * budget's (core/mem/vram_budget.cpp, resolve), applied to this rank's own VramFacts instead of the common split's
+ * maxima; nothing here is a figure of BigCherry's. */
+struct RankRoom {
+    std::string bdf;
+    /* The card, read before the engine allocates any of the costs below. */
+    int64_t free = 0;
+    /* Reserve rules: the driver drift; this rank's --gpu-headroom-mib or card headroom; what integrated graphics leaves
+     * the host (the larger of the two is kept); the engine's own allocation the budget hands back (VramFacts::held_out);
+     * and a fleet's grant (0: none), which stands for the card and carries no headroom. */
+    int64_t drift = 0, headroom = 0, host_reserve = 0, held_out = 0, claim = 0;
+    /* What this rank will allocate beside the pools. host_pinned is 0 except on unified memory. */
+    int64_t arena = 0, staging = 0, queue_bytes = 0, queue_scratch = 0, prefetch = 0, host_pinned = 0, stage = 0;
+    int64_t n_queues = 0;
+    /* The static weights (part of the weights pool) and this rank's own split. */
+    int64_t statics = 0, weights_mib = 0, kv_mib = 0;
+};
+
+struct RankLedger {
+    int64_t fixed = 0;     /* every cost beside the pools, and the static weights */
+    int64_t required = 0;  /* every cost beside the pools, and both pools */
+    int64_t reserve = 0;   /* kept free beside the drift */
+    int64_t usable = 0;    /* what the engine may take of this card; never above `free` */
+    int64_t margin = 0;    /* usable - required; negative by at most what MiB rounding takes from the reserve */
+};
+
+/* False when an input is negative, a sum leaves the I-JSON integer range, nothing is required, or the static weights do
+ * not fit the weights pool's share of `required`. */
+bool rank_ledger(const RankRoom& room, RankLedger* out);
+
+/* The rank with the least margin; between equal margins the lower PCI address, so the card named does not depend on the
+ * device order. The two vectors are one non-empty list. */
+size_t limiting_rank(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers);
+
+/* One line per rank and one naming the limiting rank. */
+std::string rank_ledger_report(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers);
+
 }  // namespace bc_plan
 """
 
@@ -95,6 +132,7 @@ _BC_PLAN_CHECK_CPP = r"""/* bc_plan_check.cpp -- see bc_plan_check.h (BigCherry 
 #include "serving_codec.h"
 #include "strict_json.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -209,6 +247,60 @@ int report_exact_pool_shortfall(int64_t available_bytes, int64_t required_bytes)
     return 0;
 }
 
+bool rank_ledger(const RankRoom& r, RankLedger* out) {
+    constexpr int64_t wire_max = 9007199254740991LL; /* I-JSON integer limit */
+    constexpr int64_t mib = int64_t(1) << 20;
+    for (int64_t n : {r.free, r.drift, r.headroom, r.host_reserve, r.held_out, r.claim, r.arena, r.staging, r.queue_bytes,
+                      r.queue_scratch, r.prefetch, r.host_pinned, r.stage, r.n_queues, r.statics, r.weights_mib, r.kv_mib})
+        if (n < 0 || n > wire_max) return false;
+    const __int128 beside = (__int128)r.arena + r.staging + (__int128)r.n_queues * r.queue_bytes + r.queue_scratch +
+                            r.prefetch + r.host_pinned + r.stage;
+    const __int128 fixed = beside + r.statics;
+    const __int128 required = beside + (__int128)mib * ((__int128)r.weights_mib + r.kv_mib);
+    if (required <= 0 || required > wire_max || fixed > required) return false;
+    const int64_t reserve = r.claim > 0 ? 0 : std::max(r.headroom, r.host_reserve);
+    const __int128 whole = r.claim > 0 ? (__int128)r.claim : (__int128)r.free + r.held_out;
+    const __int128 usable = std::min<__int128>(r.free, whole - r.drift - reserve);
+    out->fixed = (int64_t)fixed;
+    out->required = (int64_t)required;
+    out->reserve = reserve;
+    out->usable = (int64_t)usable;
+    out->margin = (int64_t)(usable - required);
+    return true;
+}
+
+size_t limiting_rank(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers) {
+    size_t at = 0;
+    for (size_t i = 1; i < ledgers.size(); ++i)
+        if (ledgers[i].margin < ledgers[at].margin ||
+            (ledgers[i].margin == ledgers[at].margin && rooms[i].bdf < rooms[at].bdf))
+            at = i;
+    return at;
+}
+
+std::string rank_ledger_report(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers) {
+    auto mib = [](int64_t bytes) { return (double)bytes / (1 << 20); };
+    std::string out;
+    char line[640];
+    for (size_t i = 0; i < rooms.size(); ++i) {
+        const RankRoom& r = rooms[i];
+        const RankLedger& l = ledgers[i];
+        std::snprintf(line, sizeof line,
+                      "radiance: rank ledger: rank %zu %s: free %.2f MiB, drift %.2f, reserve %.2f, usable %.2f; required "
+                      "%.2f = arena %.2f + staging %.2f + queues %.2f + queue scratch %.2f + prefetch %.2f + unified host "
+                      "%.2f + prefill stage %.2f + weights %lld + kv %lld; margin %.2f MiB (%lld bytes)\n",
+                      i, r.bdf.c_str(), mib(r.free), mib(r.drift), mib(l.reserve), mib(l.usable), mib(l.required),
+                      mib(r.arena), mib(r.staging), mib(r.n_queues * r.queue_bytes), mib(r.queue_scratch),
+                      mib(r.prefetch), mib(r.host_pinned), mib(r.stage), (long long)r.weights_mib, (long long)r.kv_mib,
+                      mib(l.margin), (long long)l.margin);
+        out += line;
+    }
+    const size_t at = limiting_rank(rooms, ledgers);
+    std::snprintf(line, sizeof line, "radiance: rank ledger: limiting rank %zu %s: usable margin %.2f MiB (%lld bytes)\n",
+                  at, rooms[at].bdf.c_str(), mib(ledgers[at].margin), (long long)ledgers[at].margin);
+    return out + line;
+}
+
 int check(const v2::EnginePlan& live) {
     std::string binding_bdf;
     if (g_bdfs.size() == 1) {
@@ -279,6 +371,7 @@ nlohmann::json g_rank_gpu = nlohmann::json::array();
 bool g_rank_noted = false;
 std::vector<rad::VramFacts> g_rank_facts;
 int64_t g_rank_stage = 0;
+int64_t g_rank_drift = 0;
 std::string g_rank_ngram_placement;
 long long g_taken_kb = 0;   /* MemAvailable fallen since this process's first line, at the end of the VRAM split (before any pool) */
 
@@ -374,6 +467,7 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     if (!bc_plan::rank_measure_out().empty()) {
         g_rank_facts = facts;
         g_rank_stage = vb.stage;
+        g_rank_drift = vb.drift;
         g_rank_ngram_placement = rad::table_placement_name(cfg.ngram_resolved);
     }
     if (bc_plan::mode() == bc_plan::Mode::check) {
@@ -404,10 +498,10 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
             g_error = "P1 rank/BDF/VRAM g_rank_facts do not match the measured layout";
             return;
         }
-        constexpr int64_t wire_max = 9007199254740991LL; /* I-JSON integer limit */
         constexpr int64_t mib = int64_t(1) << 20;
-        auto safe = [wire_max](__int128 n) { return n >= 0 && n <= wire_max; };
         nlohmann::json gpu = nlohmann::json::array();
+        std::vector<bc_plan::RankRoom> rooms;
+        std::vector<bc_plan::RankLedger> ledgers;
         for (size_t i = 0; i < g_rank_facts.size(); ++i) {
             const auto& f = g_rank_facts[i];
             const auto& c = rank_cfg[i];
@@ -415,21 +509,39 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
                 g_error = "P1 actual rank device BDF differs from the selected ordered engine BDFs";
                 return;
             }
-            const __int128 overhead = (__int128)f.arena + f.staging +
-                (__int128)f.n_queues * f.queue_bytes + g_rank_stage;
-            const __int128 fixed = overhead + f.statics;
-            const __int128 required = overhead + (__int128)mib *
-                (c.vram_weights_mib + (__int128)c.vram_kv_mib);
-            if (bdfs[i].empty() || !safe(overhead) || !safe(fixed) ||
-                !safe(required) || required <= 0 || fixed > required || !safe(f.free)) {
+            bc_plan::RankRoom room;
+            room.bdf = bdfs[i];
+            room.free = f.free;
+            room.drift = g_rank_drift;
+            room.headroom = rad::vram_budget_headroom_mib(c, i) * mib;
+            room.host_reserve = f.host_reserve;
+            room.held_out = f.held_out;
+            room.claim = c.vram_claim > 0 ? c.vram_claim : 0;
+            room.arena = f.arena;
+            room.staging = f.staging;
+            room.n_queues = f.n_queues;
+            room.queue_bytes = f.queue_bytes;
+            room.queue_scratch = f.queue_scratch;
+            room.prefetch = f.prefetch;
+            room.host_pinned = f.unified ? f.host_pinned : 0;
+            room.stage = g_rank_stage;
+            room.statics = f.statics;
+            room.weights_mib = c.vram_weights_mib;
+            room.kv_mib = c.vram_kv_mib;
+            bc_plan::RankLedger ledger;
+            if (bdfs[i].empty() || !bc_plan::rank_ledger(room, &ledger)) {
                 g_error = "P1 rank demand is missing, overflows or disagrees with fixed VRAM";
                 return;
             }
-            gpu.push_back({{"bdf", bdfs[i]}, {"required_bytes", (int64_t)required},
-                           {"fixed_bytes", (int64_t)fixed},
+            gpu.push_back({{"bdf", bdfs[i]}, {"required_bytes", ledger.required},
+                           {"fixed_bytes", ledger.fixed},
                            {"claimable_bytes", f.free},
                            {"evidence", "rad0011 rank_cfg and VramFacts after rank split"}});
+            rooms.push_back(std::move(room));
+            ledgers.push_back(ledger);
         }
+        std::fputs(bc_plan::rank_ledger_report(rooms, ledgers).c_str(), stderr);
+        std::fflush(stderr);
         g_rank_gpu = std::move(gpu);
         g_rank_noted = true;
     }
