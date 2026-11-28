@@ -67,8 +67,11 @@ Every cell measured on the installed 2.3 release with recorded build identity; d
 
 2026-11-29 TP3 27B baseline on 2030.7.0/2030.8.0 (q8, q6bc, q6, q4bc long; 1/2/4/8 streams, single and concurrent prefill, 256K session): docs/evidence/2026-11-29-tp3-27b-baseline-2030.8. q6bc decode within 0.4% of 2030.5.2, q8 within 1.1%. Single-stream 2K-32K TTFT reads 0.2-3.6% above 2030.5.0 (one arm each, unexplained). Quality unmeasured.
 
+2026-11-29 follow-ups: same-day mirrored first-token pairs (2030.5.0 / 5.2 / 8.0, q8 and q6bc, 2K/8K/32K) agree within 0.5% on mean paired ratios, so the TTFT gap against the earlier 5.0 session belongs to that session, not a release. KLD vs bf16 (corpus-4, spec 0, exact): q8 0.001454, q6 0.001674, q6bc 0.001923, q4bc 0.008575 (top-1 94.55%).
+
 ## Change Log
 
 - 2026-11-28T12:30:54.401072+00:00 (created-by): Created by agent
 - 2026-11-28T12:31:37.075551+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-11-28T18:58:45.297625+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T19:40:25.190773+00:00 (updated-by): Updated: section:notes
