@@ -1,0 +1,7 @@
+92: 52549 check(s) over 8 case(s) in 0.10 s, 0.10 s of CPU
+99: 87712 check(s) over 205 case(s) in 0.28 s, 0.28 s of CPU
+124: 14 check(s) over 3 case(s) in 0.00 s, 0.00 s of CPU
+149:     probe ensure=device error: step=empty cache evictions=3; A state=4 sink status=-19 why=the KV pool cannot hold it; B state=2; (Running=1 Preempted=2 Failed=4)
+149:     probe ensure=pool or table exhausted: step=empty cache evictions=3; A state=4 sink status=-19 why=the KV pool cannot hold it; B state=2; (Running=1 Preempted=2 Failed=4)
+149: 621098 check(s) over 289 case(s) in 0.73 s, 0.69 s of CPU
+100% tests passed out of 4

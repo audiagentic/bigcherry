@@ -69,6 +69,8 @@ RV4754: full new-mode admission/metrics follows RSC17 after baseline. In bump pr
 
 Runs after RSC17 steps 1 and 2.
 
+2026-11-29 steps 1-3 run card-free on the patched source (docs/evidence/2026-11-29-rsc18-scheduler-tests): sched, mem, kv_window and paging_fence programs pass. Step 1: only the 5+1 page case at block 16 was missing; added in scratch, passes. Step 2: NOTFOUND is unreachable from the running loop by reading; but the item's premise is wrong, ensure also returns the loan reclaim's error (RAD_E_DEVICE where the cache lends), and a probe shows the running loop treats it as a full pool: evicts cached prefixes, preempts a healthy request and fails the request as KV exhausted, losing the error. No code changed; lead decides. Step 3: block conservation covered by two randomized tests; physical backing of elastic pools not covered card-free. These tests are not in CI (managed builds turn upstream tests off).
+
 ## Change Log
 
 - 2026-11-27T03:42:08.275428+00:00 (created-by): Created by agent
@@ -88,3 +90,4 @@ Runs after RSC17 steps 1 and 2.
 - 2026-11-28T12:55:32.616312+00:00 (updated-by): Updated: section:notes_append
 - 2026-11-28T20:10:54.586977+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria
 - 2026-11-28T20:11:21.427462+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-11-28T21:11:08.380485+00:00 (updated-by): Updated: section:notes
