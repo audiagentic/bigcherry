@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261128_174242_qwen-27b-can-be-served-on-thre_1442",
+  "files": [
+    "engines/radiance/configs/qwen27b-tp3-long-q6.yaml",
+    "engines/radiance/components/serving/release_archive.cpp",
+    "tools/bigcherry/release/runtime_assets.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New native config qwen27b-tp3-long-q6: the qwen27b-tp3-long-q8 three-card layout with the upstream IQ6R-L V4 container (plain head); registered in the release profile lists with parity cases and fixture preset.",
+  "timestamp-utc": "2026-11-28T17:42:42.687344Z",
+  "user-summary-candidate": "Qwen 27B can be served on three cards with the upstream 6-bit IQ6R-L model (qwen27b-tp3-long-q6)."
+}
