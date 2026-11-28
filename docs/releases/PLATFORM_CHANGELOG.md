@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.90.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.89.0...bc-platform-1.90.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** qwen27b-tp3-long-q4bc config for the three-rank IQ4R-L V4 container ([#1801](https://github.com/audiagentic/bigcherry/issues/1801)) ([a9984d6](https://github.com/audiagentic/bigcherry/commit/a9984d6f514720f22422645075a710748ffbfbd1))
+
+
+### Performance
+
+* **bc-iqr:** the vocabulary head skips blocks of padding rows ([#1797](https://github.com/audiagentic/bigcherry/issues/1797)) ([210fddb](https://github.com/audiagentic/bigcherry/commit/210fddb3d12e5ec7bc682e7081c253636de6b24a))
+
 ## [1.89.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.88.1...bc-platform-1.89.0) (2026-11-28)
 
 
