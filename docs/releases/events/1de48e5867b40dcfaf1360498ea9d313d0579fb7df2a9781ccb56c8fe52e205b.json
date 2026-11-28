@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261128_201127_shared-kv-capacity-plans-narro_5278",
+  "files": [
+    "docs/planning/completed/run-serving-configuration/RSC16.md",
+    "docs/planning/active/run-serving-configuration/RSC17.md",
+    "docs/planning/active/run-serving-configuration/RSC18.md"
+  ],
+  "plan-item-ids": [
+    "RSC16",
+    "RSC17",
+    "RSC18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "KV capacity plans revised against the 2030.8.0 baseline: RSC16 superseded; RSC17 narrowed to a complete per-rank memory ledger, exact page arithmetic and a startup-ordering fix only if reproduced; RSC18 made verification-first.",
+  "timestamp-utc": "2026-11-28T20:11:27.252612Z",
+  "user-summary-candidate": "Shared KV capacity plans narrowed to the remaining gaps."
+}
