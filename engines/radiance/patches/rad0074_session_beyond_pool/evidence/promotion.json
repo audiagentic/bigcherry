@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0074_session_beyond_pool",
+  "pinned": "3b13fd32663ef52252a7f0be255523480aa22ffe",
+  "subject-digest": "6f262336b413310011d613c71bc2447174051c41570093a79c0112182c446efd",
+  "default-on": false,
+  "models": [
+    "Qwen3.8 27B iq8r fp8 DFlash2 (qwen27b-tp3 long settings: two gfx1100 and one gfx1201)"
+  ],
+  "checks": {
+    "ab": "not run for this patch: it adds start-up log lines and no per-step work.",
+    "activation": "docs/evidence/2026-11-29-rsc17-large-sessions/README.md: the candidate printed one kv capacity line per rank and the pool line at max-model-len 1048576, 1400000 and 2097152, and bc-serve repeated them at running.",
+    "identity": "start-up log lines only: no step, kernel, allocation or sampling code changes.",
+    "mechanics": "tools/tests/patch/test_radiance_rad0074.py; patch-lint adds nothing; managed lane build with experiment session-beyond-pool and component-tests PASS."
+  }
+}
