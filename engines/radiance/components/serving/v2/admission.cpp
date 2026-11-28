@@ -39,12 +39,12 @@ ConfigError gpu_room(const std::string& at, const std::string& what,
         return short_of(at, what, available, required,
                         "statics " + std::to_string(statics) + " + experts " +
                             std::to_string(experts) + " + stage " + std::to_string(stage) +
-                            " + kv_required " + std::to_string(kv));
+                            " + kv " + std::to_string(kv));
     ConfigError e = make_error(ConfigErrorCode::admission_refused, at, "", kFree);
     e.room_refusal = RoomRefusal{"gpu_room", "vram", std::string(bdf), available,
                                 required, 0,
                                 {{"statics", statics}, {"experts", experts},
-                                 {"stage", stage}, {"kv_required", kv}},
+                                 {"stage", stage}, {"kv", kv}},
                                 {"gpu_elastic_kv"}};
     return e;
 }
@@ -65,38 +65,42 @@ Result<ServingPools> refit_serving_pools(int64_t claimable, int64_t statics,
         if (n < 0 || n > kMaxBytes)
             return invalid("nonnegative measured byte counts required");
     if (auto e = check_kv_backing_floor_ppm(ppm)) return *e;
-    if (!kv_one_session || expert_floor > experts)
-        return invalid("one-session KV or expert floor inconsistent");
+    if (!kv_one_session)
+        return invalid("one-session KV missing");
     if (statics > claimable || stage > claimable - statics)
         return make_error(ConfigErrorCode::admission_refused, kAt + ".vram",
                           "fixed weights and staging exceed live claimable bytes");
-    // A measured plan must honor the selected backing calibration at pool
-    // allocation time, not just at the subsequent admission check.
+    // One full-length session and the calibrated backing fraction are what the
+    // KV share is raised toward, as far as the experts can give above their
+    // floor; a card that cannot reach them gets the largest pool that fits, and
+    // the engine reports what that pool holds.
     // KVManager's nominal ceiling can be below one full session.
     const int64_t available = claimable - statics - stage;
     const auto ceil_mib = [](int64_t n) { return n / mib + (n % mib != 0); };
-    const int64_t minimum_kv = kv_required(kv_ceiling, kv_one_session, ppm);
-    const int64_t preferred_kv = std::max(kv, minimum_kv);
-    // Allocate the largest admissible KV pool up to the measured preference.
+    const int64_t preferred_kv = std::max(kv, kv_preferred(kv_ceiling, kv_one_session, ppm));
+    // Allocate the largest admissible KV pool up to the preference.
     // Rounding weights and KV independently can make the original split miss
     // by a fraction of a MiB. Falling straight back to minimum_kv in that
     // case loses the rest of the cache even though only one MiB was needed.
     if (expert_floor <= available) {
         const int64_t weights_floor_mib = ceil_mib(statics + expert_floor);
         const int64_t max_kv_mib = (claimable - stage) / mib - weights_floor_mib;
-        if (max_kv_mib >= ceil_mib(minimum_kv)) {
+        if (max_kv_mib >= 0) {
             const int64_t kv_mib = std::min(ceil_mib(preferred_kv), max_kv_mib);
             const int64_t weights_capacity_mib =
                 (claimable - stage - kv_mib * mib) / mib;
+            // The engine's split gives one full-length session priority over
+            // the expert floor; when that session cannot fit beside it, the
+            // experts get their floor back and the cache takes the rest.
             const int64_t fitted_experts =
-                std::min(experts, weights_capacity_mib * mib - statics);
+                std::min(std::max(experts, expert_floor), weights_capacity_mib * mib - statics);
             const int64_t fitted_kv = std::min(preferred_kv, kv_mib * mib);
             return ServingPools{fitted_experts, fitted_kv,
                                 ceil_mib(statics + fitted_experts), kv_mib};
         }
     }
     return make_error(ConfigErrorCode::admission_refused, kAt + ".vram",
-                      "live claimable bytes cannot hold the calibrated KV backing and measured expert floor"
+                      "live claimable bytes cannot hold the static weights, staging and measured expert floor"
                       " after exact MiB pool rounding");
 }
 
@@ -132,7 +136,7 @@ Status check_host_room(std::string_view resource, int64_t available_bytes, int64
     return e;
 }
 
-int64_t kv_required(int64_t kv_ceiling, int64_t kv_one_session, int64_t ppm) {
+int64_t kv_preferred(int64_t kv_ceiling, int64_t kv_one_session, int64_t ppm) {
     const int64_t floor = kv_ceiling / 1000000 * ppm + (kv_ceiling % 1000000 * ppm + 999999) / 1000000;
     return std::max(kv_one_session, floor);
 }
@@ -145,15 +149,12 @@ Status check_kv_backing_floor_ppm(int64_t ppm) {
     return std::nullopt;
 }
 
-AdmissionMargins admission_margins(const EnginePlan& expected, const EnginePlan& live, int64_t ppm) {
-    const int64_t need = kv_required(expected.vram.kv_ceiling, expected.kv_one_session.bytes, ppm);
-    return {need, expected.vram.statics + live.vram.experts + live.vram.stage + need, live.vram.claimable,
-            live.vram.kv_resolved};
+AdmissionMargins admission_margins(const EnginePlan& expected, const EnginePlan& live) {
+    return {expected.vram.statics + live.vram.experts + live.vram.stage + live.vram.kv_resolved, live.vram.claimable,
+            live.vram.kv_resolved, expected.kv_one_session.bytes};
 }
 
-Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, int64_t ppm,
-                         std::string_view device_bdf) {
-    if (auto e = check_kv_backing_floor_ppm(ppm)) return e;
+Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, std::string_view device_bdf) {
     const PlanVram& ev = expected.vram;
     const PlanVram& lv = live.vram;
     // Input: every count this check reads is a byte or slot count, every enum in range, the checkpoint floor within
@@ -263,27 +264,16 @@ Status check_engine_plan(const EnginePlan& expected, const EnginePlan& live, int
                           ev.cards[i].expert_unit_max);
     }
 
-    // Admission on the live split; the measured kv share is never an input (amendment 5).
-    const int64_t need = kv_required(ev.kv_ceiling, expected.kv_one_session.bytes, ppm);
+    // Admission on the live split; the measured kv share is never an input (amendment 5). What must fit is physical:
+    // the experts keep their floor, and the statics, experts, staging and resolved KV pool fit what the card can give.
+    // How many full-length sessions that KV pool holds is reported by the engine, not required.
     if (lv.experts < ev.expert_floor)
         return short_of(kAt + ".vram.experts", "admission: expert residency", lv.experts, ev.expert_floor,
                         "the experts the pinned host pool cannot hold");
-    const int64_t total = ev.statics + lv.experts + lv.stage + need;
+    const int64_t total = ev.statics + lv.experts + lv.stage + lv.kv_resolved;
     if (lv.claimable < total)
         return gpu_room(kAt + ".vram.claimable", "admission: claimable VRAM", lv.claimable,
-                        ev.statics, lv.experts, lv.stage, need, device_bdf);
-    if (lv.kv_resolved < need) {
-        // The KV share after staging is the tighter binding constraint even if
-        // raw claimable VRAM fits. Express the effective allocation ceiling in
-        // the same units as total required, so S11's GPU refit is meaningful.
-        if (!device_bdf.empty())
-            return gpu_room(kAt + ".vram.kv_resolved", "admission: resolved KV",
-                            ev.statics + lv.experts + lv.stage + lv.kv_resolved,
-                            ev.statics, lv.experts, lv.stage, need, device_bdf);
-        return short_of(kAt + ".vram.kv_resolved", "admission: resolved KV", lv.kv_resolved, need,
-                        "kv_required " + std::to_string(need) +
-                            ", the common KV budget after the staging split and MiB rounding");
-    }
+                        ev.statics, lv.experts, lv.stage, lv.kv_resolved, device_bdf);
     return std::nullopt;
 }
 

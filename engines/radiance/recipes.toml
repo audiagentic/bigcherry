@@ -159,6 +159,10 @@ needs = []
 # Experiments contain only unpromoted patches; promotion retires their memberships. Earlier experiments'
 # patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
 
+[experiment.session-beyond-pool]
+description = "RSC17 step 3: start-up reports the KV capacity per rank (rad0074)."
+patches = ["rad0074_session_beyond_pool"]
+
 [experiment.growth-error-status]
 description = "RSC18: a running request's KV growth keeps a device error (rad0073)."
 patches = ["rad0073_growth_error_status"]

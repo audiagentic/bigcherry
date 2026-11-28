@@ -54,7 +54,7 @@ class OwnedWeightedHeadTests(unittest.TestCase):
     def test_metadata(self):
         meta = tomllib.loads((PATCHES / PACKAGE / "patch.toml").read_text())
         self.assertEqual(meta["requires"], ["rad0019_vtp14_n2_tp_ownership_fp8"])
-        self.assertEqual(meta["state"], "untested")
+        self.assertEqual(meta["state"], "validated")
         self.assertEqual(self.chain[-1], PACKAGE)
         self.assertIn("rad0019_vtp14_n2_tp_ownership_fp8", self.chain)
 

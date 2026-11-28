@@ -15,12 +15,13 @@ shared v1 library `bc_serving_v1`.
   MemAvailable since its first line, read at the end of the VRAM split before any pool is allocated, so page cache and mapped files do not count; for bc-serve's host ledger), and exits before any weight is loaded or the KV cache and arenas are allocated. bc-serve uses it
   as a measured fact, cached by container, engine build, card and planning inputs.
 - An engine started from a measured manifest (`radiance --manifest M --role engine`, rad0070) checks the plan that manifest
-  carries: rad0070 hands over `engine_view`'s expected plan and `kv_backing_floor_ppm` (the selected calibration, 0 when none
-  is), and right after the VRAM split and **before any pool is configured** the live plan is checked against it (spec
-  section 5.2): stable facts by exact equality (`BC_CFG_PLAN_MISMATCH`, exit 2) and admission on the live split, with
-  `kv_required` from the calibrated backing floor (`BC_CFG_ADMISSION_REFUSED`, exit 4). The result is printed once:
+  carries: rad0070 hands over `engine_view`'s expected plan, and right after the VRAM split and **before any pool is configured** the live plan is checked against it (spec
+  section 5.2): stable facts by exact equality (`BC_CFG_PLAN_MISMATCH`, exit 2) and admission on the live split: the
+  experts keep their floor and the statics, experts, staging and resolved KV fit the card
+  (`BC_CFG_ADMISSION_REFUSED`, exit 4). No amount of KV is required (RSC17): the line reports the resolved KV in
+  full-length sessions. The result is printed once:
   `plan check: admitted` with its margins, or the refusal in the shared `radiance: config: CODE (RAD_E_X, n)` format.
-  The floor is range-checked by the manifest's own validator. There is no flag that supplies an expected plan or a floor
+  There is no flag that supplies an expected plan
   (the interim `--plan-check FILE --plan-check-floor-ppm N` were removed by RSC08 S3), so the check cannot be skipped or
   pointed at another plan: a start without a manifest checks nothing, and a start from a manifest checks its plan.
 
@@ -46,6 +47,13 @@ fails closed. Without the plan flags the calls do nothing.
 
 The query runs the engine's real bring-up up to `plan()`, so it needs the engine card: bc-serve runs it on the serve
 path, under the launch's own lease, never from `--explain` or `--dry-run`.
+
+## The KV share (RSC17)
+
+At the end of the VRAM split the refit raises the KV share toward one full-length session or the calibrated
+`kv_backing_floor.fraction_ppm` of the KV ceiling, whichever is larger, as far as the experts can give above their
+floor. This is a preference: a card that cannot reach it gets the largest pool that fits and starts. rad0074 reports
+what the pool holds.
 
 ## Per-rank usable memory (RSC17)
 
