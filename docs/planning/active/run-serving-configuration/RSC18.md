@@ -11,23 +11,27 @@ work: L
 priority: P1
 ---
 
-# Shared KV live accounting, mixed-length admission and scheduler progress
+# Shared KV under pressure: verify the existing scheduler with focused tests
 
 ## Description
 
-RSC16 stage C owner, depends on RSC17 capacity contract. Reuse KVManager and Scheduler; code guide E-F. No second scheduler, cache allocator or per-client maximum reservation.
+Revised 2026-11-29. Radiance 2.3 already has live block accounting, window recycling and prefix reuse, fit checks, demand-based growth, bounded eviction and preemption, the prefill governor (rad0036) and occupancy metrics. This item verifies them with small card-free tests and changes code only for a demonstrated defect. It adds no queue, allocator, telemetry path or mode, and leaves the prefill room gate at its default (off): turning it on changes admission and first-token time. It is expected to add no KV capacity. One review concern is largely ruled out by reading the pin: the running scheduler treats any negative result of ensure_from as pressure, but KVManager::ensure returns only OK, FULL or NOTFOUND, so no device error reaches that loop through it; NOTFOUND there would be a bookkeeping bug, worth an assertion-level test only.
 
 ## Steps
 
-1. Run existing 2.3 mem/sched/paging-fence fixtures unchanged with RSC17 geometry; reuse blocks_still_needed/refill_cap, can_grow window logic, ensure_admission and native external-capacity/error states. 2. Add only missing exact page-demand, multi-group failure/retry and progress cases; fix demonstrated mismatch, preserve legitimate safe recycling/recall. 3. Reuse existing occupancy/availability/cache-only counters and adapter; keep legacy metrics, expose actual backed vs recallable. 4. Measure rectangular overhead only; hand off integrated mixed-length qualification to RSC16.
+1. Run the existing memory, scheduler and paging-fence tests; add only the missing deterministic cases: mixed lengths, prefix copy-on-write, window wrap, cancellation, several page groups, and two requests needing 5 and 1 pages at block size 16.
+2. Confirm the NOTFOUND case cannot be reached from the running loop; fix only if a test shows eviction or lost state.
+3. Test page conservation across usable, held, lent, cache-only and backed pages with existing metrics.
+4. Any correction adds no per-step scan, allocation or synchronisation, and is accepted by same-day mirrored pairs.
+5. Close with the test results.
 
 ## Detailed Solution & Technical Design
 
-Code guide E-F, H and I4: audit existing scheduler first, reuse demand helpers and consolidate only demonstrated differences. Distinguish usable free, recallable lent, held and cache-only reclaimable pages; state slots separate. Retain existing governor and bounded progress.
+The earlier design (new shared mode, forced prefill room gate, added telemetry and rollback machinery) is withdrawn; see Steps. Relevant code: core/mem/kv.cpp, core/sched/scheduler.cpp and the existing memory, scheduler and paging-fence tests.
 
 ## Code Samples & Guidance
 
-core/mem/kv.cpp blocks_for/can_grow/ensure/available_blocks; core/sched/scheduler.cpp fresh_prefill_can_fit/preempted_can_prefill/metrics; metrics.h and core/server adapters.h, iface.h, dashboard.cpp, metrics.cpp, history.cpp. Guide I4 gives exact conservation identities and metric compatibility rules.
+None; the withdrawn contract samples no longer apply.
 
 ## Files
 
@@ -35,13 +39,7 @@ core/mem/kv.cpp blocks_for/can_grow/ensure/available_blocks; core/sched/schedule
 
 ## Validation
 
-Existing mem/kv_window/sched/checkpoint/server and engine e2e tests; shared prefixes, mixed lengths, exhaustion, speculative rollback, deferred release, bounded preemption, no lost state. Compare actual committed/used/free/evictable page ledgers, including error injection.
-
-Guide I4: deterministic page conservation (total=held+usable free+lent), failed recall, flex room, shared prefix/COW, window wrap, state slots, deferred release, zero/sentinel, multi-group capacity and exact metric scope; no hot-path allocation/scan regression.
-
-Test 65+1 tokens with B16 = 6 pages; distinguish active/queued/idle-retained, cold L alone versus busy pool; verify pressure and impossible fit separately; actual group page receipts under mixed requests.
-
-Guide L4: existing fixture plus shared-only gate resolution, generation/embed context boundaries, mixed-page and COW/progress tests, allocator error during RUNNING with other request/cache vs ordinary FULL and retry; no unnecessary eviction, no lost readable keys, retained refs/fences correct.
+Card-free tests in CI; same-day mirrored pairs only if scheduler code changes.
 
 ## Effort & Risk
 
@@ -53,9 +51,7 @@ No new scheduler, allocator or telemetry stream. Ragged tables/dynamic state onl
 
 ## Acceptance Criteria
 
-No max-window reservation per client; existing length/slot guards; exact per-group page accounting and safe failure; progress under contention, no live eviction/truncation; unchanged legacy path; runtime metrics reflect actual capacity. RSC16 owns GPU mixed-length and cross-family release acceptance.
-
-Existing and new metrics have documented semantics; distinguish immediately usable, recallable and cache-only reclaimable; no summed logical capacity across ranks/groups; runtime tests and performance baseline preserve progress and safety.
+The focused tests pass; a long request progresses while short ones do, with no lost live page or invalid shared reference; any code change shows no reproducible slowdown in same-day pairs.
 
 ## Notes
 
@@ -70,6 +66,8 @@ Guide K2/K5/K6 replaces old assumption can_grow lacks window cap: 2.3 adds nativ
 Readiness review guide L4: native prefill_room_gate defaults false; resolve on only in shared mode, reject explicit off. Reuse scheduler; runtime reference-plus-ring is not a bounded lookback window and is deferred in shared mode. Validate generation L-1 plus 1, L prompt refusal, exact-L embeddings, speculation guard; running ensure_from currently drops actual status (distinguish FULL from other errors, preserve native fatal/fence policy). No unconditional rollback or alternate scheduler.
 
 RV4754: full new-mode admission/metrics follows RSC17 after baseline. In bump preserve existing actual-demand growth, prefix-aware governor and failure/progress/rollback tests; fix proven legacy defects only. Do not introduce unconditional room-gate or new L/S/C mode.
+
+Runs after RSC17 steps 1 and 2.
 
 ## Change Log
 
@@ -88,3 +86,5 @@ RV4754: full new-mode admission/metrics follows RSC17 after baseline. In bump pr
 
 2026-11-28 narrowed after the 2.3 re-evaluation (see RSC16): test-first verification of the existing KVManager and Scheduler (blocks_still_needed, refill_cap, ensure_admission, can_grow): mixed lengths, shared prefix/COW, window recycling, exhaustion, failure and retry, cancellation, bounded progress. Change code only where a test fails; the one known suspect is the running ensure_from path treating a non-capacity allocation failure as RAD_E_FULL. The prefill room gate (default off) is the one performance exception: enabling it in shared mode needs a targeted throughput/TTFT/concurrency comparison; otherwise no serving A/B. Closes without code if the existing runtime passes.
 - 2026-11-28T12:55:32.616312+00:00 (updated-by): Updated: section:notes_append
+- 2026-11-28T20:10:54.586977+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria
+- 2026-11-28T20:11:21.427462+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes

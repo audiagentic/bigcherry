@@ -2,7 +2,7 @@
 id: RSC16
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-11-27T03:33:31.874138+00:00'
 breadth: ''
 skill: advanced
@@ -73,6 +73,8 @@ Readiness review guide L closes initial support and launch contract decisions; n
 
 RV4754 baseline-first decision: keep full new L/S/C shared capacity as post-baseline implementation on exact qualified 2.3. Preserve plan steps, design guide L and acceptance. Bump must retain existing capacity/admission and correct only demonstrated legacy defects; no new shared-mode release gate, no duplicate allocator.
 
+Superseded 2026-11-29 after review against the bc-radiance 2030.8.0 baseline. Radiance 2.3 with the managed patches already separates session limits from pool size, sizes each rank's KV from its own memory (rad0029), shares one block table, grows on demand, recycles windows, reuses prefixes and governs prefill concurrency; all four 27B three-card layouts held a 255,743+256 token session. A new shared-capacity mode, second configuration scheme, parallel execution paths, new telemetry and identity machinery are not needed. The remaining work is RSC17 (capacity ledger and page arithmetic) and RSC18 (pressure tests); this item's acceptance requirement (no reproducible slowdown at 1/2/4/8 streams or in prefill and first token, Flash-Next checked on its own layout) is carried by their acceptance criteria. The 262,144-token sessions are not eight guaranteed full-length ones: the three-card pools hold 5 to 6 packed full sessions, shared on demand, and slots are not reduced to match. A 512K check is only needed if a supported deployment asks for it.
+
 ## Change Log
 
 - 2026-11-27T03:33:31.874138+00:00 (created-by): Created by agent
@@ -98,3 +100,5 @@ RV4754 baseline-first decision: keep full new L/S/C shared capacity as post-base
 
 2026-11-28 re-evaluation against the 2.3 baseline (owner: no performance cost, use the most VRAM that helps; GPT deep review). 2.3 plus our patches already delivers most of the original design: rank-local weights and KV pools (rad0029, Engine::plan), asymmetric TP3 KV with one logical block table (Engine::configure_kv), native reserves and spare-room accounting (vram_budget_resolve, vram_budget_rank_spare_mib), MiB serving-pool refit, actual-demand KV growth and window recycling (KVManager, Scheduler), prefix-aware prefill with bounded preemption, host checkpoint retention. TP3 (XTX, XTX, R9700, IQR-V4, bf16_i8): the own split pages 993,258 tokens against 564,098 for the common split (+76%). The limit is the R9700 (0 MiB further KV room); the XTX ranks keep about 1,366 MiB that would add no shared tokens, and the '6500 MiB stay unclaimed' line belongs to the native pre-split that rad0029 replaces, so it is not reclaimable on top. Direction: keep the 2.3 allocator and scheduler (no new allocator, scheduler, extra synchronisation, unconditional room gate or ragged block-table ABI); reclaim VRAM only where it raises the limiting rank (investigate the R9700 ledger) or measurably helps speed. RSC16 stays the acceptance owner and closes after RSC17 and RSC18 are proved; one integrated candidate plus one managed live start (a long request with short requests progressing) and the legacy comparison.
 - 2026-11-28T12:55:22.635825+00:00 (updated-by): Updated: section:notes_append
+- 2026-11-28T20:10:59.396118+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T20:11:04.275441+00:00 (state-transition): State: pending → superseded
