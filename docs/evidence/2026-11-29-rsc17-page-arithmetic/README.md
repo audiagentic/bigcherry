@@ -9,7 +9,9 @@ sizes are those the engine's KV reports log. The state groups are left out: they
 
 1456 stored engine logs with a KV report: every program's paged groups share one block size, 16 tokens on 27B
 (attention and the drafter's window) and 4 on Flash-Next (attention and the indexer's block keys). No log mixes sizes.
-No stored log shows a `bf16_i8` layout's report, so its block size is not confirmed here.
+The 1456-log sample missed the 27B `bf16_i8` reports; a later search found one (TP3, 262144 tokens): attention block 16
+(196 KiB page) and the drafter's window block 16 (40 KiB), so it is covered. No Flash-Next `bf16_i8` report was found,
+so that layout's block size is not confirmed here.
 
 ## What is exact
 
@@ -52,3 +54,10 @@ No stored log shows a `bf16_i8` layout's report, so its block size is not confir
    nothing for shipped layouts. Needs a new managed patch.
 3. Make the token figure blocks x b: changes every shipped layout's reported count, and can lower a re-split pool by
    a MiB, since the split's target moves. This would need same-day pairs, for no extra capacity.
+
+## Decision
+
+No patch (lead, 2026-11-29): no shipped layout loses or misallocates a block. **Known limitation:** a user-set
+`max-model-len` that is not a multiple of the block size can leave a one-session pool one block short; the engine then
+refuses only the longest prompts, naming the exact limit. A later change must not make `pool_mib_for_tokens` round up
+for the per-rank split: its target is the limiting rank's own token figure.
