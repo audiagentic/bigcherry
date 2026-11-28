@@ -44,6 +44,7 @@ patches = [
   "rad0054_attn_prefill_fp8",
   "rad0055_step_phase_trace",
   "rad0064_owned_weighted_head",
+  "rad0074_session_beyond_pool",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -161,7 +162,7 @@ needs = []
 
 [experiment.session-beyond-pool]
 description = "RSC17 step 3: start-up reports the KV capacity per rank (rad0074)."
-patches = ["rad0074_session_beyond_pool"]
+patches = []
 
 # Profiles list only what they switch; libr3's runtime defaults (R3_ATTN_NATIVE on, every other R3_* off) are the
 # component's, never restated here.
