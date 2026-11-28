@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.90.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.90.1...bc-platform-1.90.2) (2026-11-28)
+
+
+### Fixes
+
+* **rsc17:** start with a --max-model-len larger than the KV cache and report its capacity ([#1817](https://github.com/audiagentic/bigcherry/issues/1817)) ([ac44cca](https://github.com/audiagentic/bigcherry/commit/ac44cca3a99c092965dbde520a7fe871e215df9e))
+
 ## [1.90.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.90.0...bc-platform-1.90.1) (2026-11-28)
 
 
