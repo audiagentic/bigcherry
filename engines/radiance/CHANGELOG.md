@@ -1,5 +1,12 @@
 # Changelog
 
+## [2030.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.7.0...bc-radiance-2030.8.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** qwen27b-tp3-long-q4bc config for the three-rank IQ4R-L V4 container ([#1801](https://github.com/audiagentic/bigcherry/issues/1801)) ([a9984d6](https://github.com/audiagentic/bigcherry/commit/a9984d6f514720f22422645075a710748ffbfbd1))
+
 ## [2030.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.6.1...bc-radiance-2030.7.0) (2026-11-28)
 
 
