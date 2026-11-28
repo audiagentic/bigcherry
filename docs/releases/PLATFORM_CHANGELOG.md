@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.89.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.88.1...bc-platform-1.89.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** qwen27b-tp3-long-q6 config for the upstream IQ6R-L V4 container ([#1796](https://github.com/audiagentic/bigcherry/issues/1796)) ([da5a420](https://github.com/audiagentic/bigcherry/commit/da5a420463533badd0786c5bd2f13a8d06a83b54))
+
 ## [1.88.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.88.0...bc-platform-1.88.1) (2026-11-28)
 
 
