@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.88.0...bc-platform-1.88.1) (2026-11-28)
+
+
+### Fixes
+
+* **release:** a config rename no longer blocks upgrading an installed release ([#1792](https://github.com/audiagentic/bigcherry/issues/1792)) ([a1e8c49](https://github.com/audiagentic/bigcherry/commit/a1e8c499718b0c0a4856fa769279c1991aec3d58))
+
 ## [1.88.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.87.2...bc-platform-1.88.0) (2026-11-28)
 
 
