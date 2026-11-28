@@ -104,6 +104,7 @@ struct World {
     int port = 0;
     fs::path stored;    // the durable manifest, with its replay index and producer evidence beside it
     std::string bytes;
+    std::string power_profile;   // a non-stock observing profile of the config, or empty for stock
 
     fs::path runtime_home() const {
         return g_installed_engine ? g_installed_engine->parent_path().parent_path() / "radiance_home"
@@ -118,6 +119,16 @@ struct World {
         Json settings = Json::parse(inspected);
         settings["ngram_placement"] = "auto";
         inspected = settings.dump();
+        if (!power_profile.empty()) {
+            auto& env = native.inputs.native_admission->runtime_overrides;
+            Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+            described["power"] = {{"profile", power_profile}};
+            env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+            env["TEST_NATIVE_INSPECT_POWER_PROFILES"] =
+                Json{{"schema", 1},
+                     {"profiles", {{"stock", {{"default_mode", "observe"}}},
+                                   {power_profile, {{"default_mode", "observe"}}}}}}.dump();
+        }
         if (g_installed_engine) {
             native.inputs.engine_binary = *g_installed_engine;
             native.inputs.helper_binary = g_installed_engine->parent_path().parent_path() / "radiance_home" / "helpers" / "r3_moe_worker";
@@ -344,8 +355,9 @@ struct Case {
 };
 
 // One fresh native plan with both helpers, measured (the fake engine) and stored under the world's run directory.
-World make_world(const fs::path& root) {
+World make_world(const fs::path& root, const std::string& power_profile = {}) {
     World world;
+    world.power_profile = power_profile;
     world.host = root / "host";
     bc::test::write_fake_host(world.host, /*unlimited_memlock=*/true);
     world.scratch = root / "plan";
@@ -392,6 +404,11 @@ int main(int argc, char** argv) {
 
         Case healthy(world, next_root());
         healthy.run_owner(true);
+
+        // A stored plan of a non-stock power profile replays too (live S8 requalification reads no power input).
+        const World profiled = make_world(tmp.root / "profiled", "energy");
+        Case profiled_replay(profiled, next_root());
+        profiled_replay.run_owner(true);
 
         Case changed_build(world, next_root(), /*bad_build=*/true);
         changed_build.run_owner(false);

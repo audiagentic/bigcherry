@@ -194,6 +194,11 @@ v2::Status ManifestPower::begin(const v2::Manifest& manifest, v2::PlanUse use) {
         return plan.error();
     // Whether to apply was decided once, by the S10 plan (the profile's default_mode or --allow-power-apply); the lease,
     // the probe ranges, the qualifying receipt and the readback still gate every write.
+    if (detached_ && plan.value().mode == power::Mode::apply)
+        return refusal("a plan that applies power settings cannot be served by `bc-serve start`: the detached owner "
+                       "leaves the gpu lease when start returns, so the stop could not restore the cards. Run the owner "
+                       "as the lease's command: agent-lease acquire gpu --ttl T --purpose P -- bc-serve serve CONFIG "
+                       "..., and end it with bc-serve stop");
     for (const auto& bdf : manifest.spec.processes.engine.device.gpus) {
         const auto pci = power::PciAddress::parse(bdf);
         if (!pci)

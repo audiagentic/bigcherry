@@ -318,7 +318,10 @@ cases without requiring any GPU, permission failure or fake planner.
 
 A foreground owner can start an RSC12 config with `bc-serve serve CONFIG --run-dir DIR
 --configs engines/radiance/configs` or `BIGCHERRY_CONFIGS` set to the config file/directory.
-`bc-serve start CONFIG` detaches the **same** owner. A named start reuses the
+`bc-serve start CONFIG` detaches the **same** owner. That owner cannot serve a plan that applies power settings: its
+gpu lease is held for a process it leaves when `start` returns, so the stop could not restore the cards, and it refuses
+before any write. Run an applying config in the foreground as the lease's command (`agent-lease acquire gpu ... --
+bc-serve serve CONFIG ...`) and end it with `bc-serve stop`. A named start reuses the
 last measured manifest of that config when the work root (`--work-root`) holds
 one, whichever run directory wrote it and whichever build runs it; otherwise it
 measures, writes a strict manifest and stores it as the config's entry in

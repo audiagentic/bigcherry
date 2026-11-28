@@ -171,6 +171,24 @@ int main() {
         if (!parsed_apply)
             throw std::runtime_error("strict apply fixture refused: " +
                                      v2::render_human("apply", parsed_apply.error()));
+        {
+            // A detached owner (`bc-serve start`) refuses the same plan before any write or journal, with a lease that
+            // verifies at that moment: it would not verify at the stop.
+            const int writes = hardware.writes;
+            ss::ManifestPower detached(hardware, records, sensor, [] { return true; });
+            detached.set_detached();
+            const auto status = detached.begin(typed(apply_path), v2::PlanUse::serving);
+            expect(status && v2::render_human("detached", *status).find("bc-serve serve") != std::string::npos,
+                   "a detached applying owner must refuse and name the foreground command");
+            const auto journals = records.unresolved_journals();
+            expect(hardware.writes == writes && !detached.execution() && journals && journals.value().empty(),
+                   "the detached refusal precedes every hardware write and journal");
+            ss::ManifestPower observing(hardware, records, sensor, [] { return false; });
+            observing.set_detached();
+            expect(!observing.begin(typed(original), v2::PlanUse::serving) && !observing.finish() &&
+                       hardware.writes == writes,
+                   "an observing plan still serves detached");
+        }
         std::string first_apply_id;
         {
             ss::ManifestPower apply(hardware, records, sensor, [] { return true; });

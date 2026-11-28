@@ -57,7 +57,8 @@ Every write still needs the gpu lease held by an ancestor of the owner,
 qualifying receipt for each card's settings on that board and driver. A card
 without one refuses the start, naming the missing receipt; one supervised lab
 start with `--allow-power-apply --qualify-power` under the same work root
-writes it. Do not use qualification mode as a production bypass. Stock remains
+writes it. Because the lease must outlive the owner, an applying config is served by `bc-serve serve` run as the
+lease's command; `bc-serve start` refuses it before any write. Do not use qualification mode as a production bypass. Stock remains
 available by selecting `x-bigcherry.power.profile: stock` in a separate config
 or lab arm; stock baseline and parity arms explicitly select it. No model
 weights, context limits, kernel choices or memory controls change.

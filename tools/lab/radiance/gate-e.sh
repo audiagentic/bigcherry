@@ -14,7 +14,9 @@
 #
 # Steps: wait for assets; download to a temp directory; check the archive's sha256; `bc-release install` into a fresh
 # root with the ROCm SDK; `bc-release verify`; then per layout, under `agent-lease acquire gpu`, a native
-# `bc-serve serve` with a fresh work root (so the start includes planning), seconds until state=running, a
+# `bc-serve serve` of the bundle's config at stock power (an arm copy of its YAML: a gate writes no power setting, and
+# its fresh work root holds no qualifying receipt) with that fresh work root (so the start includes planning), seconds
+# until state=running, a
 # temperature-0 canary ("The capital of France is", eight tokens, the text must contain "Paris"), and a clean stop (stop
 # and serve exit codes 0).
 #
@@ -110,8 +112,10 @@ cat >"$TMP/start-one.sh" <<'EOF'
 # start-one.sh LAYOUT OUTDIR: start, wait for running, canary, stop; writes OUTDIR/result (key=value lines)
 cfg=$1; o=$2; mkdir -p "$o"
 t0=$(date +%s); state=down
-"$BS" serve "$cfg" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$o/wr" \
-  >"$o/serve.log" 2>&1 &
+python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
+  --set x-bigcherry.power.profile=stock >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
+"$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$o/wr" \
+  >>"$o/serve.log" 2>&1 &
 sp=$!
 for _ in $(seq 1 300); do
   kill -0 "$sp" 2>/dev/null || break
@@ -136,7 +140,9 @@ chmod +x "$TMP/start-one.sh"
 
 declare -A SECS
 if [ -x "$BS" ]; then
-  export BS BC_MODEL_ROOT
+  ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
+  BUNDLE_CONFIGS=$ROOT/releases/$TAG/configs
+  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS
   for cfg in "${LAYOUTS[@]}"; do
     o=$TMP/out-$cfg
     agent-lease acquire gpu --ttl 15m --est 10m --wait --wait-timeout 4h \

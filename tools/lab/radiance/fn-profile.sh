@@ -73,7 +73,9 @@ trap 'close_pipes; stop_session' EXIT
 trap 'close_pipes; stop_session; exit 130' INT TERM HUP
 fail() { echo "fn-profile: $*" >&2; close_pipes; stop_session; exit 1; }
 
-python3 "$here/arm_yaml.py" --base "$CONFIG" --out "$OUT/native-input.yaml" --set "server.port=$PORT" ||
+# A profile is taken at stock power: the arm says so, whatever profile the given config selects.
+python3 "$here/arm_yaml.py" --base "$CONFIG" --out "$OUT/native-input.yaml" --set "server.port=$PORT" \
+  --set "x-bigcherry.power.profile=stock" ||
   fail "cannot write the arm YAML"
 "$BC_SERVE" serve "$NAME" --run-dir "$RUN" --model-root "$BC_MODEL_ROOT" --engine-binary "$BUILD/bin/radiance" \
   --work-root "$BC_WORK_ROOT" --native-config "$OUT/native-input.yaml" \
