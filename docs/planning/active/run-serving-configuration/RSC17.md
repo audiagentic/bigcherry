@@ -77,6 +77,8 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 
 2026-11-29 STEP 3 reproduced, not yet changed (docs/evidence/2026-11-29-rsc17-startup-refusal): a 27B TP3 bf16_i8 start at 524288 tokens was refused because the shared pool (12431 MiB) is 0.940 of the dearest rank's one session (13223 MiB), while that rank's own split could take 23217 MiB. Per-rank figures are reconstructed from a served 262144 start of the same configuration. The same shared minimum is checked in the stored and live admission checks, so a fix is more than a reorder. No shipped layout is refused.
 
+2026-11-29 STEP 3 DEFERRED, OPEN (lead decision; the lead is putting the choice to the user). Trigger: implement when a 512K-class session length is wanted as a supported layout. Fixture: docs/evidence/2026-11-29-rsc17-startup-refusal (check.py). At 524288 tokens rank 2 needs 13223 MiB for one session, the shared split gives 12431 MiB, its own split could take 23217 MiB; ranks 0 and 1 need 7199 of 12196 MiB. A fix must judge each rank's own pool against that rank's own need in rad0011's refit and in both the stored and live admission checks (components/serving/v2/admission.cpp, which compare the shared kv_resolved); the recorded plan carries only shared figures today. Pairs only if a shipped allocation changes. Today only an experimental 524288 layout hits it.
+
 ## Change Log
 
 - 2026-11-27T03:42:00.914197+00:00 (created-by): Created by agent
@@ -99,3 +101,4 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 - 2026-11-28T20:19:04.866885+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T20:58:34.251196+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T21:03:55.814726+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T21:05:34.792897+00:00 (updated-by): Updated: section:notes
