@@ -53,6 +53,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2030.8.0 | ecbad47a | 205 s | 21 s | New config qwen27b-tp3-long-q4bc |
 | 2030.8.1 | 954e2271 | 192 s | 21 s | The per-rank memory report counts queue scratch and expert prefetch (reporting only) |
 | 2030.8.2 | b629d838 | 200 s | 21 s | The minimum KV requirement no longer refuses a start; a session limit above the pool is accepted |
+| 2030.9.0 | a48ae516 | 260 s | 23 s | Startup reports each rank's KV capacity and the pool total (rad0074) |
 
 ## How to read this, and when Gate E need not be run again
 
