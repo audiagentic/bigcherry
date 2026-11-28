@@ -172,6 +172,34 @@ cases-env = "UH_VOCAB_CASES"
 # "M:K:rows" (one class of 4-bit codes) besides the case's own tables: a prefill-sized and a decode-sized head
 cases = "8:5120:4096,64:5120:2048"
 
+# The vocabulary head over real models' rank partitions (RCS27 gap 4), against the shipped libbciqr (overlay-build
+# --reference-overlay). UH_VOCAB_PARTS is what `unit_harness.py vocab-parts` derives from each container: a rank's share
+# and, per width class, its rows and how many carry an id (the rest is the converter's id -1 padding).
+#   iq6r-w3    qwen3.8-27b-iq6r-v4-bc-df2-tp3.rad (was ...-df2-w3.rad), 3 ranks (ours, sha256 9f6a91fa591d4fc6...): 25% of each rank's rows pad
+#   up-iq6r    upstream qwen3.8-27b-iq6r-v4.rad, 2 ranks (sha256 35f022d7ceb11371...), no padding
+#   up-iq4rl   upstream qwen3.8-27b-iq4r-l-v4.rad, 2 ranks (sha256 d57d1428218e20a4...), mostly 4-bit, no padding
+# Each partition runs at M 1-4 and 16 (the decode, draft and verify row counts), checked for unwritten and out-of-bounds
+# logits, hashed, compared with the f64 product at M 4, and timed cold. The case's own small heads run too.
+[overlay.iqr_vocab_parts]
+component = "bc-iqr"
+plugin = "libbciqr"
+case = "logits_gemm_vocab_iqr"
+row-prefix = "bc_"
+kernels = "vocab"
+rounds = 2
+
+[overlay.iqr_vocab_parts.env]
+UH_TIME_ITERS = "31"
+UH_VOCAB_PARTS_M = "1,2,3,4,16"
+UH_VOCAB_PARTS = """\
+iq6r-w3-r0=0:82816:4/59648/32160,5/12800/12637,6/16128/16125,7/22016/21894;\
+iq6r-w3-r1=82816:82816:4/59648/59530,5/12800/8168,6/16128/7327,7/22016/7791;\
+iq6r-w3-r2=165632:82688:4/59648/38870,5/12800/12475,6/16128/14948,7/22016/16395;\
+up-iq6r-r0=0:124160:4/65280/65280,5/16640/16640,6/19200/19200,7/23040/23040;\
+up-iq6r-r1=124160:124160:4/65280/65280,5/16640/16640,6/19200/19200,7/23040/23040;\
+up-iq4rl-r0=0:124160:4/85504/85504,5/21504/21504,6/11008/11008,7/6144/6144;\
+up-iq4rl-r1=124160:124160:4/85504/85504,5/21504/21504,6/11008/11008,7/6144/6144"""
+
 # The IQR GEMM family: the three rows of the unit r4d_gemm_iqr and its fused single-band tile. The base the overlay runs over carries
 # the int8 reference rows (and the counters and geometry helpers the unit asks of its base) but not the IQR units; the case's
 # hashes are the family's (trunk shapes at row counts around the tile edges, tails, ragged N), and the replay is the family's

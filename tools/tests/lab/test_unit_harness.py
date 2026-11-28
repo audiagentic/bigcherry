@@ -33,6 +33,38 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual((got["compared"], got["differ"], got["missing_in_candidate"], got["only_in_candidate"]),
                          (2, ["y"], ["z"], ["w"]))
 
+    def test_vocab_partitions_from_a_container_listing(self):
+        # 2 ranks over a 512-id vocabulary: shares of 256; class 4 holds 512 rows (a run a rank), padding is id -1
+        tables = {100: [*range(200), *[-1] * 56, *range(256, 456), *[-1] * 56],
+                  200: [*range(200, 256), *[-1] * 200, *range(456, 512), *[-1] * 200]}
+        listing = ("      output.k4.ids      i32   512x1   2.00 KiB  @100   checkpoint\n"
+                   "      output.k4.weight   trellis:codes=u4[1x1] 512x5120  1 MiB  @999\n"
+                   "      output.k7.ids      i32   512x1   2.00 KiB  @200   checkpoint\n"
+                   "      output.vrow        i32   512x1   2.00 KiB  @300   checkpoint\n")
+        parts = uh.vocab_partitions(listing, lambda offset, count: tables[offset], 2)
+        self.assertEqual(parts[1], {"off": 256, "share": 256, "classes": [(4, 256, 200), (7, 256, 56)]})
+        self.assertEqual(uh.vocab_parts_text("m", parts), "m-r0=0:256:4/256/200,7/256/56;m-r1=256:256:4/256/200,7/256/56")
+        self.assertEqual(uh.vocab_shares(248320, 3), [(0, 82816), (82816, 82816), (165632, 82688)])
+        for broken, why in (({100: [*tables[100][:199], -1, 199, *tables[100][201:]]}, "suffix"),
+                            ({100: [300, *tables[100][1:]]}, "outside"),
+                            ({100: [1, *tables[100][1:]]}, "repeated"),
+                            ({100: [*tables[100][:199], -1, *tables[100][200:]]}, "ids for a share")):
+            with self.subTest(why), self.assertRaisesRegex(uh.HarnessError, why):
+                uh.vocab_partitions(listing, lambda offset, count: {**tables, **broken}[offset], 2)
+        with self.assertRaisesRegex(uh.HarnessError, "no vocabulary-weighted head"):
+            uh.vocab_partitions("output.weight bf16", lambda offset, count: [], 2)
+
+    def test_vocab_partition_overlay_entry(self):
+        env = uh.overlays()["iqr_vocab_parts"]["env"]
+        entries = env["UH_VOCAB_PARTS"].split(";")
+        self.assertEqual(len(entries), 7)
+        for entry in entries:
+            label, spec = entry.split("=")
+            _, share, classes = spec.split(":")
+            rows = [tuple(map(int, c.split("/"))) for c in classes.split(",")]
+            self.assertEqual(sum(r[2] for r in rows), int(share), label)
+            self.assertTrue(all(r[1] % 256 == 0 and r[2] <= r[1] for r in rows), label)
+
     def test_estimator_ignores_slow_mode_windows(self):
         self.assertFalse(uh.converged([300.0, 301.0, 300.5], 0.015))      # too few windows
         self.assertTrue(uh.converged([300.0, 150.0, 151.0, 300.0], 0.015))
@@ -45,6 +77,7 @@ class HarnessTests(unittest.TestCase):
     def test_selftest_edit_needs_both_anchors_once(self):
         text = (uh.DEVICE_ANCHOR + uh.SYM_ANCHOR + uh.HASH_ANCHOR + uh.CASES_ANCHOR + uh.IQ8R_SHAPES_ANCHOR + uh.IQ8R_HASH_ANCHOR + uh.HEAD_CASES_ANCHOR + uh.HEAD_HASH_ANCHOR + uh.I8A8_CASES_ANCHOR + uh.I8A8_HASH_ANCHOR + uh.MOE_LARGE_PASSES
                 + uh.MOE_FUNCTION + ") {\n" + uh.MOE_HASH_ANCHOR + "}\nstatic void other() {}\n"
+                + uh.VOCAB_PART_INCLUDE_ANCHOR + uh.VOCAB_PART_FUNC_ANCHOR
                 + uh.FIND_ANCHOR + uh.EMBED_ANCHOR + uh.EMBED_CASES_ANCHOR + uh.VOCAB_ANCHOR + uh.VOCAB_CASES_ANCHOR
                 + uh.OWNED_GEMM_ANCHOR + uh.OWNED_GATED_ANCHOR + uh.GATED_HASH_ANCHOR + uh.GATED_CASES_ANCHOR + uh.PIN_ANCHOR
                 + uh.RUN_STRUCT_ANCHOR + uh.RUN_FUNCTION + ") {\n" + uh.RUN_NAME_ANCHOR + uh.RUN_TABLE_ANCHOR
@@ -53,6 +86,9 @@ class HarnessTests(unittest.TestCase):
                 + uh.GATED_SIG + uh.GATED_NAME_ANCHOR + uh.GATED_PLANES_ANCHOR
                 + uh.W2A8_FUNC_ANCHOR + uh.W2A8_CASES_ANCHOR)
         edited = uh.inject_selftest(text)
+        self.assertIn(uh.VOCAB_PART_FUNC + uh.VOCAB_PART_FUNC_ANCHOR, edited)
+        self.assertIn(uh.VOCAB_CASES_ANCHOR + uh.VOCAB_PART_CALL, edited)
+        self.assertIn("#include <thread>", edited)
         # the IQR case's run length: 256 by default (existing forms and names unchanged), 512 for the IQR-V4 gate_up forms
         self.assertIn(uh.RUN_STRUCT_NEW, edited)
         self.assertIn(uh.RUN_NAME + uh.RUN_NAME_ANCHOR, edited)
