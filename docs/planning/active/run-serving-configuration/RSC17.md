@@ -69,6 +69,8 @@ RV4754: do not start full shared-mode allocation/retention schema migration unti
 
 First step (about a day, no allocation or hot-path change): step 1. Order across the KV items: RSC17 step 1, step 2, then RSC18 tests, then RSC17 step 3 only if reproduced.
 
+2026-11-29 step 1 implemented: rad0011's rank record counts queue scratch and the expert prefetch ring (and unified host pool) in required/fixed; the start-up log reports each rank's usable memory and margin under the native reserve rules, and names the limiting rank (docs/evidence/2026-11-29-rsc17-rank-ledger). claimable_bytes stays raw free (stored-plan equality). Card-free: 374 stored measurements stay admissible; least free less complete required 110.9 MiB. A stored Flash-Next start had 0.7 MiB usable beyond its reserve, not the 290.8 MiB its record implied. No capacity gain and no allocation change. Not yet seen from a live start.
+
 ## Change Log
 
 - 2026-11-27T03:42:00.914197+00:00 (created-by): Created by agent
@@ -88,3 +90,4 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 - 2026-11-28T12:55:27.574087+00:00 (updated-by): Updated: section:notes_append
 - 2026-11-28T20:10:49.722797+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria
 - 2026-11-28T20:11:16.574705+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
+- 2026-11-28T20:19:04.866885+00:00 (updated-by): Updated: section:notes

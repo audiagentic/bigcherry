@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "measurements_with_log": 374,
+  "distinct_rank_rows": 429,
+  "rows_negative_after": 0,
+  "groups": [
+    {
+      "pci": "0000:03:00.0",
+      "queue_scratch_mib": 240,
+      "prefetch_mib": 0,
+      "rows": 139,
+      "least_free_less_required_before_mib": 352.6,
+      "after_mib": 112.6
+    },
+    {
+      "pci": "0000:06:00.0",
+      "queue_scratch_mib": 240,
+      "prefetch_mib": 0,
+      "rows": 139,
+      "least_free_less_required_before_mib": 354.6,
+      "after_mib": 114.6
+    },
+    {
+      "pci": "0000:09:00.0",
+      "queue_scratch_mib": 160,
+      "prefetch_mib": 18,
+      "rows": 50,
+      "least_free_less_required_before_mib": 288.9,
+      "after_mib": 110.9
+    },
+    {
+      "pci": "0000:09:00.0",
+      "queue_scratch_mib": 240,
+      "prefetch_mib": 0,
+      "rows": 101,
+      "least_free_less_required_before_mib": 370.2,
+      "after_mib": 130.2
+    }
+  ]
+}

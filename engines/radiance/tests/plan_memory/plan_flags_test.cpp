@@ -65,6 +65,144 @@ int take(const std::string& scratch, std::vector<std::string> args, std::string*
 void write(const std::string& path, const std::string& text) {
     std::ofstream(path, std::ios::binary | std::ios::trunc) << text;
 }
+
+/* RSC17: one rank's usable VRAM from the native budget's costs and reserve rules. */
+constexpr int64_t MiB = int64_t(1) << 20;
+
+bc_plan::RankRoom rank(const char* bdf) {
+    bc_plan::RankRoom r;
+    r.bdf = bdf;
+    r.free = 10000 * MiB;
+    r.drift = 16 * MiB;
+    r.headroom = 96 * MiB;
+    r.arena = 1000 * MiB;
+    r.staging = 100 * MiB;
+    r.n_queues = 4;
+    r.queue_bytes = 8 * MiB;
+    r.queue_scratch = 160 * MiB;
+    r.prefetch = 18 * MiB;
+    r.statics = 500 * MiB;
+    r.weights_mib = 3000;
+    r.kv_mib = 5578; /* 1000 + 100 + 32 + 160 + 18 + 3000 + 5578 = 9888 = 10000 - 16 - 96 */
+    return r;
+}
+
+bc_plan::RankLedger ledger_of(const bc_plan::RankRoom& r) {
+    bc_plan::RankLedger l;
+    check(bc_plan::rank_ledger(r, &l), "a complete rank has a ledger: " + r.bdf);
+    return l;
+}
+
+void test_rank_ledger() {
+    const bc_plan::RankRoom base = rank("0000:03:00.0");
+    bc_plan::RankLedger l = ledger_of(base);
+    check(l.required == 9888 * MiB && l.fixed == (1000 + 100 + 32 + 160 + 18 + 500) * MiB && l.reserve == 96 * MiB &&
+              l.usable == 9888 * MiB && l.margin == 0,
+          "a split that fills the card leaves a margin of exactly 0: " + std::to_string(l.margin));
+
+    /* MiB boundaries: one more MiB of either pool is one MiB short; one byte less free is one byte short. */
+    bc_plan::RankRoom r = base;
+    r.kv_mib += 1;
+    check(ledger_of(r).margin == -MiB, "one MiB of KV past the room");
+    r = base;
+    r.weights_mib -= 1;
+    check(ledger_of(r).margin == MiB, "one MiB of weights back");
+    r = base;
+    r.free -= 1;
+    check(ledger_of(r).margin == -1, "the margin is in bytes, never rounded to MiB");
+
+    /* Queue scratch and prefetch are each charged once, in both figures. */
+    r = base;
+    r.queue_scratch = 0;
+    check(ledger_of(r).required == l.required - 160 * MiB && ledger_of(r).fixed == l.fixed - 160 * MiB &&
+              ledger_of(r).margin == 160 * MiB, "queue scratch is a cost of its own");
+    r = base;
+    r.prefetch = 0;
+    check(ledger_of(r).required == l.required - 18 * MiB && ledger_of(r).fixed == l.fixed - 18 * MiB,
+          "the prefetch ring is a cost of its own");
+    r = base;
+    r.stage = 5 * MiB;
+    r.host_pinned = 7 * MiB;
+    check(ledger_of(r).required == l.required + 12 * MiB, "prefill stage and unified host pool are charged");
+
+    /* Reserve rules: the larger of headroom and the host's share; drift always; the held-out allocation comes back from
+     * the reserve, but the engine is never given more than is free; a fleet's grant stands for the card, no headroom. */
+    r = base;
+    r.host_reserve = 200 * MiB;
+    check(ledger_of(r).reserve == 200 * MiB && ledger_of(r).margin == -104 * MiB, "the host's share is the larger reserve");
+    r.host_reserve = 50 * MiB;
+    check(ledger_of(r).reserve == 96 * MiB, "headroom is the larger reserve");
+    r = base;
+    r.held_out = 40 * MiB;
+    check(ledger_of(r).usable == l.usable + 40 * MiB, "the held-out allocation comes back");
+    r.held_out = 4000 * MiB;
+    check(ledger_of(r).usable == r.free, "usable is never above what is free");
+    r = base;
+    r.claim = 9000 * MiB;
+    check(ledger_of(r).reserve == 0 && ledger_of(r).usable == 8984 * MiB, "a fleet grant, less the drift");
+    r.claim = 20000 * MiB;
+    check(ledger_of(r).usable == r.free, "a grant above free is not backed");
+
+    /* A stored Flash-Next start (one R9700). Its record had required 33650104840 and fixed 8449038856 bytes with neither
+     * the 160 MiB queue scratch nor the 18 MiB prefetch ring, 290.8 MiB below free; its budget log left 96.76 MiB
+     * unclaimed with 96 MiB of headroom. With both, under 1 MiB is usable beyond the reserve. The split between statics
+     * and the other fixed terms is not in the log, so the record's two sums are reproduced with statics as the rest. */
+    r = rank("0000:09:00.0");
+    r.free = 33954988032;
+    r.weights_mib = 8305;
+    r.kv_mib = 21270;
+    const int64_t recorded_beside = 33650104840 - (r.weights_mib + r.kv_mib) * MiB;
+    r.arena = recorded_beside - r.n_queues * r.queue_bytes;
+    r.staging = 0;
+    r.statics = 8449038856 - recorded_beside;
+    l = ledger_of(r);
+    check(l.required == 33650104840 + 178 * MiB && l.fixed == 8449038856 + 178 * MiB && l.usable == r.free - 112 * MiB &&
+              l.margin > 0 && l.margin < MiB,
+          "the stored start's usable margin: " + std::to_string(l.margin));
+
+    /* Refusals: negative and oversized inputs, nothing required, static weights past the weights pool. */
+    bc_plan::RankLedger unused;
+    r = base;
+    r.queue_scratch = -1;
+    check(!bc_plan::rank_ledger(r, &unused), "a negative cost is refused");
+    r = base;
+    r.arena = 9007199254740991LL;
+    check(!bc_plan::rank_ledger(r, &unused), "a sum past the I-JSON range is refused");
+    r = base;
+    r.kv_mib = INT64_MAX / 2;
+    check(!bc_plan::rank_ledger(r, &unused), "an oversized pool is refused");
+    r = {};
+    check(!bc_plan::rank_ledger(r, &unused), "a rank that requires nothing is refused");
+    r = base;
+    r.statics = (r.weights_mib + r.kv_mib + 1) * MiB;
+    check(!bc_plan::rank_ledger(r, &unused), "fixed above required is refused");
+
+    /* Unequal ranks, in either order: the limiting card is named by margin, not by free memory or position. */
+    bc_plan::RankRoom big = rank("0000:09:00.0"), small = rank("0000:03:00.0");
+    big.free = 32000 * MiB;
+    big.kv_mib += 22000 - 5;   /* margin 5 MiB */
+    small.kv_mib -= 50;        /* margin 50 MiB, on the smaller card */
+    for (const std::vector<bc_plan::RankRoom>& order : {std::vector<bc_plan::RankRoom>{small, big},
+                                                        std::vector<bc_plan::RankRoom>{big, small}}) {
+        const std::vector<bc_plan::RankLedger> ls = {ledger_of(order[0]), ledger_of(order[1])};
+        const size_t at = bc_plan::limiting_rank(order, ls);
+        check(order[at].bdf == big.bdf && ls[at].margin == 5 * MiB, "the least margin limits: " + order[at].bdf);
+        const std::string report = bc_plan::rank_ledger_report(order, ls);
+        check(report.find("limiting rank " + std::to_string(at) + " 0000:09:00.0: usable margin 5.00 MiB (5242880 bytes)") !=
+                  std::string::npos &&
+                  report.find("0000:03:00.0: free 10000.00 MiB") != std::string::npos &&
+                  report.find("queue scratch 160.00 + prefetch 18.00") != std::string::npos &&
+                  std::count(report.begin(), report.end(), '\n') == 3,
+              "one line per rank and the limiting one: " + report);
+    }
+    /* Equal margins: the same card in either order. */
+    const bc_plan::RankRoom a = rank("0000:03:00.0"), b = rank("0000:06:00.0");
+    for (const std::vector<bc_plan::RankRoom>& order :
+         {std::vector<bc_plan::RankRoom>{a, b}, std::vector<bc_plan::RankRoom>{b, a}}) {
+        const std::vector<bc_plan::RankLedger> ls = {ledger_of(order[0]), ledger_of(order[1])};
+        check(order[bc_plan::limiting_rank(order, ls)].bdf == a.bdf, "a tie names the lower address");
+    }
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -234,6 +372,8 @@ int main(int argc, char** argv) {
     }
 
     std::fclose(stderr);
+    test_rank_ledger();
+
     if (failures) return 1;
     std::printf("ok\n");
     return 0;

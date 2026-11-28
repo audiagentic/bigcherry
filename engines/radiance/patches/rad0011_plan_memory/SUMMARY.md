@@ -46,3 +46,17 @@ fails closed. Without the plan flags the calls do nothing.
 
 The query runs the engine's real bring-up up to `plan()`, so it needs the engine card: bc-serve runs it on the serve
 path, under the launch's own lease, never from `--explain` or `--dry-run`.
+
+## Per-rank usable memory (RSC17)
+
+With `--plan-memory-ranks`, each rank's `required_bytes` and `fixed_bytes` count every cost the engine's VRAM budget
+counts, from that rank's own facts: activation arena, step staging, hardware queues, resident queue scratch, expert
+prefetch ring, unified-memory host pool, prefill staging, and (in `required_bytes`) the two pools of its own split.
+`claimable_bytes` stays the card's measured free memory, which the stored plan's per-card `free` must equal.
+
+The start-up log gets one `rank ledger` line per rank and one naming the limiting rank. Usable memory follows the
+budget's rules (`core/mem/vram_budget.cpp`): free, plus the engine's held-out allocation, less the driver drift and the
+rank's reserve (the larger of its headroom and the host's share on integrated graphics), and never more than free. A
+fleet grant, less the drift, stands for the card. The margin is usable less required; the limiting rank has the least
+(equal margins: the lower PCI address). No budget, allocation or per-step code changes.
+
