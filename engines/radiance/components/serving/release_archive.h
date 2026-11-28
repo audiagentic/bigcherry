@@ -25,7 +25,8 @@ std::uint64_t hashed_files();
 // `stamps_file` (kept beside the releases, never inside a prefix, so an older tool still sees the prefix it knows);
 // any difference runs the full check, which on success records the stamps again.
 void verify_installed_files(const fs::path& prefix, const Json& record, const Json& manifest,
-                            const std::string& tag, const fs::path& stamps_file, bool trust_stamps);
+                            const std::string& tag, const fs::path& stamps_file, bool trust_stamps,
+                            bool candidate_names = false);
 void fsync_dir(const fs::path& dir);
 std::string nonce();
 void write_atomic(const fs::path& dest, const std::string& bytes);
