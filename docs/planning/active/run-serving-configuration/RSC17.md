@@ -71,6 +71,8 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 
 2026-11-29 step 1 implemented: rad0011's rank record counts queue scratch and the expert prefetch ring (and unified host pool) in required/fixed; the start-up log reports each rank's usable memory and margin under the native reserve rules, and names the limiting rank (docs/evidence/2026-11-29-rsc17-rank-ledger). claimable_bytes stays raw free (stored-plan equality). Card-free: 374 stored measurements stay admissible; least free less complete required 110.9 MiB. A stored Flash-Next start had 0.7 MiB usable beyond its reserve, not the 290.8 MiB its record implied. No capacity gain and no allocation change. Not yet seen from a live start.
 
+2026-11-29 step 2 measured on the real KVManager (docs/evidence/2026-11-29-rsc17-page-arithmetic). Block allocation and per-session counting are exact. Inexact: the aggregate token figure exceeds blocks x b by under one block (27B up to 15, Flash-Next up to 3), and pool_mib_for_tokens can be one block short for a target not a multiple of b; no shipped max-model-len is one. A user-set length that is not could be one block short; the scheduler then refuses the longest prompts at the exact limit. Do not make the inverse round up for the per-rank split: the limiting rank could not reach its own token figure and the split would turn off. No patch yet; lead decides among the evidence README's options.
+
 ## Change Log
 
 - 2026-11-27T03:42:00.914197+00:00 (created-by): Created by agent
@@ -91,3 +93,4 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 - 2026-11-28T20:10:49.722797+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria
 - 2026-11-28T20:11:16.574705+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-11-28T20:19:04.866885+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T20:58:34.251196+00:00 (updated-by): Updated: section:notes
