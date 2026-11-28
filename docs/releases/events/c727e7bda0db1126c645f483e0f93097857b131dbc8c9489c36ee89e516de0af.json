@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261128_235521_a-failed-builds-first-error-l_7736",
+  "files": [
+    "tools/bigcherry/build/logs.py",
+    "tools/tests/campaign/test_build_logging.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Build logs' first_error matches error/fatal only as words, not inside paths or compiler options.",
+  "timestamp-utc": "2026-11-28T23:55:21.293417Z",
+  "user-summary-candidate": "A failed build's first-error line is no longer taken from a file path that contains 'error'."
+}
