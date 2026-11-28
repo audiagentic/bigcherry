@@ -225,7 +225,6 @@ int main(int argc, char** argv) {
     const std::string ppm = "600000";
     std::string err;
     std::vector<std::string> left;
-    int rc0 = -1;
 
     // no flags: nothing is taken, nothing changes
     check(take(scratch, {"--model", "m.rad", "--port", "8080"}, &err, &left) == 0 && bc_plan::mode() == bc_plan::Mode::none &&
@@ -248,20 +247,12 @@ int main(int argc, char** argv) {
               left == std::vector<std::string>({"--plan-check", expected_file, "--plan-check-floor-ppm", ppm}),
           "the retired --plan-check flags are not taken: they stay on argv for radiance to refuse as unknown options");
 
-    // the floor is range-checked by the shared validator when the check is armed
     v2::EnginePlan expected_plan;
     check(!v2::decode(prod->at("expected"), "", &expected_plan), "the vector's expected plan decodes");
-    for (int64_t bad : {int64_t(-1), int64_t(1000000), int64_t(5000000)}) {
-        err = captured(scratch, [&] { rc0 = bc_plan::arm(expected_plan, bad); });
-        check(rc0 == 2 && err.find("kv_backing_floor_ppm must be in [0, 1000000)") != std::string::npos &&
-                  bc_plan::mode() != bc_plan::Mode::check,
-              "floor " + std::to_string(bad) + " is refused and arms nothing: rc " + std::to_string(rc0) + " " + err);
-    }
-    check(bc_plan::arm(expected_plan, 999999) == 0 && bc_plan::mode() == bc_plan::Mode::check, "floor 999999 is in range");
-    check(bc_plan::arm(expected_plan, 0) == 0, "floor 0 is in range");
 
     // the check: admitted prints one line with its margins; a refusal is the shared error with its exit code
-    check(bc_plan::arm(expected_plan, 600000) == 0 && bc_plan::mode() == bc_plan::Mode::check, "a valid check is armed");
+    bc_plan::arm(expected_plan);
+    check(bc_plan::mode() == bc_plan::Mode::check, "a valid check is armed");
     v2::EnginePlan live;
     check(!v2::decode(prod->at("live"), "", &live), "the vector's live plan decodes");
     int rc = -1;
@@ -271,11 +262,18 @@ int main(int argc, char** argv) {
           "an admitted plan prints one line with margins: " + err);
 
     v2::EnginePlan short_kv = live;
-    short_kv.vram.kv_resolved = 1;   // far below kv_required
+    short_kv.vram.kv_resolved = 1;   // far below one session: reported, not refused (RSC17)
     err = captured(scratch, [&] { rc = bc_plan::check(short_kv); });
+    check(rc == 0 && err.find("plan check: admitted") != std::string::npos &&
+              err.find("0.00 times one full-length session") != std::string::npos,
+          "a KV pool below one session is admitted and reported: " + err);
+
+    v2::EnginePlan oversize = live;
+    oversize.vram.kv_resolved = live.vram.claimable;   // the pool must still fit the card
+    err = captured(scratch, [&] { rc = bc_plan::check(oversize); });
     check(rc == 4 && err.find("radiance: config: BC_CFG_ADMISSION_REFUSED (RAD_E_NOMEM, -6)") != std::string::npos &&
-              err.find("admission: resolved KV") != std::string::npos && err.find("kv_required") != std::string::npos,
-          "a short resolved KV is refused, exit 4, naming kv_required: " + err);
+              err.find("admission: claimable VRAM") != std::string::npos,
+          "a KV pool that does not fit the card is refused, exit 4: " + err);
 
     v2::EnginePlan drifted = live;
     drifted.vram.statics += 1;   // a stable fact that moved
@@ -295,21 +293,21 @@ int main(int argc, char** argv) {
         v2::EnginePlan planned = expected_plan;
         planned.host[0].bytes = int64_t{1} << 50;   // far more than this host has
         planned.host[0].residence = v2::Residence::kPinned;
-        check(bc_plan::arm(planned, 600000) == 0, "an expected plan with an enormous pinned consumer arms");
+        bc_plan::arm(planned);
         v2::EnginePlan placed_elsewhere = live;
         placed_elsewhere.host[0].bytes = 0;   // the live plan placed it elsewhere: it differs from the planned one
         err = captured(scratch, [&] { rc = bc_plan::check(placed_elsewhere); });
         check(rc == 4 && err.find("BC_CFG_ADMISSION_REFUSED") != std::string::npos && err.find("BC_CFG_PLAN_MISMATCH") == std::string::npos,
               "a mismatch the host cannot hold is a room refusal, exit 4: " + err);
-        check(bc_plan::arm(expected_plan, 600000) == 0, "the vector's plan is armed again");
+        bc_plan::arm(expected_plan);
     }
 
     // Every normative admission vector through the engine's own entry points: the expected plan decoded as the manifest
-    // reader decodes it, bc_plan::arm (the floor), then bc_plan::check. The exit code and the message must be what the vector
+    // reader decodes it, bc_plan::arm, then bc_plan::check. The exit code and the message must be what the vector
     // says (admit 0, admission 4, plan or input 2).
     {
-        // Where each vector meets production code: 54 reach bc_plan::check; the rest are refused earlier, at the strict decode
-        // of the expected plan or the floor range (3), or are a live plan the contract cannot even decode (1: the engine builds
+        // Where each vector meets production code: most reach bc_plan::check; the rest are refused earlier, at the strict
+        // decode of the expected plan (1), or are a live plan the contract cannot even decode (1: the engine builds
         // its live plan in process, as a typed struct, so a missing field there is a decode failure of the vector).
         int ran = 0, through_check = 0, refused_at_flags = 0, live_undecodable = 0;
         for (const Json& v : vectors.at("vectors")) {
@@ -318,7 +316,6 @@ int main(int argc, char** argv) {
             const int want_exit = admit ? 0 : cls == "admission" ? 4 : 2;
             const std::string needle = admit ? std::string() : v.at("verdict").at("needle").get<std::string>();
             ++ran;
-            const int64_t vppm = v.at("ppm").get<int64_t>();
             v2::EnginePlan expected, live_plan;
             // the strict reader first (it is what refuses a byte count past I-JSON's 2^53 - 1), then the generated decode
             v2::Result<Json> strict = v2::parse_strict_json(v.at("expected").dump(), "vec-expected.json");
@@ -332,20 +329,16 @@ int main(int argc, char** argv) {
                     std::fputs(v2::render_human("radiance", *decoded).c_str(), stderr);
                     rc = v2::exit_code_of(*decoded);
                 } else {
-                    rc = bc_plan::arm(expected, vppm);
+                    bc_plan::arm(expected);
                 }
             });
             const bool live_ok = !v2::decode(v.at("live"), "", &live_plan);
             if (rc != 0) {
                 ++refused_at_flags;
                 check(!admit && cls == "input" && rc == 2, "vector " + name + ": refused before the check with exit 2, got " + std::to_string(rc) + " " + err);
-                if (vppm < 0 || vppm >= 1000000)
-                    check(err.find("kv_backing_floor_ppm must be in [0, 1000000)") != std::string::npos && err.find("BC_CFG_INVALID_VALUE") != std::string::npos,
-                          "vector " + name + ": the floor refusal names the range: " + err);
-                else
-                    check(err.find("BC_CFG_INVALID_FORMAT") != std::string::npos && err.find("vram.kv_ceiling") != std::string::npos &&
-                              err.find("outside I-JSON's +/-(2^53 - 1)") != std::string::npos && err.find("vec-expected.json") != std::string::npos,
-                          "vector " + name + ": the expected-plan refusal is invalid_format at vram.kv_ceiling naming the file: " + err);
+                check(err.find("BC_CFG_INVALID_FORMAT") != std::string::npos && err.find("vram.kv_ceiling") != std::string::npos &&
+                          err.find("outside I-JSON's +/-(2^53 - 1)") != std::string::npos && err.find("vec-expected.json") != std::string::npos,
+                      "vector " + name + ": the expected-plan refusal is invalid_format at vram.kv_ceiling naming the file: " + err);
                 continue;
             }
             check(bc_plan::mode() == bc_plan::Mode::check, "vector " + name + ": the check is armed");
@@ -365,9 +358,9 @@ int main(int argc, char** argv) {
             else
                 check(err.find("plan check: admitted") != std::string::npos, "vector " + name + ": admitted line: " + err);
         }
-        check(ran >= 46 && through_check + refused_at_flags + live_undecodable == ran, "every vector met production code");
-        check(through_check == 54 && refused_at_flags == 3 && live_undecodable == 1,
-              "54 through bc_plan::check, 3 refused before it, 1 undecodable live plan (got " + std::to_string(through_check) + "/" +
+        check(ran >= 40 && through_check + refused_at_flags + live_undecodable == ran, "every vector met production code");
+        check(through_check == 40 && refused_at_flags == 1 && live_undecodable == 1,
+              "40 through bc_plan::check, 1 refused before it, 1 undecodable live plan (got " + std::to_string(through_check) + "/" +
                   std::to_string(refused_at_flags) + "/" + std::to_string(live_undecodable) + ")");
     }
 

@@ -1452,6 +1452,7 @@ class Owner {
                                      "runtime replay/heat/policy guard");
                     event("runtime_guard_ready");
                 }
+                report_kv_capacity();
                 event("running");
                 start_calibration_watch();
                 while (service(s_.timing.poll)) {
@@ -1615,6 +1616,20 @@ class Owner {
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
     Json record_;
+
+    // The engine's start-up report of what its KV cache really holds (rad0074), repeated where the owner starts the
+    // session and kept in the record for `start` and `status`.
+    void report_kv_capacity() {
+        Json lines = Json::array();
+        std::istringstream log(read_file(engine_log_));
+        for (std::string line; std::getline(log, line);)
+            if (const auto at = line.find("kv capacity: "); at != std::string::npos) {
+                lines.push_back(line.substr(at));
+                std::cout << line.substr(at) << std::endl;
+            }
+        if (!lines.empty())
+            record_["kv_capacity"] = std::move(lines);
+    }
 
     // A record that cannot be written is reported, never a reason to skip stopping a child (but no process is
     // started that the record cannot name: see track).
@@ -2174,6 +2189,8 @@ int start_detached(const std::vector<std::string>& self_argv, const fs::path& ru
                 }()) {
                 std::cout << "running: owner pid " << pid << ", port " << r->value("port", 0) << ", manifest "
                           << r->value("manifest", "") << "\n";
+                for (const auto& line : r->value("kv_capacity", Json::array()))
+                    std::cout << line.get<std::string>() << '\n';
                 return 0;
             }
             if (state == "failed" || state == "stopped" || state == "exit_unverified") {

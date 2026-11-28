@@ -42,7 +42,7 @@ class PlanCheckFlagsAreGoneTests(unittest.TestCase):
         # The owned component admits the manifest and publishes its measured plan; rad0011 checks the engine's plan against it.
         self.assertIn("bool bc_serving_expected_plan(", component)
         self.assertRegex(admission, r"v2::engine_view\(m\)")
-        self.assertIn("bc_serving_expected_plan(&expected, &floor_ppm)", rad0011)
+        self.assertIn("bc_serving_expected_plan(&expected)", rad0011)
 
     def test_the_guard_can_fail(self) -> None:
         self.assertTrue(any(name in "bc-serve --plan-store --plan-file F" for name in RETIRED))

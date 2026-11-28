@@ -9,8 +9,8 @@ _BC_PLAN_MEMORY_H = r"""/* bc_plan_memory.h -- BigCherry managed patch rad0011 (
  * Engine::plan() records its sizes here as a serving manifest v1 EnginePlan (components/serving, bc_serving_v2).
  *   --plan-memory FILE                          start-up stops after plan(): FILE gets the plan (v1 JSON, written by
  *                                               the generated encoder) and the process exits before any weight loads.
- *   (a start from a measured manifest)         the manifest's own expected plan and kv_backing_floor_ppm (engine_view,
- *                                               rad0070) are the check: right after the VRAM split, before any pool
+ *   (a start from a measured manifest)         the manifest's own expected plan (engine_view,
+ *                                               rad0070) is the check: right after the VRAM split, before any pool
  *                                               is configured, the live plan is checked against them (spec section
  *                                               5.2) and the result printed once; a refusal exits with its exit code.
  * There is no flag that supplies an expected plan: only the manifest does. A start without --manifest or --plan-memory
@@ -59,14 +59,14 @@ namespace bc_plan {
 
 enum class Mode { none, measure, check };
 
-/* Takes --plan-memory FILE off argv, and arms the check with rad0070's expected plan and floor when the engine was started
- * from a measured manifest (the floor is checked by the shared validator). A measuring start and a start from a measured
+/* Takes --plan-memory FILE off argv, and arms the check with rad0070's expected plan when the engine was started
+ * from a measured manifest. A measuring start and a start from a measured
  * manifest are different modes; rad0070 has already refused a measuring start with a measured manifest and a serving
  * start with an unmeasured one. 0, or the exit code of the fault (errors.md section 5), printed once as
  * "radiance: config: ...". */
 int take_flags(int* argc, char*** argv);
-/* Arms the check with an expected plan and floor (take_flags does it from rad0070's; the card-free test from the admission vectors). */
-int arm(const bc::serving::v2::EnginePlan& expected, int64_t floor_ppm);
+/* Arms the check with an expected plan (take_flags does it from rad0070's; the card-free test from the admission vectors). */
+void arm(const bc::serving::v2::EnginePlan& expected);
 /* MemAvailable in kB (/proc/meminfo; 0 when unreadable): at take_flags() (the process's first line) and now. */
 long long mem_available_kb_at_start();
 long long mem_available_kb_now();
@@ -148,7 +148,6 @@ Mode g_mode = Mode::none;
 std::string g_out;
 std::string g_rank_out;
 v2::EnginePlan g_expected;
-int64_t g_ppm = 0;
 std::vector<std::string> g_bdfs;
 
 int report(const v2::ConfigError& e) {
@@ -178,13 +177,10 @@ long long mem_available_kb_now() {
 
 long long mem_available_kb_at_start() { return g_available_at_start_kb; }
 
-int arm(const v2::EnginePlan& expected, int64_t floor_ppm) {
-    if (v2::Status e = v2::check_kv_backing_floor_ppm(floor_ppm)) return report(*e);
+void arm(const v2::EnginePlan& expected) {
     g_expected = expected;
-    g_ppm = floor_ppm;
     g_bdfs = bc_serving_engine_bdfs();
     g_mode = Mode::check;
-    return 0;
 }
 
 int take_flags(int* argc, char*** argv) {
@@ -193,7 +189,6 @@ int take_flags(int* argc, char*** argv) {
     g_out.clear();
     g_rank_out.clear();
     g_expected = v2::EnginePlan{};
-    g_ppm = 0;
     g_bdfs.clear();
     int w = 1;
     for (int i = 1; i < *argc; ++i) {
@@ -221,8 +216,7 @@ int take_flags(int* argc, char*** argv) {
     }
     // a start from a measured manifest: its plan is the one to admit (rad0070 holds it; nothing else supplies one)
     v2::EnginePlan expected;
-    int64_t floor_ppm = 0;
-    if (bc_serving_expected_plan(&expected, &floor_ppm)) return arm(expected, floor_ppm);
+    if (bc_serving_expected_plan(&expected)) arm(expected);
     return 0;
 }
 
@@ -310,7 +304,7 @@ int check(const v2::EnginePlan& live) {
             if (live.vram.cards[i].free < live.vram.cards[limiting].free) limiting = i;
         binding_bdf = g_bdfs[limiting];
     }
-    if (v2::Status e = v2::check_engine_plan(g_expected, live, g_ppm, binding_bdf)) {
+    if (v2::Status e = v2::check_engine_plan(g_expected, live, binding_bdf)) {
         // A live plan that differs because the host could not hold the planned consumers (a build or the page cache took the
         // memory the owner admitted against: the engine then places a pinned consumer elsewhere and it is missing from the
         // live plan) is a host-room refusal, not drift: same structured needed/available/shortfall, typed room exit, and the
@@ -326,12 +320,14 @@ int check(const v2::EnginePlan& live) {
         }
         return report(*e);
     }
-    const v2::AdmissionMargins m = v2::admission_margins(g_expected, live, g_ppm);
+    const v2::AdmissionMargins m = v2::admission_margins(g_expected, live);
     std::fprintf(stderr,
                  "radiance: plan check: admitted: claimable %lld >= required %lld bytes (margin %lld); resolved KV %lld "
-                 ">= kv_required %lld bytes (margin %lld)\n",
+                 "bytes, %.2f times one full-length session's %lld\n",
                  (long long)m.claimable, (long long)m.required_total, (long long)(m.claimable - m.required_total),
-                 (long long)m.kv_resolved, (long long)m.kv_required, (long long)(m.kv_resolved - m.kv_required));
+                 (long long)m.kv_resolved,
+                 m.kv_one_session > 0 ? (double)m.kv_resolved / (double)m.kv_one_session : 0.0,
+                 (long long)m.kv_one_session);
     std::fflush(stderr);
     return 0;
 }
@@ -386,8 +382,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
                          int64_t ngram_bytes, int64_t ck_slot, int64_t host_arenas, int64_t kv_one, int64_t ctx,
                          const rad::Program& prog) {
     if (bc_plan::mode() == bc_plan::Mode::none) return;
-    // RUM09: honor the selected KV backing calibration in both measuring and
-    // serving starts. Independently MiB-rounded weights and KV must fit the
+    // RUM09: raise the KV share toward the selected backing calibration in both
+    // measuring and serving starts. Independently MiB-rounded weights and KV must fit the
     // same measured claimable budget used for live engine admission.
     // Refit only the elastic split, never static weights or the expert floor.
     auto fitted = bc::serving::v2::refit_serving_pools(

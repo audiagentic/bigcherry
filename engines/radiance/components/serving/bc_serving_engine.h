@@ -19,9 +19,9 @@ namespace bc::serving::v2 { struct EnginePlan; }
 
 int bc_serving_engine_entry(int argc, char** argv, const bc::serving::callback::Guarded<int(int, char**)>& run_stock);
 
-/* The expected memory plan the engine must admit at start-up, and the kv_backing_floor_ppm that goes with it. True only for
+/* The expected memory plan the engine must admit at start-up. True only for
  * a managed serving start; false for any other start and for the measuring start (--plan-memory), which has no plan. */
-bool bc_serving_expected_plan(bc::serving::v2::EnginePlan* expected, int64_t* floor_ppm);
+bool bc_serving_expected_plan(bc::serving::v2::EnginePlan* expected);
 
 /* The selected calibrated KV backing floor, including for a measuring start before an expected plan exists. Zero only
  * when not selected. */
