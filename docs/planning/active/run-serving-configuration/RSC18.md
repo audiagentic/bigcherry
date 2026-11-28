@@ -39,7 +39,7 @@ None; the withdrawn contract samples no longer apply.
 
 ## Validation
 
-Card-free tests in CI; same-day mirrored pairs only if scheduler code changes.
+Card-free: the upstream sched, mem, kv_window and paging_fence test programs built host-only on the patched source and run by hand with an asserting case for a changed behaviour (managed builds set RAD_BUILD_TESTS=OFF, so CI does not run them), plus the BigCherry patch mechanics tests in tools/tests, which CI runs. Same-day mirrored pairs only if scheduler code changes.
 
 ## Effort & Risk
 
@@ -91,3 +91,4 @@ Runs after RSC17 steps 1 and 2.
 - 2026-11-28T20:10:54.586977+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria
 - 2026-11-28T20:11:21.427462+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:notes
 - 2026-11-28T21:11:08.380485+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T22:48:47.106295+00:00 (updated-by): Updated: section:validation
