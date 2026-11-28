@@ -58,13 +58,28 @@ constexpr std::array<std::string_view, 19> kNativeProfiles = {
     "qwen27b-tp3-q8-capacity",
     "qwen27b-tp3-q8",
 };
-bool is_native_profile(std::string_view name) {
+// Installed profiles are bound to their original manifest, not this binary's
+// candidate allowlist. Only a single, bounded YAML filename is structurally valid.
+bool is_config_profile(std::string_view name) {
     constexpr std::string_view head = "configs/", tail = ".yaml";
     if (!name.starts_with(head) || !name.ends_with(tail) || name.size() <= head.size() + tail.size())
         return false;
     const std::string_view stem = name.substr(head.size(), name.size() - head.size() - tail.size());
+    return stem.size() <= 128 && std::ranges::all_of(stem, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+               (c >= '0' && c <= '9') || c == '-' || c == '_';
+    });
+}
+
+bool is_native_profile(std::string_view name) {
+    if (!is_config_profile(name))
+        return false;
+    constexpr std::string_view head = "configs/", tail = ".yaml";
+    const std::string_view stem = name.substr(head.size(), name.size() - head.size() - tail.size());
     return std::ranges::find(kNativeProfiles, stem) != kNativeProfiles.end();
 }
+
+enum class ProfilePolicy { candidate, installed };
 
 [[noreturn]] void refuse(ErrorCode code, const std::string& what) {
     throw Error(code, what);
@@ -86,7 +101,7 @@ bool ends_in_so(const std::string& name) {
 
 // Files are individually allowlisted, never an indiscriminate directory
 // copy. The file groups are the native equivalent of RUN_MANIFEST.
-bool runtime_member(const std::string& name) {
+bool runtime_member(const std::string& name, ProfilePolicy policy) {
     static const std::set<std::string> exact = {
         "bin/radiance",
         "radiance_home/bin/bc-serve",
@@ -96,7 +111,7 @@ bool runtime_member(const std::string& name) {
         "heat/flashnext-mixed.hot-first",
         "heat/perf51.rank0.hot-first",
     };
-    if (exact.contains(name) || is_native_profile(name))
+    if (exact.contains(name) || (policy == ProfilePolicy::candidate ? is_native_profile(name) : is_config_profile(name)))
         return true;
     if (prefix(name, "radiance_home/vectors/"))
         return name.size() > std::string("radiance_home/vectors/").size();
@@ -108,7 +123,7 @@ bool runtime_member(const std::string& name) {
                                [&](std::string_view dir) { return prefix(name, dir) && ends_in_so(name); });
 }
 
-bool safe_member(const std::string& name) {
+bool safe_member(const std::string& name, ProfilePolicy policy) {
     if (name.empty() || name.front() == '/' || name.back() == '/' || name.find('\\') != std::string::npos)
         return false;
     size_t from = 0;
@@ -125,7 +140,7 @@ bool safe_member(const std::string& name) {
             break;
         from = next + 1;
     }
-    return runtime_member(name);
+    return runtime_member(name, policy);
 }
 
 bool forbidden_name(const std::string& name) {
@@ -153,7 +168,7 @@ void check_interpreter(const fs::path& path, const std::string& name) {
     require(!(input.gcount() == 2 && shebang[0] == '#' && shebang[1] == '!'), ErrorCode::unsafe_archive,
             "script shebang: " + name);
     const auto suffix = fs::path(name).extension().string();
-    const bool native_profile = is_native_profile(name);
+    const bool native_profile = is_config_profile(name);
     if (!native_profile && suffix != ".toml" && suffix != ".json" && suffix != ".txt" &&
         suffix != ".ini" && suffix != ".conf")
         return;
@@ -202,7 +217,7 @@ uint64_t required_size(const Json& document, const char* key, ErrorCode code) {
     return value;
 }
 
-std::set<std::string> file_map(const Json& manifest, const Json& record) {
+std::set<std::string> file_map(const Json& manifest, const Json& record, ProfilePolicy policy) {
     require(manifest.contains("files") && manifest["files"].is_object(), ErrorCode::invalid_install,
             "missing runtime file map");
     require(record.contains("file_names") && record["file_names"].is_array(), ErrorCode::invalid_install,
@@ -212,7 +227,7 @@ std::set<std::string> file_map(const Json& manifest, const Json& record) {
     std::vector<std::string> sorted;
     for (auto it = files.begin(); it != files.end(); ++it) {
         const auto& name = it.key();
-        require(safe_member(name) && !forbidden_name(name), ErrorCode::unsafe_archive,
+        require(safe_member(name, policy) && !forbidden_name(name), ErrorCode::unsafe_archive,
                 "unapproved runtime member: " + name);
         require(it.value().is_object(), ErrorCode::invalid_install, "invalid file record: " + name);
         const auto digest = required_text(it.value(), "sha256", ErrorCode::invalid_install);
@@ -221,7 +236,7 @@ std::set<std::string> file_map(const Json& manifest, const Json& record) {
         const auto mode = required_size(it.value(), "mode", ErrorCode::invalid_install);
         require(mode == 0644 || mode == 0755, ErrorCode::unsafe_archive, "disallowed file mode: " + name);
         const auto size = required_size(it.value(), "size", ErrorCode::invalid_install);
-        if (is_native_profile(name))
+        if (is_config_profile(name))
             require(mode == 0644 && size > 0 && size <= bc::serving::v2::kMaxDocumentBytes,
                     ErrorCode::unsafe_archive, "native profile must be bounded non-executable YAML: " + name);
         names.insert(name);
@@ -233,10 +248,15 @@ std::set<std::string> file_map(const Json& manifest, const Json& record) {
         "radiance_home/bin/bc-release",
         "radiance_home/helpers/r3_moe_worker",
         "bigcherry-build-metadata-radiance.json",
-        "configs/flashnext-4gpu.yaml",   // the production config; the other named configs are its siblings
     };
     require(std::includes(names.begin(), names.end(), must_have.begin(), must_have.end()),
             ErrorCode::invalid_install, "required native runtime member missing");
+    // A new candidate still needs the production config. An installed release
+    // needs its own recorded config, not a particular name from this build.
+    require(policy == ProfilePolicy::candidate
+                ? names.contains("configs/flashnext-4gpu.yaml")
+                : std::ranges::any_of(names, [](const std::string& name) { return is_config_profile(name); }),
+            ErrorCode::invalid_install, "required native runtime config missing");
     require(names.size() <= kMaxFiles, ErrorCode::invalid_install, "too many runtime files");
     require(record["file_names"] == sorted, ErrorCode::wrong_identity,
             "receipt file_names differs from manifest");
@@ -245,7 +265,8 @@ std::set<std::string> file_map(const Json& manifest, const Json& record) {
     return names;
 }
 
-void validate_manifest(const Json& manifest, const Json& record, const std::string& tag) {
+void validate_manifest(const Json& manifest, const Json& record, const std::string& tag,
+                       ProfilePolicy policy) {
     require(manifest.is_object(), ErrorCode::invalid_install, "bundle manifest is not an object");
     for (const char* key : {"schema", "product", "payload_scope", "rocm_version", "engine_tree", "config_tree",
                             "binary_sha256", "plan_id", "source_slice_id"}) {
@@ -263,7 +284,7 @@ void validate_manifest(const Json& manifest, const Json& record, const std::stri
     const auto source_expected =
         record.contains("reused_from") ? required_text(record, "reused_from", ErrorCode::wrong_identity) : tag;
     require(source_tag == source_expected, ErrorCode::wrong_identity, "bundle belongs to another release tag");
-    const auto names = file_map(manifest, record);
+    const auto names = file_map(manifest, record, policy);
     (void)names;
 }
 
@@ -373,9 +394,9 @@ void read_tar_content(gzFile file, const fs::path& dest, uint64_t count, const s
 }
 
 void verify_file_set(const fs::path& prefix_path, const Json& manifest, const Json& record,
-                     const std::string& tag, bool installed) {
-    validate_manifest(manifest, record, tag);
-    const auto expected = file_map(manifest, record);
+                     const std::string& tag, bool installed, ProfilePolicy policy) {
+    validate_manifest(manifest, record, tag, policy);
+    const auto expected = file_map(manifest, record, policy);
     std::set<std::string> actual;
     for (auto iter = fs::recursive_directory_iterator(prefix_path); iter != fs::recursive_directory_iterator();
          ++iter) {
@@ -592,14 +613,15 @@ CheckedAsset extract_verified(const Json& record, const std::string& tag, const 
                 } catch (const Json::exception&) {
                     refuse(ErrorCode::unsafe_archive, "invalid bundle manifest JSON");
                 }
-                validate_manifest(manifest, record, tag);
+                validate_manifest(manifest, record, tag, ProfilePolicy::candidate);
                 std::ofstream output(prefix_path / "bundle.json", std::ios::binary);
                 output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
                 require(output.good(), ErrorCode::io, "cannot stage bundle.json");
                 saw_manifest = true;
                 continue;
             }
-            require(safe_member(name) && !forbidden_name(name) && manifest["files"].contains(name),
+            require(safe_member(name, ProfilePolicy::candidate) && !forbidden_name(name) &&
+                        manifest["files"].contains(name),
                     ErrorCode::unsafe_archive, "unexpected release archive member: " + name);
             const auto& info = manifest["files"].at(name);
             require(size == required_size(info, "size", ErrorCode::invalid_install) &&
@@ -619,10 +641,10 @@ CheckedAsset extract_verified(const Json& record, const std::string& tag, const 
     const int closed = gzclose(file);
     require(closed == Z_OK, ErrorCode::unsafe_archive, "gzip stream checksum mismatch");
     require(saw_manifest, ErrorCode::unsafe_archive, "release archive lacks bundle.json");
-    const auto expected = file_map(manifest, record);
+    const auto expected = file_map(manifest, record, ProfilePolicy::candidate);
     seen.erase("bundle.json");
     require(seen == expected, ErrorCode::invalid_install, "archive membership differs from runtime manifest");
-    verify_file_set(prefix_path, manifest, record, tag, false);
+    verify_file_set(prefix_path, manifest, record, tag, false, ProfilePolicy::candidate);
     return {record, manifest};
 }
 
@@ -676,18 +698,20 @@ std::uint64_t hashed_files() {
 }
 
 void verify_installed_files(const fs::path& prefix_path, const Json& record, const Json& manifest,
-                            const std::string& tag, const fs::path& stamps_file, bool trust_stamps) {
+                            const std::string& tag, const fs::path& stamps_file, bool trust_stamps,
+                            bool candidate_names) {
+    const auto policy = candidate_names ? ProfilePolicy::candidate : ProfilePolicy::installed;
     const auto bytes = read_bounded(prefix_path / "bundle.json", kMaxManifest);
     require(serving::sha256_hex(bytes) == required_text(record, "manifest_sha256", ErrorCode::wrong_identity),
             ErrorCode::digest_mismatch, "installed bundle manifest SHA-256 mismatch");
     require(Json::parse(bytes) == manifest, ErrorCode::invalid_install, "installed manifest content mismatch");
     if (trust_stamps && stamps_trusted(prefix_path, stamps_file)) {
-        validate_manifest(manifest, record, tag);
+        validate_manifest(manifest, record, tag, policy);
         return;
     }
     // Stamped before any byte is read: a member that changes while it is hashed no longer matches its stamp.
     const auto stamps = capture_stamps(prefix_path);
-    verify_file_set(prefix_path, manifest, record, tag, true);
+    verify_file_set(prefix_path, manifest, record, tag, true, policy);
     if (stamps) {
         // Stamps that cannot be written (read-only media) costs the next start a full check; it never fails this one.
         try {
