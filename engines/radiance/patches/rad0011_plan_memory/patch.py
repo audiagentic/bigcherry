@@ -138,6 +138,7 @@ _BC_PLAN_CHECK_CPP = r"""/* bc_plan_check.cpp -- see bc_plan_check.h (BigCherry 
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iomanip>
 #include <sstream>
 
 namespace bc_plan {
@@ -280,25 +281,23 @@ size_t limiting_rank(const std::vector<RankRoom>& rooms, const std::vector<RankL
 
 std::string rank_ledger_report(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers) {
     auto mib = [](int64_t bytes) { return (double)bytes / (1 << 20); };
-    std::string out;
-    char line[640];
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(2);
     for (size_t i = 0; i < rooms.size(); ++i) {
         const RankRoom& r = rooms[i];
         const RankLedger& l = ledgers[i];
-        std::snprintf(line, sizeof line,
-                      "radiance: rank ledger: rank %zu %s: free %.2f MiB, drift %.2f, reserve %.2f, usable %.2f; required "
-                      "%.2f = arena %.2f + staging %.2f + queues %.2f + queue scratch %.2f + prefetch %.2f + unified host "
-                      "%.2f + prefill stage %.2f + weights %lld + kv %lld; margin %.2f MiB (%lld bytes)\n",
-                      i, r.bdf.c_str(), mib(r.free), mib(r.drift), mib(l.reserve), mib(l.usable), mib(l.required),
-                      mib(r.arena), mib(r.staging), mib(r.n_queues * r.queue_bytes), mib(r.queue_scratch),
-                      mib(r.prefetch), mib(r.host_pinned), mib(r.stage), (long long)r.weights_mib, (long long)r.kv_mib,
-                      mib(l.margin), (long long)l.margin);
-        out += line;
+        out << "radiance: rank ledger: rank " << i << " " << r.bdf << ": free " << mib(r.free) << " MiB, drift "
+            << mib(r.drift) << ", reserve " << mib(l.reserve) << ", usable " << mib(l.usable) << "; required "
+            << mib(l.required) << " = arena " << mib(r.arena) << " + staging " << mib(r.staging) << " + queues "
+            << mib(r.n_queues * r.queue_bytes) << " + queue scratch " << mib(r.queue_scratch) << " + prefetch "
+            << mib(r.prefetch) << " + unified host " << mib(r.host_pinned) << " + prefill stage " << mib(r.stage)
+            << " + weights " << r.weights_mib << " + kv " << r.kv_mib << "; margin " << mib(l.margin) << " MiB ("
+            << l.margin << " bytes)\n";
     }
     const size_t at = limiting_rank(rooms, ledgers);
-    std::snprintf(line, sizeof line, "radiance: rank ledger: limiting rank %zu %s: usable margin %.2f MiB (%lld bytes)\n",
-                  at, rooms[at].bdf.c_str(), mib(ledgers[at].margin), (long long)ledgers[at].margin);
-    return out + line;
+    out << "radiance: rank ledger: limiting rank " << at << " " << rooms[at].bdf << ": usable margin "
+        << mib(ledgers[at].margin) << " MiB (" << ledgers[at].margin << " bytes)\n";
+    return out.str();
 }
 
 int check(const v2::EnginePlan& live) {
