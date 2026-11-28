@@ -104,6 +104,13 @@ No replay: the family's kernel code is identical to the release, and there is no
 - overlay iqr_gemm_m64, gfx1100 (bc-iqr of main with #1780, against that family build): 480 hashes equal, 18 gated, 6 of them at run=512, byte-equal to the unfused chain; selftest failures 0/0; checks_passed.
 - run length is a runtime value in bc-iqr (same kernel instantiations). Cold --perfiqr 13312x5120, XTX, stock, 256-row against 512-row runs, ABBA: gated and plain times within 0.8 us at B 6/7, M 1/4/16 (gated 6-bit: 67.1, 76.8, 79.9 us).
 
+2026-11-29 gap 4, the vocabulary-weighted head over real rank partitions (overlay iqr_vocab_parts; `unit_harness.py vocab-parts` derives them from a container's id tables and refuses any table that is not a share's ids then -1 padding):
+- partitions: our 6-bit TP3 head (3 ranks: 82816, 82816, 82688 ids, the last a partial share), upstream 6-bit and 4-bit (IQ4R-L) 2-rank heads (124160 a rank).
+- finding: our TP3 cut holds 110592 head rows a rank for 82816 ids (rank 2: 82688); 25% are id -1 padding, a suffix of every class slice, and the head computes them. Weighted by code bits: 20%, 31%, 23% by rank. The upstream 2-rank heads have none.
+- each partition at M 1-4 and 16: every logit written, nothing past the output, hash, f64 product at M 4 (no logit outside rms x 2^-18, rel_l2 1.2e-7), cold timing.
+- against the shipped libbciqr of bc-radiance-2030.5.2, gfx1100 and gfx1201: 44 hashes equal on each (identical across the two cards too), selftest failures 0/0, refusal rc equal, 6 vocab kernel records identical. The tool's verdict is nonpass only through timing: one small built-in head read 5% (gfx1100) and 32% (gfx1201) slower with identical kernel records; the partition timings are within 4.2%.
+- cold timings, M 1-16 (stock): XTX our TP3 ranks 867-915 us, upstream 6-bit 969-1029, 4-bit 922-987; R9700 our TP3 ranks 758-779 us.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -120,3 +127,4 @@ No replay: the family's kernel code is identical to the release, and there is no
 2026-11-28 coverage map of the required forms on 2.3 (GPT read-only review). Verified: M64/gated IQR (iqr_gemm_m64), group256 IQ8R (iq8r), Flash-Next w4nl64a8i8h engine form (moe_w4a8i8). Real tests exist but need linking to selected provider/device: E4M3 HC/MTP/ngram (hc_read_e4m3, mtp_enter, ngram_*, r3_ngram_test --selftest, r3_e4m3_f16_test), protected BF16 experts (moe_gemm_bf16 F64 oracle plus worker topology tests). Remaining gaps, smallest additions, in order: (1) U6/U7 run512 and the BF16-scale variant in family.iqr (the selftest's trellis uses 256-row runs); (2) the DFlash U4 I8-table drafter at real draft M/N/K in the IQR overlay's form matrix; (3) a draft_u2 family: gemm_w2a8_nt is execution-only today, needs an output oracle and hashes for the U2/F16/U8 layout; (4) iqr_vocab with model-derived class partitions and rank spans; (5) a bc-gfx12 HC overlay entry on hc_read_e4m3 (decode; prefill delegates upstream); (6) one assertion in the existing worker tests that protected BF16 experts stay on their provider; (7) packed-cache rows (fp8v4/k6v4 stores, fused vs standalone, page boundaries, refusal) by extending the selected selftest cases. Items 1 to 3 sit on the IQ6R decode path that ENG09 found 15% slower than IQ8R, so they go first.
 - 2026-11-28T13:25:13.949344+00:00 (updated-by): Updated: section:notes_append
 - 2026-11-28T15:17:04.940789+00:00 (updated-by): Updated: section:notes
+- 2026-11-28T16:06:46.946274+00:00 (updated-by): Updated: section:notes
