@@ -4,6 +4,7 @@
 
 #include <zlib.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -272,6 +273,111 @@ template <typename Operation> void refused(ErrorCode expected, Operation&& opera
         return;
     }
     throw std::runtime_error("unsafe release operation unexpectedly succeeded");
+}
+
+// Model a receipt produced by an older installer: the installed tree,
+// manifest, and tag-bound receipt all agree on a retired profile name.
+void rebind_installed_profile(const InstallRequest& request, const std::string& name, unsigned mode = 0644,
+                              const std::string& old = "configs/qwen27b-tp3-long-q8.yaml") {
+    const auto prefix = request.root / "releases" / request.tag;
+    const auto dest = prefix / name;
+    fs::create_directories(dest.parent_path());
+    fs::rename(prefix / old, dest);
+    fs::permissions(dest, static_cast<fs::perms>(mode), fs::perm_options::replace);
+
+    auto manifest = bc::release::read_json(prefix / "bundle.json");
+    auto info = manifest["files"].at(old);
+    manifest["files"].erase(old);
+    info["mode"] = mode;
+    manifest["files"][name] = info;
+
+    auto receipt = bc::release::read_json(prefix / "install.json");
+    auto& record = receipt["record"];
+    auto names = record.at("file_names").get<std::vector<std::string>>();
+    const auto it = std::find(names.begin(), names.end(), old);
+    check(it != names.end(), "fixture has no profile to retire");
+    *it = name;
+    std::sort(names.begin(), names.end());
+    record["file_names"] = names;
+
+    const auto manifest_bytes = manifest.dump(2) + "\n";
+    const auto digest = bc::serving::sha256_hex(manifest_bytes);
+    record["manifest_sha256"] = digest;
+    receipt["manifest_sha256"] = digest;
+    write_file(prefix / "bundle.json", manifest_bytes);
+    write_file(prefix / "install.json", receipt.dump(2) + "\n");
+}
+
+void test_upgrade_and_rollback_with_retired_profile() {
+    ScopedDir d;
+    Fixture f(d.path);
+    const auto old = f.make("bc-radiance-1170.80.0");
+    const auto next = f.make("bc-radiance-1170.81.0");
+    const auto rejected = f.make("bc-radiance-1170.82.0", Fault::unknown_profile);
+    const std::string name = "configs/retired-qwen27b.yaml";
+
+    bc::release::install(old);
+    rebind_installed_profile(old, name);
+    rebind_installed_profile(old, "configs/retired-flashnext.yaml", 0644, "configs/flashnext-4gpu.yaml");
+    check(fs::is_regular_file(old.root / "releases" / old.tag / name) &&
+              !fs::exists(old.root / "releases" / old.tag / "configs/flashnext-4gpu.yaml"),
+          "retired profiles missing or original production profile still present");
+    check(bc::release::verify_current(old.root, old.sdk)["current"] == old.tag,
+          "installed start gate refused valid retired profile");
+    check(bc::release::verify(old.root, old.sdk)["current"] == old.tag,
+          "installed verification refused valid retired profile");
+
+    bc::release::install(next);
+    const auto upgraded = bc::release::verify(next.root, next.sdk);
+    check(upgraded["current"] == next.tag && upgraded["previous"] == old.tag,
+          "upgrade across a retired profile did not retain previous release");
+    refused(ErrorCode::unsafe_archive, [&] { bc::release::install(rejected); });
+    check(bc::release::verify(next.root, next.sdk)["current"] == next.tag,
+          "unapproved candidate displaced current release");
+    check(bc::release::rollback(next.root, next.sdk)["current"] == old.tag,
+          "rollback to retired-profile release failed");
+    check(bc::release::verify_current(old.root, old.sdk)["current"] == old.tag,
+          "installed start gate refused rollback target");
+}
+
+void test_retired_profile_integrity() {
+    for (int i = 0; i < 3; ++i) {
+        ScopedDir d;
+        Fixture f(d.path);
+        const auto old = f.make("bc-radiance-1170." + std::to_string(83 + i) + ".0");
+        const auto next = f.make("bc-radiance-1170." + std::to_string(90 + i) + ".0");
+        const std::string name = "configs/retired-qwen27b.yaml";
+        bc::release::install(old);
+        rebind_installed_profile(old, name);
+        const auto prefix = old.root / "releases" / old.tag;
+        if (i == 0)
+            write_file(prefix / name, "changed bytes\n");
+        else if (i == 1)
+            write_file(prefix / "configs/unexpected.yaml", "unexpected\n");
+        else
+            fs::remove(prefix / name);
+        const auto code = i == 0 ? ErrorCode::digest_mismatch : ErrorCode::invalid_install;
+        refused(code, [&] { bc::release::verify(old.root, old.sdk); });
+        refused(code, [&] { bc::release::verify_current(old.root, old.sdk); });
+        refused(code, [&] { bc::release::install(next); });
+        check(bc::release::read_json(old.root / "index.json")["current"] == old.tag,
+              "tampered retired-profile release changed the index");
+    }
+}
+
+void test_retired_profile_structural_refusals() {
+    for (int i = 0; i < 3; ++i) {
+        ScopedDir d;
+        Fixture f(d.path);
+        const auto old = f.make("bc-radiance-1170." + std::to_string(93 + i) + ".0");
+        bc::release::install(old);
+        const std::string name = i == 0 ? "configs/retired-qwen27b.yaml" :
+                                 i == 1 ? "heat/retired-qwen27b.yaml" :
+                                          "configs/nested/retired-qwen27b.yaml";
+        rebind_installed_profile(old, name, i == 0 ? 0755 : 0644);
+        refused(ErrorCode::unsafe_archive, [&] { bc::release::verify(old.root, old.sdk); });
+        refused(ErrorCode::unsafe_archive, [&] { bc::release::verify_current(old.root, old.sdk); });
+    }
 }
 
 void test_two_installs_and_rollback() {
@@ -702,6 +808,9 @@ int main() {
     try {
         test_start_verification_uses_stamps();
         test_two_installs_and_rollback();
+        test_upgrade_and_rollback_with_retired_profile();
+        test_retired_profile_integrity();
+        test_retired_profile_structural_refusals();
         test_downgrade_refused_before_unpack();
         test_numeric_version_order();
         test_tamper_refuses_rollback_without_switch();

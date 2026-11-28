@@ -48,6 +48,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2030.5.0 | b15faf97 | 218 s | 24 s | IQR-V4 TP3 long config with a bf16-key, int8-value cache (2030.2.0 to 2030.4.0 reused archive 22950467) |
 | 2030.5.2 | 3b772879 | 192 s | 23 s | bc-iqr's 6-bit gated tile on the native gfx1100 path; MTP guard exempts profile-ops starts (2030.5.1 not run, superseded) |
 | 2030.6.0 | 73cee310 | 250 s | 21 s | Qwen 27B TP3 config names carry the weight width (qwen27b-tp3 is now qwen27b-tp3-q8) |
+| 2030.6.1 | 59ed1034 | 229 s | 27 s | An installed release with retired config names no longer blocks the upgrade; this one installed over 2030.6.0 |
 
 ## How to read this, and when Gate E need not be run again
 
