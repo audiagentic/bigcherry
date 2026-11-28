@@ -156,8 +156,12 @@ description = "radiance built with BC_MOE_REMOTE_DIAG: remote-MoE shadow compare
 options = { CMAKE_CXX_FLAGS = "-DBC_MOE_REMOTE_DIAG" }
 needs = []
 
-# Experiments contain only unpromoted patches; promotion retires their memberships. None is open: the patches of earlier
-# experiments are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
+# Experiments contain only unpromoted patches; promotion retires their memberships. Earlier experiments'
+# patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
+
+[experiment.growth-error-status]
+description = "RSC18: a running request's KV growth keeps a device error (rad0073)."
+patches = ["rad0073_growth_error_status"]
 
 # Profiles list only what they switch; libr3's runtime defaults (R3_ATTN_NATIVE on, every other R3_* off) are the
 # component's, never restated here.

@@ -1,0 +1,22 @@
+# rad0073: a running request's KV growth keeps its error (RSC18)
+
+**Status:** untested
+**Plan item:** RSC18
+
+## Summary
+
+When a running request asks for more KV, the scheduler treated any refusal as a full pool: it evicted cached prefixes,
+preempted the newest request and, when nothing was left, failed the request as KV exhausted. `KVManager::ensure` also
+returns the error of the loan recall from the expert slab (a device error where the cache lends), which was lost that
+way. Now only `RAD_E_FULL` is pressure. Any other status fails that request with that status and takes nothing from the
+cache or from another request, as admission already does. The success path and the full-pool path are unchanged.
+
+## Outcome
+
+Untested.
+
+## Detail
+
+One anchored edit at the head of the running loop in `core/sched/scheduler.cpp`. Four other callers of `ensure_from`
+(a held-back prefill chunk growing, a step issued ahead, and two drafter sites) still skip their optional work on any
+negative status; the next step's running-loop growth then sees the error if it persists.
