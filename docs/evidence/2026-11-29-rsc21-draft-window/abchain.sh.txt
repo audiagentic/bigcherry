@@ -1,0 +1,9 @@
+#!/bin/bash
+# One lease per arm; touch stop-ab to stop before the next arm. A = base, B = checkpoint-draft-window.
+cd <task-scratch>
+for arm in "ab-A1 qwen27b-tp3-long-q8-524288.yaml" "ab-B1 cdw.yaml" "ab-B2 cdw.yaml" "ab-A2 qwen27b-tp3-long-q8-524288.yaml"; do
+  set -- $arm; [ -e stop-ab ] && { echo "stopped before $1"; break; }
+  agent-lease acquire gpu --ttl 20m --est 7m --purpose "RSC21 draft-window A/B $1" --wait -- ./ab.sh $1 $2 > $1.out 2>&1
+  echo "$1 lease_exit=$? $(grep -E '^(load|serve)=' $1.out | tr '\n' ' ')"
+  grep -q '^load=0' $1.out && grep -q '^serve=0' $1.out || { echo "arm failed; chain stops"; break; }
+done
