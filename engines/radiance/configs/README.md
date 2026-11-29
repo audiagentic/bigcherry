@@ -21,7 +21,6 @@ models:
     tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
 x-bigcherry:                        # what BigCherry owns and Radiance has no option for
   schema: 1
-  power: {profile: efficient}  # named intent, not implicit application
   description: "..."
   variant-of: qwen27b-tp3-q8      # optional: provenance of a variant, with differs
   differs: [models.qwen27b.max-model-len]
@@ -49,20 +48,27 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
 
 ### Power profile
 
-All shipped model configurations select `efficient` from the canonical
-`engines/radiance/power-profiles.yaml`, whose `default_mode: apply` makes a
-start apply it to the cards the model runs on; the stop restores the originals.
-Every write still needs the gpu lease held by an ancestor of the owner,
-`--work-root` equal to `BC_WORK_ROOT`, the shared transaction owner and a
-qualifying receipt for each card's settings on that board and driver. A card
-without one refuses the start, naming the missing receipt; one supervised lab
-start with `--allow-power-apply --qualify-power` under the same work root
-writes it. Because the lease must outlive the owner, an applying config is served by `bc-serve serve` run as the
-lease's command; `bc-serve start` refuses it before any write. Do not use qualification mode as a production bypass. Stock remains
-available by selecting `x-bigcherry.power.profile: stock` in a separate config
-or lab arm; stock baseline and parity arms explicitly select it. No model
-weights, context limits, kernel choices or memory controls change.
+Shipped model configurations name no power profile, so they use `default` from `<work-root>/power-profiles.yaml`.
+`x-bigcherry.power: {profile: NAME}` in a config selects another profile of that file.
 
+- **The file.** A serving start creates it when missing: `stock` (no settings, writes nothing) and `default`, which
+  extends `stock`. A file without `default` gets that line added; if that cannot be done without changing anything else,
+  the start warns, prints the lines and writes nothing to the cards. Without `--work-root` there is no file and the same
+  two profiles apply. `explain` only reads. A release upgrade does not touch the file.
+- **Profiles.** `extends` names a parent; a rule overrides the parent's rule for the same (role, arch) setting by
+  setting, `null` removes an inherited setting and a new rule is added. A loop or an unknown name refuses the start before
+  any write. Every profile in the file is checked, selected or not. The start log shows the chain and effective settings.
+- **Efficient.** `engines/radiance/examples/power-profiles.efficient.yaml` is an example that nothing loads: copy its
+  `efficient` profile into the file and set `default: {extends: efficient}`; `default: {extends: stock}` goes back.
+- **Approval.** A profile with `default_mode: apply` is applied at start and restored at stop. Cards without a
+  qualification receipt for these settings do not fail the start: nothing is written to any card and one warning names
+  them. One supervised lab start under the same work root with `--allow-power-apply --qualify-power`, holding the gpu
+  lease, writes the receipts. A receipt shows that apply, readback and restore worked, not that the settings are stable
+  under load.
+- **Writes** still need the gpu lease held by an ancestor of the owner, `--work-root` equal to `BC_WORK_ROOT` and the
+  shared transaction owner. An applying, approved config is served by `bc-serve serve` run as the lease's command;
+  `bc-serve start` refuses it before any write. Stock baseline and parity arms select `stock` explicitly, so keep that
+  profile in the file.
 
 ### Managed tuning enhancements (RSC19)
 

@@ -65,10 +65,12 @@ cannot launch a measuring child. The owner reaps all registered child
 process groups before calling `SessionPower::finish()`; every returned power
 or receipt error surfaces as a failed session, never a clean stop.
 
-The power profile is the config's `x-bigcherry.power.profile` (a profile of `engines/radiance/power-profiles.yaml`, compiled
-into bc-serve and read through the engine's YAML parser; `stock` when absent). A profile whose `default_mode` is `apply`
-is applied at start; one that observes applies only with the opt-in `--allow-power-apply`; `stock` never writes. The
-S10 plan makes that decision once. Every write requires a qualification plus an ancestor-and-instance-bound GPU lease (an
+The power profile is the config's `x-bigcherry.power.profile`, `default` when absent, a profile of
+`<work-root>/power-profiles.yaml` (read at run time through the engine's YAML parser; nothing is compiled in; creation,
+`extends` and approval are described in `configs/README.md`, "Power profile"). A profile whose `default_mode` is `apply`
+is applied at start; one that observes applies only with the opt-in `--allow-power-apply`; a profile without settings
+never writes, whatever its name. An apply that lacks only qualification receipts becomes observe with no settings and one
+warning. The S10 plan makes that decision once. Every write requires a qualification plus an ancestor-and-instance-bound GPU lease (an
 overrun lease, expired but with its holder alive, is still held: agent-lease frees only a lease whose holder is gone, so a
 model that outlives its ttl still restores at stop).
 The qualification is the controller's own durable receipt (`<work-root>/power/receipts`): a setting is accepted for a

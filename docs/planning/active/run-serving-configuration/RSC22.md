@@ -65,10 +65,11 @@ No power profile data is compiled into bc-serve. A fresh work root gets the file
 
 ## Notes
 
-
+2026-11-30 steps 1-2 implemented (bigcherry-2, finished by the lead). Card-free checks with the real engine parser: explain admits a work root without a file and one holding the example file; a profile loop is refused naming the loop; explain writes nothing. The write path (creation, added default) is covered with a fake converter; no real serving start yet. The selected profile's content is part of the stored measurement's input digest, not its key. All profiles in the file are checked, so one broken unused profile blocks starts. Remaining: power approve command (and whether power-site.yaml's per-card settings move into the same file, recommended); adoption on this host (file with efficient and default extending it, required before a bc-model using the new release starts, because bc-model inserts efficient); the container's bc-model default. Found: `explain flashnext-4gpu` fails with a missing handoff.histogram key on the installed 2030.12.3 as well as on this change.
 
 ## Change Log
 
 - 2026-11-29T22:54:36.007528+00:00 (created-by): Created by agent
 - 2026-11-29T22:55:13.276603+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-11-29T22:55:32.897096+00:00 (state-transition): State: pending → in_progress
+- 2026-11-29T23:18:00.548742+00:00 (updated-by): Updated: section:notes

@@ -2870,6 +2870,65 @@ void card_selection(Fixture& t) {
 }
 
 
+// RSC22: the work root's file is created when missing, and an edit of a user's file only ever adds lines.
+void power_profile_file_handling() {
+    namespace fs = std::filesystem;
+    namespace ss = bc::serving::session;
+    char pattern[] = "/tmp/bc-power-file-XXXXXX";
+    assert(::mkdtemp(pattern));
+    const fs::path root = pattern, file = root / "work" / "power-profiles.yaml";
+    const auto read = [](const fs::path& path) {
+        std::ifstream in(path);
+        return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    };
+    // No work root: the new file's text, nothing written. Read-only (explain): the same, nothing created.
+    const std::string fresh = ss::load_power_profiles({}, true);
+    assert(fresh.find("  default: {extends: stock}\n") != std::string::npos);
+    assert(ss::load_power_profiles(file, false) == fresh && !fs::exists(file));
+    // A serving start creates it, once.
+    assert(ss::load_power_profiles(file, true) == fresh && read(file) == fresh);
+    assert(ss::load_power_profiles(file, true) == fresh && read(file) == fresh);
+    // A comment-only file keeps its comments.
+    { std::ofstream(file) << "# mine\n"; }
+    assert(ss::load_power_profiles(file, true) == "# mine\n" + fresh && read(file) == "# mine\n" + fresh);
+
+    // Content without `default`: two lines are added under profiles:, every other byte stays.
+    const std::string own = "# keep me\nschema: 1\nprofiles:\n    quiet: {default_mode: observe}  # and me\n";
+    const Json converted = {{"schema", 1}, {"profiles", {{"quiet", {{"default_mode", "observe"}}}}}};
+    Json with_default = converted;
+    with_default["profiles"]["default"] = {{"extends", "stock"}};
+    with_default["profiles"]["stock"] = {{"default_mode", "observe"}};
+    { std::ofstream(file) << own; }
+    assert(ss::with_default_power_profile(file, false, own, converted,
+                                          [&](const std::string&) -> Json { assert(false); return {}; }) == with_default);
+    assert(read(file) == own);
+    assert(ss::with_default_power_profile(file, true, own, converted,
+                                          [&](const std::string&) { return with_default; }) == with_default);
+    assert(read(file) == "# keep me\nschema: 1\nprofiles:\n    default: {extends: stock}\n"
+                         "    stock: {default_mode: observe}\n    quiet: {default_mode: observe}  # and me\n");
+
+    // An edit the engine would read differently, a flow mapping, or a file changed meanwhile: the file is left alone
+    // and `default` writes nothing.
+    Json safe = with_default;
+    safe["profiles"]["default"] = Json::object();
+    { std::ofstream(file) << own; }
+    assert(ss::with_default_power_profile(file, true, own, converted,
+                                          [&](const std::string&) { return converted; }) == safe && read(file) == own);
+    const std::string flow = "schema: 1\nprofiles: {quiet: {default_mode: observe}}\n";
+    { std::ofstream(file) << flow; }
+    assert(ss::with_default_power_profile(file, true, flow, converted,
+                                          [&](const std::string&) { return with_default; }) == safe && read(file) == flow);
+    { std::ofstream(file) << own << "# edited meanwhile\n"; }
+    assert(ss::with_default_power_profile(file, true, own, converted,
+                                          [&](const std::string&) { return with_default; }) == safe);
+    assert(read(file) == own + "# edited meanwhile\n");
+    // A file that already has `default` is returned as read.
+    assert(ss::with_default_power_profile(file, true, own, with_default,
+                                          [&](const std::string&) -> Json { assert(false); return {}; }) == with_default);
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+}
+
 // PWR08 S2: x-bigcherry.power.profile selects a profile of the one profile file; the file's JSON is decoded strictly.
 void power_profile_selection() {
     namespace v2 = bc::serving::v2;
@@ -3073,6 +3132,7 @@ int main(int argc, char** argv) {
         unknown_keys(t);
         card_selection(t);
         power_profile_selection();
+        power_profile_file_handling();
         type_range_required(t);
         precedence_and_caps(t);
         provenance_hash_and_parity(t);
