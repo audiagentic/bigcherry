@@ -62,8 +62,9 @@ Shipped model configurations name no power profile, so they use `default` from `
   `efficient` profile into the file and set `default: {extends: efficient}`; `default: {extends: stock}` goes back.
 - **Approval.** A profile with `default_mode: apply` is applied at start and restored at stop. Cards without a
   qualification receipt for these settings do not fail the start: nothing is written to any card and one warning names
-  them. One supervised lab start under the same work root with `--allow-power-apply --qualify-power`, holding the gpu
-  lease, writes the receipts. A receipt shows that apply, readback and restore worked, not that the settings are stable
+  them. `bc-serve power-approve CONFIG --work-root DIR`, run as the command of a gpu lease, applies the config's
+  settings, reads them back, restores them and writes the receipts (`--profile-name` approves another profile). The lab
+  flags `--allow-power-apply --qualify-power` on a start also write them. A receipt shows that apply, readback and restore worked, not that the settings are stable
   under load.
 - **Writes** still need the gpu lease held by an ancestor of the owner, `--work-root` equal to `BC_WORK_ROOT` and the
   shared transaction owner. An applying, approved config is served by `bc-serve serve` run as the lease's command;

@@ -70,6 +70,16 @@ struct S10Inputs {
   int64_t now_unix_s = 0;
 };
 
+// One card a power profile is resolved for: its role in selection order, address and architecture.
+struct S10PowerTarget {
+  std::string role, bdf, arch;
+};
+// The power section alone, with every check a manifest's gets (rules, site overrides, the gfx1100 pairing, the probed
+// ranges and the receipts). resolve_s10 and `bc-serve power-approve` both use it.
+Result<PowerPlan> resolve_s10_power(const S10PowerProfile &profile, PowerMode mode, const S10PowerEvidence &evidence,
+                                    const std::map<std::string, PowerPatch> &role_overrides,
+                                    const std::vector<S10PowerTarget> &selected);
+
 // Produces an immutable v2 manifest from a fully populated typed v2 base.
 // S8 owns resource arithmetic/admission. S5/S11 own the *out-of-band*
 // structured RoomRefusal; this module does not invent another error envelope.

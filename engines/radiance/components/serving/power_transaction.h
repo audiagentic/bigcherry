@@ -85,6 +85,8 @@ struct PowerPlan {
     std::vector<DevicePolicy> devices;
 };
 
+// Resolved profile settings as the controls a transaction writes.
+Tuning tuning_of(const v2::PowerSettings& settings);
 // This function accepts a *typed* strict-reader-validated v2 manifest, not a
 // duck-typed JSON dictionary. A different role, order or BDF refuses.
 v2::Result<PowerPlan> bind(const v2::Manifest& verified, std::span<const SelectedGpu> selected);

@@ -2,6 +2,7 @@
 // hardware and sensors only. No sysfs writes or GPU access in this test.
 #include "jcs.h"
 #include "manifest_power.h"
+#include "power_qualification.h"
 
 #include <cstdlib>
 #include <filesystem>
@@ -56,7 +57,7 @@ class Cards final : public ps::Hardware {
         ++reads;
         ps::CardSnapshot card{};
         card.pci = pci;
-        card.identity = "fixture-board:" + pci.value;
+        card.identity = "fixture board=1002:7550:" + pci.value;
         card.amdgpu = true;
         card.hwmon = "hwmon0";
         for (auto& value : card.controls) {
@@ -113,6 +114,41 @@ v2::Manifest typed(const fs::path& path) {
     if (!loaded)
         throw std::runtime_error("fixture manifest refused: " + v2::render_human("fixture", loaded.error()));
     return loaded.value();
+}
+// RSC22: approval applies, restores and leaves a receipt that qualifies exactly those settings; without the lease it
+// writes nothing.
+void approval_leaves_a_qualifying_receipt() {
+    Temporary t;
+    Cards hardware;
+    ps::DiskRecords records(t.root / "journals", t.root / "receipts");
+    const auto pci = ps::PciAddress::parse("0000:09:00.0").value();
+    const std::vector<ps::SelectedGpu> cards{{ps::Role::parse("engine").value(), pci}};
+    v2::PowerPlan plan{};
+    plan.profile = "efficient";
+    plan.mode = v2::PowerMode::kApply;
+    plan.profile_digest = "sha256:" + std::string(64, 'a');
+    v2::PowerDevice device{};
+    device.role = "engine";
+    device.bdf = pci.value;
+    device.settings.power_cap_w = 200;
+    plan.devices.push_back(device);
+    const auto identity = hardware.inspect(pci).value().identity;
+    expect(ss::approve_power(plan, cards, hardware, records, [] { return false; }, "approve-nolease", "c").has_value() &&
+               hardware.writes == 0,
+           "approval without the gpu lease writes nothing");
+    expect(!ps::qualifying_receipt(t.root / "receipts", pci, device.settings, identity),
+           "a refused approval qualifies nothing");
+    const auto status = ss::approve_power(plan, cards, hardware, records, [] { return true; }, "approve-ok", "c");
+    if (status)
+        throw std::runtime_error("approval refused: " + v2::render_human("approve", *status));
+    expect(hardware.writes > 0 && hardware.board_cap == 100000000, "approval writes and restores the original");
+    expect(ps::qualifying_receipt(t.root / "receipts", pci, device.settings, identity).has_value(),
+           "the approval receipt qualifies these settings on this card");
+    auto other = device.settings;
+    other.power_cap_w = 210;
+    expect(!ps::qualifying_receipt(t.root / "receipts", pci, other, identity), "other settings stay unapproved");
+    const auto pending = records.unresolved_journals();
+    expect(pending && pending.value().empty(), "approval leaves no unresolved journal");
 }
 } // namespace
 
@@ -281,6 +317,7 @@ int main() {
         expect(::setenv("CLAUDE_RC_NAME", "rsc02-step3-fixture", 1) == 0, "set old alias");
         expect(!ss::owner_has_gpu_lease(lease_dir), "the old CLAUDE_RC_NAME alias alone cannot authorize power");
         expect(::unsetenv("CLAUDE_RC_NAME") == 0, "unset old alias");
+        approval_leaves_a_qualifying_receipt();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "RSC02 step 3 test failed: " << error.what() << '\n';

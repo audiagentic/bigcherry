@@ -2863,7 +2863,7 @@ InspectedConfig inspect_config_file(const fs::path& engine, const fs::path& yaml
 InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConfigSnapshot& snapshot,
                                         const std::string& name, const fs::path& yaml_path,
                                         const fs::path& radiance_home, const fs::path& sys_root, const Hooks& hooks,
-                                        const Env& runtime_overrides) {
+                                        const Env& runtime_overrides, NativeConfigInspection* report_out) {
     const fs::path home = fs::canonical(radiance_home);
     const auto launch = prepare_native_launch(snapshot.resolution_root(), home,
                                               {{"ROCR_VISIBLE_DEVICES", "-1"}, {"HIP_VISIBLE_DEVICES", "-1"}},
@@ -2879,6 +2879,8 @@ InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConf
     out.model = report.model;
     out.tp_wire = report.tp_wire;
     out.x = report.x_bigcherry;
+    if (report_out)
+        *report_out = report;
     return out;
 }
 
@@ -2899,7 +2901,8 @@ fs::path derive_build_runtime_home(const fs::path& self, const fs::path& engine_
 
 void attach_inspected_config(Options& options, const std::string& name, const fs::path& yaml, const fs::path& self,
                              const fs::path& engine_binary, const Hooks& hooks, const fs::path& resolution_root,
-                             const Env& runtime_overrides, const NativeConfigSnapshot* sealed) {
+                             const Env& runtime_overrides, const NativeConfigSnapshot* sealed,
+                             NativeConfigInspection* report) {
     if (options.inspected) return;
     fs::path file = yaml;
     if (file.empty()) file = config_yaml_for(name, options.configs);
@@ -2921,10 +2924,10 @@ void attach_inspected_config(Options& options, const std::string& name, const fs
         throw PlanFailed("config " + name + ": reading its YAML needs --model-root (its model paths resolve there)");
     // One read of the bytes serves both inspections when the caller sealed them already.
     options.inspected = sealed ? inspect_config_snapshot(engine, *sealed, name, file, home,
-                                                         options.sys_root, hooks, runtime_overrides)
+                                                         options.sys_root, hooks, runtime_overrides, report)
                                : inspect_config_snapshot(engine, NativeConfigSnapshot::read(file, root),
                                                          name, file, home, options.sys_root, hooks,
-                                                         runtime_overrides);
+                                                         runtime_overrides, report);
     // The runtime home is the machine's fact the inspection used: the resolver takes it as its own setting.
     if (!layered_string(options, "engine", "radiance_home"))
         options.sets.push_back("engine.radiance_home=" + Json(options.inspected->radiance_home.string()).dump());

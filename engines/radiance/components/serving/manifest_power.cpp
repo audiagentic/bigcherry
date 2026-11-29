@@ -139,6 +139,31 @@ bool utc_instant(std::string_view input) {
 
 } // namespace
 
+v2::Status approve_power(const v2::PowerPlan& resolved, const std::vector<power::SelectedGpu>& cards,
+                         power::Hardware& hardware, power::Records& records, power::SessionPower::Predicate lease,
+                         const std::string& run_id, const std::string& workload) {
+    if (resolved.mode != v2::PowerMode::kApply || resolved.devices.size() != cards.size())
+        return refusal("approval needs an applying plan for exactly the selected cards");
+    const auto digest = power::Digest::parse(resolved.profile_digest);
+    if (!digest)
+        return digest.error();
+    power::PowerPlan plan;
+    plan.mode = power::Mode::apply;
+    plan.profile = resolved.profile;
+    plan.profile_digest = digest.value();
+    plan.manifest_digest = digest.value();   // no serving manifest: the receipt records the approved settings' digest
+    for (size_t i = 0; i < cards.size(); ++i) {
+        if (resolved.devices[i].bdf != cards[i].pci.value)
+            return refusal("approval card order differs from the resolved plan");
+        plan.devices.push_back({cards[i], power::tuning_of(resolved.devices[i].settings)});
+    }
+    power::SessionPower transaction(plan, run_id, hardware, records, std::move(lease), [] { return true; });
+    transaction.set_workload(workload);
+    if (auto error = transaction.begin())
+        return error;
+    return transaction.finish();
+}
+
 bool owner_has_gpu_lease(const std::filesystem::path& leases, const std::filesystem::path& proc) {
     const auto bytes = file_text(leases / "gpu.json");
     if (bytes.empty())

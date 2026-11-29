@@ -205,6 +205,21 @@ const Capability& CardSnapshot::at(ControlId id) const {
     return controls.at(slot(id));
 }
 
+Tuning tuning_of(const v2::PowerSettings& s) {
+    Tuning tuning;
+    if (s.vddgfx_offset_mv)
+        tuning.voltage_offset = Millivolts{*s.vddgfx_offset_mv};
+    if (s.sclk_max_mhz)
+        tuning.shader_ceiling = Megahertz{*s.sclk_max_mhz};
+    if (s.sclk_offset_mhz)
+        tuning.shader_offset = Megahertz{*s.sclk_offset_mhz};
+    if (s.mclk_max_mhz)
+        tuning.memory_ceiling = Megahertz{*s.mclk_max_mhz};
+    if (s.power_cap_w)
+        tuning.board_cap = Watts{*s.power_cap_w};
+    return tuning;
+}
+
 v2::Result<PowerPlan> bind(const v2::Manifest& verified, std::span<const SelectedGpu> selected) {
     const auto& input = verified.spec.plan.power;
     const auto& intent = verified.spec.intent.power;
@@ -238,17 +253,7 @@ v2::Result<PowerPlan> bind(const v2::Manifest& verified, std::span<const Selecte
         const auto& s = source.settings;
         if (s.sclk_offset_mhz && s.sclk_max_mhz)
             return invalid("spec.plan.power.devices.settings.sclk_offset_mhz", "mutually exclusive shader controls");
-        Tuning tuning;
-        if (s.vddgfx_offset_mv)
-            tuning.voltage_offset = Millivolts{*s.vddgfx_offset_mv};
-        if (s.sclk_max_mhz)
-            tuning.shader_ceiling = Megahertz{*s.sclk_max_mhz};
-        if (s.sclk_offset_mhz)
-            tuning.shader_offset = Megahertz{*s.sclk_offset_mhz};
-        if (s.mclk_max_mhz)
-            tuning.memory_ceiling = Megahertz{*s.mclk_max_mhz};
-        if (s.power_cap_w)
-            tuning.board_cap = Watts{*s.power_cap_w};
+        const Tuning tuning = tuning_of(s);
         if (result.mode == Mode::observe && tuning.changes_hardware())
             return invalid("spec.plan.power.devices.settings", "observe cannot request hardware writes");
         result.devices.push_back({selected[i], tuning});

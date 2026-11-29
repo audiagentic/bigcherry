@@ -51,6 +51,13 @@ class ManifestPower final {
     std::vector<std::optional<power::Window>> floor_;
 };
 
+// `bc-serve power-approve`: apply a resolved plan, read it back and restore the originals through the same transaction
+// a start uses, which leaves the receipts that approve these settings on these cards. No engine runs in between, so it
+// says nothing about stability under load. `cards` are in the plan's device order.
+v2::Status approve_power(const v2::PowerPlan& resolved, const std::vector<power::SelectedGpu>& cards,
+                         power::Hardware& hardware, power::Records& records, power::SessionPower::Predicate lease,
+                         const std::string& run_id, const std::string& workload);
+
 // Verify an actual agent-lease JSON record by expiry, instance and a live
 // ancestor PID. No parsing of 'agent-lease status' or inherited claim of a
 // held lease. The owner calls this only for an explicitly opted-in apply.
