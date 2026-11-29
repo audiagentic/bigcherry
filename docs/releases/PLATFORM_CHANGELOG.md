@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.94.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.3...bc-platform-1.94.4) (2026-11-29)
+
+
+### Fixes
+
+* **radiance:** refuse a zero original board cap in the power preflight ([#1889](https://github.com/audiagentic/bigcherry/issues/1889)) ([0a0bef6](https://github.com/audiagentic/bigcherry/commit/0a0bef6c048296690be6393a224f2aa827a652cb))
+
 ## [1.94.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.2...bc-platform-1.94.3) (2026-11-29)
 
 
