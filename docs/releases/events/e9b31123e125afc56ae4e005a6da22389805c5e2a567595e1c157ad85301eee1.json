@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261129_204825_a-kernel-or-gpu-driver-upgrade_4672",
+  "files": [
+    "engines/radiance/components/serving/power_qualification.cpp",
+    "engines/radiance/components/serving/power_qualification.h",
+    "engines/radiance/components/serving/power_transaction.h",
+    "engines/radiance/components/serving/power_transaction_acceptance_test.cpp",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "plan-item-ids": [
+    "PWR08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A power receipt qualifies on the BDF, the board part of the card identity, the exact settings and a clean apply and restore; kernel and amdgpu versions stay recorded but are no longer matched. Receipt format unchanged.",
+  "timestamp-utc": "2026-11-29T20:48:25.879390Z",
+  "user-summary-candidate": "A kernel or GPU driver upgrade no longer requires power settings to be qualified again."
+}
