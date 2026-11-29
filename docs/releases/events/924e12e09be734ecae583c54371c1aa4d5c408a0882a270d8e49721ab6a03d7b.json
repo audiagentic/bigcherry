@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_101501_the-host-kv-tier-does-not-run_1091",
+  "files": [
+    "docs/evidence/2026-11-29-rsc21-host-tier-off/README.md",
+    "docs/evidence/2026-11-29-rsc21-host-tier-off/startup-lines.txt",
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC21: on tp3-long-q8 with bf16_i8 the engine turns the host KV tier off at startup (no gather/scatter kernel at the 12544-byte fragment); the managed start serves without it.",
+  "timestamp-utc": "2026-11-29T10:15:01.932483Z",
+  "user-summary-candidate": "The host KV tier does not run on the three-card long Qwen config."
+}

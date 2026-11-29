@@ -1,0 +1,10 @@
+I checkpoint slots: 80 linear-state snapshot(s) of 149.62 MiB in pinned host memory (11.69 GiB), none of it on the card
+W kv tiers: no device gather/scatter for group 1 at a 12544-byte fragment, so a finished conversation cannot leave VRAM. The tiers are off.
+I kv tiers: off (no --prefix-cache-mib); a finished conversation's KV stays in VRAM until the cache evicts it
+I prefix cache: 1 paged group(s) in 16-token entries; checkpoints every 4096 tokens (80 slots of 56.11 MiB a rank, pinned host memory), retention 'geometric-backoff'
+I kv: the cache can grow to 11.86 GiB a card -- 937616 tokens of context, 1.8 sessions at 524288 -- with every block it lends the experts taken back; 880.88 MiB of that is per-sequence state, and nothing is lent: it is all the cache's
+I kv capacity: rank 0 (card 0): 937616 tokens in 11.86 GiB of KV cache
+I kv capacity: rank 1 (card 1): 937616 tokens in 11.86 GiB of KV cache
+I kv capacity: rank 2 (card 2): 937616 tokens in 22.57 GiB of KV cache
+I kv capacity: 937616 tokens in all, 1.79 sessions of --max-model-len 524288; one session is limited to --max-model-len
+I   --kv-cache-dtype                   bf16_i8                                     [models.qwen27b.kv-cache-dtype]
