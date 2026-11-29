@@ -688,7 +688,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         // density (one full session's KV over its context), at most every session at full context.
         const int64_t ctx = v.at("service").at("max_context").get<int64_t>();
         const int64_t sessions = v.at("service").at("max_sessions").get<int64_t>();
-        const int64_t per_token = plan->plan.kv_one_session.bytes / std::max<int64_t>(1, ctx);
+        const int64_t per_token = (plan->plan.kv_one_session.bytes - 1) / std::max<int64_t>(1, ctx) + 1;
         if (per_token <= 0) throw std::runtime_error("the measured plan has no KV per token");
         const int64_t retention =
             std::min<int64_t>(v.at("memory").at("host_kv_mib").get<int64_t>() * 1048576 / per_token, ctx * sessions);

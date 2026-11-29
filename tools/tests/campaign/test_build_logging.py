@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
-from bigcherry.build.logs import BuildLogs, stage
+from bigcherry.build.logs import _ERROR_WORD, BuildLogs, stage
 from bigcherry.cli.build import cmd_build_new
 from bigcherry.cli.main import build_parser
 from bigcherry.core import config, retention
@@ -211,3 +211,17 @@ def test_captured_failure_keeps_full_output_and_traceback(tmp_path, capsys):
     assert record["status"] == "failed"
     assert logs.summary["status"] == "failed"
     assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("line,is_error", [
+    ('core/x.cpp:3:7: error: no member', True),
+    ('fatal error: hip/hip_runtime.h: No such file', True),
+    ('CMake Error at CMakeLists.txt:4', True),
+    ('ninja: fatal: unknown target', True),
+    ('the step ended with an error.', True),
+    ('  File "/work/rsc18-growth-error/tools/pipeline.py", line 73, in run', False),
+    ('c++ -Wno-error=unused -c a.cpp', False),
+    ('wrote /tmp/error/report.txt and error-summary.json', False),
+])
+def test_first_error_matches_the_word_not_a_path_or_option(line, is_error):
+    assert bool(_ERROR_WORD.search(line)) is is_error

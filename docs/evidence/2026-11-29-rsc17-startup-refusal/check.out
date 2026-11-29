@@ -1,0 +1,5 @@
+rank 2 fixed: 694791.5 < KiB <= 694797.0; using 694796
+checks: one session at 262144 = 6951 MiB (logged), worst case = 49.663 GiB (logged 49.66)
+524288 tokens: rank 2 needs 13223 MiB, ranks 0/1 need 7199 MiB
+common split 12431 MiB = 0.940 of a session: refused, short 792 MiB
+own pools: rank 2 23217 MiB (spare 9994), ranks 0/1 12196 MiB (spare 4997); every rank holds the session

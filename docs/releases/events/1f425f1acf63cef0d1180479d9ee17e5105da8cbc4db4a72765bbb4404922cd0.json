@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261128_201907_the-per-card-memory-figures-me_9483",
+  "files": [
+    "engines/radiance/patches/rad0011_plan_memory/patch.py",
+    "engines/radiance/patches/rad0011_plan_memory/SUMMARY.md",
+    "engines/radiance/tests/plan_memory/plan_flags_test.cpp",
+    "tools/tests/patch/test_radiance_patch_packages.py",
+    "docs/evidence/2026-11-29-rsc17-rank-ledger/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC17"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0011 rank demand counts resident queue scratch, expert prefetch and unified host pool in required_bytes/fixed_bytes; per-rank usable margin and limiting rank are printed under the native budget's reserve rules. claimable_bytes, record schema and all allocations unchanged.",
+  "timestamp-utc": "2026-11-28T20:19:07.975553Z",
+  "user-summary-candidate": "The per-card memory figures measured at start-up now include every cost, and the start log names the card with the least spare memory."
+}

@@ -1,0 +1,52 @@
+--- a/tests/sched_test.cpp
++++ b/tests/sched_test.cpp
+@@ -8571,6 +8571,49 @@
+     CHECK(!f.kv.has_sequence(head));
+ }
+ 
++/* RSC18: only a full pool is pressure for a running request. A device error from its growth (the loan
++ * recall) fails that request with that status and takes nothing from the cache or from another request;
++ * a full pool still evicts and preempts. */
++TEST(rsc18_only_a_full_pool_is_pressure_for_a_running_request) {
++    for (int err : { (int)RAD_E_DEVICE, (int)RAD_E_NOMEM, (int)RAD_E_FULL }) {
++        server::Sink sa, sb;
++        Fixture f;
++        f.build(/*blocks=*/40, /*states=*/64);
++        CHECK_OK(f.start());
++        const uint64_t a = f.submit_to(&sa, 16, 64);
++        const uint64_t b = f.submit_to(&sb, 16, 64);
++        for (int i = 0; i < 4 && f.sch.step(); ++i) f.commit_plain();
++        REQUIRE_EQ((int)f.sch.find(a)->state, (int)ReqState::Running);
++        REQUIRE_EQ((int)f.sch.find(b)->state, (int)ReqState::Running);
++        CHECK(f.kv.has_sequence(a));
++        CHECK(f.kv.has_sequence(b));
++        f.pc.seed(64);
++        f.pc.evict_frees = true;
++        f.pc.evict_grant = 1 << 20;
++        const int evicted0 = f.pc.evict_calls;
++        f.kv.ensure_fail_id = a;
++        f.kv.ensure_error = err;
++        const RadBatch* batch = f.sch.step();
++        CHECK_EQ((int)f.sch.find(a)->state, (int)ReqState::Failed);
++        CHECK(sa.done());
++        CHECK(!f.kv.has_sequence(a));
++        if (err == RAD_E_FULL) {
++            CHECK_EQ(sa.status(), (int)RAD_E_FULL);
++            CHECK(f.pc.evict_calls > evicted0);
++            CHECK_EQ((int)f.sch.find(b)->state, (int)ReqState::Preempted);
++        } else {
++            CHECK_EQ(sa.status(), err);
++            CHECK_EQ(f.pc.evict_calls, evicted0);
++            CHECK_EQ((int)f.sch.find(b)->state, (int)ReqState::Running);
++            CHECK(f.kv.has_sequence(b));
++            REQUIRE(batch != nullptr);                  /* the healthy request's step is still built */
++            f.commit_plain();
++            CHECK(f.sch.step() != nullptr);
++            CHECK_EQ((int)f.sch.find(b)->state, (int)ReqState::Running);
++        }
++    }
++}
++
+ TEST(an_idle_request_waits_for_external_capacity_and_runs_when_it_arrives) {
+     Fixture f;
+     f.build();

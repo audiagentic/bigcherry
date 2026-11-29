@@ -51,8 +51,11 @@ int main() {
   assert(r.at("helper_footprints").empty());
   assert(doc.at("scope").at("kv_bytes_per_token") == 10);
 
-  // A calibration target is NOT a substitute for an exact engine KV size.
+  // Fixed per-sequence state need not divide by the context: rounded up.
   m.engine_plan.kv_one_session.bytes = 1281;
+  auto uneven = publish_p1_measurement(m);
+  assert(uneven && uneven.value().at("scope").at("kv_bytes_per_token") == 11);
+  m.engine_plan.kv_one_session.bytes = 0;
   assert(!publish_p1_measurement(m));
   m.engine_plan.kv_one_session.bytes = 1280;
   m.owner_map.helpers.emplace_back();

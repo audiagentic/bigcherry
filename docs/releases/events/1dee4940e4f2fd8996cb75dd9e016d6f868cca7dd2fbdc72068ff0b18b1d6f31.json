@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261128_225832_start-up-now-reports-how-many_6281",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0074_session_beyond_pool/patch.toml",
+    "engines/radiance/patches/rad0074_session_beyond_pool/evidence/promotion.json",
+    "releases/evidence/rad0074_session_beyond_pool-promotion.md"
+  ],
+  "plan-item-ids": [
+    "RSC17"
+  ],
+  "status": "unreleased",
+  "technical-summary": "feat(patch): promote rad0074_session_beyond_pool (profile evidence: qwen27b-tp3).",
+  "timestamp-utc": "2026-11-28T22:58:32.464587Z",
+  "user-summary-candidate": "Start-up now reports how many tokens the KV cache holds on each card and the most one session can use."
+}

@@ -1,0 +1,22 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_024251_the-in-progress-list-now-holds_5027",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "BHK01",
+    "PHA03",
+    "PNRO05",
+    "XDP11",
+    "PWR12",
+    "PWR16",
+    "RHP20",
+    "RSC18",
+    "RHP16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Moved seven unworked or delayed items back to pending with their remaining work (BHK01, PHA03, PNRO05, XDP11, PWR12, PWR16, RHP20), marked RSC18 in progress, and recorded on RHP16 that live placement is off in current starts.",
+  "timestamp-utc": "2026-11-29T02:42:51.036814Z",
+  "user-summary-candidate": "The in-progress list now holds only active work; automatic expert moves are recorded as currently off."
+}

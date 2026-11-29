@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261128_234526_a-running-request-whose-kv-gro_4354",
+  "files": [
+    "engines/radiance/patches/rad0073_growth_error_status/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC18: rad0073 (experiment) keeps a running request's KV growth error; only RAD_E_FULL is treated as KV pressure.",
+  "timestamp-utc": "2026-11-28T23:45:26.377020Z",
+  "user-summary-candidate": "A running request whose KV growth hits a device error now reports that error instead of evicting caches and reporting the KV cache as full."
+}

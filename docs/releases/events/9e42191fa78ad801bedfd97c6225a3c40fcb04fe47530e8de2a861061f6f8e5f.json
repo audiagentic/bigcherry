@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_014130_bc-radiance-2030100-passed-t_6925",
+  "files": [
+    "docs/evidence/2026-11-24-gate-e-runs/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded Gate E PASS on bc-radiance 2030.10.0.",
+  "timestamp-utc": "2026-11-29T01:41:30.361663Z",
+  "user-summary-candidate": "bc-radiance 2030.10.0 passed the release start check."
+}

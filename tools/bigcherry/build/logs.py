@@ -51,6 +51,11 @@ class _Tee:
         return getattr(self.stream, name)
 
 
+# "error" or "fatal" as a word of its own, not part of a path or an option such as
+# /wt/rsc18-growth-error/ or -Wno-error=unused.
+_ERROR_WORD = re.compile(r"(?<![\w./\\=-])(?:error|fatal)(?![\w/\\=-]|\.\w)", re.IGNORECASE)
+
+
 @contextmanager
 def _capture(path):
     """Tee Python and inherited child output without buffering builds."""
@@ -195,7 +200,7 @@ class BuildLogs:
             if record["status"] == "failed":
                 with path.open(encoding="utf-8", errors="replace") as log:
                     for line in log:
-                        if re.search(r"\berror\b|\bfatal\b", line, re.IGNORECASE):
+                        if _ERROR_WORD.search(line):
                             record["first_error"] = line.strip()
                             break
             self.save()

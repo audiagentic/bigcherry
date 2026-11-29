@@ -1,0 +1,50 @@
+27B attn(128K)+draft(40K)
+  fixed 8192 bytes
+  split, 1..32768 MiB: token figure above carved capacity in 32749 of 32768 pools (most 15 tokens); pools with room for another block of every group: 0
+  inverse, targets 1..300000: short for 0 of 18750 multiples of 16 and 34322 of 281250 others; multiples where 1 MiB less would do: 0
+  first short inverse: target 193 tokens -> 2 MiB, which carves 192 tokens
+  target 65 -> 1 MiB, token figure 96
+  target 8192 -> 85 MiB, token figure 8288
+  target 65536 -> 558 MiB, token figure 65583
+  target 131072 -> 1070 MiB, token figure 131119
+  target 262144 -> 2094 MiB, token figure 262191
+27B attn(256K)+draft(80K)
+  fixed 8192 bytes
+  split, 1..32768 MiB: token figure above carved capacity in 32749 of 32768 pools (most 15 tokens); pools with room for another block of every group: 0
+  inverse, targets 1..300000: short for 0 of 18750 multiples of 16 and 68776 of 281250 others; multiples where 1 MiB less would do: 0
+  first short inverse: target 97 tokens -> 2 MiB, which carves 96 tokens
+  target 65 -> 2 MiB, token figure 97
+  target 8192 -> 169 MiB, token figure 8240
+  target 65536 -> 1116 MiB, token figure 65583
+  target 131072 -> 2140 MiB, token figure 131119
+  target 262144 -> 4188 MiB, token figure 262191
+FlashNext 13L 52K+3.25K
+  fixed 8192 bytes
+  split, 1..32768 MiB: token figure above carved capacity in 24465 of 32768 pools (most 3 tokens); pools with room for another block of every group: 0
+  inverse, targets 1..300000: short for 0 of 75000 multiples of 4 and 6037 of 225000 others; multiples where 1 MiB less would do: 0
+  first short inverse: target 73 tokens -> 1 MiB, which carves 72 tokens
+  target 65 -> 1 MiB, token figure 73
+  target 8192 -> 111 MiB, token figure 8228
+  target 65536 -> 885 MiB, token figure 65609
+  target 131072 -> 1769 MiB, token figure 131145
+  target 262144 -> 3537 MiB, token figure 262217
+FlashNext 12L 48K+3K
+  fixed 8192 bytes
+  split, 1..32768 MiB: token figure above carved capacity in 24415 of 32768 pools (most 3 tokens); pools with room for another block of every group: 0
+  inverse, targets 1..300000: short for 0 of 75000 multiples of 4 and 5490 of 225000 others; multiples where 1 MiB less would do: 0
+  first short inverse: target 77 tokens -> 1 MiB, which carves 76 tokens
+  target 65 -> 1 MiB, token figure 79
+  target 8192 -> 103 MiB, token figure 8271
+  target 65536 -> 817 MiB, token figure 65615
+  target 131072 -> 1633 MiB, token figure 131151
+  target 262144 -> 3265 MiB, token figure 262223
+synthetic block 4 + block 16 (no shipped layout)
+  fixed 8192 bytes
+  split, 1..32768 MiB: token figure above carved capacity in 30654 of 32768 pools (most 15 tokens); pools with room for another block of every group: 0
+  inverse, targets 1..300000: short for 0 of 18750 multiples of 16 and 32955 of 281250 others; multiples where 1 MiB less would do: 0
+  first short inverse: target 65 tokens -> 1 MiB, which carves 64 tokens
+  target 65 -> 1 MiB, token figure 65
+  target 8192 -> 125 MiB, token figure 8257
+  target 65536 -> 993 MiB, token figure 65601
+  target 131072 -> 1985 MiB, token figure 131137
+  target 262144 -> 3969 MiB, token figure 262209

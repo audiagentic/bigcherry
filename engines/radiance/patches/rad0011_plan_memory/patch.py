@@ -9,8 +9,8 @@ _BC_PLAN_MEMORY_H = r"""/* bc_plan_memory.h -- BigCherry managed patch rad0011 (
  * Engine::plan() records its sizes here as a serving manifest v1 EnginePlan (components/serving, bc_serving_v2).
  *   --plan-memory FILE                          start-up stops after plan(): FILE gets the plan (v1 JSON, written by
  *                                               the generated encoder) and the process exits before any weight loads.
- *   (a start from a measured manifest)         the manifest's own expected plan and kv_backing_floor_ppm (engine_view,
- *                                               rad0070) are the check: right after the VRAM split, before any pool
+ *   (a start from a measured manifest)         the manifest's own expected plan (engine_view,
+ *                                               rad0070) is the check: right after the VRAM split, before any pool
  *                                               is configured, the live plan is checked against them (spec section
  *                                               5.2) and the result printed once; a refusal exits with its exit code.
  * There is no flag that supplies an expected plan: only the manifest does. A start without --manifest or --plan-memory
@@ -59,14 +59,14 @@ namespace bc_plan {
 
 enum class Mode { none, measure, check };
 
-/* Takes --plan-memory FILE off argv, and arms the check with rad0070's expected plan and floor when the engine was started
- * from a measured manifest (the floor is checked by the shared validator). A measuring start and a start from a measured
+/* Takes --plan-memory FILE off argv, and arms the check with rad0070's expected plan when the engine was started
+ * from a measured manifest. A measuring start and a start from a measured
  * manifest are different modes; rad0070 has already refused a measuring start with a measured manifest and a serving
  * start with an unmeasured one. 0, or the exit code of the fault (errors.md section 5), printed once as
  * "radiance: config: ...". */
 int take_flags(int* argc, char*** argv);
-/* Arms the check with an expected plan and floor (take_flags does it from rad0070's; the card-free test from the admission vectors). */
-int arm(const bc::serving::v2::EnginePlan& expected, int64_t floor_ppm);
+/* Arms the check with an expected plan (take_flags does it from rad0070's; the card-free test from the admission vectors). */
+void arm(const bc::serving::v2::EnginePlan& expected);
 /* MemAvailable in kB (/proc/meminfo; 0 when unreadable): at take_flags() (the process's first line) and now. */
 long long mem_available_kb_at_start();
 long long mem_available_kb_now();
@@ -84,6 +84,43 @@ int report_host_room_if_short(std::string_view resource, int64_t headroom_bytes,
                              const std::vector<std::pair<std::string, int64_t>>& components);
 int report_exact_pool_shortfall(int64_t available_bytes, int64_t required_bytes);
 
+/* One rank's usable VRAM (RSC17), all in bytes except the two pool sizes. The costs and reserve rules are the native
+ * budget's (core/mem/vram_budget.cpp, resolve), applied to this rank's own VramFacts instead of the common split's
+ * maxima; nothing here is a figure of BigCherry's. */
+struct RankRoom {
+    std::string bdf;
+    /* The card, read before the engine allocates any of the costs below. */
+    int64_t free = 0;
+    /* Reserve rules: the driver drift; this rank's --gpu-headroom-mib or card headroom; what integrated graphics leaves
+     * the host (the larger of the two is kept); the engine's own allocation the budget hands back (VramFacts::held_out);
+     * and a fleet's grant (0: none), which stands for the card and carries no headroom. */
+    int64_t drift = 0, headroom = 0, host_reserve = 0, held_out = 0, claim = 0;
+    /* What this rank will allocate beside the pools. host_pinned is 0 except on unified memory. */
+    int64_t arena = 0, staging = 0, queue_bytes = 0, queue_scratch = 0, prefetch = 0, host_pinned = 0, stage = 0;
+    int64_t n_queues = 0;
+    /* The static weights (part of the weights pool) and this rank's own split. */
+    int64_t statics = 0, weights_mib = 0, kv_mib = 0;
+};
+
+struct RankLedger {
+    int64_t fixed = 0;     /* every cost beside the pools, and the static weights */
+    int64_t required = 0;  /* every cost beside the pools, and both pools */
+    int64_t reserve = 0;   /* kept free beside the drift */
+    int64_t usable = 0;    /* what the engine may take of this card; never above `free` */
+    int64_t margin = 0;    /* usable - required; negative by at most what MiB rounding takes from the reserve */
+};
+
+/* False when an input is negative, a sum leaves the I-JSON integer range, nothing is required, or the static weights do
+ * not fit the weights pool's share of `required`. */
+bool rank_ledger(const RankRoom& room, RankLedger* out);
+
+/* The rank with the least margin; between equal margins the lower PCI address, so the card named does not depend on the
+ * device order. The two vectors are one non-empty list. */
+size_t limiting_rank(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers);
+
+/* One line per rank and one naming the limiting rank. */
+std::string rank_ledger_report(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers);
+
 }  // namespace bc_plan
 """
 
@@ -95,11 +132,13 @@ _BC_PLAN_CHECK_CPP = r"""/* bc_plan_check.cpp -- see bc_plan_check.h (BigCherry 
 #include "serving_codec.h"
 #include "strict_json.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iomanip>
 #include <sstream>
 
 namespace bc_plan {
@@ -109,7 +148,6 @@ Mode g_mode = Mode::none;
 std::string g_out;
 std::string g_rank_out;
 v2::EnginePlan g_expected;
-int64_t g_ppm = 0;
 std::vector<std::string> g_bdfs;
 
 int report(const v2::ConfigError& e) {
@@ -139,13 +177,10 @@ long long mem_available_kb_now() {
 
 long long mem_available_kb_at_start() { return g_available_at_start_kb; }
 
-int arm(const v2::EnginePlan& expected, int64_t floor_ppm) {
-    if (v2::Status e = v2::check_kv_backing_floor_ppm(floor_ppm)) return report(*e);
+void arm(const v2::EnginePlan& expected) {
     g_expected = expected;
-    g_ppm = floor_ppm;
     g_bdfs = bc_serving_engine_bdfs();
     g_mode = Mode::check;
-    return 0;
 }
 
 int take_flags(int* argc, char*** argv) {
@@ -154,7 +189,6 @@ int take_flags(int* argc, char*** argv) {
     g_out.clear();
     g_rank_out.clear();
     g_expected = v2::EnginePlan{};
-    g_ppm = 0;
     g_bdfs.clear();
     int w = 1;
     for (int i = 1; i < *argc; ++i) {
@@ -182,8 +216,7 @@ int take_flags(int* argc, char*** argv) {
     }
     // a start from a measured manifest: its plan is the one to admit (rad0070 holds it; nothing else supplies one)
     v2::EnginePlan expected;
-    int64_t floor_ppm = 0;
-    if (bc_serving_expected_plan(&expected, &floor_ppm)) return arm(expected, floor_ppm);
+    if (bc_serving_expected_plan(&expected)) arm(expected);
     return 0;
 }
 
@@ -209,6 +242,58 @@ int report_exact_pool_shortfall(int64_t available_bytes, int64_t required_bytes)
     return 0;
 }
 
+bool rank_ledger(const RankRoom& r, RankLedger* out) {
+    constexpr int64_t wire_max = 9007199254740991LL; /* I-JSON integer limit */
+    constexpr int64_t mib = int64_t(1) << 20;
+    for (int64_t n : {r.free, r.drift, r.headroom, r.host_reserve, r.held_out, r.claim, r.arena, r.staging, r.queue_bytes,
+                      r.queue_scratch, r.prefetch, r.host_pinned, r.stage, r.n_queues, r.statics, r.weights_mib, r.kv_mib})
+        if (n < 0 || n > wire_max) return false;
+    const __int128 beside = (__int128)r.arena + r.staging + (__int128)r.n_queues * r.queue_bytes + r.queue_scratch +
+                            r.prefetch + r.host_pinned + r.stage;
+    const __int128 fixed = beside + r.statics;
+    const __int128 required = beside + (__int128)mib * ((__int128)r.weights_mib + r.kv_mib);
+    if (required <= 0 || required > wire_max || fixed > required) return false;
+    const int64_t reserve = r.claim > 0 ? 0 : std::max(r.headroom, r.host_reserve);
+    const __int128 whole = r.claim > 0 ? (__int128)r.claim : (__int128)r.free + r.held_out;
+    const __int128 usable = std::min<__int128>(r.free, whole - r.drift - reserve);
+    out->fixed = (int64_t)fixed;
+    out->required = (int64_t)required;
+    out->reserve = reserve;
+    out->usable = (int64_t)usable;
+    out->margin = (int64_t)(usable - required);
+    return true;
+}
+
+size_t limiting_rank(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers) {
+    size_t at = 0;
+    for (size_t i = 1; i < ledgers.size(); ++i)
+        if (ledgers[i].margin < ledgers[at].margin ||
+            (ledgers[i].margin == ledgers[at].margin && rooms[i].bdf < rooms[at].bdf))
+            at = i;
+    return at;
+}
+
+std::string rank_ledger_report(const std::vector<RankRoom>& rooms, const std::vector<RankLedger>& ledgers) {
+    auto mib = [](int64_t bytes) { return (double)bytes / (1 << 20); };
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(2);
+    for (size_t i = 0; i < rooms.size(); ++i) {
+        const RankRoom& r = rooms[i];
+        const RankLedger& l = ledgers[i];
+        out << "radiance: rank ledger: rank " << i << " " << r.bdf << ": free " << mib(r.free) << " MiB, drift "
+            << mib(r.drift) << ", reserve " << mib(l.reserve) << ", usable " << mib(l.usable) << "; required "
+            << mib(l.required) << " = arena " << mib(r.arena) << " + staging " << mib(r.staging) << " + queues "
+            << mib(r.n_queues * r.queue_bytes) << " + queue scratch " << mib(r.queue_scratch) << " + prefetch "
+            << mib(r.prefetch) << " + unified host " << mib(r.host_pinned) << " + prefill stage " << mib(r.stage)
+            << " + weights " << r.weights_mib << " + kv " << r.kv_mib << "; margin " << mib(l.margin) << " MiB ("
+            << l.margin << " bytes)\n";
+    }
+    const size_t at = limiting_rank(rooms, ledgers);
+    out << "radiance: rank ledger: limiting rank " << at << " " << rooms[at].bdf << ": usable margin "
+        << mib(ledgers[at].margin) << " MiB (" << ledgers[at].margin << " bytes)\n";
+    return out.str();
+}
+
 int check(const v2::EnginePlan& live) {
     std::string binding_bdf;
     if (g_bdfs.size() == 1) {
@@ -219,7 +304,7 @@ int check(const v2::EnginePlan& live) {
             if (live.vram.cards[i].free < live.vram.cards[limiting].free) limiting = i;
         binding_bdf = g_bdfs[limiting];
     }
-    if (v2::Status e = v2::check_engine_plan(g_expected, live, g_ppm, binding_bdf)) {
+    if (v2::Status e = v2::check_engine_plan(g_expected, live, binding_bdf)) {
         // A live plan that differs because the host could not hold the planned consumers (a build or the page cache took the
         // memory the owner admitted against: the engine then places a pinned consumer elsewhere and it is missing from the
         // live plan) is a host-room refusal, not drift: same structured needed/available/shortfall, typed room exit, and the
@@ -235,12 +320,14 @@ int check(const v2::EnginePlan& live) {
         }
         return report(*e);
     }
-    const v2::AdmissionMargins m = v2::admission_margins(g_expected, live, g_ppm);
+    const v2::AdmissionMargins m = v2::admission_margins(g_expected, live);
     std::fprintf(stderr,
                  "radiance: plan check: admitted: claimable %lld >= required %lld bytes (margin %lld); resolved KV %lld "
-                 ">= kv_required %lld bytes (margin %lld)\n",
+                 "bytes, %.2f times one full-length session's %lld\n",
                  (long long)m.claimable, (long long)m.required_total, (long long)(m.claimable - m.required_total),
-                 (long long)m.kv_resolved, (long long)m.kv_required, (long long)(m.kv_resolved - m.kv_required));
+                 (long long)m.kv_resolved,
+                 m.kv_one_session > 0 ? (double)m.kv_resolved / (double)m.kv_one_session : 0.0,
+                 (long long)m.kv_one_session);
     std::fflush(stderr);
     return 0;
 }
@@ -279,6 +366,7 @@ nlohmann::json g_rank_gpu = nlohmann::json::array();
 bool g_rank_noted = false;
 std::vector<rad::VramFacts> g_rank_facts;
 int64_t g_rank_stage = 0;
+int64_t g_rank_drift = 0;
 std::string g_rank_ngram_placement;
 long long g_taken_kb = 0;   /* MemAvailable fallen since this process's first line, at the end of the VRAM split (before any pool) */
 
@@ -294,8 +382,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
                          int64_t ngram_bytes, int64_t ck_slot, int64_t host_arenas, int64_t kv_one, int64_t ctx,
                          const rad::Program& prog) {
     if (bc_plan::mode() == bc_plan::Mode::none) return;
-    // RUM09: honor the selected KV backing calibration in both measuring and
-    // serving starts. Independently MiB-rounded weights and KV must fit the
+    // RUM09: raise the KV share toward the selected backing calibration in both
+    // measuring and serving starts. Independently MiB-rounded weights and KV must fit the
     // same measured claimable budget used for live engine admission.
     // Refit only the elastic split, never static weights or the expert floor.
     auto fitted = bc::serving::v2::refit_serving_pools(
@@ -374,6 +462,7 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     if (!bc_plan::rank_measure_out().empty()) {
         g_rank_facts = facts;
         g_rank_stage = vb.stage;
+        g_rank_drift = vb.drift;
         g_rank_ngram_placement = rad::table_placement_name(cfg.ngram_resolved);
     }
     if (bc_plan::mode() == bc_plan::Mode::check) {
@@ -404,10 +493,10 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
             g_error = "P1 rank/BDF/VRAM g_rank_facts do not match the measured layout";
             return;
         }
-        constexpr int64_t wire_max = 9007199254740991LL; /* I-JSON integer limit */
         constexpr int64_t mib = int64_t(1) << 20;
-        auto safe = [wire_max](__int128 n) { return n >= 0 && n <= wire_max; };
         nlohmann::json gpu = nlohmann::json::array();
+        std::vector<bc_plan::RankRoom> rooms;
+        std::vector<bc_plan::RankLedger> ledgers;
         for (size_t i = 0; i < g_rank_facts.size(); ++i) {
             const auto& f = g_rank_facts[i];
             const auto& c = rank_cfg[i];
@@ -415,21 +504,39 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
                 g_error = "P1 actual rank device BDF differs from the selected ordered engine BDFs";
                 return;
             }
-            const __int128 overhead = (__int128)f.arena + f.staging +
-                (__int128)f.n_queues * f.queue_bytes + g_rank_stage;
-            const __int128 fixed = overhead + f.statics;
-            const __int128 required = overhead + (__int128)mib *
-                (c.vram_weights_mib + (__int128)c.vram_kv_mib);
-            if (bdfs[i].empty() || !safe(overhead) || !safe(fixed) ||
-                !safe(required) || required <= 0 || fixed > required || !safe(f.free)) {
+            bc_plan::RankRoom room;
+            room.bdf = bdfs[i];
+            room.free = f.free;
+            room.drift = g_rank_drift;
+            room.headroom = rad::vram_budget_headroom_mib(c, i) * mib;
+            room.host_reserve = f.host_reserve;
+            room.held_out = f.held_out;
+            room.claim = c.vram_claim > 0 ? c.vram_claim : 0;
+            room.arena = f.arena;
+            room.staging = f.staging;
+            room.n_queues = f.n_queues;
+            room.queue_bytes = f.queue_bytes;
+            room.queue_scratch = f.queue_scratch;
+            room.prefetch = f.prefetch;
+            room.host_pinned = f.unified ? f.host_pinned : 0;
+            room.stage = g_rank_stage;
+            room.statics = f.statics;
+            room.weights_mib = c.vram_weights_mib;
+            room.kv_mib = c.vram_kv_mib;
+            bc_plan::RankLedger ledger;
+            if (bdfs[i].empty() || !bc_plan::rank_ledger(room, &ledger)) {
                 g_error = "P1 rank demand is missing, overflows or disagrees with fixed VRAM";
                 return;
             }
-            gpu.push_back({{"bdf", bdfs[i]}, {"required_bytes", (int64_t)required},
-                           {"fixed_bytes", (int64_t)fixed},
+            gpu.push_back({{"bdf", bdfs[i]}, {"required_bytes", ledger.required},
+                           {"fixed_bytes", ledger.fixed},
                            {"claimable_bytes", f.free},
                            {"evidence", "rad0011 rank_cfg and VramFacts after rank split"}});
+            rooms.push_back(std::move(room));
+            ledgers.push_back(ledger);
         }
+        std::fputs(bc_plan::rank_ledger_report(rooms, ledgers).c_str(), stderr);
+        std::fflush(stderr);
         g_rank_gpu = std::move(gpu);
         g_rank_noted = true;
     }

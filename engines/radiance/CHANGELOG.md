@@ -1,5 +1,67 @@
 # Changelog
 
+## [2030.11.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.11.0...bc-radiance-2030.11.1) (2026-11-29)
+
+
+### Fixes
+
+* **serving:** read helper logs incrementally and check native config variants ([#1839](https://github.com/audiagentic/bigcherry/issues/1839)) ([710fb63](https://github.com/audiagentic/bigcherry/commit/710fb63f3a16e1c7a013e575d8fbe93a5fa7bc7a))
+
+## [2030.11.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.10.0...bc-radiance-2030.11.0) (2026-11-29)
+
+
+### New and changed
+
+* **radiance:** bc-serve's KV cache fallback is the bf16_i8 standard ([#1836](https://github.com/audiagentic/bigcherry/issues/1836)) ([e0eef55](https://github.com/audiagentic/bigcherry/commit/e0eef55454fa9d18f305fbb9960f803543cf7d77))
+* **radiance:** bf16_i8 is the standard KV cache for the Qwen3.8-27B configs ([#1835](https://github.com/audiagentic/bigcherry/issues/1835)) ([cda7813](https://github.com/audiagentic/bigcherry/commit/cda7813cf93c0a9d6d438944d5ed5f56e9d7c031))
+
+## [2030.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.9.0...bc-radiance-2030.10.0) (2026-11-29)
+
+
+### New and changed
+
+* **patch:** promote rad0073_growth_error_status ([#1829](https://github.com/audiagentic/bigcherry/issues/1829)) ([a9df697](https://github.com/audiagentic/bigcherry/commit/a9df697943726008c336a6aeeab8819f3576bbea))
+
+## [2030.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.8.2...bc-radiance-2030.9.0) (2026-11-28)
+
+
+### New and changed
+
+* **patch:** promote rad0074_session_beyond_pool ([#1822](https://github.com/audiagentic/bigcherry/issues/1822)) ([5b63454](https://github.com/audiagentic/bigcherry/commit/5b63454585fb32e0329030d3ee732a49c3f292cf))
+
+## [2030.8.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.8.1...bc-radiance-2030.8.2) (2026-11-28)
+
+
+### Fixes
+
+* **rsc17:** start with a --max-model-len larger than the KV cache and report its capacity ([#1817](https://github.com/audiagentic/bigcherry/issues/1817)) ([ac44cca](https://github.com/audiagentic/bigcherry/commit/ac44cca3a99c092965dbde520a7fe871e215df9e))
+
+## [2030.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.8.0...bc-radiance-2030.8.1) (2026-11-28)
+
+
+### Fixes
+
+* **radiance:** count queue scratch and prefetch in each rank's memory ledger (RSC17) ([#1808](https://github.com/audiagentic/bigcherry/issues/1808)) ([47185b2](https://github.com/audiagentic/bigcherry/commit/47185b250a088fe04675ddbf7949821ea1c455fe))
+
+## [2030.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.7.0...bc-radiance-2030.8.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** qwen27b-tp3-long-q4bc config for the three-rank IQ4R-L V4 container ([#1801](https://github.com/audiagentic/bigcherry/issues/1801)) ([a9984d6](https://github.com/audiagentic/bigcherry/commit/a9984d6f514720f22422645075a710748ffbfbd1))
+
+## [2030.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.6.1...bc-radiance-2030.7.0) (2026-11-28)
+
+
+### New and changed
+
+* **radiance:** qwen27b-tp3-long-q6 config for the upstream IQ6R-L V4 container ([#1796](https://github.com/audiagentic/bigcherry/issues/1796)) ([da5a420](https://github.com/audiagentic/bigcherry/commit/da5a420463533badd0786c5bd2f13a8d06a83b54))
+
+
+### Performance
+
+* **bc-iqr:** the vocabulary head skips blocks of padding rows ([#1797](https://github.com/audiagentic/bigcherry/issues/1797)) ([210fddb](https://github.com/audiagentic/bigcherry/commit/210fddb3d12e5ec7bc682e7081c253636de6b24a))
+
 ## [2030.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.6.0...bc-radiance-2030.6.1) (2026-11-28)
 
 

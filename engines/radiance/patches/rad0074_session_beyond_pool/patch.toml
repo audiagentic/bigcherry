@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0074_session_beyond_pool"
+order = 74
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC17"]
+requires = []
+conflicts = []
+tags = ["kv-cache"]

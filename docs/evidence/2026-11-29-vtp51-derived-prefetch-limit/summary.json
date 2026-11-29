@@ -1,0 +1,416 @@
+{
+ "drafting-on": {
+  "A1": {
+   "1": {
+    "ms_per_step_median": 20.267,
+    "min": 20.227,
+    "max": 20.283,
+    "tok_per_step": 3.198,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.845,
+    "min": 25.725,
+    "max": 25.995,
+    "tok_per_step": 12.086,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.185,
+    "min": 31.999,
+    "max": 32.555,
+    "tok_per_step": 17.714,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 36.818,
+    "min": 35.966,
+    "max": 38.145,
+    "tok_per_step": 23.227,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "A2": {
+   "1": {
+    "ms_per_step_median": 20.292,
+    "min": 20.264,
+    "max": 20.318,
+    "tok_per_step": 3.196,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.893,
+    "min": 25.556,
+    "max": 26.016,
+    "tok_per_step": 12.036,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.2,
+    "min": 32.0,
+    "max": 32.744,
+    "tok_per_step": 17.757,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 36.605,
+    "min": 36.144,
+    "max": 38.172,
+    "tok_per_step": 23.489,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "B1": {
+   "1": {
+    "ms_per_step_median": 20.314,
+    "min": 20.273,
+    "max": 20.337,
+    "tok_per_step": 3.197,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.818,
+    "min": 25.612,
+    "max": 25.925,
+    "tok_per_step": 12.049,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.389,
+    "min": 31.9,
+    "max": 32.834,
+    "tok_per_step": 17.949,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 37.385,
+    "min": 36.437,
+    "max": 38.244,
+    "tok_per_step": 24.073,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "B2": {
+   "1": {
+    "ms_per_step_median": 20.314,
+    "min": 20.29,
+    "max": 20.33,
+    "tok_per_step": 3.197,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.717,
+    "min": 25.637,
+    "max": 26.02,
+    "tok_per_step": 12.068,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.264,
+    "min": 32.049,
+    "max": 32.811,
+    "tok_per_step": 17.783,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 36.896,
+    "min": 36.005,
+    "max": 38.245,
+    "tok_per_step": 23.548,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  }
+ },
+ "drafting-off": {
+  "A1": {
+   "1": {
+    "ms_per_step_median": 15.6,
+    "min": 15.559,
+    "max": 15.615,
+    "tok_per_step": 1.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 17.536,
+    "min": 17.517,
+    "max": 17.543,
+    "tok_per_step": 4.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 19.181,
+    "min": 19.171,
+    "max": 19.196,
+    "tok_per_step": 6.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 19.269,
+    "min": 19.228,
+    "max": 19.274,
+    "tok_per_step": 8.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "A2": {
+   "1": {
+    "ms_per_step_median": 15.593,
+    "min": 15.564,
+    "max": 15.606,
+    "tok_per_step": 1.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 17.54,
+    "min": 17.53,
+    "max": 17.548,
+    "tok_per_step": 4.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 19.182,
+    "min": 19.173,
+    "max": 19.192,
+    "tok_per_step": 6.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 19.244,
+    "min": 19.228,
+    "max": 19.25,
+    "tok_per_step": 8.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "B1": {
+   "1": {
+    "ms_per_step_median": 15.574,
+    "min": 15.54,
+    "max": 15.583,
+    "tok_per_step": 1.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 17.533,
+    "min": 17.522,
+    "max": 17.541,
+    "tok_per_step": 4.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 19.295,
+    "min": 19.287,
+    "max": 19.305,
+    "tok_per_step": 6.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 19.236,
+    "min": 19.211,
+    "max": 19.241,
+    "tok_per_step": 8.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "B2": {
+   "1": {
+    "ms_per_step_median": 15.607,
+    "min": 15.572,
+    "max": 15.62,
+    "tok_per_step": 1.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 17.548,
+    "min": 17.536,
+    "max": 17.551,
+    "tok_per_step": 4.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 19.302,
+    "min": 19.29,
+    "max": 19.314,
+    "tok_per_step": 6.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 19.263,
+    "min": 19.224,
+    "max": 19.268,
+    "tok_per_step": 8.0,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  }
+ },
+ "unit-bug (candidate limit 0)": {
+  "A1": {
+   "1": {
+    "ms_per_step_median": 20.281,
+    "min": 20.246,
+    "max": 20.309,
+    "tok_per_step": 3.199,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.761,
+    "min": 25.568,
+    "max": 25.968,
+    "tok_per_step": 12.015,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.113,
+    "min": 31.967,
+    "max": 32.289,
+    "tok_per_step": 17.915,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 37.038,
+    "min": 36.006,
+    "max": 38.167,
+    "tok_per_step": 23.826,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "A2": {
+   "1": {
+    "ms_per_step_median": 20.321,
+    "min": 20.287,
+    "max": 20.34,
+    "tok_per_step": 3.198,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.822,
+    "min": 25.582,
+    "max": 26.017,
+    "tok_per_step": 12.094,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.355,
+    "min": 32.02,
+    "max": 32.79,
+    "tok_per_step": 17.978,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 36.848,
+    "min": 36.105,
+    "max": 38.188,
+    "tok_per_step": 23.411,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "B1": {
+   "1": {
+    "ms_per_step_median": 20.486,
+    "min": 20.435,
+    "max": 20.511,
+    "tok_per_step": 3.198,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.76,
+    "min": 25.603,
+    "max": 25.968,
+    "tok_per_step": 12.002,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.221,
+    "min": 31.96,
+    "max": 32.688,
+    "tok_per_step": 17.965,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 36.845,
+    "min": 35.747,
+    "max": 38.161,
+    "tok_per_step": 23.262,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  },
+  "B2": {
+   "1": {
+    "ms_per_step_median": 20.499,
+    "min": 20.465,
+    "max": 20.519,
+    "tok_per_step": 3.197,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "4": {
+    "ms_per_step_median": 25.856,
+    "min": 25.56,
+    "max": 25.991,
+    "tok_per_step": 12.101,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "6": {
+    "ms_per_step_median": 32.202,
+    "min": 32.008,
+    "max": 32.541,
+    "tok_per_step": 17.804,
+    "rounds_ok": 9,
+    "rounds": 9
+   },
+   "8": {
+    "ms_per_step_median": 36.843,
+    "min": 36.077,
+    "max": 38.035,
+    "tok_per_step": 23.365,
+    "rounds_ok": 9,
+    "rounds": 9
+   }
+  }
+ }
+}

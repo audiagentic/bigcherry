@@ -48,6 +48,14 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2030.5.0 | b15faf97 | 218 s | 24 s | IQR-V4 TP3 long config with a bf16-key, int8-value cache (2030.2.0 to 2030.4.0 reused archive 22950467) |
 | 2030.5.2 | 3b772879 | 192 s | 23 s | bc-iqr's 6-bit gated tile on the native gfx1100 path; MTP guard exempts profile-ops starts (2030.5.1 not run, superseded) |
 | 2030.6.0 | 73cee310 | 250 s | 21 s | Qwen 27B TP3 config names carry the weight width (qwen27b-tp3 is now qwen27b-tp3-q8) |
+| 2030.6.1 | 59ed1034 | 229 s | 27 s | An installed release with retired config names no longer blocks the upgrade; this one installed over 2030.6.0 |
+| 2030.7.0 | af33ebe6 | 273 s | 22 s | New config qwen27b-tp3-long-q6; the vocabulary head skips padding rows |
+| 2030.8.0 | ecbad47a | 205 s | 21 s | New config qwen27b-tp3-long-q4bc |
+| 2030.8.1 | 954e2271 | 192 s | 21 s | The per-rank memory report counts queue scratch and expert prefetch (reporting only) |
+| 2030.8.2 | b629d838 | 200 s | 21 s | The minimum KV requirement no longer refuses a start; a session limit above the pool is accepted |
+| 2030.9.0 | a48ae516 | 260 s | 23 s | Startup reports each rank's KV capacity and the pool total (rad0074) |
+| 2030.10.0 | 82a142fc | 259 s | 21 s | A running request keeps the GPU error from a KV growth failure (rad0073) |
+| 2030.11.1 | c100fb40 | 192 s | 21 s | bf16_i8 is the standard KV cache for the 27B configs (2030.11.0); helper logs are read incrementally |
 
 ## How to read this, and when Gate E need not be run again
 

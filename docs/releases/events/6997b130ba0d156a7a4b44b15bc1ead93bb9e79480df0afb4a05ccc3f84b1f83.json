@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_023916_the-kv-capacity-plan-is-closed_3268",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "RSC17"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed RSC17 (KV capacity accounting and large session limits).",
+  "timestamp-utc": "2026-11-29T02:39:16.591086Z",
+  "user-summary-candidate": "The KV capacity plan is closed."
+}

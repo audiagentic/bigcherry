@@ -71,6 +71,17 @@ class NativeProfileTests(unittest.TestCase):
                 self.assertEqual(sum(r["count"] for r in section["ranks"]), tp)
                 self.assertEqual("variant-of" in section, "differs" in section)
 
+    def test_every_config_states_its_kv_dtype(self):
+        """A shipped config's cache must not come from bc-serve's fallback, which follows the standard and can change."""
+        for name in NAMES:
+            with self.subTest(name=name):
+                model = next(iter(load(name)["models"].values()))
+                self.assertIn("kv-cache-dtype", model)
+
+    def test_the_resolver_fallback_is_the_standard_kv_dtype(self):
+        source = (SERVING / "serving.cpp").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'add\("engine\.kv_cache_dtype", "string", "(\w+)"', source), ["bf16_i8"])
+
     def test_a_variant_differs_from_its_base_exactly_where_it_says(self):
         for name in NAMES:
             section = load(name)["x-bigcherry"]

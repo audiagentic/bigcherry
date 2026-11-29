@@ -1,0 +1,26 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_005612_seven-finished-plan-items-are_1915",
+  "files": [
+    "docs/planning/completed/run-xtx27-prefill/XDP04.md",
+    "docs/planning/completed/run-xtx27-prefill/XDP05.md",
+    "docs/planning/completed/run-xtx27-prefill/XDP06.md",
+    "docs/planning/completed/run-xtx27-prefill/XDP07.md",
+    "docs/planning/completed/build-run-cleanup/BRC01.md",
+    "docs/planning/completed/build-release-split/RSP01.md",
+    "docs/planning/completed/run-serving-configuration/RSC19.md"
+  ],
+  "plan-item-ids": [
+    "XDP04",
+    "XDP05",
+    "XDP06",
+    "XDP07",
+    "BRC01",
+    "RSP01",
+    "RSC19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed seven finished plan items after a read-only triage and spot checks: XDP04-07 as research without production promotion, BRC01, RSP01 and RSC19 as completed.",
+  "timestamp-utc": "2026-11-29T00:56:12.832277Z",
+  "user-summary-candidate": "Seven finished plan items are closed."
+}

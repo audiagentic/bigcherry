@@ -26,7 +26,10 @@ from bigcherry.hardware.power_receipt import write_json_atomic
 FIXTURE = Path(__file__).with_name("scheduler_burst.cpp").resolve()
 CASES = ("the_device_fakes_are_the_ones_linked",
          "bc_burst_prompt_boundary_contract",
-         "bc_burst_detects_decode_overlap_loss")
+         "bc_burst_detects_decode_overlap_loss",
+         # RSC18, rad0073: only a full pool is pressure for a running request
+         "bc_rsc18_a_growth_error_fails_only_its_request_with_that_status",
+         "bc_rsc18_a_full_pool_still_evicts_and_preempts")
 DEFAULT_FIXTURE = FIXTURE.with_name("scheduler_defaults.cpp")
 CONFIG_CASES = ("bc_interleave_effective_default", "bc_interleave_effective_exceptions_and_precedence",
                 "prefill_interleave_takes_a_step_count_up_to_64",

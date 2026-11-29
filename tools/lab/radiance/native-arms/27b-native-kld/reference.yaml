@@ -20,7 +20,10 @@ models:
     max-num-batched-tokens: 4096
     checkpoint-interval: 4096
     placement: expert_tiered
-    kv-cache-dtype: fp8
+    # bf16 keys, int8 values (rad0038): the standard 27B cache (owner, 2026-11-29). Against fp8 on IQ8R and IQR-V4: lower KL
+    # against bf16, first token at 256K about 11% sooner, decode ms/step level, 35% fewer pool tokens
+    # (docs/evidence/2026-11-29-kv-bf16i8-standard).
+    kv-cache-dtype: bf16_i8
     # A dense model has no n-gram table to keep in RAM.
     ngram-placement: disk
     num-speculative-tokens: 0

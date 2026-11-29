@@ -2,7 +2,7 @@
 id: PWR12
 order: 0
 plan: run-power-efficiency
-state: in_progress
+state: pending
 created-at: '2026-11-25T22:42:31.992985+00:00'
 breadth: ''
 skill: advanced
@@ -134,6 +134,8 @@ Floor-free mixed resident cohort completed both XTXs: 8/8 pass, 1614848 verified
 
 2026-11-27 R9700 exact efficient five-format matrix bracket 30/30 pass, hipBLASLt FP16/BF16/FP32/INT8/FP8, N256 batch32, 4s sustained and 2ms burst gaps. Stock 20261127T025721Z-gpu-ai-screen-87c4b2099359, efficient 20261127T025817Z-gpu-ai-screen-5db933feec0b, closing stock 20261127T025913Z-gpu-ai-screen-c80a786ebe5d. 592256/592384/588064 verified GEMMs. Four final brackets 48/48 cases, 2931360 verified GEMMs plus six full VRAM patterns, four exact candidate restores, all 12 bundles verified. Runner and profile inputs preserved with hashes in archive PWR12-efficient-20261127. Lease released. Independent observed-reference diagnostics only; native role coverage, health and longer inference remain pending.
 
+2026-11-29: back to pending because the owner delayed it. The delay is not evidence of completion; the stock-efficient-stock qualification and soak remain.
+
 ## Change Log
 
 - 2026-11-25T22:42:31.992985+00:00 (created-by): Created by agent
@@ -181,3 +183,5 @@ Floor-free mixed resident cohort completed both XTXs: 8/8 pass, 1614848 verified
 - 2026-11-27T02:51:53.112636+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T02:57:22.307443+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T03:00:20.135494+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:41:57.644805+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:42:36.542108+00:00 (state-transition): State: in_progress → pending

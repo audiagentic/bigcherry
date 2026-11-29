@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "pool_sizes_per_geometry": 32768,
+  "logs_with_kv_report": 1456,
+  "mixed_block_size_logs": 0,
+  "geometries": [
+    {
+      "name": "27b-128k",
+      "block_tokens": 16,
+      "pools_token_figure_above_blocks": 32749,
+      "most_tokens_above": 15,
+      "non_multiple_targets_short": 34322,
+      "non_multiple_targets": 281250,
+      "multiple_targets_short": 0,
+      "pools_with_a_spare_block": 0
+    },
+    {
+      "name": "27b-256k",
+      "block_tokens": 16,
+      "pools_token_figure_above_blocks": 32749,
+      "most_tokens_above": 15,
+      "non_multiple_targets_short": 68776,
+      "non_multiple_targets": 281250,
+      "multiple_targets_short": 0,
+      "pools_with_a_spare_block": 0
+    },
+    {
+      "name": "flashnext-52k",
+      "block_tokens": 4,
+      "pools_token_figure_above_blocks": 24465,
+      "most_tokens_above": 3,
+      "non_multiple_targets_short": 6037,
+      "non_multiple_targets": 225000,
+      "multiple_targets_short": 0,
+      "pools_with_a_spare_block": 0
+    },
+    {
+      "name": "flashnext-48k",
+      "block_tokens": 4,
+      "pools_token_figure_above_blocks": 24415,
+      "most_tokens_above": 3,
+      "non_multiple_targets_short": 5490,
+      "non_multiple_targets": 225000,
+      "multiple_targets_short": 0,
+      "pools_with_a_spare_block": 0
+    }
+  ]
+}

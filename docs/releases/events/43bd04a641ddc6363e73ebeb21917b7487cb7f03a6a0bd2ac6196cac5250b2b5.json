@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261128_221555_a-max-model-len-larger-than-th_3013",
+  "files": [
+    "engines/radiance/components/serving/v2/admission.cpp",
+    "engines/radiance/components/serving/v2/p1_measurement.cpp",
+    "engines/radiance/components/serving/v2/native_measurement.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/patches/rad0011_plan_memory/patch.py",
+    "engines/radiance/patches/rad0074_session_beyond_pool/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC17"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC17 step 3: admission and refit require no minimum KV; KV bytes per token round up; rad0074 (experiment) reports KV capacity per rank and bc-serve repeats it.",
+  "timestamp-utc": "2026-11-28T22:15:55.461333Z",
+  "user-summary-candidate": "A max-model-len larger than the KV cache now starts instead of being refused; a longer prompt is refused with the context length the cache holds."
+}

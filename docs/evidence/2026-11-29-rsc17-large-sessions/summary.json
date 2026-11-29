@@ -1,0 +1,95 @@
+{
+ "before_2030.8.1": {
+  "524288": {
+   "prompt_tokens": 515407,
+   "generated": 256,
+   "ttft_s": 510.13,
+   "decode_ms_step": 46.99,
+   "tok_per_step": 3.122,
+   "draft_acceptance": 0.707,
+   "preemptions": 0,
+   "capacity_tokens": 1437791
+  },
+  "1048576": {
+   "start": false
+  }
+ },
+ "candidate": {
+  "1048576": {
+   "capacity_tokens": 1428496,
+   "kv_gib_per_rank": [
+    11.8,
+    11.8,
+    22.46
+   ],
+   "plan_check_margin_bytes": 1884152,
+   "step_ms_12k_prompt": 21.5,
+   "tok_per_step": 2.98
+  },
+  "1400000": {
+   "capacity_tokens": 1422288,
+   "kv_gib_per_rank": [
+    11.76,
+    11.76,
+    22.36
+   ],
+   "plan_check_margin_bytes": 1683192,
+   "step_ms_12k_prompt": 21.49
+  },
+  "2097152": {
+   "capacity_tokens": 1407536,
+   "kv_gib_per_rank": [
+    11.64,
+    11.64,
+    22.14
+   ],
+   "plan_check_margin_bytes": 1884152,
+   "over_pool_prompt": {
+    "tokens": 1500000,
+    "http": 400,
+    "code": "context_length_exceeded",
+    "seconds": 0.196
+   }
+  }
+ },
+ "rank_ledger_1048576": [
+  {
+   "rank": 0,
+   "bdf_index": 0,
+   "arena_mib": 815.62,
+   "queue_scratch_mib": 240,
+   "weights_mib": 10832,
+   "kv_mib": 12087,
+   "margin_mib": 126.98
+  },
+  {
+   "rank": 1,
+   "bdf_index": 1,
+   "arena_mib": 815.62,
+   "queue_scratch_mib": 240,
+   "weights_mib": 10832,
+   "kv_mib": 12087,
+   "margin_mib": 126.98
+  },
+  {
+   "rank": 2,
+   "bdf_index": 2,
+   "arena_mib": 797.86,
+   "queue_scratch_mib": 160,
+   "weights_mib": 8080,
+   "kv_mib": 22999,
+   "margin_mib": 98.73
+  }
+ ],
+ "refit_identity": {
+  "stored_unique_inputs": 108,
+  "sweep_cases": 43200,
+  "ppm": [
+   0,
+   500000,
+   600000
+  ],
+  "differences_where_old_produced_a_split": 0,
+  "newly_refused": 0
+ }
+}

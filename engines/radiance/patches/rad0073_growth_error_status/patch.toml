@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0073_growth_error_status"
+order = 73
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC18"]
+requires = []
+conflicts = []
+tags = []

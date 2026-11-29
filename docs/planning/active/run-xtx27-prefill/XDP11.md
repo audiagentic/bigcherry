@@ -2,7 +2,7 @@
 id: XDP11
 order: 10
 plan: run-xtx27-prefill
-state: in_progress
+state: pending
 created-at: '2026-11-16T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -12,6 +12,50 @@ work: L
 ---
 
 # IQ6R-V4 calibrated RAD2 conversion and TP3 qualification
+
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+2026-11-29, from superseded XDP03: any further goal of promoting selected tensors to BF16 belongs to model qualification here. No loader that picks a stored variant per GPU is planned.
+
+2026-11-29, ENG09 baseline: the current 6-bit control is q6bc and upstream q6 in docs/evidence/2026-11-29-tp3-27b-baseline-2030.8, including KLD against bf16.
+
+2026-11-29: back to pending, no conversion is running; not complete. Remaining: the full newly calibrated model, BF16-reference quality and matched TP3 speed, capacity and long-context acceptance. q6bc results do not prove it.
 
 ## Scope and lineage
 
@@ -108,3 +152,10 @@ The 16-stage strategy converts four vocabulary-head classes first, while maintai
 ## RDNA3 card-free compatibility preflight (2026-11-16)
 
 The exact managed-release gfx1100 libr3.so passes a repeatable offline IQR contract check: the pinned rewrite set applies cleanly, gfx1100 HIP images are present, twenty required IQR hooks are non-stubbed exports, and seven upstream IQR rows are present with no IQR GEMM unit exclusion. See docs/evidence/2026-11-16-iq6r-v4-kickoff/RDNA3-IQR-PREFLIGHT.md and its SHA-256 pinned receipt. These are necessary compatibility checks only; the full IQ6R RAD remains incomplete, and per-XTX device numerics, live row selection, model loading and mixed TP3 quality are still outstanding. No GPU tests were run during the conversion lease.
+
+## Change Log
+
+- 2026-11-29T00:57:34.375010+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:00:45.345775+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:41:52.816385+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:42:31.690634+00:00 (state-transition): State: in_progress → pending

@@ -61,6 +61,9 @@ on:
       - 'config/recipes.toml'
       - 'config/release.toml'
       - 'tools/lab/radiance/ci_ccache.py'
+      - 'tools/lab/radiance/scheduler_burst.py'
+      - 'tools/lab/radiance/scheduler_burst.cpp'
+      - 'tools/lab/radiance/scheduler_defaults.cpp'
       - 'tools/bigcherry/engine_adapters/radiance*.py'
       - 'tools/bigcherry/cli/component_tests.py'
       - 'tools/bigcherry/cli/main.py'
@@ -343,6 +346,12 @@ jobs:
               exit 1
             fi
             python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}"
+            # Host-only upstream scheduler cases on a private copy of this build source: the managed build sets
+            # RAD_BUILD_TESTS=OFF, so nothing else runs them (VTP60 burst and interleave-default cases, RSC18/rad0073).
+            engine_source=$(sed -n "s/^CMAKE_HOME_DIRECTORY:INTERNAL=//p" "${builds[0]}/CMakeCache.txt")
+            python3 tools/lab/radiance/scheduler_burst.py --source "$engine_source" \
+              --expected-slice "$(basename "$(dirname "${builds[0]}")")" --component-repo /src \
+              --output /tmp/host-scheduler --jobs "$(nproc)" || { tail -n 60 /tmp/host-scheduler/*.log; exit 1; }
             # Fingerprint the successful build inside the CI compiler image.
             python3 tools/lab/radiance/ci_ccache.py fingerprint --output work/ci-ccache-artifact/compiler.json
             # The cache keeps exactly what this build touched (hit or wrote) and nothing else. The ccache cleanup command is not

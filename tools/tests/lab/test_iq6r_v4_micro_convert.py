@@ -18,18 +18,28 @@ assert spec and spec.loader
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
+# Local inputs, which a plain checkout does not have: the two recipes of the pinned Radiance source.
+RECIPES = [mod.PINNED / "data/recipes" / n for n in ("q38-27b-iq6r-v4.recipe", "q38-27b-w8a8-df2.recipe")]
+NEEDS_RECIPES = unittest.skipUnless(all(p.is_file() for p in RECIPES),
+                                    "set BC_RADIANCE_SOURCE to a Radiance source that has the IQ6R recipes")
+# And the recipe an earlier lab run sealed for its first stage, under BC_WORK_ROOT.
+NEEDS_STAGE_ONE = unittest.skipUnless(mod.ORIGINAL_STAGE_ONE_RECIPE.is_file() and all(p.is_file() for p in RECIPES),
+                                      "needs BC_RADIANCE_SOURCE's recipes and BC_WORK_ROOT's sealed IQ6R stage-01.recipe")
+
 
 def digest(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
 class MicroConvertTests(unittest.TestCase):
+    @NEEDS_RECIPES
     def test_stage_sequence_one_new_trunk_per_stage(self):
         data = mod.micro_recipes()
         self.assertEqual(len(data), 289)
         self.assertEqual([x.count(b" gptq ") for x in data[:5]], [4, 5, 6, 7, 8])
         self.assertEqual(data[-1], (mod.PINNED / "data/recipes/q38-27b-iq6r-v4.recipe").read_bytes())
 
+    @NEEDS_STAGE_ONE
     def test_micro_stage_one_is_original_recipe(self):
         data = mod.micro_recipes()
         self.assertEqual(data[0], mod.ORIGINAL_STAGE_ONE_RECIPE.read_bytes())

@@ -17,7 +17,7 @@ models:
     tp-wire: exact
     max-model-len: 262144           # context and sessions are authored here, once
     max-num-seqs: 8
-    kv-cache-dtype: fp8
+    kv-cache-dtype: bf16_i8
     tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
 x-bigcherry:                        # what BigCherry owns and Radiance has no option for
   schema: 1

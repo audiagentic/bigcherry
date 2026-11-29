@@ -65,6 +65,144 @@ int take(const std::string& scratch, std::vector<std::string> args, std::string*
 void write(const std::string& path, const std::string& text) {
     std::ofstream(path, std::ios::binary | std::ios::trunc) << text;
 }
+
+/* RSC17: one rank's usable VRAM from the native budget's costs and reserve rules. */
+constexpr int64_t MiB = int64_t(1) << 20;
+
+bc_plan::RankRoom rank(const char* bdf) {
+    bc_plan::RankRoom r;
+    r.bdf = bdf;
+    r.free = 10000 * MiB;
+    r.drift = 16 * MiB;
+    r.headroom = 96 * MiB;
+    r.arena = 1000 * MiB;
+    r.staging = 100 * MiB;
+    r.n_queues = 4;
+    r.queue_bytes = 8 * MiB;
+    r.queue_scratch = 160 * MiB;
+    r.prefetch = 18 * MiB;
+    r.statics = 500 * MiB;
+    r.weights_mib = 3000;
+    r.kv_mib = 5578; /* 1000 + 100 + 32 + 160 + 18 + 3000 + 5578 = 9888 = 10000 - 16 - 96 */
+    return r;
+}
+
+bc_plan::RankLedger ledger_of(const bc_plan::RankRoom& r) {
+    bc_plan::RankLedger l;
+    check(bc_plan::rank_ledger(r, &l), "a complete rank has a ledger: " + r.bdf);
+    return l;
+}
+
+void test_rank_ledger() {
+    const bc_plan::RankRoom base = rank("0000:03:00.0");
+    bc_plan::RankLedger l = ledger_of(base);
+    check(l.required == 9888 * MiB && l.fixed == (1000 + 100 + 32 + 160 + 18 + 500) * MiB && l.reserve == 96 * MiB &&
+              l.usable == 9888 * MiB && l.margin == 0,
+          "a split that fills the card leaves a margin of exactly 0: " + std::to_string(l.margin));
+
+    /* MiB boundaries: one more MiB of either pool is one MiB short; one byte less free is one byte short. */
+    bc_plan::RankRoom r = base;
+    r.kv_mib += 1;
+    check(ledger_of(r).margin == -MiB, "one MiB of KV past the room");
+    r = base;
+    r.weights_mib -= 1;
+    check(ledger_of(r).margin == MiB, "one MiB of weights back");
+    r = base;
+    r.free -= 1;
+    check(ledger_of(r).margin == -1, "the margin is in bytes, never rounded to MiB");
+
+    /* Queue scratch and prefetch are each charged once, in both figures. */
+    r = base;
+    r.queue_scratch = 0;
+    check(ledger_of(r).required == l.required - 160 * MiB && ledger_of(r).fixed == l.fixed - 160 * MiB &&
+              ledger_of(r).margin == 160 * MiB, "queue scratch is a cost of its own");
+    r = base;
+    r.prefetch = 0;
+    check(ledger_of(r).required == l.required - 18 * MiB && ledger_of(r).fixed == l.fixed - 18 * MiB,
+          "the prefetch ring is a cost of its own");
+    r = base;
+    r.stage = 5 * MiB;
+    r.host_pinned = 7 * MiB;
+    check(ledger_of(r).required == l.required + 12 * MiB, "prefill stage and unified host pool are charged");
+
+    /* Reserve rules: the larger of headroom and the host's share; drift always; the held-out allocation comes back from
+     * the reserve, but the engine is never given more than is free; a fleet's grant stands for the card, no headroom. */
+    r = base;
+    r.host_reserve = 200 * MiB;
+    check(ledger_of(r).reserve == 200 * MiB && ledger_of(r).margin == -104 * MiB, "the host's share is the larger reserve");
+    r.host_reserve = 50 * MiB;
+    check(ledger_of(r).reserve == 96 * MiB, "headroom is the larger reserve");
+    r = base;
+    r.held_out = 40 * MiB;
+    check(ledger_of(r).usable == l.usable + 40 * MiB, "the held-out allocation comes back");
+    r.held_out = 4000 * MiB;
+    check(ledger_of(r).usable == r.free, "usable is never above what is free");
+    r = base;
+    r.claim = 9000 * MiB;
+    check(ledger_of(r).reserve == 0 && ledger_of(r).usable == 8984 * MiB, "a fleet grant, less the drift");
+    r.claim = 20000 * MiB;
+    check(ledger_of(r).usable == r.free, "a grant above free is not backed");
+
+    /* A stored Flash-Next start (one R9700). Its record had required 33650104840 and fixed 8449038856 bytes with neither
+     * the 160 MiB queue scratch nor the 18 MiB prefetch ring, 290.8 MiB below free; its budget log left 96.76 MiB
+     * unclaimed with 96 MiB of headroom. With both, under 1 MiB is usable beyond the reserve. The split between statics
+     * and the other fixed terms is not in the log, so the record's two sums are reproduced with statics as the rest. */
+    r = rank("0000:09:00.0");
+    r.free = 33954988032;
+    r.weights_mib = 8305;
+    r.kv_mib = 21270;
+    const int64_t recorded_beside = 33650104840 - (r.weights_mib + r.kv_mib) * MiB;
+    r.arena = recorded_beside - r.n_queues * r.queue_bytes;
+    r.staging = 0;
+    r.statics = 8449038856 - recorded_beside;
+    l = ledger_of(r);
+    check(l.required == 33650104840 + 178 * MiB && l.fixed == 8449038856 + 178 * MiB && l.usable == r.free - 112 * MiB &&
+              l.margin > 0 && l.margin < MiB,
+          "the stored start's usable margin: " + std::to_string(l.margin));
+
+    /* Refusals: negative and oversized inputs, nothing required, static weights past the weights pool. */
+    bc_plan::RankLedger unused;
+    r = base;
+    r.queue_scratch = -1;
+    check(!bc_plan::rank_ledger(r, &unused), "a negative cost is refused");
+    r = base;
+    r.arena = 9007199254740991LL;
+    check(!bc_plan::rank_ledger(r, &unused), "a sum past the I-JSON range is refused");
+    r = base;
+    r.kv_mib = INT64_MAX / 2;
+    check(!bc_plan::rank_ledger(r, &unused), "an oversized pool is refused");
+    r = {};
+    check(!bc_plan::rank_ledger(r, &unused), "a rank that requires nothing is refused");
+    r = base;
+    r.statics = (r.weights_mib + r.kv_mib + 1) * MiB;
+    check(!bc_plan::rank_ledger(r, &unused), "fixed above required is refused");
+
+    /* Unequal ranks, in either order: the limiting card is named by margin, not by free memory or position. */
+    bc_plan::RankRoom big = rank("0000:09:00.0"), small = rank("0000:03:00.0");
+    big.free = 32000 * MiB;
+    big.kv_mib += 22000 - 5;   /* margin 5 MiB */
+    small.kv_mib -= 50;        /* margin 50 MiB, on the smaller card */
+    for (const std::vector<bc_plan::RankRoom>& order : {std::vector<bc_plan::RankRoom>{small, big},
+                                                        std::vector<bc_plan::RankRoom>{big, small}}) {
+        const std::vector<bc_plan::RankLedger> ls = {ledger_of(order[0]), ledger_of(order[1])};
+        const size_t at = bc_plan::limiting_rank(order, ls);
+        check(order[at].bdf == big.bdf && ls[at].margin == 5 * MiB, "the least margin limits: " + order[at].bdf);
+        const std::string report = bc_plan::rank_ledger_report(order, ls);
+        check(report.find("limiting rank " + std::to_string(at) + " 0000:09:00.0: usable margin 5.00 MiB (5242880 bytes)") !=
+                  std::string::npos &&
+                  report.find("0000:03:00.0: free 10000.00 MiB") != std::string::npos &&
+                  report.find("queue scratch 160.00 + prefetch 18.00") != std::string::npos &&
+                  std::count(report.begin(), report.end(), '\n') == 3,
+              "one line per rank and the limiting one: " + report);
+    }
+    /* Equal margins: the same card in either order. */
+    const bc_plan::RankRoom a = rank("0000:03:00.0"), b = rank("0000:06:00.0");
+    for (const std::vector<bc_plan::RankRoom>& order :
+         {std::vector<bc_plan::RankRoom>{a, b}, std::vector<bc_plan::RankRoom>{b, a}}) {
+        const std::vector<bc_plan::RankLedger> ls = {ledger_of(order[0]), ledger_of(order[1])};
+        check(order[bc_plan::limiting_rank(order, ls)].bdf == a.bdf, "a tie names the lower address");
+    }
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -87,7 +225,6 @@ int main(int argc, char** argv) {
     const std::string ppm = "600000";
     std::string err;
     std::vector<std::string> left;
-    int rc0 = -1;
 
     // no flags: nothing is taken, nothing changes
     check(take(scratch, {"--model", "m.rad", "--port", "8080"}, &err, &left) == 0 && bc_plan::mode() == bc_plan::Mode::none &&
@@ -110,20 +247,12 @@ int main(int argc, char** argv) {
               left == std::vector<std::string>({"--plan-check", expected_file, "--plan-check-floor-ppm", ppm}),
           "the retired --plan-check flags are not taken: they stay on argv for radiance to refuse as unknown options");
 
-    // the floor is range-checked by the shared validator when the check is armed
     v2::EnginePlan expected_plan;
     check(!v2::decode(prod->at("expected"), "", &expected_plan), "the vector's expected plan decodes");
-    for (int64_t bad : {int64_t(-1), int64_t(1000000), int64_t(5000000)}) {
-        err = captured(scratch, [&] { rc0 = bc_plan::arm(expected_plan, bad); });
-        check(rc0 == 2 && err.find("kv_backing_floor_ppm must be in [0, 1000000)") != std::string::npos &&
-                  bc_plan::mode() != bc_plan::Mode::check,
-              "floor " + std::to_string(bad) + " is refused and arms nothing: rc " + std::to_string(rc0) + " " + err);
-    }
-    check(bc_plan::arm(expected_plan, 999999) == 0 && bc_plan::mode() == bc_plan::Mode::check, "floor 999999 is in range");
-    check(bc_plan::arm(expected_plan, 0) == 0, "floor 0 is in range");
 
     // the check: admitted prints one line with its margins; a refusal is the shared error with its exit code
-    check(bc_plan::arm(expected_plan, 600000) == 0 && bc_plan::mode() == bc_plan::Mode::check, "a valid check is armed");
+    bc_plan::arm(expected_plan);
+    check(bc_plan::mode() == bc_plan::Mode::check, "a valid check is armed");
     v2::EnginePlan live;
     check(!v2::decode(prod->at("live"), "", &live), "the vector's live plan decodes");
     int rc = -1;
@@ -133,11 +262,18 @@ int main(int argc, char** argv) {
           "an admitted plan prints one line with margins: " + err);
 
     v2::EnginePlan short_kv = live;
-    short_kv.vram.kv_resolved = 1;   // far below kv_required
+    short_kv.vram.kv_resolved = 1;   // far below one session: reported, not refused (RSC17)
     err = captured(scratch, [&] { rc = bc_plan::check(short_kv); });
+    check(rc == 0 && err.find("plan check: admitted") != std::string::npos &&
+              err.find("0.00 times one full-length session") != std::string::npos,
+          "a KV pool below one session is admitted and reported: " + err);
+
+    v2::EnginePlan oversize = live;
+    oversize.vram.kv_resolved = live.vram.claimable;   // the pool must still fit the card
+    err = captured(scratch, [&] { rc = bc_plan::check(oversize); });
     check(rc == 4 && err.find("radiance: config: BC_CFG_ADMISSION_REFUSED (RAD_E_NOMEM, -6)") != std::string::npos &&
-              err.find("admission: resolved KV") != std::string::npos && err.find("kv_required") != std::string::npos,
-          "a short resolved KV is refused, exit 4, naming kv_required: " + err);
+              err.find("admission: claimable VRAM") != std::string::npos,
+          "a KV pool that does not fit the card is refused, exit 4: " + err);
 
     v2::EnginePlan drifted = live;
     drifted.vram.statics += 1;   // a stable fact that moved
@@ -157,21 +293,21 @@ int main(int argc, char** argv) {
         v2::EnginePlan planned = expected_plan;
         planned.host[0].bytes = int64_t{1} << 50;   // far more than this host has
         planned.host[0].residence = v2::Residence::kPinned;
-        check(bc_plan::arm(planned, 600000) == 0, "an expected plan with an enormous pinned consumer arms");
+        bc_plan::arm(planned);
         v2::EnginePlan placed_elsewhere = live;
         placed_elsewhere.host[0].bytes = 0;   // the live plan placed it elsewhere: it differs from the planned one
         err = captured(scratch, [&] { rc = bc_plan::check(placed_elsewhere); });
         check(rc == 4 && err.find("BC_CFG_ADMISSION_REFUSED") != std::string::npos && err.find("BC_CFG_PLAN_MISMATCH") == std::string::npos,
               "a mismatch the host cannot hold is a room refusal, exit 4: " + err);
-        check(bc_plan::arm(expected_plan, 600000) == 0, "the vector's plan is armed again");
+        bc_plan::arm(expected_plan);
     }
 
     // Every normative admission vector through the engine's own entry points: the expected plan decoded as the manifest
-    // reader decodes it, bc_plan::arm (the floor), then bc_plan::check. The exit code and the message must be what the vector
+    // reader decodes it, bc_plan::arm, then bc_plan::check. The exit code and the message must be what the vector
     // says (admit 0, admission 4, plan or input 2).
     {
-        // Where each vector meets production code: 54 reach bc_plan::check; the rest are refused earlier, at the strict decode
-        // of the expected plan or the floor range (3), or are a live plan the contract cannot even decode (1: the engine builds
+        // Where each vector meets production code: most reach bc_plan::check; the rest are refused earlier, at the strict
+        // decode of the expected plan (1), or are a live plan the contract cannot even decode (1: the engine builds
         // its live plan in process, as a typed struct, so a missing field there is a decode failure of the vector).
         int ran = 0, through_check = 0, refused_at_flags = 0, live_undecodable = 0;
         for (const Json& v : vectors.at("vectors")) {
@@ -180,7 +316,6 @@ int main(int argc, char** argv) {
             const int want_exit = admit ? 0 : cls == "admission" ? 4 : 2;
             const std::string needle = admit ? std::string() : v.at("verdict").at("needle").get<std::string>();
             ++ran;
-            const int64_t vppm = v.at("ppm").get<int64_t>();
             v2::EnginePlan expected, live_plan;
             // the strict reader first (it is what refuses a byte count past I-JSON's 2^53 - 1), then the generated decode
             v2::Result<Json> strict = v2::parse_strict_json(v.at("expected").dump(), "vec-expected.json");
@@ -194,20 +329,16 @@ int main(int argc, char** argv) {
                     std::fputs(v2::render_human("radiance", *decoded).c_str(), stderr);
                     rc = v2::exit_code_of(*decoded);
                 } else {
-                    rc = bc_plan::arm(expected, vppm);
+                    bc_plan::arm(expected);
                 }
             });
             const bool live_ok = !v2::decode(v.at("live"), "", &live_plan);
             if (rc != 0) {
                 ++refused_at_flags;
                 check(!admit && cls == "input" && rc == 2, "vector " + name + ": refused before the check with exit 2, got " + std::to_string(rc) + " " + err);
-                if (vppm < 0 || vppm >= 1000000)
-                    check(err.find("kv_backing_floor_ppm must be in [0, 1000000)") != std::string::npos && err.find("BC_CFG_INVALID_VALUE") != std::string::npos,
-                          "vector " + name + ": the floor refusal names the range: " + err);
-                else
-                    check(err.find("BC_CFG_INVALID_FORMAT") != std::string::npos && err.find("vram.kv_ceiling") != std::string::npos &&
-                              err.find("outside I-JSON's +/-(2^53 - 1)") != std::string::npos && err.find("vec-expected.json") != std::string::npos,
-                          "vector " + name + ": the expected-plan refusal is invalid_format at vram.kv_ceiling naming the file: " + err);
+                check(err.find("BC_CFG_INVALID_FORMAT") != std::string::npos && err.find("vram.kv_ceiling") != std::string::npos &&
+                          err.find("outside I-JSON's +/-(2^53 - 1)") != std::string::npos && err.find("vec-expected.json") != std::string::npos,
+                      "vector " + name + ": the expected-plan refusal is invalid_format at vram.kv_ceiling naming the file: " + err);
                 continue;
             }
             check(bc_plan::mode() == bc_plan::Mode::check, "vector " + name + ": the check is armed");
@@ -227,13 +358,15 @@ int main(int argc, char** argv) {
             else
                 check(err.find("plan check: admitted") != std::string::npos, "vector " + name + ": admitted line: " + err);
         }
-        check(ran >= 46 && through_check + refused_at_flags + live_undecodable == ran, "every vector met production code");
-        check(through_check == 54 && refused_at_flags == 3 && live_undecodable == 1,
-              "54 through bc_plan::check, 3 refused before it, 1 undecodable live plan (got " + std::to_string(through_check) + "/" +
+        check(ran >= 40 && through_check + refused_at_flags + live_undecodable == ran, "every vector met production code");
+        check(through_check == 40 && refused_at_flags == 1 && live_undecodable == 1,
+              "40 through bc_plan::check, 1 refused before it, 1 undecodable live plan (got " + std::to_string(through_check) + "/" +
                   std::to_string(refused_at_flags) + "/" + std::to_string(live_undecodable) + ")");
     }
 
     std::fclose(stderr);
+    test_rank_ledger();
+
     if (failures) return 1;
     std::printf("ok\n");
     return 0;

@@ -2,7 +2,7 @@
 id: PWR16
 order: 0
 plan: run-power-efficiency
-state: in_progress
+state: pending
 created-at: '2026-11-26T08:12:38.552070+00:00'
 breadth: ''
 skill: ''
@@ -79,6 +79,8 @@ Owner direction 2026-11-27: stock and efficient only. Efficient: both XTX 2700 M
 
 Owner requested model selection: all 18 shipped native YAMLs select efficient as named intent. Stock parity and PWR01 baseline explicitly select stock; no change to explicit apply, lease, qualification or observe mode. Native production application still awaits acceptance and updated release.
 
+2026-11-29: back to pending until PWR15 and the delayed PWR12 allow it; not complete. Remaining: repeated dense and MoE campaign with exact restore, health, numerical and energy gates; the earlier 210 W comparison ended in a restore-journal failure.
+
 ## Change Log
 
 - 2026-11-26T08:12:38.552070+00:00 (created-by): Created by agent
@@ -99,3 +101,5 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 - 2026-11-27T03:00:31.112506+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T03:03:01.761424+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T03:14:05.940167+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:42:02.515358+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:42:41.364092+00:00 (state-transition): State: in_progress → pending

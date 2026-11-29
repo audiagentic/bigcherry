@@ -2,7 +2,7 @@
 
 Upstream pin: `3b13fd32663ef52252a7f0be255523480aa22ffe`.
 
-40 composed patches; **654 anchor edits** (619 upstream, 35 on patch-created files; 677 expected match sites); 686 total edits, 32 in created files; 84 upstream files.
+42 composed patches; **656 anchor edits** (621 upstream, 35 on patch-created files; 679 expected match sites); 688 total edits, 32 in created files; 84 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -29,7 +29,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0050_b16_kv_runtime_contract` | 7 | 2 | 16 | 16 | 18 | 2787 | 13000 |
 | `rad0044_expert_route_record` | 7 | 0 | 16 | 16 | 16 | 1285 | 13897 |
 | `rad0019_vtp14_n2_tp_ownership_fp8` | 6 | 0 | 15 | 15 | 15 | 3555 | 11204 |
-| `rad0070_managed_native_entry` | 4 | 0 | 14 | 14 | 14 | 572 | 3273 |
+| `rad0070_managed_native_entry` | 4 | 0 | 14 | 14 | 14 | 572 | 3473 |
 | `rad0020_vtp14_tp3_pipelined_prefill` | 7 | 0 | 13 | 13 | 13 | 982 | 4474 |
 | `rad0027_mixed_one_pipelined_prefill` | 4 | 0 | 12 | 12 | 12 | 3219 | 5580 |
 | `rad0046_retained_moe_rows` | 7 | 1 | 12 | 12 | 13 | 605 | 4271 |
@@ -39,7 +39,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0017_vtp14_n3_shared_rendezvous` | 4 | 5 | 7 | 7 | 12 | 909 | 49227 |
 | `rad0028_rank_consistent_block_drafts` | 3 | 0 | 7 | 7 | 7 | 694 | 2570 |
 | `rad0022_tune_pin` | 4 | 0 | 7 | 7 | 7 | 574 | 2531 |
-| `rad0011_plan_memory` | 1 | 4 | 7 | 7 | 11 | 300 | 24550 |
+| `rad0011_plan_memory` | 1 | 4 | 7 | 7 | 11 | 300 | 30397 |
 | `rad0031_ts_timeline` | 1 | 0 | 6 | 6 | 6 | 1982 | 5023 |
 | `rad0021_vtp14_weighted_twoshot_3rank` | 3 | 0 | 6 | 3 | 6 | 1703 | 3253 |
 | `rad0030_int8_pipelined_prefill` | 3 | 0 | 6 | 6 | 6 | 959 | 1418 |
@@ -49,13 +49,15 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0012_helper_kernel_config` | 2 | 1 | 3 | 3 | 4 | 95 | 1943 |
 | `rad0064_owned_weighted_head` | 1 | 0 | 1 | 1 | 1 | 591 | 878 |
 | `rad0008_hc_upmix_rt_sweep` | 1 | 0 | 1 | 1 | 1 | 360 | 1249 |
+| `rad0073_growth_error_status` | 1 | 0 | 1 | 1 | 1 | 107 | 691 |
+| `rad0074_session_beyond_pool` | 1 | 0 | 1 | 1 | 1 | 77 | 1724 |
 | `rad0043_expert_stats_protected` | 1 | 0 | 1 | 1 | 1 | 76 | 1910 |
 
 ## Upstream files (ranked by number of anchoring patches)
 
 | Upstream file | Patches | Anchors | Anchor bytes | Patch IDs |
 | --- | ---: | ---: | ---: | --- |
-| `core/engine_bringup.cpp` | 13 | 33 | 2532 | `rad0002_moe_remote_handoff`, `rad0011_plan_memory`, `rad0016_vtp14_rank_code_selection`, `rad0017_vtp14_n3_shared_rendezvous`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0029_rank_own_split`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
+| `core/engine_bringup.cpp` | 14 | 34 | 2609 | `rad0002_moe_remote_handoff`, `rad0011_plan_memory`, `rad0016_vtp14_rank_code_selection`, `rad0017_vtp14_n3_shared_rendezvous`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0029_rank_own_split`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0074_session_beyond_pool` |
 | `arch/qwen35_fp8/qwen35_fp8.cpp` | 11 | 43 | 5574 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0027_mixed_one_pipelined_prefill`, `rad0028_rank_consistent_block_drafts`, `rad0030_int8_pipelined_prefill`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0064_owned_weighted_head` |
 | `core/config.cpp` | 10 | 34 | 4183 | `rad0016_vtp14_rank_code_selection`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0036_prefill_governor`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
 | `tests/config_test.cpp` | 9 | 12 | 1831 | `rad0016_vtp14_rank_code_selection`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0036_prefill_governor`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
@@ -85,6 +87,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `libr4d/r4d_shapes.cpp` | 3 | 6 | 287 | `rad0045_expert_route_replay`, `rad0046_retained_moe_rows`, `rad0051_b16_kv_kernels` |
 | `libr4d/r4d_args.h` | 3 | 4 | 165 | `rad0012_helper_kernel_config`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `libr4d/r4d_selftest.cpp` | 2 | 23 | 3037 | `rad0042_kv_b16_selftest`, `rad0049_qwen4exp_e4m3_kv` |
+| `core/sched/scheduler.cpp` | 2 | 8 | 2594 | `rad0036_prefill_governor`, `rad0073_growth_error_status` |
 | `libr4d/r4d_moe.hip` | 2 | 7 | 535 | `rad0045_expert_route_replay`, `rad0046_retained_moe_rows` |
 | `arch/common/rad_block_dflash2.h` | 2 | 6 | 682 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0028_rank_consistent_block_drafts` |
 | `core/mem/kv.cpp` | 2 | 6 | 477 | `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts` |
@@ -96,7 +99,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `tests/abi_layout_table.h` | 1 | 9 | 375 | `rad0048_abi44_kv_contract` |
 | `core/fleet/fleet.cpp` | 1 | 8 | 315 | `rad0070_managed_native_entry` |
 | `core/plugin/select.cpp` | 1 | 8 | 1516 | `rad0016_vtp14_rank_code_selection` |
-| `core/sched/scheduler.cpp` | 1 | 7 | 2487 | `rad0036_prefill_governor` |
 | `libr4d/r4d_ar_oneshot_Nrank_exact.hip` | 1 | 7 | 1677 | `rad0023_ar_timeline` |
 | `core/device/aql.cpp` | 1 | 5 | 775 | `rad0016_vtp14_rank_code_selection` |
 | `core/plugin/registry.h` | 1 | 5 | 1094 | `rad0016_vtp14_rank_code_selection` |
@@ -144,8 +146,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 34 |
-| `radiance-diag` | 35 |
+| `radiance` | 36 |
+| `radiance-diag` | 37 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 35 |
-| `radiance-vtp44-evidence` | 38 |
+| `radiance-routing-evidence` | 37 |
+| `radiance-vtp44-evidence` | 40 |
