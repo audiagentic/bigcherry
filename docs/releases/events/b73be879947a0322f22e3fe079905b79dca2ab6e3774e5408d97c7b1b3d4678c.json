@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261129_231651_a-version-bump-no-longer-trips_1886",
+  "files": [
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/tests/release/test_pin_bump.py",
+    "docs/reference/build/PIN_BUMP.md"
+  ],
+  "plan-item-ids": [
+    "MEN24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "pin-bump's pull phase now deletes the untracked files the current overlay and selected patches created in the vendor checkout before the forced checkout. In the stopped 2.4.0 attempt 29 such files from the 2.3.0 composition made the audit fail. Unrelated untracked files are kept; an unresolvable selection stops with PULL_FAILED.",
+  "timestamp-utc": "2026-11-29T23:16:51.907760Z",
+  "user-summary-candidate": "A version bump no longer trips over files left behind by the previous patched source."
+}

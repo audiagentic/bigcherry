@@ -1699,6 +1699,37 @@ def _remove_bigcherry_untracked_source(
             target.unlink()
 
 
+def _remove_previous_composition_before_pull(
+    engine: str, vendor_root: Path, patch_ids: Sequence[str]
+) -> None:
+    """Before the pull's forced checkout: delete the files the current composition created.
+
+    The checkout leaves untracked files behind, and the new revision's audit
+    then reads patches as half applied. This runs before the pull, while the
+    patch definitions are still the ones that composed the tree.
+    """
+
+    others = subprocess.run(
+        ["git", "-C", str(vendor_root), "ls-files", "--others"],
+        capture_output=True, text=True, check=False,
+    )
+    if not others.stdout.strip():
+        return
+    try:
+        _remove_bigcherry_untracked_source(engine, vendor_root, patch_ids)
+    except (OSError, ValueError, patch_apply.PatchError) as exc:
+        raise PinBumpStop(
+            "pull",
+            "PULL_FAILED",
+            f"files created by the previous composition could not be removed: {exc}",
+            evidence={"reset_error": str(exc)},
+            recommended_actions=[
+                "restore the vendor checkout to the pinned upstream tree without deleting unrelated files",
+                "rerun with --resume",
+            ],
+        ) from exc
+
+
 def _rewind_compile_resume_if_inputs_changed(
     state: PinBumpState,
     *,
@@ -2053,6 +2084,7 @@ def _run_phases(
             # selector_name), matching its own real ref-resolution priority
             # (--ref, when given, is used as-is; --source is only ever a
             # fallback for resolving a ref from a name).
+            _remove_previous_composition_before_pull(engine, vendor_root, state.selector_patch_ids)
             rc = cli_source.cmd_pull(
                 Namespace(
                     engine=engine,
