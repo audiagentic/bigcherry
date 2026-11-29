@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_071520_new-priority-a-conversation-g_5599",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Opened RSC21: KV reuse and turn latency for the owner's production growing-session scenario on the three-card 27B.",
+  "timestamp-utc": "2026-11-29T07:15:20.051393Z",
+  "user-summary-candidate": "New priority: a conversation growing from 20k to 512k tokens, with saved-work reuse."
+}

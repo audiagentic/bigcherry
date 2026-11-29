@@ -1,0 +1,65 @@
+---
+id: RSC21
+order: 0
+plan: run-serving-configuration
+state: in_progress
+created-at: '2026-11-29T07:14:52.223655+00:00'
+breadth: ''
+skill: ''
+created-by: agent
+work: L
+priority: P0
+---
+
+# Prod growing session on TP3 27B q8 (20k to 512k in 2k turns): tune and optimise KV reuse and turn latency
+
+## Description
+
+Owner 2026-11-29: the production setup is the max-context three-card Qwen3.8-27B q8 (read as qwen27b-tp3-long-q8). Scenario: one conversation that starts at 20k tokens and grows about 2k a turn up to 512k (about 246 turns). Owner: "We should work on that scenario and tune and optimise kv reuse and performance". Known: a single 515k request completed with fp8 KV (RSC17 evidence; first token 510 s); bf16_i8 at 524288 is untested; positions past 262144 are outside the model's training context; the prefix cache is on (prefix-resume nearest, checkpoint-interval 4096), the host KV tier is off; a short-config warm shared-prefix pass on 2030.11.1 recorded no cache hit (cause not examined; a shared head under a different tail, not a growing conversation).
+
+## Steps
+
+1. Baseline with the upstream scripts/agentreplay.py (v2.3.0), no new harness: one conversation, system 20000, turns of 2000, context just under 524288 minus the reply, no subagents; native copy of qwen27b-tp3-long-q8 with max-model-len 524288 at stock power. Per turn: prompt tokens, cached tokens, tokens computed, first-token time, decode; keep the server's prefix-cache counters. Stop early and diagnose if turns re-prefill the whole history.
+2. Explain each turn's recomputed span (checkpoint position, drafter window refill, previous reply, any miss).
+3. Tune one setting at a time against the baseline, mirrored where timing decides: checkpoint-interval, checkpoint-draft-window, prefill-tail-snapshot, checkpoint-slots and policy, and the host KV tier sized from the host's measured memory (no literal budget).
+4. Contention and breakage: other requests competing for the shared cache, with and without the host tier; a changed or trimmed earlier message (the owner's client format once known); a pause between turns.
+5. Profile what a recomputed token costs at 100k, 256k and near 512k; propose engine changes only from that profile.
+6. Recall check at 256k and 512k with facts placed early, middle and late. A practical check, not a quality qualification.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+The growing conversation reaches the limit; per-turn cached and computed tokens and first-token time are recorded for the baseline and every kept change; a kept change has same-day mirrored pairs, no reproducible slowdown elsewhere (cold long prompt, decode, concurrent requests) and unchanged exactness or a measured quality check.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+Every ordinary turn of the scenario reuses its history (no unexplained full re-prefill); kept tuning shows a measured reduction in turn wait or in work recomputed; the behaviour under contention is measured and written in plain words for the operator; the recall check is recorded; a 524288 config ships only if the owner accepts the results.
+
+## Notes
+
+
+
+## Change Log
+
+- 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
+- 2026-11-29T07:15:14.963247+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-11-29T07:15:20.002893+00:00 (state-transition): State: pending → in_progress
