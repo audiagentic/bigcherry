@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_101025_how-closely-cache-resumed-repl_6920",
+  "files": [
+    "docs/evidence/2026-11-29-rsc21-resume-exactness/README.md",
+    "docs/evidence/2026-11-29-rsc21-resume-exactness/summary.json",
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Resumed greedy replies differ from cold with or without checkpoint-draft-window; prefix-resume exact did not give resumed = cold, also with speculation off; reply token ids repeat in the next render except after a budget-forced end of thinking.",
+  "timestamp-utc": "2026-11-29T10:10:25.944795Z",
+  "user-summary-candidate": "How closely cache-resumed replies match cold ones on the three-card Qwen config."
+}

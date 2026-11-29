@@ -1,0 +1,25 @@
+import json, sys
+shape = sys.argv[1]; prefix = sys.argv[2] if len(sys.argv) > 2 else f'ex-{shape}'
+D = {}
+for arm in 'AB':
+    try:
+        for l in open(f'{prefix}-{arm}/exact-{shape}.jsonl'):
+            r = json.loads(l); D.setdefault((arm, r['phase']), {})[r['turn']] = r
+    except FileNotFoundError: pass
+def diff(a, b):
+    return next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None if len(a) == len(b) else min(len(a), len(b)))
+pairs = [('A', 'cold', 'A', 'cold2'), ('B', 'cold', 'B', 'cold2'), ('A', 'cold', 'B', 'cold'), ('A', 'warm', 'A', 'cold'), ('B', 'warm', 'B', 'cold'), ('B', 'warm', 'A', 'cold'), ('A', 'warm', 'B', 'warm')]
+res = {}
+for a, pa, b, pb in pairs:
+    x, y = D.get((a, pa)), D.get((b, pb))
+    if not x or not y: continue
+    common = sorted(set(x) & set(y)); d = {t: diff(x[t]['ids'], y[t]['ids']) for t in common}
+    bad = {t: v for t, v in d.items() if v is not None}
+    name = f'{a}-{pa} vs {b}-{pb}'
+    res[name] = {'compared': len(common), 'identical': len(common) - len(bad), 'first_differing_token_by_turn': bad, 'prompt_len_mismatch': sum(x[t]['prompt'] != y[t]['prompt'] for t in common)}
+    print(f'{name:24} identical {len(common)-len(bad):2}/{len(common)}  differs at turn:index {bad}  prompt mismatches {res[name]["prompt_len_mismatch"]}')
+for k, v in D.items():
+    print(k, 'turns', len(v), 'prompt', v[min(v)]['prompt'], '->', v[max(v)]['prompt'], 'cached min/max', min(r['cached'] for r in v.values()), max(r['cached'] for r in v.values()), 'draft accepted', sum(r['draft_accepted'] or 0 for r in v.values()), '/', sum(r['draft_n'] or 0 for r in v.values()))
+w = [D.get(('A', 'warm')), D.get(('B', 'warm'))]
+if all(w): print('warm cached A', [w[0][t]['cached'] for t in sorted(w[0])]); print('warm cached B', [w[1][t]['cached'] for t in sorted(w[1])])
+json.dump(res, open(f'{prefix}.cmp.json', 'w'), indent=1)

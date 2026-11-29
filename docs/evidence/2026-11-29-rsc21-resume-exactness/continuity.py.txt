@@ -1,0 +1,91 @@
+"""RSC21 end-of-reply continuity: do the tokens the engine renders for turn N+1 (the client sending the reply back)
+repeat prompt N plus the reply's raw generated ids?  Turn N goes through /v1/messages.  /v1/messages returns no ids, so
+the same turn is also sent, cache reset, to /v1/chat/completions in the shape anthropic_to_chat builds (v2.3.0
+oai.cpp) with return_token_ids; /tokenize renders both turns with the engine's template and tokenizer.  Equivalence of
+the two paths is checked on every case: token counts and parsed reply content."""
+import json, sys, urllib.request, urllib.error
+from pathlib import Path
+url, out = sys.argv[1], Path(sys.argv[2])
+def post(path, body):
+    req = urllib.request.Request(url + path, json.dumps(body).encode(), {'content-type': 'application/json', 'anthropic-version': '2023-06-01'})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r: raw = r.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'{path}: HTTP {e.code}: {e.read()[:500]!r}')
+    return json.loads(raw) if raw else {}
+model = json.load(urllib.request.urlopen(url + '/v1/models', timeout=30))['data'][0]['id']
+SYSTEM = 'You are a coding agent working in a repository. Follow the instruction exactly.'
+TOOLS = [{'name': 'Write', 'description': 'Write a file.', 'input_schema': {'type': 'object', 'properties': {'file_path': {'type': 'string'}, 'content': {'type': 'string'}}, 'required': ['file_path', 'content']}},
+         {'name': 'Edit', 'description': 'Edit a file.', 'input_schema': {'type': 'object', 'properties': {'file_path': {'type': 'string'}, 'old_string': {'type': 'string'}, 'new_string': {'type': 'string'}, 'replace_all': {'type': 'boolean'}, 'count': {'type': 'integer'}}, 'required': ['file_path', 'old_string', 'new_string', 'replace_all', 'count']}}]
+FILE = ('Use the Write tool to create src/ledger.py: a Python module of about 60 lines with a Ledger class (add, remove, total, report), '
+        'docstrings containing both single and double quotes, blank lines, nested indentation, a backslash in a string and a non-ASCII character. End the file with a newline.')
+CASES = [  # name, user text, thinking budget (0 = disabled), max_tokens, extra request fields
+    ('text answer', 'Do not call any tool. In two or three sentences, say why a ledger should reject negative amounts.', 256, 700, {}),
+    ('text answer, thinking off', 'Do not call any tool. In two sentences, say what a checksum is for.', 0, 300, {}),
+    ('thinking + file write', FILE, 256, 2500, {}),
+    ('file write, forced tool', FILE, 256, 2500, {'tool_choice': {'type': 'tool', 'name': 'Write'}}),
+    ('edit with bool and int', 'Use the Edit tool on src/a.py: replace "x = 1\\n    y = 2" with "x = 10\\n    y = 20", replace_all false, count 1.', 256, 900, {}),
+    ('length cut in answer', 'Do not call any tool. Explain in detail, at length, how a write-ahead log works.', 64, 220, {}),
+    ('length cut in thinking', 'Do not call any tool. Plan carefully how to shard a ledger across machines.', 2000, 60, {}),
+    ('length cut in file write', FILE, 128, 330, {'tool_choice': {'type': 'tool', 'name': 'Write'}}),
+    ('stop string', 'Do not call any tool. List five colours, one per line, numbered "1." to "5.".', 256, 700, {'stop_sequences': ['\n3.']}),
+]
+def to_chat(system, messages):        # anthropic_to_chat for the block types used here
+    msgs = [{'role': 'system', 'content': system}]
+    for m in messages:
+        if isinstance(m['content'], str): msgs.append({'role': m['role'], 'content': m['content']}); continue
+        parts, calls, results, reasoning = [], [], [], ''
+        for b in m['content']:
+            if b['type'] == 'text': parts.append({'type': 'text', 'text': b['text']})
+            elif b['type'] == 'thinking': reasoning += b['thinking']
+            elif b['type'] == 'tool_use': calls.append({'id': b['id'], 'type': 'function', 'function': {'name': b['name'], 'arguments': json.dumps(b['input'], separators=(',', ':'), ensure_ascii=False)}})
+            elif b['type'] == 'tool_result': results.append({'role': 'tool', 'tool_call_id': b['tool_use_id'], 'content': b['content']})
+        msgs += results
+        if not (parts or calls or reasoning): continue
+        nm = {'role': m['role']}
+        nm['content'] = ''.join(p['text'] for p in parts) if m['role'] == 'assistant' else (parts or '')
+        if calls: nm['tool_calls'] = calls
+        if reasoning: nm['reasoning_content'] = reasoning
+        msgs.append(nm)
+    return msgs
+CHAT_TOOLS = [{'type': 'function', 'function': {'name': t['name'], 'parameters': t['input_schema'], 'description': t['description']}} for t in TOOLS]
+def render_ids(messages, think):
+    r = post('/tokenize', {'model': model, 'messages': to_chat(SYSTEM, messages), 'tools': CHAT_TOOLS, 'add_generation_prompt': True, 'chat_template_kwargs': {'enable_thinking': bool(think)}})
+    return r['tokens']
+def text_of(ids):
+    r = post('/detokenize', {'tokens': ids}); return r.get('prompt', r.get('content'))
+def lcp(a, b): return next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+for name, user, think, max_tokens, extra in CASES:
+    try:
+        messages = [{'role': 'user', 'content': user}]
+        body = {'model': model, 'system': SYSTEM, 'messages': messages, 'tools': TOOLS, 'max_tokens': max_tokens, 'temperature': 0,
+                'thinking': {'type': 'enabled', 'budget_tokens': think} if think else {'type': 'disabled'}, **extra}
+        post('/reset_prefix_cache', {}); a = post('/v1/messages', body)
+        chat = {'model': model, 'messages': to_chat(SYSTEM, messages), 'tools': CHAT_TOOLS, 'max_tokens': max_tokens, 'temperature': 0, 'enable_thinking': bool(think), 'return_token_ids': True}
+        if think: chat['thinking_token_budget'] = think
+        if 'tool_choice' in extra: chat['tool_choice'] = {'type': 'function', 'function': {'name': extra['tool_choice']['name']}}
+        if 'stop_sequences' in extra: chat['stop'] = extra['stop_sequences']
+        post('/reset_prefix_cache', {}); c = post('/v1/chat/completions', chat)
+        gen = c['choices'][0]['token_ids']; msg = c['choices'][0]['message']
+        blocks = a['content']
+        am = ''.join(b.get('thinking', '') for b in blocks if b['type'] == 'thinking'), ''.join(b.get('text', '') for b in blocks if b['type'] == 'text'), [b['input'] for b in blocks if b['type'] == 'tool_use']
+        cm = msg.get('reasoning_content') or '', msg.get('content') or '', [json.loads(t['function']['arguments']) if t['function']['arguments'] else {} for t in msg.get('tool_calls') or []]
+        pn = render_ids(messages, think)
+        uses = [b for b in blocks if b['type'] == 'tool_use']
+        follow = [{'type': 'tool_result', 'tool_use_id': b['id'], 'content': 'ok'} for b in uses] if uses else [{'type': 'text', 'text': 'Continue.'}]
+        nxt = messages + [{'role': 'assistant', 'content': blocks}, {'role': 'user', 'content': follow}]
+        p1 = render_ids(nxt, think)
+        count1 = post('/v1/messages/count_tokens', {k: v for k, v in {**body, 'messages': nxt}.items() if k in ('model', 'system', 'messages', 'tools', 'thinking', 'tool_choice')})['input_tokens']
+        full = pn + gen; k = lcp(full, p1)
+        usage_prompt = a['usage']['input_tokens'] + a['usage'].get('cache_read_input_tokens', 0)
+        row = {'case': name, 'stop_reason': a.get('stop_reason'), 'blocks': [b['type'] for b in blocks], 'prompt_n': len(pn), 'reply_ids': len(gen), 'next_prompt': len(p1),
+               'common_prefix': k, 'reused_into_reply': k - len(pn), 'reply_ids_not_matched': len(full) - k,
+               'check_prompt_count_equal': len(pn) == usage_prompt == c['usage']['prompt_tokens'], 'check_next_count_equal': len(p1) == count1,
+               'check_same_reply_both_paths': am == cm, 'at_divergence': None if k == len(full) else {
+                   'context_before': text_of(full[max(0, k - 12):k]), 'generated': text_of(full[k:k + 12]), 'rendered_next': text_of(p1[k:k + 12]),
+                   'generated_ids': full[k:k + 6], 'rendered_ids': p1[k:k + 6]},
+               'reply_tail': text_of(gen[-6:]), 'ids': {'prompt_n': pn, 'reply': gen, 'next': p1}}
+    except Exception as e:
+        row = {'case': name, 'error': repr(e)}
+    with open(out / 'cont.jsonl', 'a') as f: f.write(json.dumps(row) + '\n')
+    print(json.dumps({k: v for k, v in row.items() if k != 'ids'}, ensure_ascii=False), flush=True)
