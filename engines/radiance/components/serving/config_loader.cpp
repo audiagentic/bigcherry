@@ -32,6 +32,12 @@ std::filesystem::path config_yaml_for(const std::string& name, const std::vector
     return {};
 }
 
+std::filesystem::path config_yaml_for(const std::string& name, const std::vector<std::filesystem::path>& given,
+                                      const std::filesystem::path& bundled) {
+    if (const fs::path found = config_yaml_for(name, given); !found.empty() || bundled.empty()) return found;
+    return config_yaml_for(name, {bundled});
+}
+
 Json config_as_layout(const Json& c, const fs::path& model_root, const fs::path& heat_source) {
     Json l = Json::object();
     l["description"] = c.at("description");

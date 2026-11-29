@@ -210,7 +210,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     if (cmd == "quality") quality.emplace();
     bool record_requested = false;
     fs::path calibration_records;
-    bool allow_power_apply = false, qualify_power = false;
+    bool allow_power_apply = false, qualify_power = false, detached_owner = false;
     bool strict_production_features = false;
     bool step_phase_trace = false;
     bool json = false;
@@ -278,6 +278,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         } else if (arg == "--allow-power-apply") {
             allow_power_apply = true;
             passed.push_back(arg);
+        } else if (arg == "--detached-owner" && cmd == "serve") {
+            detached_owner = true;   // set by `start` on the owner it detaches; not an operator option
         } else if (arg == "--qualify-power") {
             qualify_power = true;   // lab only: the apply that produces the receipt later applies are matched against
             passed.push_back(arg);
@@ -421,10 +423,10 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     }
     if (native_config.empty() &&
         !config_name.empty() && (cmd == "serve" || cmd == "start")) {
-        // A config is its YAML: NAME.yaml of the verified bundle, else of --configs / BIGCHERRY_CONFIGS.
-        std::vector<fs::path> sources = opts.configs;
-        if (prefix) sources.insert(sources.begin(), *prefix / "configs");
-        if (const fs::path found = bc::serving::config_yaml_for(config_name, sources); !found.empty())
+        // A config is its YAML: NAME.yaml of --configs (else BIGCHERRY_CONFIGS), else of the verified bundle.
+        if (const fs::path found = bc::serving::config_yaml_for(config_name, opts.configs,
+                                                                prefix ? *prefix / "configs" : fs::path{});
+            !found.empty())
             native_config = found;
     }
     if (!native_config.empty()) {
@@ -459,6 +461,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     if (cmd == "start") {
         std::vector<std::string> child = {self.string(), "serve"};
         child.insert(child.end(), passed.begin(), passed.end());
+        child.push_back("--detached-owner");
         // --run-dir as an absolute path: the detached owner does not share this shell's directory assumptions
         for (size_t i = 0; i + 1 < child.size(); ++i)
             if (child[i] == "--run-dir")
@@ -510,7 +513,9 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     }
     bc::serving::power::LinuxSensor sensor(opts.sys_root / "sys");
     auto power = std::make_shared<ss::ManifestPower>(
-        hardware, records, sensor, [] { return ss::owner_has_gpu_lease(); }, allow_power_apply, config_name);
+        hardware, records, sensor, [] { return ss::owner_has_gpu_lease(); }, config_name);
+    if (detached_owner)
+        power->set_detached();
     // Keep the fence until the native session owner and its transaction exit.
     auto power_lock = std::make_shared<bc::serving::power::detail::FileDescriptor>();
     ss::Session session;

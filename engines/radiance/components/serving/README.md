@@ -66,10 +66,11 @@ process groups before calling `SessionPower::finish()`; every returned power
 or receipt error surfaces as a failed session, never a clean stop.
 
 The power profile is the config's `x-bigcherry.power.profile` (a profile of `engines/radiance/power-profiles.yaml`, compiled
-into bc-serve and read through the engine's YAML parser; `stock` when absent) and is observational. Hardware-changing
-power profiles that change hardware require **both** a qualification and the opt-in
-`--allow-power-apply`, plus an unexpired, ancestor-and-instance-bound
-GPU lease. With no opt-in the owner rejects apply before a hardware write.
+into bc-serve and read through the engine's YAML parser; `stock` when absent). A profile whose `default_mode` is `apply`
+is applied at start; one that observes applies only with the opt-in `--allow-power-apply`; `stock` never writes. The
+S10 plan makes that decision once. Every write requires a qualification plus an ancestor-and-instance-bound GPU lease (an
+overrun lease, expired but with its holder alive, is still held: agent-lease frees only a lease whose holder is gone, so a
+model that outlives its ttl still restores at stop).
 The qualification is the controller's own durable receipt (`<work-root>/power/receipts`): a setting is accepted for a
 BDF when an earlier apply of exactly that setting on the same kernel, amdgpu version and board (the receipt's plain
 `identity` string, compared by equality) read back exactly and restored exactly; the receipt's workload is evidence only.
@@ -317,7 +318,10 @@ cases without requiring any GPU, permission failure or fake planner.
 
 A foreground owner can start an RSC12 config with `bc-serve serve CONFIG --run-dir DIR
 --configs engines/radiance/configs` or `BIGCHERRY_CONFIGS` set to the config file/directory.
-`bc-serve start CONFIG` detaches the **same** owner. A named start reuses the
+`bc-serve start CONFIG` detaches the **same** owner. That owner cannot serve a plan that applies power settings: its
+gpu lease is held for a process it leaves when `start` returns, so the stop could not restore the cards, and it refuses
+before any write. Run an applying config in the foreground as the lease's command (`agent-lease acquire gpu ... --
+bc-serve serve CONFIG ...`) and end it with `bc-serve stop`. A named start reuses the
 last measured manifest of that config when the work root (`--work-root`) holds
 one, whichever run directory wrote it and whichever build runs it; otherwise it
 measures, writes a strict manifest and stores it as the config's entry in

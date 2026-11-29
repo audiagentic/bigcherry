@@ -153,7 +153,9 @@ v2::Status verify_stored_s8(const v2::Manifest& admitted, const Resolved& curren
     v2::WriterInputs original;
     original.p1_record = issued.p1_record;
     original.calibration_records = issued.calibration_records;
-    original.power_profile = admitted.spec.intent.power.profile;
+    // This check sizes memory only (S8 reads no power input). The admitted plan keeps its own power section; naming
+    // its profile here without that profile's rules would refuse every stored plan of a non-stock profile.
+    original.power_profile = "stock";
     original.now_unix_s = issued.produced_at_unix_s;
     auto base = v2::s10_inputs(admitted, current_config, original);
     if (!base)
