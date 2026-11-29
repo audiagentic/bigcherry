@@ -1,0 +1,72 @@
+import json, glob, re, statistics as st
+ARMS = ('A1', 'B1', 'B2', 'A2'); out = {'long': {}, 'perf': {}, 'multi': {}}
+def prom(path):
+    m = {}
+    for l in open(path):
+        if l.startswith('#') or ' ' not in l or '_bucket' in l: continue
+        k, v = l.rsplit(' ', 1)
+        try: m[k] = float(v)
+        except ValueError: pass
+    return m
+def counters(d):
+    a, b = prom(d + '/metrics.before.txt'), prom(d + '/metrics.end.txt')
+    keys = ('radiance:draft_refills_total', 'radiance:draft_refill_tokens_total', 'radiance:prefix_cache_ckpt_evictions_total', 'radiance:prefix_cache_ckpt_evictions_by_reason_total',
+            'radiance:prefix_cache_ckpt_refused_total', 'radiance:prefix_cache_evictions_total', 'radiance:prefix_cache_ckpt_expired_total', 'radiance:linear_checkpoints_written_total',
+            'radiance:draft_window_stale_ckpt_total', 'radiance:prefix_window_seed_failures_total', 'vllm:num_preemptions_total', 'radiance:prefill_tokens_total', 'vllm:prompt_tokens_total')
+    r = {}
+    for k, v in b.items():
+        base, _, label = k.partition('{')
+        if base not in keys: continue
+        reason = re.search(r'reason="([^"]+)"', label)
+        name = base.split(':')[1] + (f'[{reason.group(1)}]' if reason else '')
+        r[name] = r.get(name, 0) + v - a.get(k, 0)
+    return r
+def slots(d):
+    log = open(glob.glob(d + '/run/engine-*.log')[0]).read()
+    return [re.search(r'I (checkpoint slots: [^\n]*)', log).group(1), re.search(r'I (prefix cache: [^\n]*)', log).group(1)[-150:], re.findall(r'I (kv capacity: \d+ tokens in all[^\n]*)', log)]
+med = lambda v: round(st.median(v), 1) if v else None
+for arm in ARMS:
+    d = f'dw-long-{arm}'; L = [json.loads(l) for l in open(d + '/detail.jsonl')]; R = L[1:]
+    app = [R[i]['usage']['prompt_tokens'] - L[i]['usage']['prompt_tokens'] for i in range(len(R))]
+    comp = [r['usage']['prompt_tokens'] - r['usage']['prompt_tokens_details']['cached_tokens'] for r in R]
+    out['long'][arm] = {'turns': len(L), 'first_prompt': L[0]['usage']['prompt_tokens'], 'last_prompt': L[-1]['usage']['prompt_tokens'], 'first_ttft_s': round(L[0]['timings']['ttft_ms'] / 1000, 1),
+        'appended_median': med(app), 'turns_appending_2048_plus': sum(a >= 2048 for a in app), 'computed_median': med(comp), 'computed_total': sum(comp),
+        'full_reprefills': sum(r['usage']['prompt_tokens_details']['cached_tokens'] * 2 < L[i]['usage']['prompt_tokens'] for i, r in enumerate(R)),
+        'ttft_ms_median': med([r['timings']['ttft_ms'] for r in R]), 'ttft_ms_p90': round(sorted(r['timings']['ttft_ms'] for r in R)[int(.9 * (len(R) - 1))]),
+        'turn_wall_s_median': round(st.median(r['done'] - r['sent'] for r in R), 3), 'turns_wall_s_total': round(L[-1]['done'] - R[0]['sent'], 1),
+        'decode_tps_median': med([r['timings']['predicted_per_second'] for r in R]), 'draft_acceptance': round(sum(r['timings'].get('draft_n_accepted', 0) for r in R) / sum(r['timings'].get('draft_n', 0) for r in R), 4),
+        'counters': counters(d), 'slots': slots(d)}
+    d = f'dw-perf-{arm}'; P = [json.loads(l) for l in open(d + '/perf.jsonl')]; p = {}
+    for r in P:
+        t = r.get('timings') or {}
+        if r['phase'] == 'cold': p[f"cold {r['prompt']} rep{r['rep']} ttft_ms"] = round(t['ttft_ms'])
+        if r['phase'] == 'decode':
+            p[f"decode {r['prompt']} rep{r['rep']} tps"] = round(t['predicted_per_second'], 2); p[f"decode {r['prompt']} rep{r['rep']} acceptance"] = round(t.get('draft_n_accepted', 0) / max(1, t.get('draft_n', 0)), 4); p[f"decode {r['prompt']} rep{r['rep']} gap_p99_ms"] = r['gap_ms_p99']
+    for rep in (0, 1):
+        rows = [r for r in P if r['phase'] == 'mixed' and r['rep'] == rep]
+        dec = [r for r in rows if r['who'].startswith('decoder')]; cold = [r for r in rows if r['who'] == 'cold64k']; sm = [r for r in rows if r['who'] == 'small_turns']
+        p[f'mixed{rep} decoder tps (mean of 3, server)'] = round(st.mean(r['timings']['predicted_per_second'] for r in dec), 2)
+        p[f'mixed{rep} decoder acceptance'] = round(sum(r['timings'].get('draft_n_accepted', 0) for r in dec) / sum(r['timings'].get('draft_n', 0) for r in dec), 4)
+        p[f'mixed{rep} decoder gap max ms'] = max(r['gap_ms_max'] for r in dec); p[f'mixed{rep} decoder gap p99 ms'] = med([r['gap_ms_p99'] for r in dec])
+        p[f'mixed{rep} cold64k ttft_ms'] = round(cold[0]['timings']['ttft_ms'])
+        p[f'mixed{rep} small-turn ttft_ms median'] = med([r['timings']['ttft_ms'] for r in sm])
+        p[f'mixed{rep} small-turn computed median'] = med([r['prompt'] - r['cached'] for r in sm])
+        p[f'mixed{rep} small-turn wall_s total'] = round(sm[-1]['end'] - sm[0]['start'], 2)
+        p[f'mixed{rep} wall_s'] = [r['wall_s'] for r in P if r['phase'] == 'mixed_wall' and r['rep'] == rep][0]
+    p['counters'] = counters(d); out['perf'][arm] = p
+    d = f'dw-multi-{arm}'; T = [json.loads(l) for l in open(d + '/turns.jsonl')]; by = {}
+    for r in T: by.setdefault(r['conversation'], []).append(r)
+    cont = [(r, v[i - 1]) for v in by.values() for i, r in enumerate(v) if i]
+    comp = [r['prompt_tokens'] - r['cached_tokens'] for r, _ in cont]
+    out['multi'][arm] = {'conversations': len(by), 'requests': len(T), 'last_prompt_max': max(r['prompt_tokens'] for r in T), 'wall_s': round(T[-1]['t'] - T[0]['t'], 1),
+        'computed_median': med(comp), 'computed_p90': sorted(comp)[int(.9 * (len(comp) - 1))], 'computed_total': sum(comp), 'full_reprefills': sum(r['cached_tokens'] * 2 < q['prompt_tokens'] for r, q in cont),
+        'ttft_ms_median': med([r['ttft_ms'] for r, _ in cont]), 'ttft_ms_p90': round(sorted(r['ttft_ms'] for r, _ in cont)[int(.9 * (len(cont) - 1))]), 'counters': counters(d), 'slots': slots(d)}
+json.dump(out, open('dwcmp.json', 'w'), indent=1)
+for phase, arms in out.items():
+    print('=====', phase, ' | '.join(ARMS))
+    for k in arms['A1']:
+        if k == 'counters':
+            for c in sorted(set().union(*[arms[a][k] for a in ARMS])): print(f'  c {c:52}', ' | '.join(str(int(arms[a][k].get(c, 0))) for a in ARMS))
+        elif k == 'slots':
+            for a in ARMS: print(' ', a, arms[a][k])
+        else: print(f'{k:48}', ' | '.join(str(arms[a][k]) for a in ARMS))
