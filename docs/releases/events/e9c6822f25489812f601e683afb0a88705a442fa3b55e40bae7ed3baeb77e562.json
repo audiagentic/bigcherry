@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261129_124926_an-experimental-fix-lets-the-k_2772",
+  "files": [
+    "engines/radiance/patches/rad0076_tier_kernels_per_rank/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_radiance_rad0076.py"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC21: rad0076 (experiment tier-rank-kernels, untested) passes each rank number into TierExec::configure so the KV tiers resolve gather/scatter kernels for that rank's card on mixed-architecture rigs; card-free host tests pass, no hardware run.",
+  "timestamp-utc": "2026-11-29T12:49:26.720627Z",
+  "user-summary-candidate": "An experimental fix lets the KV host tier find its copy kernels on mixed-GPU rigs."
+}
