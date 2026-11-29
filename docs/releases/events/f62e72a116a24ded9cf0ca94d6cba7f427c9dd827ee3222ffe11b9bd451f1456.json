@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261129_012140_the-qwen38-27b-configs-now-us_3967",
+  "files": [
+    "engines/radiance/configs",
+    "tools/bigcherry/release/runtime_assets.py",
+    "engines/radiance/components/serving/release_archive.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Shipped Qwen3.8-27B configs use the bf16_i8 KV cache; -bf16i8 duplicates removed; fp8 kept as qwen27b-tp3-long-q8-fp8 and -long-q6bc-fp8 for capacity.",
+  "timestamp-utc": "2026-11-29T01:21:40.754741Z",
+  "user-summary-candidate": "The Qwen3.8-27B configs now use the bf16_i8 KV cache by default: closer to full-precision output and faster long prompts, with about 35% less cache capacity. Use the -fp8 long configs for the larger cache. The -bf16i8 config names are removed."
+}
