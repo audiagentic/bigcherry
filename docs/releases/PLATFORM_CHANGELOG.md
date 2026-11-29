@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.93.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.92.0...bc-platform-1.93.0) (2026-11-29)
+
+
+### New and changed
+
+* **radiance:** bc-serve's KV cache fallback is the bf16_i8 standard ([#1836](https://github.com/audiagentic/bigcherry/issues/1836)) ([e0eef55](https://github.com/audiagentic/bigcherry/commit/e0eef55454fa9d18f305fbb9960f803543cf7d77))
+* **radiance:** bf16_i8 is the standard KV cache for the Qwen3.8-27B configs ([#1835](https://github.com/audiagentic/bigcherry/issues/1835)) ([cda7813](https://github.com/audiagentic/bigcherry/commit/cda7813cf93c0a9d6d438944d5ed5f56e9d7c031))
+
 ## [1.92.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.91.0...bc-platform-1.92.0) (2026-11-29)
 
 
