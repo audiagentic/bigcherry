@@ -83,10 +83,12 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
   at startup (on this mixed-GPU rig the tier asks for its copy kernels without naming a rank, so none is selected; the limit
   `rad0016` records), so the contention run with a tier was not possible.
 
-
+- 2026-11-29 owner requirement: the conversation may sit idle, possibly overnight, before the next turn. A `prefix-cache-ttl` of 0 is a candidate, not yet adopted; a real overnight pause is untested.
+- 2026-11-29 saving the end of a reply (parked, source reading and estimate only, nothing built): the next turn recomputes the whole previous reply (baseline note above). The saved model state trails the reply by its last token, which was never fed to the model. The simple form (save at completion) helps only when the reply ends on a 64-token chunk boundary, about 1 in 64 if lengths are evenly spread, and an earlier boundary cannot be saved after the fact; it is not recommended. A fuller form would need its own finalization step. Estimated best-case saving after a 4,000-token reply at 256K-512K is about 3-6 s, under 1 s after a 512-token reply. Revisit if captured client sessions show long replies causing noticeable delay.
 
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
 - 2026-11-29T07:15:14.963247+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-11-29T07:15:20.002893+00:00 (state-transition): State: pending → in_progress
+- 2026-11-29T13:55:16.795364+00:00 (updated-by): Updated: section:notes
