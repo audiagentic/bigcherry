@@ -89,3 +89,58 @@ TEST(bc_burst_detects_decode_overlap_loss) {
     CHECK(a.decode_steps > b.decode_steps);
     CHECK(b.peak_decode >= a.peak_decode);
 }
+
+/* RSC18 (rad0073): only a full pool is pressure for a running request. */
+namespace {
+struct GrowthFailure {
+    server::Sink older, newer;
+    Fixture f;
+    uint64_t a = 0, b = 0;
+    int evicted_before = 0;
+    const RadBatch* batch = nullptr;
+
+    // Two running requests; the older one's next KV growth returns `err` while cached prefixes could be evicted.
+    explicit GrowthFailure(int err) {
+        f.build(/*blocks=*/40, /*states=*/64);
+        CHECK_OK(f.start());
+        a = f.submit_to(&older, 16, 64);
+        b = f.submit_to(&newer, 16, 64);
+        for (int i = 0; i < 4 && f.sch.step(); ++i) f.commit_plain();
+        CHECK_EQ((int)f.sch.find(a)->state, (int)ReqState::Running);
+        CHECK_EQ((int)f.sch.find(b)->state, (int)ReqState::Running);
+        CHECK(f.kv.has_sequence(a));
+        CHECK(f.kv.has_sequence(b));
+        f.pc.seed(64);
+        f.pc.evict_frees = true;
+        f.pc.evict_grant = 1 << 20;
+        evicted_before = f.pc.evict_calls;
+        f.kv.ensure_fail_id = a;
+        f.kv.ensure_error = err;
+        batch = f.sch.step();
+        CHECK_EQ((int)f.sch.find(a)->state, (int)ReqState::Failed);
+        CHECK(older.done());
+        CHECK(!f.kv.has_sequence(a));
+    }
+};
+}
+
+TEST(bc_rsc18_a_growth_error_fails_only_its_request_with_that_status) {
+    for (int err : { (int)RAD_E_DEVICE, (int)RAD_E_NOMEM }) {
+        GrowthFailure g(err);
+        CHECK_EQ(g.older.status(), err);
+        CHECK_EQ(g.f.pc.evict_calls, g.evicted_before);
+        CHECK_EQ((int)g.f.sch.find(g.b)->state, (int)ReqState::Running);
+        CHECK(g.f.kv.has_sequence(g.b));
+        REQUIRE(g.batch != nullptr);                    /* the healthy request's step is still built */
+        g.f.commit_plain();
+        CHECK(g.f.sch.step() != nullptr);
+        CHECK_EQ((int)g.f.sch.find(g.b)->state, (int)ReqState::Running);
+    }
+}
+
+TEST(bc_rsc18_a_full_pool_still_evicts_and_preempts) {
+    GrowthFailure g(RAD_E_FULL);
+    CHECK_EQ(g.older.status(), (int)RAD_E_FULL);
+    CHECK(g.f.pc.evict_calls > g.evicted_before);
+    CHECK_EQ((int)g.f.sch.find(g.b)->state, (int)ReqState::Preempted);
+}

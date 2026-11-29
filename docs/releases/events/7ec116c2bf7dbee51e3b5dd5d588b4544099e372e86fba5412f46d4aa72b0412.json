@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261129_030803_ci-now-checks-that-a-kv-growth_7265",
+  "files": [
+    ".github/workflows/radiance-build.yml",
+    "tools/lab/radiance/scheduler_burst.cpp",
+    "tools/lab/radiance/scheduler_burst.py"
+  ],
+  "plan-item-ids": [
+    "RSC18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "test(rsc18): run the host-only scheduler gate in CI with the rad0073 cases",
+  "timestamp-utc": "2026-11-29T03:08:03.386222Z",
+  "user-summary-candidate": "CI now checks that a KV growth device error fails only its own request."
+}

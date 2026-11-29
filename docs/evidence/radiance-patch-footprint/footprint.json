@@ -173,7 +173,7 @@
     "created_target_anchors": 35,
     "anchor_sites": 679,
     "anchor_bytes": 81957,
-    "inserted_bytes": 612270,
+    "inserted_bytes": 612470,
     "created_edits": 32,
     "upstream_files": 84
   },
@@ -990,7 +990,7 @@
       "created_target_anchors": 0,
       "anchor_sites": 14,
       "anchor_bytes": 572,
-      "inserted_bytes": 3273,
+      "inserted_bytes": 3473,
       "created_edits": 0
     },
     {
@@ -2485,7 +2485,7 @@
       "anchors": 1,
       "anchor_sites": 1,
       "anchor_bytes": 87,
-      "inserted_bytes": 1705,
+      "inserted_bytes": 1905,
       "patch_count": 1
     },
     {
