@@ -1880,7 +1880,7 @@
         "staging_bytes": 209715203,
         "unowned_expert_bytes": 7736393729
       },
-      "name": "qwen27b-tp3-long-q8-bf16i8"
+      "name": "qwen27b-tp3-long-q8-fp8"
     },
     {
       "config_source": "flashnext.toml",
@@ -3762,7 +3762,7 @@
         "staging_bytes": 209715203,
         "unowned_expert_bytes": 8021606401
       },
-      "name": "qwen27b-tp3-long-q8-bf16i8"
+      "name": "qwen27b-tp3-long-q8-fp8"
     },
     {
       "config_source": "qwen27b.toml",
@@ -3846,7 +3846,7 @@
         "staging_bytes": 209715203,
         "unowned_expert_bytes": 7736393729
       },
-      "name": "qwen27b-tp3-long-q6bc-bf16i8"
+      "name": "qwen27b-tp3-long-q6bc-fp8"
     },
     {
       "config_source": "qwen27b.toml",
@@ -3930,7 +3930,7 @@
         "staging_bytes": 209715203,
         "unowned_expert_bytes": 8021606401
       },
-      "name": "qwen27b-tp3-long-q6bc-bf16i8"
+      "name": "qwen27b-tp3-long-q6bc-fp8"
     },
     {
       "config_source": "qwen27b.toml",

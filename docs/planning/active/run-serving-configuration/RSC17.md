@@ -81,6 +81,8 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 
 2026-11-29 STEP 3 REOPENED by the owner (very large sessions) and implemented (docs/evidence/2026-11-29-rsc17-large-sessions). No amount of KV is required to start: rad0011's refit and both admission checks keep only the physical refusals (statics, expert floor, staging), and one session or the calibrated backing fraction stays what the KV share is raised toward. KV bytes per token are rounded up, so max-model-len no longer has to divide one session's KV (fixed per-sequence state). rad0074 (experiment session-beyond-pool until promoted) reports the KV capacity per rank and the most one session can hold, repeated by bc-serve. Live on qwen27b-tp3 fp8: max-model-len 1048576, 1400000 and 2097152 start; capacity 1,428,496 / 1,422,288 / 1,407,536 tokens; a prompt over the pool gets HTTP 400 context_length_exceeded naming the figure. Shipped allocations unchanged (card-free old/new refit comparison). A max value for max-model-len is not built: not a small change. Open: a session near the pool's full size has not been run (515,407 tokens completed); quality past 262,144 positions not measured.
 
+2026-11-29 installed three-card TP3 start on bc-radiance 2030.10.0 (rad0074 in production), qwen27b-tp3-long-q8: bc-serve reported 942,016 tokens on each of three ranks and 3.59 sessions of 262,144; lines kept in docs/evidence/2026-11-29-rsc17-large-sessions.
+
 ## Change Log
 
 - 2026-11-27T03:42:00.914197+00:00 (created-by): Created by agent
@@ -105,3 +107,4 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 - 2026-11-28T21:03:55.814726+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T21:05:34.792897+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T22:15:52.157289+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:25:11.388095+00:00 (updated-by): Updated: section:notes

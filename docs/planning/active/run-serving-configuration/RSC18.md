@@ -73,6 +73,8 @@ Runs after RSC17 steps 1 and 2.
 
 2026-11-29 lead decided to fix the lost error: rad0073 (experiment growth-error-status until promoted) treats only RAD_E_FULL as KV pressure in the running loop; any other status fails that request with it and takes nothing from the cache or another request. Asserting sched_test case fails before and passes after (run by hand, not CI). Same-day mirrored flashnext-4gpu pairs level (docs/evidence/2026-11-29-rsc18-growth-error). Open: carrying on after a loan recall fails with a device error is not shown safe (as before the patch); four optional-work callers of ensure_from still skip on any negative status.
 
+2026-11-29, ENG09 baseline: compare any scheduler or KV change with the 2.3 TP3 and Flash-Next baselines in docs/evidence/2026-11-29-tp3-27b-baseline-2030.8 and 2026-11-29-eng09-2.3-baseline.
+
 ## Change Log
 
 - 2026-11-27T03:42:08.275428+00:00 (created-by): Created by agent
@@ -95,3 +97,4 @@ Runs after RSC17 steps 1 and 2.
 - 2026-11-28T21:11:08.380485+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T22:48:47.106295+00:00 (updated-by): Updated: section:validation
 - 2026-11-28T23:45:26.340263+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:00:50.299813+00:00 (updated-by): Updated: section:notes
