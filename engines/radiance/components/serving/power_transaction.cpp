@@ -43,6 +43,10 @@ Status original_can_restore(const SavedDevice& saved, const CardSnapshot& curren
     }
     const auto check = [&](ControlId id, std::string_view name) -> Status {
         const auto& old = before.at(id).current;
+        // A driver that reports a zero cap has not reported a cap: it is not an original that can be restored,
+        // even when the device's range includes zero.
+        if (id == ControlId::board_cap && old && *old <= 0)
+            return unsafe("power.devices", bdf + ": original board cap is zero or invalid");
         if (!old || !in_range(current.at(id), *old))
             return unsafe("power.devices", bdf + ": original " + std::string(name) +
                                                " cannot be safely restored within device range");

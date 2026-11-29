@@ -141,7 +141,7 @@ struct SimulatedCard {
     bool writable = true;
     std::optional<std::string> hwmon = "hwmon2";
     int64_t voltage = -100, shader = 2600, memory = 1300, cap = 300000000;
-    int64_t max_shader = 3200, max_memory = 1500;
+    int64_t max_shader = 3200, max_memory = 1500, min_cap = 200000000;
     std::string identity = "kernel=k1;amdgpu=v1;board=744c:1002:0e3b";
     std::optional<int64_t> staged_shader, staged_memory, staged_voltage;
     bool signed_shader = false;
@@ -188,7 +188,7 @@ class SimulatedHardware final : public Hardware {
         else
             fill(ControlId::shader, simulated.shader, 2000, simulated.max_shader);
         fill(ControlId::memory, simulated.memory, 900, simulated.max_memory);
-        fill(ControlId::board_cap, simulated.cap, 200000000, 350000000);
+        fill(ControlId::board_cap, simulated.cap, simulated.min_cap, 350000000);
         return snapshot;
     }
     Status do_execute(const PowerCommand& command) override {
@@ -607,6 +607,16 @@ void binding_and_preflight() {
     SessionPower permissions(plan, "permissions", hardware, records, [] { return true; }, [] { return true; });
     assert_error(permissions.begin(), ConfigErrorCode::admission_refused, "not writable");
     expect(hardware.issued.empty(), "permissions refused without writes");
+    hardware.card(bdf("0000:06:00.0")).writable = true;
+    // The first card of the fixture sets a board cap; a zero original is refused although the range allows zero.
+    auto& capped = hardware.card(bdf("0000:03:00.0"));
+    const int64_t original_cap = capped.cap;
+    capped.cap = capped.min_cap = 0;
+    SessionPower zero_cap(plan, "zerocap", hardware, records, [] { return true; }, [] { return true; });
+    assert_error(zero_cap.begin(), ConfigErrorCode::admission_refused, "original board cap is zero");
+    expect(hardware.issued.empty(), "a zero original cap made no writes");
+    capped.cap = original_cap;
+    capped.min_cap = 200000000;
     SessionPower no_lease(plan, "unleased", hardware, records, [] { return false; }, [] { return true; });
     assert_error(no_lease.begin(), ConfigErrorCode::admission_refused, "lease");
     expect(hardware.issued.empty(), "unleased start made no writes");
