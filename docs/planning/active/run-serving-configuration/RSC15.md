@@ -53,7 +53,10 @@ bc-serve accepts no --site, --profile or --set; `explain` and every start resolv
 
 Created 2026-11-26 from RSC11 slice E (RSC01 note). Callers named: radiance_inventory.py --explain --set; heat-watch.py --set; resolve() inputs in manifest_writer.cpp. First site-YAML consumer already merged: power-site.yaml (#1630).
 
+2026-11-29, from closed RSC12: owns the three model-constant allow entries for hard-coded model paths in tools/lab/radiance/helper-long-rows.sh, helper-sweep.sh and rad32-perf.sh.
+
 ## Change Log
 
 - 2026-11-26T05:41:50.993519+00:00 (created-by): Created by bigcherry-2
 - 2026-11-26T05:42:15.528279+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-11-29T01:41:06.934464+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261129_013413_config-variants-are-checked-ag_5729",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/native_variant_contract_test.cpp",
+    "engines/radiance/components/serving/native_fleet_config_test.cpp",
+    "engines/radiance/patches/rad0070_managed_native_entry/patch.py"
+  ],
+  "plan-item-ids": [
+    "RSC12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Helper readiness reads each child's log incrementally instead of rereading it at every poll; card-free tests compare what the native parser resolves for each shipped config variant with its parent. Closes RSC12 and review RV4230.",
+  "timestamp-utc": "2026-11-29T01:34:13.717962Z",
+  "user-summary-candidate": "Config variants are checked against what the engine actually reads, and waiting for helpers no longer rereads whole logs."
+}

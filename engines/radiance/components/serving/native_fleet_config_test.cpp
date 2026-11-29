@@ -104,7 +104,10 @@ void test_x_bigcherry_subtree() {
     throw std::runtime_error("expected a duplicate refusal");
 }
 
+void test_native_variant_contract();
+
 int main() {
+    test_native_variant_contract();
     test_x_bigcherry_subtree();
     const std::string original = "# café\r\ncards: [0]\r\nmodels:\r\n  tiny:\r\n"
                                  "    model: tiny.rad\r\n    mixed-step-target-ms: 17\r\n"

@@ -2,7 +2,7 @@
 id: RSC12
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-11-13T22:56:54.680645+00:00'
 breadth: ''
 skill: intermediate
@@ -104,6 +104,8 @@ Owner scope correction 2026-11-25: docs/design/radiance-native-yaml-launch.md se
 
 RV4754: baseline preserve all approved YAML variants, native parser and cache compatibility; defer variant deletion/consolidation unless proven identical and separately approved. RSC19 is integrated; do not introduce second resolver.
 
+Closed 2026-11-29. The roster is 21 YAMLs after the bf16_i8 standard change (earlier text saying 18 is historical); C++ and Python allowlists agree. Native variant comparisons added (native_variant_contract_test.cpp); RV4230 closed. Passed after merging that change: bc_native_fleet_config_test, bc_native_managed_test, test_native_profiles.py. Passed before that merge: bc_serving_test, bc_release_install_test. No GPU run: card-free parser and helper-log reading only.
+
 ## Status 2026-11-19
 
 Steps 1-5 are in production: `engines/radiance/configs/{flashnext,qwen27b}.toml` with named variants, strict loader, `bc-serve explain`, and stored manifests (a start of an unchanged config replays the stored manifest; policy-on replay fixed in #1177). Step 6 (retire `server-args` and `[layout.NAME.settings]`, the layout files) depends on RSC04's leftovers. Open review RV4230 (reuse the verified Radiance bundle identity within a named start) stays open. Note for operators: the replay key hashes every operator `--set`, so any differing `--set` plans afresh instead of replaying.
@@ -134,3 +136,5 @@ Steps 1-5 are in production: `engines/radiance/configs/{flashnext,qwen27b}.toml`
 - 2026-11-25T03:34:12.454886+00:00 (updated-by): Updated: section:steps
 - 2026-11-25T04:30:25.792580+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-11-27T15:13:05.777438+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:33:48.399530+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:33:53.325828+00:00 (state-transition): State: in_progress → completed
