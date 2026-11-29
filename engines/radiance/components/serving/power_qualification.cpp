@@ -64,6 +64,12 @@ bool same_values(const Json& a, const Json& b) {
             return false;
     return true;
 }
+// The card part of CardSnapshot::identity (device and subsystem ids). The kernel and amdgpu versions before it are
+// provenance in a receipt: an upgrade does not undo a qualification.
+std::string_view board_of(std::string_view identity) {
+    const size_t at = identity.find("board=");
+    return at == std::string_view::npos ? std::string_view{} : identity.substr(at);
+}
 bool qualifies(const Json& receipt, const std::string& bdf, const Json& want, std::string_view identity) {
     if (!receipt.is_object() || receipt.value("schema_version", 0) != 1 || !receipt.contains("request") ||
         !receipt.contains("transaction") || !receipt.contains("observations"))
@@ -91,7 +97,9 @@ bool qualifies(const Json& receipt, const std::string& bdf, const Json& want, st
     const Json* start = card_of(seen.at("start"), bdf);
     const Json* applied = card_of(seen.at("post_apply"), bdf);
     const Json* stop = card_of(seen.at("stop"), bdf);
-    if (!start || !applied || !stop || identity.empty() || start->value("identity", "") != identity || stop->value("identity", "") != identity)
+    const std::string_view board = board_of(identity);
+    if (!start || !applied || !stop || board.empty() || board_of(start->value("identity", "")) != board ||
+        board_of(stop->value("identity", "")) != board)
         return false;
     if (want.contains("sclk_offset_mhz") && (!start->contains("sclk_offset_mhz") ||
         !start->at("sclk_offset_mhz").is_number_integer() || !stop->contains("sclk_offset_mhz")))

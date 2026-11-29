@@ -1136,8 +1136,12 @@ void receipts_qualify() {
     expect(!qualifying_receipt(receipts, pci, settings(240), identity), "a different setting is not qualified");
     expect(!qualifying_receipt(receipts, pci, settings(260), identity), "a failed apply does not qualify");
     expect(!qualifying_receipt(receipts, bdf("0000:06:00.0"), settings(250), identity), "another BDF is not qualified");
-    expect(!qualifying_receipt(receipts, pci, settings(250), "kernel=k2;amdgpu=v1;board=744c:1002:0e3b"),
-           "another kernel is not qualified");
+    expect(qualifying_receipt(receipts, pci, settings(250), "kernel=k2;amdgpu=v2;board=744c:1002:0e3b").has_value(),
+           "a kernel or driver upgrade keeps the qualification");
+    expect(!qualifying_receipt(receipts, pci, settings(250), "kernel=k1;amdgpu=v1;board=7550:1002:0e3b"),
+           "another board is not qualified");
+    expect(!qualifying_receipt(receipts, pci, settings(250), "kernel=k1;amdgpu=v1"),
+           "an identity without a board qualifies nothing");
     expect(!qualifying_receipt(receipts, pci, settings(250), ""), "an empty identity qualifies nothing");
     auto receipt = load_json(receipts / "good.power.json");
     expect(receipt.at("workload") == "some-config", "the receipt names the workload as evidence");

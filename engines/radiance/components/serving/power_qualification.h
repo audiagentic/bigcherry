@@ -14,6 +14,7 @@ namespace bc::serving::power {
 // The transaction's own capability read (Hardware::inspect), in S10 control names.
 v2::S10DeviceProbe probe_of(const CardSnapshot& card);
 
+// Of `identity`, only the board (device and subsystem ids) is matched; kernel and amdgpu versions are provenance.
 // Run id of a receipt under `receipts` that qualifies `settings` for `pci` on `identity`, or nothing. A receipt
 // qualifies when it is an apply that ended restored, the card has an applied and a restored event and no failure or
 // rollback event, the request carried exactly these settings, the post-apply values read back equal them and the

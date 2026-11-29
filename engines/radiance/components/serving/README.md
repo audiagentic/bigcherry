@@ -72,8 +72,9 @@ S10 plan makes that decision once. Every write requires a qualification plus an 
 overrun lease, expired but with its holder alive, is still held: agent-lease frees only a lease whose holder is gone, so a
 model that outlives its ttl still restores at stop).
 The qualification is the controller's own durable receipt (`<work-root>/power/receipts`): a setting is accepted for a
-BDF when an earlier apply of exactly that setting on the same kernel, amdgpu version and board (the receipt's plain
-`identity` string, compared by equality) read back exactly and restored exactly; the receipt's workload is evidence only.
+BDF when an earlier apply of exactly that setting on the same board (device and subsystem ids,
+the `board=` part of the receipt's `identity` string) read back exactly and restored exactly. The kernel and amdgpu
+versions in that string and the receipt's workload are evidence only: an upgrade does not undo a qualification.
 The first such apply is the lab run `--allow-power-apply --qualify-power` (same lease; it waives only the receipt match,
 never the probed range or the gfx1100 pairing rule). The capability probe is the transaction's own read of the card. The S10 output (the typed manifest) goes straight to the
 power transaction; power is admitted once, before any measuring child, and the final serving manifest must carry the same

@@ -101,8 +101,8 @@ struct CardSnapshot {
     PciAddress pci;
     bool amdgpu = false;
     std::optional<std::string> hwmon; // "hwmonNNN", not a path supplied by a manifest
-    // Kernel release, amdgpu version and PCI device/subsystem ids as one plain string compared by equality. A
-    // receipt qualifies a setting only for the identity it was applied on.
+    // Kernel release, amdgpu version and PCI device/subsystem ids as one plain string. A transaction compares it
+    // whole (it must not change between its own reads and writes); receipt qualification compares the "board=" part.
     std::string identity;
     std::array<Capability, control_count> controls{};
     const Capability& at(ControlId id) const;
