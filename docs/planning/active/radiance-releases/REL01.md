@@ -31,10 +31,10 @@ Status 2026-11-30.
 | Built-in settings (card types, calibration seeds, helper profile) moved to YAML files | RSC23 | yes (owner 2026-11-30) | not started |
 | Automatic config creation (`bc-serve init`) for Flash-Next and Qwen 27B | RSC24 | yes (owner 2026-11-30) | not started; download and tuning help are later work |
 | Configurable timers | RSC25 | yes (owner 2026-11-30) | not started |
-| RAM offload on mixed cards, with RDNA2 | RSC26 | yes (owner 2026-11-30) | experimental fix only; data check not built; hang cause open; first hang round approved |
+| RAM offload on mixed cards (gfx1100 + gfx1201 first; RDNA2 deferred) | RSC26 | yes (owner 2026-11-30) | experimental fix only; data check not built; hang cause open; first hang round approved |
 | First-run calibration | RSC27 | yes (owner 2026-11-30) | in-session code merged, not wired to a normal start |
 
-**Not required for this release** (carried unless the owner pulls one in): PWR17 power observations on ordinary starts; VTP63; RHP16 apart from first-run calibration; model download and tuning help from RSC24.
+**Not required for this release** (carried unless the owner pulls one in): PWR17 power observations on ordinary starts; VTP63; RSC28 RAM offload with RDNA2 (moved to the next bump by the owner, 2026-11-30); RHP16 apart from first-run calibration; model download and tuning help from RSC24.
 
 Other pending plan items are backlog, not part of this release.
 
