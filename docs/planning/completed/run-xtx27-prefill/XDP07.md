@@ -2,7 +2,7 @@
 id: XDP07
 order: 6
 plan: run-xtx27-prefill
-state: in_progress
+state: completed
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -13,7 +13,45 @@ work: M
 
 # gfx1100 INT4 prefill: staged-header root cause and matched GPU experiments
 
-> Archived 2026-11-12 from branch `exp/xtx27-prefill-opt` (git tag `archive/exp-xtx27-prefill-opt`), which never merged. Its lab programs and tests are in that tag.
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Closed 2026-11-29: NO-GO for promotion. 24-case same-card GPU oracle passed; best staged-header coalesced kernel about 1,057 us against 928 us for the matched MXFP4 control, before any activation quantisation cost. The BF16-origin quality gates (XDP07-D3) were not run. Source kept in git tag archive/exp-xtx27-prefill-opt.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A correct native IU4 candidate measured against the matched MXFP4 control, with a recorded promotion decision. No production claim.
+
+## Notes
+
+
 
 ## Owner objective and constraints
 
@@ -247,3 +285,8 @@ not the model store or Git. Evidence includes
 `gpu-tiled-27b-tile2.log`.
 No full model conversion or production
 runtime benchmark was performed in XDP07.
+
+## Change Log
+
+- 2026-11-29T00:55:11.552339+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-11-29T00:55:52.650580+00:00 (state-transition): State: in_progress → completed

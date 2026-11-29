@@ -2,7 +2,7 @@
 id: XDP05
 order: 4
 plan: run-xtx27-prefill
-state: in_progress
+state: completed
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -13,7 +13,45 @@ work: L
 
 # gfx1100 native W4A4 tiled prefill: LDS reuse and actual-shape A/B
 
-> Archived 2026-11-12 from branch `exp/xtx27-prefill-opt` (git tag `archive/exp-xtx27-prefill-opt`), which never merged. Its lab programs and tests are in that tag.
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Closed 2026-11-29 as research with a NO-GO decision. Recorded results: 27/27 GPU oracle cases passed; the tiled IU4 candidate was 1.89x slower than MXFP4 on the same card. Q1, Q2 and R1 gates were not run because the speed gate failed. Source kept in git tag archive/exp-xtx27-prefill-opt.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A measured go or no-go decision for the tiled W4A4 candidate, with a correct oracle and a same-card MXFP4 control. No production claim.
+
+## Notes
+
+
 
 ## Why and scope
 
@@ -346,3 +384,8 @@ KV objective remains separate (XDP02).
   staging into 6KiB LDS, explicit tile-major A/W packing. Chose
   independent CPU oracle and actual-shape sparse verification
   ahead of performance claims, with existing MXFP4 baseline.
+
+## Change Log
+
+- 2026-11-29T00:55:01.650352+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-11-29T00:55:42.982628+00:00 (state-transition): State: in_progress → completed

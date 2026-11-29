@@ -2,7 +2,7 @@
 id: BRC01
 order: 1
 plan: build-run-cleanup
-state: in_progress
+state: completed
 created-at: '2026-09-11T06:44:31.138556+00:00'
 breadth: ''
 skill: advanced
@@ -130,6 +130,8 @@ GPT second-pass file-level design completed against published main tip 7f61b3b56
 GPT roadmap provenance: request req_f7a013040828433c, same session ses_76206cac3e6b4be0, exact pushed bb20f104. This is the first production-code slice after planning reconciliation because current cmd_apply still delegates through __main__. The live remainder is narrowly _copy_overlay/_restore_overlay/_apply_exact_selection ownership inversion plus AST-backed TR14.CLI_MAIN_BACKEDGE and parity tests. cli.source, release.pin, and release.records are already canonical and must not be unnecessarily altered. PA34 and PA33 later touch the same CLI patch ownership, so serialize final integration and use separate worktrees for any parallel exploratory work.
 
 GPT implementation design response: request req_eccf031bbe2c42d5, same session ses_76206cac3e6b4be0, completed against exact pushed 66e9de865621dd5daf98f3482f81e9ab1c447544. It corrected the boundary to patch.overlay plus cli.patch orchestration, identified all four production __main__ consumers, specified canonical retargeting for patch.rebase/release.pin_bump/cli.tuning, required identity aliases only in __main__, and defined the AST back-edge checks and focused tests. The response is preserved in review RV176 and must be treated as design guidance, not implementation evidence.
+
+Closure check 2026-11-29 on main 1ae580e7a: no production import of bigcherry.__main__ found; tools/tests/core/test_cli_layering.py 6 passed. Only these were re-run; the rest rests on the tests CI runs on main.
 
 ## Preserved historical GPT design (context only)
 
@@ -1501,11 +1503,6 @@ Specify exact compatibility exports
 
 ## Ledger-events
 
-
-
-
-
-
 - chg_20260911_064900_added-a-tracked-cleanup-plan-f_3622
 - 2026-09-11T06:49:00.213062+00:00 (updated-by): Updated: section:ledger-events
 - 2026-09-11T07:01:03.606121+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:files, section:validation, section:acceptance_criteria, section:notes
@@ -1542,3 +1539,5 @@ Specify exact compatibility exports
 - 2026-09-12T21:10:36.908253+00:00 (state-transition): State: pending → in_progress
 - chg_20260912_211106_final-gpt-review-passes-brc01_3408
 - 2026-09-12T21:11:06.771300+00:00 (updated-by): Updated: section:ledger-events
+- 2026-11-29T00:55:16.526186+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:55:57.556921+00:00 (state-transition): State: in_progress → completed

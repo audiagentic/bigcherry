@@ -2,7 +2,7 @@
 id: RSP01
 order: 0
 plan: build-release-split
-state: in_progress
+state: completed
 created-at: '2026-11-16T06:37:56.515652+00:00'
 breadth: ''
 skill: advanced
@@ -300,6 +300,8 @@ PR #1574 first hosted integrated build reached ngram-helper packaging then rejec
 
 RV4754: only qualified baseline release after exact candidate, required acceptance, install/rollback and source audit. No broader fleet/shared capacity/power changes as implicit promotion requirements.
 
+Closure 2026-11-29: native archive, install, verify and rollback are on main (engines/radiance/components/serving/release_*.cpp); installed start, canary and stop are recorded per release through 2030.9.0 in docs/evidence/2026-11-24-gate-e-runs. Each later release still passes its own release gate.
+
 ## Change Log
 
 - 2026-11-18 (RSP01 phase-2 release cutover): merged #1072/#1077/#1079;
@@ -338,3 +340,5 @@ RV4754: only qualified baseline release after exact candidate, required acceptan
 - 2026-11-25T05:33:01.183505+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T08:40:51.708103+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T15:14:40.634706+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:55:21.508285+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:56:02.405936+00:00 (state-transition): State: in_progress → completed
