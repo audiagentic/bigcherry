@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_225532_planned-fresh-install-setup-an_4698",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC22.md",
+    "docs/planning/active/run-serving-configuration/RSC23.md",
+    "docs/planning/active/run-serving-configuration/RSC24.md",
+    "docs/planning/active/patching-radiance-heat-placement/RHP16.md"
+  ],
+  "plan-item-ids": [
+    "RSC22",
+    "RSC23",
+    "RSC24",
+    "RHP16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan fresh-install setup: external YAML power profiles (RSC22, started), other compiled-in data (RSC23), config creation from detected hardware (RSC24), and first-run calibration note on RHP16.",
+  "timestamp-utc": "2026-11-29T22:55:32.944427Z",
+  "user-summary-candidate": "Planned fresh-install setup and external power profiles."
+}

@@ -1,0 +1,59 @@
+---
+id: RSC24
+order: 0
+plan: run-serving-configuration
+state: pending
+created-at: '2026-11-29T22:54:45.752141+00:00'
+breadth: ''
+skill: ''
+created-by: agent
+work: L
+priority: P1
+---
+
+# bc-serve init: build an editable base config for a model from the detected GPUs and RAM (then downloads and tuning help)
+
+## Description
+
+Owner question 2026-11-30: on a brand-new machine, detect the GPUs and RAM and build base configs that can then be customised. The release holds C++ only, so the tooling is in bc-serve. `bc-serve --detect` already lists cards, VRAM, links and host RAM. No command builds a config; upstream rad-yaml only rewrites chosen command-line settings as YAML and the release does not ship it.
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+bc-serve init MODEL: inspect the model, detect hardware, choose a supported card arrangement and write a minimal native YAML, leaving memory sizes to the engine's and bc-serve's derivations. First Flash-Next and Qwen 27B across different GPU counts. Refuse unsupported combinations with the reason. Do not copy this host's tuned splits to other hardware. Later: C++ model download, tuning help; edit the YAML or use --set.
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+On an empty work root, init then start serves Flash-Next and Qwen 27B on supported hardware with no hand-edited release file; the written config is editable.
+
+## Notes
+
+
+
+## Change Log
+
+- 2026-11-29T22:54:45.752141+00:00 (created-by): Created by agent
+- 2026-11-29T22:55:23.048122+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:acceptance_criteria
