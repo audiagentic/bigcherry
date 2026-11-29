@@ -1,5 +1,12 @@
 # Changelog
 
+## [2030.12.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.12.1...bc-radiance-2030.12.2) (2026-11-29)
+
+
+### Fixes
+
+* **radiance:** find the live-placement calibration by model and cards only ([#1877](https://github.com/audiagentic/bigcherry/issues/1877)) ([fe4bce7](https://github.com/audiagentic/bigcherry/commit/fe4bce7ce57de7ebaf4bd20559706d54fd7bc13e))
+
 ## [2030.12.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.12.0...bc-radiance-2030.12.1) (2026-11-29)
 
 
