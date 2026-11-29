@@ -2,7 +2,7 @@
 id: RHP16
 order: 0
 plan: patching-radiance-heat-placement
-state: in_progress
+state: pending
 created-at: '2026-11-03T00:02:23.382624+00:00'
 breadth: ''
 skill: advanced
@@ -91,6 +91,8 @@ RESULTS 2026-11-10 (fresh calibration through the supported path after #801/#802
 2026-11-29 finding: live placement is OFF in current starts. bc-serve reads a calibration store only from --calibration (components/serving/main.cpp; live_policy_manifest.cpp reports 'no calibration store was given'), and no shipped caller was found that passes it. The checked Gate E flashnext-4gpu start on 2030.11.1 or 2030.10.x reported live_policy inactive, disabled_by_request. That start also used a fresh work root. The only record is seeded 2026-11-19 under another key, so it would not match that start's key. LIVE_PLACEMENT.md describes a work-root store as if found automatically. Next: decide how the store is found or created (owner direction: auto-calibrate by default), then pass the quality and no-regression gates before it is on by default.
 
 2026-11-29 cause (GPT review req_main_f40deecd91fa; the first two points rechecked by the lead): the retired bash launcher added --calibration <work-root>/live-policy-calibration.toml when the file existed (tools/lab/radiance/lib/plan-check.sh before 4fabff91f, #1131, 2026-11-18); native serve has no equivalent lookup, and auto_calibrate is set only by a test. The stored record has power profile stock while flashnext-4gpu.yaml selects efficient. Review's read, not rechecked: the calibration key excludes the engine build, so the 2.3 bump alone does not invalidate a record; calibration mode makes real moves and can adopt the derived policy in the same process. So restoring discovery or auto_calibrate alone would enable movement on a matching record without the quality gate. Order: (1) quality test of normal warmed behaviour with an explicit --calibration in a lab run, no code change needed: calibrate, freeze the measured final map, score against a same-build static control, plus moves during scoring (RHP06/RHP20), existing gates; (2) only if it passes, restore work-root store discovery with movement limited to qualified layouts. Policy stays off meanwhile.
+
+- 2026-11-30 on hold by owner decision (not completed). #1375, #1381 and #1384 are merged. Remaining: nothing sets WriteRequest.auto_calibrate or Session::calibration_ingest_store; a native entry needs a writable store copy, load that triggers moves, waiting for ingest and the power profile in the key (the 2026-11-19 record is stock, while efficient now applies by default). No copied-record screen was run. Cause of automatic moves being off in current starts: the launcher removal #1131 dropped --calibration.
 
 ## Status 2026-11-19 (live policy works natively on flashnext-4gpu)
 
@@ -658,3 +660,5 @@ Merge: off by default (no record in the production store). Enabling waits on the
 - 2026-11-25T18:51:33.238637+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:12.215835+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:51:27.805820+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T18:46:33.509505+00:00 (state-transition): State: in_progress → pending
+- 2026-11-29T18:46:51.236908+00:00 (updated-by): Updated: section:notes

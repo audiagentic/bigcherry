@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_184651_the-two-expert-moving-plans-ar_3270",
+  "files": [
+    "docs/planning/active/patching-radiance-heat-placement/RHP11.md",
+    "docs/planning/active/patching-radiance-heat-placement/RHP16.md"
+  ],
+  "plan-item-ids": [
+    "RHP11",
+    "RHP16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RHP11 and RHP16 returned to pending (on hold by owner decision) with their remaining work recorded.",
+  "timestamp-utc": "2026-11-29T18:46:51.278730Z",
+  "user-summary-candidate": "The two expert-moving plans are on hold with their unfinished work recorded."
+}

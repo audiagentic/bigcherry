@@ -2,7 +2,7 @@
 id: RHP11
 order: 10
 plan: patching-radiance-heat-placement
-state: in_progress
+state: pending
 created-at: '2026-10-31T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -71,6 +71,8 @@ PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): h
 
 2026-11-29 step-time gate (RHP12; RHP06 limits) FAILED during migration, A B B A on the #1855 lane build (control: same lab plan, schedule paced so no swap issues): decode event gap p95 +31.1% (limit 5%), p50 +3.4% (limit 2%) while swaps landed at about 4/s; both within 0.4% in the repeats with no swaps. Engine ms/step +1.9% both during and after swaps, so not attributable. Lead disposition: item stays open, no limit change. Open question: whether the limits hold at the live policy's actual move rate, far below this forced rate; untested, not a pass. Card-free epoch/shm/forced-move/admission tests passed in the lane build and ran in #1855 CI. Evidence: docs/evidence/2026-11-29-rhp11-step-time-abba.
 
+- 2026-11-30 on hold by owner decision (not completed). State: forced-move stress passed; the step-time gate FAILED while swapping (p95 client event gap +31.1% against a 5% limit, p50 +3.4% against 2%; docs/evidence has the runs, #1856, #1859). Remaining: meet the gate or measure the limits at the move rate the policy really produces, and the card-free protocol suite. Automatic moves stay off.
+
 ## Current evidence reconciliation (2026-11-10)
 
 Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
@@ -110,3 +112,5 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-11-10T03:37:02.402821+00:00 (state-transition): State: pending → in_progress
 - 2026-11-29T06:39:36.727551+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T07:27:56.647205+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T18:46:28.562095+00:00 (state-transition): State: in_progress → pending
+- 2026-11-29T18:46:46.177215+00:00 (updated-by): Updated: section:notes
