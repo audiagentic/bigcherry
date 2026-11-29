@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261129_232037_a-power-profile-that-sets-a-bo_8068",
+  "files": [
+    "engines/radiance/components/serving/power_transaction.cpp",
+    "engines/radiance/components/serving/power_transaction_acceptance_test.cpp"
+  ],
+  "plan-item-ids": [
+    "PWR15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The native power preflight and restore check refuse a zero or negative original board cap even when the device's reported cap range includes zero. A fake-hardware case covers it and shows no writes happen. bc_power_transaction_test passed; no hardware was written.",
+  "timestamp-utc": "2026-11-29T23:20:37.384193Z",
+  "user-summary-candidate": "A power profile that sets a board cap is refused if the driver reports the card's current cap as zero."
+}
