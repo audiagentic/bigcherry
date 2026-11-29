@@ -13,10 +13,6 @@ work: L
 
 # Stage 1: placement-epoch mailbox protocol v23 (live helper ownership changes)
 
-## Current evidence reconciliation (2026-11-10)
-
-Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
-
 ## Description
 
 Stage 1 prerequisite of the live-placement roadmap (README). Owner direction 2026-11-01: expert placement across the helpers changes live, never by restart. The v22 mailbox (engines/radiance/components/moe-remote/moe_remote_shm.h) carries per-helper ownership bitsets that the engine uploads to its GPU once at start (moe_remote_hook.cpp) and that worker_heat.h's proposals never change. v23 adds a placement epoch: a PlacementControl block (active_epoch, pending_epoch, transaction_state, owner_map_digest, ready_mask, fault_code, two generation slots each holding the complete canonical owner map, one byte an expert, sized from the model shape), and Request gains placement_epoch + generation_slot written before the sequence. A completion is valid only when sequence and epoch both match. Breaking revision: every engine and helper caller migrates together, no v22 reader or writer remains.
@@ -71,13 +67,17 @@ PROGRESS 2026-11-03 slice D (PR #557, branch feat/rhp11-slice-d-engine-gpu): two
 
 PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): helper expert arena of fixed slots with the layout budget kept as an expert-weight budget (a part-2 attempt to count lane buffers inside it would have cost 573 experts on flashnext-4gpu and was reverted); extra buffers checked against hipMemGetInfo; Request::generation_slot moved to +36 so bank selection reads no new cache line; live helper-to-helper moves (local/helper split immutable), committed-budget CAPACITY refusal, per-expert private-stream uploads, READY after last event and bank, reclamation after REOPENED, CLEANED-gated proposals with deadlines. Two independent reviews (4 + 3 findings) fixed. Hardware on radiance 1.16 (runs/rhp11-e-ab1..ab4): decode within noise of main at 1 and 6 streams, prefill unchanged, text identical, 28-29 same-map cycles per cycling arm with no fault. No real move has run on a GPU yet: slice G (forced-move mode) is in progress on feat/rhp11-slice-g-forced-move, stacked on E.
 
+2026-11-29 forced-move stress on flashnext-4gpu (lane build of #1855, stock power, `serve --lab-experiment` with rhp20/tail.experiment.json): 1002/1002 committed, 0 aborted, 0 in flight, 334 per helper pair, under 6x12x1024 decode (MTP 3) plus ten 44K prefills; owner exit 0. Limits: every swap was in layer 0 (8 distinct experts); no KL, per-expert identity, zero-owner or static-control arm; no live policy. Evidence: docs/evidence/2026-11-29-rhp11-forced-move-stress.
+
+## Current evidence reconciliation (2026-11-10)
+
+Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
+
 ## Change Log
 
 - 2026-11-01T22:51:14.829553+00:00 (updated-by): Updated: section:title, order=10, work='L', priority='P0', section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
 
 ## Ledger-events
-
-
 
 - chg_20261101_225732_planning-a-staged-roadmap-for_4092
 - 2026-11-01T22:57:50.943098+00:00 (updated-by): Updated: section:ledger-events
@@ -106,3 +106,4 @@ PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): h
 - chg_20261104_150859_flash-next-can-now-move-hot-ex_3589
 - 2026-11-04T15:09:07.352451+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-10T03:37:02.402821+00:00 (state-transition): State: pending → in_progress
+- 2026-11-29T06:39:36.727551+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,42 @@
+"""RHP20 load: 6 streams x 12 reps x 1024 tokens beside ten prefill-doc-44k prompts; samples the helper's resolved swaps."""
+import json, subprocess, sys, threading, time, re, os
+from pathlib import Path
+T = Path(__file__).resolve().parent; url, out = sys.argv[1], Path(sys.argv[2])
+W = Path('<checkout>'); sys.path.insert(0, str(W / 'tools'))
+from bigcherry.bench import workloads
+def resolved():
+    n = 0
+    for log in (out / 'run').glob('helper0-*.log'):
+        n = max(n, len(re.findall(r'forced resolved transaction=', log.read_text(errors='ignore'))))
+    return n
+def stream(tag, reps):
+    t0 = time.time()
+    r = subprocess.run([sys.executable, '-m', 'bigcherry', 'stream-bench', '--url', url, '--streams', '6', '--max-tokens', '1024',
+                        '--reps', str(reps), '--timeout', '1800', '--output', str(out / f'{tag}.json')],
+                       env=dict(os.environ, PYTHONPATH=str(W / 'tools')), capture_output=True, text=True)
+    (out / f'{tag}.log').write_text(r.stdout + r.stderr)
+    print(tag, 'exit', r.returncode, 'secs', round(time.time() - t0), 'resolved', resolved(), flush=True)
+    return r.returncode
+def prefill():
+    try:
+        import tomllib
+        cfg = tomllib.loads((W / 'tools/bigcherry/bench/workloads.toml').read_text())['workload']['prefill-doc-44k']
+        m, d = workloads.execute('prefill-doc-44k', url, W, cfg)
+        (out / 'prefill.json').write_text(json.dumps({'metrics': m, 'details': d}, indent=1))
+        print('prefill ok resolved', resolved(), flush=True)
+    except Exception as e:
+        print('prefill FAIL', repr(e), flush=True)
+stop = threading.Event()
+def sample():
+    while not stop.wait(30):
+        print(time.strftime('%H:%M:%SZ', time.gmtime()), 'resolved', resolved(), flush=True)
+threading.Thread(target=sample, daemon=True).start()
+p = threading.Thread(target=prefill); p.start()
+stream('decode', 12); p.join()
+print('specified workload done; resolved', resolved(), flush=True)
+# Extra decode only if the schedule has not finished; reported separately.
+for k in range(1, 4):
+    if resolved() >= 1002: break
+    if stream(f'extra{k}', 4): break
+time.sleep(20); stop.set()
+print('load end; resolved', resolved(), flush=True)

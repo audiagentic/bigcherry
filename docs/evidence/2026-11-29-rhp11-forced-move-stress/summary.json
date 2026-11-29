@@ -1,0 +1,153 @@
+{
+ "verdict": "pass: >=1000 committed, 0 aborted, 0 in flight, all three helper pairs",
+ "source_commit": "302299e27 content (branch commit 282e526bc, PR #1855)",
+ "build_id": "ab960ffc1dde1fd82f9f09526192b2cb",
+ "source_slice_id": "46e65caa8a84d6adb80c133902634779",
+ "layout": "flashnext-4gpu",
+ "model": "<models-root>/radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4r-moe.rad",
+ "service_profile": "lab",
+ "power": {
+  "mode": "observe",
+  "profile": "stock"
+ },
+ "config_changes": [
+  "x-bigcherry.power.profile efficient -> stock",
+  "server.port -> a free port"
+ ],
+ "mtp_draft_tokens": 3,
+ "owner_map": {
+  "counts": [
+   9546,
+   9546,
+   5986
+  ],
+  "sha256": "0d68b454e6711cb63f67ffecb71af9308df2772f539b0255e4e79f0a287a3f53"
+ },
+ "schedule": {
+  "file": "tools/lab/radiance/rhp20/tail.experiment.json",
+  "steps": 3,
+  "repeat": 334,
+  "pace_requests": 104
+ },
+ "stop_check": {
+  "expected": 1002,
+  "attempted": 1002,
+  "committed": 1002,
+  "aborted": 0,
+  "inflight": 0
+ },
+ "helper0_terminal": {
+  "bytes_planned": 5078937600,
+  "local_bytes_staged": 1692979200,
+  "active_epoch": 1003,
+  "ledger_charged": 22358476800
+ },
+ "resolved": {
+  "rows": 1002,
+  "unique_ids": 1002,
+  "ordered": true,
+  "per_pair": {
+   "0:1": 334,
+   "0:2": 334,
+   "1:2": 334
+  },
+  "layers": [
+   0
+  ],
+  "distinct_experts": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   13
+  ]
+ },
+ "combine_steps": 12188,
+ "timeline_utc": {
+  "running": "06:31:21",
+  "all_1002_resolved_by": "06:35:22",
+  "stop_requested": "06:38:12",
+  "sample_period_s": 30
+ },
+ "start_seconds": 201,
+ "decode": {
+  "tool": "stream-bench",
+  "streams": 6,
+  "reps": 12,
+  "max_tokens": 1024,
+  "overall_line": "stream-bench:  6 streams     289.80 tok/s aggregate  ttft max   1187.7 ms  event gap p95   52.24 ms",
+  "round_aggregate_tps": [
+   40.266,
+   270.119,
+   269.155,
+   266.956,
+   297.253,
+   295.994,
+   293.572,
+   310.946,
+   292.742,
+   286.857,
+   286.132,
+   308.748
+  ],
+  "round_event_gap_ms_p95": [
+   561.486,
+   67.207,
+   67.16,
+   66.657,
+   55.132,
+   52.293,
+   51.675,
+   51.594,
+   52.11,
+   52.191,
+   52.133,
+   51.539
+  ]
+ },
+ "prefill": {
+  "workload": "prefill-doc-44k@v1",
+  "reps": 10,
+  "prompt_tokens": [
+   54977,
+   46683,
+   51577,
+   48678,
+   39790,
+   60560,
+   47046,
+   47723,
+   47391,
+   52471
+  ],
+  "prefill_tps": [
+   3076.712,
+   3237.082,
+   3240.086,
+   3251.688,
+   3225.204,
+   3213.709,
+   3236.449,
+   3231.952,
+   3225.772,
+   3291.449
+  ],
+  "median_tps": 3234.2005,
+  "corpus_sha256": "e08d44763d9687840802ce5e0ac15472a462052afe97cc830437d2b77efb602c"
+ },
+ "preemption_metrics": {
+  "vllm:num_preemptions_total": 0.0,
+  "radiance:preempt_forced_total": 0.0,
+  "radiance:num_requests_preempted": 0.0
+ },
+ "exit": {
+  "load": 0,
+  "stop": 0,
+  "serve": 0,
+  "final_state": "stopped",
+  "errors": []
+ }
+}
