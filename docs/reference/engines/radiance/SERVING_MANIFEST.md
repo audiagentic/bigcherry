@@ -126,9 +126,10 @@ which plans, seals and runs the finite KL score under the owner (helpers include
 stored reference (`quality.reference_dir` and `quality.reference_metadata`) rather than recording one; `quality.args` must be empty. See
 `tools/lab/radiance/27b-native-kld.json`. Throughput arms that serve from a native YAML are not wired into the campaign harness yet.
 
-### Forced placement in a quality score
+### Forced placement in a lab run
 
-`bc-serve quality ... --lab-experiment FILE` scores with a forced placement schedule (`serve` and `start` have no such option). FILE is the
+`bc-serve quality ... --lab-experiment FILE` scores with a forced placement schedule, and foreground `bc-serve serve ... --lab-experiment FILE`
+serves with one (`start` and replay have no such option). FILE is the
 JSON object the writer puts in `spec.experiment`, holding only `placement` with `mode: "forced_churn"` and a `forced` schedule; it is read and
 checked whole before any plan (the manifest's own rules: a swap names both experts, a move names a destination helper, a step list of 1 to 1024,
 `repeat` 1 to 1000000). The run measures afresh on the production plan, then writes a lab-profile manifest carrying the schedule (kept as
@@ -137,6 +138,13 @@ has completed its first lane request, so the swaps land during the scoring pass,
 lane requests. When the score is over the owner asks helper 0 for its report and fails the score unless every transaction committed with none
 aborted or in flight; the `forced_placement` event of the session record carries the counts and each resolved swap (layer, expert, destination
 helper).
+
+A lab serve is the same run held open for the operator's own workload. It prints a `LAB RUN` line at start and records a `lab_run` event. It
+takes no `--allow-power-apply`, and a plan that would apply a power profile is refused before the power admission, so the config must select
+stock power. The check runs when the stop is asked, while the helpers are still running: the counts are printed and recorded, and the exit is
+nonzero unless every step of the schedule committed with none aborted or in flight, so drive enough load for the schedule to finish before
+stopping. A lab serve stopped before it is serving also exits nonzero. A run that must cover a given number of transactions sets it in the
+schedule (`steps` times `repeat`) and reads `expected` in the report.
 
 Every quality run (with or without the file) writes `owner-map.json` to the run dir before scoring: per helper its index, role, GPU, arch, tier,
 formats, expert count and bytes, and `experts` as `[layer, expert]` pairs (the initial owner map; the layout is deterministic, so the control arm's

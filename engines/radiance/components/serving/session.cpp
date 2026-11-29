@@ -1418,6 +1418,14 @@ class Owner {
             }
             if (!event("planned") && s_.publish_feature_states)
                 throw PlanFailed("cannot persist the feature-state snapshot in the owner record");
+            if (s_.lab_run) {
+                if (plan_.forced_transactions == 0)
+                    throw PlanFailed("serve: the lab run's plan carries no forced placement schedule");
+                event("lab_run", {{"forced_transactions", plan_.forced_transactions}});
+                std::cerr << "bc-serve: LAB RUN: forced placement schedule of " << plan_.forced_transactions
+                          << " transactions; the plan was measured afresh and is not stored; stop checks that all "
+                             "committed\n";
+            }
             if (stop_requested())
                 throw Stop{};
             // No-process PWR06 floor, before any serving helper OR engine is
@@ -1492,16 +1500,23 @@ class Owner {
                     }
                 }
                 event("stop_requested", {{"by", stop_reason()}});
+                // Before the children are stopped: the helper only answers while it runs.
+                if (s_.lab_run)
+                    verify_forced_placement();
             }
         } catch (const Stop&) {
-            if (s_.quality) code = 1;
+            if (s_.quality || s_.lab_run) code = 1;
+            if (s_.lab_run)
+                failures.push_back("lab run stopped before it was serving; the forced schedule did not run");
             event("stop_requested", {{"by", stop_reason()}});
         } catch (const Failed&) {
             if (code == 0)
                 code = 1; // an explicit failure never looks successful
         } catch (const PlanStopped& e) {
             if (stop_requested()) {
-                if (s_.quality) code = 1;
+                if (s_.quality || s_.lab_run) code = 1;
+                if (s_.lab_run)
+                    failures.push_back("lab run stopped before it was serving; the forced schedule did not run");
                 event("stop_requested", {{"by", stop_reason()}});
             } else {
                 failures.push_back(e.what());
@@ -1524,7 +1539,9 @@ class Owner {
                 }
             }
             if (plan_stopped && stop_requested()) {
-                if (s_.quality) code = 1;
+                if (s_.quality || s_.lab_run) code = 1;
+                if (s_.lab_run)
+                    failures.push_back("lab run stopped before it was serving; the forced schedule did not run");
                 event("stop_requested", {{"by", stop_reason()}});
             } else {
                 failures.push_back("callback failed: " + std::string(failure.what()));
@@ -1937,13 +1954,15 @@ class Owner {
     }
 
     // The forced placement schedule runs inside helper 0 once the engine is serving, so it lands during the pass.
-    // When the score is over, helper 0 is asked for its report (SIGUSR1) and every transaction must have committed:
-    // a score whose swaps were aborted or are still in flight measured a placement nobody asked for.
+    // When the score is over, or a lab serve is asked to stop, helper 0 is asked for its report (SIGUSR1) and every
+    // transaction must have committed: a run whose swaps were aborted or are still in flight measured a placement
+    // nobody asked for.
     void verify_forced_placement() {
+        const std::string who = s_.quality ? "quality" : "serve";
         const auto helper = std::find_if(children_.begin(), children_.end(),
                                          [](const Child& c) { return c.role == "helper0"; });
         if (helper == children_.end())
-            throw PlanFailed("quality: a forced placement schedule has no helper0 to run it");
+            throw PlanFailed(who + ": a forced placement schedule has no helper0 to run it");
         static const std::regex report_line(
             R"(forced placement helper=0 attempted=([0-9]+) committed=([0-9]+) aborted=([0-9]+) inflight=([0-9]+))");
         static const std::regex swap_line(
@@ -1962,6 +1981,9 @@ class Owner {
             event("forced_placement", {{"expected", expected}, {"attempted", last[0]}, {"committed", last[1]},
                                        {"aborted", last[2]}, {"inflight", last[3]}, {"swaps", last_swaps},
                                        {"log", helper->log.string()}});
+            if (s_.lab_run)
+                std::cerr << "bc-serve: LAB RUN: forced placement committed " << last[1] << " of " << expected
+                          << " (attempted " << last[0] << ", aborted " << last[2] << ", in flight " << last[3] << ")\n";
         };
         for (;;) {
             ::kill(helper->pid, SIGUSR1);
@@ -1990,16 +2012,18 @@ class Owner {
             }
             if (Clock::now() >= deadline) {
                 if (!received)
-                    throw PlanFailed("quality: helper0 did not report its forced placement; see " + helper->log.string());
+                    throw PlanFailed(who + ": helper0 did not report its forced placement; see " + helper->log.string());
                 // A report received earlier remains valid even if the last poll precedes
                 // the helper's next SIGUSR1 response. Never relabel it as missing.
                 record_report();
-                throw PlanFailed("quality: forced placement incomplete: committed " + std::to_string(last[1]) +
+                throw PlanFailed(who + ": forced placement incomplete: committed " + std::to_string(last[1]) +
                                  " of " + std::to_string(expected) + " (attempted " + std::to_string(last[0]) +
                                  ", aborted " + std::to_string(last[2]) + ", in flight " +
                                  std::to_string(last[3]) + "); see " + helper->log.string());
             }
-            if (!service(s_.timing.poll))
+            if (!s_.quality)
+                std::this_thread::sleep_for(s_.timing.poll); // the stop is already requested: service() would not wait
+            else if (!service(s_.timing.poll))
                 throw Stop{};
         }
     }
@@ -3347,7 +3371,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             "); bc-serve serves configs (engines/radiance/configs, --configs): convert it first (RSC12)");
     const Json& processes = r.manifest.at("process_helpers");
     if (in.lab_experiment) {
-        // Only `quality` reads a schedule (main.cpp): serve and start have no such option.
+        // `quality` and foreground `serve` read a schedule (main.cpp); `start` has no such option.
         try {
             require_experiment_helpers(*in.lab_experiment, processes.size());
         } catch (const std::runtime_error& refusal) {
@@ -3615,6 +3639,11 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const Json current_facts = detect(in.options.sys_root);
         if (const auto refusal = resources::preflight_host_pool(verified.parsed, current_facts))
             throw PlanFailed("native resources: " + refusal->message);
+        // A lab serve runs at stock: refused here, at the one power admission of a fresh plan, before any write.
+        if (in.lab_experiment && !in.quality_score && verified.parsed.spec.plan.power.mode == v2::PowerMode::kApply)
+            throw PlanFailed("serve --lab-experiment: this plan applies the power profile " +
+                             verified.parsed.spec.plan.power.profile +
+                             "; a lab run takes a plan that applies nothing (stock power)");
         if (round == 0)
             require_callback(hooks.admit_power.invoke("session.hooks.admit_power", measuring_execution,
                                                        verified.parsed, v2::PlanUse::measuring),

@@ -149,8 +149,8 @@ struct EngineStart {
     nlohmann::json plan_reuse = nlohmann::json::object();
     nlohmann::json phase_ms = nlohmann::json::object();
     std::uint64_t native_helper_resident_mib = 0; // measured by the owner, outside the engine's P1 record
-    // A quality score with a forced placement schedule: the placement transactions the helper must have committed
-    // when scoring ends (steps x repeat); 0 for every other start.
+    // A forced placement schedule (`quality` or `serve --lab-experiment`): the placement transactions the helper
+    // must have committed when scoring ends or serving stops (steps x repeat); 0 for every other start.
     std::uint64_t forced_transactions = 0;
     // Set only by a native preflight: the inspector's strict receipt for the admitted YAML (no child was started).
     nlohmann::json native_preflight_receipt = nlohmann::json::object();
@@ -252,6 +252,8 @@ struct QualityScore {
 struct Session {
     PowerHook power_hook;
     std::optional<QualityScore> quality;   // foreground native-v3 score against a recorded reference
+    // `serve --lab-experiment`: the owner checks the forced schedule at stop, and a stop before serving is a failure.
+    bool lab_run = false;
     std::filesystem::path run_dir;
     // Production owners publish the admitted manifest's native feature snapshot.
     // Fake-engine lifecycle tests explicitly opt in with a v2-shaped fixture.
@@ -415,7 +417,7 @@ struct EnginePlanInputs {
     // engine or helper child. It needs native_admission and takes no GPU.
     bool native_preflight = false;
     bool quality_score = false; // this owner must be the admitted runtime home's executable
-    // Quality score only: the forced placement schedule (`quality --lab-experiment FILE`). The manifest is then a
+    // `quality` or foreground `serve` only: the forced placement schedule (`--lab-experiment FILE`). The manifest is then a
     // lab-profile one carrying it, measured afresh and never stored under the named config.
     std::optional<LabPlacementExperiment> lab_experiment;
     vram::Hardware helper_vram;             // OS counter/readiness seam, never an admission override
