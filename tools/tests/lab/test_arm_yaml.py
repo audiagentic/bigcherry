@@ -115,3 +115,18 @@ def test_the_real_inspector_sees_an_arm_as_the_base_except_at_the_set_paths(tmp_
     before, after = flat(resolved(base)), flat(resolved(arm))
     different = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
     assert different == {"engine.kv_cache_dtype"}, different
+
+
+def test_a_release_configs_bundle_seed_is_spelled_out_for_a_copy_elsewhere(tmp_path):
+    release = tmp_path / "release"
+    (release / "configs").mkdir(parents=True)
+    (release / "heat").mkdir()
+    base = release / "configs" / BASE.name
+    base.write_bytes(BASE.read_bytes())
+    seed = release / "heat" / "flashnext-mixed.hot-first"
+    seed.write_text("seed\n")
+    result, out = run(tmp_path, base=base)
+    assert result.returncode == 0, result.stderr
+    assert f'heat: "{seed}"' in out.read_text() or f"heat: {seed}" in out.read_text()
+    assert "@bundle/heat/flashnext-mixed.hot-first" not in "\n".join(
+        line for line in out.read_text().split("\n") if "handoff:" in line)

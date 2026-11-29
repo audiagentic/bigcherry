@@ -56,6 +56,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2030.9.0 | a48ae516 | 260 s | 23 s | Startup reports each rank's KV capacity and the pool total (rad0074) |
 | 2030.10.0 | 82a142fc | 259 s | 21 s | A running request keeps the GPU error from a KV growth failure (rad0073) |
 | 2030.11.1 | c100fb40 | 192 s | 21 s | bf16_i8 is the standard KV cache for the 27B configs (2030.11.0); helper logs are read incrementally |
+| 2030.12.0 | 7b21deed | 190 s | 23 s | The efficient power profile applies at model start. First run failed in the gate itself: its stock-power config copy lost the bundle heat seed; passed after the arm tool spells out `@bundle/` seeds |
 
 ## How to read this, and when Gate E need not be run again
 
