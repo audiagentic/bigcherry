@@ -175,6 +175,22 @@ def write_arm(base: Path, out: Path, sets: list[str]) -> list[str]:
     return touched
 
 
+def resolve_bundle_seeds(base: Path, out: Path) -> None:
+    """Spell out `@bundle/...` against the base config's release.
+
+    The engine resolves it against the YAML it reads, so a run's copy outside the release would look beside itself. Only a
+    file that exists beside the base is rewritten. Committed lab arms are written by write_arm and keep the reference.
+    """
+    prefix = base.resolve().parent.parent
+
+    def spell(match: re.Match) -> str:
+        target = prefix / match["rel"]
+        return str(target) if target.is_file() else match[0]
+
+    out.write_text(re.sub(r"@bundle/(?P<rel>heat/[A-Za-z0-9_.-]+)", spell, out.read_text(encoding="utf-8")),
+                   encoding="utf-8")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", required=True, type=Path)
@@ -183,6 +199,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     try:
         touched = write_arm(args.base, args.out, args.set)
+        resolve_bundle_seeds(args.base, args.out)
     except ArmError as error:
         print(f"arm_yaml: {error}", file=sys.stderr)
         return 1
