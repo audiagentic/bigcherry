@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.94.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.93.1...bc-platform-1.94.0) (2026-11-29)
+
+
+### New and changed
+
+* **radiance:** efficient power profile applies by default at model start ([#1768](https://github.com/audiagentic/bigcherry/issues/1768)) ([babd51a](https://github.com/audiagentic/bigcherry/commit/babd51aa0f4456247f51f102d13ba7b7ec681017))
+
 ## [1.93.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.93.0...bc-platform-1.93.1) (2026-11-29)
 
 
