@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_032004_the-scheduler-verification-pla_4685",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "RSC18",
+    "RSC20"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed RSC18 (scheduler under shared KV pressure) and opened RSC20 for the two error-handling cases it did not cover.",
+  "timestamp-utc": "2026-11-29T03:20:04.553725Z",
+  "user-summary-candidate": "The scheduler verification plan is closed; two error-handling cases are tracked separately."
+}
