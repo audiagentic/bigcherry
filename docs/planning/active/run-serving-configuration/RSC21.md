@@ -88,6 +88,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 
 - 2026-11-30 host tier with rad0076 on cards (`docs/evidence/2026-11-30-rsc21-tier-restore`): tier stays on on the mixed-GPU config; real restores, no transfer failures, first reply after each restore identical to the VRAM-resumed one (later turns not claimed; no block checksum, verify cannot reach the engine through bc-serve). A host tier smaller than the VRAM pool kept nothing in the test. One tier-on run beside a decoding request hung the GPUs under efficient power; production with efficient and tier off, and the lane build with the tier on at stock, each ran clean once. Cause open. The on/off impact comparison was not obtained; rad0076 stays experimental.
 
+- 2026-11-30 closing 2.3 (owner: a clean bump without added features; order approved by the lead). Operator write-up of contention, expiry and eviction added to docs/reference/engines/radiance/RUNBOOK.md. Still needed on 2.3: a real Claude Code session against a test server (isolated config directory, dummy local key) and an overnight pause with expiry off (needs the owner's timing). Deferred, not needed for the bump: the per-token cost profile (step 5), the host tier and contention with it (rad0076 stays experimental; hang cause open), and further tuning. No 524288 config and no checkpoint-draft-window change ships without the owner accepting the results.
+
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
@@ -95,3 +97,4 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 - 2026-11-29T07:15:20.002893+00:00 (state-transition): State: pending → in_progress
 - 2026-11-29T13:55:16.795364+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T20:37:02.297007+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T23:21:54.709275+00:00 (updated-by): Updated: section:notes

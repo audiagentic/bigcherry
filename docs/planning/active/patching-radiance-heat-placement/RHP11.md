@@ -73,6 +73,8 @@ PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): h
 
 - 2026-11-30 on hold by owner decision (not completed). State: forced-move stress passed; the step-time gate FAILED while swapping (p95 client event gap +31.1% against a 5% limit, p50 +3.4% against 2%; docs/evidence has the runs, #1856, #1859). Remaining: meet the gate or measure the limits at the move rate the policy really produces, and the card-free protocol suite. Automatic moves stay off.
 
+- 2026-11-30 recorded at the 2.3 closing: what live expert moves cost in speed, and whether replies change while they happen, is untested under the efficient power profile (now the base). The forced-move stress and the failed step-time gate ran at stock power and had no KL, per-expert identity or static-control arm. Nothing is to be built or measured for the bump; take these arms up with the remaining step-time work.
+
 ## Current evidence reconciliation (2026-11-10)
 
 Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
@@ -114,3 +116,4 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-11-29T07:27:56.647205+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T18:46:28.562095+00:00 (state-transition): State: in_progress → pending
 - 2026-11-29T18:46:46.177215+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T23:21:59.828591+00:00 (updated-by): Updated: section:notes
