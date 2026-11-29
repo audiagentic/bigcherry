@@ -204,6 +204,10 @@ struct Hooks {
     Callback<v2::Status(const std::filesystem::path&, const v2::Manifest&, v2::PlanUse)> admit_power;
     // This host's power-site.yaml text for the native config inspector ("" = the host has none).
     std::string power_site_yaml;
+    // The work root's power-profiles.yaml ("" = no work root: only the stock profile). A serving start creates it, or
+    // adds its missing `default`; anything else (explain) only reads.
+    std::filesystem::path power_profiles_file;
+    bool power_profiles_writable = false;
     // One owner-recorded bound for verified measuring-helper teardown AND counter release.
     std::chrono::milliseconds helper_stop_timeout{std::chrono::seconds(60)};
 };

@@ -126,7 +126,7 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
   owner_inputs.profile = "production";
   owner_inputs.instance_id = bc::serving::new_instance_id();
   owner_inputs.producer_sha256 = file_sha("/proc/self/exe");
-  owner_inputs.s10.power_profile = "stock";
+  owner_inputs.s10.power_profile = owner_inputs.s10.power_rules.name = "observe-only";   // no settings
   const bc::serving::BuiltManifest owned = bc::serving::build_manifest(owner_inputs);
   const auto checked = bc::serving::v2::read_manifest(
       owned.text, "native P1 owner-plan", bc::serving::v2::PlanUse::measuring);

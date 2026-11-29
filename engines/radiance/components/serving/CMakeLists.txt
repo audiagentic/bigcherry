@@ -32,10 +32,6 @@ foreach(bc_data archs)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../${bc_data}.toml")
 endforeach()
 
-# power-profiles.yaml is compiled in: the named power profiles bc-serve resolves with (read through the engine's YAML parser).
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../power-profiles.yaml" bc_power_profiles_seed)
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/power_profiles_seed.inc" "R\"bcpp(${bc_power_profiles_seed})bcpp\"\n")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../power-profiles.yaml")
 
 # helper_profile.toml is compiled in: the helper_common values bc-serve writes into the serving manifest.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/helper_profile.toml" bc_helper_profile_seed)
@@ -59,7 +55,7 @@ target_link_libraries(bc_feature_state PUBLIC bc_json_dependency)
 set(bc_manifest_writer_sources
   manifest_writer.cpp serving.cpp config_loader.cpp calibration.cpp ledger.cpp rank_demand.cpp
   live_policy.cpp live_policy_manifest.cpp plan_cache.cpp xbigcherry.cpp v2/s10_inputs.cpp v2/p1_producer.cpp)
-add_library(bc_serving STATIC ${bc_manifest_writer_sources} session.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp calibration_watch.cpp sdk_check.cpp lab_experiment.cpp)
+add_library(bc_serving STATIC ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp calibration_watch.cpp sdk_check.cpp lab_experiment.cpp)
 
 target_link_libraries(bc_serving PUBLIC bc_jcs bc_serving_v2 bc_owner_map bc_serving_v2_runtime_receipt bc_feature_state)
 target_compile_features(bc_serving PUBLIC cxx_std_20)

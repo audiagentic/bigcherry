@@ -183,7 +183,17 @@ int main(int argc, char** argv) {
             const auto r = v3::resolve_s10(mixed, in);
             return r.ok() ? std::string() : v3::render_human("apply", r.error());
         };
-        check(refusal_of(apply).find("receipt") != std::string::npos, "an unqualified apply was not refused for its receipt");
+        {   // no receipt: the plan observes, holds no settings and names the cards
+            std::vector<std::string> told;
+            v3::S10Inputs unapproved = apply;
+            unapproved.power.unapproved = [&told](const std::vector<std::string>& cards) { told = cards; };
+            const auto r = v3::resolve_s10(mixed, unapproved);
+            check(r.ok() && r.value().spec.plan.power.mode == v3::PowerMode::kObserve && told.size() == 2,
+                  "an unqualified apply was not turned into a plan that writes nothing");
+            for (const auto& device : r.value().spec.plan.power.devices)
+                check(!device.settings.power_cap_w && !device.settings.sclk_max_mhz && !device.settings.vddgfx_offset_mv,
+                      "an unapproved plan kept settings");
+        }
         apply.power.qualified_by = [](const std::string&, const v3::PowerSettings&) { return std::optional<std::string>("run-1"); };
         const auto applied = v3::resolve_s10(mixed, apply);
         check(applied.ok() && applied.value().spec.plan.power.mode == v3::PowerMode::kApply, "a qualified apply was refused");

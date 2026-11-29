@@ -150,7 +150,7 @@ int main(int argc, char** argv) {
         inputs.profile = "production";
         inputs.instance_id = "11111111-1111-4111-8111-111111111111";
         inputs.producer_sha256 = std::string(64, 'a');
-        inputs.s10.power_profile = "stock";
+        inputs.s10.power_profile = inputs.s10.power_rules.name = "stock";
         inputs.s10.now_unix_s = 1800000000;
         inputs.s10.calibration_records = Json::array();
         check_snapshot_required(inputs);

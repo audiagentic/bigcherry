@@ -35,8 +35,8 @@ struct XBigcherry {
                    kernels = nlohmann::json::object();
 
     std::int64_t rank_count() const;
-    // The named power profile of engines/radiance/power-profiles.yaml this config selects; stock when absent.
-    std::string power_profile() const { return power.contains("profile") ? power.at("profile").get<std::string>() : "stock"; }
+    // The named power profile of the work root's power-profiles.yaml this config selects; "default" when absent.
+    std::string power_profile() const { return power.contains("profile") ? power.at("profile").get<std::string>() : "default"; }
 };
 
 // Decodes the inspector's `x_bigcherry` value. Unknown keys, wrong types, a missing required key, an unsupported

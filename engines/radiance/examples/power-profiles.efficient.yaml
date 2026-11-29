@@ -1,0 +1,39 @@
+# Example only: nothing loads this file. bc-serve reads <work-root>/power-profiles.yaml and creates it (stock, and
+# default extending stock) when it is missing. To run a host at the efficient settings, copy the `efficient` profile into
+# that file and make `default` extend it.
+#
+# A profile has an optional `extends`, `default_mode` and `rules`. A child's rule overrides its parent's rule of the same
+# (role, arch) setting by setting, null removes an inherited setting, and a new rule is added (it needs evidence).
+# default_mode is inherited; observe when no profile in the chain says. apply: a model start applies the rules to the
+# cards it runs on and its stop restores the originals; observe writes nothing without --allow-power-apply. A profile
+# without settings writes nothing. Every write still needs a qualifying per-card receipt, the gpu lease and the shared
+# PowerTransaction owner. No physical BDF belongs in a profile.
+schema: 1
+profiles:
+  stock:
+    default_mode: observe
+  efficient:
+    default_mode: apply
+    rules:
+      - role: engine
+        arch: gfx1100
+        evidence: docs/reference/power-tuning-evidence-2026-11.md
+        settings: {sclk_max_mhz: 2700, vddgfx_offset_mv: -125}
+      - role: "helper*"
+        arch: gfx1100
+        evidence: docs/reference/power-tuning-evidence-2026-11.md
+        settings: {sclk_max_mhz: 2700, vddgfx_offset_mv: -125}
+      - role: engine
+        arch: gfx1201
+        evidence: docs/reference/power-tuning-evidence-2026-11.md
+        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -125, power_cap_w: 210}
+      - role: "helper*"
+        arch: gfx1201
+        evidence: docs/reference/power-tuning-evidence-2026-11.md
+        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -125, power_cap_w: 210}
+  default: {extends: efficient}
+  # A tweak of an inherited profile: no power cap on the R9700 engine rank, everything else as efficient.
+  # efficient-uncapped:
+  #   extends: efficient
+  #   rules:
+  #     - {role: engine, arch: gfx1201, settings: {power_cap_w: null}}

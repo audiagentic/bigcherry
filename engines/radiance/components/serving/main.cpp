@@ -511,6 +511,17 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         const auto card = hardware.inspect(pci.value());
         return card ? bc::serving::power::probe_of(card.value()) : bc::serving::v2::S10DeviceProbe{};
     };
+    // Said once per start, however many plans the start resolves.
+    inputs.power.evidence.unapproved = [warned = std::make_shared<bool>(false)](const std::vector<std::string>& cards) {
+        if (!std::exchange(*warned, true)) {
+            std::string list;
+            for (const auto& card : cards) list += (list.empty() ? "" : ", ") + card;
+            std::cerr << "bc-serve: WARNING the power profile is not applied and nothing is written to any card: no "
+                         "approval (qualification receipt) for these settings on " << list
+                      << ". Approve them with one supervised lab start under this work root, holding the gpu lease: "
+                         "bc-serve serve ... --allow-power-apply --qualify-power\n";
+        }
+    };
     inputs.power.evidence.qualified_by = [&hardware, receipts_dir](const std::string& bdf,
                                                                    const bc::serving::v2::PowerSettings& settings) {
         const auto pci = bc::serving::power::PciAddress::parse(bdf);
@@ -585,6 +596,10 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.plan = [inputs, power_site_yaml](const fs::path& rd, const ss::Hooks& given) {
         ss::Hooks hooks = given;
         hooks.power_site_yaml = power_site_yaml;
+        if (!inputs.work_root.empty()) {
+            hooks.power_profiles_file = fs::absolute(inputs.work_root) / "power-profiles.yaml";
+            hooks.power_profiles_writable = true;
+        }
         return ss::plan_engine_only(inputs, rd, hooks);
     };
     if (retryable)   // a start that held a GPU lease must still hold it
@@ -684,9 +699,13 @@ int explain_command(int argc, char** argv) {
     if (!native_config.empty() &&
         (opts.model_root.empty() || !fs::is_regular_file(native_config) || !fs::is_directory(opts.model_root)))
         throw std::runtime_error("explain: --native-config and --model-root must name an existing file and directory");
+    // explain reads the work root's power profiles and writes nothing.
+    ss::Hooks reading;
+    if (!work_root.empty())
+        reading.power_profiles_file = fs::absolute(work_root) / "power-profiles.yaml";
     // The config is its native YAML: read it, device-free, through the engine's parser before resolving.
     try {
-        ss::attach_inspected_config(opts, name, native_config, self, engine_binary, ss::Hooks{});
+        ss::attach_inspected_config(opts, name, native_config, self, engine_binary, reading);
     } catch (const ss::PlanFailed& error) {
         throw std::runtime_error(std::string("explain: ") + error.what());
     }
@@ -711,7 +730,7 @@ const std::string cache_note = work_root.empty()
             ~Cleanup() { std::error_code ignored; fs::remove_all(path, ignored); }
         } cleanup{scratch};
         try {
-            const ss::EngineStart plan = ss::plan_engine_only(preflight, scratch, ss::Hooks{});
+            const ss::EngineStart plan = ss::plan_engine_only(preflight, scratch, reading);
             const Json& report = plan.native_preflight_receipt;
             if (json) {
                 std::cout << Json{{"result", "pass"}, {"config", name}, {"values", plan.native_preflight_values},

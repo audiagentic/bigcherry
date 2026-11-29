@@ -23,6 +23,7 @@ struct S10PowerProfile {
   std::string name;
   std::vector<S10PowerRule> rules; // authoritative named profile, no BDF literals
   bool apply_by_default = false;   // default_mode: apply: a start applies the rules without --allow-power-apply
+  std::vector<std::string> chain;  // this profile and every one it extends, in that order
 };
 struct S10ControlProbe {
   int64_t minimum = 0;
@@ -44,6 +45,9 @@ struct S10PowerEvidence {
   callback::Guarded<S10DeviceProbe(const std::string &bdf)> probe;
   callback::Guarded<std::optional<std::string>(const std::string &bdf, const PowerSettings &)> qualified_by;
   bool qualify = false;
+  // Told when a plan that would apply is made observe-only because these cards ("role arch BDF") have no
+  // qualifying receipt for their settings.
+  callback::Guarded<void(const std::vector<std::string> &cards)> unapproved;
 };
 struct S10PolicyPreflight {
   LivePolicyRequested requested = LivePolicyRequested::kNotApplicable;
