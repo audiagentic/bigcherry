@@ -139,6 +139,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 CONSOLIDATION 2026-11-22 PRBE-QFP: receiving QFP48. Prior acceptance remains mandatory; this is a planning ownership consolidation, not an executed implementation or evidence/quality pass. Independent hardware routes and production-safe fallbacks remain conditional. Full original design, source/negative receipts and historical review survive in each archived source plan.
 
+2026-11-29: owns what superseded PNRO04 left unproven for the llama.cpp BF16 GDN patch 1253: the prelaunch guard for unsupported GQA, composition on the current pin, and fallback checks. None of these is recorded as passed.
+
 ## 2026-10-18 BCOP293 — native HIP four-head lightning-indexer LDS/head-pass discriminator
 
 **Disposition: PROFILE_FIRST, no implementation or GPU queue.** At pinned llama.cpp b11552 (23b0202a), ggml/src/ggml-cuda/lightning-indexer.cu blob 429d2e200c84 already contains merged #29901; BigCherry 1335 is superseded since b11474. Upstream [#30080](https://github.com/ggml-org/llama.cpp/pull/30080) (2026-10-07) subsequently added a **two-head-per-pass** query-staging mechanism, enabled only for MUSA<220; HIP still uses four. This is a **new native resource-geometry** question, not a repeat of validated 1335 tile-vs-vector, QFP03 TOP_K, QFP25 sparse FA or QFP17/1332 mask tiling. No new dispatcher, kernel owner, allocator, scheduler or runtime flag.
@@ -284,3 +286,4 @@ Long-context per-unit-effort execution order after the provider diagnostic: **13
 
 - RV4486
 - 2026-11-22T09:45:28.947111+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-11-29T00:57:48.902507+00:00 (updated-by): Updated: section:notes

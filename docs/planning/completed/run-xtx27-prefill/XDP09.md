@@ -2,7 +2,7 @@
 id: XDP09
 order: 8
 plan: run-xtx27-prefill
-state: in_progress
+state: superseded
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -13,7 +13,45 @@ work: M
 
 # Integrate verified XDP optimization slices without production regressions
 
-> Archived 2026-11-12 from branch `exp/xtx27-prefill-opt` (git tag `archive/exp-xtx27-prefill-opt`), which never merged. Its lab programs and tests are in that tag.
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+Superseded 2026-11-29: reusable lab tools merged (#784, #786); the unqualified kernels stay in git tag archive/exp-xtx27-prefill-opt. Reopen only against current-pin evidence.
 
 ## Objective
 
@@ -149,3 +187,8 @@ holds it; never launch an unleased test or serving process.
 The initial source37 HIP `libr3` builds completed, but numeric launches were **rejected by the kernel loader before executing a test**: the chosen rad-kbench executables expected ABI31 or ABI35. This is **not** numerical failure or speed evidence. The pinned, matched ABI35 pair for XDP08 is source `${BC_WORK_ROOT}/sources/98156549a09fba19e384a8c9decfe345` and runtime prefix `${BC_WORK_ROOT}/builds/ccb649ea788a5272eead885012a9a915/a4040b3a1a4f4cd9002bfa7c081e2ddd/runtime-prefix`; that source passes the complete native rewrite drift check with zero failures. A cached `radiance_DIR` initially resolved an older ABI31 prefix despite the new `CMAKE_PREFIX_PATH`; both ON and OFF experimental scratch builds were explicitly reconfigured with the **matching ABI35 radiance_DIR**, with no modification to the serving build or production runtime. No unleased GPU runs are permitted. As of this checkpoint a concurrent BigCherry 4-GPU regression process holds the exclusive lease, so actual ON/OFF checked numerical and speed measurements remain a separate, mandatory gate.
 
 **Decision XDP09-D1:** do not call ABI-rejected tests regressions and do not land/enable an unmeasured INT8 kernel optimisation. Pair the correct ABI35 plugin with the same ABI35 `rad-kbench` and `libref`, and compare ON/OFF against identical fixtures. All GPU and quality results must be new, not inherited from the standalone IU4 results.
+
+## Change Log
+
+- 2026-11-29T00:58:13.522505+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:57.858374+00:00 (state-transition): State: in_progress → superseded

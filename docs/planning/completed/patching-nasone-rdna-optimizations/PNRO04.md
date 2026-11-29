@@ -2,7 +2,7 @@
 id: PNRO04
 order: 0
 plan: patching-nasone-rdna-optimizations
-state: in_progress
+state: superseded
 created-at: '2026-09-09T10:52:17.766702+00:00'
 breadth: ''
 skill: advanced
@@ -82,6 +82,8 @@ BACKLOG TRIAGE 2026-11-04 (MERGE into QFP17; revalidated against main 6eb31a708,
 
 2026-11-22 owner handoff from decision-only BCOP113: Unresolved action / terminal gate. Source-bounded action/stop rule: First run host selector ratio/architecture/flag fixture and pristine b11474 patch-composition/build check; **reject any expansion** that aborts on unsupported ratios or alters state publication. Reuse existing qualification infrastructure, no competing hardware queue. Only if an actual supported workload hits the route, measure b11474 on/off KKT/scan critical path, scratch/pool/graph lifetimes, and full-vocabulary/greedy/KLD + state parity with four-session paired hardware controls. Close without further code if no >=3% theoretical E2E opportunity; promote a new default-off change only on >=3% CI95-low E2E with <=1% controls and no correctness regression. Historical validated 1253 remains unchanged. See docs/planning/completed/patching-bc-optimizations/BCOP113.md for the complete source/shape/negative case and evidence. PNRO04 is the only active implementation owner; this handoff does not qualify a kernel, change a source pin or authorize extra dispatch code.
 
+Superseded 2026-11-29 by QFP17, which owns the llama.cpp GDN lane. The unproven checks for patch 1253 are noted there and are not claimed as passed.
+
 ## 2026-10-15 authoritative source/receipt reconciliation (BCOP225; pinned b11552)
 
 **Disposition: preserve 1253 as the existing validated, default-on BF16 chunked-GDN implementation on its qualified shapes; do not port a second kernel.** This supersedes the historical predicate-only/untested text below. `engines/llamacpp/patches/1253_nro04_gfx1100_bf16_chunked_gdn/patch.toml` is `validated`, `requires=[]`, `conflicts=[1221_rd50_gdn_chunked_recurrence]`; 1254 MTP prefix/tail independently remains `untested`. The 1253 README/TESTING previously claimed `untested`, an opt-in and a dependency on conflicting 1221; those claims are stale. Historical qualification is b11126, **not** current b11552 qualification.
@@ -128,3 +130,5 @@ BACKLOG TRIAGE 2026-11-04 (MERGE into QFP17; revalidated against main 6eb31a708,
 - 2026-09-26T01:25:37.283467+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-04T04:10:17.083300+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T05:16:08.789784+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:33.294937+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:59:17.612076+00:00 (state-transition): State: in_progress → superseded

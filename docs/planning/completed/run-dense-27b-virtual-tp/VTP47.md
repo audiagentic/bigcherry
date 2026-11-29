@@ -2,7 +2,7 @@
 id: VTP47
 order: 0
 plan: run-dense-27b-virtual-tp
-state: in_progress
+state: superseded
 created-at: '2026-11-23T20:42:19.617288+00:00'
 breadth: ''
 skill: advanced
@@ -70,6 +70,8 @@ Medium. Risk: extra reduction work and launches cancel the gain for the tiniest 
 
 **2026-11-24 ACCEPT-WORK (a rule, not a constant).** Eight waves a workgroup instead of four in the K-parallel tile gained 13-17% on the attention k/v shape and 6-7% on MLP down at M <= 16, was level on the large rows, and lost 1-5% on attention q/gate: so only a rule keyed on the weight's row count (workgroups launched against the device's compute units) qualifies, derived from the launch geometry, never a per-shape table. Gates: byte identity of the int32 sums and outputs (the float combine order must stay), no regression on any shape in cold and warm replay, A/B as a regression check.
 
+Superseded 2026-11-29: the K-parallel launcher layout and its measurements predate the 2.3 provider layout. Not re-measured, and the 650 GB/s targets were not shown to be met. Open a new kernel item only if a current 2.3 trace shows the bottleneck, with no model-shaped launch constants.
+
 ## Change Log
 
 - 2026-11-23T20:42:19.617288+00:00 (created-by): Created by agent
@@ -78,3 +80,5 @@ Medium. Risk: extra reduction work and launches cancel the gain for the tiniest 
 - 2026-11-23T20:54:39.540860+00:00 (updated-by): Updated: section:description, section:steps, section:notes
 - 2026-11-23T20:55:50.196625+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T23:21:21.233208+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:23.368286+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:59:07.759434+00:00 (state-transition): State: in_progress → superseded

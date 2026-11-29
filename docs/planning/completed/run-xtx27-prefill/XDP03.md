@@ -2,7 +2,7 @@
 id: XDP03
 order: 2
 plan: run-xtx27-prefill
-state: in_progress
+state: superseded
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -29,6 +29,88 @@ shards (~52 GB). No re-download is needed. Use BF16 directly rather than
 dequantizing the present Quark MXFP4 container (rounding would compound).
 The current 27B geometry is 64 dense layers, with 16 full-attention
 layers; its declared context is 262,144, **not 1M**.
+
+## Steps
+
+1. **Current checkpoint and encoding inventory**: confirm exact BF16
+   source digest, model tensor names, candidate GPU capabilities, native
+   W4/INT8/MXFP4 kernel row at the projection geometry, and current
+   kernel library provenance. Parse the model's actual layer types.
+2. **Mixed recipe and matched control**: generate reproducible
+   baseline and mixed recipes from the **same** BF16 source; record
+   experiment manifest, `cut`, quant ranges and all fallback formats.
+   Start with `cut=40`, `preserve=8`; test 32/40/48 later. The
+   optional R9700 FP8 suffix trades more weight memory for quality/speed.
+3. **Engine preflight under exclusive lease**: run `rad-convert
+   --plan-only` against the pinned, production `libr3` / `libr4d`
+   library stack. It may initialize device plugins, so **do not run
+   during someone else's GPU lease**. Fail on any missing producer's
+   BF16 plane, mismatched activation dtype, GEMM/kernel row, TP
+   alignment or layout, or architecture format rejection.
+4. **Quality, kernel and memory tests**: once plan checks pass, create
+   matched BF16->MXFP4 control and mixed `.rad` outputs, capture
+   `rad-info -v`, tensor-wise quant error, kernel oracle, KLD/top-1
+   vs BF16 and control, and head/token agreement. W4 is a *stored
+   encoding*; profile the **actual** gfx1100 W4 GEMM instructions and
+   host quantization overhead before calling it native-fast.
+5. **Benchmark as a joint objective**: on the same TP2 dual-XTX
+   pinned engine compare cold/warm TTFT, 2K-32K prefill, decode
+   ms/token, concurrency, VRAM **weights vs KV vs activations**, and
+   output quality; no unpaired one-shot winner. Repeat on the R9700
+   with each R9700-relevant suffix encoding in its **existing supported
+   single-card geometry**, before writing stage code.
+6. **Static GPU-aware variant selection (design)**: model a mapping
+   `layer range -> stage group -> device type -> preferred quant
+   variant`. Persist a provenance/key for each immutable variant.
+   Resolve profiles at **model admission / restart**, not every token.
+   Validate stage memory (XDP02), performance and a quality ceiling
+   with joint optimization and an explicit fallback to qualified MXFP4.
+7. **Runtime integration (not yet implemented)**: decide whether to
+   support multiple `.rad` files, per-layer sidecar variants or
+   container extension. Each logical weight currently exists only once
+   in a container; a true multi-variant loader needs lookup, GPU
+   constraints, residency accounting, variant cache invalidation and
+   fail-closed error paths. A full R9700 layer stage needs transfer,
+   synchronization, per-stage KV/GDN ownership and continuation
+   correctness **before** any dynamic placement. Live mid-request
+   migration is a separate, likely costly experiment.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A measured, quality-gated mixed-quantization candidate from the same
+BF16 source as its matched control, demonstrating a net speed/capacity
+benefit on the actual two-XTX workload, **or** a documented negative
+result. A separate staged design must prove safe GPU-specific variant
+selection, memory admission, and correctly owned state before claiming
+dynamic hardware-specific execution.
+
+## Notes
+
+Superseded 2026-11-29: the offline quantisation planner is on main (#786); mixed-quant execution was overtaken by the measured IQR-V4 work. The remaining BF16-promotion goal is noted in XDP11.
 
 ## Technical findings / non-goals
 
@@ -92,51 +174,6 @@ only for tests; selection-to-recipe promotion requires **measured**
 evidence, a matching checkpoint config digest and complete layer
 coverage. The selector is **not a serving admission plugin**. No vendor source changes.
 
-## Steps
-
-1. **Current checkpoint and encoding inventory**: confirm exact BF16
-   source digest, model tensor names, candidate GPU capabilities, native
-   W4/INT8/MXFP4 kernel row at the projection geometry, and current
-   kernel library provenance. Parse the model's actual layer types.
-2. **Mixed recipe and matched control**: generate reproducible
-   baseline and mixed recipes from the **same** BF16 source; record
-   experiment manifest, `cut`, quant ranges and all fallback formats.
-   Start with `cut=40`, `preserve=8`; test 32/40/48 later. The
-   optional R9700 FP8 suffix trades more weight memory for quality/speed.
-3. **Engine preflight under exclusive lease**: run `rad-convert
-   --plan-only` against the pinned, production `libr3` / `libr4d`
-   library stack. It may initialize device plugins, so **do not run
-   during someone else's GPU lease**. Fail on any missing producer's
-   BF16 plane, mismatched activation dtype, GEMM/kernel row, TP
-   alignment or layout, or architecture format rejection.
-4. **Quality, kernel and memory tests**: once plan checks pass, create
-   matched BF16->MXFP4 control and mixed `.rad` outputs, capture
-   `rad-info -v`, tensor-wise quant error, kernel oracle, KLD/top-1
-   vs BF16 and control, and head/token agreement. W4 is a *stored
-   encoding*; profile the **actual** gfx1100 W4 GEMM instructions and
-   host quantization overhead before calling it native-fast.
-5. **Benchmark as a joint objective**: on the same TP2 dual-XTX
-   pinned engine compare cold/warm TTFT, 2K-32K prefill, decode
-   ms/token, concurrency, VRAM **weights vs KV vs activations**, and
-   output quality; no unpaired one-shot winner. Repeat on the R9700
-   with each R9700-relevant suffix encoding in its **existing supported
-   single-card geometry**, before writing stage code.
-6. **Static GPU-aware variant selection (design)**: model a mapping
-   `layer range -> stage group -> device type -> preferred quant
-   variant`. Persist a provenance/key for each immutable variant.
-   Resolve profiles at **model admission / restart**, not every token.
-   Validate stage memory (XDP02), performance and a quality ceiling
-   with joint optimization and an explicit fallback to qualified MXFP4.
-7. **Runtime integration (not yet implemented)**: decide whether to
-   support multiple `.rad` files, per-layer sidecar variants or
-   container extension. Each logical weight currently exists only once
-   in a container; a true multi-variant loader needs lookup, GPU
-   constraints, residency accounting, variant cache invalidation and
-   fail-closed error paths. A full R9700 layer stage needs transfer,
-   synchronization, per-stage KV/GDN ownership and continuation
-   correctness **before** any dynamic placement. Live mid-request
-   migration is a separate, likely costly experiment.
-
 ## Reproduction (no GPU)
 
 ```sh
@@ -183,15 +220,6 @@ Given reviewed **measured** selection output, the generator accepts `--profile s
 - Never edit `vendor/radiance` directly; all code changes via managed
   components/patches, in this existing worktree; no push/PR.
 
-## Acceptance Criteria
-
-A measured, quality-gated mixed-quantization candidate from the same
-BF16 source as its matched control, demonstrating a net speed/capacity
-benefit on the actual two-XTX workload, **or** a documented negative
-result. A separate staged design must prove safe GPU-specific variant
-selection, memory admission, and correctly owned state before claiming
-dynamic hardware-specific execution.
-
 ## Change Log
 
 - 2026-11-09: BF16 source confirmed local; generator, per-weight W4/MXFP4
@@ -206,3 +234,5 @@ dynamic hardware-specific execution.
 Radiance already has Qwen3.8-27B IQR-V4 measured per-band/projection bit allocation, GPTQ calibration, and IQ6R-V4 recipes; assess them before inventing a mixed-precision converter. Use original BF16 with verified source hashes, representative Hessians and the prescribed vocabulary-head preparation. Preserve W8A8 and MXFP4 matched controls. Published IQR KL/top-1 is not local TP3 acceptance. VTP06/VTP11 own calibration/quality, VTP09 kernel qualification, VTP14 TP3 acceptance and XDP10 optional static variant loading.
 
 After IQ6R baseline qualification, rank single projections for **selective BF16/F16 promotion** using held-out BF16-reference KL, top-1, PPL, per-layer errors and long-context traces; consider final-layer gate/up/down, attention/GDN output and vocabulary head first, without presuming sensitivity. F16 requires its own range/accuracy test: it is not an automatic substitute for BF16. Test smallest promotion before an entire layer. For each candidate require `rad-convert --plan-only`, actual gfx1100 libr3 and gfx1201 libr4d layout/kernel and activation-ABI checks, TP shard agreement, physical VRAM/KV cost, numerical and end-to-end prefill/decode results. The `qwen35_w8a8` rotated INT8 activation trunk does not license arbitrary BF16/F16 or FP8 substitutions. Fail closed; no silent fallback or runtime switching. Promote only when measured quality improvement justifies measured latency and lost KV capacity.
+- 2026-11-29T00:58:03.674576+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:48.069604+00:00 (state-transition): State: in_progress → superseded

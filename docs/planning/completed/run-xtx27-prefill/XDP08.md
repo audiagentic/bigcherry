@@ -2,7 +2,7 @@
 id: XDP08
 order: 7
 plan: run-xtx27-prefill
-state: in_progress
+state: superseded
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -51,8 +51,9 @@ work: M
 
 ## Notes
 
-
 2026-11-13: XDP08-A (per-row weight-scale LDS staging in native `gemm_i8a8_tiled`) is carried as VTP37 step 5 for the int8 TP3 world, measured end to end there.
+
+Superseded 2026-11-29: the default-off R3_I8_SWS_LDS experiment is not on main (no match in engines or tools) and the 2.3 libr3 provider layout replaced its base. A new candidate needs a current provider diagnosis and its own oracle.
 
 ## Goal and limits
 
@@ -308,3 +309,5 @@ speed-up are demonstrated.
 ## Change Log
 
 - 2026-11-12T23:31:17.236650+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:08.633453+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:52.971229+00:00 (state-transition): State: in_progress → superseded

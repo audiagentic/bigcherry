@@ -2,7 +2,7 @@
 id: XDP02
 order: 1
 plan: run-xtx27-prefill
-state: in_progress
+state: superseded
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -26,42 +26,6 @@ Capacity and speed are **joint goals**, not serial gates: run independent
 card-free three-card placement design now; qualify two-XTX kernel/prefill
 while it proceeds. Implement a full-layer R9700 stage only after the
 software routing/ownership and transfer microbenchmarks succeed.
-
-## Quantified facts and candidate layouts
-
-The local config has 64 transformer layers, 16 `full_attention` (at 3,
-7, ..., 63), 48 `linear_attention` and 4 KV heads of width 256. Classical
-K+V per token at fp8 is 2 * 16 * 4 * 256 = 32,768 bytes for the *whole*
-model, or 32 GiB for 1,048,576 tokens. Per-layer GDN recurrent state
-does not scale linearly per token the same way, but its per-session state,
-convolution buffers and checkpoints **still count** toward a real plan.
-
-| Model partition | Full-attention layers on XTX TP2 | FP8 attention KV / XTX at 1M | Full-attention layers on R9700 | FP8 attention KV / R9700 at 1M |
-|---|---:|---:|---:|---:|
-| 64 XTX, none R9700 | 16 | 16 GiB | 0 | 0 |
-| 48 XTX + 16 R9700 | 12 | 12 GiB | 4 | 8 GiB |
-| 40 XTX + 24 R9700 | 10 | 10 GiB | 6 | 12 GiB |
-| 32 XTX + 32 R9700 | 8 | 8 GiB | 8 | 16 GiB |
-
-The first table covers only *logical FP8 full-attention K+V* at one
-session and one 1M context: TP2 rank ownership halves its own stage's
-KV, while the single-card R9700 stage has full heads. The three-card
-total remains 32 GiB; splitting does not make KV disappear. It spreads
-that memory across 80 GiB nominal VRAM while also moving some resident
-weights off the XTXs.
-
-The measured all-64 TP2 static weight footprint was ~7.51 GiB per XTX
-under the existing MXFP4 build. 16 GiB attention KV + those weights
-already occupies ~23.51/24 GiB per XTX before buffers. A conservative
-illustrative 2 GiB/card reserve makes it **not fit** on TP2. Stage-specific
-weight residency, replicated norms/output head, tokenizer embedding,
-activation buffers and architecture effects have *not* been measured.
-
-`tools/lab/radiance/xtx27_kv_budget.py` implements exact layer-based
-classical K+V arithmetic, optional stage cuts and explicitly **illustrative**
-weights/reserve calculations. Its defaults of 7.51 GiB full TP2 rank
-weights and 2 GiB reservation are **projections, not planner admission**.
-It reports the declared trained context and flags requests beyond it.
 
 ## Steps
 
@@ -99,6 +63,14 @@ It reports the declared trained context and flags requests beyond it.
    decode. Balance placement cut from measurements, not just capacity
    math.
 
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
 ## Files
 
 - `tools/lab/radiance/xtx27_kv_budget.py`
@@ -112,6 +84,14 @@ Card-free 1M arithmetic, exact attention-layer split, invalid shapes,
 head sharding, 262K-native warning; **no GPU stage exists yet**.
 A runtime proof must show actual stage weight/VRAM budgets, KV ownership,
 context fidelity and request admission.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
 
 ## Acceptance Criteria
 
@@ -129,8 +109,48 @@ Hardware-specific weight variants are tracked in XDP03. For any stage cut, the G
 Link to HD2701 (heterogeneous dense workstream) in review; that plan is
 in a different experimental worktree, so do not edit or merge it here.
 
+Superseded 2026-11-29 by native TP3 with per-rank KV. Not delivered: a verified 1M-context model on one session, and an R9700 full-layer pipeline stage; either needs its own reviewed item. Pooled KV capacity does not prove them.
+
+## Quantified facts and candidate layouts
+
+The local config has 64 transformer layers, 16 `full_attention` (at 3,
+7, ..., 63), 48 `linear_attention` and 4 KV heads of width 256. Classical
+K+V per token at fp8 is 2 * 16 * 4 * 256 = 32,768 bytes for the *whole*
+model, or 32 GiB for 1,048,576 tokens. Per-layer GDN recurrent state
+does not scale linearly per token the same way, but its per-session state,
+convolution buffers and checkpoints **still count** toward a real plan.
+
+| Model partition | Full-attention layers on XTX TP2 | FP8 attention KV / XTX at 1M | Full-attention layers on R9700 | FP8 attention KV / R9700 at 1M |
+|---|---:|---:|---:|---:|
+| 64 XTX, none R9700 | 16 | 16 GiB | 0 | 0 |
+| 48 XTX + 16 R9700 | 12 | 12 GiB | 4 | 8 GiB |
+| 40 XTX + 24 R9700 | 10 | 10 GiB | 6 | 12 GiB |
+| 32 XTX + 32 R9700 | 8 | 8 GiB | 8 | 16 GiB |
+
+The first table covers only *logical FP8 full-attention K+V* at one
+session and one 1M context: TP2 rank ownership halves its own stage's
+KV, while the single-card R9700 stage has full heads. The three-card
+total remains 32 GiB; splitting does not make KV disappear. It spreads
+that memory across 80 GiB nominal VRAM while also moving some resident
+weights off the XTXs.
+
+The measured all-64 TP2 static weight footprint was ~7.51 GiB per XTX
+under the existing MXFP4 build. 16 GiB attention KV + those weights
+already occupies ~23.51/24 GiB per XTX before buffers. A conservative
+illustrative 2 GiB/card reserve makes it **not fit** on TP2. Stage-specific
+weight residency, replicated norms/output head, tokenizer embedding,
+activation buffers and architecture effects have *not* been measured.
+
+`tools/lab/radiance/xtx27_kv_budget.py` implements exact layer-based
+classical K+V arithmetic, optional stage cuts and explicitly **illustrative**
+weights/reserve calculations. Its defaults of 7.51 GiB full TP2 rank
+weights and 2 GiB reservation are **projections, not planner admission**.
+It reports the declared trained context and flags requests beyond it.
+
 ## Change Log
 
 - 2026-11-09: Linked XDP03 heterogeneous quant variants and resident-VRAM admission; stage execution remains unimplemented.
 - 2026-11-09: Added capacity-first owner constraint and card-free
   full-attention KV geometry and placement feasibility model.
+- 2026-11-29T00:57:58.748436+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:43.148153+00:00 (state-transition): State: in_progress → superseded

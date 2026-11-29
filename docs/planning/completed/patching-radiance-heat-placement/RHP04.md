@@ -2,7 +2,7 @@
 id: RHP04
 order: 12
 plan: patching-radiance-heat-placement
-state: in_progress
+state: superseded
 created-at: '2026-10-15T01:35:00+00:00'
 breadth: ''
 skill: advanced
@@ -77,6 +77,8 @@ STAGE-1 POLICY: FURTHER FINDINGS AND THE NEXT DESIGN 2026-11-04. (a) Placement-d
 
 
 2026-11-20 current-scope clarification (RV4243): consume only RHP09 calibration accepted for the exact current source/ABI, layout and device identity. The live runtime owner map and RHP11 epoch remain authoritative; optimize exposed critical path plus move cost and uncertainty separately for decode/prefill. RHP07 owns stability, RHP13 unified residency, and RHP22 forced-churn quality. No separate Strata cache or calibration service.
+
+Superseded 2026-11-29: stage-1 heat placement and live target maps were delivered; the remaining cost-model work is noted in RHP09, with gates in RHP12 and allocator consolidation in RHP13. No second placement policy.
 
 ## Implementation-grade notes (2026-10-15)
 
@@ -204,3 +206,5 @@ Merged build with the live policy on and the effect gate on (the same experiment
 
 - RV4243
 - 2026-11-20T02:31:52.428376+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:28.310856+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:59:12.709595+00:00 (state-transition): State: in_progress → superseded

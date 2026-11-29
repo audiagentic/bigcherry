@@ -77,6 +77,8 @@ Completed 128/256/512-row pipeline floor screen plus matched installed 2.2 2020.
 
 Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same FP8, exact wire, tune pieces4/fuse1/once1/duplex1, pipe min256, batch2048, target75, no prefix, stock observe. Four fresh managed starts and 16 successful matched-prompt rounds, pre/post receipts, 8 portable exports, 0 preemptions, clean stops. Pooled 512/192 medians 4 groups 344.5355 t/s, TTFT2.001s, P95 gap40.154ms; 2 groups341.3955,2.054s,40.001ms. 4K/256 106.884 vs104.746 t/s, TTFT15.810 vs16.199s, P95 gap213.366 vs218.498ms. No compelling gain: retain4 groups, no production change. Historic360.8315 short throughput still above provisional target; investigate actual per-rank small-batch replay vs old binary, not more grid/pipeline sweeps. Evidence tp3-collective-recovery.json. No numerical quality claim for experimental geometry; no formal acceptance. DFlash tree not active at chain depth3; do not enable wider on TP3 until rank agreement over token AND parent arrays qualified.
 
+2026-11-29, from superseded VTP42: the production prefill governor (rad0036) shipped; its replay simulator, policy-equivalence and wait-bound tests were not delivered. Any of that which fast qualification needs is assessed here; no second scheduler.
+
 ## Change Log
 
 - 2026-11-27T10:22:17.436914+00:00 (created-by): Created by agent
@@ -98,3 +100,4 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 - 2026-11-27T22:07:08.762956+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T22:28:47.909252+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T22:32:17.975269+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:57:39.209787+00:00 (updated-by): Updated: section:notes
