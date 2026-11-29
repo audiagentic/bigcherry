@@ -1,0 +1,47 @@
+"""RSC21 step 6, recall: invented facts placed early, middle and late in a long document, each asked for on its own.
+All facts share one sentence form, so the others are distractors. Two questions ask about sites that are never named."""
+import importlib.util, json, random, sys, time, urllib.request
+from pathlib import Path
+T = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('agentreplay', T / 'up/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+url, out, seed = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3])
+SITES = ['Amberfell', 'Brackwater', 'Cindermoor', 'Dunhollow', 'Eskerby', 'Fallowmere', 'Gorsedale', 'Harrowgate Cross', 'Ivystead', 'Jarrow Pike',
+         'Kestrel Row', 'Lindenshaw', 'Marlpit', 'Netherby', 'Oakhanger', 'Pennywell', 'Quarrendon']
+ZONES = (('early', .02, .08), ('middle', .46, .54), ('late', .92, .98))
+def post(path, body):
+    req = urllib.request.Request(url + path, json.dumps(body).encode(), {'content-type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=900) as r: raw = r.read()
+    return json.loads(raw) if raw else {}
+model = ar.Server(url, None, 60).model(); text = ar.corpus()
+for size in (32000, 256000, 505000):
+    rng = random.Random(seed * 1000003 + size); pieces = []; have = 0
+    while have < size - 600:
+        n = int(min(4000, max(200, size - 600 - have)) * ar.CHARS_PER_TOKEN); at = rng.randrange(0, len(text) - n); piece = text[at:at + n] + '\n'
+        have += post('/tokenize', {'prompt': piece})['count']; pieces.append((have, piece))
+    names = rng.sample(SITES, len(SITES)); facts = []
+    for z, (zone, lo, hi) in enumerate(ZONES):
+        for k in range(5):
+            facts.append({'site': names[z * 5 + k], 'zone': zone, 'code': f"{''.join(rng.choice('BCDFGHJKLMNPQRSTVWXZ') for _ in range(2))}-{rng.randrange(1000, 10000)}",
+                          'at': (lo + (hi - lo) * (k + .5) / 5) * have})
+    pending = sorted(facts, key=lambda f: f['at']); doc = []; prev = 0
+    for upto, piece in pieces:
+        doc.append(piece)
+        while pending and pending[0]['at'] <= upto:
+            f = pending.pop(0); f['token_position'] = upto
+            doc.append(f"\n\nNOTE FOR LATER: the vault code for site {f['site']} is {f['code']}.\n\n")
+    assert not pending
+    doc = ''.join(doc); asks = facts + [{'site': n, 'zone': 'absent', 'code': None} for n in names[15:]]
+    rng.shuffle(asks); post('/reset_prefix_cache', {})
+    for i, f in enumerate(asks):
+        q = f"{doc}\n\nQuestion: according to the notes in the text above, what is the vault code for site {f['site']}? If no note names that site, answer NOT STATED. Reply with the answer only."
+        t0 = time.time()
+        r = post('/v1/chat/completions', {'model': model, 'messages': [{'role': 'user', 'content': q}], 'max_tokens': 48, 'temperature': 0, 'chat_template_kwargs': {'enable_thinking': False}})
+        u = r['usage']; answer = (r['choices'][0]['message'].get('content') or '').strip()
+        if f['code']: ok = f['code'] in answer; other = [x['site'] for x in facts if x is not f and x['code'] in answer]
+        else: ok = 'NOT STATED' in answer.upper(); other = [x['site'] for x in facts if x['code'] in answer]
+        row = {'seed': seed, 'size': size, 'ask': i, 'zone': f['zone'], 'site': f['site'], 'expected': f['code'] or 'NOT STATED', 'answer': answer[:120], 'correct': ok, 'gave_other_sites_code': other,
+               'fact_token_position': f.get('token_position'), 'prompt': u['prompt_tokens'], 'cached': (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0),
+               'ttft_ms': (r.get('timings') or {}).get('ttft_ms'), 'wall_s': round(time.time() - t0, 2)}
+        with open(out / 'recall.jsonl', 'a') as fh: fh.write(json.dumps(row) + '\n')
+        print(size, i, f['zone'], 'prompt', row['prompt'], 'cached', row['cached'], 'ok' if ok else 'WRONG', repr(answer[:40]), flush=True)
