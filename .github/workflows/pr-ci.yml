@@ -189,6 +189,9 @@ jobs:
           config/recipes.toml
           config/release.toml
           tools/lab/radiance/ci_ccache.py
+          tools/lab/radiance/scheduler_burst.py
+          tools/lab/radiance/scheduler_burst.cpp
+          tools/lab/radiance/scheduler_defaults.cpp
           tools/bigcherry/engine_adapters/radiance*.py
           tools/bigcherry/cli/component_tests.py
           tools/bigcherry/cli/main.py

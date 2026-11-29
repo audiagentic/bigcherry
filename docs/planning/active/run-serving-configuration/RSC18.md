@@ -75,6 +75,8 @@ Runs after RSC17 steps 1 and 2.
 
 2026-11-29, ENG09 baseline: compare any scheduler or KV change with the 2.3 TP3 and Flash-Next baselines in docs/evidence/2026-11-29-tp3-27b-baseline-2030.8 and 2026-11-29-eng09-2.3-baseline.
 
+2026-11-29 (docs/evidence/2026-11-29-rsc18-tp3-cohort): mirrored three-card TP3 scheduler/decode cohort (lane builds without and with rad0073, long-q8 config, bf16_i8, stock, A B B A): level (decode 20.30/20.30 ms/step at 1 stream, 36.65/36.60 at 8; concurrent and decoders-beside-long-prompt cells within the control arms' spread; all rounds completed). The two rad0073 cases are in the host-only scheduler gate (tools/lab/radiance/scheduler_burst.cpp), which radiance-build.yml now runs on each built source; the device-error case fails without rad0073 and passes with it. The upstream sched, mem, kv_window and paging_fence programs in full, and the 5+1-page mem case, still do not run in CI. Not shown, as before: that serving on after a loan recall fails with a device error is safe; four optional-work ensure_from callers skip on any negative status.
+
 ## Change Log
 
 - 2026-11-27T03:42:08.275428+00:00 (created-by): Created by agent
@@ -98,3 +100,4 @@ Runs after RSC17 steps 1 and 2.
 - 2026-11-28T22:48:47.106295+00:00 (updated-by): Updated: section:validation
 - 2026-11-28T23:45:26.340263+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T01:00:50.299813+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T03:07:53.421491+00:00 (updated-by): Updated: section:notes
