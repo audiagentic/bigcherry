@@ -1,0 +1,12 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261129_012742_a-config-that-does-not-state-a_3418",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "tools/tests/release/test_native_profiles.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve's engine.kv_cache_dtype fallback is bf16_i8; tests require every shipped config to state its KV dtype.",
+  "timestamp-utc": "2026-11-29T01:27:42.618428Z",
+  "user-summary-candidate": "A config that does not state a KV cache type now gets bf16_i8, the standard cache. Shipped configs all state theirs and are unchanged."
+}
