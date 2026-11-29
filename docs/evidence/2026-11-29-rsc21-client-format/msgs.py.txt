@@ -1,0 +1,56 @@
+"""RSC21 client-format check on /v1/messages: Claude-style tool loops that send the model's own thinking and
+tool_use blocks back, with small and large tool results, then new user messages."""
+import importlib.util, json, random, sys, time, urllib.request, urllib.error
+from pathlib import Path
+T = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('agentreplay', T / 'up/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+url, out, modes = sys.argv[1], Path(sys.argv[2]), sys.argv[3].split(',')
+srv = ar.Server(url, None, 600); model = srv.model(); text = ar.corpus()
+def chunk(rng, tokens):
+    n = int(tokens * ar.CHARS_PER_TOKEN); at = rng.randrange(0, len(text) - n); return text[at:at + n]
+def post(path, body):
+    req = urllib.request.Request(url + path, json.dumps(body).encode(), {'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': 'dummy-local'})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r: return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f'{path}: HTTP {e.code}: {e.read()[:600]!r}')
+def metric(name):
+    return sum(v for k, v in srv.metrics().items() if k.split('{')[0] == name)
+TOOLS = [{'name': 'Read', 'description': 'Read a file from the project and return its text.', 'input_schema': {'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path']}}]
+QUERIES = ['Please find where the configuration is loaded and say how it is validated.', 'Now check how errors from that path are reported to the caller.',
+           'Next, look for places where a default value is applied silently.', 'Finally, summarise what you would change first and why.']
+SIZES = [150, 600, 3000]        # tokens in each tool result of a loop: two under a drafter window, one over it
+for mode in modes:              # keep: the client returns the thinking blocks; drop: it removes them from history
+    rng = random.Random(11)
+    system_text = f'Session nonce {random.SystemRandom().getrandbits(64):016x}. You are a coding agent working in a repository.\n' + chunk(rng, 16000)
+    history = []; nonlocal_state = {'prev': None, 'n': 0}
+    def ask(label, auto):
+        nonlocal_state['n'] += 1; n = nonlocal_state['n']; prev = nonlocal_state['prev']
+        body = {'model': model, 'max_tokens': 768, 'temperature': 0, 'thinking': {'type': 'enabled', 'budget_tokens': 256}, 'tools': TOOLS,
+                'system': [{'type': 'text', 'text': f'x-anthropic-billing-header: cc_version=2.1.0; cc_entrypoint=cli; cch={random.SystemRandom().getrandbits(20):05x};'}, {'type': 'text', 'text': system_text}],
+                'messages': history, 'tool_choice': {'type': 'auto' if auto else 'any'}}
+        counted = post('/v1/messages/count_tokens', {k: body[k] for k in ('model', 'system', 'messages', 'tools', 'thinking', 'tool_choice')})['input_tokens']
+        refill0, rt0 = metric('radiance:draft_refills_total'), metric('radiance:draft_refill_tokens_total')
+        t0 = time.time(); r = post('/v1/messages', body); wall = time.time() - t0
+        u = r['usage']; cached = u.get('cache_read_input_tokens', 0); prompt = u['input_tokens'] + cached
+        row = {'mode': mode, 'request': n, 'label': label, 'prompt': prompt, 'count_tokens': counted, 'cached': cached, 'computed': prompt - cached, 'output': u['output_tokens'],
+               'blocks': [b['type'] for b in r['content']], 'stop': r.get('stop_reason'), 'wall_s': round(wall, 2),
+               'draft_refills': int(metric('radiance:draft_refills_total') - refill0), 'draft_refill_tokens': int(metric('radiance:draft_refill_tokens_total') - rt0)}
+        if prev:
+            row['appended'] = prompt - prev['prompt']; row['previous_prompt_not_cached'] = prev['prompt'] - cached
+        with open(out / 'msgs.jsonl', 'a') as f: f.write(json.dumps(row) + '\n')
+        print(mode, n, f'{label:16}', 'prompt', prompt, 'count', counted, 'cached', cached, 'computed', prompt - cached, 'prev_not_cached', row.get('previous_prompt_not_cached'), 'out', u['output_tokens'], 'refill', row['draft_refill_tokens'], '+'.join(row['blocks']), flush=True)
+        nonlocal_state['prev'] = row
+        content = r['content'] if mode == 'keep' else [b for b in r['content'] if b['type'] != 'thinking']
+        history.append({'role': 'assistant', 'content': content or [{'type': 'text', 'text': '(no reply)'}]})
+        return [b for b in r['content'] if b['type'] == 'tool_use']
+    carry = []
+    for q, query in enumerate(QUERIES):
+        history.append({'role': 'user', 'content': carry + [{'type': 'text', 'text': query}]}); carry = []
+        calls = ask(f'q{q} new user', False)
+        for k, size in enumerate(SIZES):
+            if not calls: break
+            history.append({'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': c['id'], 'content': chunk(rng, size // len(calls))} for c in calls]})
+            calls = ask(f'q{q} after {size}', k + 1 < len(SIZES))
+        carry = [{'type': 'tool_result', 'tool_use_id': c['id'], 'content': 'ok'} for c in calls]

@@ -62,6 +62,10 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
   removes a paused conversation's reuse (shown at 60 s); 0 keeps it over the same pause, and competing prompts still
   evict it. Every turn appended more than a drafter window, so `checkpoint-draft-window` can only matter for smaller
   turns; its A/B uses those and skips the 2K shape.
+- 2026-11-29 client format on `/v1/messages` (`docs/evidence/2026-11-29-rsc21-client-format`, a Claude-style client,
+  not a capture): `preserve_thinking` unset behaves as true, so no change is needed; false removes earlier reasoning and
+  loses more at each new user message. Turns appending under about 2K tokens recompute about 2K-5K because of the
+  drafter window refill: the case for `checkpoint-draft-window`.
 
 
 

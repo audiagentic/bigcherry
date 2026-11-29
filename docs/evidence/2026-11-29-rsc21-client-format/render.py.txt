@@ -1,0 +1,41 @@
+"""Card-free render comparison (Python jinja2, not the engine's renderer): how much of what the server already holds
+(previous prompt + the reply it generated) is still a prefix of the next request's rendered prompt."""
+import json, os, jinja2
+from jinja2.sandbox import ImmutableSandboxedEnvironment
+env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=['jinja2.ext.loopcontrols'])
+def raise_exception(m): raise RuntimeError(m)
+env.globals['raise_exception'] = raise_exception
+env.filters['tojson'] = lambda v, ensure_ascii=False, indent=None: json.dumps(v, ensure_ascii=ensure_ascii, indent=indent)
+tpl = env.from_string(open('chat_template.jinja').read())
+tools = [{'type': 'function', 'function': {'name': 'Read', 'description': 'Read a file', 'parameters': {'type': 'object', 'properties': {'path': {'type': 'string'}}, 'required': ['path']}}}]
+def R(msgs, extra, gen=True): return tpl.render(messages=msgs, tools=tools, add_generation_prompt=gen, **extra)
+def a_tool(i): return {'role': 'assistant', 'content': f'Looking at file {i}.', 'reasoning_content': f'THINK-{i} ' + 'consider the next step. ' * 40, 'tool_calls': [{'type': 'function', 'function': {'name': 'Read', 'arguments': {'path': f'src/f{i}.py'}}}]}
+def a_text(i): return {'role': 'assistant', 'content': f'Done with task {i}.', 'reasoning_content': f'THINK-final-{i} ' + 'summarise. ' * 40}
+def result(i): return {'role': 'tool', 'content': f'result {i}: ' + 'code line\n' * 100}
+# two user queries, each a three-call tool loop, then a third query
+convo = [{'role': 'system', 'content': 'You are a coding agent. ' * 50}]
+requests = []   # (messages sent, the reply the model then generated)
+n = 0
+for q in range(3):
+    convo.append({'role': 'user', 'content': f'Task {q}: please fix it.'})
+    for k in range(3):
+        reply = a_tool(n); requests.append((list(convo), reply, f'query {q} call {k}')); convo += [reply, result(n)]; n += 1
+    reply = a_text(q); requests.append((list(convo), reply, f'query {q} answer')); convo.append(reply)
+def cp(a, b): return len(os.path.commonprefix([a, b]))
+def held(msgs, reply, extra):
+    # what the cache holds after a request: its prompt, then the generated reply as the model wrote it
+    p = R(msgs, extra)
+    full = R(msgs + [reply], {k: v for k, v in extra.items() if k != 'preserve_thinking'}, gen=False)
+    base = R(msgs, {k: v for k, v in extra.items() if k != 'preserve_thinking'})
+    gen = full[full.index('<think>\n', cp(full, base) - 8) + len('<think>\n'):]
+    return p + gen
+out = {}
+for name, extra, strip in (('unset', {}, False), ('preserve_thinking=true', {'preserve_thinking': True}, False), ('preserve_thinking=false', {'preserve_thinking': False}, False), ('unset, client drops thinking blocks', {}, True)):
+    print('==', name); out[name] = []
+    for (m0, r0, _), (m1, _, label) in zip(requests, requests[1:]):
+        s = lambda ms: [{k: v for k, v in x.items() if not (strip and k == 'reasoning_content')} for x in ms]
+        h = held(s(m0), r0, extra); nxt = R(s(m1), extra)
+        c = cp(h, nxt)
+        row = {'next_request': label, 'held_chars': len(h), 'still_prefix_chars': c, 'lost_chars': len(h) - c, 'next_prompt_chars': len(nxt)}
+        out[name].append(row); print(f"  before {label:18} held {len(h):6} reused-as-prefix {c:6} lost {len(h)-c:6} new prompt {len(nxt):6}")
+json.dump(out, open('render.json', 'w'), indent=1)
