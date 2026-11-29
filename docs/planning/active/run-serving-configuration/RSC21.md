@@ -66,6 +66,10 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
   not a capture): `preserve_thinking` unset behaves as true, so no change is needed; false removes earlier reasoning and
   loses more at each new user message. Turns appending under about 2K tokens recompute about 2K-5K because of the
   drafter window refill: the case for `checkpoint-draft-window`.
+- 2026-11-29 `checkpoint-draft-window` A/B/B/A on 200-1000 token turns to 100K
+  (`docs/evidence/2026-11-29-rsc21-draft-window`): recomputed per turn 2.6K -> 0.86K, first token median 1.36 -> 0.58 s,
+  no refills; costs 5 MiB more pinned host memory per slot and rank. Exactness or quality with the flag, longer contexts
+  and the shipped config are still open.
 
 
 
