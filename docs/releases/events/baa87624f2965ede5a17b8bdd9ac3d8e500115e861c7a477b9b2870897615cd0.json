@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_025127_recorded-why-automatic-expert_8537",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "RHP16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded on RHP16 why live placement is off and the order for restoring it.",
+  "timestamp-utc": "2026-11-29T02:51:27.889168Z",
+  "user-summary-candidate": "Recorded why automatic expert moves are off and how they can be restored."
+}
