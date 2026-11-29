@@ -1,0 +1,13 @@
+#!/bin/bash
+# One lease per arm, ABBA per phase; touch stop-dw to stop before the next arm. A = base, B = checkpoint-draft-window.
+cd <task-scratch>; base=qwen27b-tp3-long-q8-524288.yaml
+for phase in long perf multi; do
+  for arm in A1 B1 B2 A2; do
+    tag=dw-$phase-$arm; case $arm in A*) cfg=$base;; *) cfg=cdw.yaml;; esac
+    [ -e stop-dw ] && { echo "stopped before $tag"; exit 0; }
+    agent-lease acquire gpu --ttl 20m --est 9m --purpose "RSC21 draft-window $phase $arm" --wait -- ./ab2.sh $tag $cfg $phase > $tag.out 2>&1
+    echo "$tag lease_exit=$? $(grep -E '^(load|serve)=' $tag.out | tr '\n' ' ') $(date -u +%T)"
+    grep -q '^load=0' $tag.out && grep -q '^serve=0' $tag.out || { echo "arm failed; chain stops"; exit 1; }
+  done
+done
+echo "chain done"

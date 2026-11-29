@@ -75,6 +75,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
   with and without it; at 277K both matched at two points. `prefix-resume: exact` did not give resumed = cold either,
   also with speculation off. The reply's ids repeat at the start of the next render except where the thinking budget
   forced the end of thinking.
+- 2026-11-29 draft window at long context (`docs/evidence/2026-11-29-rsc21-draft-window-long`): small turns at 262-327K,
+  median first token 2.95 -> 1.42 s; cold prompts and lone decode unchanged; eight sessions finish in about half the time.
 - 2026-11-29 host KV tier (`docs/evidence/2026-11-29-rsc21-host-tier-off`): on this config the engine turns the tier off
   at startup (on this mixed-GPU rig the tier asks for its copy kernels without naming a rank, so none is selected; the limit
   `rad0016` records), so the contention run with a tier was not possible.
