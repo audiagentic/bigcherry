@@ -18,7 +18,8 @@ using Json = nlohmann::json;
 
 static const Json kScope = {{"policy_key_version", 3}, {"model", "test-model"},
                             {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
-static const Json kUnder = {{"layout", "flashnext-4gpu"}, {"objective", "balanced"}, {"power_profile", "stock"}};
+static const Json kUnder = {{"layout", "flashnext-4gpu"}, {"objective", "balanced"}, {"power_profile", "stock"},
+                            {"histogram_period_s", 1}};
 
 static sv::LivePolicyTarget target() {
     sv::LivePolicyTarget t;

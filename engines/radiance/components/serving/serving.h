@@ -106,6 +106,8 @@ struct Options {
     std::filesystem::path run_dir;
     // A calibration cache (RHP12 refits) layered over the compiled-in seeds; empty: seeds only.
     std::filesystem::path calibration_cache;
+    // Why the work root's default store is not used ("" = no reason to give); calibration_cache is empty then.
+    std::string calibration_refusal;
     std::vector<std::string> sets;
     // The config named by layout.name, read from its YAML: when set, it is the one config the resolver knows (the
     // catalogue readers are gone); the caller runs the inspector first. Empty only for tests of layout files.

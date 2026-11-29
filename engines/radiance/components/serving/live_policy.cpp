@@ -40,10 +40,27 @@ Json provenance(const std::string& description, const Json& inputs) {
 }
 } // namespace
 
-std::filesystem::path work_root_calibration_store(const std::filesystem::path& work_root) {
+DefaultCalibrationStore work_root_calibration_store(const std::filesystem::path& work_root) {
     if (work_root.empty()) return {};
     const auto store = std::filesystem::absolute(work_root) / "live-policy-calibration.toml";
-    return std::filesystem::exists(store) ? store : std::filesystem::path{};
+    try {
+        if (!std::filesystem::exists(store)) return {};
+        if (!std::filesystem::is_regular_file(store)) bad("not a regular file");
+        (void)read_live_policy_record(store, std::string(64, '0'));   // validates every row
+        (void)Calibration::standard(store);                          // and the [[entry]] rows
+    } catch (const std::exception& e) {
+        return {{}, "default calibration store " + store.string() + " not used: " + e.what()};
+    }
+    return {store, ""};
+}
+
+LivePolicyRecord at_heat_period(const LivePolicyRecord& record, int64_t period_s) {
+    LivePolicyRecord out = record;
+    const int64_t measured_s = record.measured_under.at("histogram_period_s").get<int64_t>();
+    if (period_s > measured_s && out.measurements.contains("heat_gap_max_ns"))
+        out.measurements["heat_gap_max_ns"] = number(out.measurements, "heat_gap_max_ns") +
+                                              static_cast<uint64_t>(period_s - measured_s) * 1000000000ull;
+    return out;
 }
 
 std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::path& cache,
@@ -95,6 +112,9 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
         if (!t->contains("calibration_inputs") || !t->contains("record_schema_version"))
             bad(where + ": unsupported record format (needs calibration_inputs and record_schema_version 2); "
                         "remove it with bc-serve calibration-prune");
+        if (const auto* old = (*t)["record_schema_version"].as_integer(); old && old->get() == 1)
+            bad(where + ": a version 1 record holds a measurement and can be migrated: follow \"Records written before "
+                        "key version 3\" in live_policy_calibration.md; do not prune it");
         {
             const std::string json = required(*t, "calibration_inputs", where);
             Json parsed = Json::parse(json, nullptr, false);
@@ -116,11 +136,13 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
         {
             const auto* version = (*t)["record_schema_version"].as_integer();
             if (!version || version->get() != 2)
-                bad(where + ": unsupported record_schema_version (expected 2; a version 1 record needs the one-off "
-                            "migration in live_policy_calibration.md)");
+                bad(where + ": unsupported record_schema_version (expected 2)");
             row.record_schema_version = 2;
             row.measured_under = Json::parse(required(*t, "measured_under", where), nullptr, false);
-            if (!row.measured_under.is_object()) bad(where + ": measured_under is not a strict JSON object");
+            if (!row.measured_under.is_object() || !row.measured_under.contains("histogram_period_s") ||
+                !row.measured_under.at("histogram_period_s").is_number_integer() ||
+                row.measured_under.at("histogram_period_s").get<int64_t>() <= 0)
+                bad(where + ": measured_under must be a strict JSON object with a positive histogram_period_s");
             row.calibration_kind = required(*t, "calibration_kind", where);
             if (row.calibration_kind != "radiance.live_policy")
                 bad(where + ": unknown calibration_kind");

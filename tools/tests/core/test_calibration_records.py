@@ -171,7 +171,7 @@ class CalibrationRecordsTests(unittest.TestCase):
             + "calibration_inputs = "
             + json.dumps(scope)
             + "\n"
-            + 'measured_under = "{}"\n'
+            + 'measured_under = "{\\"histogram_period_s\\":1}"\n'
             + 'source_plan_key = "'
             + "b" * 64
             + '"\n'

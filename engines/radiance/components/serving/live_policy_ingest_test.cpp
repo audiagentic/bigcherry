@@ -18,7 +18,8 @@ using Json = nlohmann::json;
 // The declared narrow scope every ingested record is stored under; a variant changes one declared field.
 static const Json kScope = {{"policy_key_version", 3}, {"model", "test-model"},
                             {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
-static const Json kUnder = {{"layout", "flashnext-4gpu"}, {"objective", "balanced"}, {"power_profile", "stock"}};
+static const Json kUnder = {{"layout", "flashnext-4gpu"}, {"objective", "balanced"}, {"power_profile", "stock"},
+                            {"histogram_period_s", 1}};
 static Json scope_named(const std::string& model) { Json s = kScope; s["model"] = model; return s; }
 static sv::LivePolicyProvenance provenance(const Json& scope) {
     return sv::LivePolicyProvenance{scope, std::string(64, '1'), std::string(64, '2'),
@@ -246,6 +247,21 @@ int main() {
             std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()); }();
         assert(pruned.find("[[live_policy_record]]") == std::string::npos);
         // The supported store is left alone, byte for byte.
+        {   // A migratable version 1 record is never dropped: with prunable rows beside it, --apply refuses and
+            // leaves the file as it was.
+            const fs::path mixed = dir / "mixed-store.toml";
+            const auto slurp = [](const fs::path& p) { std::ifstream in(p); return std::string(
+                std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()); };
+            std::string v1 = slurp(BC_CALIBRATION_PRODUCTION_FIXTURE);
+            v1.replace(v1.find("record_schema_version = 2"), 25, "record_schema_version = 1");
+            const std::string hash_only = "[[live_policy_record]]\nplan_cache_key = \"" + std::string(64, 'e') + "\"\n";
+            std::ofstream(mixed) << v1 << "\n" << hash_only;
+            const std::string before_mixed = slurp(mixed);
+            std::string refusal;
+            try { (void)sv::prune_live_policy_store(mixed, true); }
+            catch (const std::runtime_error& e) { refusal = e.what(); }
+            assert(refusal.find("do not prune it") != std::string::npos && slurp(mixed) == before_mixed);
+        }
         const fs::path good_store = dir / "good-store.toml";
         fs::copy_file(BC_CALIBRATION_PRODUCTION_FIXTURE, good_store);
         assert(sv::prune_live_policy_store(good_store, true).empty());

@@ -27,8 +27,18 @@ struct LivePolicyRecord {
 bool live_policy_record_complete(const LivePolicyRecord& record);
 
 
-// The default calibration store: <work_root>/live-policy-calibration.toml when it exists, else empty. One location.
-std::filesystem::path work_root_calibration_store(const std::filesystem::path& work_root);
+// The default calibration store, <work_root>/live-policy-calibration.toml (one location). Calibration is optional: a
+// file there that cannot be read is not used and never fails a start; `refusal` then names it and why. An explicit
+// --calibration stays strict. Both empty: there is no such file.
+struct DefaultCalibrationStore {
+    std::filesystem::path path;
+    std::string refusal;
+};
+DefaultCalibrationStore work_root_calibration_store(const std::filesystem::path& work_root);
+
+// heat_gap_max_ns is the one stored measurement that depends on the heat period. A slower heat feed than the measured
+// one (measured_under.histogram_period_s) widens the gap by the difference; a faster one keeps the measured gap.
+LivePolicyRecord at_heat_period(const LivePolicyRecord& record, int64_t period_s);
 
 // Reads [[live_policy_record]] from the existing --calibration TOML cache.
 // Every record is validated, including nonmatching records; missing key means no calibration.

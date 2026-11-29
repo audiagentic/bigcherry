@@ -48,10 +48,8 @@ nlohmann::json plan_key_inputs(const nlohmann::json& values, const nlohmann::jso
                                const std::string& engine_id, const std::string& engine_args,
                                const NativeConfigSnapshot* native_config = nullptr);
 std::string plan_key(const nlohmann::json& key_inputs);
-// Separate policy-calibration scope taken from a strictly structured measured serving manifest.
-// Includes model, role-specific card identity/architectures, layout, objective, histogram period,
-// power profile and the helper/transport execution knobs that affect measured lane and copy times.
-// Excludes engine binary, measured-plan hash, host pool, helper VRAM budgets and path strings.
+// The live-policy calibration key's inputs, from a measured serving manifest: the model identity and each engine and
+// helper card's architecture and VRAM, in role order. Nothing else (policy_measurement_conditions is provenance).
 nlohmann::json policy_calibration_inputs(const nlohmann::json& spec);
 // Provenance only: the layout, objective, power and helper settings of this start, as kept in a record's measured_under.
 nlohmann::json policy_measurement_conditions(const nlohmann::json& spec);

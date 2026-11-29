@@ -266,6 +266,11 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
         }
         try:
             kind = "radiance.live_policy"
+            if entry["record_schema_version"] == 1:
+                raise CalibrationError(
+                    "a version 1 record holds a measurement and can be migrated (live_policy_calibration.md, "
+                    "'Records written before key version 3'); do not prune it"
+                )
             if type(entry["record_schema_version"]) is not int or entry["record_schema_version"] != 2:
                 raise CalibrationError("unsupported record_schema_version")
             if entry["calibration_kind"] != kind:
@@ -288,8 +293,9 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
             under = json.loads(
                 entry["measured_under"], object_pairs_hook=_nonduplicate
             )
-            if not isinstance(under, dict):
-                raise CalibrationError("measured_under must be a JSON object")
+            period = under.get("histogram_period_s") if isinstance(under, dict) else None
+            if type(period) is not int or period <= 0:
+                raise CalibrationError("measured_under must be an object with a positive histogram_period_s")
             source_plan = entry["source_plan_key"]
             source_build = entry["source_engine_build"]
             if (

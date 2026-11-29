@@ -70,7 +70,7 @@ static std::string fixture(char tag, bool malformed = false) {
            "source_plan_key = \"" + std::string(64, '1') + "\"\n"
            "source_engine_build = \"" + std::string(64, '2') + "\"\n"
            "record_schema_version = 2\n"
-           "measured_under = \"{\\\"power_profile\\\":\\\"stock\\\"}\"\n"
+           "measured_under = \"{\\\"histogram_period_s\\\":1,\\\"power_profile\\\":\\\"stock\\\"}\"\n"
            "calibration_kind = \"radiance.live_policy\"\n"
            "calibration_key_fields = " + sv::policy_calibration_key_fields().dump() + "\n"
            "source_revision = \"revision-test\"\n"
@@ -379,6 +379,10 @@ static void derive_says_why() {
     why.clear();
     assert(!sv::derive_manifest_live_policy(in, container, policy_spec, &why));                   // no store given
     assert(why.find("no calibration store") != std::string::npos);
+    in.calibration_refusal = "default calibration store X not used: Y";   // a refused default is the skip reason
+    why.clear();
+    assert(!sv::derive_manifest_live_policy(in, container, policy_spec, &why) && why == in.calibration_refusal);
+    in.calibration_refusal.clear();
     // Helper arrangement the planner is not built for: no tail (flashnext-2xtx) is refused with the arrangement named.
     in.resolved.manifest = Json{{"process_helpers", Json::array({Json{{"placement", "head"}}, Json{{"placement", "head"}}})}};
     why.clear();
@@ -435,14 +439,39 @@ int main(int argc, char** argv) {
     write_fixture(fixture('a'));
     auto rec = sv::read_live_policy_record(file, key);
     assert(rec && rec->measurements.at("hot_set_k") == 5931);
-    {   // The default store is the work root's own, only when present.
+    {   // The default store is the work root's own. One that cannot be read is not used and says why; it never throws.
         const fs::path root = fs::temp_directory_path() / "bc-live-policy-work-root-test";
+        const fs::path store = root / "live-policy-calibration.toml";
         fs::create_directories(root);
-        fs::remove(root / "live-policy-calibration.toml");
-        assert(sv::work_root_calibration_store({}).empty() && sv::work_root_calibration_store(root).empty());
-        std::ofstream(root / "live-policy-calibration.toml") << "schema_version = 1\n";
-        assert(sv::work_root_calibration_store(root) == root / "live-policy-calibration.toml");
+        fs::remove(store);
+        const auto none = sv::work_root_calibration_store(root);
+        assert(none.path.empty() && none.refusal.empty() && sv::work_root_calibration_store({}).path.empty());
+        const auto write = [&](const std::string& text) { std::ofstream(store, std::ios::trunc) << text; };
+        write(fixture('a'));
+        assert(sv::work_root_calibration_store(root).path == store && sv::work_root_calibration_store(root).refusal.empty());
+        std::string v1 = fixture('a');
+        v1.replace(v1.find("record_schema_version = 2"), 25, "record_schema_version = 1");
+        for (const auto& [text, why] : std::vector<std::pair<std::string, std::string>>{
+                 {v1, "do not prune it"}, {"not toml [", "TOML parse error"},
+                 {fixture('a', true), "unknown key"}}) {
+            write(text);
+            const auto refused = sv::work_root_calibration_store(root);
+            assert(refused.path.empty() && refused.refusal.find(store.string()) != std::string::npos);
+            assert(refused.refusal.find(why) != std::string::npos);
+        }
+        write(v1);   // an explicit --calibration stays strict
+        assert(throws_with(store, key, "live_policy_calibration.md"));
         fs::remove_all(root);
+    }
+    {   // Only the heat gap follows the heat period, and only to a slower feed.
+        write_fixture(fixture('a'));
+        const auto at1 = sv::read_live_policy_record(file, key);
+        assert(sv::at_heat_period(*at1, 1).measurements == at1->measurements);
+        assert(sv::at_heat_period(*at1, 0).measurements == at1->measurements);
+        auto slower = sv::at_heat_period(*at1, 5).measurements;
+        assert(slower.at("heat_gap_max_ns") == 9040000000ull);
+        slower["heat_gap_max_ns"] = at1->measurements.at("heat_gap_max_ns");
+        assert(slower == at1->measurements);
     }
     assert(sv::live_policy_record_complete(*rec));
 

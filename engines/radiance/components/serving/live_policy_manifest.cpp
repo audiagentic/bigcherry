@@ -44,7 +44,8 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(
     if (!planner_arrangement_supported(in, skipped_reason)) return std::nullopt;
     if (in.calibration_cache.empty()) {
         if (skipped_reason)
-            *skipped_reason = "no calibration store: none in --work-root (live-policy-calibration.toml) and no --calibration";
+            *skipped_reason = !in.calibration_refusal.empty() ? in.calibration_refusal :
+                "no calibration store: none in --work-root (live-policy-calibration.toml) and no --calibration";
         return std::nullopt;
     }
     const Json policy_inputs = policy_calibration_inputs(spec);
@@ -98,8 +99,9 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(
         }
         const CalibrationMatch match{"", in.resolved.values.at("layout").at("name").get<std::string>(),
                                       in.resolved.values.at("service").at("objective").get<std::string>()};
-        auto derived = derive_live_policy(*record, Calibration::standard(in.calibration_cache), match, stride, budgets);
         const Json now = policy_measurement_conditions(spec);
+        auto derived = derive_live_policy(at_heat_period(*record, now.at("histogram_period_s").get<int64_t>()),
+                                          Calibration::standard(in.calibration_cache), match, stride, budgets);
         const auto conditions = [](const Json& c) {
             return "layout=" + c.value("layout", std::string("?")) + " objective=" + c.value("objective", std::string("?")) +
                    " power=" + c.value("power_profile", std::string("?"));

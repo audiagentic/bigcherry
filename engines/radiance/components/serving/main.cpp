@@ -204,7 +204,12 @@ int power_recover_command(int argc, char** argv) {
 
 // The one default calibration store: the work root's. --calibration is the override; there is no search list.
 void default_calibration_store(bc::serving::Options& opts, const std::filesystem::path& work_root) {
-    if (opts.calibration_cache.empty()) opts.calibration_cache = bc::serving::work_root_calibration_store(work_root);
+    if (!opts.calibration_cache.empty()) return;
+    const auto found = bc::serving::work_root_calibration_store(work_root);
+    opts.calibration_cache = found.path;
+    opts.calibration_refusal = found.refusal;
+    if (!found.refusal.empty())
+        std::cerr << "bc-serve: WARNING " << found.refusal << "; serving without live policy\n";
 }
 
 // RSC02: serve | start | stop | status
@@ -320,7 +325,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     run_dir = fs::absolute(run_dir);
     // The engine identity is stored under the work root: a start of an unchanged runtime does not hash it again.
     if (!work_root.empty()) bc::serving::set_engine_identity_store(fs::absolute(work_root));
-    default_calibration_store(opts, work_root);
+    if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
     if (cmd == "stop") {
         const auto reply = ss::control(run_dir, "stop", std::chrono::minutes(10));
         if (!reply) {

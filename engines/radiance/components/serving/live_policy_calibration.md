@@ -193,7 +193,14 @@ it, what it was measured under, what it is derived for, and whether those condit
 other conditions can be less accurate for this start; the line is how that is seen.
 
 `bc-serve serve`, `start`, `quality` and `explain` read `live-policy-calibration.toml` in `--work-root` when it exists.
-`--calibration FILE` overrides it. There is no other location.
+`--calibration FILE` overrides it. There is no other location. Calibration is optional: a default store that cannot be
+read never fails a start (one warning names the file and the reason, which is also the manifest's policy skip reason);
+an explicit `--calibration` is strict.
+
+The one stored measurement that depends on the heat period is `heat_gap_max_ns` (the largest gap between accepted heat
+deltas). When the current period is longer than `measured_under.histogram_period_s`, the derivation adds the difference;
+a shorter one keeps the measured gap. The other measurements are times, sizes, counts of routed observations and rates
+per second.
 
 ### Records written before key version 3
 
@@ -202,7 +209,7 @@ The reader accepts `record_schema_version = 2` only. A version 1 row is migrated
 card's `arch` and `vram_total_mib` from the old string, `policy_key_version` 3, as sorted compact JSON); set
 `plan_cache_key` to that string's SHA-256, `calibration_key_fields` to
 `["engine_cards","helper_cards","model","policy_key_version"]` and `record_schema_version` to 2. Measurements and the
-other fields stay. If two old rows give one key, keep one whole row and archive the other; do not merge measurements.
+other fields stay. Do not run `calibration-prune` on a version 1 row: it holds the measurement. If two old rows give one key, keep one whole row and archive the other; do not merge measurements.
 `bigcherry calibration validate --store FILE` checks the result.
 
 

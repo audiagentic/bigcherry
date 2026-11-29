@@ -632,6 +632,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     in.instance_id = new_instance_id();
     in.producer_sha256 = request.producer_sha256;
     in.calibration_cache = opts.calibration_cache;
+    in.calibration_refusal = opts.calibration_refusal;
     in.profile = request.lab_profile ? "lab" : "production";
     if (request.unmeasured) {
         if (!request.expected_plan_key.empty()) {
