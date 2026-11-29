@@ -1,5 +1,8 @@
 # rad0076_tier_kernels_per_rank
 
+**Status:** untested
+**Plan item:** RSC21
+
 ## Summary
 
 On a rig with two GPU architectures the engine turned the host and disk KV tiers off at start
