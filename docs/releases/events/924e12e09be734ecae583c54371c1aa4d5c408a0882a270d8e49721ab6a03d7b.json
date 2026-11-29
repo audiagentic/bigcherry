@@ -10,7 +10,7 @@
     "RSC21"
   ],
   "status": "unreleased",
-  "technical-summary": "RSC21: on tp3-long-q8 with bf16_i8 the engine turns the host KV tier off at startup (no gather/scatter kernel at the 12544-byte fragment); the managed start serves without it.",
+  "technical-summary": "RSC21: on tp3-long-q8 with bf16_i8 the engine turns the host KV tier off at startup (its copy kernels are resolved without a rank, which selects nothing on a mixed-GPU rig); the managed start serves without it.",
   "timestamp-utc": "2026-11-29T10:15:01.932483Z",
   "user-summary-candidate": "The host KV tier does not run on the three-card long Qwen config."
 }

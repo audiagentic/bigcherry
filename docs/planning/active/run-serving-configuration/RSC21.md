@@ -76,7 +76,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
   also with speculation off. The reply's ids repeat at the start of the next render except where the thinking budget
   forced the end of thinking.
 - 2026-11-29 host KV tier (`docs/evidence/2026-11-29-rsc21-host-tier-off`): on this config the engine turns the tier off
-  at startup (no gather/scatter kernel at the 12,544-byte fragment), so the contention run with a tier was not possible.
+  at startup (on this mixed-GPU rig the tier asks for its copy kernels without naming a rank, so none is selected; the limit
+  `rad0016` records), so the contention run with a tier was not possible.
 
 
 
