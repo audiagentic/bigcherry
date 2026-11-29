@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from unittest.mock import patch
@@ -609,6 +610,43 @@ class FailureEnvelopeTests(unittest.TestCase):
             envelope["failure"]["recommended_actions"],
             ["reconcile", "rerun with --resume"],
         )
+
+
+class PreviousCompositionCleanupTests(unittest.TestCase):
+    def test_only_files_the_composition_created_are_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _init_repo(root)
+            (root / "tracked.h").write_text("upstream\n")
+            subprocess.run(["git", "-C", str(root), "add", "tracked.h"], check=True)
+            for name in ("overlay.h", "created.h", "unrelated.txt"):
+                (root / name).write_text("x\n")
+            created = [
+                ("p1", SimpleNamespace(create=True, path="created.h")),
+                ("p1", SimpleNamespace(create=False, path="tracked.h")),
+            ]
+            with (
+                patch.object(pin_bump.patch_rebase, "_overlay_texts",
+                             return_value={"overlay.h": "x", "tracked.h": "x"}),
+                patch.object(pin_bump, "_selected_file_patches", return_value=created),
+            ):
+                pin_bump._remove_previous_composition_before_pull("radiance", root, ("p1",))
+            self.assertEqual(
+                sorted(f.name for f in root.iterdir() if f.is_file()), ["file.txt", "tracked.h", "unrelated.txt"])
+
+    def test_an_unresolvable_selection_stops_the_pull(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _init_repo(root)
+            (root / "left.h").write_text("x\n")
+            with (
+                patch.object(pin_bump.patch_rebase, "_overlay_texts", return_value={}),
+                patch.object(pin_bump, "_selected_file_patches", side_effect=ValueError("unknown patch")),
+            ):
+                with self.assertRaises(pin_bump.PinBumpStop) as caught:
+                    pin_bump._remove_previous_composition_before_pull("radiance", root, ("gone",))
+            self.assertIn("unknown patch", str(caught.exception))
+            self.assertTrue((root / "left.h").exists())
 
 
 class OverlaySelfHealTests(unittest.TestCase):

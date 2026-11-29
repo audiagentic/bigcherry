@@ -458,6 +458,8 @@ verdict engine):
 
 `preflight -> declare -> pull -> drift -> audit -> patch-lint -> coverage -> apply -> compile -> lane-build -> cpu-smoke -> reaudit -> complete`.
 
+The `pull` phase first deletes the untracked files that the overlay and the selected patches created in the vendor checkout (the forced checkout restores only tracked files; left-over files made the new revision's audit read patches as half applied). Other untracked files are left alone. A vendor checkout composed with a different patch selection can still hold files this does not remove.
+
 The `drift` phase (MEN19) runs right after the pull, on the pristine bumped upstream tree, before the audit, patch rebase and builds: it asks the engine adapter for `source_drift_checks` (llama.cpp has none) and STOPs with the check's code and the failures per file. For radiance it first checks `component-coupling` (source includes and option/env literals,
 declared upstream source inventory, plugin ABI and owned wire constants) and STOPs with
 `COMPONENT_COUPLING_DRIFT` for any mismatch. It then runs libr3's
