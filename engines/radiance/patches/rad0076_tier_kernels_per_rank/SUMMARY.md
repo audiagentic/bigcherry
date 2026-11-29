@@ -1,7 +1,7 @@
 # rad0076_tier_kernels_per_rank
 
 **Status:** untested
-**Plan item:** RSC21
+**Plan item:** RSC21/VTP14
 
 ## Summary
 

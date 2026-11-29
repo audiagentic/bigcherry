@@ -1,7 +1,7 @@
 # rad0076: KV tier kernels for each rank's card (RSC21)
 
 **Status:** untested
-**Plan item:** RSC21
+**Plan item:** RSC21/VTP14
 
 ## Summary
 
