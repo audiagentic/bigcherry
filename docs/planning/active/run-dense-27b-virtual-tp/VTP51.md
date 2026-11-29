@@ -68,6 +68,8 @@ Medium. Risk: the second stream contends for the bandwidth the all-reduce stagin
 
 **2026-11-24 ACCEPT-WORK, reopened under the no-minimum-gain standard.** The four-sequence limit on the delta-net out-projection read is a hand-picked literal and a defect whatever it is worth; the whole mechanism measured +0.31 ms at 8 streams, so a derived rule can only help or be neutral. Replacement: derive the limit from the recurrent-state bytes per sequence and the pinned bytes against the device's cache size (managed engine patch; the prefetch is read-only, so output is unchanged by construction; the A/B is a regression check). Brief written (worktree gdnout-prefetch-derive). The earlier 'ceiling retracted / NO-GO' text above stands as the measurement; only the decision changed.
 
+2026-11-29 NO-GO for the cache-derived limit (docs/evidence/2026-11-29-vtp51-derived-prefetch-limit): rad0075 first read ROCr's HSA cache size (KiB) as bytes and disabled the prefetch; corrected, qwen27b-tp3-q8 mirrored pairs on one pin: with drafting off six streams are 19.30/19.30 ms/step against 19.18/19.18 (+0.6%, no overlap), 1/4/8 level, and two of six 6-stream outputs differ in both candidate arms from both control arms (cause not examined). rad0075 not taken; the four-sequence limit stays a hand-picked literal, and no data here derives the 8 MiB read size. Flash-Next TP2 not run (one slowdown rejects; its 16-row guard keeps most 5+ sequence depth-3 steps off the path). Lead decides the item's state: the recorded NO-GO meets the acceptance wording for this formula.
+
 ## Change Log
 
 - 2026-11-23T21:15:18.602198+00:00 (created-by): Created by agent
@@ -77,3 +79,4 @@ Medium. Risk: the second stream contends for the bandwidth the all-reduce stagin
 - 2026-11-23T23:17:50.756017+00:00 (state-transition): State: pending → completed
 - 2026-11-23T23:20:41.183102+00:00 (state-transition): State: completed → in_progress
 - 2026-11-23T23:21:11.045838+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T04:12:39.413862+00:00 (updated-by): Updated: section:notes
