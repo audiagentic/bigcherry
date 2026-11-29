@@ -1,0 +1,21 @@
+import json, statistics as st
+A = json.load(open('abba-all.json'))
+def vals(arm, idx, f): return [f(A[arm]['rounds'][i]) for i in idx]
+F = {'step_ms': lambda r: r['engine']['decode_ms_per_step'], 'gap_p50': lambda r: r['aggregate']['event_gap_ms_p50'], 'gap_p95': lambda r: r['aggregate']['event_gap_ms_p95'], 'gap_p99': lambda r: r['aggregate']['event_gap_ms_p99']}
+T = {}
+for name, idx in (('swap_window_reps_2_4', [1,2,3]), ('after_window_reps_5_12', list(range(4,12))), ('prefill_rep_1', [0])):
+    T[name] = {}
+    for m, f in F.items():
+        per = {a: round(st.median(vals(a, idx, f)), 2) for a in A}
+        pool = {k: st.median(sum((vals(a, idx, f) for a in arms), [])) for k, arms in (('none', ['A1','A2']), ('swaps', ['B1','B2']))}
+        pct = lambda x, y: round((y / x - 1) * 100, 1)
+        T[name][m] = dict(per_arm=per, none=round(pool['none'],2), swaps=round(pool['swaps'],2), change_pct=pct(pool['none'], pool['swaps']), pair1_pct=pct(per['A1'], per['B1']), pair2_pct=pct(per['A2'], per['B2']))
+        if not (name == 'prefill_rep_1' and m == 'step_ms'):
+            t = T[name][m]; print(f"{name:24} {m:8} {t['per_arm']} none {t['none']} swaps {t['swaps']} {t['change_pct']:+}% (pairs {t['pair1_pct']:+} {t['pair2_pct']:+})")
+P = {a: [x['seconds'] for x in A[a]['prefill']['metrics']['prefill_tps']['per_rep']] for a in A}
+toks = {a: [x['prompt_tokens'] for x in A[a]['prefill']['metrics']['prefill_tps']['per_rep']] for a in A}
+assert len({tuple(v) for v in toks.values()}) == 1 and len({A[a]['prefill']['details']['corpus_sha256'] for a in A}) == 1
+ratio = [ (P['B1'][i]+P['B2'][i])/(P['A1'][i]+P['A2'][i]) for i in range(10)]
+print('prefill ttft s sum per arm', {a: round(sum(v),2) for a, v in P.items()}, 'per prompt change % median', round((st.median(ratio)-1)*100,2), 'range', round((min(ratio)-1)*100,2), round((max(ratio)-1)*100,2))
+T['prefill_ttft_s'] = dict(per_arm=P, prompt_tokens=toks['A1'], per_prompt_change_pct_median=round((st.median(ratio)-1)*100,2), range_pct=[round((min(ratio)-1)*100,2), round((max(ratio)-1)*100,2)])
+json.dump(T, open('abba-table.json','w'), indent=1)
