@@ -2,7 +2,7 @@
 id: RSC17
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-11-27T03:42:00.914197+00:00'
 breadth: ''
 skill: advanced
@@ -83,6 +83,8 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 
 2026-11-29 installed three-card TP3 start on bc-radiance 2030.10.0 (rad0074 in production), qwen27b-tp3-long-q8: bc-serve reported 942,016 tokens on each of three ranks and 3.59 sessions of 262,144; lines kept in docs/evidence/2026-11-29-rsc17-large-sessions.
 
+Closed 2026-11-29. The installed 2030.10.0 three-card start reports each rank's complete ledger and the limiting rank (rank 2, usable margin 98.23 MiB) and carves 942,016 tokens, 58,876 blocks of 16, matching the reported capacity (#1844). No shipped allocation changed by steps 1-3 (card-free comparison in docs/evidence/2026-11-29-rsc17-large-sessions), so no slowdown pairs were required. Kept as stated: the step 2 block-multiple limitation; not tested: one session near the full pool, quality beyond 262,144 tokens, Flash-Next with a very large session limit.
+
 ## Change Log
 
 - 2026-11-27T03:42:00.914197+00:00 (created-by): Created by agent
@@ -108,3 +110,5 @@ First step (about a day, no allocation or hot-path change): step 1. Order across
 - 2026-11-28T21:05:34.792897+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T22:15:52.157289+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T01:25:11.388095+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:39:11.555616+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:39:16.538744+00:00 (state-transition): State: pending → completed
