@@ -493,6 +493,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
             live_policy = derived->policy;
             spec["handoff"]["placement"]["live_policy"] = live_policy;
             derived_provenance = derived->provenance;
+            if (!derived->note.empty()) std::fprintf(stderr, "%s\n", derived->note.c_str());
         } else if (!skipped_reason.empty()) {
             std::fprintf(stderr, "live policy calibration skipped: %s; serving without live_policy\n",
                          skipped_reason.c_str());
@@ -631,6 +632,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     in.instance_id = new_instance_id();
     in.producer_sha256 = request.producer_sha256;
     in.calibration_cache = opts.calibration_cache;
+    in.calibration_refusal = opts.calibration_refusal;
     in.profile = request.lab_profile ? "lab" : "production";
     if (request.unmeasured) {
         if (!request.expected_plan_key.empty()) {

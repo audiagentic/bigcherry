@@ -80,19 +80,15 @@ generate a policy. MRC01 v1 now supports typed selected-calibration and quantity
 Radiance **continues to read and write TOML natively**, without Python at
 runtime: `bc-serve calibration-ingest` writes `[[live_policy_record]]` entries
 into `live-policy-calibration.toml` under its native flock/atomic-rename
-contract. New rows declare `record_schema_version = 1`,
-`calibration_kind = "radiance.live_policy"`, `calibration_key_fields`,
-and `calibration_inputs` (canonical JSON) along with source build identity,
-plan key, run ID, host-facts digest, source-slice identity (or explicitly
-`unavailable`), date, evidence, and measured/absent quantities. A native
-reader enforces the narrow key before activation. Earlier post-#1169 rows
-with `calibration_inputs` and source plan/build but without the extra MRC04
-v1 fields stay **current** and activatable through a read-only, in-memory
-compatibility mapping; missing run/source-revision/host digests are not made up.
-Only genuinely hash-only records lack activation provenance and are rejected
-with `legacy_record_schema`, leaving serving available with the policy off.
-The production key itself is unchanged from #1169: `sha256` over
-Radiance's sorted `policy_calibration_inputs` JSON.
+contract. Rows declare `record_schema_version = 2`,
+`calibration_kind = "radiance.live_policy"`, `calibration_key_fields`
+and `calibration_inputs` (canonical JSON: model and card architecture and VRAM in
+role order), with `measured_under`, source build identity, plan key, run ID,
+host-facts digest, source-slice identity (or explicitly `unavailable`), date,
+evidence, and measured/absent quantities. Rows in an older format are refused;
+the one-off migration is described in
+`engines/radiance/components/serving/live_policy_calibration.md`. The key is
+`sha256` over Radiance's sorted `policy_calibration_inputs` JSON.
 
 The operator commands are read-only (no hardware lease, no activation):
 

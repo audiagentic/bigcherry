@@ -43,7 +43,9 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(
     if (!in.measured) return std::nullopt;
     if (!planner_arrangement_supported(in, skipped_reason)) return std::nullopt;
     if (in.calibration_cache.empty()) {
-        if (skipped_reason) *skipped_reason = "no calibration store was given (bc-serve --calibration)";
+        if (skipped_reason)
+            *skipped_reason = !in.calibration_refusal.empty() ? in.calibration_refusal :
+                "no calibration store: none in --work-root (live-policy-calibration.toml) and no --calibration";
         return std::nullopt;
     }
     const Json policy_inputs = policy_calibration_inputs(spec);
@@ -60,7 +62,7 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(
         return std::nullopt;
     };
     if (!record->calibration_inputs || *record->calibration_inputs != policy_inputs)
-        return skip("record has no matching model/card/service calibration provenance; not activating incompatible evidence");
+        return skip("record has no matching model/card calibration inputs; not activating incompatible evidence");
     // Behind a TP engine (RAD49) every rank counts every routed row of a handed-off pass (the router is replicated), so rank
     // 0's histogram covers the layers either rank consumes, and the helpers store and move full-width experts: the policy
     // applies to any engine width. The histogram counts only passes the remote row gate admits (the publish op runs only
@@ -97,7 +99,19 @@ std::optional<DerivedLivePolicy> derive_manifest_live_policy(
         }
         const CalibrationMatch match{"", in.resolved.values.at("layout").at("name").get<std::string>(),
                                       in.resolved.values.at("service").at("objective").get<std::string>()};
-        return derive_live_policy(*record, Calibration::standard(in.calibration_cache), match, stride, budgets);
+        const Json now = policy_measurement_conditions(spec);
+        auto derived = derive_live_policy(at_heat_period(*record, now.at("histogram_period_s").get<int64_t>()),
+                                          Calibration::standard(in.calibration_cache), match, stride, budgets);
+        const auto conditions = [](const Json& c) {
+            return "layout=" + c.value("layout", std::string("?")) + " objective=" + c.value("objective", std::string("?")) +
+                   " power=" + c.value("power_profile", std::string("?"));
+        };
+        derived.note = "live policy: record key=" + key + " in " + in.calibration_cache.string() + ", seeded " +
+                       record->seeded + ", measured under " + conditions(record->measured_under) +
+                       "; derived for this start's " + conditions(now) +
+                       (record->measured_under == now ? " (same measurement conditions)"
+                                                      : " (measurement conditions differ)");
+        return derived;
     } catch (const std::exception& e) {
         return skip(e.what());
     }

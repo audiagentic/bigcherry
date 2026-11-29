@@ -15,21 +15,16 @@
         "shm",
         "source_revision",
         "run_id",
-        "host_facts_digest"
+        "host_facts_digest",
+        "measured_under"
       ],
       "key_fields": [
         "engine_cards",
         "helper_cards",
-        "helper_runtime",
-        "histogram_period_s",
-        "layout",
         "model",
-        "objective",
-        "policy_key_version",
-        "power_profile",
-        "remote_service"
+        "policy_key_version"
       ],
-      "key_version": 2,
+      "key_version": 3,
       "quantity_fields": [
         "txn_p50_ns",
         "txn_p95_ns",

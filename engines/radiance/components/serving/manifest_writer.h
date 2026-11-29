@@ -35,6 +35,7 @@ struct ManifestInputs {
     std::string instance_id;                 // UUID v4
     std::string producer_sha256;             // SHA-256 of the running bc-serve executable
     std::filesystem::path calibration_cache; // the refit layer the resolver used ("" = seeds only)
+    std::string calibration_refusal;         // Options::calibration_refusal
     // The measured plan: present writes plan.state measured; absent writes the unmeasured manifest of the measuring start
     // (owner map and settings only: no engine_memory, no checkpoint slots).
     std::optional<MeasuredPlan> measured;

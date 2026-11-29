@@ -94,6 +94,8 @@ RESULTS 2026-11-10 (fresh calibration through the supported path after #801/#802
 
 - 2026-11-30 on hold by owner decision (not completed). #1375, #1381 and #1384 are merged. Remaining: nothing sets WriteRequest.auto_calibrate or Session::calibration_ingest_store; a native entry needs a writable store copy, load that triggers moves, waiting for ingest and the power profile in the key (the 2026-11-19 record is stock, while efficient now applies by default). No copied-record screen was run. Cause of automatic moves being off in current starts: the launcher removal #1131 dropped --calibration.
 
+- 2026-11-30 slim reuse key (slice 1): the record is found by model plus ordered engine/helper card architecture and VRAM (key version 3, record version 2). Layout, objective, power, addresses, heat period, helper settings and build are kept in `measured_under` and never matched; the policy is derived with the current objective; a start logs what the record was measured under. bc-serve reads the work root's `live-policy-calibration.toml` by default. Version 1 rows need the one-off migration in `live_policy_calibration.md`. Card on-check pending.
+
 ## Status 2026-11-19 (live policy works natively on flashnext-4gpu)
 
 - **Historical result only (2026-11-19):** the now-removed native `serve --calibration-run` entrypoint then produced calibration records. The record key is the narrow policy-calibration key v2 (#1169): model, layout, objective, engine and helper GPU identities, helper roles/formats/kernels, histogram period, power profile, helper execution settings and remote service geometry; it excludes engine build, host pool, helper VRAM budgets, memory-plan identity and engine flags, so a rebuild or pin bump no longer orphans a record. New records keep `calibration_inputs`, `source_plan_key` and `source_engine_build` as provenance; legacy hash-only records are refused (recalibrate once). That historical calibration start filed its record under the key production looked up (a store-key bug that made native calibration unusable was fixed in the same PR).
@@ -662,3 +664,4 @@ Merge: off by default (no record in the production store). Enabling waits on the
 - 2026-11-29T02:51:27.805820+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T18:46:33.509505+00:00 (state-transition): State: in_progress → pending
 - 2026-11-29T18:46:51.236908+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T20:46:26.377191+00:00 (updated-by): Updated: section:notes

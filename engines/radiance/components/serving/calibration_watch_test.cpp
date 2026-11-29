@@ -16,11 +16,10 @@ namespace fs = std::filesystem;
 namespace sv = bc::serving;
 using Json = nlohmann::json;
 
-static const Json kScope = {{"policy_key_version", 2}, {"model", "test-model"},
-                            {"layout", "flashnext-4gpu"}, {"objective", "balanced"},
-                            {"power_profile", "stock"}, {"engine_cards", Json::array()},
-                            {"helper_cards", Json::array()}, {"histogram_period_s", 1},
-                            {"helper_runtime", Json::object()}, {"remote_service", Json::object()}};
+static const Json kScope = {{"policy_key_version", 3}, {"model", "test-model"},
+                            {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
+static const Json kUnder = {{"layout", "flashnext-4gpu"}, {"objective", "balanced"}, {"power_profile", "stock"},
+                            {"histogram_period_s", 1}};
 
 static sv::LivePolicyTarget target() {
     sv::LivePolicyTarget t;
@@ -29,7 +28,7 @@ static sv::LivePolicyTarget target() {
     t.objective = "balanced";
     t.store_key = sv::policy_calibration_key(kScope);
     t.provenance = sv::LivePolicyProvenance{kScope, std::string(64, '1'), std::string(64, '2'),
-                                            "revision-test", "run-abc", std::string(64, '3')};
+                                            "revision-test", "run-abc", std::string(64, '3'), kUnder};
     return t;
 }
 static Json measurements() {

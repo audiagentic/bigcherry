@@ -78,8 +78,8 @@ versions in that string and the receipt's workload are evidence only: an upgrade
 The first such apply is the lab run `--allow-power-apply --qualify-power` (same lease; it waives only the receipt match,
 never the probed range or the gfx1100 pairing rule). The capability probe is the transaction's own read of the card. The S10 output (the typed manifest) goes straight to the
 power transaction; power is admitted once, before any measuring child, and the final serving manifest must carry the same
-effective settings. The calibration key's `power_profile` is the profile name, or `name@digest` of the effective per-BDF
-settings when the plan applies.
+effective settings. Power is not part of the live-policy calibration key; a record keeps the
+profile name, or `name@digest` of the applied per-BDF settings, in `measured_under` as provenance.
 This host's per-BDF settings come from `<work-root>/power-site.yaml` (`schema: 1`, `devices: {BDF: {settings, evidence}}`,
 read through the engine's YAML parser) and replace the profile's settings for that card only.
 New physical applies require the shared host work root: set the existing

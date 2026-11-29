@@ -52,32 +52,18 @@ The policy is a field of the serving manifest: `spec.handoff.placement.live_poli
 configuration's **calibration key** and the record is complete. Otherwise the field is absent and the policy is off. The native manifest and `bc-serve explain CONFIG` expose the selection and reason; a startup ON is not proof of effective migration.
 A helper-free start is NOT_APPLICABLE. RHP18 tracks the remaining per-epoch runtime/degraded status and audit identity.
 
-The **policy-calibration key v2** is separate from the memory-plan key. Its SHA-256 input scope
-includes the model-container identity, layout, objective, engine and helper GPU identities/architectures/VRAM,
-helper roles/formats/kernels, heat-histogram period, named power profile, helper execution settings
-(including combine/lanes), and remote service geometry. It **excludes** the engine/plugin build hash,
-host pool, helper VRAM budgets, memory-plan identity, engine flags and local path names.
-The move-byte cap is re-derived from the current helper budgets and expert stride at each start;
-drift, lane service times and noise remain measured quantities, never guessed constants.
+The **policy-calibration key** (version 3) is separate from the memory-plan key. It is the SHA-256 of the model
+identity and each engine and helper card's architecture and VRAM, in role order. Layout name, objective, power profile,
+card addresses, heat period, helper and remote-service settings and engine build are **not** in it: changing them does
+not lose the measurement. The policy is derived again at each start from the current objective, helper budgets and
+expert stride. What the record was measured under is kept as `measured_under` provenance, and a start that uses a record
+logs it next to the current conditions. Drift, lane service times and noise remain the measured quantities, so a record
+measured under other power or helper settings can describe them less accurately.
 
-MRC04 v1 records retain `calibration_inputs` (the exact scope),
-`calibration_key_fields` (the platform's declared narrow inputs), `source_plan_key`
-(the full strict measured-plan identity), `source_engine_build`,
-`source_revision`, `run_id`, `host_facts_digest` and `seeded` as provenance.
-A source revision is recorded as `source_slice:<hash>` when immutable build
-metadata is available, otherwise `unavailable` is recorded explicitly.
-Records written after #1169 with `calibration_inputs`, `source_plan_key` and
-`source_engine_build` remain **current and activatable** when the declared scope
-hash and measured quantities validate, even if `record_schema_version` is absent.
-The native reader maps these rows to v1 activation in memory only; it does not
-invent the later revision/run/host-facts provenance or rewrite the TOML store.
-Only genuinely hash-only rows lacking `calibration_inputs` are legacy and
-receive `legacy_record_schema` as their non-activation reason.
-The platform's `bigcherry calibration list|show|validate` reads the native
-TOML store; the production reader/writer remain native C++. The reader verifies that
-the scope hashes to the record key; production matches the current model/cards/layout and
-service inputs before enabling. Changing model, physical cards/architectures, layout, histogram
-period, power profile or helper execution behavior still requires compatible evidence.
+`bc-serve` reads `live-policy-calibration.toml` in its `--work-root` unless `--calibration FILE` names another store;
+`bc-serve explain CONFIG` reports the selection without a start. Records are format version 2; see
+`engines/radiance/components/serving/live_policy_calibration.md` for the one-off migration of version 1 rows. The
+`bigcherry calibration list|show|validate` commands check a store with the same key rule.
 
 **Calibration producer status (2026-11-23).** A normal
 `bc-serve serve CONFIG` start reads a complete matching record from the
@@ -109,14 +95,8 @@ production manifest carries is derived by the start, not configured, so it is no
 projection (the replay key binds the calibration store's identity); a lab manifest's explicit `--live-policy` is, and any
 other configuration difference still refuses the replay.
 
-**Legacy migration caveat:** historical records in `live-policy-calibration.toml` have only
-the old hash, layout, objective and measurements; they lack model and helper-card provenance.
-They remain readable for audit, but are not automatically promoted across budget or card changes.
-To reuse the observations without another GPU calibration, an operator must establish an
-authenticated matching historic strict calibration manifest and card inventory and migrate
-the record with full provenance. Without those inputs, fail closed rather than trust a
-layout-only match or hand-rename a hash. A missing record is an OFF startup decision with
-a conspicuous warning, never a serving-start gate.
+**Older records** carrying only a hash, without model and card information, cannot be migrated and are refused by the
+reader. A missing record is an OFF startup decision with a warning, never a serving-start gate.
 
 **Instrumented runs.** Any start with `--experiment` (lane trace, `profile_ops`, `kv_resident`, ...) gets the *lab* service profile, and the
 policy is derived only for the *production* profile: such a run never carries a policy unless one is passed explicitly with

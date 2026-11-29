@@ -225,6 +225,7 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
         "calibration_kind",
         "calibration_key_fields",
         "calibration_inputs",
+        "measured_under",
         "source_plan_key",
         "source_engine_build",
         "source_revision",
@@ -252,7 +253,7 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
         if "calibration_inputs" not in entry or "record_schema_version" not in entry:
             raise CalibrationError(
                 f"live_policy_record[{index}]: unsupported record format (needs calibration_inputs and "
-                "record_schema_version 1); remove it with `bc-serve calibration-prune`"
+                "record_schema_version 2); remove it with `bc-serve calibration-prune`"
             )
         info = {
             "kind": "radiance.live_policy",
@@ -265,7 +266,12 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
         }
         try:
             kind = "radiance.live_policy"
-            if type(entry["record_schema_version"]) is not int or entry["record_schema_version"] != 1:
+            if entry["record_schema_version"] == 1:
+                raise CalibrationError(
+                    "a version 1 record holds a measurement and can be migrated (live_policy_calibration.md, "
+                    "'Records written before key version 3'); do not prune it"
+                )
+            if type(entry["record_schema_version"]) is not int or entry["record_schema_version"] != 2:
                 raise CalibrationError("unsupported record_schema_version")
             if entry["calibration_kind"] != kind:
                 raise CalibrationError("unexpected calibration kind")
@@ -284,11 +290,12 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
                 raise CalibrationError(
                     "record digest differs from stored plan_cache_key"
                 )
-            if (
-                entry.get("layout") != inputs["layout"]
-                or entry.get("objective") != inputs["objective"]
-            ):
-                raise CalibrationError("layout/objective differs from declared scope")
+            under = json.loads(
+                entry["measured_under"], object_pairs_hook=_nonduplicate
+            )
+            period = under.get("histogram_period_s") if isinstance(under, dict) else None
+            if type(period) is not int or period <= 0:
+                raise CalibrationError("measured_under must be an object with a positive histogram_period_s")
             source_plan = entry["source_plan_key"]
             source_build = entry["source_engine_build"]
             if (

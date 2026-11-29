@@ -16,15 +16,14 @@ namespace sv = bc::serving;
 using Json = nlohmann::json;
 
 // The declared narrow scope every ingested record is stored under; a variant changes one declared field.
-static const Json kScope = {{"policy_key_version", 2}, {"model", "test-model"},
-                            {"layout", "flashnext-4gpu"}, {"objective", "balanced"},
-                            {"power_profile", "stock"}, {"engine_cards", Json::array()},
-                            {"helper_cards", Json::array()}, {"histogram_period_s", 1},
-                            {"helper_runtime", Json::object()}, {"remote_service", Json::object()}};
+static const Json kScope = {{"policy_key_version", 3}, {"model", "test-model"},
+                            {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
+static const Json kUnder = {{"layout", "flashnext-4gpu"}, {"objective", "balanced"}, {"power_profile", "stock"},
+                            {"histogram_period_s", 1}};
 static Json scope_named(const std::string& model) { Json s = kScope; s["model"] = model; return s; }
 static sv::LivePolicyProvenance provenance(const Json& scope) {
     return sv::LivePolicyProvenance{scope, std::string(64, '1'), std::string(64, '2'),
-                                    "revision-test", "run-abc", std::string(64, '3')};
+                                    "revision-test", "run-abc", std::string(64, '3'), kUnder};
 }
 
 static void log_line(const fs::path& path, const Json& row) {
@@ -87,23 +86,24 @@ int main() {
     assert(scoped_record && scoped_record->calibration_inputs && *scoped_record->calibration_inputs == scope);
     assert(scoped_record->source_plan_key == std::string(64,'1') &&
            scoped_record->source_engine_build == std::string(64,'2'));
-    assert(scoped_record->record_schema_version == 1);
+    assert(scoped_record->record_schema_version == 2);
     assert(scoped_record->calibration_kind == "radiance.live_policy");
     assert(scoped_record->calibration_key_fields == sv::policy_calibration_key_fields());
     assert(scoped_record->source_revision == "revision-test" && scoped_record->run_id == "run-abc");
     assert(scoped_record->host_facts_digest == std::string(64,'3'));
-    assert(rec->record_schema_version == 1);
+    assert(rec->record_schema_version == 2);
     // Verbatim native 2026-11-19 store, including earlier hash-only entries.
     constexpr const char* prod_key =
-        "c2a1aa0eabcb2968a42876e364e0ac18a072f8fe0e229c8aaea838de27c5de6b";
+        "c15852057f3e99622b2a56b47d6cb97e692b19b2c11132206b2effeacf5601e5";
     const auto production = sv::read_live_policy_record(BC_CALIBRATION_PRODUCTION_FIXTURE, prod_key);
-    assert(production && production->record_schema_version == 1);
+    assert(production && production->record_schema_version == 2);
     assert(production->calibration_inputs &&
            sv::policy_calibration_key(*production->calibration_inputs) == prod_key);
     assert(sv::live_policy_record_complete(*production));
     assert(!production->source_revision.empty() && !production->run_id.empty() &&
            production->host_facts_digest.size() == 64);   // a native v1 record carries its run provenance
     assert(sv::policy_calibration_key(scope) == stable_key);
+    assert(scoped_record->measured_under == kUnder);   // kept as provenance, outside the key
     auto changed_build = scope;
     changed_build["engine_build"] = std::string(64,'5');
     assert(sv::policy_calibration_key(scope) != sv::policy_calibration_key(changed_build));
@@ -247,6 +247,21 @@ int main() {
             std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()); }();
         assert(pruned.find("[[live_policy_record]]") == std::string::npos);
         // The supported store is left alone, byte for byte.
+        {   // A migratable version 1 record is never dropped: with prunable rows beside it, --apply refuses and
+            // leaves the file as it was.
+            const fs::path mixed = dir / "mixed-store.toml";
+            const auto slurp = [](const fs::path& p) { std::ifstream in(p); return std::string(
+                std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()); };
+            std::string v1 = slurp(BC_CALIBRATION_PRODUCTION_FIXTURE);
+            v1.replace(v1.find("record_schema_version = 2"), 25, "record_schema_version = 1");
+            const std::string hash_only = "[[live_policy_record]]\nplan_cache_key = \"" + std::string(64, 'e') + "\"\n";
+            std::ofstream(mixed) << v1 << "\n" << hash_only;
+            const std::string before_mixed = slurp(mixed);
+            std::string refusal;
+            try { (void)sv::prune_live_policy_store(mixed, true); }
+            catch (const std::runtime_error& e) { refusal = e.what(); }
+            assert(refusal.find("do not prune it") != std::string::npos && slurp(mixed) == before_mixed);
+        }
         const fs::path good_store = dir / "good-store.toml";
         fs::copy_file(BC_CALIBRATION_PRODUCTION_FIXTURE, good_store);
         assert(sv::prune_live_policy_store(good_store, true).empty());

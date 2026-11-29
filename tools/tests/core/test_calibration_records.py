@@ -17,18 +17,10 @@ class CalibrationRecordsTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.inputs = {
-            "policy_key_version": 2,
+            "policy_key_version": 3,
             "model": "m1",
-            "layout": "flashnext-4gpu",
-            "objective": "balanced",
-            "power_profile": "stock",
-            "engine_cards": [
-                {"bdf": "0000:01:00.0", "arch": "gfx1201", "vram_total_mib": 32768}
-            ],
+            "engine_cards": [{"arch": "gfx1201", "vram_total_mib": 32768}],
             "helper_cards": [],
-            "histogram_period_s": 1,
-            "helper_runtime": {"combine": True},
-            "remote_service": {"max_rows": 1024},
         }
         self.absent = {
             k: "not observed"
@@ -66,7 +58,7 @@ class CalibrationRecordsTests(unittest.TestCase):
             other["provenance"],
         )
         self.assertEqual(changed["key"], self.record["key"])
-        inputs = dict(self.inputs, histogram_period_s=2)
+        inputs = dict(self.inputs, model="m2")
         self.assertNotEqual(
             cr.new_record(
                 "radiance.live_policy",
@@ -172,13 +164,14 @@ class CalibrationRecordsTests(unittest.TestCase):
             + 'plan_cache_key = "'
             + self.record["key"]["sha256"]
             + '"\n'
-            + 'record_schema_version = 1\ncalibration_kind = "radiance.live_policy"\n'
+            + 'record_schema_version = 2\ncalibration_kind = "radiance.live_policy"\n'
             + "calibration_key_fields = "
             + columns
             + "\n"
             + "calibration_inputs = "
             + json.dumps(scope)
             + "\n"
+            + 'measured_under = "{\\"histogram_period_s\\":1}"\n'
             + 'source_plan_key = "'
             + "b" * 64
             + '"\n'
@@ -231,6 +224,7 @@ class CalibrationRecordsTests(unittest.TestCase):
             "calibration_kind",
             "calibration_key_fields",
             "calibration_inputs",
+            "measured_under",
             "source_plan_key",
             "source_engine_build",
             "source_revision",
@@ -271,7 +265,7 @@ class CalibrationRecordsTests(unittest.TestCase):
             "fixtures/calibration/production-2026-11-20.toml"
         )
         before = fixture.read_bytes()
-        key = "c2a1aa0eabcb2968a42876e364e0ac18a072f8fe0e229c8aaea838de27c5de6b"
+        key = "c15852057f3e99622b2a56b47d6cb97e692b19b2c11132206b2effeacf5601e5"
         entries = cr.read_native_toml(fixture)
         row = next(item for item in entries if item["key"] == key)
         self.assertEqual(row["status"], "current")

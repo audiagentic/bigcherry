@@ -29,10 +29,8 @@ def record(store):
 def selected_record():
     kind = "radiance.live_policy"
     inputs = {
-        "policy_key_version": 2, "model": "model", "layout": "3gpu",
-        "objective": "balanced", "power_profile": "stock",
-        "engine_cards": [], "helper_cards": [], "histogram_period_s": 1,
-        "helper_runtime": {"combine": True}, "remote_service": {"max_rows": 1024},
+        "policy_key_version": 3, "model": "model",
+        "engine_cards": [], "helper_cards": [],
     }
     absent = {k: "not observed" for k in calibration_records.key_declaration(kind)["quantity_fields"]
               if k != "txn_p50_ns"}

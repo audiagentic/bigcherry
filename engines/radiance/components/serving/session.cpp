@@ -4033,6 +4033,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     draft.instance_id = new_instance_id();
     draft.producer_sha256 = file_sha256(given.self);
     draft.calibration_cache = in.options.calibration_cache;
+    draft.calibration_refusal = in.options.calibration_refusal;
     if (report.x_bigcherry.power_profile() != m.spec.intent.power.profile)
         throw ReplayFailed(ReplayRefusal::execution_projection,
                            "replay: the config selects a different power profile than the stored manifest");
