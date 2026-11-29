@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_041514_the-cache-derived-prefetch-lim_8981",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "VTP51",
+    "VTP62"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed VTP51 as a recorded NO-GO and opened VTP62 for the two fixed values and the unexplained output difference.",
+  "timestamp-utc": "2026-11-29T04:15:14.362421Z",
+  "user-summary-candidate": "The cache-derived prefetch limit was rejected; the remaining fixed values are tracked separately."
+}
