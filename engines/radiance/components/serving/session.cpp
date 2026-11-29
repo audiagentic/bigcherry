@@ -1144,18 +1144,43 @@ v2::Result<v2::P1LiveRoom> measure_session_live_room(const v2::Manifest& manifes
     return room;
 }
 
-enum class HelperReadiness : std::uint8_t { pending, ready };
-
-HelperReadiness read_helper_readiness(const fs::path& log) {
-    std::ifstream input(log);
-    for (std::string line; std::getline(input, line);) {
-        if (line.starts_with("r3_moe_worker: ready ") ||
-            line.starts_with("r3_moe_worker: waiting for engine runtime expert maps")) {
-            return HelperReadiness::ready;
-        }
+// Each launch has a fresh log. Keep one cursor per child rather than rescanning its
+// growing log at every readiness poll. A partial last line is not a ready receipt.
+class HelperReadinessReader {
+  public:
+    explicit HelperReadinessReader(const fs::path& log) : input_(log, std::ios::binary) {
+        if (!input_) throw std::runtime_error("cannot read helper readiness log " + log.string());
     }
-    return HelperReadiness::pending;
-}
+
+    bool ready() {
+        if (ready_) return true;
+        std::array<char, 4096> chunk{};
+        std::streamsize count = 0;
+        do {
+            input_.read(chunk.data(), chunk.size());
+            count = input_.gcount();
+            for (std::streamsize i = 0; i < count; ++i) {
+                if (chunk[static_cast<size_t>(i)] == '\n') {
+                    if (line_.starts_with("r3_moe_worker: ready ") ||
+                        line_.starts_with("r3_moe_worker: waiting for engine runtime expert maps")) {
+                        ready_ = true;
+                        return true;
+                    }
+                    line_.clear();
+                } else if (line_.size() < 8192) {
+                    line_.push_back(chunk[static_cast<size_t>(i)]);
+                }
+            }
+            if (!input_) input_.clear(); // new appended data is readable on the next poll
+        } while (count == static_cast<std::streamsize>(chunk.size()));
+        return false;
+    }
+
+  private:
+    std::ifstream input_;
+    std::string line_;
+    bool ready_ = false;
+};
 
 class Owner {
   public:
@@ -1835,12 +1860,13 @@ class Owner {
             const pid_t pid = spawn(
                 h.argv, child_environment(environ, h.runtime), log, [&](pid_t p) { track(h.role, p, log); },
                 h.settings ? h.settings->descriptor() : -1);
+            HelperReadinessReader readiness(log);
             const auto deadline = Clock::now() + s_.timing.helper_timeout;
             bool ready = false;
             while (Clock::now() < deadline) {
                 if (const auto gone = exited_child())
                     throw std::runtime_error(h.role + ": helper set lost a child before readiness: " + *gone);
-                ready = read_helper_readiness(log) == HelperReadiness::ready;
+                ready = readiness.ready();
                 if (ready)
                     break;
                 if (!service(s_.timing.helper_interval))
@@ -2867,6 +2893,7 @@ void launch_measure_helpers(const std::vector<HelperStart>& helpers, const fs::p
                                  "hooks.started");
         }, h.settings ? h.settings->descriptor() : -1);
         pids->push_back(pid);
+        HelperReadinessReader readiness(log);
         const auto deadline = Clock::now() + std::chrono::minutes(15);
         bool ready = false;
         while (Clock::now() < deadline) {
@@ -2874,7 +2901,7 @@ void launch_measure_helpers(const std::vector<HelperStart>& helpers, const fs::p
                 if (!running(p))
                     throw PlanFailed(h.role + ": measuring helper exited before the whole set was ready; log " +
                                      log.string());
-            ready = read_helper_readiness(log) == HelperReadiness::ready;
+            ready = readiness.ready();
             if (ready)
                 break;
             if (hooks.wait) {

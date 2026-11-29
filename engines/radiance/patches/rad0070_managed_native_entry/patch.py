@@ -30,8 +30,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/fleet/config.h")
   target_sources(rad_core PRIVATE "${_bc_serving}/native_fleet_config.cpp")
   if(RAD_BUILD_TESTS)
     add_executable(bc_native_fleet_config_test "${_bc_serving}/native_fleet_config_test.cpp")
+    target_sources(bc_native_fleet_config_test PRIVATE
+        "${_bc_serving}/native_variant_contract_test.cpp" "${_bc_serving}/xbigcherry.cpp")
     target_link_libraries(bc_native_fleet_config_test PRIVATE rad_core bc_jcs)
     target_compile_definitions(bc_native_fleet_config_test PRIVATE
+        BC_CONFIGS_DIR="${_bc_serving}/../../configs"
         BC_CONTRACT_DIR="${_bc_serving}/../../../../docs/design/serving-manifest-v2")
     add_executable(bc_native_managed_test "${_bc_serving}/native_managed_test.cpp")
     target_link_libraries(bc_native_managed_test PRIVATE rad_core bc_jcs)
