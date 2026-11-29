@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_213001_bc-radiance-2030122-passed-t_4023",
+  "files": [
+    "docs/evidence/2026-11-24-gate-e-runs/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record the Gate E run of bc-radiance 2030.12.2 (archive 131ecaaf): both layouts reached running, canaries answered, clean stops.",
+  "timestamp-utc": "2026-11-29T21:30:01.305954Z",
+  "user-summary-candidate": "bc-radiance 2030.12.2 passed the release check."
+}
