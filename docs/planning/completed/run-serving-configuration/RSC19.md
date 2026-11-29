@@ -2,7 +2,7 @@
 id: RSC19
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-11-27T12:56:15.096909+00:00'
 breadth: ''
 skill: ''
@@ -71,6 +71,8 @@ Owner direction: retain existing FlashNext four-card TP1+3-helper layout; concen
 
 RV4754: owned changes from f0d991032 integrated into bump with MRC08 and VTP59/60; combined 117 tests/24 subtests. Required candidate-specific sealed configuration/capability and matched receipts; no new production defaults. Defer broad tuning/config feature work; reuse shared-capacity contracts later.
 
+Closure 2026-11-29: native YAML scheduler intent, receipt reconciliation, parser and mutation tests, staged explain preflights and matched TP3 runs are recorded above and in docs/evidence/RSC19-VTP59-*. A broader tuning registry stays deferred and is not part of this item.
+
 ## Change Log
 
 - 2026-11-27T12:56:15.096909+00:00 (created-by): Created by agent
@@ -83,3 +85,5 @@ RV4754: owned changes from f0d991032 integrated into bump with MRC08 and VTP59/6
 - 2026-11-27T14:27:55.436958+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T14:47:04.187572+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T15:13:13.449521+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:55:26.445760+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:56:07.221875+00:00 (state-transition): State: pending → completed

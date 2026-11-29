@@ -2,7 +2,7 @@
 id: XDP04
 order: 3
 plan: run-xtx27-prefill
-state: in_progress
+state: completed
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -12,8 +12,6 @@ work: L
 ---
 
 # gfx1100 native INT4×INT4 W4A4 proof and quantization quality gate
-
-> Archived 2026-11-12 from branch `exp/xtx27-prefill-opt` (git tag `archive/exp-xtx27-prefill-opt`), which never merged. Its lab programs and tests are in that tag.
 
 ## Description
 
@@ -32,6 +30,45 @@ Prior register-only roof measured ~285.8 TOPS gfx11 IU4 against
 quality or full-model kernels. Existing W4->MXFP4 mixed recipe saves
 only ~70 MiB in planned container size (XDP03). No reason to broadly
 convert the 27B until a better W4 path and numerical gate exist.
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Closed 2026-11-29 as completed research. The item's recorded gfx1100 results: native IU4 instruction compiled, card-free tests and the six-case GPU oracle passed, quality gap and optimizer risk documented. No production integration. Source kept in git tag archive/exp-xtx27-prefill-opt (on the remote), not on main.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+Standalone native gfx1100 IU4 instruction compiles; card-free tests
+pass; six-case GPU suite passes without borrowing someone else's GPU
+lease. Document measured quality gap and optimizer risk. Production
+integration remains a separate measured, reviewed work item.
+
+## Notes
+
+
 
 ## Code and operation
 
@@ -206,13 +243,6 @@ See [XDP05](XDP05.md) for the 8-wave native gfx11 tiled implementation, 27/27 GP
    time. Require numerical oracle, KL/quality and paired
    end-to-end prefill/decode with actual VRAM/KV headroom.
 
-## Acceptance Criteria
-
-Standalone native gfx1100 IU4 instruction compiles; card-free tests
-pass; six-case GPU suite passes without borrowing someone else's GPU
-lease. Document measured quality gap and optimizer risk. Production
-integration remains a separate measured, reviewed work item.
-
 ## Change Log
 
 - 2026-11-09: Compiled cleanly on gfx1100 and passed the single-case
@@ -225,3 +255,5 @@ integration remains a separate measured, reviewed work item.
   evaluator, and one lease-guarded experiment CLI. Initial GPU
   off-diagonal failure exposed gfx11 accumulator transpose, fixed
   in isolated probe; first 16×32×128 oracle then passed exactly.
+- 2026-11-29T00:54:56.754555+00:00 (updated-by): Updated: section:validation
+- 2026-11-29T00:55:38.095050+00:00 (state-transition): State: in_progress → completed

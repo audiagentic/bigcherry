@@ -2,7 +2,7 @@
 id: XDP06
 order: 5
 plan: run-xtx27-prefill
-state: in_progress
+state: completed
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -13,7 +13,45 @@ work: M
 
 # RDNA3 engine survey and native W4A4 prefill redesign decision
 
-> Archived 2026-11-12 from branch `exp/xtx27-prefill-opt` (git tag `archive/exp-xtx27-prefill-opt`), which never merged. Its lab programs and tests are in that tag.
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Closed 2026-11-29 as completed research. Ablations, source and ISA findings and rejected alternatives are recorded in this item and continued in XDP07. No production activation. Source kept in git tag archive/exp-xtx27-prefill-opt.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+The suspected IU4 kernel bottlenecks are tested by ablation and each alternative has a recorded decision. No production claim.
+
+## Notes
+
+
 
 ## Owner concern and measured starting point
 
@@ -1034,3 +1072,8 @@ KL pass.
 ## Measured continuation and decisions
 
 See [XDP07](XDP07.md) for the completed same-XTX 24-case GPU oracles, three independent staged-header 27B projection runs, two group-major-header runs, the 8-wave rejection, source/ISA allocation evidence and quality/promotion gates. The 16-wave staged-header/coalesced median reached **1,056.9 us**, versus fresh XDP05 **1,762.5 us** and MXFP4 **927.9 us**. XDP06 and XDP07 remain experimental; no production kernel or BF16 model conversion was changed.
+
+## Change Log
+
+- 2026-11-29T00:55:06.596608+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-11-29T00:55:47.816172+00:00 (state-transition): State: in_progress → completed
