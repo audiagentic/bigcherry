@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_082623_how-claude-style-requests-reus_7550",
+  "files": [
+    "docs/evidence/2026-11-29-rsc21-client-format/README.md",
+    "docs/evidence/2026-11-29-rsc21-client-format/summary.json",
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC21 client format on /v1/messages: preserve_thinking unset behaves as true, false loses more reuse at each new user message; turns appending under about 2K recompute 2K-5K because of the drafter window refill.",
+  "timestamp-utc": "2026-11-29T08:26:23.339280Z",
+  "user-summary-candidate": "How Claude-style requests reuse the KV cache on the three-card Qwen config."
+}
