@@ -56,6 +56,8 @@ Supersedes RPL01 (patching-runtime-placement). Budgets: cache hit <0.5 s, change
 
 2026-11-22 final BCOP authority reconciliation (BCOP118 BCOP30 BCOP32 BCOP33): RPL01's Phase-B additive placement score is invalid under overlapping compute/copy/wait. RHP09 remains the one Radiance topology and calibration authority: physical link identity, current ABI, measured engine/helper critical-path completion and real available VRAM, held-out predictions, cross-clock and no-P2P refusal. Consume existing QFP46/producer traces where applicable, never synthesize missing counters or build another generic runtime placement scorer; RHP04 owns actuation. Original source and reviewed decisions: docs/evidence/2026-11-22-bcop-final-disposition/README.md
 
+2026-11-29, from superseded RHP04: the remaining measured cost-model work (apply a move only when the predicted gain's lower bound is above zero, and measured gain exceeds paired noise) belongs here; regression gates stay in RHP12 and allocator consolidation in RHP13.
+
 ## Change Log
 
 - 2026-11-01T22:51:30.189099+00:00 (updated-by): Updated: section:title, order=20, section:description, section:validation, section:acceptance_criteria, section:notes
@@ -70,3 +72,4 @@ Supersedes RPL01 (patching-runtime-placement). Budgets: cache hit <0.5 s, change
 - RV4242
 - 2026-11-20T02:32:00.345179+00:00 (updated-by): Updated: section:steps
 - 2026-11-22T06:45:58.779822+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:57:44.012397+00:00 (updated-by): Updated: section:notes

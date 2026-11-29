@@ -1,0 +1,22 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_005917_nine-outdated-plan-items-are-r_1147",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "XDP01",
+    "XDP02",
+    "XDP03",
+    "XDP08",
+    "XDP09",
+    "VTP42",
+    "VTP47",
+    "RHP04",
+    "PNRO04"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Marked nine overtaken in-progress items superseded (XDP01-03, XDP08, XDP09, VTP42, VTP47, RHP04, PNRO04) and noted their unfinished work in XDP11, VTP60, RHP09 and QFP17 or in the item itself.",
+  "timestamp-utc": "2026-11-29T00:59:17.653013Z",
+  "user-summary-candidate": "Nine outdated plan items are retired with unfinished work recorded."
+}

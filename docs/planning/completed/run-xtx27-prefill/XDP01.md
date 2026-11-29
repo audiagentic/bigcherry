@@ -2,7 +2,7 @@
 id: XDP01
 order: 0
 plan: run-xtx27-prefill
-state: in_progress
+state: superseded
 created-at: '2026-11-09T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -27,10 +27,6 @@ differ. Measure speedups only with the same dense model, tokenizer, prompt,
 context, precision and transport. Historical 27B v1.9 TP2 records quoted
 ~2,251-2,256 prefill t/s at ~7.2K, but that is not current-pin evidence.
 The existing TP2 MXFP4 layout is `qwen27b-2xtx`, WHT6, FP8 KV, MTP3.
-
-## Coequal resident-KV target (XDP02)
-
-Plan 1M classical attention KV as a hypothetical future-model capacity target. Current 27B's 64-layer geometry needs 16 GiB of FP8 attention KV on each TP2 XTX at 1M, leaving inadequate headroom beside 7.51 GiB weights. XDP02 compares full-layer R9700 suffix cuts, with explicit per-stage KV/GDN ownership. Keep the token embedding in host RAM to protect capacity; the current model natively declares 262,144 tokens, so 1M remains only a projection.
 
 ## Steps
 
@@ -96,6 +92,14 @@ outside the repository. Treat TTFT-derived tokens/s as an endpoint rate, NOT
 the sum of kernel occupancy and NOT equivalent to Strata's benchmark until
 their exact definitions/workloads are matched.
 
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
 ## Validation
 
 - Card-free unit tests for input guards, exact TP flags, genuine per-depth
@@ -112,6 +116,10 @@ High. Active MXFP4 kernels may differ from the previously benchmarked INT8
 RAD48 tile. XTX upstream PCIe x8 host communication and CPU scheduling may
 dominate shorter requests; changing batch size may cost VRAM or latency.
 WHT6 has known large-row lossiness.
+
+## Standards
+
+
 
 ## Acceptance Criteria
 
@@ -130,8 +138,16 @@ Parallel card-free three-card capacity design (XDP02) and BF16-derived heterogen
   describes **Flash-Next MoE**, not this dense 27B run.
 - No edits to `vendor/radiance`, no push or PR without review.
 
+Superseded 2026-11-29 by the three-card TP3 deployment and its 2.3 baseline (docs/evidence/2026-11-29-tp3-27b-baseline-2030.8). The measurement harness is on main (#784). Reopen only if two XTX cards alone become a target again, with a matched 2.3 control.
+
+## Coequal resident-KV target (XDP02)
+
+Plan 1M classical attention KV as a hypothetical future-model capacity target. Current 27B's 64-layer geometry needs 16 GiB of FP8 attention KV on each TP2 XTX at 1M, leaving inadequate headroom beside 7.51 GiB weights. XDP02 compares full-layer R9700 suffix cuts, with explicit per-stage KV/GDN ownership. Keep the token embedding in host RAM to protect capacity; the current model natively declares 262,144 tokens, so 1M remains only a projection.
+
 ## Change Log
 
 - 2026-11-09: XDP03 added as a parallel candidate for faster XTX-compatible weight execution and KV-preserving mixed precision; no format presumed faster without measured KL and end-to-end bench.
 - 2026-11-09: Started independent dual-XTX Radiance throughput harness and
   gated staged optimisation plan.
+- 2026-11-29T00:57:53.838586+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T00:58:38.230153+00:00 (state-transition): State: in_progress → superseded

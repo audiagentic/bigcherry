@@ -13,6 +13,46 @@ work: L
 
 # IQ6R-V4 calibrated RAD2 conversion and TP3 qualification
 
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+2026-11-29, from superseded XDP03: any further goal of promoting selected tensors to BF16 belongs to model qualification here. No loader that picks a stored variant per GPU is planned.
+
 ## Scope and lineage
 
 The owner requested a real Qwen3.8-27B IQ6R-V4 RAD model and assessment, **after** the precision policy merged to main (PR #996). This branch was created from the merged main revision. XDP03 owns model quantisation/per-layer candidate decisions; XDP10 owns optional variant-loader admission. This item owns the **single immutable IQ6R-V4 artifact and its calibration, converter, quality, performance and acceptance evidence**. VTP06/VTP11 supply the original-BF16 calibration prerequisites; VTP09 supplies gfx1100 IQR kernel evidence; VTP14 owns the TP3 runtime contract.
@@ -108,3 +148,7 @@ The 16-stage strategy converts four vocabulary-head classes first, while maintai
 ## RDNA3 card-free compatibility preflight (2026-11-16)
 
 The exact managed-release gfx1100 libr3.so passes a repeatable offline IQR contract check: the pinned rewrite set applies cleanly, gfx1100 HIP images are present, twenty required IQR hooks are non-stubbed exports, and seven upstream IQR rows are present with no IQR GEMM unit exclusion. See docs/evidence/2026-11-16-iq6r-v4-kickoff/RDNA3-IQR-PREFLIGHT.md and its SHA-256 pinned receipt. These are necessary compatibility checks only; the full IQ6R RAD remains incomplete, and per-XTX device numerics, live row selection, model loading and mixed TP3 quality are still outstanding. No GPU tests were run during the conversion lease.
+
+## Change Log
+
+- 2026-11-29T00:57:34.375010+00:00 (updated-by): Updated: section:notes
