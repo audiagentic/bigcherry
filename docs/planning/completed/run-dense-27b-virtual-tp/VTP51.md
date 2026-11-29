@@ -2,7 +2,7 @@
 id: VTP51
 order: 0
 plan: run-dense-27b-virtual-tp
-state: in_progress
+state: completed
 created-at: '2026-11-23T21:15:18.602198+00:00'
 breadth: ''
 skill: advanced
@@ -80,3 +80,4 @@ Medium. Risk: the second stream contends for the bandwidth the all-reduce stagin
 - 2026-11-23T23:20:41.183102+00:00 (state-transition): State: completed → in_progress
 - 2026-11-23T23:21:11.045838+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T04:12:39.413862+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T04:15:14.280777+00:00 (state-transition): State: in_progress → completed
