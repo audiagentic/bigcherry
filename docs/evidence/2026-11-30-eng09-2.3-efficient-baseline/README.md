@@ -52,6 +52,7 @@ resolution the efficient profile shows no cost on the 27B layout beyond about 1%
 
 `tools/lab/radiance/flashnext-parity.sh measure`, two launches, `x-bigcherry.power.profile=efficient`.
 
+**Superseded for Flash-Next by `../2026-11-30-eng09-2.3-efficient-parity/` (placement on, baseline file).**
 **This is not the final efficient reference.** Live expert placement was off. The start reports
 `live policy calibration skipped: no calibration record for key=...`. The calibration key includes the power profile's
 name and the only complete record was measured under stock, so making efficient the default left flashnext-4gpu

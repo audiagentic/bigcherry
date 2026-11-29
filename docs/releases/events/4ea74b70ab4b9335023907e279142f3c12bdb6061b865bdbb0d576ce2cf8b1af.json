@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_234006_the-efficient-power-performanc_5723",
+  "files": [
+    "docs/reference/engines/radiance/baselines/flashnext-4gpu-parity-2.3-efficient.json",
+    "docs/evidence/2026-11-30-eng09-2.3-efficient-parity/README.md",
+    "docs/evidence/2026-11-30-eng09-2.3-efficient-baseline/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded the Flash-Next four-card efficient-power parity baseline of the 2.3 build (bc-radiance-2030.12.3, two launches, live expert placement on). It replaces the interim placement-off figures. Cold first-token time differed 17% between the launches, so that gate is weak. The comparison with the stock history is not a measure of power cost.",
+  "timestamp-utc": "2026-11-29T23:40:06.234542Z",
+  "user-summary-candidate": "The efficient-power performance baseline for Flash-Next is now stored, so later versions are compared like for like."
+}

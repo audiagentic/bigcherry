@@ -1,0 +1,22 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_232219_documented-what-to-expect-from_5785",
+  "files": [
+    "docs/reference/engines/radiance/RUNBOOK.md",
+    "docs/planning/active/run-power-efficiency/PWR17.md",
+    "docs/planning/active/run-serving-configuration/RSC21.md",
+    "docs/planning/active/patching-radiance-heat-placement/RHP11.md",
+    "docs/planning/active/run-multi-engine/MEN24.md"
+  ],
+  "plan-item-ids": [
+    "RSC21",
+    "PWR17",
+    "PWR15",
+    "RHP11",
+    "MEN24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "2.3 closing records: operator notes for one long growing conversation on the three-card 27B layout; PWR17 split from PWR15 for native power observations; RSC21 remaining and deferred work; expert-move quality under efficient power recorded as untested (RHP11); pin-bump findings from the stopped 2.4.0 attempt (MEN24).",
+  "timestamp-utc": "2026-11-29T23:22:19.866927Z",
+  "user-summary-candidate": "Documented what to expect from one very long conversation: cache reuse, pauses and competing requests."
+}

@@ -1,0 +1,11 @@
+#!/bin/bash
+# VTP59: bf16_i8 quality, shipped 4096 step against the previous 2048, stock power; the lease's command.
+cd <dev-root>/tmp/bigcherry/vtp59-bf16i8-quality || exit 1
+export ROCM_PATH=/opt/rocm-7.2.4 HIP_PATH=/opt/rocm-7.2.4 LD_LIBRARY_PATH=/opt/ffmpeg6/lib:/opt/rocm-7.2.4/lib PATH=/opt/rocm-7.2.4/bin:$PATH
+R=<work-root>/installed-radiance/releases/bc-radiance-2030.12.3
+for arm in qwen27b-tp3-q8-4096 qwen27b-tp3-q8-2048 qwen27b-2xtx-2048 qwen27b-2xtx-4096; do
+  o=$PWD/out/$arm; mkdir -p $o
+  timeout 900 $R/radiance_home/bin/bc-serve quality ${arm%-*} --configs $R/configs --native-config $PWD/$arm.yaml --model-root <models-root> --run-dir $o/run --kld-ref <work-root>/references/kld/qwen27b-bf16-corpus4-2020.8.5/reference --kld-out $o/kld.json > $o/quality.log 2>&1
+  rc=$?; echo "$arm quality exit $rc utc=$(date -u +%FT%TZ)"
+  [ $rc = 0 ] || exit $rc
+done

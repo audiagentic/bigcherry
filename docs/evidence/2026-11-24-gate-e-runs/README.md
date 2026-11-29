@@ -59,6 +59,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2030.12.0 | 7b21deed | 190 s | 23 s | The efficient power profile applies at model start. First run failed in the gate itself: its stock-power config copy lost the bundle heat seed; passed after the arm tool spells out `@bundle/` seeds |
 | 2030.12.2 | 131ecaaf | 196 s | 21 s | The live-placement calibration is found by model and cards, in the work root by default; power qualification matches the board, not kernel or driver versions (2030.12.1 not run, superseded). Gate starts are at stock, so neither change is exercised on cards here |
 | 2030.12.3 | a33ec48a | 276 s | 21 s | Stored startup measurements are keyed by model, cards and memory settings; a refused one is measured again in the same start. Gate starts use fresh work roots, so reuse is not exercised here; the flashnext start is above the usual range but within earlier runs, cause not examined |
+| 2030.12.4 | b3dc2880 | 192 s | 21 s | The power preflight refuses a zero original board cap. Gate starts are at stock power, so the preflight change is not exercised here |
 
 ## How to read this, and when Gate E need not be run again
 
