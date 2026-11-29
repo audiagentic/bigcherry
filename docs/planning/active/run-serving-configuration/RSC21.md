@@ -56,6 +56,13 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 
 ## Notes
 
+- 2026-11-29 baseline and idle expiry (`docs/evidence/2026-11-29-rsc21-growing-session-baseline`): 22K → 520K in 164
+  turns with no full re-prefill and 98.7% cached; recomputed per turn stays flat (median 2.9K: new text, the whole
+  previous reply, a small resume shortfall) while the cost of a recomputed token triples. `prefix-cache-ttl` expiry
+  removes a paused conversation's reuse (shown at 60 s); 0 keeps it over the same pause, and competing prompts still
+  evict it. Every turn appended more than a drafter window, so `checkpoint-draft-window` can only matter for smaller
+  turns; its A/B uses those and skips the 2K shape.
+
 
 
 ## Change Log

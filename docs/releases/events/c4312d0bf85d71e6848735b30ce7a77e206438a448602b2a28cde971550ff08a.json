@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_081200_evidence-for-a-long-growing-co_2771",
+  "files": [
+    "docs/evidence/2026-11-29-rsc21-growing-session-baseline/README.md",
+    "docs/evidence/2026-11-29-rsc21-growing-session-baseline/summary.json",
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC21 baseline on tp3-long-q8 at 524288: 22K to 520K in 164 turns with no full re-prefill, 98.7% cached; idle expiry by prefix-cache-ttl confirmed; the drafter-window refill never fired with 2K turns.",
+  "timestamp-utc": "2026-11-29T08:12:00.940996Z",
+  "user-summary-candidate": "Evidence for a long growing conversation on the three-card Qwen config."
+}
