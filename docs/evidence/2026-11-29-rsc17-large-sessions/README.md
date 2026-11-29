@@ -57,3 +57,17 @@ It is not a small change. The engine uses `max-model-len` before the KV pool is 
 the training context). A pool-derived limit would have to be resolved after the carve. BigCherry also needs a numeric
 `service.max_context` through the manifest, plan cache, measurement and contract (about 20 source files). Set a number
 and read the `kv capacity:` line instead.
+
+## Installed release: three-card TP3
+
+Installed bc-radiance 2030.10.0 (`bin/radiance` sha256 `f1df1cb24c415a97`, with rad0074 in production), 29 November
+2026, 12:10 AEDT. `bc-serve serve qwen27b-tp3-long-q8` with the bf16_i8 config and a native YAML copy that changes the
+port and `stock` power only. The start answered and served 1 and 4 streams of 32,000-token prompts. Its `bc-serve`
+output:
+
+```
+kv capacity: rank 0 (card 0): 942016 tokens in 11.91 GiB of KV cache
+kv capacity: rank 1 (card 1): 942016 tokens in 11.91 GiB of KV cache
+kv capacity: rank 2 (card 2): 942016 tokens in 22.67 GiB of KV cache
+kv capacity: 942016 tokens in all, 3.59 sessions of --max-model-len 262144; one session is limited to --max-model-len
+```

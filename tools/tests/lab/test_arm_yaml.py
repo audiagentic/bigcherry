@@ -111,7 +111,7 @@ def test_the_real_inspector_sees_an_arm_as_the_base_except_at_the_set_paths(tmp_
     base.write_bytes(QWEN.read_bytes())
     arm = arm_dir / "qwen27b-tp3-long-q8.yaml"
     subprocess.run([sys.executable, str(TOOL), "--base", str(base), "--out", str(arm),
-                    "--set", "models.qwen27b.kv-cache-dtype=bf16_i8"], check=True, capture_output=True)
+                    "--set", "models.qwen27b.kv-cache-dtype=fp8"], check=True, capture_output=True)
     before, after = flat(resolved(base)), flat(resolved(arm))
     different = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
     assert different == {"engine.kv_cache_dtype"}, different

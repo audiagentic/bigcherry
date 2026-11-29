@@ -233,7 +233,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=4096");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -258,7 +258,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -287,7 +287,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -301,10 +301,10 @@
         p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
         return p;
     }
-    if (name == "qwen27b-tp3-long-q6bc-bf16i8") {
+    if (name == "qwen27b-tp3-long-q6bc-fp8") {
         Preset p;
-        p.name = "qwen27b-tp3-long-q6bc-bf16i8";
-        p.description = "qwen27b-tp3-long-q6bc with bf16 keys and int8 values (bf16_i8): 993,258 tokens, the bf16 cache's decode speed";
+        p.name = "qwen27b-tp3-long-q6bc-fp8";
+        p.description = "qwen27b-tp3-long-q6bc with an fp8 cache: the largest 27B pool, about 1.52 M tokens against 993 K";
         p.model = "radiance/bigcherry/qwen3.8-27b-iq6r-v4-w3/qwen3.8-27b-iq6r-v4-bc-df2-tp3.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -316,7 +316,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -345,7 +345,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -388,10 +388,10 @@
         p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
         return p;
     }
-    if (name == "qwen27b-tp3-long-q8-bf16i8") {
+    if (name == "qwen27b-tp3-long-q8-fp8") {
         Preset p;
-        p.name = "qwen27b-tp3-long-q8-bf16i8";
-        p.description = "qwen27b-tp3-long-q8 with bf16 keys and int8 values (bf16_i8): 818,896 tokens, the bf16 cache's decode speed";
+        p.name = "qwen27b-tp3-long-q8-fp8";
+        p.description = "qwen27b-tp3-long-q8 with an fp8 cache: the larger pool, about 1.44 M tokens against 942 K";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -403,7 +403,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -420,7 +420,7 @@
     if (name == "qwen27b-tp3-long-q8") {
         Preset p;
         p.name = "qwen27b-tp3-long-q8";
-        p.description = "qwen27b-tp3-q8 at 262,144 tokens a session with the prefill governor: about 1.25 M tokens of fp8 cache";
+        p.description = "qwen27b-tp3-q8 at 262,144 tokens a session with the prefill governor: about 942 K tokens of cache";
         p.model = "radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -432,7 +432,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -461,7 +461,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -488,7 +488,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=2048");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
@@ -515,7 +515,7 @@
         p.sets.push_back("engine.max_num_batched_tokens=4096");
         p.sets.push_back("engine.checkpoint_interval=4096");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"fp8\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.ngram_placement=\"disk\"");
         p.sets.push_back("engine.num_speculative_tokens=3");
         p.sets.push_back("engine.prefix_resume=\"nearest\"");
