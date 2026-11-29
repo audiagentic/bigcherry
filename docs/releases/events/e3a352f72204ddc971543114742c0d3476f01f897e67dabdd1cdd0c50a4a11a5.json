@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_070315_the-4096-batch-size-stays-on-t_2700",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "VTP59"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded the owner's decision to keep the 4096-token step on the TP3 q8 and TP2 short configs.",
+  "timestamp-utc": "2026-11-29T07:03:15.536968Z",
+  "user-summary-candidate": "The 4096 batch size stays on the two short-prompt 27B setups."
+}

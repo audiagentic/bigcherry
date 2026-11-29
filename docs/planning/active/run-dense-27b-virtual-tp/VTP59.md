@@ -113,6 +113,8 @@ Direct kernel replay vs installed 2.2: all 3197 common owned IQR instruction sym
 
 2026-11-29 boundary/arrival screen (docs/evidence/2026-11-29-vtp59-boundary-arrival-screen, 2030.11.1, bf16_i8, shipped 4096 short setting against 2048, mirrored, TP3 q8 and TP2): 37 cells an arm all complete, no preemption. Throughput better in 23 (TP3) and 33 (TP2) cells, first-token maximum better in 33 and 35. Regressions: the longest single event gap rises in 30 and 29 cells (median 0.86->1.55 s TP3, 0.97->1.53 s TP2, largest 2.08 s), a cost the p95 budget used to choose 4096 does not see; p95 gap over +10% in 5 TP3 and 3 TP2 cells (worst TP3 4097x8 24.9->41.5 ms); TP3 1024x6 1024-output -12% (weak: control repeats differ 15%). Short beside long improves on both. No config changed; the stall is for the lead/owner to weigh. Also: the warm shared-prefix pass had no prefix-cache hit in any arm (cause not examined). Flash-Next effective scheduler values collected for flashnext-4gpu and flashnext-tp2xtx. Remaining against acceptance: (1) other Flash-Next layouts' bring-up values not collected; (2) the screen has no concurrency 2/6 boundary cells, page or speculative-row boundaries, session-limit or KV-pressure cells; (3) qwen27b-tp3-q6bc and qwen27b-tp3-q8-capacity need no 4096 run for the acceptance text: they keep 2048, no setting of theirs changes, and 4096 was already rejected on the long q8 layout; (4) quality was scored 2026-11-28 with fp8 KV, not repeated with bf16_i8; (5) MRC08 (pending) and MEN17 (pending) do not bind old/current/candidate runtime and workload, and 4096 shipped without that gate. The item cannot close on this evidence.
 
+2026-11-29 owner decision, after seeing the 2048 against 4096 figures for both layouts (finish time and first token against longest pause): "It seems like 4096 is ok". The shipped 4096 step stays on the TP3 q8 and TP2 short configs; the longer single pause is accepted for them. This settles the regression found by the 2026-11-29 boundary/arrival screen only; configs at 2048 are unchanged, and the other open items (quality with bf16_i8, uncovered boundary cells and Flash-Next layouts, the MRC08/MEN17 gate) remain.
+
 ## Change Log
 
 - 2026-11-27T09:44:54.101057+00:00 (created-by): Created by agent
@@ -152,3 +154,4 @@ Direct kernel replay vs installed 2.2: all 3197 common owned IQR instruction sym
 - 2026-11-27T23:06:55.884757+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:38:00.200883+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T05:24:21.380812+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T07:03:15.498239+00:00 (updated-by): Updated: section:notes
