@@ -53,6 +53,8 @@ work: L
 
 2026-11-29, from superseded XDP03: any further goal of promoting selected tensors to BF16 belongs to model qualification here. No loader that picks a stored variant per GPU is planned.
 
+2026-11-29, ENG09 baseline: the current 6-bit control is q6bc and upstream q6 in docs/evidence/2026-11-29-tp3-27b-baseline-2030.8, including KLD against bf16.
+
 ## Scope and lineage
 
 The owner requested a real Qwen3.8-27B IQ6R-V4 RAD model and assessment, **after** the precision policy merged to main (PR #996). This branch was created from the merged main revision. XDP03 owns model quantisation/per-layer candidate decisions; XDP10 owns optional variant-loader admission. This item owns the **single immutable IQ6R-V4 artifact and its calibration, converter, quality, performance and acceptance evidence**. VTP06/VTP11 supply the original-BF16 calibration prerequisites; VTP09 supplies gfx1100 IQR kernel evidence; VTP14 owns the TP3 runtime contract.
@@ -152,3 +154,4 @@ The exact managed-release gfx1100 libr3.so passes a repeatable offline IQR contr
 ## Change Log
 
 - 2026-11-29T00:57:34.375010+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:00:45.345775+00:00 (updated-by): Updated: section:notes

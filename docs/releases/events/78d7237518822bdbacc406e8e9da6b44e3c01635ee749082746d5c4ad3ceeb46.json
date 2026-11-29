@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_010100_the-23-performance-baseline-p_6839",
+  "files": [
+    "docs/planning"
+  ],
+  "plan-item-ids": [
+    "ENG09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed ENG09 (2.3 performance baseline) and annotated the plans that depend on it.",
+  "timestamp-utc": "2026-11-29T01:01:00.243980Z",
+  "user-summary-candidate": "The 2.3 performance baseline plan is closed."
+}

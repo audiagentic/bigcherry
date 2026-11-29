@@ -2,7 +2,7 @@
 id: ENG09
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: completed
 created-at: '2026-11-28T12:30:54.401072+00:00'
 breadth: ''
 skill: ''
@@ -69,9 +69,13 @@ Every cell measured on the installed 2.3 release with recorded build identity; d
 
 2026-11-29 follow-ups: same-day mirrored first-token pairs (2030.5.0 / 5.2 / 8.0, q8 and q6bc, 2K/8K/32K) agree within 0.5% on mean paired ratios, so the TTFT gap against the earlier 5.0 session belongs to that session, not a release. KLD vs bf16 (corpus-4, spec 0, exact): q8 0.001454, q6 0.001674, q6bc 0.001923, q4bc 0.008575 (top-1 94.55%).
 
+Closed 2026-11-29. Flash-Next: stored baseline docs/reference/engines/radiance/baselines/flashnext-4gpu-parity-2.3.json (2030.5.0). TP3 27B: q4bc, q6bc, q6 and q8 on 2030.7.0/2030.8.0 with one 255,743-token session each, in docs/evidence/2026-11-29-tp3-27b-baseline-2030.8; q4 is our re-cut head file, as the upstream head does not fit three ranks. ENG04, VTP36, XDP11 and RSC18 are annotated; RSC16-17 already were. These baselines use fp8 KV; the owner's later bf16_i8 default is measured under that change.
+
 ## Change Log
 
 - 2026-11-28T12:30:54.401072+00:00 (created-by): Created by agent
 - 2026-11-28T12:31:37.075551+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-11-28T18:58:45.297625+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T19:40:25.190773+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:00:55.260293+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T01:01:00.199235+00:00 (state-transition): State: pending → completed
