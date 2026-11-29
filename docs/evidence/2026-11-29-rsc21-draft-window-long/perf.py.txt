@@ -1,0 +1,63 @@
+"""RSC21 draft-window speed check: cold long prompts, long decodes, and other requests beside running decodes.
+Prompts follow a fixed seed, so both arms are sent the same text (each arm is its own server)."""
+import importlib.util, json, random, sys, threading, time, urllib.request
+from pathlib import Path
+T = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('agentreplay', T / 'up/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+url, out = sys.argv[1], Path(sys.argv[2])
+srv = ar.Server(url, None, 900); model = srv.model(); text = ar.corpus()
+def chunk(seed, tokens):
+    rng = random.Random(seed); n = int(tokens * ar.CHARS_PER_TOKEN); at = rng.randrange(0, len(text) - n); return text[at:at + n]
+def record(row):
+    with open(out / 'perf.jsonl', 'a') as f: f.write(json.dumps(row) + '\n')
+    print(json.dumps(row), flush=True)
+def reset():
+    urllib.request.urlopen(urllib.request.Request(url + '/reset_prefix_cache', b'{}', {'content-type': 'application/json'}), timeout=60).read()
+def stream(prompt, max_tokens):
+    """One streamed completion: arrival times of the chunks that carry text, and the server's own usage and timings."""
+    body = {'model': model, 'prompt': prompt, 'max_tokens': max_tokens, 'temperature': 0, 'ignore_eos': True, 'stream': True, 'stream_options': {'include_usage': True}}
+    req = urllib.request.Request(url + '/v1/completions', json.dumps(body).encode(), {'content-type': 'application/json'})
+    t0 = time.time(); at = []; usage = timings = None; reply = []
+    with urllib.request.urlopen(req, timeout=900) as r:
+        for line in r:
+            if not line.startswith(b'data: ') or line.strip() == b'data: [DONE]': continue
+            d = json.loads(line[6:]); usage = d.get('usage') or usage; timings = d.get('timings') or timings
+            for c in d.get('choices') or []:
+                if c.get('text'): at.append(time.time()); reply.append(c['text'])
+    t1 = time.time()
+    gaps = sorted(b - a for a, b in zip(at, at[1:]))
+    row = {'start': t0, 'end': t1, 'prompt': usage['prompt_tokens'], 'cached': (usage.get('prompt_tokens_details') or {}).get('cached_tokens', 0),
+           'completion': usage['completion_tokens'], 'first_text_ms': round((at[0] - t0) * 1000) if at else None, 'timings': timings,
+           'gap_ms_p50': round(gaps[len(gaps) // 2] * 1000, 1) if gaps else None, 'gap_ms_p99': round(gaps[int(.99 * (len(gaps) - 1))] * 1000, 1) if gaps else None,
+           'gap_ms_max': round(gaps[-1] * 1000, 1) if gaps else None, 'chunks': len(at),
+           'chunk_tps': round((len(at) - 1) / (at[-1] - at[0]), 2) if len(at) > 1 else None}
+    return row, ''.join(reply)
+reset(); stream(chunk(1, 3000), 64)                                   # first-use work, not recorded
+for size in (32000, 128000, 262000):                                   # cold long prompts
+    for rep in range(2):
+        reset(); row, _ = stream(chunk(100 + size + rep, size), 16); record({'phase': 'cold', 'size': size, 'rep': rep, **row})
+for size, reps in ((4000, 2), (128000, 1)):                            # long decodes, nothing beside them
+    for rep in range(reps):
+        reset(); row, _ = stream(chunk(300 + size + rep, size), 1500); record({'phase': 'decode', 'size': size, 'rep': rep, **row})
+for rep in range(2):                                                   # three decodes, a cold 64K prompt and a small-turn conversation
+    reset()
+    bases = [chunk(500 + rep * 10 + i, 20000) for i in range(4)]
+    for b in bases: stream(b, 16)
+    results = {}
+    def decoder(i): results[f'decoder{i}'] = [stream(bases[i], 1500)[0]]
+    def cold(): time.sleep(3); results['cold64k'] = [stream(chunk(700 + rep, 64000), 16)[0]]
+    def turns():
+        time.sleep(1); convo = bases[3]; rows = []
+        for k in range(12):
+            convo += '\nTool result:\n' + chunk(800 + rep * 100 + k, 500) + '\nAssistant:'
+            row, reply = stream(convo, 96); rows.append(row); convo += reply
+        results['small_turns'] = rows
+    threads = [threading.Thread(target=decoder, args=(i,)) for i in range(3)] + [threading.Thread(target=cold), threading.Thread(target=turns)]
+    t0 = time.time()
+    for t in threads: t.start()
+    for t in threads: t.join()
+    assert len(results) == 5, sorted(results)
+    for name, rows in results.items():
+        for k, row in enumerate(rows): record({'phase': 'mixed', 'rep': rep, 'who': name, 'k': k, **row})
+    record({'phase': 'mixed_wall', 'rep': rep, 'wall_s': round(time.time() - t0, 2)})

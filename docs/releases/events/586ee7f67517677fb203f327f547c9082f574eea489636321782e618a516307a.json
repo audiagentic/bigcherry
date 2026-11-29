@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_124148_turning-on-the-draft-window-ch_9087",
+  "files": [
+    "docs/evidence/2026-11-29-rsc21-draft-window-long/README.md",
+    "docs/evidence/2026-11-29-rsc21-draft-window-long/summary.json",
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC21: ABBA of checkpoint-draft-window on tp3-long-q8 (524288) at 262-327K small turns, speed checks (cold prompts, decode, concurrent) and eight sessions; no measured slowdown, first token and concurrent runs faster.",
+  "timestamp-utc": "2026-11-29T12:41:48.336301Z",
+  "user-summary-candidate": "Turning on the draft-window checkpoint halves first-token time on small turns at long context, with no measured slowdown."
+}

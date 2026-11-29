@@ -1,0 +1,37 @@
+"""Runs upstream agentreplay.py unchanged; also records each completion's usage/timings and a /metrics reading after it,
+and stops the run after three turns in a row that reused less than half of the previous prompt."""
+import importlib.util, json, sys, time
+from pathlib import Path
+T = Path(__file__).resolve().parent
+out = Path(sys.argv.pop(1))
+spec = importlib.util.spec_from_file_location('agentreplay', T / 'up/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+orig = ar.Server._req
+state = {'n': 0, 'prev': 0, 'bad': 0}
+def metrics(srv):
+    m = {}
+    for line in orig(srv, '/metrics').decode().splitlines():
+        if line.startswith('#') or ' ' not in line or '_bucket' in line: continue
+        k, v = line.rsplit(' ', 1)
+        try: m[k] = float(v)
+        except ValueError: pass
+    return m
+def req(self, path, body=None):
+    if path != '/v1/completions':
+        return orig(self, path, body)
+    t0 = time.time(); raw = orig(self, path, body); t1 = time.time()
+    r = json.loads(raw); state['n'] += 1
+    u = r.get('usage', {}); n = u.get('prompt_tokens', 0); c = u.get('prompt_tokens_details', {}).get('cached_tokens', 0)
+    with open(out / 'detail.jsonl', 'a') as f:
+        f.write(json.dumps({'turn': state['n'], 'sent': t0, 'done': t1, 'usage': u, 'timings': r.get('timings'),
+                            'finish_reason': r['choices'][0].get('finish_reason'), 'metrics': metrics(self)}) + '\n')
+    print('turn', state['n'], 'prompt', n, 'cached', c, 'computed', n - c, 'ttft_ms', (r.get('timings') or {}).get('ttft_ms'),
+          'wall_s', round(t1 - t0, 2), flush=True)
+    state['bad'] = state['bad'] + 1 if state['prev'] and c * 2 < state['prev'] else 0
+    state['prev'] = n
+    if state['bad'] >= 3:
+        raise RuntimeError('guard: three turns in a row re-prefilled more than half of the previous prompt')
+    return raw
+ar.Server._req = req
+(out / 'metrics.start.json').write_text(json.dumps(metrics(ar.Server(sys.argv[sys.argv.index('--url') + 1], None, 60))))
+ar.main()
