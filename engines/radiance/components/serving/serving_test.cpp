@@ -2780,7 +2780,7 @@ void power_profile_selection() {
     site_refused(site_offset, "sclk_offset_mhz");
     Json site_no_evidence = site; site_no_evidence["devices"]["0000:03:00.0"].erase("evidence");
     site_refused(site_no_evidence, "0000:03:00.0");
-    // the calibration key sees what the cards run under: a name for observe, the effective per-BDF settings for apply
+    // the calibration key is the model and each card's arch and VRAM in role order; the rest is provenance only
     Json spec = {{"facts", {{"gpus", Json::array({{{"bdf", "0000:03:00.0"}, {"arch", "gfx1100"}, {"vram", {{"total_mib", 24560}}}}})}}},
                  {"processes", {{"engine", {{"device", {{"gpus", Json::array({"0000:03:00.0"})}}}}},
                                 {"helpers", Json::array()}, {"helper_common", Json::object()}}},
@@ -2790,13 +2790,38 @@ void power_profile_selection() {
                  {"handoff", {{"telemetry", {{"period_s", 1}}},
                               {"transport", {{"max_rows", 1}, {"small_rows", 1}, {"gemv_large_rows", 1}, {"skip_owned", true}}},
                               {"kernels", {{"moe_down_tile", 1}}}}}};
-    assert(bc::serving::policy_calibration_inputs(spec).at("power_profile") == "cap");
+    const auto key_of = [](const Json& s) { return bc::serving::policy_calibration_key(bc::serving::policy_calibration_inputs(s)); };
+    const auto under = [](const Json& s) { return bc::serving::policy_measurement_conditions(s); };
+    const std::string key = key_of(spec);
+    assert(under(spec).at("power_profile") == "cap");
     spec["plan"]["power"] = {{"mode", "apply"}, {"devices", Json::array({{{"role", "engine"}, {"bdf", "0000:03:00.0"},
                                                                          {"settings", {{"power_cap_w", 200}}}}})}};
-    const std::string cap200 = bc::serving::policy_calibration_inputs(spec).at("power_profile");
+    const std::string cap200 = under(spec).at("power_profile");
     spec["plan"]["power"]["devices"][0]["settings"]["power_cap_w"] = 190;
-    const std::string cap190 = bc::serving::policy_calibration_inputs(spec).at("power_profile");
+    const std::string cap190 = under(spec).at("power_profile");
     assert(cap200.rfind("cap@", 0) == 0 && cap200 != cap190 && cap200 != "cap");
+    spec["intent"]["layout"] = "other";
+    spec["intent"]["service"]["objective"] = "latency";
+    spec["handoff"]["telemetry"]["period_s"] = 5;
+    spec["handoff"]["transport"]["max_rows"] = 2;
+    assert(key_of(spec) == key && under(spec).at("layout") == "other");
+    Json moved = spec;
+    moved["facts"]["gpus"][0]["bdf"] = "0000:0a:00.0";
+    moved["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:0a:00.0"});
+    assert(key_of(moved) == key);
+    for (const auto& [pointer, value] : std::vector<std::pair<std::string, Json>>{
+             {"/plan/engine_memory/model_identity", "other-model"}, {"/facts/gpus/0/arch", "gfx1201"},
+             {"/facts/gpus/0/vram/total_mib", 16368}}) {
+        Json changed = spec;
+        changed[Json::json_pointer(pointer)] = value;
+        assert(key_of(changed) != key);
+    }
+    Json two = spec;
+    two["facts"]["gpus"].push_back({{"bdf", "0000:09:00.0"}, {"arch", "gfx1201"}, {"vram", {{"total_mib", 32624}}}});
+    two["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:03:00.0", "0000:09:00.0"});
+    const std::string ordered = key_of(two);
+    two["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:09:00.0", "0000:03:00.0"});
+    assert(key_of(two) != ordered && ordered != key);
     // --qualify-power is a lab apply: refused on its own, before any config is read
     const auto qualify_alone = run_bc_serve({"serve", "any", "--run-dir", "/tmp/qualify-alone", "--qualify-power"});
     assert(qualify_alone.exit_code != 0 && qualify_alone.output.find("--allow-power-apply") != std::string::npos);

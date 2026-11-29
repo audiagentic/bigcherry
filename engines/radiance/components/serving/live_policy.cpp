@@ -40,6 +40,12 @@ Json provenance(const std::string& description, const Json& inputs) {
 }
 } // namespace
 
+std::filesystem::path work_root_calibration_store(const std::filesystem::path& work_root) {
+    if (work_root.empty()) return {};
+    const auto store = std::filesystem::absolute(work_root) / "live-policy-calibration.toml";
+    return std::filesystem::exists(store) ? store : std::filesystem::path{};
+}
+
 std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::path& cache,
                                                        const std::string& plan_key) {
     if (cache.empty()) return std::nullopt;
@@ -56,7 +62,7 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
         return std::nullopt;
     }
     const std::set<std::string> fields = {
-        "plan_cache_key", "calibration_inputs", "source_plan_key", "source_engine_build",
+        "plan_cache_key", "calibration_inputs", "measured_under", "source_plan_key", "source_engine_build",
         "record_schema_version", "calibration_kind", "calibration_key_fields",
         "source_revision", "run_id", "host_facts_digest",
         "layout", "objective", "seeded",
@@ -87,7 +93,7 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
             bad(where + ": plan_cache_key must be lowercase SHA-256 hex");
         if (!seen.insert(row.key).second) bad(where + ": duplicate plan_cache_key " + row.key);
         if (!t->contains("calibration_inputs") || !t->contains("record_schema_version"))
-            bad(where + ": unsupported record format (needs calibration_inputs and record_schema_version 1); "
+            bad(where + ": unsupported record format (needs calibration_inputs and record_schema_version 2); "
                         "remove it with bc-serve calibration-prune");
         {
             const std::string json = required(*t, "calibration_inputs", where);
@@ -109,9 +115,12 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
         }
         {
             const auto* version = (*t)["record_schema_version"].as_integer();
-            if (!version || version->get() != 1)
-                bad(where + ": unsupported record_schema_version (expected 1)");
-            row.record_schema_version = 1;
+            if (!version || version->get() != 2)
+                bad(where + ": unsupported record_schema_version (expected 2; a version 1 record needs the one-off "
+                            "migration in live_policy_calibration.md)");
+            row.record_schema_version = 2;
+            row.measured_under = Json::parse(required(*t, "measured_under", where), nullptr, false);
+            if (!row.measured_under.is_object()) bad(where + ": measured_under is not a strict JSON object");
             row.calibration_kind = required(*t, "calibration_kind", where);
             if (row.calibration_kind != "radiance.live_policy")
                 bad(where + ": unknown calibration_kind");
@@ -127,7 +136,7 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
                 bad(where + ": calibration_key_fields differs from platform declaration");
             row.calibration_key_fields = std::move(names);
             if (!row.calibration_inputs)
-                bad(where + ": version 1 requires declared calibration inputs");
+                bad(where + ": version 2 requires declared calibration inputs");
             try { require_declared_policy_calibration_inputs(*row.calibration_inputs); }
             catch (const std::exception& e) { bad(where + ": " + e.what()); }
             row.source_revision = required(*t, "source_revision", where);
@@ -220,8 +229,6 @@ DerivedLivePolicy derive_live_policy(const LivePolicyRecord& record, const Calib
                                      const CalibrationMatch& match, uint64_t stride,
                                      const std::vector<uint64_t>& budgets) {
     if (!stride || budgets.empty()) bad("expert stride and helper budgets are required");
-    if (record.layout != match.layout || record.objective != match.objective)
-        bad("record layout/objective does not match the resolved serving intent");
     r3::policy::derive::require_planner_measurements(record.measurements);
     // The arithmetic is the shared derivation (moe-remote/worker_policy_derive.h); this keeps the record, the declared
     // objectives and the manifest provenance.

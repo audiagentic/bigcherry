@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261129_204629_changing-power-layout-or-serv_3407",
+  "files": [
+    "engines/radiance/components/serving/plan_cache.cpp",
+    "engines/radiance/components/serving/live_policy.cpp",
+    "engines/radiance/components/serving/live_policy_manifest.cpp",
+    "engines/radiance/components/serving/live_policy_ingest.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "tools/bigcherry/core/calibration_records.py",
+    "tools/bigcherry/core/schemas/calibration-kinds-v1.json"
+  ],
+  "plan-item-ids": [
+    "RHP16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RHP16: the live-placement calibration key is model plus ordered engine/helper card arch and VRAM (key v3, record v2); power, layout, objective and helper settings are provenance in measured_under; policy derived from the current objective; start logs the record's measurement conditions; bc-serve defaults to the work root's calibration store. Old records need a one-off migration.",
+  "timestamp-utc": "2026-11-29T20:46:29.911097Z",
+  "user-summary-candidate": "Changing power, layout or serving settings no longer discards the live expert placement calibration, and it is picked up without an extra option."
+}

@@ -1,6 +1,7 @@
 #include "serving.h"
 
 #include "serving_codec.h"
+#include "live_policy.h"
 #include "live_policy_ingest.h"
 #include "manifest_power.h"
 #include "lab_experiment.h"
@@ -58,6 +59,7 @@ void usage() {
            "                     section; its name selects as layout.name\n"
            "  --model-root DIR    the directory a config's relative model path is under (none by default)\n"
            "  --calibration FILE  calibration cache over seeds, including RHP16 per-plan measurement records\n"
+           "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
            "  calibration-prune --calibration FILE [--apply]   (drop rows the strict reader refuses)\n"
            "  calibration-ingest --from-log FILE --calibration FILE --manifest LAB_MANIFEST\n"
            "      validates one settled helper record against the strict lab manifest and atomically appends "
@@ -200,6 +202,11 @@ int power_recover_command(int argc, char** argv) {
     return 0;
 }
 
+// The one default calibration store: the work root's. --calibration is the override; there is no search list.
+void default_calibration_store(bc::serving::Options& opts, const std::filesystem::path& work_root) {
+    if (opts.calibration_cache.empty()) opts.calibration_cache = bc::serving::work_root_calibration_store(work_root);
+}
+
 // RSC02: serve | start | stop | status
 int session_command(const std::string& cmd, int argc, char** argv) {
     namespace ss = bc::serving::session;
@@ -313,6 +320,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     run_dir = fs::absolute(run_dir);
     // The engine identity is stored under the work root: a start of an unchanged runtime does not hash it again.
     if (!work_root.empty()) bc::serving::set_engine_identity_store(fs::absolute(work_root));
+    default_calibration_store(opts, work_root);
     if (cmd == "stop") {
         const auto reply = ss::control(run_dir, "stop", std::chrono::minutes(10));
         if (!reply) {
@@ -648,6 +656,7 @@ int explain_command(int argc, char** argv) {
     namespace ss = bc::serving::session;
     const fs::path self = fs::read_symlink("/proc/self/exe");
     if (!work_root.empty()) bc::serving::set_engine_identity_store(fs::absolute(work_root));
+    default_calibration_store(opts, work_root);
     if (const auto prefix = bc::serving::installed_prefix(self)) {
         // An installed bundle binds its own runtime home and engine, as a start does.
         if (!engine_binary.empty() && fs::canonical(engine_binary) != fs::canonical(*prefix / "bin/radiance"))

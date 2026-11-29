@@ -15,8 +15,9 @@ struct LivePolicyRecord {
     nlohmann::json measurements;
     // Records bind source evidence to the narrow, typed hardware/service scope; a record without it is refused.
     std::optional<nlohmann::json> calibration_inputs;
+    nlohmann::json measured_under;   // provenance only; never matched
     std::string source_plan_key, source_engine_build;
-    // Always 1: the one supported record format.
+    // Always 2: the one supported record format.
     uint32_t record_schema_version = 0;
     std::string calibration_kind, source_revision, run_id, host_facts_digest;
     nlohmann::json calibration_key_fields = nlohmann::json::array();
@@ -25,6 +26,9 @@ struct LivePolicyRecord {
 };
 bool live_policy_record_complete(const LivePolicyRecord& record);
 
+
+// The default calibration store: <work_root>/live-policy-calibration.toml when it exists, else empty. One location.
+std::filesystem::path work_root_calibration_store(const std::filesystem::path& work_root);
 
 // Reads [[live_policy_record]] from the existing --calibration TOML cache.
 // Every record is validated, including nonmatching records; missing key means no calibration.
@@ -36,6 +40,7 @@ std::optional<LivePolicyRecord> read_live_policy_record(const std::filesystem::p
 struct DerivedLivePolicy {
     nlohmann::json policy;
     nlohmann::json provenance;
+    std::string note;   // one log line: which record, what it was measured under, what it is derived for
 };
 DerivedLivePolicy derive_live_policy(const LivePolicyRecord& record, const Calibration& calibration,
                                      const CalibrationMatch& match, uint64_t expert_stride_bytes,

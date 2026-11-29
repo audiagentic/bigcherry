@@ -53,6 +53,8 @@ std::string plan_key(const nlohmann::json& key_inputs);
 // power profile and the helper/transport execution knobs that affect measured lane and copy times.
 // Excludes engine binary, measured-plan hash, host pool, helper VRAM budgets and path strings.
 nlohmann::json policy_calibration_inputs(const nlohmann::json& spec);
+// Provenance only: the layout, objective, power and helper settings of this start, as kept in a record's measured_under.
+nlohmann::json policy_measurement_conditions(const nlohmann::json& spec);
 std::string policy_calibration_key(const nlohmann::json& inputs);
 // MRC04: mirrors the platform-owned calibration-kinds-v1.json declaration.
 nlohmann::json policy_calibration_key_fields();

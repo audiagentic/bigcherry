@@ -36,7 +36,7 @@ static bool g_write_derive_golden = false; // --write-derive-golden regenerates 
 
 static void check_derive_parity() {
     {   // The verbatim native production record (2026-11-20 store) through the same derivation.
-        const char* prod_key = "c2a1aa0eabcb2968a42876e364e0ac18a072f8fe0e229c8aaea838de27c5de6b";
+        const char* prod_key = "c15852057f3e99622b2a56b47d6cb97e692b19b2c11132206b2effeacf5601e5";
         const auto prod = sv::read_live_policy_record(BC_CALIBRATION_PRODUCTION_FIXTURE, prod_key);
         assert(prod);
         derive_logged(*prod, sv::Calibration::standard(BC_CALIBRATION_PRODUCTION_FIXTURE),
@@ -58,11 +58,8 @@ static void check_derive_parity() {
 // the effect, lane and drift quantities NOT measured there are synthetic test data.
 // The declared narrow scope a stored record is keyed by; the tag changes one declared field, so each tag has its own key.
 static Json scope_for(char tag) {
-    return Json{{"policy_key_version", 2}, {"model", std::string("test-model-") + tag},
-                {"layout", "flashnext-4gpu"}, {"objective", "balanced"},
-                {"power_profile", "stock"}, {"engine_cards", Json::array()},
-                {"helper_cards", Json::array()}, {"histogram_period_s", 1},
-                {"helper_runtime", Json::object()}, {"remote_service", Json::object()}};
+    return Json{{"policy_key_version", 3}, {"model", std::string("test-model-") + tag},
+                {"engine_cards", Json::array()}, {"helper_cards", Json::array()}};
 }
 static std::string key_for(char tag) { return sv::policy_calibration_key(scope_for(tag)); }
 static std::string fixture(char tag, bool malformed = false) {
@@ -72,7 +69,8 @@ static std::string fixture(char tag, bool malformed = false) {
            "calibration_inputs = " + Json(scope_for(tag).dump()).dump() + "\n"
            "source_plan_key = \"" + std::string(64, '1') + "\"\n"
            "source_engine_build = \"" + std::string(64, '2') + "\"\n"
-           "record_schema_version = 1\n"
+           "record_schema_version = 2\n"
+           "measured_under = \"{\\\"power_profile\\\":\\\"stock\\\"}\"\n"
            "calibration_kind = \"radiance.live_policy\"\n"
            "calibration_key_fields = " + sv::policy_calibration_key_fields().dump() + "\n"
            "source_revision = \"revision-test\"\n"
@@ -437,6 +435,15 @@ int main(int argc, char** argv) {
     write_fixture(fixture('a'));
     auto rec = sv::read_live_policy_record(file, key);
     assert(rec && rec->measurements.at("hot_set_k") == 5931);
+    {   // The default store is the work root's own, only when present.
+        const fs::path root = fs::temp_directory_path() / "bc-live-policy-work-root-test";
+        fs::create_directories(root);
+        fs::remove(root / "live-policy-calibration.toml");
+        assert(sv::work_root_calibration_store({}).empty() && sv::work_root_calibration_store(root).empty());
+        std::ofstream(root / "live-policy-calibration.toml") << "schema_version = 1\n";
+        assert(sv::work_root_calibration_store(root) == root / "live-policy-calibration.toml");
+        fs::remove_all(root);
+    }
     assert(sv::live_policy_record_complete(*rec));
 
     const auto cal = sv::Calibration::standard(file);

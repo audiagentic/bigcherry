@@ -200,7 +200,8 @@ LivePolicyTarget live_policy_target_from_manifest(const fs::path& manifest) {
                                              m.spec.plan.engine_memory->engine_identity,
                                              revision,
                                              raw.at("metadata").at("instance_id").get<std::string>(),
-                                             sha256_hex(raw.at("spec").at("facts").dump())};
+                                             sha256_hex(raw.at("spec").at("facts").dump()),
+                                             policy_measurement_conditions(raw.at("spec"))};
     return target;
 }
 
@@ -266,6 +267,7 @@ void ingest_live_policy_marker(const std::string& payload, const fs::path& cache
     // separately in provenance and never affect lookup.
     record["plan_cache_key"] = store_key;
     require_declared_policy_calibration_inputs(provenance.inputs);
+    if (!provenance.measured_under.is_object()) invalid("missing measurement conditions");
     if (policy_calibration_key(provenance.inputs) != store_key)
         invalid("policy scope digest differs from requested store key");
     if (provenance.source_revision.empty() || provenance.run_id.empty() ||
@@ -278,7 +280,8 @@ void ingest_live_policy_marker(const std::string& payload, const fs::path& cache
     record["calibration_inputs"] = provenance.inputs.dump();
     record["source_plan_key"] = provenance.source_plan_key;
     record["source_engine_build"] = provenance.source_engine_build;
-    record["record_schema_version"] = 1;
+    record["record_schema_version"] = 2;
+    record["measured_under"] = provenance.measured_under.dump();
     record["calibration_kind"] = "radiance.live_policy";
     record["calibration_key_fields"] = policy_calibration_key_fields();
     record["source_revision"] = provenance.source_revision;
@@ -312,10 +315,10 @@ void ingest_live_policy_marker(const std::string& payload, const fs::path& cache
             for (const auto& field : {"plan_cache_key", "layout", "objective", "seeded", "evidence"})
                 out << field << " = " << toml_string(record.at(field)) << '\n';
             {
-                out << "record_schema_version = 1\n";
+                out << "record_schema_version = 2\n";
                 out << "calibration_kind = " << toml_string(record.at("calibration_kind")) << '\n';
                 out << "calibration_key_fields = " << record.at("calibration_key_fields").dump() << '\n';
-                for (const auto& field : {"calibration_inputs", "source_plan_key", "source_engine_build",
+                for (const auto& field : {"calibration_inputs", "measured_under", "source_plan_key", "source_engine_build",
                                           "source_revision", "run_id", "host_facts_digest"})
                     out << field << " = " << toml_string(record.at(field)) << '\n';
             }
