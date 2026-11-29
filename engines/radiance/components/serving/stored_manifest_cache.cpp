@@ -259,8 +259,11 @@ Json measurement_key_inputs(const StaticResolutionInputs& in) {
                          {"vram_total_mib", card.at("vram_total_mib")}});
     Json key = {{"version", 5}, {"model_artifact", in.model_digest}, {"cards", std::move(cards)},
                 {"engine", pick("engine", kEngine)}, {"tuning", pick("tuning", kTuning)}};
-    if (values.contains("memory") && values.at("memory").contains("helper_budgets_mib"))
-        key["helper_budgets_mib"] = values.at("memory").at("helper_budgets_mib");
+    // The host pool as CONFIGURED: a carried plan brings the pool it was measured with (which the writer may have
+    // derived from this one), so a changed configured value must never find it.
+    if (values.contains("memory"))
+        for (const char* name : {"host_pool_mib", "helper_budgets_mib"})
+            if (values.at("memory").contains(name)) key[name] = values.at("memory").at(name);
     for (const char* section : {"limits", "lora", "vision"})
         if (values.contains(section)) key[section] = values.at(section);
     return key;
@@ -445,23 +448,34 @@ void publish_stored_measurement(const std::filesystem::path& index, StoredManife
     namespace fs = std::filesystem;
     if (!entry.native_measurement)
         throw std::runtime_error("a stored measurement needs its measuring attempt");
-    // The store owns its copy under the work root: a launcher may delete the run directory. One copy per key.
-    const fs::path store = index.parent_path() / entry.key;
-    const fs::path next = store.string() + ".tmp." + std::to_string(::getpid());
-    const fs::path old = store.string() + ".old." + std::to_string(::getpid());
-    const fs::path attempt = fs::path("measurement-attempts") / entry.native_measurement->attempt_id / "plan-cache";
-    fs::remove_all(next);
-    fs::remove_all(old);
-    fs::create_directories(next / attempt);
-    for (const char* suffix : {"", ".s8-evidence.json", ".replay-index.json"})
-        fs::copy_file(manifest.string() + suffix, next / (manifest.filename().string() + suffix));
-    for (const auto& file : fs::directory_iterator(manifest.parent_path() / attempt))
-        if (file.is_regular_file()) fs::copy_file(file.path(), next / attempt / file.path().filename());
-    if (fs::exists(store)) fs::rename(store, old);
-    fs::rename(next, store);
-    entry.directory = fs::absolute(store).string();
-    write_stored_index(index, entry);
-    fs::remove_all(old);
+    // The store owns its copy under the work root: a launcher may delete the run directory. Each publication is a new
+    // directory; the atomic index write is what switches to it, and only then is the superseded one removed.
+    const std::string attempt_id = entry.native_measurement->attempt_id;
+    const fs::path store = fs::absolute(index.parent_path()) / (entry.key + "." + attempt_id);
+    const fs::path attempt = fs::path("measurement-attempts") / attempt_id / "plan-cache";
+    fs::path superseded;
+    try {
+        superseded = read_stored_index(index).directory;
+    } catch (const std::exception&) {   // none, or unreadable
+    }
+    try {
+        fs::create_directories(store / attempt);
+        for (const char* suffix : {"", ".s8-evidence.json", ".replay-index.json"})
+            fs::copy_file(manifest.string() + suffix, store / (manifest.filename().string() + suffix));
+        for (const auto& file : fs::directory_iterator(manifest.parent_path() / attempt))
+            if (file.is_regular_file()) fs::copy_file(file.path(), store / attempt / file.path().filename());
+        entry.directory = store.string();
+        write_stored_index(index, entry);
+    } catch (...) {
+        std::error_code ignored;
+        fs::remove_all(store, ignored);
+        throw;
+    }
+    if (superseded != store && superseded.parent_path() == store.parent_path() &&
+        superseded.filename().string().starts_with(entry.key + ".")) {
+        std::error_code ignored;   // a leftover copy is harmless
+        fs::remove_all(superseded, ignored);
+    }
 }
 
 const char* plan_reuse_outcome_name(PlanReuseOutcome outcome) {

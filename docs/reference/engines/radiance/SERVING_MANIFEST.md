@@ -43,7 +43,7 @@ bc-serve explain CONFIG --native-config NAME.yaml --model-root DIR              
   profile, file or unkeyed setting the measurement (plan, rank demand, resident host memory) is sealed again without a measuring engine and
   recorded as `plan_carried_from`. With no stored measurement it measures first: the helpers come up on their cards, the engine runs to the end
   of its memory plan (`--plan-memory FILE --plan-memory-ranks FILE` on an unmeasured manifest) and exits, and the owner writes the measured
-  manifest from that plan and stores it. A stored measurement that bc-serve or the engine's plan check refuses is dropped and measured in the
+  manifest from that plan and stores it. A stored measurement that bc-serve or the engine's plan check refuses is measured again in the
   same start (once). There is no command that replays an arbitrary manifest file. Run a measuring start under the `gpu` lease. An unmeasured manifest is accepted only by a measuring start.
 - A serving start is production-only: it takes no lab experiment, live-policy override or calibration option. Only `bc-serve quality` takes a forced placement schedule (below).
 - A lab arm that changes a setting authors its own YAML (`tools/lab/radiance/arm_yaml.py` writes a copy of a config with targeted changes);

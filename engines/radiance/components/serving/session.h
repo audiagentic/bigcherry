@@ -249,12 +249,23 @@ struct QualityScore {
     std::filesystem::path reference, output, corpus;
     bool record() const { return !corpus.empty(); }
 };
+// The run directory's lock and control socket, passed from a start's first owner to its second: never released between
+// them, so a stop sent in that gap reaches the second owner.
+struct HeldControl {
+    int lock = -1, listen = -1;
+    std::filesystem::path socket;
+    HeldControl() = default;
+    HeldControl(const HeldControl&) = delete;
+    HeldControl& operator=(const HeldControl&) = delete;
+    ~HeldControl();
+};
+
 struct Session {
     PowerHook power_hook;
     // Set: this owner may end in kMeasureAgain when the engine's plan check refuses a stored measurement; it asks only
     // after every child exited and power was restored, and the answer says whether this process may still use the cards.
     Callback<bool()> may_measure_again;
-    bool keep_pending_signal = false;   // the second owner of such a start keeps a stop that arrived between the two
+    HeldControl* held_control = nullptr;   // set by serve_measuring_again
     std::optional<QualityScore> quality;   // foreground native-v3 score against a recorded reference
     // `serve --lab-experiment`: the owner checks the forced schedule at stop, and a stop before serving is a failure.
     bool lab_run = false;

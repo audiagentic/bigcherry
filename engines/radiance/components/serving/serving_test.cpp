@@ -1812,7 +1812,8 @@ void session_engine_plan(Fixture& t) {
                hit.phase_ms.contains("replay"));
         const fs::path stored_copy = fs::path(ss::read_stored_index(cache_tripwire).directory) /
                                      original_manifest.filename();
-        assert(cache_tripwire.parent_path() / ss::read_stored_index(cache_tripwire).key == stored_copy.parent_path());
+        assert(cache_tripwire.parent_path() == stored_copy.parent_path().parent_path() &&
+               stored_copy.parent_path().filename().string().starts_with(ss::read_stored_index(cache_tripwire).key + "."));
         assert(hit.manifest == stored_copy && hit.summary.at("replay") == true &&
                hit.stored_sha256 == bc::serving::file_sha256(original_manifest));
         assert(replay_inspections == 2 && replay_admissions == 1);   // the device-free config parse and the admission inspect
@@ -1997,6 +1998,32 @@ void session_engine_plan(Fixture& t) {
                                        {"efficient", {{"default_mode", "observe"}}}}}}.dump();
             });
 
+            // Another configured host pool is another measurement: the stored pool is never applied over it.
+            {
+                int measured_for_pool = 0;
+                ss::Hooks watching = admission_hooks;
+                watching.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
+                    measured_for_pool += kind == ss::ChildKind::measuring_engine;
+                };
+                const auto repooled = commented(watching, "native-pool", said, [](ss::EnginePlanInputs& changed) {
+                    for (auto& set : changed.options.sets)
+                        if (set.starts_with("memory.host_pool_mib=")) set = "memory.host_pool_mib=2048";
+                });
+                assert(measured_for_pool >= 1 && repooled.plan_reuse.at("outcome") == "absent" &&
+                       !repooled.summary.contains("plan_carried_from"));
+            }
+
+            // A store that cannot be written warns and does not fail a start that measured.
+            {
+                const fs::path blocked = t.root / "work-store-blocked";
+                fs::create_directories(blocked / "cache");
+                std::ofstream(blocked / "cache" / "named-configs") << "not a directory\n";
+                const auto unstored = commented(admission_hooks, "native-unstored", said,
+                                                [&](ss::EnginePlanInputs& changed) { changed.work_root = blocked; });
+                assert(said.find("WARNING the measurement could not be stored") != std::string::npos);
+                assert(unstored.pinned_manifest && !unstored.argv.empty() && unstored.reused_store.empty());
+            }
+
             // A carried measurement the writer refuses (too little room for it now) is measured in the SAME call, with
             // power admitted once. The room returns when the measuring engine starts.
             const fs::path meminfo_now = t.root / "proc/meminfo";
@@ -2010,6 +2037,21 @@ void session_engine_plan(Fixture& t) {
             refusing.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
                 measured += kind == ss::ChildKind::measuring_engine;
             };
+            // Room that stays short fails the start and leaves the stored entry as it was.
+            {
+                const std::string kept = ss::read_stored_index(cache_tripwire).directory;
+                write(meminfo_now, no_room);
+                bool refused_start = false;
+                try {
+                    (void)commented(admission_hooks, "native-no-room", said);
+                } catch (const ss::PlanFailed&) {
+                    refused_start = true;
+                }
+                write(meminfo_now, full_room);
+                fs::remove(native_yaml);
+                assert(refused_start && ss::read_stored_index(cache_tripwire).directory == kept &&
+                       fs::is_directory(kept));
+            }
             on_warning = [&] { write(meminfo_now, full_room); };
             write(meminfo_now, no_room);
             const int admissions_before = power_admit_calls;

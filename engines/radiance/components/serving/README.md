@@ -331,15 +331,18 @@ copy per key, replaced). Deleting a run directory loses nothing.
 
 The key holds only what the engine's own `--plan-memory` run depends on and
 bc-serve cannot recompute: the model (canonical path, size, mtime; never read),
-the ordered engine and helper cards (role, architecture, total VRAM), the helper
-budgets, and the engine settings `tp`, `tp_ownership`, `max_model_len`,
+the ordered engine and helper cards (role, architecture, total VRAM), the
+configured host pool (`memory.host_pool_mib`) and helper budgets, and the engine settings `tp`, `tp_ownership`, `max_model_len`,
 `max_num_seqs`, `max_num_batched_tokens`, `kv_cache_dtype`,
 `state_cache_dtype`, `num_speculative_tokens`, `checkpoint_interval`,
 `no_prefix_cache`, `placement`, `ngram_placement`, `gpu_headroom_mib` and any
 `limits`/`lora`/`vision` settings. `kernels`, `tp_wire`, `p2p`,
 `pipelined_prefill`, `pipelined_prefill_min_rows`, `prefill_interleave`,
 `prefix_resume` and `attn_prefill_fp8` are keyed as a precaution: their effect
-on the measurement has **not** been measured one by one. Not in the key: engine,
+on the measurement has **not** been measured one by one. **Known limit:** a
+carried measurement keeps the helper resident memory measured with the helper
+build of the time; the plan check does not compare it, so only the live room
+check covers a helper build that needs more. Not in the key: engine,
 helper and bc-serve builds, the config's name and YAML bytes, site, profile,
 calibration and heat files, the power profile, card bus addresses, ports and
 paths, derived host budgets, the prefill governor and every other setting.
@@ -353,15 +356,21 @@ host and card room checks apply to carried values as to measured ones; the old
 attempt and build are kept as `plan_carried_from` and in `carried-from.json`.
 
 A stored measurement that turns out wrong does not fail the start. If bc-serve
-cannot use it while planning, it warns, drops the entry and measures in the same
-start. If the **serving engine's** plan check refuses it (`config:
-plan_mismatch`, which compares the plan's stable memory facts exactly; rank
-demand and helper resident memory are not compared there), the owner removes the
-entry, stops every child, restores power, records `restarting`, and runs the
-start once more, which measures. That happens at most once, and not at all if a
-child's exit or the power restore is unverified, a stop was asked for or the GPU
-lease the start held is gone. A host-room refusal, a crash or any other failure
-is not retried; the first keeps the entry, the others drop it. Without
+cannot use it while planning (a short-of-room refusal included), it warns and
+measures in the same start; the stored entry stays until a new measurement
+replaces it, so a start that then fails leaves it as it was. If the **serving
+engine's** plan check refuses it (`config: plan_mismatch`, which compares the
+plan's stable memory facts exactly; rank demand and helper resident memory are
+not compared there), the owner removes the entry, stops every child, restores
+power, records `restarting`, and runs the start once more, which measures. That
+happens at most once, and not at all if a child's exit or the power restore is
+unverified, a stop was asked for or the GPU lease the start held is gone. The
+run directory's lock and control socket stay held between the two, so a `stop`
+sent in the gap is answered and prevents the second attempt. When the engine
+fails on a stored or carried plan in any other way, a host-room refusal (the
+engine's own exit) keeps the entry, and a crash or any other failure drops it;
+neither is retried. Storing a measurement never fails a start: if it cannot be
+published, the start warns and goes on, and the store is unchanged. Without
 `--work-root` every start
 measures. The old `--set layout.name=...` serving path remains on its original
 planner.

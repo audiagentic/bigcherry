@@ -62,7 +62,7 @@ ss::StaticResolutionInputs base() {
                         {"engine", {{"model", "/models/fixture.rad"}, {"radiance_home", "/installed/build-a/radiance_home"},
                                     {"tp", 1}, {"max_model_len", 8192}, {"max_num_seqs", 8}, {"kv_cache_dtype", "fp8"}}},
                         {"tuning", {{"tp_ownership", "kv=1"}, {"prefill_governor", "kind=budget"}}},
-                        {"memory", {{"helper_budgets_mib", {7000}}}}};
+                        {"memory", {{"helper_budgets_mib", {7000}}, {"host_pool_mib", 9216}}}};
     s.ordered_devices = Json::array({{{"role_group", "engine_cards"},
                                       {"bdf", "0000:0d:00.0"},
                                       {"arch", "gfx1201"},
@@ -192,6 +192,8 @@ int main() {
         }
         s.effective_values["memory"]["helper_budgets_mib"] = {14000};
         changed("helper budgets");
+        s.effective_values["memory"]["host_pool_mib"] = 16384;
+        changed("the configured host pool");
         s.ordered_devices[0]["arch"] = "gfx1100";
         changed("GPU architecture");
         s.ordered_devices[0]["vram_total_mib"] = 32768;
@@ -223,14 +225,14 @@ int main() {
         s = [&] {
             auto projected = base_with_model();
             projected.effective_values["handoff"] = {{"shm", "/r3-serve-first"}};
-            projected.effective_values["memory"] = {{"host_pool_mib", 9}, {"host_kv_mib", 8}};
+            projected.effective_values["memory"] = {{"host_kv_mib", 8}};
             return projected;
         }();
         const std::string with_transport = ss::static_resolution_key(s);
         s.effective_values["handoff"] = {{"shm", "/r3-serve-second"}};
-        s.effective_values["memory"] = {{"host_pool_mib", 1}, {"host_kv_mib", 2}};
+        s.effective_values["memory"] = {{"host_kv_mib", 2}};
         expect(ss::static_resolution_key(s) == with_transport,
-               "the per-start transport name and derived host pool/KV never enter the key");
+               "the per-start transport name and the host KV tier never enter the key");
         // The live heat file defaults to a path under the start's run directory: where it is written never
         // decides the plan, whether it is recorded at all does.
         s = base_with_model();
@@ -352,9 +354,8 @@ int main() {
         }
 
         {   // The store keeps its own copy under the work root: it survives the run directory, one copy per key.
-            const std::string attempt = "11111111-2222-3333-4444-555555555555";
             const fs::path run_dir = t.root / "launcher-run";
-            const auto publish = [&](const std::string& text) {
+            const auto publish = [&](const std::string& attempt, const std::string& text) {
                 const fs::path m = run_dir / ("manifest-native-" + attempt + ".json");
                 fs::create_directories(run_dir / "measurement-attempts" / attempt / "plan-cache");
                 write(m, text);
@@ -369,13 +370,13 @@ int main() {
                 ss::publish_stored_measurement(own, mine, m);
                 fs::remove_all(run_dir);
                 const auto found = ss::lookup_stored_manifest(own, original, now_inputs);
-                const fs::path store = own.parent_path() / original;
+                const fs::path store = own.parent_path() / (original + "." + attempt);
                 expect(found.outcome == Outcome::hit && found.manifest == store / ("manifest-native-" + attempt + ".json") &&
                            fs::exists(store / "measurement-attempts" / attempt / "plan-cache" / "entry.json"),
                        "the published copy is reused after the run directory is deleted");
             };
-            publish("first");
-            publish("second");
+            publish("11111111-2222-3333-4444-555555555555", "first");
+            publish("66666666-2222-3333-4444-555555555555", "second");
             size_t directories = 0;
             for (const auto& item : fs::directory_iterator(work_root / "cache" / "named-configs"))
                 directories += item.is_directory();

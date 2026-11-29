@@ -1201,10 +1201,16 @@ class Owner {
 
     int run() {
         fs::create_directories(s_.run_dir);
-        lock_ = ::open((s_.run_dir / "session.lock").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+        const bool took_over = s_.held_control && s_.held_control->lock >= 0;
+        if (took_over) {
+            lock_ = std::exchange(s_.held_control->lock, -1);
+            listen_ = std::exchange(s_.held_control->listen, -1);
+        } else {
+            lock_ = ::open((s_.run_dir / "session.lock").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+        }
         if (lock_ < 0)
             throw std::runtime_error("cannot open the session lock: " + errno_text());
-        if (::flock(lock_, LOCK_EX | LOCK_NB) != 0) {
+        if (!took_over && ::flock(lock_, LOCK_EX | LOCK_NB) != 0) {
             std::string who;
             if (const auto r = read_record(s_.run_dir))
                 who = " (owner pid " + r->value("owner_pid", Json()).dump() + ")";
@@ -1240,7 +1246,8 @@ class Owner {
                     throw PlanFailed("cannot archive previous feature-state snapshot: " + ec.message());
             }
         }
-        fs::remove(s_.run_dir / "session.sock", ec);
+        if (!took_over)
+            fs::remove(s_.run_dir / "session.sock", ec);
         record_ = {{"schema_version", 1},    {"owner_pid", ::getpid()}, {"started_at", utc_now()},
                    {"state", "created"},     {"events", Json::array()}, {"processes", Json::array()},
                    {"errors", Json::array()}};
@@ -1262,7 +1269,8 @@ class Owner {
             std::cerr << "bc-serve: cannot persist native host-facts start receipt: " << e.what() << '\n';
             return 1;
         }
-        listen_socket();
+        if (!took_over)
+            listen_socket();
 
         struct sigaction sa{};
         sa.sa_handler = on_signal;
@@ -1270,12 +1278,19 @@ class Owner {
         for (int sig : {SIGINT, SIGTERM, SIGHUP})
             ::sigaction(sig, &sa, nullptr);
         ::signal(SIGPIPE, SIG_IGN);
-        if (!s_.keep_pending_signal)
+        if (!took_over)
             g_signal = 0;
 
         int code = 0;
         std::vector<std::string> failures;
         try {
+            if (took_over) {
+                // A stop sent between the two attempts is queued on the socket: it is answered before any work.
+                for (pollfd queued{listen_, POLLIN, 0}; ::poll(&queued, 1, 0) > 0;)
+                    accept_one();
+                if (stop_requested())
+                    throw Stop{};
+            }
             if (s_.quality)
                 validate_quality_paths(*s_.quality);
             if (s_.power_hook.apply && s_.power_hook.begin_manifest)
@@ -1648,8 +1663,14 @@ class Owner {
         for (const auto& f : failures)
             std::cerr << "bc-serve: " << f << '\n';
         reply_stop_clients(final_state, terminal_durable);
-        if (again && terminal_durable)
+        if (again && terminal_durable) {
+            if (s_.held_control) {
+                s_.held_control->lock = std::exchange(lock_, -1);
+                s_.held_control->listen = std::exchange(listen_, -1);
+                s_.held_control->socket = s_.run_dir / "session.sock";
+            }
             return kMeasureAgain;
+        }
         return code;
     }
 
@@ -2216,15 +2237,27 @@ int serve(const Session& session) {
     return owner.run();
 }
 
+HeldControl::~HeldControl() {
+    if (listen >= 0) {
+        ::close(listen);
+        std::error_code ignored;
+        fs::remove(socket, ignored);
+    }
+    if (lock >= 0)
+        ::close(lock);
+}
+
 int serve_measuring_again(const Callback<Session()>& make) {
+    HeldControl held;   // the run directory's lock and control socket, kept from the first attempt to the second
     {
-        const Session first = make.require("session.make");
+        Session first = make.require("session.make");
+        first.held_control = &held;
         const int code = serve(first);
         if (code != kMeasureAgain) return code;
     }   // its power transaction and lock are gone before the next ones are made
     Session second = make.require("session.make");
     second.may_measure_again = {};
-    second.keep_pending_signal = true;
+    second.held_control = &held;
     return serve(second);
 }
 
@@ -3658,12 +3691,6 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     }
     // Power is admitted once per start, whatever happens to a carried plan.
     bool power_asked = false, power_admitted = false;
-    const auto drop_entry = [&] {
-        if (cache && !cache->index.empty()) {
-            std::error_code ignored;
-            fs::remove(cache->index, ignored);
-        }
-    };
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -3947,8 +3974,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 StoredManifestIndex::NativeMeasurement{attempt_id, owned.owner_sha256}};
             entry.input_digests = cache->inputs;
             write_stored_index(measured_manifest.string() + ".replay-index.json", entry);
-            if (!cache->index.empty())
-                publish_stored_measurement(cache->index, entry, measured_manifest);
+            if (!cache->index.empty()) {
+                try {   // the store is for later starts: it never fails this one
+                    publish_stored_measurement(cache->index, entry, measured_manifest);
+                } catch (const std::exception& unstored) {
+                    std::cerr << "bc-serve: WARNING the measurement could not be stored (" << unstored.what()
+                              << "); this start goes on, the store is unchanged\n";
+                }
+            }
         }
         out.manifest = measured_manifest;
         out.stored_sha256 = std::move(final_snapshot.sha256);
@@ -3983,13 +4016,13 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         throw;
     } catch (const std::exception& refused) {
         if (!carried || (power_asked && !power_admitted))
-            throw;   // not about the stored measurement, which is kept
-        drop_entry();
-        // Nothing was started for a carried plan: this same start measures.
+            throw;   // not about the stored measurement
+        // Nothing was started for a carried plan: this same start measures. The stored entry stays until a new
+        // measurement replaces it, so a refusal that was only about today's room costs nothing.
         reuse.outcome = PlanReuseOutcome::carried_plan_unusable;
         reuse.detail = refused.what();
         std::cerr << "bc-serve: WARNING the stored measurement was refused (" << refused.what()
-                  << "); the stored entry is removed and this start measures\n";
+                  << "); this start measures, the stored entry stays until that replaces it\n";
         carried.reset();
         round_options = in.options;
         measured_pools = {initial_pool};
