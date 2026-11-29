@@ -26,4 +26,4 @@ patch-provided-files = []
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 44
+abi-version = 46
