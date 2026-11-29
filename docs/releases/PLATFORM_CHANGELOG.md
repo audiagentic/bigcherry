@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.92.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.91.0...bc-platform-1.92.0) (2026-11-29)
+
+
+### New and changed
+
+* **patch:** promote rad0073_growth_error_status ([#1829](https://github.com/audiagentic/bigcherry/issues/1829)) ([a9df697](https://github.com/audiagentic/bigcherry/commit/a9df697943726008c336a6aeeab8819f3576bbea))
+
 ## [1.91.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.90.2...bc-platform-1.91.0) (2026-11-28)
 
 
