@@ -15,30 +15,31 @@ priority: P0
 
 ## Description
 
-One tracker per Radiance release line (owner 2026-11-30). It lists what must close before the next bump and what carries over. The linked items keep their own acceptance criteria; this item only records membership and status. At the bump, close this item and open the next release's tracker, moving every unfinished line into it with a reason.
+The tracker for the release being worked on (owner 2026-11-30). It names the release, the features and plans we are trying to complete in it, and their status. A new upstream Radiance release changes nothing here by itself: work continues on this release until the owner chooses to bump. At that point a new tracker is created for the new release, every incomplete line the owner wants is moved into it with a reason (anything dropped is recorded too), and this one is closed. Linked items keep their own acceptance criteria.
 
-Snapshot 2026-11-30 (pin 2.3.0).
+**Release:** Radiance 2.3.0. Latest BigCherry build: bc-radiance-2030.12.4 (installed, Gate E passed, record in #1895). Newest upstream tag seen: v2.4.1, not being worked on yet.
 
-**Must close before the bump** (close the 2.3 work, no added features):
-- VTP59: bf16_i8 quality scores; the untested cases get their own record.
-- RSC21: real Claude Code session against a test server; short-timer, small-context expiry and RAM resume simulation (replaces the overnight pause). The operator write-up is merged (#1890).
-- PWR15: zero original cap refusal merged (#1889); refuse a start while a power recovery is unfinished (after RSC22 merges). Part (a) moved to PWR17.
-- ENG09 Flash-Next efficient parity baseline of the 2.3 build, as the comparison for the bump (run done; evidence PR #1893).
+Status 2026-11-30.
 
-**Owner-requested for this release** (fresh-install start):
-- RSC22: external power profiles with a default, power-approve, no platform lease in bc-serve; then the host's power profile file, a real start from an empty work root, and the platform launcher change.
+| Feature or goal | Plan | Needed before bump | Status |
+|---|---|---|---|
+| Medium-prompt concurrent prefill and decode batching | VTP59 | yes | quality gate passed on both layouts; closing in #1894; uncovered cases moved to VTP63 |
+| Long growing conversations (prod TP3 27B q8) | RSC21 | yes | operator notes merged (#1890); short-timer expiry and RAM resume simulation running; real Claude Code session open |
+| Power transaction safety and recovery | PWR15 | yes | zero original cap refusal merged (#1889); refusing a start while a recovery is unfinished follows RSC22; part (a) moved to PWR17 |
+| Flash-Next efficient parity baseline, comparison for the bump | ENG09 | yes | run done; evidence PR #1893 queued |
+| Fresh-install start: external power profiles, default, power-approve, no platform lease in bc-serve | RSC22 | owner-requested for this release | builds, serving tests 40/40; not merged; real GPU start, host power file and platform launcher change open |
 
-**Carried over, not blocking the bump**: RSC23 (externalise other built-in data), RSC24 (bc-serve init), RSC25 (configurable timers), RSC26 (RAM offload on mixed cards including RDNA2; approved first hang round runs after the 2.3 GPU work), RHP16 (first-run calibration, among its other scope), PWR17 (power observations on ordinary starts).
+**Not required for this release** (carried unless the owner pulls one in): RSC23 externalise other built-in data; RSC24 bc-serve init; RSC25 configurable timers; RSC26 RAM offload on mixed cards including RDNA2 (the approved first hang round still runs after the 2.3 GPU work); RHP16 first-run calibration; PWR17 power observations on ordinary starts; VTP63.
 
 Other pending plan items are backlog, not part of this release.
 
 ## Steps
 
-At bump time: check each must-close line against its item and evidence, move unfinished lines to the next tracker with a reason, close this one, then run pin-bump.
+When the owner chooses to bump: check each line against its item and evidence, create the new release's tracker, move incomplete lines with a reason, record dropped ones, close this one, then run pin-bump.
 
 ## Detailed Solution & Technical Design
 
-Update the lines when an item merges or moves. A new line under 'must close' needs the owner's direction.
+One tracker item per release in this plan group. Update a line when its item merges or moves. Adding a feature to the release, or moving one out of it, needs the owner's direction.
 
 ## Code Samples & Guidance
 
@@ -50,7 +51,7 @@ Update the lines when an item merges or moves. A new line under 'must close' nee
 
 ## Validation
 
-Every must-close line is completed in its own item or moved with a recorded reason.
+Each line is completed in its own item, moved with a recorded reason, or recorded as dropped.
 
 ## Effort & Risk
 
@@ -62,7 +63,7 @@ Every must-close line is completed in its own item or moved with a recorded reas
 
 ## Acceptance Criteria
 
-No 2.3 line is unaccounted for when the pin moves.
+No line of this release is unaccounted for when the pin moves.
 
 ## Notes
 
@@ -72,3 +73,4 @@ No 2.3 line is unaccounted for when the pin moves.
 
 - 2026-11-29T23:40:34.909507+00:00 (created-by): Created by agent
 - 2026-11-29T23:40:49.206771+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-11-29T23:51:33.827584+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
