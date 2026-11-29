@@ -2,7 +2,7 @@
 id: XDP11
 order: 10
 plan: run-xtx27-prefill
-state: in_progress
+state: pending
 created-at: '2026-11-16T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -54,6 +54,8 @@ work: L
 2026-11-29, from superseded XDP03: any further goal of promoting selected tensors to BF16 belongs to model qualification here. No loader that picks a stored variant per GPU is planned.
 
 2026-11-29, ENG09 baseline: the current 6-bit control is q6bc and upstream q6 in docs/evidence/2026-11-29-tp3-27b-baseline-2030.8, including KLD against bf16.
+
+2026-11-29: back to pending, no conversion is running; not complete. Remaining: the full newly calibrated model, BF16-reference quality and matched TP3 speed, capacity and long-context acceptance. q6bc results do not prove it.
 
 ## Scope and lineage
 
@@ -155,3 +157,5 @@ The exact managed-release gfx1100 libr3.so passes a repeatable offline IQR contr
 
 - 2026-11-29T00:57:34.375010+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T01:00:45.345775+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:41:52.816385+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:42:31.690634+00:00 (state-transition): State: in_progress → pending

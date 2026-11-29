@@ -2,7 +2,7 @@
 id: PHA03
 order: 0
 plan: patching-hip-autotune
-state: in_progress
+state: pending
 created-at: '2026-09-09T10:48:53.551059+00:00'
 breadth: ''
 skill: advanced
@@ -82,17 +82,14 @@ Successor key: patching-hip-autotune-hi146
 
 Dev GPT gate review req_a569c67f6b3e4312: no admission-enabling change until exact topology/version whitelist inputs exist. Current fail-closed predicate remains authoritative.
 
+2026-11-29: back to pending, not being worked on and not complete. Remaining: PCIe AtomicOps and transport completeness evidence and the managed direct/0840 candidate proof; unknown routes stay refused.
+
 ## Change Log
 
 - 2026-09-09T10:48:53.551059+00:00 (created-by): Created by capability-rebaseline-v3
 - 2026-09-09T11:04:57.995242+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:standards, section:acceptance_criteria, section:notes
 
 ## Ledger-events
-
-
-
-
-
 
 - chg_20260909_115759_created-and-populated-the-192_2958
 - 2026-09-09T11:58:00.842046+00:00 (updated-by): Updated: section:ledger-events
@@ -117,3 +114,5 @@ Dev GPT gate review req_a569c67f6b3e4312: no admission-enabling change until exa
 - 2026-09-09T14:27:28.092303+00:00 (updated-by): Updated: section:ledger-events
 - chg_20260910_001436_completed-the-planning-rebasel_5794
 - 2026-09-10T00:14:42.349587+00:00 (updated-by): Updated: section:ledger-events
+- 2026-11-29T02:41:40.778555+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:42:22.024767+00:00 (state-transition): State: in_progress → pending
