@@ -86,9 +86,12 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 - 2026-11-29 owner requirement: the conversation may sit idle, possibly overnight, before the next turn. A `prefix-cache-ttl` of 0 is a candidate, not yet adopted; a real overnight pause is untested.
 - 2026-11-29 saving the end of a reply (parked, source reading and estimate only, nothing built): the next turn recomputes the whole previous reply (baseline note above). The saved model state trails the reply by its last token, which was never fed to the model. The simple form (save at completion) helps only when the reply ends on a 64-token chunk boundary, about 1 in 64 if lengths are evenly spread, and an earlier boundary cannot be saved after the fact; it is not recommended. A fuller form would need its own finalization step. Estimated best-case saving after a 4,000-token reply at 256K-512K is about 3-6 s, under 1 s after a 512-token reply. Revisit if captured client sessions show long replies causing noticeable delay.
 
+- 2026-11-30 host tier with rad0076 on cards (`docs/evidence/2026-11-30-rsc21-tier-restore`): tier stays on on the mixed-GPU config; real restores, no transfer failures, first reply after each restore identical to the VRAM-resumed one (later turns not claimed; no block checksum, verify cannot reach the engine through bc-serve). A host tier smaller than the VRAM pool kept nothing in the test. One tier-on run beside a decoding request hung the GPUs under efficient power; production with efficient and tier off, and the lane build with the tier on at stock, each ran clean once. Cause open. The on/off impact comparison was not obtained; rad0076 stays experimental.
+
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
 - 2026-11-29T07:15:14.963247+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-11-29T07:15:20.002893+00:00 (state-transition): State: pending → in_progress
 - 2026-11-29T13:55:16.795364+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T20:37:02.297007+00:00 (updated-by): Updated: section:notes
