@@ -70,6 +70,11 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
   (`docs/evidence/2026-11-29-rsc21-draft-window`): recomputed per turn 2.6K -> 0.86K, first token median 1.36 -> 0.58 s,
   no refills; costs 5 MiB more pinned host memory per slot and rank. Exactness or quality with the flag, longer contexts
   and the shipped config are still open.
+- 2026-11-29 exactness and continuity (`docs/evidence/2026-11-29-rsc21-resume-exactness`): resumed greedy replies differ
+  from cold about as often without `checkpoint-draft-window` as with it (nearest: 10 and 11 of 24); cold is identical
+  with and without it; at 277K both matched at two points. `prefix-resume: exact` did not give resumed = cold either,
+  also with speculation off. The reply's ids repeat at the start of the next render except where the thinking budget
+  forced the end of thinking.
 
 
 

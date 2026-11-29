@@ -1,0 +1,39 @@
+"""RSC21 exactness: one fixed growing text history (no model replies in it), greedy, reply token ids recorded.
+warm: the prompts in order, each resuming from the cache. cold: the cache reset before each prompt (cold2: again)."""
+import importlib.util, json, random, sys, urllib.request
+from pathlib import Path
+T = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('agentreplay', T / 'up/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+url, out, shape = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
+base_tokens, turns, cold_at, cold_passes = {'short': (22000, 24, range(24), 2), 'long': (275000, 6, (2, 5), 1)}[shape]
+def post(path, body):
+    req = urllib.request.Request(url + path, json.dumps(body).encode(), {'content-type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=900) as r:
+        raw = r.read()
+    return json.loads(raw) if raw else {}
+model = ar.Server(url, None, 60).model(); text = ar.corpus(); rng = random.Random(21)
+def chunk(tokens):
+    n = int(tokens * ar.CHARS_PER_TOKEN); at = rng.randrange(0, len(text) - n); return text[at:at + n]
+base = 'Fixed history %s, RSC21 exactness.\n' % shape; have = 0
+while have < base_tokens:                     # sized by the server's own tokenizer
+    piece = chunk(min(4000, max(200, base_tokens - have))) + '\n'
+    have += post('/tokenize', {'prompt': piece})['count']; base += piece
+prompts = []; p = base
+for i in range(turns):
+    p += '\nTool result:\n' + chunk(rng.randint(200, 1000)) + '\nAssistant:'
+    prompts.append(p)
+def send(phase, i):
+    r = post('/v1/completions', {'model': model, 'prompt': prompts[i], 'max_tokens': 128, 'temperature': 0, 'ignore_eos': True, 'return_token_ids': True, 'stream': False})
+    c = r['choices'][0]; u = r['usage']; t = r.get('timings', {})
+    row = {'phase': phase, 'turn': i + 1, 'prompt': u['prompt_tokens'], 'cached': u.get('prompt_tokens_details', {}).get('cached_tokens', 0),
+           'draft_n': t.get('draft_n'), 'draft_accepted': t.get('draft_n_accepted'), 'ids': c.get('token_ids') or c.get('tokens'), 'text': c['text']}
+    assert row['ids'] and len(row['ids']) == 128, ('reply ids', row['ids'] and len(row['ids']))
+    if phase.startswith('cold'): assert row['cached'] == 0, ('cold request reused', row['cached'])
+    with open(out / f'exact-{shape}.jsonl', 'a') as f: f.write(json.dumps(row) + '\n')
+    print(phase, i + 1, 'prompt', row['prompt'], 'cached', row['cached'], 'draft', row['draft_accepted'], '/', row['draft_n'], flush=True)
+post('/reset_prefix_cache', {})
+for i in range(turns): send('warm', i)
+for k in range(cold_passes):
+    for i in cold_at:
+        post('/reset_prefix_cache', {}); send('cold' if k == 0 else 'cold2', i)
