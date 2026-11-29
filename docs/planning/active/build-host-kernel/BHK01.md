@@ -2,7 +2,7 @@
 id: BHK01
 order: 1
 plan: build-host-kernel
-state: in_progress
+state: pending
 created-at: '2026-11-18T00:45:00+00:00'
 breadth: ''
 skill: advanced
@@ -51,7 +51,7 @@ The original 7.0.13-gfxoff source tree and GFXOFF edit scripts were lost in the 
 
 ## Notes
 
-
+2026-11-29: back to pending, not being worked on and not complete. Remaining: reproduce the stock then patched module with matching build dependencies, verify identity and Module.symvers, protected-host latency and long-serving acceptance. The installed kernel is not replaced merely to close this.
 
 ## Status 2026-11-19 (step 7 still open)
 
@@ -84,3 +84,5 @@ Reference: `experiments/host-kernel-gfxoff-7.0.13/README.md`; `docs/reference/se
 ## Change Log
 
 - 2026-11-19T07:38:16.846140+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:41:34.168962+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T02:42:17.129605+00:00 (state-transition): State: in_progress → pending
