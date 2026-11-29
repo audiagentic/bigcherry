@@ -9,6 +9,7 @@
 #include "plan_cache.h"
 #include "power_qualification.h"
 #include "power_io.h"
+#include "power_profile_file.h"
 #include "rank_demand.h"
 #include "sha256.h"
 #include "config_loader.h"
