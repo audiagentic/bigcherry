@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_194208_recorded-the-efficient-power-p_1657",
+  "files": [
+    "docs/evidence/2026-11-30-eng09-2.3-efficient-baseline/README.md",
+    "docs/evidence/2026-11-30-eng09-2.3-efficient-baseline/summary.json"
+  ],
+  "plan-item-ids": [
+    "ENG09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG09: efficient-power baseline of bc-radiance-2030.12.0. Qwen3.8-27B TP3 q8 efficient against stock on one build (one launch each): decode ms/step within about 1%, TTFT within 3%. Flash-Next 4-GPU efficient parity recorded as interim because live placement was off (the calibration key includes the power profile).",
+  "timestamp-utc": "2026-11-29T19:42:08.589569Z",
+  "user-summary-candidate": "Recorded the efficient-power performance baseline of the 2.3 build; Flash-Next's is interim while live placement is off under that profile."
+}

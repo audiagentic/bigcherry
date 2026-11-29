@@ -1,0 +1,412 @@
+{
+ "schema": 1,
+ "plan_item": "ENG09",
+ "release": "bc-radiance-2030.12.0",
+ "radiance_upstream": "v2.3.0",
+ "binary_sha256": {
+  "bin/radiance": "8a07cf2eb05b92298bee5af9430ce1222ed5bf74479bd68e0cd35a4f9f734a66",
+  "bc-serve": "5f05296c7ad4e50eda330cf70650f0c4502035db6495edc59fac13cf10630e05"
+ },
+ "power_readback": {
+  "efficient_before": {
+   "0000:03:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2935Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz",
+   "0000:06:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 3010Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz",
+   "0000:09:00.0": "perf=auto cap_uw=300000000 od=OD_SCLK_OFFSET: 0Mhz OD_MCLK: 0: 97Mhz 1: 1259MHz",
+   "0000:17:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2569Mhz OD_MCLK: 0: 97Mhz 1: 1000MHz"
+  },
+  "efficient_serving": {
+   "0000:03:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2700Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: -125mV",
+   "0000:06:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2700Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: -125mV",
+   "0000:09:00.0": "perf=auto cap_uw=210000000 od=OD_SCLK_OFFSET: -300Mhz OD_MCLK: 0: 97Mhz 1: 1259MHz OD_VDDGFX_OFFSET: -125mV",
+   "0000:17:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2569Mhz OD_MCLK: 0: 97Mhz 1: 1000MHz OD_VDDGFX_OFFSET: 0mV"
+  },
+  "efficient_after": {
+   "0000:03:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2935Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:06:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 3010Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:09:00.0": "perf=auto cap_uw=300000000 od=OD_SCLK_OFFSET: 0Mhz OD_MCLK: 0: 97Mhz 1: 1259MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:17:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2569Mhz OD_MCLK: 0: 97Mhz 1: 1000MHz OD_VDDGFX_OFFSET: 0mV"
+  },
+  "tp3_efficient_serving": {
+   "0000:03:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2700Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: -125mV",
+   "0000:06:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2700Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: -125mV",
+   "0000:09:00.0": "perf=auto cap_uw=210000000 od=OD_SCLK_OFFSET: -300Mhz OD_MCLK: 0: 97Mhz 1: 1259MHz OD_VDDGFX_OFFSET: -125mV",
+   "0000:17:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2569Mhz OD_MCLK: 0: 97Mhz 1: 1000MHz OD_VDDGFX_OFFSET: 0mV"
+  },
+  "tp3_efficient_after": {
+   "0000:03:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2935Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:06:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 3010Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:09:00.0": "perf=auto cap_uw=300000000 od=OD_SCLK_OFFSET: 0Mhz OD_MCLK: 0: 97Mhz 1: 1259MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:17:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2569Mhz OD_MCLK: 0: 97Mhz 1: 1000MHz OD_VDDGFX_OFFSET: 0mV"
+  },
+  "tp3_stock_serving": {
+   "0000:03:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2935Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:06:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 3010Mhz OD_MCLK: 0: 97Mhz 1: 1250MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:09:00.0": "perf=auto cap_uw=300000000 od=OD_SCLK_OFFSET: 0Mhz OD_MCLK: 0: 97Mhz 1: 1259MHz OD_VDDGFX_OFFSET: 0mV",
+   "0000:17:00.0": "perf=auto cap_uw=303000000 od=OD_SCLK: 0: 500Mhz 1: 2569Mhz OD_MCLK: 0: 97Mhz 1: 1000MHz OD_VDDGFX_OFFSET: 0mV"
+  }
+ },
+ "watts": "not recorded",
+ "flashnext_4gpu_interim": {
+  "status": "interim: live placement off",
+  "power_profile": "efficient",
+  "launches": 2,
+  "metrics": {
+   "decode.decode1_acceptance": {
+    "value": 0.5602,
+    "launches": [
+     0.5602,
+     0.5602
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 0.6347
+   },
+   "decode.decode1_ms_per_step": {
+    "value": 24.83905,
+    "launches": [
+     24.835749999999997,
+     24.842350000000003
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 24.476174999999998
+   },
+   "decode.decode6_acceptance": {
+    "value": 0.6582,
+    "launches": [
+     0.67075,
+     0.6456500000000001
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 0.642325
+   },
+   "decode.decode6_ms_per_step": {
+    "value": 49.17735,
+    "launches": [
+     49.442099999999996,
+     48.9126
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 47.43685
+   },
+   "decode.long7_acceptance": {
+    "value": 0.6263,
+    "launches": [
+     0.6263,
+     0.6263
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 0.6148750000000001
+   },
+   "decode.long7_ms_per_step": {
+    "value": 28.514875,
+    "launches": [
+     28.512999999999998,
+     28.516750000000002
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 27.408575000000003
+   },
+   "decode.long8_acceptance": {
+    "value": 0.636025,
+    "launches": [
+     0.6615,
+     0.6105499999999999
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 0.74835
+   },
+   "decode.long8_ms_per_step": {
+    "value": 27.771124999999998,
+    "launches": [
+     27.6933,
+     27.84895
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 26.417675
+   },
+   "decode.sess8_mixed_steps": {
+    "value": 46.5,
+    "launches": [
+     47.0,
+     46.0
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 46.5
+   },
+   "decode.sess8_ms_per_step": {
+    "value": 28.76635,
+    "launches": [
+     28.5153,
+     29.0174
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 28.6359
+   },
+   "decode.sess8_tokens_per_step": {
+    "value": 4.501116427432217,
+    "launches": [
+     4.43859649122807,
+     4.5636363636363635
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 4.572567783094099
+   },
+   "decode.sess8_warm_ms_per_step": {
+    "value": 61.139250000000004,
+    "launches": [
+     61.1708,
+     61.1077
+    ],
+    "gated": false,
+    "stock_history_2030_5_0_policy_on": 58.0971
+   },
+   "prefill.doc_prefill_tps": {
+    "value": 3709.5871391497158,
+    "launches": [
+     3711.513370531909,
+     3707.6609077675225
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 3674.566571342658
+   },
+   "prefill.long7_prefill_tps": {
+    "value": 2497.884281840894,
+    "launches": [
+     2475.4405171672665,
+     2520.328046514521
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 2974.2529046492614
+   },
+   "prefill.long8_prefill_tps": {
+    "value": 2487.776597955979,
+    "launches": [
+     2524.204554734367,
+     2451.3486411775916
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 3112.967708057729
+   },
+   "ttft.cold_ttft_s": {
+    "value": 9.871011875,
+    "launches": [
+     9.87262625,
+     9.8693975
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 8.328305
+   },
+   "ttft.sess8_ttft_s": {
+    "value": 26.828834999999998,
+    "launches": [
+     26.903599999999997,
+     26.75407
+    ],
+    "gated": true,
+    "stock_history_2030_5_0_policy_on": 21.879005
+   }
+  },
+  "launch_record_sha256": [
+   "4ad654d40d1795c38bb1965e1b8759f42e42e22c552d582b25ed68731989b613",
+   "c458bb1953e214256c7df26e3c167faab8c70efc9faab35b3dcfdd146abf3f23"
+  ]
+ },
+ "tp3_27b_q8": {
+  "config": "qwen27b-tp3-long-q8 (bf16_i8 KV, 262144 tokens a session)",
+  "launches_per_profile": 1,
+  "seeds_per_point": 3,
+  "efficient": {
+   "ttft": {
+    "512": {
+     "prompt_tokens": 516,
+     "ttft_ms_median": 258.4,
+     "prefill_tps": 1996.7,
+     "ttft_ms": [
+      259.7,
+      258.4,
+      234.0
+     ]
+    },
+    "2048": {
+     "prompt_tokens": 2024,
+     "ttft_ms_median": 799.3,
+     "prefill_tps": 2532.1,
+     "ttft_ms": [
+      771.3,
+      831.2,
+      799.3
+     ]
+    },
+    "8192": {
+     "prompt_tokens": 8129,
+     "ttft_ms_median": 3178.6,
+     "prefill_tps": 2557.4,
+     "ttft_ms": [
+      3135.9,
+      3178.6,
+      3234.1
+     ]
+    },
+    "32768": {
+     "prompt_tokens": 32460,
+     "ttft_ms_median": 13241.4,
+     "prefill_tps": 2451.4,
+     "ttft_ms": [
+      13241.4,
+      13284.3,
+      13229.2
+     ]
+    }
+   },
+   "decode": {
+    "1": {
+     "aggregate_tps": 133.511,
+     "decode_ms_per_step": 20.4433,
+     "draft_acceptance_by_seed": [
+      0.6992,
+      0.8018,
+      0.7037
+     ],
+     "ttft_ms_max": 256.97,
+     "event_gap_p95_ms": 20.741
+    },
+    "2": {
+     "aggregate_tps": 223.351,
+     "decode_ms_per_step": 21.8775,
+     "draft_acceptance_by_seed": [
+      0.7008,
+      0.716,
+      0.7354
+     ],
+     "ttft_ms_max": 446.17,
+     "event_gap_p95_ms": 22.358
+    },
+    "4": {
+     "aggregate_tps": 331.041,
+     "decode_ms_per_step": 25.5714,
+     "draft_acceptance_by_seed": [
+      0.7074,
+      0.7645,
+      0.6991
+     ],
+     "ttft_ms_max": 848.4,
+     "event_gap_p95_ms": 26.935
+    },
+    "8": {
+     "aggregate_tps": 413.342,
+     "decode_ms_per_step": 36.2915,
+     "draft_acceptance_by_seed": [
+      0.6969,
+      0.7254,
+      0.7189
+     ],
+     "ttft_ms_max": 1728.1,
+     "event_gap_p95_ms": 40.247
+    }
+   },
+   "long": {
+    "prompt_tokens": 255743,
+    "ttft_ms": 152330.2,
+    "prefill_tps": 1678.9,
+    "decode_ms_per_step": 35.9642,
+    "decode_tokens_per_step": 2.8333
+   }
+  },
+  "stock_same_build": {
+   "ttft": {
+    "512": {
+     "prompt_tokens": 516,
+     "ttft_ms_median": 253.0,
+     "prefill_tps": 2039.3,
+     "ttft_ms": [
+      253.0,
+      253.2,
+      228.5
+     ]
+    },
+    "2048": {
+     "prompt_tokens": 2024,
+     "ttft_ms_median": 799.1,
+     "prefill_tps": 2532.8,
+     "ttft_ms": [
+      799.1,
+      769.0,
+      803.2
+     ]
+    },
+    "8192": {
+     "prompt_tokens": 8129,
+     "ttft_ms_median": 3265.1,
+     "prefill_tps": 2489.6,
+     "ttft_ms": [
+      3265.1,
+      3254.8,
+      3276.1
+     ]
+    },
+    "32768": {
+     "prompt_tokens": 32460,
+     "ttft_ms_median": 13634.6,
+     "prefill_tps": 2380.7,
+     "ttft_ms": [
+      13606.9,
+      13680.2,
+      13634.6
+     ]
+    }
+   },
+   "decode": {
+    "1": {
+     "aggregate_tps": 135.18,
+     "decode_ms_per_step": 20.254,
+     "draft_acceptance_by_seed": [
+      0.6992,
+      0.8018,
+      0.7037
+     ],
+     "ttft_ms_max": 248.99,
+     "event_gap_p95_ms": 20.632
+    },
+    "2": {
+     "aggregate_tps": 232.516,
+     "decode_ms_per_step": 21.6948,
+     "draft_acceptance_by_seed": [
+      0.6345,
+      0.8231,
+      0.7338
+     ],
+     "ttft_ms_max": 504.87,
+     "event_gap_p95_ms": 22.094
+    },
+    "4": {
+     "aggregate_tps": 328.445,
+     "decode_ms_per_step": 25.411,
+     "draft_acceptance_by_seed": [
+      0.7074,
+      0.7645,
+      0.7043
+     ],
+     "ttft_ms_max": 860.03,
+     "event_gap_p95_ms": 26.785
+    },
+    "8": {
+     "aggregate_tps": 412.407,
+     "decode_ms_per_step": 36.7306,
+     "draft_acceptance_by_seed": [
+      0.6922,
+      0.748,
+      0.7138
+     ],
+     "ttft_ms_max": 1770.28,
+     "event_gap_p95_ms": 40.153
+    }
+   },
+   "long": {
+    "prompt_tokens": 255743,
+    "ttft_ms": 156177.0,
+    "prefill_tps": 1637.5,
+    "decode_ms_per_step": 35.617,
+    "decode_tokens_per_step": 2.8989
+   }
+  }
+ }
+}
