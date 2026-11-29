@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_131309_the-long-three-card-qwen-setup_8541",
+  "files": [
+    "docs/evidence/2026-11-30-rsc21-recall/README.md",
+    "docs/evidence/2026-11-30-rsc21-recall/summary.json",
+    "docs/evidence/2026-11-30-rsc21-recall/answers.jsonl",
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC21 step 6: needle recall on tp3-long-q8 (524288, bf16_i8) at 32K, 256K and 505K, two seeds, 15 facts early/middle/late plus 2 absent per document: 102/102 exact.",
+  "timestamp-utc": "2026-11-29T13:13:09.825360Z",
+  "user-summary-candidate": "The long three-card Qwen setup retrieved every planted fact from documents up to about 505K tokens."
+}

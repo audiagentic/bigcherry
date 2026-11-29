@@ -77,6 +77,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
   forced the end of thinking.
 - 2026-11-29 draft window at long context (`docs/evidence/2026-11-29-rsc21-draft-window-long`): small turns at 262-327K,
   median first token 2.95 -> 1.42 s; cold prompts and lone decode unchanged; eight sessions finish in about half the time.
+- 2026-11-30 recall (`docs/evidence/2026-11-30-rsc21-recall`): 102/102 exact answers at 32K, 256K and 505K (two seeds),
+  facts early, middle and late. Retrieval of stated notes only, not a quality qualification.
 - 2026-11-29 host KV tier (`docs/evidence/2026-11-29-rsc21-host-tier-off`): on this config the engine turns the tier off
   at startup (on this mixed-GPU rig the tier asks for its copy kernels without naming a rank, so none is selected; the limit
   `rad0016` records), so the contention run with a tier was not possible.

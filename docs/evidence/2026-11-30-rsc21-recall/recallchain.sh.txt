@@ -1,0 +1,9 @@
+#!/bin/bash
+cd <task-scratch>
+for seed in 1 2; do
+  tag=recall-$seed; [ -e stop-recall ] && { echo "stopped before $tag"; exit 0; }
+  agent-lease acquire gpu --ttl 20m --est 15m --purpose "RSC21 recall seed $seed" --wait -- ./ab2.sh $tag qwen27b-tp3-long-q8-524288.yaml recall-$seed > $tag.out 2>&1
+  echo "$tag lease_exit=$? $(grep -E '^(load|serve)=' $tag.out | tr '\n' ' ') $(date -u +%T)"
+  grep -q '^load=0' $tag.out && grep -q '^serve=0' $tag.out || { echo "run failed; chain stops"; exit 1; }
+done
+echo "chain done"
