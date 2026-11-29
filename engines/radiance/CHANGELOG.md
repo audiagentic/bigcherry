@@ -1,5 +1,12 @@
 # Changelog
 
+## [2030.12.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.12.0...bc-radiance-2030.12.1) (2026-11-29)
+
+
+### Fixes
+
+* **radiance:** keep a power qualification across kernel and driver upgrades ([#1878](https://github.com/audiagentic/bigcherry/issues/1878)) ([6c06180](https://github.com/audiagentic/bigcherry/commit/6c061807fe2c297fce1332be03436648177ecd2e))
+
 ## [2030.12.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.11.1...bc-radiance-2030.12.0) (2026-11-29)
 
 
