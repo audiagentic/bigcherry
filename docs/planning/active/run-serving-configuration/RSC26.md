@@ -53,9 +53,10 @@ Per supported card combination: restored data verified equal, tier disabled with
 
 ## Notes
 
-
+2026-11-30 owner approved, to the lead, the proposed first hang round: up to three runs of the setup that hung (experimental lane with rad0076, host tier on, efficient power, long prompts beside a decoding request), about 20 minutes each, stop at the first hang, save logs and check recovery, report and ask again before any other run. To run after the current 2.3 GPU work. Start time and whether someone can restart the host were not stated in the approval.
 
 ## Change Log
 
 - 2026-11-29T23:35:27.767892+00:00 (created-by): Created by agent
 - 2026-11-29T23:35:41.178335+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-11-29T23:37:36.905950+00:00 (updated-by): Updated: section:notes
