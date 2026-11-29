@@ -2,7 +2,7 @@
 id: VTP59
 order: 0
 plan: run-dense-27b-virtual-tp
-state: in_progress
+state: completed
 created-at: '2026-11-27T09:44:54.101057+00:00'
 breadth: ''
 skill: ''
@@ -115,6 +115,9 @@ Direct kernel replay vs installed 2.2: all 3197 common owned IQR instruction sym
 
 2026-11-29 owner decision, after seeing the 2048 against 4096 figures for both layouts (finish time and first token against longest pause): "It seems like 4096 is ok". The shipped 4096 step stays on the TP3 q8 and TP2 short configs; the longer single pause is accepted for them. This settles the regression found by the 2026-11-29 boundary/arrival screen only; configs at 2048 are unchanged, and the other open items (quality with bf16_i8, uncovered boundary cells and Flash-Next layouts, the MRC08/MEN17 gate) remain.
 
+- 2026-11-30 bf16_i8 quality of the shipped 4096 step against 2048 passes the 27B thresholds on TP3 q8 and TP2 (docs/evidence/2026-11-30-vtp59-bf16i8-quality; one score an arm, one sequence at a time).
+- 2026-11-30 closed with a lead waiver: acceptance limited to the accepted 4096 default and its measured cases and bf16_i8 quality; remainder in VTP63. The unchecked acceptance criteria above were not met and are not claimed. The waiver is the lead's; the owner's acceptance covers the 4096 step.
+
 ## Change Log
 
 - 2026-11-27T09:44:54.101057+00:00 (created-by): Created by agent
@@ -155,3 +158,5 @@ Direct kernel replay vs installed 2.2: all 3197 common owned IQR instruction sym
 - 2026-11-29T02:38:00.200883+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T05:24:21.380812+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T07:03:15.498239+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T23:45:51.992354+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T23:45:57.060400+00:00 (state-transition): State: in_progress → completed
