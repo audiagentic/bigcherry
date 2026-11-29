@@ -112,6 +112,8 @@ Owner decision 2026-11-28 (supersedes the RV4755 provisional bump target): the 2
 
 Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020.24.1: ABBA 24 trials, 3 matched seeds, 8 streams, exact effective settings and token counts, zero preemptions, clean stop. Evidence installed-regression-abba.json. Pooled short 343.4005 to 350.47 t/s, long 107.3455 to 106.904 t/s; paired seed relative medians +0.786%/-1.424%; pure decode ms/step 36.444 to 36.0885 and 36.74305 to 36.6032. Long p95 gap pooled flat but paired seed +9.956%, old-launch variability; no conclusive latency recovery. No material new throughput/decode regression demonstrated in this cohort. No change to tuning defaults. Diagnostic, not formal release admission. Historical recovery remains VTP61 post-bump per owner scope. Exact canonical 71 ABI45 plugins and 93 component tests pass.
 
+- 2026-11-30 findings from the stopped 2.4.0 attempt, recorded before the 2.3 closing. Fixed: the pull now removes the previous composition's created files (#1888). Unchanged on purpose: patch tests that fail against the pristine new revision are listed and the bump finishes (163d792b7), so read that list before accepting a bump. Open for the next bump: (1) rad0048's old-ABI loader case returns without testing when RADTEST_ABI44_PLUGIN is unset and counts as passed; it should say SKIP, and the port needs a case that refuses a plugin of the immediately previous ABI. Not changed on 2.3 because editing the validated patch invalidates its stored evidence and it is rewritten by the port anyway. (2) Upstream has released v2.4.1; the 2.4.0 work is on hold in local branches node/bump-radiance-240 (fixtures and a rad0048 fix) and node/bump-radiance-240-pinbump (the stopped run) and would need re-checking against the newer tag.
+
 ## Change Log
 
 - 2026-10-21T00:30:00+00:00 (created-by): Created by agent
@@ -140,3 +142,4 @@ Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020
 - 2026-11-27T22:07:24.087969+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T23:01:45.598946+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T23:13:03.679997+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T23:22:05.027703+00:00 (updated-by): Updated: section:notes
