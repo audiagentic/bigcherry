@@ -70,6 +70,9 @@ void usage() {
            "DIR] "
            "[--set k=v]\n"
            "         [--engine-binary PATH] [--allow-power-apply [--qualify-power]]\n"
+           "         [--lab-experiment FILE]  lab run, foreground serve only: apply FILE's forced placement schedule (as\n"
+           "                     for quality) while serving, on a lab-profile plan measured afresh and never stored, with\n"
+           "                     no power apply; at stop every step must have committed or the exit is nonzero\n"
            "         [--native-config YAML --model-root DIR]  select native YAML for a v3 named start\n"
            "         [--step-phase-trace]  opt-in per-rank HIP event trace in run-dir; changes timing\n"
            "         pre-measure strict-v2 power admission, optional hardware write only with explicit opt-in "
@@ -258,7 +261,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             quality->reference = need();
         } else if (arg == "--kld-out" && quality && quality->output.empty()) {
             quality->output = need();
-        } else if (arg == "--lab-experiment" && quality && lab_experiment_file.empty()) {
+        } else if (arg == "--lab-experiment" && (quality || cmd == "serve") && lab_experiment_file.empty()) {
             lab_experiment_file = need();
         } else if (arg == "--kld-record" && quality && quality->reference.empty()) {
             quality->reference = need();
@@ -297,6 +300,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
                                  ": --run-dir DIR is required (the session's lock, socket, record, logs)");
     if (qualify_power && !allow_power_apply)
         throw std::runtime_error("--qualify-power is a lab apply: it needs --allow-power-apply (and a held gpu lease)");
+    if (!lab_experiment_file.empty() && !quality && allow_power_apply)
+        throw std::runtime_error("serve --lab-experiment is a stock-power lab run: it takes no --allow-power-apply");
     // Read and checked whole before any plan, so a bad schedule never costs a measurement.
     std::optional<bc::serving::LabPlacementExperiment> lab_experiment;
     if (!lab_experiment_file.empty())
@@ -465,6 +470,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     inputs.named_config = config_name;
     inputs.work_root = work_root;
     inputs.quality_score = quality.has_value();
+    const bool lab_serve = lab_experiment.has_value() && !quality;
     inputs.lab_experiment = std::move(lab_experiment);
     inputs.calibration_records_file = std::move(calibration_records);
 
@@ -549,6 +555,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.runtime_watch = [guards] { return guards->poll(); };
     session.run_dir = run_dir;
     session.quality = std::move(quality);
+    session.lab_run = lab_serve;
     session.publish_feature_states = true;
     session.strict_production_features = strict_production_features;
     session.step_phase_trace = step_phase_trace;

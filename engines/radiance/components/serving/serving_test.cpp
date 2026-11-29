@@ -1280,12 +1280,11 @@ void build_tree_runtime_home(Fixture& t) {
     refused(owner, t.root / "bare/bin/radiance", "has no radiance_home");
 }
 
-// A serving start is native and production-only: the lab calibration and experiment options of the foreground
-// owner no longer exist, so they are unknown options, not a refusal that a later start could lift.
+// The lab calibration and live-policy options of the foreground owner no longer exist, so they are unknown options,
+// not a refusal that a later start could lift. (--lab-experiment is checked below.)
 void serve_has_no_lab_options() {
     for (const std::vector<std::string>& option :
-         std::vector<std::vector<std::string>>{{"--calibration-run"}, {"--lab-experiment", "x.json"},
-                                               {"--live-policy", "x.json"}, {"--calibration-prompts-a", "a"},
+         std::vector<std::vector<std::string>>{{"--calibration-run"}, {"--live-policy", "x.json"}, {"--calibration-prompts-a", "a"},
                                                {"--calibration-prompts-b", "b"}, {"--calibration-store", "s"}}) {
         std::vector<std::string> args = {"serve", "qwen27b-tp3-q8", "--run-dir", "lab-option-run"};
         args.insert(args.end(), option.begin(), option.end());
@@ -1295,8 +1294,8 @@ void serve_has_no_lab_options() {
     }
 }
 
-// `quality --lab-experiment FILE` takes a forced placement schedule and nothing else; every malformed file is refused
-// before any plan, and serve (above) still has no such option.
+// `quality` and foreground `serve` take a forced placement schedule with --lab-experiment and nothing else; every
+// malformed file is refused before any plan, `start` has no such option, and a lab serve takes no power apply.
 void quality_lab_experiment_file(Fixture& t) {
     const auto read = [&](const std::string& name, const std::string& text) {
         return bc::serving::read_lab_placement_experiment(t.file(name.c_str(), text));
@@ -1368,13 +1367,24 @@ void quality_lab_experiment_file(Fixture& t) {
     const auto accepted = quality(good);
     if (accepted.output.find("--lab-experiment") != std::string::npos)
         throw std::runtime_error("quality refused a valid forced placement file: " + accepted.output);
-    for (const char* cmd : {"serve", "start"}) {
-        const auto served = run_bc_serve({cmd, "qwen27b-tp3-q8", "--run-dir", (t.root / "lab-cli-run").string(),
-                                          "--lab-experiment", good});
-        if (served.exit_code == 0 || served.output.find(std::string(cmd) + ": unknown option --lab-experiment") ==
-                                         std::string::npos)
-            throw std::runtime_error(std::string(cmd) + " accepted --lab-experiment: " + served.output);
-    }
+    const auto lab_cli = [&](const std::string& cmd, const std::vector<std::string>& more) {
+        std::vector<std::string> args = {cmd, "qwen27b-tp3-q8", "--run-dir", (t.root / "lab-cli-run").string()};
+        args.insert(args.end(), more.begin(), more.end());
+        return run_bc_serve(args);
+    };
+    const auto started = lab_cli("start", {"--lab-experiment", good});
+    if (started.exit_code == 0 || started.output.find("start: unknown option --lab-experiment") == std::string::npos)
+        throw std::runtime_error("start accepted --lab-experiment: " + started.output);
+    const auto serve_bad = lab_cli("serve", {"--lab-experiment", bad});
+    if (serve_bad.exit_code == 0 || serve_bad.output.find("forced_churn") == std::string::npos)
+        throw std::runtime_error("serve did not refuse a non-forced experiment: " + serve_bad.output);
+    const auto serve_good = lab_cli("serve", {"--lab-experiment", good});
+    if (serve_good.output.find("unknown option") != std::string::npos ||
+        serve_good.output.find("--lab-experiment") != std::string::npos)
+        throw std::runtime_error("serve refused a valid forced placement file: " + serve_good.output);
+    const auto powered = lab_cli("serve", {"--lab-experiment", good, "--allow-power-apply"});
+    if (powered.exit_code == 0 || powered.output.find("takes no --allow-power-apply") == std::string::npos)
+        throw std::runtime_error("a lab serve accepted --allow-power-apply: " + powered.output);
 }
 
 #ifndef BC_FAKE_ENGINE
@@ -2488,6 +2498,123 @@ void helper_vram_owner_graph(Fixture& t) {
     if (short_forced == 0 || short_record.value("state", "") != "failed" || !ss::alive_recorded(short_record).empty() ||
         short_record.at("errors").dump().find("forced placement incomplete: committed 3 of 4") == std::string::npos)
         throw std::runtime_error("an incomplete forced schedule did not fail the score: " + short_record.dump());
+
+    // The same schedule under `serve --lab-experiment`: checked when the stop is asked, while helper0 still runs.
+    {
+        const auto lab_stop = [&](const ss::Session& lab) {
+            auto stopper = std::async(std::launch::async, [&] {
+                for (;;) {
+                    const auto record = ss::read_record(lab.run_dir).value_or(Json::object());
+                    const auto state = record.value("state", std::string{});
+                    if (state == "failed" || state == "stopped" || state == "exit_unverified") return false;
+                    if (state == "running") {
+                        const auto reply = ss::control(lab.run_dir, "stop", std::chrono::seconds(60));
+                        return reply && reply->value("ok", false);
+                    }
+                    std::this_thread::sleep_for(lab.timing.poll);
+                }
+            });
+            const int code = ss::serve(lab);
+            return std::pair<int, bool>(code, stopper.get());
+        };
+        ss::Session lab = owner;
+        lab.quality.reset();
+        lab.lab_run = true;
+        lab.run_dir = t.root / "lab-serve";
+        fs::create_directories(lab.run_dir);
+        write(authored, yaml);
+        const auto [ok_code, ok_reply] = lab_stop(lab);
+        const auto ok_record = ss::read_record(lab.run_dir).value_or(Json::object());
+        const auto ok_events = ok_record.at("events").dump();
+        const auto stop_at = ok_events.find("stop_requested");
+        if (ok_code != 0 || !ok_reply || ok_record.value("state", "") != "stopped" ||
+            !ss::alive_recorded(ok_record).empty() || ok_events.find("\"lab_run\"") == std::string::npos ||
+            stop_at == std::string::npos || ok_events.find("\"forced_placement\"", stop_at) == std::string::npos ||
+            ok_events.find("\"committed\":4") == std::string::npos)
+            throw std::runtime_error("a complete lab serve did not stop clean with its report: " + ok_record.dump());
+        const auto served_manifest = bc::serving::v2::load_manifest(
+            fs::path(ok_record.at("manifest").get<std::string>()), bc::serving::v2::PlanUse::serving);
+        if (!served_manifest || served_manifest.value().spec.intent.service.profile != bc::serving::v2::Profile::kLab ||
+            !served_manifest.value().spec.experiment || !served_manifest.value().spec.experiment->placement ||
+            !served_manifest.value().spec.experiment->placement->forced)
+            throw std::runtime_error("a lab serve did not run a lab manifest carrying the schedule");
+        if (read_text(stored_before) != stored_bytes_before)
+            throw std::runtime_error("a lab serve changed the stored plan");
+
+        // One transaction short: the stop is answered as failed and the owner exits nonzero.
+        write(authored, yaml);
+        lab.timing.stop_grace = std::chrono::seconds(3);
+        lab.run_dir = t.root / "lab-serve-short";   // its own record: the stopper must not read the finished one
+        fs::create_directories(lab.run_dir);
+        ::setenv("TEST_FAKE_FORCED_COMMITTED", "3", 1);
+        const auto [short_code, short_reply] = lab_stop(lab);
+        ::unsetenv("TEST_FAKE_FORCED_COMMITTED");
+        const auto record = ss::read_record(lab.run_dir).value_or(Json::object());
+        if (short_code == 0 || short_reply || record.value("state", "") != "failed" || !ss::alive_recorded(record).empty() ||
+            record.at("errors").dump().find("serve: forced placement incomplete: committed 3 of 4") == std::string::npos)
+            throw std::runtime_error("an incomplete lab serve did not fail at stop: " + record.dump());
+
+        // A stop before the engine serves never looks like a completed lab run.
+        ss::Session early = lab;
+        early.run_dir = t.root / "lab-serve-early";
+        early.plan = [&](const fs::path& dir, const ss::Hooks& hooks) {
+            ss::Hooks observing = hooks;
+            observing.started = [&](ss::ChildKind kind, const std::string& role, pid_t pid, const fs::path& log) {
+                hooks.started.require("session.hooks.started", kind, role, pid, log);
+                if (role == "native v3 measuring engine") ::raise(SIGTERM);
+            };
+            return ss::plan_engine_only(in, dir, observing);
+        };
+        write(authored, yaml);
+        const int early_code = ss::serve(early);
+        const auto early_record = ss::read_record(early.run_dir).value_or(Json::object());
+        if (early_code == 0 || early_record.value("state", "") != "failed" || !ss::alive_recorded(early_record).empty() ||
+            early_record.at("errors").dump().find("lab run stopped before it was serving") == std::string::npos)
+            throw std::runtime_error("a lab serve stopped during measurement was not a failure: " + early_record.dump());
+
+        // A plan that would apply power is refused before the power admission: a config selecting a capped profile, a
+        // site naming every card's cap, and the lab-only qualifying apply.
+        const auto power_before = in.power;
+        const auto admission_before = in.native_admission;
+        {
+            auto& env = in.native_admission->runtime_overrides;
+            Json x = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+            x["power"] = {{"profile", "capped"}};
+            env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = x.dump();
+            env["TEST_NATIVE_INSPECT_POWER_PROFILES"] = Json{{"schema", 1}, {"profiles",
+                {{"stock", {{"default_mode", "observe"}}}, {"capped", {{"default_mode", "observe"}}}}}}.dump();
+            Json devices = Json::object();
+            for (const auto& gpu : t.facts.at("gpus"))
+                devices[gpu.at("bdf").get<std::string>()] = {{"settings", {{"power_cap_w", 200}}}, {"evidence", "test"}};
+            env["TEST_NATIVE_INSPECT_POWER_SITE"] = Json{{"schema", 1}, {"devices", devices}}.dump();
+        }
+        in.power.apply = true;
+        in.power.evidence.qualify = true;
+        in.power.evidence.probe = [](const std::string& bdf) {
+            bc::serving::v2::S10DeviceProbe probe;
+            probe.bdf = bdf;
+            probe.driver = "amdgpu";
+            probe.controls["power_cap_w"] = {1000000, 400000000, true, true};
+            return probe;
+        };
+        ss::Session powered = lab;
+        powered.run_dir = t.root / "lab-serve-power";
+        const size_t admitted_before = admissions.size();
+        write(authored, yaml);
+        powered.plan = [&](const fs::path& dir, const ss::Hooks& given) {
+            ss::Hooks hooks = given;
+            hooks.power_site_yaml = "schema: 1\n";   // a host with a site file
+            return ss::plan_engine_only(in, dir, hooks);
+        };
+        // Were the plan ever accepted, the owner would serve until stopped: lab_stop fails the check instead of hanging.
+        const int powered_code = lab_stop(powered).first;
+        in.power = power_before;
+        in.native_admission = admission_before;
+        const auto powered_record = ss::read_record(powered.run_dir).value_or(Json::object());
+        if (powered_code == 0 || admissions.size() != admitted_before ||
+            powered_record.at("errors").dump().find("a lab run takes a plan that applies nothing") == std::string::npos)
+            throw std::runtime_error("a lab serve accepted a power-applying plan: " + powered_record.dump());
+    }
 
     // Force a fresh measured plan and request an operator stop when the measuring engine starts. This is an event, not
     // a timing guess: the owner must stop/reap the measuring engine and helpers before acknowledging stop.

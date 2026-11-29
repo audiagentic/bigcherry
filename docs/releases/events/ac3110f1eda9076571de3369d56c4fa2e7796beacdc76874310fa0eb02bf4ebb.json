@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261129_060857_lab-only-bc-serve-serve-can-r_3007",
+  "files": [
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md"
+  ],
+  "plan-item-ids": [
+    "RHP11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Foreground bc-serve serve accepts --lab-experiment (forced placement schedule) as a lab run: lab-profile plan measured afresh and never stored, refused with --allow-power-apply or a power-applying plan before admission, checked at stop with the quality completeness check; start and replay still refuse. No behaviour change without the flag.",
+  "timestamp-utc": "2026-11-29T06:08:57.013692Z",
+  "user-summary-candidate": "Lab only: bc-serve serve can run a forced placement schedule for stress testing."
+}
