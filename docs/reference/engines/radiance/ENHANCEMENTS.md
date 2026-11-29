@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (46)
+## Engine patches (47)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -59,6 +59,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0070_managed_native_entry](../../../../engines/radiance/patches/rad0070_managed_native_entry/SUMMARY.md) | `validated` | A managed start binds the owner's derived host sizes and rank devices onto the parsed YAML (an absent or auto value takes the derived one, an agreeing value stays, a disagreement refuses naming both), checks that the cards Fleet chose are the admitted ranks before the engine exists, and refuses reload (SIGHUP and HTTP), model admin and restart of an engine that stopped. Without the flag nothing changes. |
 | [rad0073_growth_error_status](../../../../engines/radiance/patches/rad0073_growth_error_status/SUMMARY.md) | `validated` | When a running request asks for more KV, the scheduler treated any refusal as a full pool: it evicted cached prefixes, preempted the newest request and, when nothing was left, failed the request as KV exhausted. `KVManager::ensure` also returns the error of the loan recall from the expert slab (a device error where the cache lends), which was lost that way. Now only `RAD_E_FULL` is pressure. Any other status fails that request with that status and takes nothing from the cache or from another request, as admission already does. The success path and the full-pool path are unchanged. |
 | [rad0074_session_beyond_pool](../../../../engines/radiance/patches/rad0074_session_beyond_pool/SUMMARY.md) | `validated` | BigCherry no longer refuses a start whose KV pool is smaller than one `--max-model-len` session (admission change in `components/serving`, rad0011). The engine already refuses a prompt the pool cannot hold, with a context-length error that names the figure, and fails a reply that outgrows it with `kv_exhausted`. This patch adds the figure to size `max-model-len` from: after the carve, one `kv capacity:` line per rank with the tokens and bytes of its KV cache, and one line for the pool as a whole: the most one session can hold when that is below `--max-model-len`, else how many such sessions it holds. `bc-serve` repeats these lines when the session reaches `running`. |
+| [rad0076_tier_kernels_per_rank](../../../../engines/radiance/patches/rad0076_tier_kernels_per_rank/SUMMARY.md) | `untested` | On a rig with two GPU architectures the engine turned the host and disk KV tiers off at start (`kv tiers: no device gather/scatter for group 1 at a 12544-byte fragment`). The copy kernels existed for every card. `TierExec::configure` asked for them without naming a rank, and with rad0016 such a question takes only a kernel that every rank's card runs; on this rig each kernel library runs on part of the ranks. The configure call now carries the rank number, and both lookups use it. |
 
 ## Components (7)
 

@@ -1,0 +1,22 @@
+# rad0076_tier_kernels_per_rank
+
+## Summary
+
+On a rig with two GPU architectures the engine turned the host and disk KV tiers off at start
+(`kv tiers: no device gather/scatter for group 1 at a 12544-byte fragment`). The copy kernels existed for every card.
+`TierExec::configure` asked for them without naming a rank, and with rad0016 such a question takes only a kernel that
+every rank's card runs; on this rig each kernel library runs on part of the ranks. The configure call now carries the
+rank number, and both lookups use it.
+
+## Outcome
+
+Untested: no run on cards yet. See `docs/evidence/2026-11-29-rsc21-host-tier-off`.
+
+## Detail
+
+- `core/engine_bringup.cpp` passes the rank's index; `core/runtime/tierexec.cpp` passes it to both `resolve` calls.
+  No kernel changes. With no rank list (one architecture) rad0016 applies no filter, so that path is unchanged.
+- `tests/mem_test.cpp` passes each executor's rank. `tests/bc_rank_devices_test.cpp` gains a case with two test
+  libraries that each run on part of the ranks: a question for no rank resolves nothing, and each rank resolves its own.
+- Not shown by this patch: that a conversation moves to host memory and back correctly on a mixed rig, or what that
+  copy does to running requests. A further mixed-rig limit may sit behind this one.
