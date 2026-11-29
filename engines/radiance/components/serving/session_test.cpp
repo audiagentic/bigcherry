@@ -485,6 +485,126 @@ void engine_refuses_the_stored_plan() {
     assert(fs::exists(room_entry));
 }
 
+// A stored measurement the engine's plan check refuses does not fail the start: after a clean teardown the same command
+// serves once more, which measures. Never twice, and never for any other failure.
+void a_refused_stored_measurement_is_measured_in_the_same_start() {
+    const std::string refusal =
+        "radiance: config: plan_mismatch (INVALID_ARGUMENT, 3)\n  spec.plan.engine_memory.expected.vram.statics: "
+        "VRAM statics: live 11 differ from the planned 10\n";
+    struct Outcome { int code; int makes; Json record, previous; bool entry_removed; };
+    const auto run = [&](const std::string& name, const std::string& printed, int exit_with, bool second_refuses,
+                         bool allowed, bool restore_fails) {
+        Case first(name + "-first");
+        Case second(name + "-second");
+        first.behaviour["exit_at_start"] = exit_with;
+        first.behaviour["stderr_at_start"] = printed;
+        if (second_refuses) {
+            second.behaviour["exit_at_start"] = exit_with;
+            second.behaviour["stderr_at_start"] = printed;
+        }
+        second.port = first.port;
+        first.prepare();
+        second.prepare();
+        const fs::path entry = first.run / "stored-entry.json";
+        std::ofstream(entry) << "{}\n";
+        first.prepared.reused_store = entry;
+        if (second_refuses) second.prepared.reused_store = entry;
+        const fs::path makes = first.run / "makes";
+        const auto make = [&]() -> ss::Session {
+            std::ofstream(makes, std::ios::app) << 'x';
+            const bool again = fs::file_size(makes) > 1;
+            ss::Session s = again ? second.session : first.session;
+            s.run_dir = first.run;
+            if (restore_fails) {
+                s.power_hook.apply = [] { return bc::serving::v2::Status{}; };
+                s.power_hook.restore = [] {
+                    return bc::serving::v2::Status{bc::serving::v2::make_error(
+                        bc::serving::v2::ConfigErrorCode::io_failure, "power", "restore failed")};
+                };
+            }
+            s.may_measure_again = [allowed] { return allowed; };
+            return s;
+        };
+        std::cout.flush();
+        const pid_t pid = ::fork();
+        if (pid == 0) std::_Exit(ss::serve_measuring_again(make));
+        g_owners.push_back(pid);
+        const bool serves = !second_refuses && allowed && !restore_fails && exit_with == 2 &&
+                            printed.find("plan_mismatch") != std::string::npos;
+        if (serves) {
+            first.wait_state({"running"});
+            assert(ss::control(first.run, "stop", 10s)->value("ok", false));
+        }
+        const int code = exit_code(pid);
+        std::ifstream previous(first.run / "session.previous.json");
+        return Outcome{code, static_cast<int>(fs::file_size(makes)), ss::read_record(first.run).value_or(Json::object()),
+                       previous ? Json::parse(previous) : Json::object(), !fs::exists(entry)};
+    };
+    const auto ok = run("remeasure", refusal, 2, false, true, false);
+    assert(ok.code == 0 && ok.makes == 2 && ok.entry_removed && ok.record.at("state") == "stopped");
+    assert(ok.previous.at("state") == "restarting");
+    const auto twice = run("remeasure-twice", refusal, 2, true, true, false);
+    assert(twice.code != 0 && twice.makes == 2 && twice.record.at("state") == "failed");
+    const auto lost = run("remeasure-no-lease", refusal, 2, false, false, false);
+    assert(lost.code != 0 && lost.makes == 1 && lost.entry_removed && lost.record.at("state") == "failed");
+    const auto unrestored = run("remeasure-no-restore", refusal, 2, false, true, true);
+    assert(unrestored.code != 0 && unrestored.makes == 1 && unrestored.record.at("state") == "failed");
+    const auto other = run("remeasure-other-refusal", "radiance: config: invalid_value\n  x\n", 2, false, true, false);
+    assert(other.code != 0 && other.makes == 1 && other.record.at("state") == "failed");
+    const auto crash = run("remeasure-crash", refusal, 3, false, true, false);
+    assert(crash.code != 0 && crash.makes == 1 && crash.record.at("state") == "failed");
+}
+
+// A stop sent after the first owner is gone and before the second one runs is answered by the second, which does
+// nothing else: it is never reported as "no owner" while another attempt is still to come.
+void a_stop_between_the_two_attempts_prevents_the_second() {
+    Case first("stop-gap-first");
+    Case second("stop-gap-second");
+    first.behaviour["exit_at_start"] = 2;
+    first.behaviour["stderr_at_start"] = "radiance: config: plan_mismatch (INVALID_ARGUMENT, 3)\n  statics differ\n";
+    second.port = first.port;
+    first.prepare();
+    second.prepare();
+    const fs::path entry = first.run / "stored-entry.json";
+    std::ofstream(entry) << "{}\n";
+    first.prepared.reused_store = entry;
+    const fs::path makes = first.run / "makes", answer = first.run / "stop-answer", planned = first.run / "planned-twice";
+    const auto make = [&]() -> ss::Session {
+        std::ofstream(makes, std::ios::app) << 'x';
+        const bool again = fs::file_size(makes) > 1;
+        ss::Session s = again ? second.session : first.session;
+        s.run_dir = first.run;
+        s.may_measure_again = [] { return true; };
+        if (again) {
+            const auto plan = s.plan;
+            s.plan = [plan, planned](const fs::path& dir, const ss::Hooks& hooks) {
+                std::ofstream(planned) << "planned\n";
+                return plan.require("test.plan", dir, hooks);
+            };
+            // `stop` from another process, in the gap; it returns once an owner has answered it
+            const pid_t stopper = ::fork();
+            if (stopper == 0) {
+                const auto reply = ss::control(first.run, "stop", 20s);
+                std::ofstream(answer) << (reply ? reply->dump() : std::string("no owner"));
+                std::_Exit(0);
+            }
+            std::this_thread::sleep_for(500ms);   // connected and queued before the second owner runs
+        }
+        return s;
+    };
+    std::cout.flush();
+    const pid_t pid = ::fork();
+    if (pid == 0) std::_Exit(ss::serve_measuring_again(make));
+    g_owners.push_back(pid);
+    assert(exit_code(pid) == 0 && fs::file_size(makes) == 2 && !fs::exists(planned));
+    for (int i = 0; i < 100 && (!fs::exists(answer) || fs::file_size(answer) == 0); ++i)
+        std::this_thread::sleep_for(100ms);
+    std::ifstream in(answer);
+    const Json reply = Json::parse(in);
+    assert(reply.at("ok") == true && reply.at("state") == "stopped");
+    assert(ss::read_record(first.run)->at("state") == "stopped" && !fs::exists(first.run / "session.sock"));
+}
+
 void engine_never_healthy() {
     Case c("unhealthy");
     c.behaviour["health_delay_ms"] = 60000;
@@ -1952,7 +2072,7 @@ int test_main(int argc, char** argv) {
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
         {native_only_planning_refusals, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
-        {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, engine_never_healthy, plan_refused},
+        {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {native_config_inspector_invalid_report_refused, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
     };
     size_t first = 0, last = groups.size();

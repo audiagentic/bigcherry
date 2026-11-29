@@ -59,7 +59,10 @@ void write(const fs::path& path, const std::string& data) {
 ss::StaticResolutionInputs base() {
     ss::StaticResolutionInputs s;
     s.effective_values = {{"service", {{"max_context", 8192}}}, {"layout", {{"name", "fixture"}}},
-                        {"engine", {{"model", "/models/fixture.rad"}, {"radiance_home", "/installed/build-a/radiance_home"}}}};
+                        {"engine", {{"model", "/models/fixture.rad"}, {"radiance_home", "/installed/build-a/radiance_home"},
+                                    {"tp", 1}, {"max_model_len", 8192}, {"max_num_seqs", 8}, {"kv_cache_dtype", "fp8"}}},
+                        {"tuning", {{"tp_ownership", "kv=1"}, {"prefill_governor", "kind=budget"}}},
+                        {"memory", {{"helper_budgets_mib", {7000}}, {"host_pool_mib", 9216}}}};
     s.ordered_devices = Json::array({{{"role_group", "engine_cards"},
                                       {"bdf", "0000:0d:00.0"},
                                       {"arch", "gfx1201"},
@@ -169,42 +172,67 @@ int main() {
             expect(ss::static_resolution_key(s) == original, what + " must NOT invalidate the stored key");
             s = base_with_model();
         };
-        s.effective_values["service"]["max_context"] = 16384;
-        changed("effective settings/variant");
-        s.effective_values["engine"]["model"] = "/models/other.rad";
-        changed("model path in the config");
-        s.ordered_devices[0]["bdf"] = "0000:0e:00.0";
-        changed("ordered BDF");
+        // The key is what the engine's memory measurement depends on: each keyed group is a miss.
+        for (const auto& [name, value] : std::vector<std::pair<std::string, Json>>{
+                 {"tp", 2}, {"max_model_len", 16384}, {"max_num_seqs", 4}, {"max_num_batched_tokens", 4096},
+                 {"kv_cache_dtype", "bf16"}, {"num_speculative_tokens", 1}, {"checkpoint_interval", 2048},
+                 {"no_prefix_cache", "on"}, {"prefix_resume", "off"}, {"placement", "vram"},
+                 {"ngram_placement", "disk"}, {"tp_wire", "wht6"}, {"kernels", "libother"}, {"gpu_headroom_mib", 512}}) {
+            s.effective_values["engine"][name] = value;
+            changed("engine." + name);
+        }
+        for (const char* name : {"tp_ownership", "state_cache_dtype", "attn_prefill_fp8", "p2p", "pipelined_prefill",
+                                 "pipelined_prefill_min_rows", "prefill_interleave"}) {
+            s.effective_values["tuning"][name] = "other";
+            changed(std::string("tuning.") + name);
+        }
+        for (const char* section : {"limits", "lora", "vision"}) {
+            s.effective_values[section] = {{"x", 1}};
+            changed(section);
+        }
+        s.effective_values["memory"]["helper_budgets_mib"] = {14000};
+        changed("helper budgets");
+        s.effective_values["memory"]["host_pool_mib"] = 16384;
+        changed("the configured host pool");
         s.ordered_devices[0]["arch"] = "gfx1100";
         changed("GPU architecture");
         s.ordered_devices[0]["vram_total_mib"] = 32768;
         changed("VRAM total");
+        s.ordered_devices.push_back(s.ordered_devices[0]);
+        changed("another card");
         s.model_digest = model_touched;
         changed("model size or mtime");
-        s.power_profile = "energy";
-        changed("power profile");
-        s.file_digests["config.toml"][0] = 'a';
-        changed("config file");
-        s.file_digests["heat.csv"][0] = 'a';
-        changed("heat");
-        s.file_digests["calibration.toml"][0] = 'a';
-        changed("calibration/refit evidence");
-        s.file_digests["experiment.json"][0] = 'a';
-        changed("lab experiment bytes");
+        // Everything else is provenance for the key: it re-seals the stored measurement, never re-measures it.
+        s.effective_values["layout"]["name"] = "renamed";
+        unchanged("the config name");
+        s.effective_values["tuning"]["prefill_governor"] = "kind=off";
+        unchanged("the prefill governor");
+        s.effective_values["engine"]["rope_scaling"] = "linear";
+        unchanged("an unlisted engine setting");
+        s.operator_sets = {"helper.cpu=3"};
+        unchanged("an operator --set of an unlisted setting");
+        s.ordered_devices[0]["bdf"] = "0000:0e:00.0";
+        unchanged("a card's bus address");
+        s.power_profile = "efficient";
+        unchanged("the power profile");
+        for (const char* file : {"config.toml", "heat.csv", "calibration.toml", "experiment.json"}) {
+            s.file_digests[file][0] = 'a';
+            unchanged(file);
+        }
         // What a different installed build changes, and the run's own transport, is provenance, not identity.
         s.effective_values["engine"]["radiance_home"] = "/installed/other-build/radiance_home";
         unchanged("the installed runtime path");
         s = [&] {
             auto projected = base_with_model();
             projected.effective_values["handoff"] = {{"shm", "/r3-serve-first"}};
-            projected.effective_values["memory"] = {{"host_pool_mib", 9}, {"host_kv_mib", 8}};
+            projected.effective_values["memory"] = {{"host_kv_mib", 8}};
             return projected;
         }();
         const std::string with_transport = ss::static_resolution_key(s);
         s.effective_values["handoff"] = {{"shm", "/r3-serve-second"}};
-        s.effective_values["memory"] = {{"host_pool_mib", 1}, {"host_kv_mib", 2}};
+        s.effective_values["memory"] = {{"host_kv_mib", 2}};
         expect(ss::static_resolution_key(s) == with_transport,
-               "the per-start transport name and derived host pool/KV never enter the key");
+               "the per-start transport name and the host KV tier never enter the key");
         // The live heat file defaults to a path under the start's run directory: where it is written never
         // decides the plan, whether it is recorded at all does.
         s = base_with_model();
@@ -218,10 +246,7 @@ int main() {
         s.effective_values["handoff"] = {{"heat", "/prefix-b/heat/mixed.hot-first"}};
         expect(ss::static_resolution_key(s) == with_heat, "the installed location of the heat file never enters the key");
         s.file_digests["heat.csv"][0] = 'b';
-        expect(ss::static_resolution_key(s) != with_heat, "changed heat bytes change the key");
-        s.effective_values["handoff"] = {{"histogram", "/runs/second/heat.live"}};
-        s.effective_values["handoff"] = {{"histogram", "off"}};
-        expect(ss::static_resolution_key(s) != with_histogram, "turning the heat recording off changes the key");
+        expect(ss::static_resolution_key(s) == with_heat, "changed heat bytes do not re-measure");
         s = base_with_model();
         s.ordered_devices[0]["vram_available_mib"] = 42;
         bool unexpected_live = false;
@@ -259,22 +284,35 @@ int main() {
                    "a hit prints one reuse line");
         }
         {
+            // The same key with something else moved: the stored bytes are not replayed, the measurement is carried.
+            auto tweaked = s;
+            tweaked.power_profile = "other-profile";
+            expect(ss::static_resolution_key(tweaked) == original, "a power change keeps the key");
+            const auto moved = ss::lookup_stored_manifest(index, original, ss::static_input_digests(tweaked));
+            expect(moved.outcome == Outcome::carried && moved.manifest == saved &&
+                       moved.changed_inputs == std::vector<std::string>{"power_profile"} &&
+                       ss::plan_reuse_line(moved).find("changed since it was stored: power_profile") != std::string::npos,
+                   "a carry names what moved: " + ss::plan_reuse_line(moved));
+        }
+        {
             // A different key: the line names the inputs that moved, from this start's digests.
             auto other = s;
             other.power_profile = "other-profile";
+            other.model_digest = std::string(64, 'b');
             const auto changed = ss::lookup_stored_manifest(index, ss::static_resolution_key(other),
                                                             ss::static_input_digests(other));
             expect(changed.outcome == Outcome::static_key_changed && changed.inputs_recorded &&
-                       changed.changed_inputs == std::vector<std::string>{"power_profile"},
-                   "a changed key names exactly the input that moved");
+                       changed.changed_inputs == std::vector<std::string>{"model_artifact", "power_profile"},
+                   "a changed key names exactly the inputs that moved");
             const std::string line = ss::plan_reuse_line(changed);
-            expect(line == "bc-serve: no stored plan reused (static key changed: power_profile); measuring",
+            expect(line == "bc-serve: no stored plan reused (static key changed: model_artifact, power_profile); measuring",
                    "a miss prints one line naming the reason: " + line);
             auto other_file = s;
             other_file.file_digests["site"] = std::string(64, 'e');
+            other_file.model_digest = std::string(64, 'b');
             const auto added = ss::lookup_stored_manifest(index, ss::static_resolution_key(other_file),
                                                           ss::static_input_digests(other_file));
-            expect(added.changed_inputs.size() == 1 && added.changed_inputs[0] == "file:site (new)",
+            expect(added.changed_inputs == std::vector<std::string>{"file:site (new)", "model_artifact"},
                    "a new file input is named by its role");
             const auto unrecorded = ss::lookup_stored_manifest(index, std::string(64, 'a'));
             expect(unrecorded.outcome == Outcome::static_key_changed && !unrecorded.inputs_recorded &&
@@ -313,6 +351,36 @@ int main() {
             expect(ss::plan_reuse_line(refused).find("stored plan unusable: plan does not fit") != std::string::npos,
                    "carried plan line");
             expect(ss::plan_reuse_json(refused).at("outcome") == "carried_plan_unusable", "outcome is recorded by name");
+        }
+
+        {   // The store keeps its own copy under the work root: it survives the run directory, one copy per key.
+            const fs::path run_dir = t.root / "launcher-run";
+            const auto publish = [&](const std::string& attempt, const std::string& text) {
+                const fs::path m = run_dir / ("manifest-native-" + attempt + ".json");
+                fs::create_directories(run_dir / "measurement-attempts" / attempt / "plan-cache");
+                write(m, text);
+                write(m.string() + ".s8-evidence.json", "{}");
+                write(m.string() + ".replay-index.json", "{}");
+                write(run_dir / "measurement-attempts" / attempt / "plan-cache" / "entry.json", "{}");
+                ss::StoredManifestIndex mine{original, m.filename().string(), ss::complete_file_identity(m), model_id};
+                mine.native_measurement = ss::StoredManifestIndex::NativeMeasurement{attempt, std::string(64, 'c')};
+                mine.s8_digest = std::string(64, 'c');
+                mine.input_digests = now_inputs;
+                const fs::path own = ss::named_store_index(work_root, original);
+                ss::publish_stored_measurement(own, mine, m);
+                fs::remove_all(run_dir);
+                const auto found = ss::lookup_stored_manifest(own, original, now_inputs);
+                const fs::path store = own.parent_path() / (original + "." + attempt);
+                expect(found.outcome == Outcome::hit && found.manifest == store / ("manifest-native-" + attempt + ".json") &&
+                           fs::exists(store / "measurement-attempts" / attempt / "plan-cache" / "entry.json"),
+                       "the published copy is reused after the run directory is deleted");
+            };
+            publish("11111111-2222-3333-4444-555555555555", "first");
+            publish("66666666-2222-3333-4444-555555555555", "second");
+            size_t directories = 0;
+            for (const auto& item : fs::directory_iterator(work_root / "cache" / "named-configs"))
+                directories += item.is_directory();
+            expect(directories == 1, "one stored copy per key, replaced");
         }
 
         // A damaged store is a miss, never a refusal to start: the next measured manifest replaces it.

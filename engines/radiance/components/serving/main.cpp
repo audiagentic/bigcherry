@@ -525,6 +525,11 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         if (site) power_site_yaml.assign(std::istreambuf_iterator<char>(site), std::istreambuf_iterator<char>());
     }
     bc::serving::power::LinuxSensor sensor(opts.sys_root / "sys");
+    // A refused stored measurement runs this start once more, so the session is made, not just built: each attempt has
+    // its own power transaction and lock. Quality and lab runs reuse nothing.
+    const bool retryable = !quality && !lab_serve;
+    const bool leased = ss::owner_has_gpu_lease();
+    const auto make_session = [&]() -> ss::Session {
     auto power = std::make_shared<ss::ManifestPower>(
         hardware, records, sensor, [] { return ss::owner_has_gpu_lease(); }, config_name);
     if (detached_owner)
@@ -582,7 +587,11 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         hooks.power_site_yaml = power_site_yaml;
         return ss::plan_engine_only(inputs, rd, hooks);
     };
-    return ss::serve(session);
+    if (retryable)   // a start that held a GPU lease must still hold it
+        session.may_measure_again = [leased] { return !leased || ss::owner_has_gpu_lease(); };
+    return session;
+    };
+    return ss::serve_measuring_again(make_session);
 }
 
 void explain(const bc::serving::Resolved& result) {

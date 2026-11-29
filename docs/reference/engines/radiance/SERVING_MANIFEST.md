@@ -37,14 +37,14 @@ bc-serve explain CONFIG --native-config NAME.yaml --model-root DIR              
 - The owner seals the YAML, asks the matched engine to inspect it (`radiance --bc-inspect-native-config`), reconciles the result with the
   `x-bigcherry` section and writes the manifest. The manifest is written in-process by the owner (there is no `--write-manifest` command). A manifest is immutable: an existing file is refused, and the result is read
   back through the same strict reader the engine uses.
-- A serving manifest carries a **measured plan**. A named `serve` or `start` reuses the last measured manifest of its config from the work
-  root's named-config store (`--work-root`; the key is the resolved settings, the ordered cards with their VRAM, the power profile, the config
-  inputs and the model's path, size and mtime; the engine and helper builds are not part of it) and replays it without measuring. When the replay
-  checks refuse the stored manifest because the engine or helper build changed, its measurement (plan, rank demand, resident host memory) is
-  sealed again under the current build without running a measuring engine, and the old build is recorded as `plan_carried_from`. With no stored
-  manifest, or none that can be carried, it measures first: the helpers come up on their cards, the engine runs to the end of its memory
-  plan (`--plan-memory FILE --plan-memory-ranks FILE` on an unmeasured manifest) and exits, and the owner writes the measured manifest from
-  that plan and stores it. An engine that does not come up on a stored plan drops the entry, so the next start measures. There is no command that replays an arbitrary manifest file. Run a measuring start under the `gpu` lease. An unmeasured manifest is accepted only by a measuring start.
+- A serving manifest carries a **measured plan**. A named `serve` or `start` reuses the stored startup measurement for its reuse key from the
+  work root's store (`--work-root`; the key is the model, the ordered cards with their VRAM and the memory-shaping engine settings; the full
+  list is in the serving component's README). With nothing else changed the stored manifest is replayed; with another build, name, power
+  profile, file or unkeyed setting the measurement (plan, rank demand, resident host memory) is sealed again without a measuring engine and
+  recorded as `plan_carried_from`. With no stored measurement it measures first: the helpers come up on their cards, the engine runs to the end
+  of its memory plan (`--plan-memory FILE --plan-memory-ranks FILE` on an unmeasured manifest) and exits, and the owner writes the measured
+  manifest from that plan and stores it. A stored measurement that bc-serve or the engine's plan check refuses is measured again in the
+  same start (once). There is no command that replays an arbitrary manifest file. Run a measuring start under the `gpu` lease. An unmeasured manifest is accepted only by a measuring start.
 - A serving start is production-only: it takes no lab experiment, live-policy override or calibration option. Only `bc-serve quality` takes a forced placement schedule (below).
 - A lab arm that changes a setting authors its own YAML (`tools/lab/radiance/arm_yaml.py` writes a copy of a config with targeted changes);
   see [Campaign arms](#campaign-arms).

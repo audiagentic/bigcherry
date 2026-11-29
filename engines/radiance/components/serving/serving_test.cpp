@@ -1604,7 +1604,16 @@ void session_engine_plan(Fixture& t) {
         const fs::path gated_run = run / "native-admission";
         fs::create_directories(gated_run);
         // The measured manifest is stored for the next start of this config, from any run dir, in the work root.
-        const fs::path cache_tripwire = ss::named_store_index(t.work_root(), gated.named_config);
+        // One index, named by the reuse key.
+        const auto stored_index = [&] {
+            std::vector<fs::path> found;
+            const fs::path store = t.work_root() / "cache" / "named-configs";
+            if (fs::is_directory(store))
+                for (const auto& item : fs::directory_iterator(store))
+                    if (item.is_regular_file() && item.path().extension() == ".json") found.push_back(item.path());
+            return found.size() == 1 ? found.front() : fs::path{};
+        };
+        fs::path cache_tripwire;
         int writer_calls = 0;
         bool power_admitted = false;
         int power_admit_calls = 0;
@@ -1707,6 +1716,7 @@ void session_engine_plan(Fixture& t) {
                 }
             }
         }
+        cache_tripwire = stored_index();
         if (!(admitted_expected_path && writer_calls == 0 && power_admitted && inspector_roles.size() == 3 &&
               inspector_roles[0] == "native config inspector" &&   // the device-free parse that resolves the config
               inspector_roles[1] == "native config inspector" &&   // the admission inspect with the selected cards
@@ -1800,7 +1810,11 @@ void session_engine_plan(Fixture& t) {
         assert(hit.plan_reuse.at("outcome") == "hit" && hit.phase_ms.contains("yaml_inspect") &&
                hit.phase_ms.contains("runtime_identity") && hit.phase_ms.contains("store_lookup") &&
                hit.phase_ms.contains("replay"));
-        assert(hit.manifest == original_manifest && hit.summary.at("replay") == true &&
+        const fs::path stored_copy = fs::path(ss::read_stored_index(cache_tripwire).directory) /
+                                     original_manifest.filename();
+        assert(cache_tripwire.parent_path() == stored_copy.parent_path().parent_path() &&
+               stored_copy.parent_path().filename().string().starts_with(ss::read_stored_index(cache_tripwire).key + "."));
+        assert(hit.manifest == stored_copy && hit.summary.at("replay") == true &&
                hit.stored_sha256 == bc::serving::file_sha256(original_manifest));
         assert(replay_inspections == 2 && replay_admissions == 1);   // the device-free config parse and the admission inspect
         fs::remove(native_yaml);
@@ -1812,8 +1826,11 @@ void session_engine_plan(Fixture& t) {
         const fs::path later_run = run / "native-later-start";
         fs::create_directories(later_run);
         std::ofstream(native_yaml, std::ios::binary) << native_yaml_bytes;
+        // The run directory that measured is gone (a launcher deletes it): the store's own copy is what is reused.
+        fs::rename(gated_run, gated_run.string() + ".gone");
         const auto later = ss::plan_engine_only(gated, later_run, stored_hooks);
-        assert(later.manifest == original_manifest && later.summary.at("replay") == true &&
+        fs::rename(gated_run.string() + ".gone", gated_run);
+        assert(later.manifest == stored_copy && later.summary.at("replay") == true &&
                later.summary.at("plan_measurement_attempt") == original_index.native_measurement->attempt_id);
         assert(replay_inspections == 2 && replay_admissions == 1 && !fs::exists(later_run / "measurement-attempts"));
         fs::remove(native_yaml);
@@ -1845,7 +1862,8 @@ void session_engine_plan(Fixture& t) {
         assert(carried.summary.at("plan_carried_from").at("attempt") == original_index.native_measurement->attempt_id &&
                carried.summary.at("plan_carried_from").at("engine_identity") !=
                    bc::serving::engine_identity(rebuilt.engine_binary, home));
-        assert(ss::lookup_stored_manifest(cache_tripwire, ss::read_stored_index(cache_tripwire).key).manifest == carried.manifest);
+        assert(ss::lookup_stored_manifest(cache_tripwire, ss::read_stored_index(cache_tripwire).key).manifest ==
+               fs::path(ss::read_stored_index(cache_tripwire).directory) / carried.manifest.filename());
         fs::remove(native_yaml);
 
         // A stored measurement the new inputs cannot use measures afresh: here the stored plan's rank record is
@@ -1912,8 +1930,137 @@ void session_engine_plan(Fixture& t) {
             assert(second_start.summary.at("plan_carried_from").at("attempt") ==
                    entry_before.native_measurement->attempt_id);
             assert(ss::lookup_stored_manifest(cache_tripwire, ss::read_stored_index(cache_tripwire).key).manifest ==
-                   second_start.manifest);
+                   fs::path(ss::read_stored_index(cache_tripwire).directory) / second_start.manifest.filename());
             fs::remove(native_yaml);
+
+            // A comment in the YAML: same key, so no measuring engine; the stored bytes are not replayed either.
+            // `warned` runs when the fallback warning is printed: before the same call goes on to measure.
+            struct Said : std::stringbuf {
+                bc::serving::callback::Guarded<void()> warned;
+                std::streamsize xsputn(const char* text, std::streamsize n) override {
+                    if (warned && std::string_view(text, static_cast<size_t>(n)).find(
+                                      "WARNING the stored measurement was refused") != std::string_view::npos)
+                        warned.require("test.warned");
+                    return std::stringbuf::xsputn(text, n);
+                }
+            };
+            bc::serving::callback::Guarded<void()> on_warning;
+            const auto commented = [&](const ss::Hooks& hooks, const std::string& name, std::string& said,
+                                       const bc::serving::callback::Guarded<void(ss::EnginePlanInputs&)>& tweak = {}) {
+                const fs::path dir = run / name;
+                fs::create_directories(dir);
+                const std::string bytes = native_yaml_bytes + "\r\n# " + name + "\r\n";
+                std::ofstream(native_yaml, std::ios::binary) << bytes;
+                auto edited = second;
+                edited.native_admission->runtime_overrides["TEST_NATIVE_INSPECT_EXPECT_YAML"] = bytes;
+                if (tweak) tweak.require("test.tweak", edited);
+                Said err;
+                err.warned = on_warning;
+                std::streambuf* const before_err = std::cerr.rdbuf(&err);
+                const auto started = [&] {
+                    struct Restore { std::streambuf* b; ~Restore() { std::cerr.rdbuf(b); } } restore{before_err};
+                    return ss::plan_engine_only(edited, dir, hooks);
+                }();
+                said = err.str();
+                fs::remove(native_yaml);
+                return started;
+            };
+            std::string said;
+            const size_t before_comment = inspector_roles.size();
+            const auto tweaked = commented(admission_hooks, "native-comment", said);
+            assert(tweaked.plan_reuse.at("outcome") == "carried" && tweaked.manifest.parent_path() == run / "native-comment");
+            assert(said.find("changed since it was stored") != std::string::npos);
+            assert(std::find(inspector_roles.begin() + static_cast<long>(before_comment), inspector_roles.end(),
+                             "native v3 measuring engine") == inspector_roles.end());
+
+            // A renamed config and another power profile are the same measurement: no measuring engine runs.
+            const auto carried_without_measuring = [&](const std::string& name,
+                                                       const bc::serving::callback::Guarded<void(ss::EnginePlanInputs&)>& change) {
+                const size_t before = inspector_roles.size();
+                const auto started = commented(admission_hooks, name, said, change);
+                assert(started.plan_reuse.at("outcome") == "carried" && started.manifest.parent_path() == run / name);
+                assert(std::find(inspector_roles.begin() + static_cast<long>(before), inspector_roles.end(),
+                                 "native v3 measuring engine") == inspector_roles.end());
+            };
+            carried_without_measuring("native-renamed", [](ss::EnginePlanInputs& renamed) {
+                renamed.named_config = "qwen27b-tp3-q8-renamed";
+                for (auto& set : renamed.options.sets)
+                    if (set.starts_with("layout.name=")) set = "layout.name=\"qwen27b-tp3-q8-renamed\"";
+            });
+            carried_without_measuring("native-power", [](ss::EnginePlanInputs& powered) {
+                auto& env = powered.native_admission->runtime_overrides;
+                Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+                described["power"] = {{"profile", "efficient"}};
+                env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+                env["TEST_NATIVE_INSPECT_POWER_PROFILES"] =
+                    Json{{"schema", 1},
+                         {"profiles", {{"stock", {{"default_mode", "observe"}}},
+                                       {"efficient", {{"default_mode", "observe"}}}}}}.dump();
+            });
+
+            // Another configured host pool is another measurement: the stored pool is never applied over it.
+            {
+                int measured_for_pool = 0;
+                ss::Hooks watching = admission_hooks;
+                watching.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
+                    measured_for_pool += kind == ss::ChildKind::measuring_engine;
+                };
+                const auto repooled = commented(watching, "native-pool", said, [](ss::EnginePlanInputs& changed) {
+                    for (auto& set : changed.options.sets)
+                        if (set.starts_with("memory.host_pool_mib=")) set = "memory.host_pool_mib=2048";
+                });
+                assert(measured_for_pool >= 1 && repooled.plan_reuse.at("outcome") == "absent" &&
+                       !repooled.summary.contains("plan_carried_from"));
+            }
+
+            // A store that cannot be written warns and does not fail a start that measured.
+            {
+                const fs::path blocked = t.root / "work-store-blocked";
+                fs::create_directories(blocked / "cache");
+                std::ofstream(blocked / "cache" / "named-configs") << "not a directory\n";
+                const auto unstored = commented(admission_hooks, "native-unstored", said,
+                                                [&](ss::EnginePlanInputs& changed) { changed.work_root = blocked; });
+                assert(said.find("WARNING the measurement could not be stored") != std::string::npos);
+                assert(unstored.pinned_manifest && !unstored.argv.empty() && unstored.reused_store.empty());
+            }
+
+            // A carried measurement the writer refuses (too little room for it now) is measured in the SAME call, with
+            // power admitted once. The room returns when the measuring engine starts.
+            const fs::path meminfo_now = t.root / "proc/meminfo";
+            std::ifstream room_file(meminfo_now);
+            const std::string full_room((std::istreambuf_iterator<char>(room_file)), std::istreambuf_iterator<char>());
+            std::string no_room = full_room;
+            const size_t at = no_room.find("MemAvailable:");
+            no_room.replace(at, no_room.find('\n', at) - at, "MemAvailable: 1024 kB");
+            ss::Hooks refusing = admission_hooks;
+            int measured = 0;
+            refusing.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
+                measured += kind == ss::ChildKind::measuring_engine;
+            };
+            // Room that stays short fails the start and leaves the stored entry as it was.
+            {
+                const std::string kept = ss::read_stored_index(cache_tripwire).directory;
+                write(meminfo_now, no_room);
+                bool refused_start = false;
+                try {
+                    (void)commented(admission_hooks, "native-no-room", said);
+                } catch (const ss::PlanFailed&) {
+                    refused_start = true;
+                }
+                write(meminfo_now, full_room);
+                fs::remove(native_yaml);
+                assert(refused_start && ss::read_stored_index(cache_tripwire).directory == kept &&
+                       fs::is_directory(kept));
+            }
+            on_warning = [&] { write(meminfo_now, full_room); };
+            write(meminfo_now, no_room);
+            const int admissions_before = power_admit_calls;
+            const auto recovered = commented(refusing, "native-refused-carry", said);
+            write(meminfo_now, full_room);
+            assert(measured == 1 && power_admit_calls == admissions_before + 1);
+            assert(said.find("WARNING the stored measurement was refused") != std::string::npos);
+            assert(recovered.plan_reuse.at("outcome") == "carried_plan_unusable" &&
+                   !recovered.summary.contains("plan_carried_from") && recovered.reused_store.empty());
         }
 
         std::ofstream(native_yaml, std::ios::binary) << native_yaml_bytes;
@@ -2328,7 +2475,8 @@ void helper_vram_owner_graph(Fixture& t) {
     const auto check_replay = [&](const Json& replayed) {
         assert(replayed.at("selection").at("replay") == true);
         assert(replayed.at("selection").at("native_scheduler") == scheduler);
-        assert(replayed.at("manifest") == stored.string());
+        // a named start replays the store's own copy, an explicit replay the file it was given
+        assert(fs::path(replayed.at("manifest").get<std::string>()).filename() == stored.filename());
         assert(replayed.at("handoff_shm") == fresh.at("handoff_shm"));
         assert(replayed.at("selection").at("plan_measurement_attempt") == attempt);
         assert(replayed.at("selection").at("manifest_digest") == fresh.at("selection").at("manifest_digest"));
