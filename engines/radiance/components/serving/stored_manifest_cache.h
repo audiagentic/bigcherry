@@ -59,7 +59,11 @@ struct StoredManifestIndex {
 // One index per named config in the work root's named-config store: the most recent measured manifest, reached
 // from any later run directory. A different static key is a miss. Anything wrong with the store is a miss too:
 // the caller measures and replaces it. Original v2 bytes remain immutable, indexed only by digest.
-std::filesystem::path named_store_index(const std::filesystem::path& work_root, const std::string& config);
+std::filesystem::path named_store_index(const std::filesystem::path& work_root, const std::string& key);
+// Copy the manifest, its S8 evidence and attestation, and its measuring attempt's plan cache into the store directory
+// beside the index (<index dir>/<key>/, replacing that key's earlier copy), then point the index at it.
+void publish_stored_measurement(const std::filesystem::path& index, StoredManifestIndex entry,
+                                const std::filesystem::path& manifest);
 StoredManifestIndex read_stored_index(const std::filesystem::path& index);
 void write_stored_index(const std::filesystem::path& index, const StoredManifestIndex& entry);
 

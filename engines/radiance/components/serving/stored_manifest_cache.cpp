@@ -229,11 +229,47 @@ Json static_key_inputs(const StaticResolutionInputs& in) {
     }
     return inputs;
 }
+
+// The reuse key: only what the engine's own --plan-memory run depends on and bc-serve cannot recompute. Everything else
+// is either recomputed on every start (owner map, helper footprints, live host room) or makes a start seal the stored
+// measurement again (static_input_digests). A wrong omission is refused by the engine's plan check, which compares its
+// stable memory facts exactly; per-rank demand and helper resident memory are not compared there. kernels, tp_wire,
+// p2p, pipelined_prefill(_min_rows), prefill_interleave, prefix_resume and attn_prefill_fp8 are precautionary: their
+// effect on the measurement has not been measured setting by setting.
+Json measurement_key_inputs(const StaticResolutionInputs& in) {
+    static const std::vector<std::string> kEngine = {
+        "tp", "max_model_len", "max_num_seqs", "max_num_batched_tokens", "kv_cache_dtype", "num_speculative_tokens",
+        "checkpoint_interval", "no_prefix_cache", "prefix_resume", "placement", "ngram_placement", "tp_wire",
+        "kernels", "gpu_headroom_mib"};
+    static const std::vector<std::string> kTuning = {
+        "tp_ownership", "state_cache_dtype", "attn_prefill_fp8", "p2p", "pipelined_prefill",
+        "pipelined_prefill_min_rows", "prefill_interleave"};
+    (void)static_key_inputs(in);   // the same input validation
+    const Json& values = in.effective_values;
+    const auto pick = [&](const char* section, const std::vector<std::string>& names) {
+        Json out = Json::object();
+        if (values.contains(section))
+            for (const std::string& name : names)
+                if (values.at(section).contains(name)) out[name] = values.at(section).at(name);
+        return out;
+    };
+    Json cards = Json::array();   // in role and rank order; a card is its architecture and VRAM
+    for (const Json& card : in.ordered_devices)
+        cards.push_back({{"role_group", card.at("role_group")}, {"arch", card.at("arch")},
+                         {"vram_total_mib", card.at("vram_total_mib")}});
+    Json key = {{"version", 5}, {"model_artifact", in.model_digest}, {"cards", std::move(cards)},
+                {"engine", pick("engine", kEngine)}, {"tuning", pick("tuning", kTuning)}};
+    if (values.contains("memory") && values.at("memory").contains("helper_budgets_mib"))
+        key["helper_budgets_mib"] = values.at("memory").at("helper_budgets_mib");
+    for (const char* section : {"limits", "lora", "vision"})
+        if (values.contains(section)) key[section] = values.at(section);
+    return key;
+}
 } // namespace
 
 std::string static_resolution_key(const StaticResolutionInputs& in) {
     std::string canonical, error;
-    if (!jcs_canonicalize(static_key_inputs(in), &canonical, &error))
+    if (!jcs_canonicalize(measurement_key_inputs(in), &canonical, &error))
         throw std::runtime_error("static resolution key cannot canonicalize: " + error);
     return sha256_hex(canonical);
 }
@@ -261,12 +297,12 @@ std::map<std::string, std::string> static_input_digests(const StaticResolutionIn
     return digests;
 }
 
-std::filesystem::path named_store_index(const std::filesystem::path& work_root, const std::string& config) {
-    if (config.empty())
-        throw std::runtime_error("named config is required for stored manifest reuse");
+std::filesystem::path named_store_index(const std::filesystem::path& work_root, const std::string& key) {
+    if (key.empty())
+        throw std::runtime_error("a reuse key is required for stored manifest reuse");
     if (work_root.empty() || !work_root.is_absolute())
         throw std::runtime_error("the named-config store needs the absolute work root");
-    return work_root / "cache" / "named-configs" / (sha256_hex(config) + ".json");
+    return work_root / "cache" / "named-configs" / (sha256_hex(key) + ".json");
 }
 
 StoredManifestIndex read_stored_index(const std::filesystem::path& index) {
@@ -404,6 +440,30 @@ void write_stored_index(const std::filesystem::path& index, const StoredManifest
     }
 }
 
+void publish_stored_measurement(const std::filesystem::path& index, StoredManifestIndex entry,
+                                const std::filesystem::path& manifest) {
+    namespace fs = std::filesystem;
+    if (!entry.native_measurement)
+        throw std::runtime_error("a stored measurement needs its measuring attempt");
+    // The store owns its copy under the work root: a launcher may delete the run directory. One copy per key.
+    const fs::path store = index.parent_path() / entry.key;
+    const fs::path next = store.string() + ".tmp." + std::to_string(::getpid());
+    const fs::path old = store.string() + ".old." + std::to_string(::getpid());
+    const fs::path attempt = fs::path("measurement-attempts") / entry.native_measurement->attempt_id / "plan-cache";
+    fs::remove_all(next);
+    fs::remove_all(old);
+    fs::create_directories(next / attempt);
+    for (const char* suffix : {"", ".s8-evidence.json", ".replay-index.json"})
+        fs::copy_file(manifest.string() + suffix, next / (manifest.filename().string() + suffix));
+    for (const auto& file : fs::directory_iterator(manifest.parent_path() / attempt))
+        if (file.is_regular_file()) fs::copy_file(file.path(), next / attempt / file.path().filename());
+    if (fs::exists(store)) fs::rename(store, old);
+    fs::rename(next, store);
+    entry.directory = fs::absolute(store).string();
+    write_stored_index(index, entry);
+    fs::remove_all(old);
+}
+
 const char* plan_reuse_outcome_name(PlanReuseOutcome outcome) {
     switch (outcome) {
     case PlanReuseOutcome::hit: return "hit";
@@ -422,8 +482,15 @@ const char* plan_reuse_outcome_name(PlanReuseOutcome outcome) {
 std::string plan_reuse_line(const PlanReuse& reuse) {
     if (reuse.outcome == PlanReuseOutcome::hit)
         return "bc-serve: stored plan reused (static inputs unchanged; manifest " + reuse.manifest.filename().string() + ")";
-    if (reuse.outcome == PlanReuseOutcome::carried)
-        return "bc-serve: stored plan carried (same release at another location; measurement reused, sealed again here)";
+    if (reuse.outcome == PlanReuseOutcome::carried) {
+        std::string what;
+        for (size_t i = 0; i < reuse.changed_inputs.size() && i < kReuseLineInputs; ++i)
+            what += (i ? ", " : "changed since it was stored: ") + reuse.changed_inputs[i];
+        if (reuse.changed_inputs.size() > kReuseLineInputs)
+            what += " and " + std::to_string(reuse.changed_inputs.size() - kReuseLineInputs) + " more";
+        if (what.empty()) what = "stored by another install location or run directory";
+        return "bc-serve: stored plan carried (" + what + "; measurement reused, sealed again for this start)";
+    }
     std::string why;
     switch (reuse.outcome) {
     case PlanReuseOutcome::absent: why = "no stored entry"; break;
@@ -457,6 +524,8 @@ nlohmann::json plan_reuse_json(const PlanReuse& reuse) {
     Json j = {{"outcome", plan_reuse_outcome_name(reuse.outcome)}};
     if (reuse.outcome == PlanReuseOutcome::hit)
         j["manifest"] = reuse.manifest.filename().string();
+    if (reuse.outcome == PlanReuseOutcome::carried && !reuse.changed_inputs.empty())
+        j["changed_inputs"] = reuse.changed_inputs;
     if (reuse.outcome == PlanReuseOutcome::static_key_changed) {
         j["changed_inputs"] = reuse.changed_inputs;
         j["inputs_recorded"] = reuse.inputs_recorded;
@@ -483,20 +552,24 @@ PlanReuse lookup_stored_manifest(const std::filesystem::path& index, const std::
             return reuse;
         }
         const auto entry = read_stored_index(index);
+        // Names come from this start's own inputs, never from the stored record's text.
+        const auto changed = [&] {
+            std::vector<std::string> names;
+            for (const auto& [name, digest] : current_inputs) {
+                const auto was = entry.input_digests.find(name);
+                if (was == entry.input_digests.end() || was->second != digest)
+                    names.push_back(name + (was == entry.input_digests.end() ? " (new)" : ""));
+            }
+            for (const auto& [name, digest] : entry.input_digests)
+                if (!current_inputs.count(name))
+                    names.push_back("(removed input)");
+            return names;
+        };
         if (entry.key != static_key) {
             reuse.outcome = PlanReuseOutcome::static_key_changed;
             reuse.inputs_recorded = !entry.input_digests.empty() && !current_inputs.empty();
-            if (reuse.inputs_recorded) {
-                // Names come from this start's own inputs, never from the stored record's text.
-                for (const auto& [name, digest] : current_inputs) {
-                    const auto was = entry.input_digests.find(name);
-                    if (was == entry.input_digests.end() || was->second != digest)
-                        reuse.changed_inputs.push_back(name + (was == entry.input_digests.end() ? " (new)" : ""));
-                }
-                for (const auto& [name, digest] : entry.input_digests)
-                    if (!current_inputs.count(name))
-                        reuse.changed_inputs.push_back("(removed input)");
-            }
+            if (reuse.inputs_recorded)
+                reuse.changed_inputs = changed();
             return reuse;
         }
         if (entry.directory.empty()) {
@@ -512,8 +585,15 @@ PlanReuse lookup_stored_manifest(const std::filesystem::path& index, const std::
             reuse.outcome = PlanReuseOutcome::integrity_mismatch;
             return reuse;
         }
+        // The key covers the measurement only. The stored bytes are replayed only when nothing else moved either;
+        // otherwise the measurement is carried and sealed again under the current inputs.
         reuse.outcome = PlanReuseOutcome::hit;
         reuse.manifest = saved;
+        if (!current_inputs.empty() && entry.input_digests != current_inputs) {
+            reuse.outcome = PlanReuseOutcome::carried;
+            if (!entry.input_digests.empty())
+                reuse.changed_inputs = changed();
+        }
         return reuse;
     } catch (const std::exception&) {
         reuse = PlanReuse{};

@@ -606,6 +606,7 @@ int main(int argc, char** argv) {
                     static_cast<long long>(engine_resident_mib));
         return 0;
     }
+    if (m.contains("stderr_at_start")) std::fputs(m.at("stderr_at_start").get<std::string>().c_str(), stderr);
     if (m.contains("exit_at_start")) return m.at("exit_at_start").get<int>();
     std::signal(SIGINT, m.value("ignore_sigint", false) ? SIG_IGN : on_stop);
     std::signal(SIGTERM, on_stop);

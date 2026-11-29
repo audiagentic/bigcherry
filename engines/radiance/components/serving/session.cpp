@@ -1270,7 +1270,8 @@ class Owner {
         for (int sig : {SIGINT, SIGTERM, SIGHUP})
             ::sigaction(sig, &sa, nullptr);
         ::signal(SIGPIPE, SIG_IGN);
-        g_signal = 0;
+        if (!s_.keep_pending_signal)
+            g_signal = 0;
 
         int code = 0;
         std::vector<std::string> failures;
@@ -1464,8 +1465,11 @@ class Owner {
                     if (!plan_.reused_store.empty() && !engine_refused_room_) {
                         std::error_code ignored;
                         fs::remove(plan_.reused_store, ignored);
-                        std::cerr << "bc-serve: the engine did not start on the stored plan; the stored entry is "
-                                     "removed, the next start measures again\n";
+                        if (engine_config_refused_)
+                            refused_stored_plan_ = plan_mismatch_in(engine_log_);
+                        if (refused_stored_plan_.empty() || !s_.may_measure_again)
+                            std::cerr << "bc-serve: the engine did not start on the stored plan; the stored entry is "
+                                         "removed, the next start measures again\n";
                     }
                     throw;
                 }
@@ -1607,8 +1611,22 @@ class Owner {
             failures.push_back("session record persistence failed; refusing to claim a clean stop");
         for (const auto& f : failures)
             record_["errors"].push_back(f);
+        // One more attempt of this same start, only for a refused stored measurement and only after a clean teardown:
+        // every child verified gone, power restored (any further failure, the restore's included, ends it), the
+        // record durable, no stop asked for, and the cards still this process's to use.
+        bool again = !refused_stored_plan_.empty() && s_.may_measure_again && exited && failures.size() == 1 &&
+                     !save_failed_ && !stop_requested();
+        if (again) {
+            const auto allowed = s_.may_measure_again.invoke("session.may_measure_again");
+            again = allowed && allowed.value();
+        }
+        if (again)
+            std::cerr << "bc-serve: WARNING the engine refused the stored measurement (" << refused_stored_plan_
+                      << "); the entry is removed and this start measures again\n";
         std::string final_state;
-        if (!exited)
+        if (again)
+            final_state = "restarting";   // not a terminal state: launchers keep waiting
+        else if (!exited)
             final_state = "exit_unverified";
         else if (failures.empty())
             final_state = "stopped";
@@ -1630,6 +1648,8 @@ class Owner {
         for (const auto& f : failures)
             std::cerr << "bc-serve: " << f << '\n';
         reply_stop_clients(final_state, terminal_durable);
+        if (again && terminal_durable)
+            return kMeasureAgain;
         return code;
     }
 
@@ -2125,6 +2145,23 @@ class Owner {
     // owner admitted the plan (a build, the page cache); that is a resource refusal, not a launch failure.
     static constexpr int kEngineRoomRefusalExit = 4;
     bool engine_refused_room_ = false;
+    // A configuration refusal exits 2; only the plan check's own plan_mismatch means the stored measurement is wrong.
+    static constexpr int kEngineConfigRefusalExit = 2;
+    bool engine_config_refused_ = false;
+    std::string refused_stored_plan_; // what the engine's plan check named; "" = no such refusal
+
+    // The line after "radiance: config: plan_mismatch" in the engine log (the field and what differed), else "".
+    static std::string plan_mismatch_in(const fs::path& log) {
+        std::ifstream in(log);
+        for (std::string line; std::getline(in, line);)
+            if (line.rfind("radiance: config: plan_mismatch", 0) == 0) {
+                std::string what;
+                std::getline(in, what);
+                const size_t at = what.find_first_not_of(' ');
+                return at == std::string::npos ? line : what.substr(at);
+            }
+        return {};
+    }
 
     std::optional<std::string> exited_child() {
         for (const auto& c : children_) {
@@ -2132,6 +2169,8 @@ class Owner {
             if (!running(c.pid, &st)) {
                 if (c.role == "engine" && WIFEXITED(st) && WEXITSTATUS(st) == kEngineRoomRefusalExit)
                     engine_refused_room_ = true;
+                if (c.role == "engine" && WIFEXITED(st) && WEXITSTATUS(st) == kEngineConfigRefusalExit)
+                    engine_config_refused_ = true;
                 std::string how = WIFEXITED(st)     ? "exit " + std::to_string(WEXITSTATUS(st))
                                   : WIFSIGNALED(st) ? "signal " + std::to_string(WTERMSIG(st))
                                                     : "gone";
@@ -2175,6 +2214,18 @@ class Owner {
 int serve(const Session& session) {
     Owner owner(session);
     return owner.run();
+}
+
+int serve_measuring_again(const Callback<Session()>& make) {
+    {
+        const Session first = make.require("session.make");
+        const int code = serve(first);
+        if (code != kMeasureAgain) return code;
+    }   // its power transaction and lock are gone before the next ones are made
+    Session second = make.require("session.make");
+    second.may_measure_again = {};
+    second.keep_pending_signal = true;
+    return serve(second);
 }
 
 std::optional<Json> read_record(const fs::path& run_dir) {
@@ -3236,7 +3287,6 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const Resolved
     // runs it: the key names the inputs that decide the plan, never the engine, helper or bc-serve build. The
     // store sits in the work root (--work-root, passed explicitly: no environment is read here); without one
     // nothing is stored and every start measures.
-    const fs::path index = in.work_root.empty() ? fs::path{} : named_store_index(in.work_root, name);
     const std::string model_path = values.at("engine").at("model").get<std::string>();
     static_inputs.model_digest = model_stat_identity(model_path);
     static_inputs.power_profile = in.options.inspected->x.power_profile();
@@ -3271,11 +3321,15 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const Resolved
     file("profile", in.options.profile);
     file("calibration_cache", in.options.calibration_cache);
     file("calibration_records", in.calibration_records_file);
+    if (native)   // the authored bytes: any edit re-seals the stored measurement (replay would run the old ones)
+        static_inputs.file_digests["native_yaml"] = native->sha256();
     if (values.contains("handoff") && values.at("handoff").contains("heat") &&
         values.at("handoff").at("heat").is_string() &&
         !values.at("handoff").at("heat").get<std::string>().empty())
         file("handoff.heat", values.at("handoff").at("heat").get<std::string>());
-    NamedCache cache{static_resolution_key(static_inputs), index, static_inputs.model_digest};
+    const std::string key = static_resolution_key(static_inputs);
+    const fs::path index = in.work_root.empty() ? fs::path{} : named_store_index(in.work_root, key);
+    NamedCache cache{key, index, static_inputs.model_digest};
     cache.inputs = static_input_digests(static_inputs);
     return cache;
 }
@@ -3287,6 +3341,7 @@ struct CarriedMeasurement {
     HostResident resident;
     int64_t host_pool_mib = 0;
     std::string attempt, engine_identity, manifest;
+    fs::path histogram; // where the stored manifest records live heat ("" = it does not)
     fs::path runtime_home; // the runtime home the stored manifest embeds (where the measuring build lived)
     Json provenance() const {
         return {{"attempt", attempt}, {"engine_identity", engine_identity}, {"manifest", manifest}};
@@ -3323,9 +3378,11 @@ static CarriedLoad load_carried_measurement(const fs::path& stored) {
         if (!cached || !cached->owner || cached->owner->attempt_id != bound.native_measurement->attempt_id ||
             cached->owner_sha256 != bound.native_measurement->sha256)
             return {std::nullopt, "the measuring attempt's plan cache entry is absent or not the bound owner's"};
+        const fs::path histogram = m.spec.handoff && m.spec.handoff->telemetry.histogram_file
+                                       ? fs::path(*m.spec.handoff->telemetry.histogram_file) : fs::path{};
         return {CarriedMeasurement{cached->plan_json, cached->rank_demand, cached->resident,
                                    m.spec.resources.host.pool_mib, bound.native_measurement->attempt_id,
-                                   m.spec.plan.engine_memory->engine_identity, stored.string(),
+                                   m.spec.plan.engine_memory->engine_identity, stored.string(), histogram,
                                    m.spec.processes.engine.runtime.radiance_home},
                 {}};
     } catch (const std::exception&) {
@@ -3473,15 +3530,30 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     if (cache && !cache->index.empty()) {
         reuse = lookup_stored_manifest(cache->index, cache->key, cache->inputs);
         lap("store_lookup");
-        if (reuse.outcome == PlanReuseOutcome::hit) {
+        if (reuse.outcome == PlanReuseOutcome::carried) {
+            // Something outside the measurement moved: the stored bytes would carry the old settings.
+            auto loaded = load_carried_measurement(reuse.manifest);
+            carried = std::move(loaded.carried);
+            if (!carried) {
+                reuse.outcome = PlanReuseOutcome::carried_plan_unusable;
+                reuse.detail = loaded.reason;
+            }
+            std::cerr << plan_reuse_line(reuse) << '\n';
+        } else if (reuse.outcome == PlanReuseOutcome::hit) {
             const fs::path saved = reuse.manifest;
             // A stored manifest embeds the paths of the runtime home that wrote it, and replay runs exactly those
             // bytes. The same release (same engine identity, already computed above for this start) installed
             // elsewhere cannot replay them, and the home they name may be gone: that is decided here, not found
-            // by a refusal. Its measurement is path-free and is sealed again under this build.
+            // by a refusal. Its measurement is path-free and is sealed again under this build. The same holds for
+            // a live-heat file this start would not write (another run directory's): replay would write there.
             auto loaded = load_carried_measurement(saved);
-            const bool elsewhere = loaded.carried && loaded.carried->engine_identity == matched_engine_identity &&
-                                   fs::weakly_canonical(loaded.carried->runtime_home) != frozen_runtime_home;
+            const fs::path heat_now = native_resolved.values.contains("handoff")
+                ? fs::path(native_resolved.values.at("handoff").value("histogram", std::string{})) : fs::path{};
+            const bool elsewhere = loaded.carried &&
+                ((loaded.carried->engine_identity == matched_engine_identity &&
+                  fs::weakly_canonical(loaded.carried->runtime_home) != frozen_runtime_home) ||
+                 (!loaded.carried->histogram.empty() &&
+                  fs::weakly_canonical(loaded.carried->histogram) != fs::weakly_canonical(heat_now)));
             if (elsewhere) {
                 carried = std::move(loaded.carried);
                 reuse.outcome = PlanReuseOutcome::carried;
@@ -3584,9 +3656,16 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             round_options = in.options;
         }
     }
-    // A carried measurement that fails after this point drops the stored entry: the next start measures.
-    try {
+    // Power is admitted once per start, whatever happens to a carried plan.
+    bool power_asked = false, power_admitted = false;
+    const auto drop_entry = [&] {
+        if (cache && !cache->index.empty()) {
+            std::error_code ignored;
+            fs::remove(cache->index, ignored);
+        }
+    };
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
+    try {
         const Json round_facts = detect(round_options.sys_root);
         const Resolved round_resolved = resolve(round_options, round_facts, &settings);
         const auto& round_values = round_resolved.values;
@@ -3644,10 +3723,13 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("serve --lab-experiment: this plan applies the power profile " +
                              verified.parsed.spec.plan.power.profile +
                              "; a lab run takes a plan that applies nothing (stock power)");
-        if (round == 0)
+        if (!power_admitted) {
+            power_asked = true;
             require_callback(hooks.admit_power.invoke("session.hooks.admit_power", measuring_execution,
                                                        verified.parsed, v2::PlanUse::measuring),
                              "native v3 pre-measure power admission");
+            power_admitted = true;
+        }
 
         const fs::path attempt_dir = fs::absolute(run_dir / "measurement-attempts" / attempt_id);
         fs::create_directories(attempt_dir);
@@ -3865,10 +3947,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 StoredManifestIndex::NativeMeasurement{attempt_id, owned.owner_sha256}};
             entry.input_digests = cache->inputs;
             write_stored_index(measured_manifest.string() + ".replay-index.json", entry);
-            if (!cache->index.empty()) {
-                entry.directory = fs::absolute(measured_manifest.parent_path()).string();
-                write_stored_index(cache->index, entry);
-            }
+            if (!cache->index.empty())
+                publish_stored_measurement(cache->index, entry, measured_manifest);
         }
         out.manifest = measured_manifest;
         out.stored_sha256 = std::move(final_snapshot.sha256);
@@ -3885,8 +3965,10 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         out.native_helper_resident_mib = measured_helpers_mib;
         out.handoff_shm = handoff;
         out.summary["plan_measurement_attempt"] = attempt_id;
-        if (carried)
+        if (carried) {
             out.summary["plan_carried_from"] = carried->provenance();
+            if (cache) out.reused_store = cache->index;   // the engine's plan check can still refuse it
+        }
         out.summary["manifest_digest"] = final_snapshot.parsed.metadata.content_digest;
         if (in.lab_experiment) {
             out.forced_transactions = in.lab_experiment->transactions;
@@ -3897,15 +3979,24 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         out.plan_reuse = plan_reuse_json(reuse);
         out.phase_ms = phases;
         return out;
+    } catch (const PlanStopped&) {
+        throw;
+    } catch (const std::exception& refused) {
+        if (!carried || (power_asked && !power_admitted))
+            throw;   // not about the stored measurement, which is kept
+        drop_entry();
+        // Nothing was started for a carried plan: this same start measures.
+        reuse.outcome = PlanReuseOutcome::carried_plan_unusable;
+        reuse.detail = refused.what();
+        std::cerr << "bc-serve: WARNING the stored measurement was refused (" << refused.what()
+                  << "); the stored entry is removed and this start measures\n";
+        carried.reset();
+        round_options = in.options;
+        measured_pools = {initial_pool};
+        round = -1;
+    }
     }
     throw PlanFailed("native v3 host pool did not converge");
-    } catch (...) {
-        if (carried && cache && !cache->index.empty()) {
-            std::error_code ignored;
-            fs::remove(cache->index, ignored);
-        }
-        throw;
-    }
 }
 
 static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const fs::path& run_dir,

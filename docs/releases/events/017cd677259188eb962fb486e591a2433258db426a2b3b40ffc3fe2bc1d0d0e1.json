@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261129_214425_renaming-or-tweaking-a-serving_1899",
+  "files": [
+    "engines/radiance/components/serving/stored_manifest_cache.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The stored startup measurement is keyed only by the model, the ordered cards with VRAM, the helper budgets and the memory-shaping engine settings. Other changed inputs reseal the stored measurement without a measuring engine. The work-root store keeps its own copy per key. A refused stored measurement is dropped and measured in the same start, with at most one retry after a verified teardown.",
+  "timestamp-utc": "2026-11-29T21:44:25.387511Z",
+  "user-summary-candidate": "Renaming or tweaking a serving config, changing its power profile or updating the build no longer forces a new startup measurement."
+}

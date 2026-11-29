@@ -251,6 +251,10 @@ struct QualityScore {
 };
 struct Session {
     PowerHook power_hook;
+    // Set: this owner may end in kMeasureAgain when the engine's plan check refuses a stored measurement; it asks only
+    // after every child exited and power was restored, and the answer says whether this process may still use the cards.
+    Callback<bool()> may_measure_again;
+    bool keep_pending_signal = false;   // the second owner of such a start keeps a stop that arrived between the two
     std::optional<QualityScore> quality;   // foreground native-v3 score against a recorded reference
     // `serve --lab-experiment`: the owner checks the forced schedule at stop, and a stop before serving is a failure.
     bool lab_run = false;
@@ -281,6 +285,12 @@ struct Session {
     // starts of its own, registered through the hooks and stopped before it returns). Throws to refuse.
     Callback<EngineStart(const std::filesystem::path& run_dir, const Hooks& hooks)> plan;
 };
+
+// serve()'s result when the same start must run again (only with Session::may_measure_again).
+inline constexpr int kMeasureAgain = -1;
+// serve(), and when the engine refused a stored measurement, exactly one more serve() of a freshly made session, which
+// finds no stored entry and measures.
+int serve_measuring_again(const Callback<Session()>& make);
 
 /* The owner, in the foreground: 0 after a requested stop with every child exited; non-zero after a refusal, a
  * failed start, a child's exit while serving, or a child that could not be verified to exit. The session

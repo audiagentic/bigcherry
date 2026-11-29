@@ -170,14 +170,14 @@ combine, vision tower placement and maximum image patches. Each entry names
 the engine, observation time, state and reason; this is a configuration/start
 snapshot, **not** evidence that the engine's runtime activation was verified.
 
-A start of a named config says whether it reused the stored plan, in one stderr
-line: `bc-serve: stored plan reused (...)`, or `bc-serve: no stored plan reused
-(<reason>); measuring`. The reason is one of `no stored entry`, `stored entry
-unreadable`, `static key changed: <inputs>` (the inputs that moved, by name: the
-store records one digest per static input, never their contents; an entry from
-before that record only says the key changed), `stored manifest missing`,
-`stored manifest bytes changed`, `stored plan unusable: <why>` or `live
-admission refused: <why>`. `session.json` records the same outcome under
+A start of a named config says whether it reused the stored measurement, on
+stderr: `bc-serve: stored plan reused (...)` (nothing moved: the stored manifest
+is replayed), `bc-serve: stored plan carried (...)` (naming what changed: the
+stored measurement is sealed again, no measuring engine runs), or `bc-serve: no
+stored plan reused (<reason>); measuring`. The reason is one of `no stored
+entry`, `stored entry unreadable`, `stored manifest missing`, `stored manifest
+bytes changed`, `stored plan unusable: <why>` or `live admission refused:
+<why>`. `session.json` records the same outcome under
 `plan_reuse` and the monotonic milliseconds of each start phase under
 `phases_ms` (`yaml_inspect`, `runtime_identity`, `store_lookup`, `replay` or
 `measure`, `helper_start`, `engine_start_to_ready`), written once per start.
@@ -322,33 +322,54 @@ A foreground owner can start an RSC12 config with `bc-serve serve CONFIG --run-d
 `bc-serve start CONFIG` detaches the **same** owner. That owner cannot serve a plan that applies power settings: its
 gpu lease is held for a process it leaves when `start` returns, so the stop could not restore the cards, and it refuses
 before any write. Run an applying config in the foreground as the lease's command (`agent-lease acquire gpu ... --
-bc-serve serve CONFIG ...`) and end it with `bc-serve stop`. A named start reuses the
-last measured manifest of that config when the work root (`--work-root`) holds
-one, whichever run directory wrote it and whichever build runs it; otherwise it
-measures, writes a strict manifest and stores it as the config's entry in
-`<work-root>/cache/named-configs/`. The reuse key names only what decides the
-plan: the resolved effective settings (without the installed runtime path, the
-per-start transport name or the derived host pool), the ordered cards with
-their architecture and total VRAM, the power profile, the config/site/heat/
-calibration inputs and the model's canonical path, size and mtime (the model is
-never read). The engine, helper and bc-serve builds are not part of the key.
-A stored manifest is bound to the build that wrote it, its measurement is not:
-when the replay checks refuse the manifest (a different engine or helper build)
-the start reads the stored plan, rank demand and resident host memory back and
-seals them again under the current build (the draft and measured writers run, no
-helper or measuring engine does); the old build's identity and attempt are kept
-as `plan_carried_from` in the selection and in `carried-from.json` beside the new
-attempt. A stored measurement that cannot be carried (damaged, or no longer fits
-the configuration) is measured afresh. The engine's own admission is the safety
-net: an engine that fails to come up on a stored or carried plan removes the
-entry so the next start measures. Without `--work-root` every start
+bc-serve serve CONFIG ...`) and end it with `bc-serve stop`. A named start reuses a
+stored startup measurement when the work root (`--work-root`) holds one for the
+same **reuse key**; otherwise it measures, writes a strict manifest and stores
+it in `<work-root>/cache/named-configs/`: an index per key, and beside it the
+store's own copy of the manifest, its S8 evidence and the measuring attempt (one
+copy per key, replaced). Deleting a run directory loses nothing.
+
+The key holds only what the engine's own `--plan-memory` run depends on and
+bc-serve cannot recompute: the model (canonical path, size, mtime; never read),
+the ordered engine and helper cards (role, architecture, total VRAM), the helper
+budgets, and the engine settings `tp`, `tp_ownership`, `max_model_len`,
+`max_num_seqs`, `max_num_batched_tokens`, `kv_cache_dtype`,
+`state_cache_dtype`, `num_speculative_tokens`, `checkpoint_interval`,
+`no_prefix_cache`, `placement`, `ngram_placement`, `gpu_headroom_mib` and any
+`limits`/`lora`/`vision` settings. `kernels`, `tp_wire`, `p2p`,
+`pipelined_prefill`, `pipelined_prefill_min_rows`, `prefill_interleave`,
+`prefix_resume` and `attn_prefill_fp8` are keyed as a precaution: their effect
+on the measurement has **not** been measured one by one. Not in the key: engine,
+helper and bc-serve builds, the config's name and YAML bytes, site, profile,
+calibration and heat files, the power profile, card bus addresses, ports and
+paths, derived host budgets, the prefill governor and every other setting.
+
+The key decides only whether to **measure**. The stored manifest's bytes are
+replayed only when every input recorded beside the key is also unchanged (and
+the build still accepts them); otherwise the stored plan, rank demand and
+resident host memory are sealed again under the current build and settings (the
+draft and measured writers run, no helper or measuring engine does). The live
+host and card room checks apply to carried values as to measured ones; the old
+attempt and build are kept as `plan_carried_from` and in `carried-from.json`.
+
+A stored measurement that turns out wrong does not fail the start. If bc-serve
+cannot use it while planning, it warns, drops the entry and measures in the same
+start. If the **serving engine's** plan check refuses it (`config:
+plan_mismatch`, which compares the plan's stable memory facts exactly; rank
+demand and helper resident memory are not compared there), the owner removes the
+entry, stops every child, restores power, records `restarting`, and runs the
+start once more, which measures. That happens at most once, and not at all if a
+child's exit or the power restore is unverified, a stop was asked for or the GPU
+lease the start held is gone. A host-room refusal, a crash or any other failure
+is not retried; the first keeps the entry, the others drop it. Without
+`--work-root` every start
 measures. The old `--set layout.name=...` serving path remains on its original
 planner.
 
-A named start reuses the last measured manifest of its config from the work-root store after the same static, live and power checks (there is no command that replays an arbitrary manifest file); the stored manifest's bytes stay immutable, with a separate atomic `FILE.replay-index.json` attestation (its original byte fingerprint, model stat identity and RSC12 static key).
+A named start replays a stored manifest only after the static, live and power checks below (there is no command that replays an arbitrary manifest file); the stored manifest's bytes stay immutable, with a separate atomic `FILE.replay-index.json` attestation (its original byte fingerprint, model stat identity and RSC12 static key).
 A missing attestation or config source, changed input, changed build/model/
 selected device, invalid digest, stale calibration or insufficient current
-RAM/cgroup/memlock/pin/per-card VRAM stops before any GPU child. The owner
+RAM/cgroup/memlock/pin/per-card VRAM stops that replay before any GPU child; a named start then carries the measurement (above). The owner
 still performs the authenticated power/lease admission, durable process
 record, start health/canary, runtime guards, verified shutdown and power
 restore. The session record is per start; it is **not** the manifest or the

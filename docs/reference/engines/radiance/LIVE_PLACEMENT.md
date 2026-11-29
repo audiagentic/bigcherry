@@ -92,7 +92,7 @@ journal slots empty). Every refusal names the failing check.
 
 A second production start of an unchanged configuration replays the first start's stored manifest (RSC02). The policy a
 production manifest carries is derived by the start, not configured, so it is not part of the replay's execution
-projection (the replay key binds the calibration store's identity); a lab manifest's explicit `--live-policy` is, and any
+projection (a changed calibration store re-seals the stored measurement instead of replaying); a lab manifest's explicit `--live-policy` is, and any
 other configuration difference still refuses the replay.
 
 **Older records** carrying only a hash, without model and card information, cannot be migrated and are refused by the
