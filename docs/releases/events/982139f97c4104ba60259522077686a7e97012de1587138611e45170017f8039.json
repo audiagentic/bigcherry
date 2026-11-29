@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261128_235832_a-running-request-whose-kv-gro_8834",
+  "files": [
+    "engines/radiance/patches/rad0073_growth_error_status/patch.toml",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC18"
+  ],
+  "status": "unreleased",
+  "technical-summary": "feat(patch): promote rad0073_growth_error_status",
+  "timestamp-utc": "2026-11-28T23:58:32.597013Z",
+  "user-summary-candidate": "A running request whose KV growth hits a device error now reports that error instead of evicting caches and reporting the KV cache as full."
+}

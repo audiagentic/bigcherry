@@ -1,6 +1,6 @@
 # rad0073: a running request's KV growth keeps its error (RSC18)
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC18
 
 ## Summary

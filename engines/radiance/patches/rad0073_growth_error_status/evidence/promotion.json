@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0073_growth_error_status",
+  "pinned": "3b13fd32663ef52252a7f0be255523480aa22ffe",
+  "subject-digest": "1d05d4ec7425c5af41e95cb884709e39de8f83fc4460d8c31e3eb9f77f217301",
+  "default-on": false,
+  "models": [
+    "Qwen3.8-Next-Flash FP8 IQ4R MoE (flashnext-4gpu: gfx1201 engine, gfx1100 pair head helper, gfx1030 tail helper)."
+  ],
+  "checks": {
+    "ab": "docs/evidence/2026-11-29-rsc18-growth-error: same-day mirrored flashnext-4gpu pairs level at 1, 6 and 8 streams and 2K to 32K first token.",
+    "activation": "docs/evidence/2026-11-29-rsc18-growth-error/README.md: the new branch is exercised by the injected-error scheduler case only; no loan recall failed in a live arm.",
+    "identity": "one condition in the running loop: the success path and the full-pool path are unchanged; no kernel, allocation or sampling code changes.",
+    "mechanics": "tools/tests/patch/test_radiance_rad0073.py; asserting sched_test case fails before and passes after, with the sched, mem, kv_window and paging_fence tests passing (host build, run by hand); managed lane build with experiment growth-error-status."
+  }
+}

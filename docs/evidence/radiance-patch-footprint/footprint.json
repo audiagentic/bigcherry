@@ -40,6 +40,7 @@
       "rad0002_moe_remote_handoff",
       "rad0011_plan_memory",
       "rad0055_step_phase_trace",
+      "rad0073_growth_error_status",
       "rad0074_session_beyond_pool"
     ],
     "radiance-diag": [
@@ -78,6 +79,7 @@
       "rad0004_moe_remote_diagnostics",
       "rad0011_plan_memory",
       "rad0055_step_phase_trace",
+      "rad0073_growth_error_status",
       "rad0074_session_beyond_pool"
     ],
     "radiance-native": [],
@@ -117,6 +119,7 @@
       "rad0002_moe_remote_handoff",
       "rad0011_plan_memory",
       "rad0055_step_phase_trace",
+      "rad0073_growth_error_status",
       "rad0074_session_beyond_pool"
     ],
     "radiance-vtp44-evidence": [
@@ -158,18 +161,19 @@
       "rad0002_moe_remote_handoff",
       "rad0011_plan_memory",
       "rad0055_step_phase_trace",
+      "rad0073_growth_error_status",
       "rad0074_session_beyond_pool"
     ]
   },
   "totals": {
-    "composed_patches": 41,
-    "edits": 687,
-    "anchors": 655,
-    "upstream_anchors": 620,
+    "composed_patches": 42,
+    "edits": 688,
+    "anchors": 656,
+    "upstream_anchors": 621,
     "created_target_anchors": 35,
-    "anchor_sites": 678,
-    "anchor_bytes": 81850,
-    "inserted_bytes": 611579,
+    "anchor_sites": 679,
+    "anchor_bytes": 81957,
+    "inserted_bytes": 612270,
     "created_edits": 32,
     "upstream_files": 84
   },
@@ -1541,6 +1545,30 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0073_growth_error_status",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/sched/scheduler.cpp"
+      ],
+      "upstream_files": [
+        "core/sched/scheduler.cpp"
+      ],
+      "created_files": [],
+      "edits": 1,
+      "anchors": 1,
+      "upstream_anchors": 1,
+      "created_target_anchors": 0,
+      "anchor_sites": 1,
+      "anchor_bytes": 107,
+      "inserted_bytes": 691,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0074_session_beyond_pool",
       "sources": [
         "radiance",
@@ -2045,6 +2073,18 @@
       "patch_count": 2
     },
     {
+      "path": "core/sched/scheduler.cpp",
+      "patch_ids": [
+        "rad0036_prefill_governor",
+        "rad0073_growth_error_status"
+      ],
+      "anchors": 8,
+      "anchor_sites": 8,
+      "anchor_bytes": 2594,
+      "inserted_bytes": 6466,
+      "patch_count": 2
+    },
+    {
       "path": "libr4d/r4d_moe.hip",
       "patch_ids": [
         "rad0045_expert_route_replay",
@@ -2171,17 +2211,6 @@
       "anchor_sites": 8,
       "anchor_bytes": 1516,
       "inserted_bytes": 2443,
-      "patch_count": 1
-    },
-    {
-      "path": "core/sched/scheduler.cpp",
-      "patch_ids": [
-        "rad0036_prefill_governor"
-      ],
-      "anchors": 7,
-      "anchor_sites": 7,
-      "anchor_bytes": 2487,
-      "inserted_bytes": 5775,
       "patch_count": 1
     },
     {
