@@ -1,0 +1,33 @@
+"""RSC21 idle expiry: one conversation, paused; optionally a competing load afterwards."""
+import importlib.util, json, random, sys, time
+from pathlib import Path
+T = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location('agentreplay', T / 'up/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+url, out, pause, compete = sys.argv[1], Path(sys.argv[2]), float(sys.argv[3]), int(sys.argv[4])
+srv = ar.Server(url, None, 1800); model = srv.model(); text = ar.corpus(); rng = random.Random(7)
+def chunk(tokens):
+    n = int(tokens * ar.CHARS_PER_TOKEN); at = rng.randrange(0, len(text) - n); return text[at:at + n]
+def counters():
+    m = srv.metrics()
+    names = ('radiance:prefix_cache_expired_total', 'radiance:prefix_cache_ckpt_expired_total', 'radiance:prefix_cache_evictions_total',
+             'radiance:prefix_cache_ckpt_evictions_by_reason_total', 'vllm:kv_cache_usage_perc', 'vllm:num_preemptions_total', 'radiance:prefill_tokens_total')
+    return {n: sum(v for k, v in m.items() if k.split('{')[0] == n) for n in names}
+def send(label, prompt, reply=128):
+    t0 = time.time(); txt, n, c, ttft = srv.complete(model, prompt, reply)
+    r = {'label': label, 'prompt_tokens': n, 'cached_tokens': c, 'ttft_ms': ttft, 'wall_s': round(time.time() - t0, 2), 'counters': counters()}
+    with open(out / 'probe.jsonl', 'a') as f: f.write(json.dumps(r) + '\n')
+    print(label, 'prompt', n, 'cached', c, 'ttft_ms', ttft, 'expired', r['counters']['radiance:prefix_cache_expired_total'], 'ckpt_expired', r['counters']['radiance:prefix_cache_ckpt_expired_total'],
+          'evictions', r['counters']['radiance:prefix_cache_evictions_total'], 'ckpt_evict', r['counters']['radiance:prefix_cache_ckpt_evictions_by_reason_total'], 'kv_used', round(r['counters']['vllm:kv_cache_usage_perc'], 3), flush=True)
+    return txt
+convo = 'Session nonce %016x.\n' % random.SystemRandom().getrandbits(64) + chunk(60000)
+def turn(label):
+    global convo
+    reply = send(label, convo)
+    convo += reply + '\nTool result:\n' + chunk(2000) + '\n'
+turn('first'); turn('second, at once'); time.sleep(5); turn('after 5 s pause')
+time.sleep(pause); turn(f'after {pause:.0f} s pause'); turn('next, at once')
+if compete:
+    for i in range(compete):
+        send(f'competitor {i + 1}', 'Session nonce %016x.\n' % random.SystemRandom().getrandbits(64) + chunk(110000), 1)
+    turn('paused conversation after competing load'); turn('next, at once')

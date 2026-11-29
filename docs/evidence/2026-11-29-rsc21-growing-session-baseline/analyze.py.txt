@@ -1,0 +1,36 @@
+import json, statistics as st, sys
+o = sys.argv[1]
+L = [json.loads(l) for l in open(o + '/detail.jsonl')]
+m0 = json.load(open(o + '/metrics.start.json'))
+def g(m, name):
+    return sum(v for k, v in m.items() if k.split('{')[0] == name)
+rows = []; prev_m = m0; prev = None
+for r in L:
+    t = r['timings']; u = r['usage']; n = u['prompt_tokens']; c = u['prompt_tokens_details']['cached_tokens']
+    row = {'turn': r['turn'], 'prompt': n, 'cached': c, 'computed': n - c, 'ttft_s': t['ttft_ms'] / 1000, 'prefill_ms': t['prompt_ms'], 'decode_tps': t['predicted_per_second'], 'reply': t['predicted_n'],
+           'draft_acc': t['draft_n_accepted'] / t['draft_n'] if t.get('draft_n') else None, 'wall_s': r['done'] - r['sent'],
+           'engine_prefill_tokens': g(r['metrics'], 'radiance:prefill_tokens_total') - g(prev_m, 'radiance:prefill_tokens_total')}
+    if prev:
+        row['new_text'] = n - prev['prompt'] - prev['reply']
+        row['resume_short_of_prev_prompt'] = prev['prompt'] - c
+    rows.append(row); prev = row; prev_m = r['metrics']
+json.dump(rows, open(o + '/per-turn.json', 'w'))
+R = rows[1:]
+def q(v): v = sorted(v); return (v[0], st.median(v), v[int(.9 * (len(v) - 1))], v[-1])
+print('turns', len(rows), 'last prompt', rows[-1]['prompt'], 'wall s', round(L[-1]['done'] - L[0]['sent']), 'first turn ttft', round(rows[0]['ttft_s'], 2))
+for k in ('new_text', 'resume_short_of_prev_prompt', 'computed', 'engine_prefill_tokens'):
+    print(f'{k:28} min/med/p90/max', q([x[k] for x in R]), 'sum', sum(x[k] for x in R))
+short = [x['resume_short_of_prev_prompt'] for x in R]
+print('resume short < 64:', sum(s < 64 for s in short), ' 64..1023:', sum(64 <= s < 1024 for s in short), ' >=1024:', sum(s >= 1024 for s in short), ' cached on a 4096 multiple:', sum(x['cached'] % 4096 == 0 for x in R))
+bands = [(0, 65536), (65536, 131072), (131072, 262144), (262144, 393216), (393216, 600000)]
+tab = []
+for lo, hi in bands:
+    b = [x for x in R if lo <= x['prompt'] < hi]
+    row = {'band': f'{lo//1024}K-{min(hi, 524288)//1024}K', 'turns': len(b), 'computed_med': st.median(x['computed'] for x in b), 'ttft_s_med': round(st.median(x['ttft_s'] for x in b), 2), 'ttft_s_max': round(max(x['ttft_s'] for x in b), 2),
+           'prefill_tps_med': round(st.median(x['computed'] / x['prefill_ms'] * 1000 for x in b)), 'decode_tps_med': round(st.median(x['decode_tps'] for x in b), 1), 'draft_acc_med': round(st.median(x['draft_acc'] for x in b), 3), 'wall_s_med': round(st.median(x['wall_s'] for x in b), 2)}
+    tab.append(row); print(row)
+json.dump({'bands': tab}, open(o + '/bands.json', 'w'))
+print('slowest ttft', sorted([(round(x['ttft_s'], 2), x['turn'], x['prompt'], x['computed']) for x in R])[-5:])
+end = L[-1]['metrics']
+for k, v in end.items():
+    if any(s in k for s in ('kv_cache_usage', 'kv_cache_max_tokens', 'kv_resident', 'preempt', 'expired', 'prefix_cache_evictions', 'seed_failures', 'stale_ckpt', 'stream_misses')): print(k.split('{')[0], k[k.find('reason'):] if 'reason' in k else '', v)

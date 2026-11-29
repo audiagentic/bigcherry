@@ -1,0 +1,23 @@
+#!/bin/bash
+# idle.sh TAG CONFIG PAUSE COMPETITORS
+cd <task-scratch>; T=$PWD; tag=$1; cfg=$2; pause=$3; comp=$4; o=$T/$tag; mkdir -p $o
+export ROCM_PATH=/opt/rocm-7.2.4 HIP_PATH=/opt/rocm-7.2.4 LD_LIBRARY_PATH=/opt/ffmpeg6/lib:/opt/rocm-7.2.4/lib PATH=/opt/rocm-7.2.4/bin:$PATH
+R=<work-root>/installed-radiance/releases/bc-radiance-2030.11.1; BS=$R/radiance_home/bin/bc-serve; url=http://127.0.0.1:18413
+echo "start $(date -u +%FT%TZ)"; rocm-smi --showmaxpower --showperflevel > $o/power-before.txt 2>&1
+"$BS" serve qwen27b-tp3-long-q8 --configs $R/configs --native-config $T/$cfg --model-root <models-root> --run-dir $o/run >$o/serve.log 2>&1 &
+sp=$!; echo $sp > $o/serve.pid; state=down; t0=$(date +%s)
+for _ in $(seq 1 600); do
+  kill -0 $sp 2>/dev/null || break
+  "$BS" status --run-dir $o/run --json >$o/status.json 2>/dev/null
+  grep -q '"state": *"running"' $o/status.json 2>/dev/null && { state=running; break; }
+  sleep 2
+done
+echo "state=$state start_s=$(( $(date +%s) - t0 ))"
+if [ $state = running ]; then
+  curl -s -m 30 $url/diagnostics > $o/diagnostics.start.json
+  timeout 2400 python3 -I $T/probe.py $url $o $pause $comp 2>&1; echo "load=$?"
+  curl -s -m 30 $url/diagnostics > $o/diagnostics.json; curl -s -m 30 $url/metrics > $o/metrics.end.txt
+fi
+"$BS" stop --run-dir $o/run >$o/stop.log 2>&1; echo "stop=$?"
+wait $sp; echo "serve=$?"; rocm-smi --showmaxpower --showperflevel > $o/power-after.txt 2>&1; echo "end $(date -u +%FT%TZ)"
+rocm-smi --showpids 2>/dev/null | grep -i 'KFD'
