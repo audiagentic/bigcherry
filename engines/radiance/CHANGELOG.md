@@ -1,5 +1,12 @@
 # Changelog
 
+## [2030.12.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.11.1...bc-radiance-2030.12.0) (2026-11-29)
+
+
+### New and changed
+
+* **radiance:** efficient power profile applies by default at model start ([#1768](https://github.com/audiagentic/bigcherry/issues/1768)) ([babd51a](https://github.com/audiagentic/bigcherry/commit/babd51aa0f4456247f51f102d13ba7b7ec681017))
+
 ## [2030.11.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.11.0...bc-radiance-2030.11.1) (2026-11-29)
 
 
