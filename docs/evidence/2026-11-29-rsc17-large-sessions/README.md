@@ -71,3 +71,26 @@ kv capacity: rank 1 (card 1): 942016 tokens in 11.91 GiB of KV cache
 kv capacity: rank 2 (card 2): 942016 tokens in 22.67 GiB of KV cache
 kv capacity: 942016 tokens in all, 3.59 sessions of --max-model-len 262144; one session is limited to --max-model-len
 ```
+
+The same start's measuring pass printed rad0011's ledger (both measuring attempts alike):
+
+```
+radiance: rank ledger: rank 0 0000:03:00.0: free 24340.00 MiB, drift 16.00, reserve 96.00, usable 24228.00; required 23992.52 = arena 623.62 + staging 76.91 + queues 24.00 + queue scratch 240.00 + prefetch 0.00 + unified host 0.00 + prefill stage 0.00 + weights 10832 + kv 12196; margin 235.48 MiB (246915064 bytes)
+radiance: rank ledger: rank 1 0000:06:00.0: free 24340.00 MiB, drift 16.00, reserve 96.00, usable 24228.00; required 23992.52 = arena 623.62 + staging 76.91 + queues 24.00 + queue scratch 240.00 + prefetch 0.00 + unified host 0.00 + prefill stage 0.00 + weights 10832 + kv 12196; margin 235.48 MiB (246915064 bytes)
+radiance: rank ledger: rank 2 0000:09:00.0: free 32374.00 MiB, drift 16.00, reserve 96.00, usable 32262.00; required 32163.77 = arena 605.86 + staging 76.91 + queues 24.00 + queue scratch 160.00 + prefetch 0.00 + unified host 0.00 + prefill stage 0.00 + weights 8080 + kv 23217; margin 98.23 MiB (103002104 bytes)
+radiance: rank ledger: limiting rank 2 0000:09:00.0: usable margin 98.23 MiB (103002104 bytes)
+```
+
+Its serving engine log has the pool split and the pages and blocks carved (selected lines):
+
+```
+I kv: rank 0's cache costs 25.40 GiB at the worst case where its dearest peer's costs 49.66 GiB, so its KV pool pages the common 491206 tokens in 6803 MiB instead of 12431; its weights pool grows 10832 -> 10832 MiB (every weight resident wants 10.58 GiB), and 5628 MiB stay unclaimed
+I kv: rank 1's cache costs 25.40 GiB at the worst case where its dearest peer's costs 49.66 GiB, so its KV pool pages the common 491206 tokens in 6803 MiB instead of 12431; its weights pool grows 10832 -> 10832 MiB (every weight resident wants 10.58 GiB), and 5628 MiB stay unclaimed
+I kv: rank 0's own split: weights pool 10832 MiB (its weights), KV pool 12196 MiB of the 12431 it could take, so every rank pages 942016 tokens instead of the common split's 491206
+I kv: rank 1's own split: weights pool 10832 MiB (its weights), KV pool 12196 MiB of the 12431 it could take, so every rank pages 942016 tokens instead of the common split's 491206
+I kv: rank 2's own split: weights pool 8080 MiB (its weights), KV pool 23217 MiB of the 23217 it could take, so every rank pages 942016 tokens instead of the common split's 491206
+I[0] kv: rank 0 could page 942037 tokens and carves 942016, the least rank's, so that one block table serves every rank
+I[1] kv: rank 1 could page 942037 tokens and carves 942016, the least rank's, so that one block table serves every rank
+    kv_attn        full    16 layers  block   16 tok  page 196.00 KiB    58876 blocks = 11.01 GiB  (942016 tokens)
+    kv_draft       window   5 layers  block   16 tok  page 40.00 KiB     1168 blocks = 45.62 MiB  (18688 tokens)
+```
