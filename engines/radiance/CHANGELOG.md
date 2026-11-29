@@ -1,5 +1,12 @@
 # Changelog
 
+## [2030.11.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.11.0...bc-radiance-2030.11.1) (2026-11-29)
+
+
+### Fixes
+
+* **serving:** read helper logs incrementally and check native config variants ([#1839](https://github.com/audiagentic/bigcherry/issues/1839)) ([710fb63](https://github.com/audiagentic/bigcherry/commit/710fb63f3a16e1c7a013e575d8fbe93a5fa7bc7a))
+
 ## [2030.11.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.10.0...bc-radiance-2030.11.0) (2026-11-29)
 
 
