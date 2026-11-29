@@ -545,7 +545,7 @@ void a_refused_stored_measurement_is_measured_in_the_same_start() {
     assert(ok.previous.at("state") == "restarting");
     const auto twice = run("remeasure-twice", refusal, 2, true, true, false);
     assert(twice.code != 0 && twice.makes == 2 && twice.record.at("state") == "failed");
-    const auto lost = run("remeasure-no-lease", refusal, 2, false, false, false);
+    const auto lost = run("remeasure-refused", refusal, 2, false, false, false);
     assert(lost.code != 0 && lost.makes == 1 && lost.entry_removed && lost.record.at("state") == "failed");
     const auto unrestored = run("remeasure-no-restore", refusal, 2, false, true, true);
     assert(unrestored.code != 0 && unrestored.makes == 1 && unrestored.record.at("state") == "failed");

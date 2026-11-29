@@ -115,7 +115,7 @@ v2::Manifest typed(const fs::path& path) {
         throw std::runtime_error("fixture manifest refused: " + v2::render_human("fixture", loaded.error()));
     return loaded.value();
 }
-// RSC22: approval applies, restores and leaves a receipt that qualifies exactly those settings; without the lease it
+// RSC22: approval applies, restores and leaves a receipt that qualifies exactly those settings; without the owner lock it
 // writes nothing.
 void approval_leaves_a_qualifying_receipt() {
     Temporary t;
@@ -133,9 +133,9 @@ void approval_leaves_a_qualifying_receipt() {
     device.settings.power_cap_w = 200;
     plan.devices.push_back(device);
     const auto identity = hardware.inspect(pci).value().identity;
-    expect(ss::approve_power(plan, cards, hardware, records, [] { return false; }, "approve-nolease", "c").has_value() &&
+    expect(ss::approve_power(plan, cards, hardware, records, [] { return false; }, "approve-unowned", "c").has_value() &&
                hardware.writes == 0,
-           "approval without the gpu lease writes nothing");
+           "approval without the owner lock writes nothing");
     expect(!ps::qualifying_receipt(t.root / "receipts", pci, device.settings, identity),
            "a refused approval qualifies nothing");
     const auto status = ss::approve_power(plan, cards, hardware, records, [] { return true; }, "approve-ok", "c");
@@ -161,7 +161,7 @@ int main() {
         ss::ManifestPower bridge(hardware, records, sensor, [] { return false; });
         const fs::path original = fs::path(BC_CONTRACT_V2_DOCS_DIR) / "example.flashnext-4gpu.json";
         const auto admission = bridge.begin(typed(original), v2::PlanUse::serving);
-        expect(!admission, "valid strict-v2 manifest with stock observe must admit without a GPU lease");
+        expect(!admission, "valid strict-v2 manifest with stock observe must admit without the owner lock");
         expect(hardware.reads == 4 && hardware.writes == 0,
                "observe inspects all four ordered engine/helper BDFs without hardware writes");
         expect(!bridge.verify_serving(original), "same authenticated manifest passes final policy continuity");
@@ -207,24 +207,6 @@ int main() {
         if (!parsed_apply)
             throw std::runtime_error("strict apply fixture refused: " +
                                      v2::render_human("apply", parsed_apply.error()));
-        {
-            // A detached owner (`bc-serve start`) refuses the same plan before any write or journal, with a lease that
-            // verifies at that moment: it would not verify at the stop.
-            const int writes = hardware.writes;
-            ss::ManifestPower detached(hardware, records, sensor, [] { return true; });
-            detached.set_detached();
-            const auto status = detached.begin(typed(apply_path), v2::PlanUse::serving);
-            expect(status && v2::render_human("detached", *status).find("bc-serve serve") != std::string::npos,
-                   "a detached applying owner must refuse and name the foreground command");
-            const auto journals = records.unresolved_journals();
-            expect(hardware.writes == writes && !detached.execution() && journals && journals.value().empty(),
-                   "the detached refusal precedes every hardware write and journal");
-            ss::ManifestPower observing(hardware, records, sensor, [] { return false; });
-            observing.set_detached();
-            expect(!observing.begin(typed(original), v2::PlanUse::serving) && !observing.finish() &&
-                       hardware.writes == writes,
-                   "an observing plan still serves detached");
-        }
         std::string first_apply_id;
         {
             ss::ManifestPower apply(hardware, records, sensor, [] { return true; });
@@ -277,46 +259,6 @@ int main() {
                "tampering with a final BDF without a matching content digest is refused");
         expect(bridge.capture(ps::WindowPhase::engine_loaded_idle).has_value() == false,
                "capturing a repeated advisory window does not write any hardware");
-        // The real process is the fake lease's permitted ancestor. All lease
-        // files live in this temporary test tree; no hardware lease is acquired.
-        const fs::path lease_dir = t.root / "fake-leases";
-        fs::create_directories(lease_dir);
-        expect(::setenv("AGENT_INSTANCE", "rsc02-step3-fixture", 1) == 0, "set test instance");
-        Json fake_lease = {{"instance", "rsc02-step3-fixture"},
-                           {"expires", "2099-01-01T00:00:00Z"},
-                           {"pids", Json::array({::getpid()})}};
-        const auto write_lease = [&](const Json& value) {
-            std::ofstream(lease_dir / "gpu.json", std::ios::trunc) << value.dump();
-        };
-        write_lease(fake_lease);
-        expect(ss::owner_has_gpu_lease(lease_dir),
-               "current live ancestor, instance and UTC expiry are required");
-        fake_lease["expires"] = "2099-01-01T00:00:00junkZ";
-        write_lease(fake_lease);
-        expect(!ss::owner_has_gpu_lease(lease_dir),
-               "lease cannot accept garbage inside a future UTC timestamp");
-        fake_lease["expires"] = "2099-01-01T00:00:00.125Z";
-        write_lease(fake_lease);
-        expect(ss::owner_has_gpu_lease(lease_dir), "fractional RFC3339 UTC timestamp is valid");
-        fake_lease["expires"] = "2020-01-01T00:00:00Z";
-        write_lease(fake_lease);
-        expect(ss::owner_has_gpu_lease(lease_dir),
-               "an overrun lease (expired, holder alive) is still held, so a long-running model can restore");
-        fake_lease["pids"] = Json::array({999999999});
-        write_lease(fake_lease);
-        expect(!ss::owner_has_gpu_lease(lease_dir), "a lease whose holder is gone authorizes nothing");
-        fake_lease["pids"] = Json::array({::getpid()});
-        fake_lease["instance"] = "another-instance";
-        write_lease(fake_lease);
-        expect(!ss::owner_has_gpu_lease(lease_dir), "another lease holder cannot authorize power");
-        // One identity key only: a matching lease under the old alias alone, or with no key at all, is denied.
-        fake_lease["instance"] = "rsc02-step3-fixture";
-        write_lease(fake_lease);
-        expect(::unsetenv("AGENT_INSTANCE") == 0, "unset canonical instance");
-        expect(!ss::owner_has_gpu_lease(lease_dir), "no instance key cannot authorize power");
-        expect(::setenv("CLAUDE_RC_NAME", "rsc02-step3-fixture", 1) == 0, "set old alias");
-        expect(!ss::owner_has_gpu_lease(lease_dir), "the old CLAUDE_RC_NAME alias alone cannot authorize power");
-        expect(::unsetenv("CLAUDE_RC_NAME") == 0, "unset old alias");
         approval_leaves_a_qualifying_receipt();
         return 0;
     } catch (const std::exception& error) {

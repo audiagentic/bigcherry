@@ -39,7 +39,7 @@ struct S10DeviceProbe {
 // What apply needs beyond the profile. `probe` is the transaction's own capability read of a selected BDF
 // (power_qualification.h probe_of); `qualified_by` names the receipt that qualifies exactly these settings on that
 // board, if any. `qualify` is the lab-only qualifying apply: it waives the receipt match and nothing else (probe range,
-// the gfx1100 pairing rule and the lease still apply). `site_overrides` are this host's per-BDF settings.
+// the gfx1100 pairing rule and the owner lock still apply). `site_overrides` are this host's per-BDF settings.
 struct S10PowerEvidence {
   std::map<std::string, PowerPatch> site_overrides;
   callback::Guarded<S10DeviceProbe(const std::string &bdf)> probe;

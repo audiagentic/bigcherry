@@ -6,7 +6,7 @@
 # (role, arch) setting by setting, null removes an inherited setting, and a new rule is added (it needs evidence).
 # default_mode is inherited; observe when no profile in the chain says. apply: a model start applies the rules to the
 # cards it runs on and its stop restores the originals; observe writes nothing without --allow-power-apply. A profile
-# without settings writes nothing. Every write still needs a qualifying per-card receipt, the gpu lease and the shared
+# without settings writes nothing. Every write still needs a qualifying per-card receipt, the owner lock and the shared
 # PowerTransaction owner. No physical BDF belongs in a profile.
 schema: 1
 profiles:

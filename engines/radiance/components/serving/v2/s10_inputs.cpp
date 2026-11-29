@@ -280,7 +280,7 @@ Result<S10Inputs> s10_inputs(const Manifest &m, const bc::serving::Resolved &r, 
     return fail("spec.intent.power.profile", "power profile " + w.power_profile + " was not loaded from a profile file");
   in.profile = w.power_rules;
   // A profile applies when its default_mode is apply or the operator asked to (--allow-power-apply), and observes
-  // otherwise; one without settings writes nothing. Applying still needs the probe, a qualifying receipt, the lease
+  // otherwise; one without settings writes nothing. Applying still needs the probe, a qualifying receipt, the owner lock
   // and the shared owner.
   in.mode = (w.power_apply || in.profile.apply_by_default) && !in.profile.rules.empty() ? PowerMode::kApply
                                                                                         : PowerMode::kObserve;

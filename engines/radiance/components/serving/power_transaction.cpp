@@ -385,8 +385,8 @@ v2::Status SessionPower::checked(const Predicate& predicate, std::string_view pa
 }
 
 SessionPower::SessionPower(PowerPlan plan, std::string run_id, Hardware& hardware, Records& records,
-                           Predicate owns_gpu_lease, Predicate children_exited)
-    : plan_(std::move(plan)), hardware_(hardware), records_(records), lease_(std::move(owns_gpu_lease)),
+                           Predicate owns_cards, Predicate children_exited)
+    : plan_(std::move(plan)), hardware_(hardware), records_(records), owner_(std::move(owns_cards)),
       children_exited_(std::move(children_exited)) {
     journal_.run_id = run_id;
     journal_.manifest_digest = plan_.manifest_digest;
@@ -470,7 +470,7 @@ v2::Status SessionPower::preflight() {
             return invalid("power.mode", "observe mode cannot write");
         if (!d.tuning.changes_hardware())
             continue;
-        if (auto failure = checked(lease_, "power.lease", "GPU lease not verified for owner"))
+        if (auto failure = checked(owner_, "power.owner", "power owner lock not held"))
             return failure;
         const auto current = probe(hardware_, d.device.pci);
         if (!current)
@@ -561,7 +561,7 @@ v2::Status SessionPower::begin() {
     bool attempted_write = false;
     for (const auto* selected : ordered) {
         const auto& saved = *selected;
-        if (auto failure = checked(lease_, "power.lease", "GPU lease lost before device write"))
+        if (auto failure = checked(owner_, "power.owner", "power owner lock lost before device write"))
             return attempted_write ? abort_apply(*failure, saved.policy.device.pci) : failure;
         journal_.touched.push_back(saved.policy.device.pci);
         record(EventKind::touched, saved.policy.device.pci);
@@ -590,7 +590,7 @@ v2::Status SessionPower::begin() {
                 fault = program.error();
             else
                 for (const auto& cmd : program.value()) {
-                    if (auto failure = checked(lease_, "power.lease", "GPU lease lost during power writes")) {
+                    if (auto failure = checked(owner_, "power.owner", "power owner lock lost during power writes")) {
                         fault = failure;
                         break;
                     }
@@ -613,7 +613,7 @@ v2::Status SessionPower::begin() {
         record(EventKind::applied, saved.policy.device.pci);
     }
     for (const auto& saved : journal_.devices) {
-        if (auto failure = checked(lease_, "power.lease", "GPU lease lost before final readback"))
+        if (auto failure = checked(owner_, "power.owner", "power owner lock lost before final readback"))
             return abort_apply(*failure, saved.policy.device.pci);
         auto current = probe(hardware_, saved.policy.device.pci);
         if (!current) return abort_apply(current.error(), saved.policy.device.pci);
@@ -642,7 +642,7 @@ v2::Status SessionPower::restore_touched(bool rollback) {
         reverse.push_back(&*found);
     }
     for (const auto* saved : reverse) {
-        if (auto failure = checked(lease_, "power.lease", "GPU lease not held during restoration"))
+        if (auto failure = checked(owner_, "power.owner", "power owner lock not held during restoration"))
             return failure;
         auto current = probe(hardware_, saved->policy.device.pci);
         if (!current)
@@ -658,7 +658,7 @@ v2::Status SessionPower::restore_touched(bool rollback) {
             problem = program.error();
         else
             for (const auto& cmd : program.value()) {
-                if (auto failure = checked(lease_, "power.lease", "GPU lease lost during restore")) {
+                if (auto failure = checked(owner_, "power.owner", "power owner lock lost during restore")) {
                     problem = failure;
                     break;
                 }
@@ -683,7 +683,7 @@ v2::Status SessionPower::restore_touched(bool rollback) {
         }
     }
     for (const auto* saved : reverse) {
-        auto problem = checked(lease_, "power.lease", "GPU lease lost before final restore readback");
+        auto problem = checked(owner_, "power.owner", "power owner lock lost before final restore readback");
         if (!problem) {
             auto current = probe(hardware_, saved->policy.device.pci);
             if (!current) problem = current.error();
@@ -712,7 +712,7 @@ v2::Status SessionPower::finish() {
             return err;
         return failure;
     }
-    if (auto failure = checked(lease_, "power.lease", "owner no longer holds GPU lease"))
+    if (auto failure = checked(owner_, "power.owner", "owner no longer holds the power owner lock"))
         return failure;
     auto observed = snapshot(Moment::pre_restore, ObservationState::observed);
     if (!observed)
@@ -740,11 +740,11 @@ v2::Status SessionPower::finish() {
 }
 
 v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& records,
-                   const SessionPower::Predicate& lease, const SessionPower::Predicate& children_exited) {
+                   const SessionPower::Predicate& owner, const SessionPower::Predicate& children_exited) {
     if (auto failure = SessionPower::checked(children_exited, "power.recovery",
                                              "serving process groups not verified exited"))
         return failure;
-    if (auto failure = SessionPower::checked(lease, "power.recovery", "GPU lease not verified for recovery"))
+    if (auto failure = SessionPower::checked(owner, "power.recovery", "recovery is not allowed: power owner lock or idle cards not verified"))
         return failure;
     auto read = records.load(journal_path);
     if (!read)
@@ -768,7 +768,7 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
         else
             for (const auto& cmd : program.value()) {
                 if (auto gate_failure =
-                        SessionPower::checked(lease, "power.recovery", "GPU lease lost during recovery")) {
+                        SessionPower::checked(owner, "power.recovery", "recovery is no longer allowed")) {
                     problem = gate_failure;
                     break;
                 }
@@ -801,7 +801,7 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
     for (const auto& saved : record.devices) {
         if (std::find(record.touched.begin(), record.touched.end(), saved.policy.device.pci) == record.touched.end())
             continue;
-        if (auto gate = SessionPower::checked(lease, "power.recovery", "GPU lease lost before final recovery readback")) {
+        if (auto gate = SessionPower::checked(owner, "power.recovery", "recovery is no longer allowed at the final readback")) {
             if (!failure) failure = gate;
             continue;
         }
