@@ -69,6 +69,8 @@ PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): h
 
 2026-11-29 forced-move stress on flashnext-4gpu (lane build of #1855, stock power, `serve --lab-experiment` with rhp20/tail.experiment.json): 1002/1002 committed, 0 aborted, 0 in flight, 334 per helper pair, under 6x12x1024 decode (MTP 3) plus ten 44K prefills; owner exit 0. Limits: every swap was in layer 0 (8 distinct experts); no KL, per-expert identity, zero-owner or static-control arm; no live policy. Evidence: docs/evidence/2026-11-29-rhp11-forced-move-stress.
 
+2026-11-29 step-time gate (RHP12; RHP06 limits) FAILED during migration, A B B A on the #1855 lane build (control: same lab plan, schedule paced so no swap issues): decode event gap p95 +31.1% (limit 5%), p50 +3.4% (limit 2%) while swaps landed at about 4/s; both within 0.4% in the repeats with no swaps. Engine ms/step +1.9% both during and after swaps, so not attributable. Lead disposition: item stays open, no limit change. Open question: whether the limits hold at the live policy's actual move rate, far below this forced rate; untested, not a pass. Card-free epoch/shm/forced-move/admission tests passed in the lane build and ran in #1855 CI. Evidence: docs/evidence/2026-11-29-rhp11-step-time-abba.
+
 ## Current evidence reconciliation (2026-11-10)
 
 Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
@@ -107,3 +109,4 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-11-04T15:09:07.352451+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-10T03:37:02.402821+00:00 (state-transition): State: pending → in_progress
 - 2026-11-29T06:39:36.727551+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T07:27:56.647205+00:00 (updated-by): Updated: section:notes
