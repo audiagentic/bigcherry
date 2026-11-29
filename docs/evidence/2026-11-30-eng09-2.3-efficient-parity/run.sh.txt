@@ -1,0 +1,13 @@
+#!/bin/bash
+# Flash-Next 4-card parity, efficient profile, live placement on; the lease's command.
+T=<dev-root>/tmp/bigcherry/eng09-fn-parity
+cd <dev-root>/projects/bigcherry/workspaces/main.worktrees/eng09-fn-parity || exit 1
+export ROCM_PATH=/opt/rocm-7.2.4 HIP_PATH=/opt/rocm-7.2.4 LD_LIBRARY_PATH=/opt/ffmpeg6/lib:/opt/rocm-7.2.4/lib PATH=/opt/rocm-7.2.4/bin:$PATH PYTHONDONTWRITEBYTECODE=1
+export BIGCHERRY_ENVIRONMENT=$T/environment.toml   # power receipts live in the bc-model work root
+export FLASHNEXT_PARITY_SETS="x-bigcherry.power.profile=efficient"
+$T/readpower.sh before > $T/power.txt
+( sleep 420; $T/readpower.sh during >> $T/power.txt ) & watcher=$!
+bash tools/lab/radiance/flashnext-parity.sh measure --build <work-root>/installed-radiance/releases/bc-radiance-2030.12.3 --out $T/fn --launches 2 --port 18413
+echo "measure=$?"
+kill $watcher 2>/dev/null
+$T/readpower.sh after >> $T/power.txt
