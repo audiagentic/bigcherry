@@ -183,11 +183,11 @@ PATCHES = (
             ),
             Edit(
                 id="managed-engine-exit-ends-process",
-                anchor=r"^        front_\.detach\(m\.entry\.name, 0\);$",
-                text=('        if (bc_serving_managed()) {   /* BigCherry rad0070: no demand-driven reload of a managed engine */\n'
-                      '            bc_serving_managed_note_engine_exit();\n'
-                      '            g_stop.store(true);\n'
-                      '        }\n'),
+                anchor=r"^            front_\.detach\(m\.entry\.name, 0\);$",
+                text=('            if (bc_serving_managed()) {   /* BigCherry rad0070: no demand-driven reload of a managed engine */\n'
+                      '                bc_serving_managed_note_engine_exit();\n'
+                      '                g_stop.store(true);\n'
+                      '            }\n'),
                 mode="insert_before",
                 guard=r"bc_serving_managed_note_engine_exit\(\);",
                 expect_matches=1, max_span_lines=2,

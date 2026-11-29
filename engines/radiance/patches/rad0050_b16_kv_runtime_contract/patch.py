@@ -51,6 +51,8 @@ inline void set_build_kv_format(const char* name, RadBuildCtx* out) {
     out->kv_layout = configured_b16_kv_layout(name);
     out->kv_dtype = out->kv_layout != RAD_KVQ_NONE ? RAD_U8
                   : !std::strcmp(name, "i8") ? RAD_I8
+                  : !std::strcmp(name, "i4r") ? RAD_I4R
+                  : !std::strcmp(name, "i6r") ? RAD_I6R
                   : !std::strcmp(name, "fp8") ? RAD_F8E4M3 : RAD_BF16;
 }
 
@@ -76,19 +78,24 @@ inline int64_t b16_kv_block_bytes(const RadKVGroupDecl& d, int64_t page, int64_t
 }  // namespace rad
 """
 
-_CONFIG_HELP = '''    { "--kv-cache-dtype",     "T",      "bf16 (default) | i8 | fp8 -- i8 halves what a token of\\n"
-                                        "context costs: K and V as int8 with one scale each per token\\n"
-                                        "and head. fp8 (E4M3): GLM-5.3's latent cache; DeepSeek-V4.1's\\n"
-                                        "compressed latent and index keys, exact (the bf16 cache's bits)" },
+_CONFIG_HELP = '''    { "--kv-cache-dtype",     "T",      "bf16 (default) | i8 | i6r | i4r | fp8 -- i8 halves what a\\n"
+                                        "token of context costs: K and V as int8 with one scale each per\\n"
+                                        "token and head. i4r halves i8's: K and V rotated (Hadamard) to\\n"
+                                        "int4, one scale each; i6r the same at int6 (3/4 of i8's);\\n"
+                                        "Qwen3.8-Flash-Next only. fp8 (E4M3): GLM-5.3's latent cache;\\n"
+                                        "DeepSeek-V4.1's compressed latent and index keys, exact" },
 '''
 
-_CONFIG_PARSE = '''            if (std::strcmp(v, "bf16") && std::strcmp(v, "i8") && std::strcmp(v, "fp8")) {
-                RAD_ERR("--kv-cache-dtype takes bf16, i8 or fp8, not '%s'", v);
+_CONFIG_PARSE = '''            if (std::strcmp(v, "bf16") && std::strcmp(v, "i8") && std::strcmp(v, "i6r") &&
+                std::strcmp(v, "i4r") && std::strcmp(v, "fp8")) {
+                RAD_ERR("--kv-cache-dtype takes bf16, i8, i6r, i4r or fp8, not '%s'", v);
                 return RAD_E_INVAL;
             }
             c->kv_cache_dtype = v;'''
 
 _BUILD_DTYPE = '''    bc.kv_dtype = cfg_.kv_cache_dtype == "i8" ? RAD_I8
+                : cfg_.kv_cache_dtype == "i4r" ? RAD_I4R
+                : cfg_.kv_cache_dtype == "i6r" ? RAD_I6R
                 : cfg_.kv_cache_dtype == "fp8" ? RAD_F8E4M3 : RAD_BF16;'''
 
 _STREAM_PROBE = '''    (void)rad_tools_probe(plugins_, meta_, &arch_probe_, cfg_.image_gen_max_pixels, cfg_.image_gen_max_refs);
@@ -231,6 +238,8 @@ TEST(config_to_resident_page) {
         {"bf16_i8", RAD_KVQ_B16I8, RAD_U8, 784, 6272},
         {"fp8", RAD_KVQ_NONE, RAD_F8E4M3, 512, 4096},
         {"i8", RAD_KVQ_NONE, RAD_I8, 516, 4128},
+        {"i4r", RAD_KVQ_NONE, RAD_I4R, 260, 2080},
+        {"i6r", RAD_KVQ_NONE, RAD_I6R, 388, 3104},
     };
     for (const auto& f : formats) {
         Config cli;
@@ -347,18 +356,26 @@ PATCHES = (
         _replace("b16-config-helper", '#include "rad_core.h"\n',
                  '#include "rad_core.h"\n#include "mem/packed_kv.h"\n'),
         _replace("b16-config-help", _CONFIG_HELP,
-                 '''    { "--kv-cache-dtype",     "T",      "bf16 (default) | i8 | fp8 | bf16_fp8 | bf16_i8 -- "
-                                        "i8: int8 K and V, one scale each per token and head.\\n"
-                                        "fp8 (E4M3): GLM-5.3 latent; DeepSeek-V4.1 compressed latent and index keys.\\n"
+                 '''    { "--kv-cache-dtype",     "T",      "bf16 (default) | i8 | i6r | i4r | fp8 | bf16_fp8 | bf16_i8 --\\n"
+                                        "i8: int8 K and V, one scale each per token and head. i4r, i6r:\\n"
+                                        "K and V rotated (Hadamard) to int4 / int6, Qwen3.8-Flash-Next\\n"
+                                        "only. fp8 (E4M3): GLM-5.3 latent; DeepSeek-V4.1 compressed\\n"
+                                        "latent and index keys. bf16_fp8, bf16_i8: bf16 K, packed;\\n"
                                         "packed caches require model support and stay resident" },
 ''', "packed caches require model support and stay resident"),
         _replace("b16-native-cli-yaml", _CONFIG_PARSE,
-                 '''            if (std::strcmp(v, "bf16") && std::strcmp(v, "i8") && std::strcmp(v, "fp8") &&
+                 '''            if (std::strcmp(v, "bf16") && std::strcmp(v, "i8") && std::strcmp(v, "i6r") &&
+                std::strcmp(v, "i4r") && std::strcmp(v, "fp8") &&
                 configured_b16_kv_layout(v) == RAD_KVQ_NONE) {
-                RAD_ERR("--kv-cache-dtype takes bf16, i8, fp8, bf16_fp8 or bf16_i8, not '%s'", v);
+                RAD_ERR("--kv-cache-dtype takes bf16, i8, i6r, i4r, fp8, bf16_fp8 or bf16_i8, not '%s'", v);
                 return RAD_E_INVAL;
             }
             c->kv_cache_dtype = v;''', "re:(?:configured_b16_kv_layout|rad_kvq_from_name)\\(v\\) == RAD_KVQ_NONE"),
+    )),
+    FilePatch(path="tests/config_test.cpp", language="none", edits=(
+        _replace("b16-config-refusal-text",
+                 'CHECK(err.find("bf16, i8, i6r, i4r or fp8") != std::string::npos);',
+                 'CHECK(err.find("bf16, i8, i6r, i4r, fp8") != std::string::npos);'),
     )),
     FilePatch(path="core/engine_bringup.cpp", language="none", edits=(
         # guarded on its own line: rad0011 inserts its includes after vram_budget.h too

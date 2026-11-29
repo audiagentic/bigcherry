@@ -180,8 +180,8 @@ QWEN = FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", descrip
     ),
     _edit(
         "pipe-on",
-        "        m.pipe_on = g.world == 2 && g.max_tok >= kPipeMinRows;\n",
-        "        m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows; /* BC_VTP14_PIPE_ON */\n",
+        "        m.pipe_on = g.world == 2 && g.max_tok >= kPipeMinRows && !m.b_proj_on;\n",
+        "        m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows && !m.b_proj_on; /* BC_VTP14_PIPE_ON */\n",
         guard="BC_VTP14_PIPE_ON",
     ),
     _edit(

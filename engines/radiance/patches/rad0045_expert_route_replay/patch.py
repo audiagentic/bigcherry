@@ -688,15 +688,15 @@ BLOCK = FilePatch(path="arch/common/rad_block_moe_q.h", language="none", descrip
     ),
     Edit(
         id="rp-issue",
-        anchor=re.escape("        if (!c.sigmoid_router)\n"
+        anchor=re.escape("        if (!c.sigmoid_router && !c.ext_router)\n"
                          "        RAD_ISSUE_N(c_, op_topk, rows, brow_slice(w.logits, r0, rows, ne_all),\n"
                          "                    brow_slice(w.ids, r0, rows, k), brow_slice(w.ew, r0, rows, k));\n"),
         mode="replace",
-        text="        if (!c.sigmoid_router && replay > 0 && op_topk_replay)   /* BC_VTP44_ROUTE_REPLAY_TOPK */\n"
+        text="        if (!c.sigmoid_router && !c.ext_router && replay > 0 && op_topk_replay)   /* BC_VTP44_ROUTE_REPLAY_TOPK */\n"
              "            RAD_ISSUE_N(c_, op_topk_replay, rows, brow_slice(w.logits, r0, rows, ne_all),\n"
              "                        brow_slice(b_forced, r0, rows, k), brow_slice(w.ids, r0, rows, k),\n"
              "                        brow_slice(w.ew, r0, rows, k));\n"
-             "        else if (!c.sigmoid_router)\n"
+             "        else if (!c.sigmoid_router && !c.ext_router)\n"
              "        RAD_ISSUE_N(c_, op_topk, rows, brow_slice(w.logits, r0, rows, ne_all),\n"
              "                    brow_slice(w.ids, r0, rows, k), brow_slice(w.ew, r0, rows, k));\n",
         guard=re.escape("BC_VTP44_ROUTE_REPLAY_TOPK"), expect_matches=1, max_span_lines=4, rationale=RATIONALE,
