@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.94.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.0...bc-platform-1.94.1) (2026-11-29)
+
+
+### Fixes
+
+* **lab:** keep a copied config's bundle heat seed resolvable; record Gate E on 2030.12.0 ([#1863](https://github.com/audiagentic/bigcherry/issues/1863)) ([9646dd9](https://github.com/audiagentic/bigcherry/commit/9646dd9c9678e4514ecd274028078e0d897bc331))
+
 ## [1.94.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.93.1...bc-platform-1.94.0) (2026-11-29)
 
 
