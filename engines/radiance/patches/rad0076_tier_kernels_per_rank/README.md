@@ -13,7 +13,10 @@ rank number, and both lookups use it.
 
 ## Outcome
 
-Untested: no run on cards yet. See `docs/evidence/2026-11-29-rsc21-host-tier-off`.
+Run on cards 2026-11-30 (`docs/evidence/2026-11-30-rsc21-tier-restore`): on the mixed-GPU config the host tier stays on
+and conversations are restored (first reply after each restore identical to a VRAM-resumed one; later turns not
+claimed; no block checksum). One run with the tier on beside a decoding request hung the GPUs under efficient power;
+the cause is not established. Not promoted. The original failure is in `docs/evidence/2026-11-29-rsc21-host-tier-off`.
 
 ## Detail
 
