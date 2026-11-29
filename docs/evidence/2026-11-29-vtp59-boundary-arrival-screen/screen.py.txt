@@ -1,0 +1,82 @@
+"""VTP59 sparse boundary and arrival screen against one running server (token-id prompts, exact lengths)."""
+import json, random, sys, threading, time, urllib.request
+url, out, model = sys.argv[1], sys.argv[2], sys.argv[3]
+res = {'cells': {}, 'arrivals': {}}
+def save(): json.dump(res, open(out + '/result.json', 'w'), indent=1)
+def ids(n, seed): return random.Random(seed).choices(range(1000, 100000), k=n)
+
+def req(prompt, n_out, rec, delay=0.0, cancel_after=None, cancel_at_s=None):
+    time.sleep(delay)
+    body = json.dumps({'model': model, 'prompt': prompt, 'max_tokens': n_out, 'temperature': 0, 'ignore_eos': True,
+                       'stream': True, 'stream_options': {'include_usage': True}}).encode()
+    q = urllib.request.Request(url + '/v1/completions', data=body, headers={'Content-Type': 'application/json'})
+    t0 = time.perf_counter(); rec.update(sent=t0, at=[], done=False, cancelled=False)
+    try:
+        timeout = cancel_at_s if cancel_at_s else 900
+        with urllib.request.urlopen(q, timeout=timeout) as resp:
+            for raw in resp:
+                if not raw.startswith(b'data:') or b'[DONE]' in raw: continue
+                j = json.loads(raw[5:])
+                if j.get('usage'): rec['usage'] = j['usage']
+                for ch in j.get('choices', []):
+                    if ch.get('text'): rec['at'].append(time.perf_counter())
+                    if ch.get('finish_reason'): rec['done'] = True; rec['finish'] = ch['finish_reason']
+                if cancel_after is not None and len(rec['at']) >= cancel_after:
+                    rec['cancelled'] = True; break
+    except Exception as e:
+        if cancel_at_s: rec['cancelled'] = True
+        else: rec['error'] = repr(e)
+
+def pct(v, p):
+    v = sorted(v); return v[min(len(v) - 1, int(round(p * (len(v) - 1))))] if v else None
+
+def run(specs):
+    """specs: list of dicts of req() arguments; returns the cell summary."""
+    recs = [{} for _ in specs]
+    th = [threading.Thread(target=req, kwargs=dict(s, rec=r)) for s, r in zip(specs, recs)]
+    t0 = time.perf_counter()
+    for t in th: t.start()
+    for t in th: t.join()
+    wall = time.perf_counter() - t0
+    full = [(s, r) for s, r in zip(specs, recs) if not r['cancelled']]
+    gaps = [(b - a) * 1000 for _, r in full for a, b in zip(r['at'], r['at'][1:])]
+    ttft = [(r['at'][0] - r['sent']) * 1000 for _, r in full if r['at']]
+    bad = [r.get('error') or 'unfinished' for s, r in full if r.get('error') or not r['done']
+           or r.get('usage', {}).get('completion_tokens') != s['n_out'] or r.get('usage', {}).get('prompt_tokens') != len(s['prompt'])]
+    return {'ok': not bad, 'bad': bad[:3], 'wall_s': round(wall, 3), 'out_tps': round(sum(s['n_out'] for s, _ in full) / wall, 2),
+            'ttft_ms_max': round(max(ttft), 1) if ttft else None, 'ttft_ms_each': [round(x, 1) for x in ttft],
+            'gap_p95_ms': round(pct(gaps, .95), 1) if gaps else None, 'gap_max_ms': round(max(gaps), 1) if gaps else None}
+
+def cell(name, n, streams, n_out, seed):
+    res['cells'][name] = run([{'prompt': ids(n, seed * 100 + i), 'n_out': n_out} for i in range(streams)]); save()
+
+run([{'prompt': ids(2048, 1), 'n_out': 32}]); run([{'prompt': ids(512, 50 + i), 'n_out': 32} for i in range(8)])  # warm-up
+seed = 10
+for n in (64, 128, 256, 512, 1024):
+    seed += 1; cell(f'n{n}x8_128', n, 8, 128, seed)
+for n in (2047, 2048, 2049, 4095, 4096, 4097, 6144):
+    for c in (1, 4, 8):
+        seed += 1; cell(f'n{n}x{c}_128', n, c, 128, seed)
+cell('n2048x9_128_over_limit', 2048, 9, 128, 70)
+cell('n4096x8_32', 4096, 8, 32, 71); cell('n4096x8_512', 4096, 8, 512, 72); cell('n1024x6_1024', 1024, 6, 1024, 73)
+A = res['arrivals']
+# short beside long: four short prompts arrive 0.5 s apart while one long prompt prefills
+A['short_beside_long'] = run([{'prompt': ids(7000, 801), 'n_out': 128}] +
+                             [{'prompt': ids(256, 810 + i), 'n_out': 128, 'delay': 0.3 + 0.5 * i} for i in range(4)]); save()
+# long beside sustained short decoders: four are decoding when a 7000-token prompt arrives
+A['long_beside_decoders'] = run([{'prompt': ids(512, 820 + i), 'n_out': 1024} for i in range(4)] +
+                                [{'prompt': ids(7000, 830), 'n_out': 128, 'delay': 3.0}]); save()
+# staggered arrivals
+A['staggered_8x4096'] = run([{'prompt': ids(4096, 840 + i), 'n_out': 128, 'delay': 0.25 * i} for i in range(8)]); save()
+# cancellation: one cancelled while prefilling, one mid-decode, six must finish whole
+A['cancellation'] = run([{'prompt': ids(6144, 850), 'n_out': 128, 'cancel_at_s': 1.5},
+                         {'prompt': ids(512, 851), 'n_out': 512, 'cancel_after': 20}] +
+                        [{'prompt': ids(2048, 852 + i), 'n_out': 128, 'delay': 0.2} for i in range(6)]); save()
+A['after_cancellation'] = run([{'prompt': ids(4096, 870 + i), 'n_out': 64} for i in range(8)]); save()
+# shared prefix, cold then warm (a new tail each time)
+pre = ids(4096, 900)
+A['shared_prefix_cold'] = run([{'prompt': pre + ids(512, 910 + i), 'n_out': 128} for i in range(8)]); save()
+A['shared_prefix_warm'] = run([{'prompt': pre + ids(512, 930 + i), 'n_out': 128} for i in range(8)]); save()
+m = urllib.request.urlopen(url + '/metrics', timeout=30).read().decode()
+res['metrics'] = {l.split()[0]: float(l.split()[1]) for l in m.splitlines() if l and not l.startswith('#') and any(k in l for k in ('preemption', 'requests_running', 'requests_waiting', 'prefix'))}
+save(); print('load ok')
