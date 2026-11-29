@@ -53,8 +53,11 @@ On an empty work root, init then start serves Flash-Next and Qwen 27B on support
 
 2026-11-30 found while writing power approval: bc-serve verifies the gpu lease by reading the dev container's agent-lease record, so on a machine without that lease system no power write or approval is possible and a start stays at stock. A new machine needs a lease or owner check that bc-serve provides itself. Not decided or changed. Also fix for a new machine: bc-model is part of the container image, not the release, and it still defaults to efficient.
 
+2026-11-30 owner: automatic config creation is part of the 2.3 release (REL01). Read as bc-serve init and its acceptance criteria; model download and tuning help were not requested for this release and stay later work. The earlier lease note is resolved on the RSC22 branch: bc-serve no longer reads the platform lease.
+
 ## Change Log
 
 - 2026-11-29T22:54:45.752141+00:00 (created-by): Created by agent
 - 2026-11-29T22:55:23.048122+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:acceptance_criteria
 - 2026-11-29T23:22:21.655745+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T23:55:05.989087+00:00 (updated-by): Updated: section:notes

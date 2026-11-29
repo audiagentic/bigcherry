@@ -28,8 +28,13 @@ Status 2026-11-30.
 | Power transaction safety and recovery | PWR15 | yes | zero original cap refusal merged (#1889); refusing a start while a recovery is unfinished follows RSC22; part (a) moved to PWR17 |
 | Flash-Next efficient parity baseline, comparison for the bump | ENG09 | yes | run done; evidence PR #1893 queued |
 | Fresh-install start: external power profiles, default, power-approve, no platform lease in bc-serve | RSC22 | owner-requested for this release | builds, serving tests 40/40; not merged; real GPU start, host power file and platform launcher change open |
+| Built-in settings (card types, calibration seeds, helper profile) moved to YAML files | RSC23 | yes (owner 2026-11-30) | not started |
+| Automatic config creation (`bc-serve init`) for Flash-Next and Qwen 27B | RSC24 | yes (owner 2026-11-30) | not started; download and tuning help are later work |
+| Configurable timers | RSC25 | yes (owner 2026-11-30) | not started |
+| RAM offload on mixed cards, with RDNA2 | RSC26 | yes (owner 2026-11-30) | experimental fix only; data check not built; hang cause open; first hang round approved |
+| First-run calibration | RSC27 | yes (owner 2026-11-30) | in-session code merged, not wired to a normal start |
 
-**Not required for this release** (carried unless the owner pulls one in): RSC23 externalise other built-in data; RSC24 bc-serve init; RSC25 configurable timers; RSC26 RAM offload on mixed cards including RDNA2 (the approved first hang round still runs after the 2.3 GPU work); RHP16 first-run calibration; PWR17 power observations on ordinary starts; VTP63.
+**Not required for this release** (carried unless the owner pulls one in): PWR17 power observations on ordinary starts; VTP63; RHP16 apart from first-run calibration; model download and tuning help from RSC24.
 
 Other pending plan items are backlog, not part of this release.
 

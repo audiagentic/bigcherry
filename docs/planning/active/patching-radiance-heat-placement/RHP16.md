@@ -98,6 +98,8 @@ RESULTS 2026-11-10 (fresh calibration through the supported path after #801/#802
 
 2026-11-30 owner question: if a calibration does not exist, why can it not be created on first run? Wanted for fresh installs. Plan: when no matching record exists, a normal start collects from live traffic (in-session code from #1375, #1381, #1384), stores it in the work root and uses it on a later start; never blocks a start; no separate calibration run. Nothing sets auto_calibrate or the ingest store today, it has not run on 2.3, and it is not established that normal traffic yields a complete record. Move speed and reply-quality gates remain open. The power profile is no longer part of the key (#1877) and a normal start finds the work-root store. Shipping this host's record as a seed for matching hardware is an option. Follows RSC22 in the fresh-install order; state stays pending until started.
 
+2026-11-30: the first-run calibration part (note of the same day) is now RSC27, in the 2.3 release by owner direction. RHP16 keeps the rest of its scope.
+
 ## Status 2026-11-19 (live policy works natively on flashnext-4gpu)
 
 - **Historical result only (2026-11-19):** the now-removed native `serve --calibration-run` entrypoint then produced calibration records. The record key is the narrow policy-calibration key v2 (#1169): model, layout, objective, engine and helper GPU identities, helper roles/formats/kernels, histogram period, power profile, helper execution settings and remote service geometry; it excludes engine build, host pool, helper VRAM budgets, memory-plan identity and engine flags, so a rebuild or pin bump no longer orphans a record. New records keep `calibration_inputs`, `source_plan_key` and `source_engine_build` as provenance; legacy hash-only records are refused (recalibrate once). That historical calibration start filed its record under the key production looked up (a store-key bug that made native calibration unusable was fixed in the same PR).
@@ -668,3 +670,4 @@ Merge: off by default (no record in the production store). Enabling waits on the
 - 2026-11-29T18:46:51.236908+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T20:46:26.377191+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T22:55:27.984600+00:00 (updated-by): Updated: section:notes
+- 2026-11-29T23:55:10.995351+00:00 (updated-by): Updated: section:notes
