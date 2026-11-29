@@ -1,0 +1,189 @@
+"""VTP51: derive decode delta-net weight-prefetch admission from cache/state geometry."""
+from __future__ import annotations
+
+import re
+from bigcherry.patcher import Edit, FilePatch
+
+
+def rep(ident: str, before: str, after: str) -> Edit:
+    return Edit(
+        id=ident, anchor=re.escape(before), mode="replace", text=after,
+        guard=re.escape(after), expect_matches=1,
+        max_span_lines=max(6, before.count("\n") + 2),
+        rationale="VTP51: query cache and compute GDN prefetch budget without per-card limits",
+    )
+
+
+PATCHES = (
+    FilePatch(path="abi/rad_device.h", language="none",
+              description="Expose an ABI-layout-neutral current-rank cache query", edits=(
+        rep("vtp51-device-cache-api",
+            "int  rad_dev_props(int device, RadDeviceProps* out);\n",
+            "int  rad_dev_props(int device, RadDeviceProps* out);\n"
+            "/* VTP51: the current thread's device cache in bytes; 0 if unavailable. */\n"
+            "int64_t rad_dev_current_cache_bytes(void);\n"),
+    )),
+    FilePatch(path="core/device/device.h", language="none",
+              description="Declare HIP backend topology helper without changing plugin structs", edits=(
+        rep("vtp51-device-cache-helper",
+            "const DeviceBackend* hip_backend_if_present(void);\n",
+            "const DeviceBackend* hip_backend_if_present(void);\n"
+            "int64_t hip_on_die_cache_bytes(int device); /* VTP51: generic HSA topology */\n"),
+    )),
+    FilePatch(path="core/device/dispatch.cpp", language="none",
+              description="Query the current declared device, not an assumed rank index", edits=(
+        rep("vtp51-cache-current",
+            "int  rad_dev_props(int device, RadDeviceProps* o)  { return dev()->props(device, o); }\n",
+            """int  rad_dev_props(int device, RadDeviceProps* o)  { return dev()->props(device, o); }
+// VTP51: the engine binds each rank's device on its own declare thread.
+// Query this device, rather than treating a TP rank as a card number.
+int64_t rad_dev_current_cache_bytes(void) {
+    RadDeviceProps p{};
+    if (dev()->props(t_device, &p) < 0 || p.is_host_backend) return 0;
+#if defined(RAD_HAVE_HIP) && RAD_HAVE_HIP
+    return rad::hip_on_die_cache_bytes(t_device);
+#else
+    return 0;
+#endif
+}
+"""),
+    )),
+    FilePatch(path="core/device/hip.cpp", language="none",
+              description="Discover shared on-die cache from the matching PCI HSA agent", edits=(
+        rep("vtp51-hip-hsa",
+            "#include <hip/hip_runtime.h>\n",
+            "#include <hip/hip_runtime.h>\n"
+            "#include <hsa/hsa.h>\n"
+            "#include <hsa/hsa_ext_amd.h> // VTP51: cache topology, not card-name lookup\n"),
+        rep("vtp51-cache-query",
+            "int d_props(int device, RadDeviceProps* out) {\n",
+            """// VTP51: HSA exposes the shared last-level cache (including the L3 that
+// HIP's l2CacheSize excludes). Match by PCI domain and BDF, not device index,
+// model, product name or a per-card table. A missing query disables this hint.
+struct CacheQuery {
+    uint32_t domain, bdf;
+    int64_t bytes = 0;
+};
+hsa_status_t cache_size(hsa_cache_t cache, void* opaque) {
+    auto& q = *static_cast<CacheQuery*>(opaque);
+    uint8_t level = 0;
+    uint32_t kib = 0; // ROCr reports this size in KiB (as rocminfo and the KFD topology do), not bytes.
+    if (hsa_cache_get_info(cache, HSA_CACHE_INFO_LEVEL, &level) == HSA_STATUS_SUCCESS &&
+        hsa_cache_get_info(cache, HSA_CACHE_INFO_SIZE, &kib) == HSA_STATUS_SUCCESS &&
+        level >= 2 && (int64_t)kib * 1024 > q.bytes)
+        q.bytes = (int64_t)kib * 1024;
+    return HSA_STATUS_SUCCESS;
+}
+hsa_status_t cache_agent(hsa_agent_t agent, void* opaque) {
+    auto& q = *static_cast<CacheQuery*>(opaque);
+    uint32_t domain = UINT32_MAX, bdf = UINT32_MAX;
+    if (hsa_agent_get_info(agent, static_cast<hsa_agent_info_t>(HSA_AMD_AGENT_INFO_DOMAIN),
+                           &domain) == HSA_STATUS_SUCCESS &&
+        hsa_agent_get_info(agent, static_cast<hsa_agent_info_t>(HSA_AMD_AGENT_INFO_BDFID),
+                           &bdf) == HSA_STATUS_SUCCESS &&
+        domain == q.domain && (bdf & ~7u) == q.bdf)
+        (void)hsa_agent_iterate_caches(agent, cache_size, opaque);
+    return HSA_STATUS_SUCCESS;
+}
+int64_t on_die_cache(const hipDeviceProp_t& p) {
+    if (p.pciDomainID < 0 || p.pciBusID < 0 || p.pciDeviceID < 0) return 0;
+    CacheQuery q{(uint32_t)p.pciDomainID,
+                 (uint32_t)((p.pciBusID << 8) | (p.pciDeviceID << 3))};
+    return hsa_iterate_agents(cache_agent, &q) == HSA_STATUS_SUCCESS ? q.bytes : 0;
+}
+
+int d_props(int device, RadDeviceProps* out) {
+"""),
+        rep("vtp51-cache-helper",
+            "const DeviceBackend* hip_backend_if_present(void) {\n",
+            """int64_t hip_on_die_cache_bytes(int device) {
+    hipDeviceProp_t p{};
+    return hipGetDeviceProperties(&p, device) == hipSuccess ? on_die_cache(p) : 0;
+}
+
+const DeviceBackend* hip_backend_if_present(void) {
+"""),
+    )),
+    FilePatch(path="arch/common/rad_arch.h", language="none",
+              description="Overflow-safe constexpr state/cache admission", edits=(
+        rep("vtp51-derive-constexpr",
+            "constexpr int64_t kPrefetchRows = 16;\n",
+            """constexpr int64_t kPrefetchRows = 16;
+// VTP51: one decode recurrent update reads the per-sequence matrix and
+// writes its successor. Count both streams (read + write); this is a
+// conservative cache-traffic proxy, not a persistent cache reservation.
+// No card/model table and no threshold fraction.
+constexpr int64_t gdn_out_prefetch_seqs(int64_t cache_bytes, int64_t weight_bytes,
+                                        int64_t heads, int64_t key_dim,
+                                        int64_t value_dim, int64_t state_width) {
+    if (cache_bytes <= 0 || weight_bytes <= 0 || cache_bytes <= weight_bytes ||
+        heads <= 0 || key_dim <= 0 || value_dim <= 0 || state_width <= 0)
+        return 0;
+    const int64_t room = cache_bytes - weight_bytes;
+    if (state_width > room / 2 || heads > room / (2 * state_width))
+        return 0;
+    const int64_t hbytes = heads * (2 * state_width);
+    if (key_dim > room / hbytes) return 0;
+    const int64_t kbytes = hbytes * key_dim;
+    if (value_dim > room / kbytes) return 0;
+    return room / (kbytes * value_dim);
+}
+"""),
+    )),
+    FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none",
+              description="Derive the 27B GDN prefetch admission from per-rank state and cache", edits=(
+        rep("vtp51-q35-comment",
+            " * end) is read there. Only up to four sequences: at eight, their state traffic fills the memory\n"
+            " * and the read competes with it (25.22 -> 25.48 ms a step, against 19.40 -> 19.10 at one). */\n",
+            " * end) is read there. Its per-rank sequence limit is derived from the device's\n"
+            " * cache after reserving that read, and the recurrent state read and write. */\n"),
+        rep("vtp51-q35-remove-limit",
+            "constexpr int64_t kGdnOutPrefetchSeqs  = 4;\n",
+            "/* GDN prefetch sequence admission is computed from device/state geometry at declaration. */\n"),
+        rep("vtp51-q35-derive-limit",
+            '    if (g.world > 1 && !ctx->weight_prefetch_off && rad_op_declared(b, "prefetch")) {\n'
+            '        for (int64_t l = 0; l < m.n_main; ++l) {\n',
+            '    if (g.world > 1 && !ctx->weight_prefetch_off && rad_op_declared(b, "prefetch")) {\n'
+            '        const int64_t cache_bytes = rad_dev_current_cache_bytes();\n'
+            '        const int64_t state_width = rad_dtype_bytes(\n'
+            '            ctx->state_dtype == RAD_F16 ? RAD_F16 : RAD_F32, 1);\n'
+            '        const int64_t pf_limit = gdn_out_prefetch_seqs(\n'
+            '            cache_bytes, kGdnOutPrefetchBytes, gc.n_head_v, gc.head_k,\n'
+            '            gc.head_v, state_width);\n'
+            '        rad_note(b, "GDN out prefetch: cache=%lld reserved=%lld state-width=%lld limit=%lld",\n'
+            '                 (long long)cache_bytes, (long long)kGdnOutPrefetchBytes,\n'
+            '                 (long long)state_width, (long long)pf_limit);\n'
+            '        for (int64_t l = 0; l < m.n_main; ++l) {\n'),
+        rep("vtp51-q35-assign-limit",
+            "                lay.gdn.pf_out_seqs = kGdnOutPrefetchSeqs;\n",
+            "                lay.gdn.pf_out_seqs = pf_limit;\n"),
+    )),
+    FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none",
+              description="Derive Flash-Next GDN prefetch admission from per-rank state and cache", edits=(
+        rep("vtp51-q4-comment",
+            " * (the read stops at its end), on steps of up to kPrefetchRows rows and kGdnOutPrefetchSeqs\n"
+            " * sequences. Flash-Next at tp 2 under the draft head at depth 3: one stream 12.78 -> 12.58 ms a\n",
+            " * (the read stops at its end), on steps of up to kPrefetchRows rows and a limit computed\n"
+            " * from on-die cache, reserved weight bytes, and per-rank recurrent state traffic.\n"
+            " * Flash-Next at tp 2 under the draft head at depth 3: one stream 12.78 -> 12.58 ms a\n"),
+        rep("vtp51-q4-remove-limit",
+            "constexpr int64_t kGdnOutPrefetchSeqs  = 4;\n",
+            "/* GDN prefetch sequence admission is computed from device/state geometry at declaration. */\n"),
+        rep("vtp51-q4-derive-limit",
+            '    if (g.world > 1 && !ctx->weight_prefetch_off && rad_op_declared(b, "prefetch")) {\n'
+            '        for (Layer& lay : m.layers) {\n',
+            '    if (g.world > 1 && !ctx->weight_prefetch_off && rad_op_declared(b, "prefetch")) {\n'
+            '        const int64_t cache_bytes = rad_dev_current_cache_bytes();\n'
+            '        const int64_t state_width = rad_dtype_bytes(RAD_F32, 1);\n'
+            '        const int64_t pf_limit = gdn_out_prefetch_seqs(\n'
+            '            cache_bytes, kGdnOutPrefetchBytes, m.gcfg.n_head_v, m.gcfg.head_k,\n'
+            '            m.gcfg.head_v, state_width);\n'
+            '        rad_note(b, "GDN out prefetch: cache=%lld reserved=%lld state-width=%lld limit=%lld",\n'
+            '                 (long long)cache_bytes, (long long)kGdnOutPrefetchBytes,\n'
+            '                 (long long)state_width, (long long)pf_limit);\n'
+            '        for (Layer& lay : m.layers) {\n'),
+        rep("vtp51-q4-assign-limit",
+            "            lay.gdn.pf_out_seqs = kGdnOutPrefetchSeqs;\n",
+            "            lay.gdn.pf_out_seqs = pf_limit;\n"),
+    )),
+)
