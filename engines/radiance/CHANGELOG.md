@@ -1,5 +1,12 @@
 # Changelog
 
+## [2030.12.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.12.2...bc-radiance-2030.12.3) (2026-11-29)
+
+
+### Fixes
+
+* **radiance:** key stored startup measurements by what shapes them and measure again in the same start ([#1883](https://github.com/audiagentic/bigcherry/issues/1883)) ([1e02ba7](https://github.com/audiagentic/bigcherry/commit/1e02ba7d277a104d34164fa23251806931933a16))
+
 ## [2030.12.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.12.1...bc-radiance-2030.12.2) (2026-11-29)
 
 
