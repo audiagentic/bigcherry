@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_135522_rsc21-records-the-idle-overnig_8753",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC21 notes: overnight-idle requirement and the parked end-of-reply reuse assessment (not built).",
+  "timestamp-utc": "2026-11-29T13:55:22.150653Z",
+  "user-summary-candidate": "RSC21 records the idle-overnight requirement and why saving the end of a reply is parked."
+}
