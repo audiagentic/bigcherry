@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.94.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.1...bc-platform-1.94.2) (2026-11-29)
+
+
+### Fixes
+
+* **radiance:** find the live-placement calibration by model and cards only ([#1877](https://github.com/audiagentic/bigcherry/issues/1877)) ([fe4bce7](https://github.com/audiagentic/bigcherry/commit/fe4bce7ce57de7ebaf4bd20559706d54fd7bc13e))
+* **radiance:** keep a power qualification across kernel and driver upgrades ([#1878](https://github.com/audiagentic/bigcherry/issues/1878)) ([6c06180](https://github.com/audiagentic/bigcherry/commit/6c061807fe2c297fce1332be03436648177ecd2e))
+
 ## [1.94.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.0...bc-platform-1.94.1) (2026-11-29)
 
 
