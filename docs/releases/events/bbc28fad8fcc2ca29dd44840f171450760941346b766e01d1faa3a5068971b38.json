@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261129_234601_the-larger-batch-step-shipped_1492",
+  "files": [
+    "docs/evidence/2026-11-30-vtp59-bf16i8-quality/README.md",
+    "docs/planning/completed/run-dense-27b-virtual-tp/VTP59.md",
+    "docs/planning/active/run-dense-27b-virtual-tp/VTP63.md"
+  ],
+  "plan-item-ids": [
+    "VTP59",
+    "VTP63"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bf16_i8 quality of the shipped 4096-token batch budget passes the 27B thresholds against the previous 2048 on both two- and three-card layouts. VTP59 closed with a lead waiver limited to the accepted 4096 default; the uncovered cells moved to VTP63.",
+  "timestamp-utc": "2026-11-29T23:46:01.395072Z",
+  "user-summary-candidate": "The larger batch step shipped for the dense 27B layouts does not change output quality in the standard check."
+}
