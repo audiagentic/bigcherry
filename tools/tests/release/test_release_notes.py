@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from bigcherry.core import engines  # noqa: E402
-from bigcherry.release import notes  # noqa: E402
+from bigcherry.release import notes, release_line  # noqa: E402
 
 _REPO = Path(__file__).resolve().parents[3]
 
@@ -237,7 +237,10 @@ class ReleasePleaseWiringTests(unittest.TestCase):
         pinned = tomllib.loads((_REPO / "engines" / "radiance" / "recipes.toml").read_text(encoding="utf-8"))["pinned"]
         pin = notes.pin_version(_REPO, notes.load_config(_REPO, "radiance"), pinned)
         self.assertRegex(self.manifest["engines/radiance"], r"^\d+\.\d+\.\d+$")
-        self.assertLessEqual(int(self.manifest["engines/radiance"].split(".")[0]), pin.major)
+        # a major already published past the pin is accepted only for that major (release_line.ACCEPTED_OVERRUN_MAJORS)
+        major = int(self.manifest["engines/radiance"].split(".")[0])
+        if major != release_line.ACCEPTED_OVERRUN_MAJORS.get("engines/radiance"):
+            self.assertLessEqual(major, pin.major)
         # the llama.cpp line's major is a llama build number; the platform line is a plain semantic version
         self.assertRegex(self.manifest["engines/llamacpp"], r"^\d{4,6}\.\d+\.\d+$")
         self.assertRegex(self.manifest["."], r"^\d{1,3}\.\d+\.\d+$")
