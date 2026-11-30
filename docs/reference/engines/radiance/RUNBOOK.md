@@ -43,6 +43,16 @@ For a foreground process supervised by the caller, use `bc-serve serve CONFIG` w
 
 Obtain the exclusive `gpu` lease **before** a hardware start, measure, calibration, or benchmarking operation, and keep it through verified child exit and power restoration. Native start performs helper ordering, measured-plan admission, SDK checks, health/canary, power ownership and stop. Failure is a typed refusal, never a fallback to an old launcher. Full dense/helper hardware parity remains blocked on [S15](RSC02_S15_ACCEPTANCE.md).
 
+## A config for a new host
+
+`bc-serve init [MODEL] --work-root DIR [--model-root DIR]` writes an editable config for this host's cards. It detects
+the cards by architecture, reads the release's shipped configs for the model (by name or model path, e.g. `qwen27b`,
+`flashnext`), keeps those whose `x-bigcherry.ranks` and `helpers` the cards satisfy (and, with `--model-root`, whose
+model file exists), and copies the best one to `DIR/configs/NAME.yaml`: most cards used, then the config marked
+`x-bigcherry.recommended: true`, then the longest context. It prints the `bc-serve start` line to use, never overwrites
+an existing file (`--name` picks another), and refuses with each candidate's reason when none fits. `--list` shows the
+candidates without writing. The copy is an ordinary native config; memory sizes are still derived at start.
+
 ## Configs and quality
 
 The packaged serving configs are one native YAML per config (`configs/NAME.yaml`; the roster is the YAML files in `engines/radiance/configs`). Use `bc-serve explain CONFIG --model-root DIR` to inspect effective intent (it reads `NAME.yaml` from the verified bundle, else from `--configs DIR`, or from `--native-config YAML`, and runs the same admission as a start, offline) and `bc-serve status` to inspect the owned run. See [SERVING_MANIFEST.md](SERVING_MANIFEST.md) for manifest semantics, [LIVE_PLACEMENT.md](LIVE_PLACEMENT.md) for heat policy, and [enhancements](ENHANCEMENTS.md) for patch validation state.

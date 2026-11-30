@@ -1,5 +1,6 @@
 #include "serving.h"
 #include "data_files.h"
+#include "config_init.h"
 
 #include "serving_codec.h"
 #include "live_policy.h"
@@ -52,6 +53,8 @@ void usage() {
     std::cout
         << "bc-serve (RSC01 read-only)\n"
            "  --detect [--json] [--sys-root DIR]\n"
+           "  init [MODEL] --work-root DIR [--model-root DIR] [--configs DIR] [--name NAME] [--list]\n"
+           "                     write an editable config for this host's cards from the release's shipped configs\n"
            "  --schema\n"
            "  --validate <site.toml> [profile.toml] [--set key=value]\n"
            "  --explain [--json] [--site FILE] [--profile FILE] [--set key=value]\n"
@@ -733,6 +736,84 @@ const std::string cache_note = work_root.empty()
 
 } // namespace
 
+// `bc-serve init [MODEL] --work-root DIR [--model-root DIR] [--configs DIR] [--name NAME] [--list] [--sys-root DIR]`:
+// write an editable config for this host's cards from the release's shipped configs (RSC24 gate B).
+int init_command(int argc, char** argv) {
+    namespace ci = bc::serving::config_init;
+    std::string model, name;
+    fs::path work_root, model_root, sys_root = "/";
+    std::vector<fs::path> configs;
+    bool list = false;
+    for (int i = 2; i < argc; ++i) {
+        const std::string arg = argv[i];
+        auto need = [&]() {
+            if (++i >= argc) throw std::runtime_error("init: " + arg + " requires a value");
+            return std::string(argv[i]);
+        };
+        if (arg == "--help" || arg == "-h") { usage(); return 0; }
+        else if (arg == "--work-root") work_root = need();
+        else if (arg == "--model-root") model_root = need();
+        else if (arg == "--configs") configs.emplace_back(need());
+        else if (arg == "--name") name = need();
+        else if (arg == "--sys-root") sys_root = need();
+        else if (arg == "--list") list = true;
+        else if (!arg.empty() && arg.front() != '-' && model.empty()) model = arg;
+        else throw std::runtime_error("init: unknown or repeated option " + arg);
+    }
+    if (configs.empty()) {
+        const fs::path self = fs::read_symlink("/proc/self/exe");
+        if (const auto prefix = bc::serving::installed_prefix(self)) configs.push_back(*prefix / "configs");
+        else throw std::runtime_error("init: not an installed release: name the shipped configs with --configs DIR");
+    }
+    const auto cards = ci::cards_by_arch(bc::serving::detect(sys_root));
+    auto found = ci::candidates(configs, model, cards);
+    // A model file missing under --model-root takes a config out of the choice (it is still listed, with the reason).
+    if (!model_root.empty())
+        for (auto& c : found)
+            if (c.fits) {
+                const std::string rel = c.doc.at("models").begin().value().value("model", "");
+                std::error_code error;
+                if (!rel.empty() && !fs::exists(model_root / rel, error)) {
+                    c.fits = false;
+                    c.why_not = "model file not found: " + (model_root / rel).string();
+                }
+            }
+    std::stable_sort(found.begin(), found.end(), [](const ci::Candidate& a, const ci::Candidate& b) {
+        return a.fits && !b.fits;
+    });
+    std::string detected;
+    for (const auto& [arch, n] : cards) detected += (detected.empty() ? "" : ", ") + std::to_string(n) + " " + arch;
+    std::cout << "init: cards on this host: " << (detected.empty() ? "none" : detected) << '\n';
+    if (list || found.empty() || !found.front().fits) {
+        for (const auto& c : found)
+            std::cout << (c.fits ? "  fits     " : "  no       ") << c.name
+                      << (c.fits ? " (" + std::to_string(c.cards) + " cards, context " + std::to_string(c.max_model_len) + ")"
+                                 : ": " + c.why_not) << '\n';
+        if (found.empty())
+            throw std::runtime_error("init: no shipped config matches '" + model + "'");
+        if (!found.front().fits)
+            throw std::runtime_error("init: no shipped config for '" + model + "' fits this host's cards (listed above)");
+        if (list) return 0;
+    }
+    if (work_root.empty()) throw std::runtime_error("init requires --work-root DIR");
+    const auto& chosen = found.front();
+    const std::string out_name = name.empty() ? chosen.name : name;
+    const fs::path out = fs::absolute(work_root) / "configs" / (out_name + ".yaml");
+    if (fs::exists(out))
+        throw std::runtime_error("init: " + out.string() + " exists; edit it, or choose another --name");
+    fs::create_directories(out.parent_path());
+    {
+        std::ofstream file(out, std::ios::binary);
+        file << ci::written_text(chosen, cards);
+        if (!file) throw std::runtime_error("init: cannot write " + out.string());
+    }
+    std::cout << "init: wrote " << out.string() << " from " << chosen.name << " (" << chosen.cards << " cards)\n"
+              << "init: start it with: bc-serve start " << out_name << " --configs " << out.parent_path().string()
+              << " --work-root " << fs::absolute(work_root).string()
+              << (model_root.empty() ? std::string(" --model-root DIR") : " --model-root " + model_root.string()) << '\n';
+    return 0;
+}
+
 int main(int argc, char** argv) {
     try {
         // An installed release carries its data files (card types, ...) under data/.
@@ -744,6 +825,8 @@ int main(int argc, char** argv) {
             const std::string cmd(argv[1]);
             if (cmd == "explain")
                 return explain_command(argc, argv);
+            if (cmd == "init")
+                return init_command(argc, argv);
             if (cmd == "power-recover")
                 return power_recover_command(argc, argv);
             if (cmd == "helper-exec")
