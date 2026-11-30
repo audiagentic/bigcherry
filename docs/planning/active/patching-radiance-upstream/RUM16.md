@@ -57,6 +57,8 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 
 2026-11-30 diagnostic isolation slice: rad0055 removed from stock/routing/VTP44 sources, retained in radiance-diag. Stock 35->34 patches and 29 fewer stock anchors; union gains one CMake capability anchor, now 660. Native inspector advertises actual compiled capability, absent/false refuses trace before measuring/admission; managed engine also refuses. Four diagnostic files byte-identical to previous stock trace; stock retains required MoE/prefill hooks. All 50 catalog packages, five sources and three tier experiments rebase clean, two rewrite gates and 20 offline mechanics/recipe/coupling tests pass; patch-lint passed using project Python (legacy warnings). New C++ preflight and entry refusal tests authored but not compiled during other agent GPU stress. Canonical build and diagnostic runtime evidence still required. No kernel change.
 
+2026-11-30 KV native sizing seam: rad0048 anchors the packed-format table at the following RadArchProbe declaration comment rather than copying the entire native rad_kv_row_elems implementation. Layout0 continues to call native sizing. Complete stock composed source tree is byte-identical to 41505d3f4; native rewrite gate passes. Three focused tests pass (including compiled ABI/row fixture and reapplication after upstream sizing-body modification). Union anchor bytes 84294->84031, inserted bytes 610142->609942; count unchanged. No ABI/layout/capability or kernel change.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -68,3 +70,4 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 - 2026-11-30T05:44:31.706518+00:00 (updated-by): Updated: section:validation, section:effort_risk
 - 2026-11-30T06:13:04.882803+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:32:21.996701+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:35:46.023803+00:00 (updated-by): Updated: section:notes

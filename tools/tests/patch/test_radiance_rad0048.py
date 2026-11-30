@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import tempfile
+from dataclasses import replace
 import shutil
 import subprocess
 import sys
@@ -61,6 +63,30 @@ class Abi47ContractTests(unittest.TestCase):
         self.assertLess(ordered.index(PIPELINE), ordered.index(BATCH))
         self.assertLess(ordered.index(BATCH), ordered.index(PACKAGE))
         assert_promoted_recipe(self, PACKAGE)
+
+    def test_native_row_sizing_body_is_not_an_anchor(self):
+        checkout = radiance_checkout()
+        if checkout is None:
+            self.skipTest("set RADIANCE_SRC to the reviewed checkout")
+        from _vtp_promotion_support import CANDIDATE_COMMIT, seed_pinned_paths
+        builder = next(f for f in load_patch_files(PACKAGE) if f.path == "abi/rad_builder.h")
+        edit = next(e for e in builder.edits if e.id == "abi44-kv-formats")
+        focal = replace(builder, edits=(edit,))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            seed_pinned_paths(checkout, root, [focal], CANDIDATE_COMMIT)
+            path = root / builder.path
+            original = path.read_text()
+            revised = original.replace("    if (dtype == RAD_I4R)", "    /* Native sizing evolved. */\n    if (dtype == RAD_I4R)", 1)
+            self.assertNotEqual(original, revised)
+            path.write_text(revised)
+            result = apply_all([focal], root)
+            self.assertTrue(all(x.ok for x in result), result)
+            composed = path.read_text()
+            self.assertIn("/* Native sizing evolved. */", composed)
+            self.assertIn("return rad_kv_row_elems(dtype, head_dim);", composed)
+            self.assertTrue(all(x.ok for x in apply_all([focal], root)))
+            self.assertEqual(path.read_text(), composed)
 
     def test_frozen_abi46_prefix_extends_once_and_release_fixture_runs(self):
         checkout = radiance_checkout()

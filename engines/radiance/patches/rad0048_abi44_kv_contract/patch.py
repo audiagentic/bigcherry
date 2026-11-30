@@ -25,13 +25,6 @@ def _replace(edit_id: str, before: str, after: str, guard: str) -> Edit:
     )
 
 
-_KV_ROW_ELEMS = """static inline int64_t rad_kv_row_elems(uint32_t dtype, int64_t head_dim) {
-    if (dtype == RAD_I4R) return head_dim + 4;
-    if (dtype == RAD_I6R) return head_dim * 3 / 2 + 4;
-    return 2 * head_dim + (dtype == RAD_I8 ? 4 : 0);
-}
-"""
-
 _KV_LAYOUTS = r"""
 /* BigCherry ABI44 packed KV formats. Layout 0 uses the native dtype:
  * E4M3 has no stored scales and native I8 has two scales per head. Packed
@@ -201,8 +194,8 @@ PATCHES = (
     FilePatch(path="abi/rad_builder.h", language="none", description="Local ABI44 KV layout contract", edits=(
         _replace("abi44-string-header", '#include "rad_abi.h"\n',
                  '#include "rad_abi.h"\n#include <string.h>\n', '#include <string.h>'),
-        _replace("abi44-kv-formats", _KV_ROW_ELEMS, _KV_ROW_ELEMS + _KV_LAYOUTS,
-                 "#define RAD_KV_LAYOUTS(X)"),
+        _replace("abi44-kv-formats", "\n/* RadArchProbe::chain_pays. */",
+                 _KV_LAYOUTS + "\n/* RadArchProbe::chain_pays. */", "#define RAD_KV_LAYOUTS(X)"),
         _replace("abi44-build-context", _CTX_END,
                  "    int64_t pipelined_prefill_min_rows;\n"
                  "\n"

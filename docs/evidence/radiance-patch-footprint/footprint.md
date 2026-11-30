@@ -17,7 +17,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0045_expert_route_replay` | 15 | 0 | 36 | 36 | 36 | 3102 | 27790 |
 | `rad0055_step_phase_trace` | 5 | 0 | 30 | 30 | 30 | 4777 | 15278 |
 | `rad0036_prefill_governor` | 11 | 1 | 29 | 29 | 30 | 8060 | 38014 |
-| `rad0048_abi44_kv_contract` | 9 | 1 | 28 | 28 | 29 | 1805 | 9303 |
+| `rad0048_abi44_kv_contract` | 9 | 1 | 28 | 28 | 29 | 1542 | 9103 |
 | `rad0054_attn_prefill_fp8` | 11 | 0 | 25 | 24 | 25 | 1500 | 16621 |
 | `rad0049_qwen4exp_e4m3_kv` | 7 | 1 | 23 | 23 | 24 | 2166 | 16136 |
 | `rad0052_b16_kv_geometries` | 8 | 0 | 23 | 20 | 23 | 1824 | 21134 |
@@ -81,7 +81,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `arch/common/rad_block_gdn_q.h` | 3 | 11 | 4245 | `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0027_mixed_one_pipelined_prefill` |
 | `libr4d/r4d_attn_paged_h256_gqa6.hip` | 3 | 10 | 471 | `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
 | `core/build/rad_builder.cpp` | 3 | 9 | 1137 | `rad0016_vtp14_rank_code_selection`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts` |
-| `abi/rad_builder.h` | 3 | 7 | 673 | `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0048_abi44_kv_contract` |
+| `abi/rad_builder.h` | 3 | 7 | 410 | `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0048_abi44_kv_contract` |
 | `abi/rad_abi_layout_rows.h` | 3 | 6 | 255 | `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0048_abi44_kv_contract` |
 | `arch/common/rad_linear.h` | 3 | 6 | 811 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0025_multiseq_pipelined_prefill`, `rad0030_int8_pipelined_prefill` |
 | `libr4d/r4d_shapes.cpp` | 3 | 6 | 287 | `rad0045_expert_route_replay`, `rad0046_retained_moe_rows`, `rad0051_b16_kv_kernels` |
