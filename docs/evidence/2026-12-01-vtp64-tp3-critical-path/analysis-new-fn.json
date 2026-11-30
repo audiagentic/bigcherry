@@ -1,0 +1,38 @@
+[
+ {
+  "phase": "prefill2k",
+  "wall_s": 0.660782179,
+  "ranks": {
+   "0": {
+    "steps": 4,
+    "compute_ms": 654.4157299999999,
+    "collective_ms": 0.0,
+    "idle_wait_ms": 0.0,
+    "host_kv_wait_ms": 0.0,
+    "top_ops_ms": {
+     "unclassified": 654.4157299999999
+    }
+   }
+  },
+  "critical_rank": 0,
+  "others_wait_ms": {}
+ },
+ {
+  "phase": "prefill44k",
+  "wall_s": 15.662412958,
+  "ranks": {
+   "0": {
+    "steps": 48,
+    "compute_ms": 15444.648053,
+    "collective_ms": 0.0,
+    "idle_wait_ms": 0.0,
+    "host_kv_wait_ms": 0.0,
+    "top_ops_ms": {
+     "unclassified": 15444.648052999999
+    }
+   }
+  },
+  "critical_rank": 0,
+  "others_wait_ms": {}
+ }
+]

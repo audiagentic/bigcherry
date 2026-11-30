@@ -1,0 +1,41 @@
+"""VTP64 step 1: per phase window, per rank: compute, collective (all-reduce), idle wait (launch gaps), and per-op time.
+python3 analyse.py PHASES_JSON TRACE_DIR [OUT_JSON]
+Device intervals per lane; compute and collective are summed busy time, not a critical path (rad0055 semantics)."""
+import json, glob, os, sys, collections
+
+phases = json.load(open(sys.argv[1]))['phases']
+tdir = sys.argv[2]
+ranks = {}
+for f in sorted(glob.glob(os.path.join(tdir, 'engine-rank-*.jsonl'))):
+    r = int(os.path.basename(f)[len('engine-rank-'):-len('.jsonl')])
+    ranks[r] = [json.loads(l) for l in open(f) if l.strip()]
+out = []
+for ph in phases:
+    a, b = ph['start_ns'], ph['end_ns']
+    row = {'phase': ph['phase'], 'wall_s': (b - a) / 1e9, 'ranks': {}}
+    for r, steps in sorted(ranks.items()):
+        sel = [s for s in steps if s.get('valid') and a <= s['wall_start_ns'] <= b]
+        ops = collections.Counter()
+        for s in sel:
+            for k, v in s.items():
+                if isinstance(v, list) and v and isinstance(v[0], dict) and 'op' in v[0]:
+                    for sp in v:
+                        ops[sp['op']] += sp.get('ms', 0.0)
+        tot = lambda k: sum(s.get(k) or 0.0 for s in sel)
+        row['ranks'][r] = {'steps': len(sel), 'compute_ms': tot('compute_ms'), 'collective_ms': tot('collective_ms'),
+                           'idle_wait_ms': tot('idle_wait_ms'), 'host_kv_wait_ms': tot('host_kv_wait_ms'),
+                           'top_ops_ms': dict(ops.most_common(8))}
+    rr = row['ranks']
+    if rr:
+        crit = max(rr, key=lambda r: rr[r]['compute_ms'])
+        row['critical_rank'] = crit
+        row['others_wait_ms'] = {r: rr[crit]['compute_ms'] - rr[r]['compute_ms'] for r in rr if r != crit}
+    out.append(row)
+print(f"{'phase':12} {'wall s':>7} {'rank':>4} {'steps':>6} {'compute ms':>11} {'collective ms':>13} {'idle ms':>9}  top ops")
+for row in out:
+    for r, v in row['ranks'].items():
+        mark = '*' if r == row.get('critical_rank') else ' '
+        top = ', '.join(f'{k} {ms:.0f}' for k, ms in list(v['top_ops_ms'].items())[:4])
+        print(f"{row['phase']:12} {row['wall_s']:7.2f} {r:>3}{mark} {v['steps']:6d} {v['compute_ms']:11.1f} {v['collective_ms']:13.1f} {v['idle_wait_ms']:9.1f}  {top}")
+if len(sys.argv) > 3:
+    json.dump(out, open(sys.argv[3], 'w'), indent=1)

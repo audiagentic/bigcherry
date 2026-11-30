@@ -1,0 +1,46 @@
+{
+ "url": "http://127.0.0.1:18413",
+ "model": "flashnext",
+ "phases": [
+  {
+   "phase": "prefill2k",
+   "prompt_tokens": 2037,
+   "start_ns": 1796049837829337037,
+   "end_ns": 1796049838490119216,
+   "requests": [
+    {
+     "start_ns": 1796049837829337948,
+     "end_ns": 1796049838490115859,
+     "usage": {
+      "prompt_tokens": 2037,
+      "completion_tokens": 1,
+      "total_tokens": 2038,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": "prefill44k",
+   "prompt_tokens": 43743,
+   "start_ns": 1796049840532398668,
+   "end_ns": 1796049856194811626,
+   "requests": [
+    {
+     "start_ns": 1796049840532401442,
+     "end_ns": 1796049856194808355,
+     "usage": {
+      "prompt_tokens": 43743,
+      "completion_tokens": 1,
+      "total_tokens": 43744,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
