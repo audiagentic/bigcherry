@@ -15,6 +15,7 @@
  * One line per op: what was done, what it returned (jobs, counts, entries the tier dropped), the tier's counters and a
  * digest of every key's state. The ops include transfers left outstanding while other ops run, whole batches that fail
  * (a failed rank), an arena smaller and larger than what is published, and a loan with stragglers. */
+#include "invariants.h"
 #include "mem/kv.h"
 #include "mem/kvtier.h"
 #include "mem/pools.h"
@@ -100,8 +101,10 @@ public:
             const std::vector<int32_t> t = prompt_of(f, kMaxLen);
             BlockHash parent;
             for (int b = 0; (b + 1) * kBlock <= kMaxLen; ++b) {
+                const BlockHash up = parent;
                 parent = chain_block_hash(parent, t.data() + b * kBlock, kBlock, nullptr, 0, b * kBlock);
                 keys_.push_back(parent);
+                if (b > 0) parents_[{parent.lo, parent.hi}] = up;
                 names_[{parent.lo, parent.hi}] = std::to_string(f) + "." + std::to_string(b);
             }
         }
@@ -359,9 +362,29 @@ public:
             note_.clear();
             std::string what = step();
             lines.push_back(std::to_string(op) + " " + what + note_ + state());
+            check(op);
         }
         return lines;
     }
+
+    /* invariants.h after every op. The first violation of each kind is printed with its op. */
+    void check(int op) {
+        std::vector<TierJob> out;
+        for (const auto& batch : flying_) out.insert(out.end(), batch.begin(), batch.end());
+        const InvariantReport r = CacheMethodTestAccess::check(tiers_, pc_, out, [this](const BlockHash& h, BlockHash* p) {
+            const auto it = parents_.find({h.lo, h.hi});
+            if (it == parents_.end()) return false;
+            *p = it->second;
+            return true;
+        });
+        for (const auto& [kind, n] : r.broken) {
+            if (broken_[kind] == 0)
+                std::fprintf(stderr, "%s op %d: %s\n", sc_.name, op, r.first.c_str());
+            broken_[kind] += n;
+        }
+    }
+    /* Violations per kind over the whole trace. */
+    std::map<std::string, int64_t> broken_;
 
     std::map<std::string, int64_t> seen_;
     const IdleTiers& tiers() const { return tiers_; }
@@ -377,6 +400,7 @@ private:
     IdleTiers tiers_;
     std::vector<BlockHash> keys_;
     std::map<std::pair<uint64_t, uint64_t>, std::string> names_;
+    std::map<std::pair<uint64_t, uint64_t>, BlockHash> parents_;
     std::vector<uint64_t> live_;
     std::deque<std::vector<TierJob>> flying_;
     std::string note_;
@@ -420,7 +444,7 @@ int main(int argc, char** argv) {
     const bool record = argc > 2 && std::strcmp(argv[2], "--record") == 0;
     const bool print = argc > 2 && std::strcmp(argv[2], "--print") == 0;
     int bad = 0;
-    std::map<std::string, int64_t> seen;
+    std::map<std::string, int64_t> seen, broken;
     for (const Scenario& sc : kScenarios) {
         Run run(sc);
         if (!run.build()) {
@@ -429,6 +453,7 @@ int main(int argc, char** argv) {
         }
         const std::vector<std::string> lines = run.trace();
         for (const auto& [k, v] : run.seen_) seen[k] += v;
+        for (const auto& [k, v] : run.broken_) broken[k] += v;
         if (run.tiers().stats().held_back > 0) seen["held back"] += run.tiers().stats().held_back;
         if (print) {
             for (const std::string& l : lines) std::printf("%s %s\n", sc.name, l.c_str());
@@ -462,6 +487,13 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "\nno '%s' in any scenario\n", k);
             ++bad;
         }
+    }
+    /* Every kind must hold, except closure: the tier before slice 2 does not keep it (the design's "Invariants"), so
+     * it is reported until the mechanism does. */
+    std::printf("\ninvariants:");
+    for (const char* k : {"slots", "jobs", "index", "closure"}) {
+        std::printf(" %s=%lld", k, (long long)broken[k]);
+        if (broken[k] > 0 && std::strcmp(k, "closure") != 0) ++bad;
     }
     std::printf("\n%s\n", bad ? "FAIL" : record ? "recorded" : "OK");
     return bad ? 1 : 0;

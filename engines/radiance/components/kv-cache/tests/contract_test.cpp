@@ -2,6 +2,7 @@
  * compiled one and asks for everything the mechanism must refuse: ids it was never given, one entry twice, more copies
  * than slots, drops nobody needs, the loss of an only copy where that is not allowed, a value that is no action, and an
  * exception in the middle of a plan. After every step each host slot has one owner and each record at most one job. */
+#include "invariants.h"
 #include "mem/kv.h"
 #include "mem/kvtier.h"
 #include "mem/pools.h"
@@ -31,35 +32,13 @@ const char* g_case = "";
 namespace kvc = bc::kv_cache;
 
 namespace rad {
-/* The tier's and the cache's way in (a friend of both). */
-struct CacheMethodTestAccess {
-    static void set(IdleTiers& t, std::unique_ptr<kvc::CacheMethod> m) { t.method_ = std::move(m); }
-    static void set(PrefixCache& c, std::unique_ptr<kvc::CacheMethod> m) { c.own_method_ = std::move(m); }
-
-    /* `out` holds every job planned and not yet reported. */
-    static void owners(const IdleTiers& t, const std::vector<TierJob>& out) {
-        std::set<int32_t> slots;
-        size_t owned = 0, pending = 0;
-        for (const auto& [key, r] : t.recs_) {
-            if (r.pending) ++pending;
-            if (r.host_slot >= 0) { slots.insert(r.host_slot); ++owned; }
-        }
-        std::set<std::pair<uint64_t, uint64_t>> keys;
-        for (const TierJob& j : out) {
-            CHECK(keys.insert({ j.key.lo, j.key.hi }).second);
-            const auto it = t.recs_.find(j.key);
-            CHECK(it != t.recs_.end() && it->second.pending);
-            if (j.kind == TierJob::Kind::WriteBack) {  /* the job owns its slot until it reports */
-                CHECK(j.host_slot >= 0);
-                slots.insert(j.host_slot);
-                ++owned;
-            }
-        }
-        CHECK(pending == out.size());
-        CHECK(slots.size() == owned);
-        CHECK((int64_t)owned == const_cast<IdleTiers&>(t).arena().used_slots());
-    }
-};
+/* Slot ownership and one job per record (invariants.h), as test checks. */
+void owners_of(const IdleTiers& t, const std::vector<TierJob>& out) {
+    InvariantReport r;
+    CacheMethodTestAccess::check_tier(t, out, &r);
+    CHECK(r.clean());
+    if (!r.clean()) std::fprintf(stderr, "  %s\n", r.first.c_str());
+}
 }  // namespace rad
 
 using namespace rad;
@@ -132,7 +111,7 @@ struct Tier {
             owners();
         }
     }
-    void owners() { CacheMethodTestAccess::owners(t, out); }
+    void owners() { owners_of(t, out); }
     /* `i` in the host tier only. */
     void host_only(int i, uint64_t at) {
         publish(i, at);
@@ -448,7 +427,7 @@ struct Cache {
         std::vector<TierJob> v;
         tiers.plan_writeback(64, &v);
         for (const TierJob& j : v) tiers.report(j, true);
-        CacheMethodTestAccess::owners(tiers, {});
+        owners_of(tiers, {});
     }
 };
 
@@ -497,7 +476,7 @@ void reclaim_decisions() {
         CHECK(x.pc.resident() == 4 && x.pc.stats().drops == 2);
         CHECK(x.pc.trim(100) == 4);
         CHECK(x.pc.resident() == 0 && x.pc.size() == 6 && x.pc.stats().evictions == 0);
-        CacheMethodTestAccess::owners(x.tiers, {});
+        owners_of(x.tiers, {});
     }
     g_case = "eviction where the request allows it";
     {
@@ -506,7 +485,7 @@ void reclaim_decisions() {
         script(x.tiers)->reclaim = all(kvc::ReclaimAction::Evict);
         CHECK(x.pc.evict_lru(3) == 3);
         CHECK(x.pc.size() == 1 && x.pc.stats().evictions == 3);
-        CacheMethodTestAccess::owners(x.tiers, {});
+        owners_of(x.tiers, {});
     }
     g_case = "clean when offered, not when applied";
     {
@@ -556,7 +535,7 @@ void reclaim_decisions() {
         copy_all(x.tiers);
         x.publish(1, 1);                   /* a sequence frees blocks: the loan asks again */
         CHECK(x.pc.drop_clean(0) == 4 - taken);
-        CacheMethodTestAccess::owners(x.tiers, {});
+        owners_of(x.tiers, {});
     }
     g_case = "no host tier";
     {
