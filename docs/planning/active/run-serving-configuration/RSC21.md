@@ -94,6 +94,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 
 - 2026-11-30 correction to the note above: the rad0076 lane build DID restore the 57K conversation from host memory. The session list lags the engine by up to several seconds, so counters read right after the reply still showed 0; read 5 s later they showed restores 1, promoted 3,544 blocks, conversation back in VRAM, reply ids equal to the VRAM-resumed ones (docs/evidence/2026-11-30-rsc21-short-resume, provenance-sessions.json). Return took 2.3 s against 24.8 s recomputed on the installed release (tier off), same schedule. Counters must be read after a settle time until the lag is explained (RSC26). Still unproven: byte-level equality of restored data, behaviour under mixed load, and the earlier hang.
 
+- 2026-11-30 owner direction (relayed by the lead): any Claude Code test against the local model uses a 256K context (CLAUDE_CODE_MAX_CONTEXT_TOKENS) and a very high thinking budget or effort; the HTTP 400 at the client's default effort is a server defect to fix, not a setting to avoid. Cause (the lead, checked on cards with the installed release): Qwen3.8's chat template accepts reasoning_effort xhigh (default), medium and low only, and Claude Code sends high; the engine's reasoning-effort-map key (FROM=TO) maps it, and the shipped configs carry high=xhigh,max=xhigh (queued fix). The first client session (docs/evidence/2026-11-30-rsc21-short-resume, section C) therefore ran at effort medium and with the default context; it is to be redone at 256K and the highest effort against a config with the map, with budgets large enough that the model's thinking does not use the whole reply (Qwen thinks until the budget ends unless enable_thinking is false). Not done yet.
+
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
@@ -104,3 +106,4 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 - 2026-11-29T23:21:54.709275+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:25:17.394390+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:45:56.859531+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:28:19.346223+00:00 (updated-by): Updated: section:notes
