@@ -1,9 +1,13 @@
 # Run Multi Engine
 
-## Next actions (reconciled 2026-11-10)
+## Remaining owners (2026-11-30)
 
-1. MEN26: audit current-pin patch promotion and Radiance release deployment; do not duplicate passing two-XTX KLD.
-2. ENG01/ENG03 and RHP22 own runtime critical path and quality acceptance; MEN26 owns the release gate.
-3. Do not conflate QFN llama.cpp GGUF and Radiance remote-MoE measurements.
+- MEN14: finish generic workflow isolation, common adapter/evidence parity and launcher disposition; absorbs MEN03/04/06/08 and MEN10 CLI residual.
+- MEN24: bump integration, ABI/drift and retired capability disposition; absorbs MEN10 bump residual.
+- MEN17: exact candidate release acceptance; absorbs MEN26 production promotion residual.
+- MEN01/05: inventory and cross-engine quality. MEN15/16: CPU smoke and canonical build binding. MEN18: remote execution. MEN20/21: setting evidence and helper replay/profiling.
+- RAD08/RAD07 and RAD46 own numerical methodology, publication and tail correctness. Do not conflate llama.cpp GGUF and Radiance remote-MoE measurements.
 
-See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for backend boundaries and evidence.
+Superseded source plans and review records remain under [completed/run-multi-engine](../../completed/run-multi-engine/). No historical pass is promoted to current-pin acceptance. REL01 release scope is unchanged.
+
+See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md).

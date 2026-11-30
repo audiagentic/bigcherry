@@ -116,6 +116,8 @@ Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020
 
 2026-11-30 owner-approved format retirement: supersedes earlier legacy-format acceptance. Retire RAD13/RAD36/RAD47/XDP10 and RAD38 scope as recorded in their archived plans. At the next approved pin inspect exact encoding planes and actual graph/worker/drafter row reachability across every current YAML, including q4bc/q6/q6bc/q8 and both Flash-Next containers. Archive exclusive legacy Qwen block-FP8 expert backend, MXFP4/M2XFP4/ParoQuant trunk code, unreachable E4M3-activation rows and legacy packed fp8_v4/k6_v4 support only after proving no supported consumer; audit rad0019, rad0053 and archs.toml capability advertisements. Preserve plain MXFP4 DFlash2 if reached, E4M3 row/tensor codes and scales, FP8 KV, mixed BF16/INT8 KV and native INT8/IQR. Upstream 2.4.0 ERNIE native FP8/MXFP4 exceptions are not Qwen support; inspect approved target (2.4.1 not locally verified). Keep previous source/patches/receipts and rollback; exact provider/refusal, quality, draft acceptance, capacity and topology gates via RCS27/MEN17. No runtime code removal in this planning change. Do not recreate obsolete providers or add new framework. Historical MXFP4 compile-time target is no longer required unless a retained consumer justifies it.
 
+2026-11-30 RV4811: inherits MEN10 remaining engine-aware bump/ABI and drift contract: exact per-engine source/recipe/vendor and independent transition marker, component rebuild/check against candidate ABI, native rewrite drift, affected offline tests, failure stops or explicit nonpass; no skipped required proof. Keep generic bump skills/docs with engine-specific adapter, actual fire-test per supported engine through existing MEN16/MEN17, no second driver. MEN14 owns generic CLI and namespace isolation residual; retain no legacy shim. MEN26 archived patch adoption/retained media capability audit belongs to existing enhancement parity, MEN17 owns production qualification. REL01 current scope and owner choice of bump unchanged.
+
 ## Change Log
 
 - 2026-10-21T00:30:00+00:00 (created-by): Created by agent
@@ -151,3 +153,5 @@ Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020
 - 2026-11-30T00:06:07.331064+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:24:20.332969+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:26:14.464404+00:00 (updated-by): Updated: section:notes
+- RV4811
+- 2026-11-30T01:34:26.696452+00:00 (updated-by): Updated: section:notes
