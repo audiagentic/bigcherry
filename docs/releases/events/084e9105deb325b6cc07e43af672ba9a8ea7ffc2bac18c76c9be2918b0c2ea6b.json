@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261130_165450_designed-swappable-kv-cache-me_5877",
+  "files": [
+    "docs/design/radiance-kv-cache-methods.md"
+  ],
+  "plan-item-ids": [
+    "RSC30"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Agreed design for the host KV tier as swappable cache methods: mechanism-enforced prefix closure, a two-call method interface, the bounded-writeback method with a cushion derived from the KV allocator, and four build slices. RSC30 tracks it.",
+  "timestamp-utc": "2026-11-30T16:54:50.962670Z",
+  "user-summary-candidate": "Designed swappable KV cache methods so host memory adds cache capacity while keeping early copies."
+}

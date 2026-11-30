@@ -1,0 +1,158 @@
+# Host KV tier: swappable cache methods
+
+Status: agreed design (2026-12-01). Not yet built. Plan: RSC30.
+
+## Why
+
+The tier copies every published entry to host memory and keeps the copy while the entry is also in VRAM. Once all
+resident entries are copied, the distinct reusable tokens come to about the host tier's size, so VRAM adds no
+capacity, and a tier smaller than the pool can fill with duplicates. The tier cannot drop the copy of an entry that is
+still resident, even to make room.
+
+Copying early is still wanted: a clean entry leaves VRAM at once, without waiting for a transfer. The design keeps
+early copies but makes them reclaimable.
+
+## Mechanism and method
+
+The **mechanism** exists once and enforces safety: the prefix index, record ownership, pending and doomed jobs, host
+slots, rank-wide completion, restore, verification and metrics. A **method** only proposes what to copy and what to
+give up. The mechanism checks every proposal against current state and rejects an unsafe one, so a defective method
+cannot corrupt the cache. A method gets no pointer to the arena, the transfer engine, the KV manager or a stream.
+
+### Invariants (every method)
+
+1. The union of the VRAM and host representations is prefix-closed: a discoverable entry has all its ancestors in one
+   of the two. The mechanism keeps exact parent and child links, taken from the chained hashes at publication.
+2. Permanently removing an entry removes its indexed subtree. Logical removal comes before storage is released; a
+   record with a transfer outstanding stays doomed until the transfer reports.
+3. A host replica is released only while another valid representation remains.
+4. An entry leaves VRAM for host only after the copy completed on every rank.
+5. Host storage a restore uses stays valid until the restore completed and the VRAM copy is bound.
+6. A method cannot exceed host capacity or transfer limits, or reclaim protected entries.
+7. Distinct reachable tokens, resumable tokens (bounded by checkpoints) and duplicate bytes are accounted
+   separately.
+
+The current engine does not enforce invariant 1: expiry, capacity drops and eviction of an uncopied VRAM entry can
+leave host entries that no lookup can reach.
+
+### Interface
+
+Two decisions; publication, hits, completions and removals are mechanism bookkeeping, not callbacks.
+
+```cpp
+enum class WritebackReason { Maintenance, Reclaim };
+enum class ReclaimReason { Allocation, Restore, Loan };
+enum class Residency { DeviceOnly, HostOnly, Both };
+
+struct CacheEntryView { BlockHash key; uint64_t used_ns; int64_t depth; Residency residency; };
+
+struct WritebackRequest {
+    WritebackReason reason;
+    int64_t batch_limit, host_free_slots, cushion_target;
+    const CacheCandidates& candidates;   // ordered, read-only views
+};
+struct ReclaimRequest { ReclaimReason reason; int64_t entries_needed; const CacheCandidates& candidates; };
+
+class CacheMethod {
+public:
+    virtual ~CacheMethod() = default;
+    virtual std::string_view name() const = 0;
+    virtual void plan_writeback(const WritebackRequest&, WritebackPlan&) = 0;  // copies, and host victims if needed
+    virtual void plan_reclaim(const ReclaimRequest&, ReclaimPlan&) = 0;        // clean demotions or evictions
+};
+```
+
+`CacheCandidates` iterates mechanism-owned indexes with bounds: publication order, retention order, VRAM eviction
+order, host-only victims that may be removed, revocable replicas, and membership of the cushion and explicit reclaim
+targets. A temporary `copy-all` method also needs to express today's refusal and retry order; those stay planning
+results the mechanism manages, not a general event system. Add nothing no registered method uses.
+
+A method is chosen at start-up by the native key `engine.kv_cache_method` (`--kv-cache-method NAME`) from a compiled
+registry; an unknown name fails configuration validation. The name is recorded in the plan record and in
+`/sessions`. There is no switching while the server runs. A new method implements the interface, registers, and
+passes the shared contract and trace tests.
+
+## The clean cushion
+
+The cushion is how many entries next in line to leave VRAM should already have a host copy. It comes from what the
+KV allocator already computes, with no new setting. For each cached paged group g, with B = `buf_blocks(g)` (the
+larger of the prefill-chunk floor and the recent shortfall peak), F = immediately free blocks, and P = blocks per
+cache entry: `R_g = ceil(max(0, B - F) / P)`; the cushion is `max over g of R_g`, applied to the first R
+reclaimable entries in VRAM eviction order. It applies with or without the expert loan. If the host cannot hold it,
+protect what fits and report the deficit.
+
+For the 27B three-way tensor-parallel layout with a 2048-token step and no free blocks this is 128 entries, about
+96 MiB across the ranks: about 7 ms of parallel transfer at the measured per-card rates (13.2 GiB/s for each
+7900 XTX, 6.4 GiB/s for the R9700), not counting the gather, submission or contention. It is an example, not a fixed
+size: the shortfall peak can raise it.
+
+A restore that needs more than the cushion uses the exact demand `restore_plan` already computes: clean entries
+first, then copies for that demand with the existing bounded flush, then cut or decline the restore as today. It
+never destroys another conversation just to fit. The expert loan's blocking entries are explicit reclaim targets of
+their own.
+
+## Method `bounded-writeback`
+
+| Copy class | Candidates, in order | Host full |
+|---|---|---|
+| Into spare room (speculative) | retention order, after cushion candidates | stop; nothing is removed |
+| Cushion | VRAM eviction order, cushion members only | release a replica outside the cushion; else drop a strictly lower-value host-only leaf; else record a refusal |
+| Explicit reclaim | the requested entries, including loan blockers | as for the cushion; may exceed it only for demand that exists, and the demotion follows |
+
+Retention order: newer `used_ns`, then shallower depth, then the chained hash. Replacing host-only data needs a
+strictly better recency or depth; the hash only breaks ties between victims.
+
+It cannot cycle: replicas are exchanged only to cover a cushion or reclaim target, so each exchange shrinks that
+deficit; a dropped host-only leaf does not come back by itself. With no new requests, maintenance reaches a fixed
+point. A refused candidate is looked at again only when something relevant changes.
+
+On each tick: collect finished transfers; compute the cushion; copy unclean reclaim targets, then unclean cushion
+members, using a free slot, else the rules above; with no such target, copy in retention order into free slots only.
+On VRAM pressure: demote clean entries first; then copy for the remaining demand through the bounded flush; then
+evict low-value entries (allocation), cut or decline (restore), or handle stragglers (loan). After a successful
+restore the host slot stays as a revocable replica and no new copy is queued.
+
+Maintenance must run when the host is full. A deferred copy must not look like a refused one to the loan's straggler
+handling, which would drop the entry.
+
+## Metrics
+
+`cache_method`, `device_only_tokens`, `host_only_tokens`, `duplicate_bytes`, `reachable_tokens`,
+`resumable_tokens`, `cushion_target_entries`, `cushion_clean_entries`, `replica_revocations`,
+`host_unique_evictions`, `writeback_bytes`, `restore_bytes`, `flushes`, `flush_ns`. Reuse existing counters where
+they already mean the same.
+
+## Build slices
+
+Each slice builds, passes its own card-free tests and ships alone. The methods and their tests are an owned
+component (`engines/radiance/components/kv-cache/`); a small managed patch adds the seam in the engine
+(`core/mem/kvtier.*`, `core/mem/prefix.*`, `core/sched/mem_iface.h`, `core/engine.cpp`, the dashboard, native
+configuration).
+
+1. **Seam, behaviour unchanged.** `cache_method.h`, `registry.cpp`, `copy_all.cpp`, `tests/trace_test.cpp`. Accept
+   only if copy order, host victim, refusal and retry behaviour, trim and eviction order, restore decisions, kept
+   replicas, and pending, doomed and rank-failure transitions are identical, shown by a differential trace test
+   against the pre-seam code, with no second copy of the old behaviour left in the engine. Existing tests pass and an
+   unknown method name is refused.
+2. **`bounded-writeback` and prefix closure.** `bounded_writeback.cpp`, `tests/contract_test.cpp`, trace tests; a
+   read-only accessor for the allocator's per-group buffer target. Tests: copies continue with a full host; a fixed
+   point on an unchanged workload; no unique data dropped with a zero deficit; only strictly lower-value host-only
+   leaves replaced; a host smaller than the cushion; a restore larger than the cushion; removing an inner ancestor
+   removes its subtree and leaves other branches reachable; no unconditional recopy after a replica is released;
+   loan stragglers; pending and doomed transfers; a rank failure; a method that returns invalid proposals. The
+   harness drives the real mechanism with fake allocation, transfer completion and pinned memory, and reports
+   reachable and resumable tokens, duplicate bytes, copy traffic, forced waits and reusable tokens lost. After the
+   GPU qualification, `copy-all` is removed; its trace fixtures and results are kept.
+3. **Segmented host arena (later).** Pin segments after the server is ready. One 98 GiB allocation takes about 9 s,
+   the same as the same memory in chunks, so only deferring it shortens start-up.
+4. **Copy-engine transport (later).** The tier copies with compute kernels today. The engine already has a DMA copy
+   list that yields to tensor-parallel collectives; adopt it only after a GPU A/B.
+
+## Not claimed yet
+
+That early copying does not disturb inference. A repeated cold-prefill comparison showed no measurable cost of the
+tier, but the gather's cost and its coexistence with tensor-parallel collectives are not measured. Slice 2's GPU
+qualification measures decode and prefill step times with copies running, flush stalls under pressure, distinct
+retained tokens and return time.
+
+Not built: a reuse predictor, a copy-rate controller, new tuning settings, new content fingerprints.
