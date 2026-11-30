@@ -2,7 +2,7 @@
 id: RAD25
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: deprecated
 created-at: '2026-10-27T02:15:19.709939+00:00'
 breadth: ''
 skill: advanced
@@ -64,6 +64,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 2026-11-27 power scope reconciliation: PWR03 is deferred, so it is no longer an active sequencing dependency. Its original notes remain in docs/planning/completed/run-power-efficiency/PWR03.md. Reassess RAD25 on its own evidence; no state change here.
 
+2026-11-30 disposition: deprecated / measured NO-GO, not a successful production optimisation. PR #432 eea6dfb02 and archived raw summary (docs/evidence/2026-11-17-work-root-results/runs/rad25-event-wake-10271530/summary.txt) show yield vs block lane CPU 100 vs 99.9, 100 vs 100, 100 vs 100 percent at 100/150/300 us; the 100 us block arm records two starved requests, so the earlier blanket no-starvation wording is not valid for every arm. Current worker_lanes.h retains done_sequence yield observation. Preserve lab code and results. RV4692/PWR03 deferral removes former sequencing blocker. Re-enter only if changed ROCr blocked-wait semantics/configurability or independently measured CPU package-energy opportunity warrants a new experiment, with matched cadence, wake/CPU/energy, stop/kill, idle and serving regression gates. No MWAITX/package-energy pass claimed; PWR01/PWR03 own energy, RAD26 remains independent request-wake work. See RV4787.
+
 ## Change Log
 
 - 2026-10-27T02:15:19.709939+00:00 (created-by): Created by agent
@@ -74,3 +76,6 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 - RV4692
 - 2026-11-26T23:20:14.022777+00:00 (updated-by): Updated: section:notes
+- RV4787
+- 2026-11-30T00:43:50.097759+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:48:00.900758+00:00 (state-transition): State: pending → deprecated

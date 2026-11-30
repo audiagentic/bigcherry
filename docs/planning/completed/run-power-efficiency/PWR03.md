@@ -67,6 +67,8 @@ RECONCILED 2026-11-10 (gateway audit): the automatic efficiency-core placement o
 
 2026-11-27 consolidation (deferred): Re-enter only if PWR01 shows material CPU package energy or latency opportunity and host owner authorizes a separate lease. Preserve affinity research and original settings. All earlier results remain historical; see power-session-closeout inventory.
 
+2026-11-30 dependency correction (RAD25 RV4787): RAD25 is a measured NO-GO for the tested blocking completion mechanism and no longer a prerequisite to CPU energy work. On re-entry, use the existing PWR01 baseline and actual current affinity/wake path; compare a different wake implementation only if independently justified. Existing host authorization, measurement and restoration re-entry gates remain unchanged.
+
 ## Change Log
 
 - 2026-10-27T02:15:48.543469+00:00 (created-by): Created by agent
@@ -82,3 +84,4 @@ RECONCILED 2026-11-10 (gateway audit): the automatic efficiency-core placement o
 - RV4689
 - 2026-11-26T23:16:34.651713+00:00 (updated-by): Updated: section:notes
 - 2026-11-26T23:18:59.441414+00:00 (state-transition): State: pending → deferred
+- 2026-11-30T00:45:59.297695+00:00 (updated-by): Updated: section:notes

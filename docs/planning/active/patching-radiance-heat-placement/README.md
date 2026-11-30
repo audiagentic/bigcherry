@@ -1,12 +1,12 @@
 # RHP - live heat-driven expert placement roadmap
 
-## Current active work (reconciled 2026-11-22)
+## Current active work (reconciled 2026-11-30)
 
 These are the **active Planning MCP owners**, not a reissue of historical items:
 
 1. [RHP20](RHP20.md) verifies remaining card/layout eligibility and live migration; [RHP22](../../completed/patching-radiance-heat-placement/RHP22.md) recorded the four-GPU forced-churn KL p99 **FAIL** (not waived). [RHP16](RHP16.md) still owns warmed-policy and mid-scoring numerical acceptance before a quality-qualified default-on claim.
-2. [RHP01](RHP01.md) and [RHP08](RHP08.md) own remaining histogram/coverage and tail-heat correctness; do **not** reopen the [deprecated RHP02 observer](../../completed/patching-radiance-heat-placement/RHP02.md) or create a second GPU collector.
-3. [RHP21](RHP21.md) covers first-cold adaptation; [RHP04](RHP04.md) and [RHP09](RHP09.md) own measured-cost placement, with [RHP12](RHP12.md) the no-regression baseline.
+2. [RHP01](RHP01.md) owns remaining histogram/coverage and tail-heat correctness; do **not** reopen the [deprecated RHP02 observer](../../completed/patching-radiance-heat-placement/RHP02.md) or create a second GPU collector.
+3. [RHP21](RHP21.md) covers first-cold adaptation; [RHP09](RHP09.md) owns measured-cost placement, with [RHP12](RHP12.md) the no-regression baseline.
 4. [RHP13](RHP13.md) owns the remaining unified allocation/budget work. [RHP07](RHP07.md) owns controls, [RHP11](RHP11.md) active epoch integration, and [RHP16](RHP16.md) live policy/calibration validation.
 
 **Historical states:** [RHP18](../../completed/patching-radiance-heat-placement/RHP18.md) observability and [RHP19](../../completed/patching-radiance-heat-placement/RHP19.md) bounded calibration are **completed**. [RHP02](../../completed/patching-radiance-heat-placement/RHP02.md) and [RHP17](../../completed/patching-radiance-heat-placement/RHP17.md) are **deprecated**; RHP17's older device-speed solver proposal is not a separate live implementation. [RHP10](../../completed/patching-radiance-heat-placement/RHP10.md) is complete, and [RHP05](../../completed/patching-radiance-heat-placement/RHP05.md) is superseded. Keep their outcomes and negative evidence; do not re-register them.
@@ -19,7 +19,7 @@ One canonical ownership map, one placement decision path, and one live activatio
 
 ## Implemented foundation
 
-Heat recording in pinned host memory (#500/#502), drift watch (#501), heat-ordered start-up placement in `worker_owners.h`, **live helper re-placement** (RHP11 slices C-G: epoch protocol, live slot migration, owner-map generations; #542 #557 #558 #572), the **live placement policy** (#597) and its **settings derived from calibration** (RHP16; #666 #693 #708) are done and measured (policy on vs off: filler TTFT -33%, RHP16.md). The policy is on only for a calibrated layout, and a layout's calibration record is orphaned by any change to the plan key inputs (#790 did this on 2026-11-09). How to check and restore: [live placement guide](../../../reference/engines/radiance/LIVE_PLACEMENT.md). Remaining accepted work is the RHP01/RHP08 histogram/coverage path, RHP04/RHP09 measured-cost solver, RHP12 baselines and follow-on live placement/allocator gates. The original [RHP02](../../completed/patching-radiance-heat-placement/RHP02.md) observer and [RHP17](../../completed/patching-radiance-heat-placement/RHP17.md) independent solver are deprecated, **not pending dependencies**. RHP11, RHP04 and RHP16 retain delivered slices but remain in_progress for their own acceptance; RHP06, RHP01 and RHP08 retain bounded outstanding gates.
+Heat recording in pinned host memory (#500/#502), drift watch (#501), heat-ordered start-up placement in `worker_owners.h`, **live helper re-placement** (RHP11 slices C-G: epoch protocol, live slot migration, owner-map generations; #542 #557 #558 #572), the **live placement policy** (#597) and its **settings derived from calibration** (RHP16; #666 #693 #708) are done and measured (policy on vs off: filler TTFT -33%, RHP16.md). The policy is on only for a calibrated layout, and a layout's calibration record is orphaned by any change to the plan key inputs (#790 did this on 2026-11-09). How to check and restore: [live placement guide](../../../reference/engines/radiance/LIVE_PLACEMENT.md). Remaining accepted work is the RHP01 histogram/tail coverage path, RHP09 measured-cost solver, RHP12 baselines and follow-on live placement/allocator gates. The original [RHP02](../../completed/patching-radiance-heat-placement/RHP02.md) observer and [RHP17](../../completed/patching-radiance-heat-placement/RHP17.md) independent solver are deprecated, **not pending dependencies**. RHP11 and RHP16 retain delivered slices but remain pending for their own acceptance; RHP06 and RHP01 retain bounded outstanding gates. Automatic moves remain off until qualified.
 
 ## Stages
 
@@ -27,9 +27,9 @@ Heat recording in pinned host memory (#500/#502), drift watch (#501), heat-order
 
 | Stage | Items | Done when | Depends on |
 | --- | --- | --- | --- |
-| **1. Live helper re-placement** | [RHP11](RHP11.md) protocol v23; [RHP06](RHP06.md) migration; [RHP04](RHP04.md) stage 1 policy; [RHP07](RHP07.md) controls; [RHP01](RHP01.md)/[RHP08](RHP08.md) coverage (RHP02 deprecated) | Async host-to-VRAM staging, step-boundary epoch flip, safe old-slot retirement; replay, mailbox/epoch and forced-churn tests prove no lost/duplicate/stale work; paired 8-session prefill, 6-stream decode, 42K step-time A/Bs and quality checks show no degradation | RHP02 evidence; RHP11+RHP06 together; RHP12 |
+| **1. Live helper re-placement** | [RHP11](RHP11.md) protocol v23; [RHP06](RHP06.md) migration; [RHP16](RHP16.md) policy; [RHP07](RHP07.md) controls; [RHP01](RHP01.md) coverage (RHP02 deprecated) | Async host-to-VRAM staging, step-boundary epoch flip, safe old-slot retirement; replay, mailbox/epoch and forced-churn tests prove no lost/duplicate/stale work; paired 8-session prefill, 6-stream decode, 42K step-time A/Bs and quality checks show no degradation | RHP01 evidence; RHP11+RHP06 together; RHP12 |
 | **2. Discovery and default-on calibration** | [RHP09](RHP09.md), [RCS10](../build-radiance-components/RCS10.md) | Supported layouts discovered, shared calibration schema, validated costs, topology-keyed cache hit under 0.5 s; default-on with opt-out; 4 actual rows in a 24-row lane within ~3% of 4-row execution | Stage 1, RHP12 |
-| **3. Cost-aware solver** | RHP04 stage 3; RHP09 cost model | Disjoint budget-safe ownership with protected experts fixed; minimise layer critical-path max (not sum); bounded swaps, hysteresis and movement cost beat/match static-tail and heat-only A/Bs without quality loss | Stages 1-2, RHP12 |
+| **3. Cost-aware solver** | RHP09 cost model; RHP16 policy | Disjoint budget-safe ownership with protected experts fixed; minimise layer critical-path max (not sum); bounded swaps, hysteresis and movement cost beat/match static-tail and heat-only A/Bs without quality loss | Stages 1-2, RHP12 |
 | **4. Unified allocator** | [RHP13](RHP13.md), managed Radiance `core/place` patch | One allocator budgets engine VRAM, host and helper residency; protected slots and epoch safety preserved; no competing placement planners | Stages 1-3, RHP12 |
 | **5. Adaptation** | RHP07 stage 5; RHP05 triggers | Request/time/drift reevaluation uses the same live epochs; residency floors, gain thresholds, move caps and rollback prevent oscillation | Stages 1-4, RHP12 |
 
@@ -39,14 +39,15 @@ Heat recording in pinned host memory (#500/#502), drift watch (#501), heat-order
 | --- | --- |
 | [RHP01](RHP01.md) | Prove long-prefill histogram coverage, delayed vs overwritten banks, exact credit and bounded overflow without GPU waits. |
 | [RHP03](RHP03.md) | Existing telemetry and bounded snapshots for the **epoch journal, recovery and comparisons**, not restart activation: generations, coverage, budgets, gains, rollback. |
-| [RHP08](RHP08.md) | Tail heat largely answered by drift watch and live-histogram comparisons; close with coverage/parity evidence or explicit gaps. |
+| [RHP08](../../completed/patching-radiance-heat-placement/RHP08.md) | Superseded by RHP01; tail/MTP parity remains open there. |
 | RHP10 | Closed 2026-11-10: thrash root cause fixed, tail-size matrix at 1M context recorded (completed/RHP10.md). |
 
 ## Superseded / folded
 
 - [RHP05](../../completed/patching-radiance-heat-placement/RHP05.md): restart activation superseded; **stage A drift watch done and retained**, triggers reused in stage 5.
-- `patching-runtime-placement/RPL01` -> RHP09 discovery/costs, RHP04 solver, RHP13 allocator.
+- `patching-runtime-placement/RPL01` -> RHP09 discovery/costs, RHP09 solver, RHP13 allocator.
 - RHP07 tiered host cache -> RHP13; RHP07 retains controls and adaptation.
+- [RHP14](../../completed/patching-radiance-heat-placement/RHP14.md): deferred; reopen only after measured exposed overlap and the relevant placement safety gates.
 
 ## Owner decisions (2026-11-01)
 

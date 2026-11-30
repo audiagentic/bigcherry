@@ -73,14 +73,11 @@ CONSOLIDATION 2026-11-22 NATIVE-OWNERS: receiving RCS09,RCS13 These are uncomple
 
 2026-11-30 owner-approved controlling format scope: Model-constant audit must not require positive qualification of retired Qwen block-FP8/MXFP4 trunks. Preserve generic shape checks, actual live execution guards and unsupported-format refusal; do not change true representation bounds for retained plain MXFP4 drafter or E4M3 storage/KV. MEN24/RCS27 own retirement and selected provider coverage.
 
+2026-11-30 dependency reconciliation (RV4791): RHP01 now owns all surviving RHP08 coverage; no deprecated RHP02 transport/cutover prerequisite. Existing model-derived guard and v26 acceptance unchanged.
+
 ## Execution staging (2026-11-13)
 
-Split out as separate items: GEMV K bound (step 3) -> [RCS13](../../completed/build-radiance-components/RCS13.md); remote-MoE topology bounds (audit C05) -> [RCS14](../../completed/build-radiance-components/RCS14.md). RHP01/RHP02 carry the heat-feed work; the shm protocol is shared, so order matters:
-
-1. Stage 1, parallel and ABI-free: RCS13 (kernel/dispatch, card-free then a short hardware identity) and RHP01 stage 1-2 (rad0010 current-pin tests, missing hardware cells); RHP02 slice A (inactive observer ABI and engine seam).
-2. Stage 2: RCS14 gates A-E card-free in order, then gate F hardware parity on Flash-Next helper layouts, then TP3 remote helpers.
-3. Stage 3: RHP02 slice B (transport on protocol v26), then slice C (shadow parity, needs RHP01 accepted; covers RHP08), then slice D (atomic cutover, deletes the duplicate collector).
-Each stage ends with the standard decode and prefill A/B and KLD; nothing in a later stage starts on hardware before the earlier stage's identity result. RCS13 and RCS14 both touch `moe_remote_gpu.h` and `moe_mailbox_ops.hip`: RCS13 lands first.
+Historical 2026-11-13 order superseded by delivered v26 and RHP02 deprecation. Current order (2026-11-30): retain remaining RCS13 GEMV and RCS14 topology acceptance already transferred into RCS12; reuse existing card-free tests and representative affected hardware parity. RHP01 independently owns engine routing coverage and admitted-pass tail/MTP parity (including former RHP08); reuse rad0010 diagnostics and actual helper histogram without creating a new observer or replacing the live source. RHP16 owns policy eligibility. Do not schedule abandoned RHP02 slices A-D. Keep actual shared protocol/geometry dependencies and standard affected-path decode/prefill and KLD gates; no new v27 or duplicate collection.
 
 ## Change Log
 
@@ -109,3 +106,5 @@ Each stage ends with the standard decode and prefill A/B and KLD; nothing in a l
 - 2026-11-25T22:05:22.837890+00:00 (updated-by): Updated: section:execution_staging_2026_11_13
 - RV4786
 - 2026-11-30T00:20:14.312817+00:00 (updated-by): Updated: section:notes
+- RV4791
+- 2026-11-30T00:44:12.371505+00:00 (updated-by): Updated: section:execution_staging_2026_11_13, section:notes

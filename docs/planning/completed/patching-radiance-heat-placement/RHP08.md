@@ -2,7 +2,7 @@
 id: RHP08
 order: 8
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-10-31T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -56,6 +56,8 @@ EVIDENCE 2026-11-10 (HL04 lane trace, flashnext-4gpu, routes per 2048-row layer 
 
 2026-11-13: tail-route parity evidence is gathered inside RHP02 slice C (shadow parity); close this item with that evidence rather than a separate collector run.
 
+2026-11-30 superseded by RHP01, not hardware-qualified. Existing pinned histogram and tail measurements remain valid historical evidence; MTP and exact admitted-domain tail parity, static-profile bias, held-out cold/document/long workloads, unchanged output/performance and no new production collector explicitly transferred to RHP01 acceptance (RV4789). Current rank0 HistogramFileSource remains live and covers remote-admitted passes, not all engine passes. RHP02 observer is deprecated; no revival or deletion of the live source implied. Preserve all experiments and original data. See RV4788.
+
 ## Current evidence reconciliation (2026-11-10)
 
 The #807 and HL04 tail route evidence partially answers this item. Do not rebuild a duplicate collector: finish parity against coherent engine histograms under held-out workloads.
@@ -92,3 +94,9 @@ Re-seeding the helpers' ownership from live heat changes nothing measurable: the
 
 - 2026-11-10T12:07:10.184829+00:00 (updated-by): Updated: section:notes
 - 2026-11-13T03:54:45.893911+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4788
+- 2026-11-30T00:43:57.580027+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:48:08.631817+00:00 (state-transition): State: pending → superseded
