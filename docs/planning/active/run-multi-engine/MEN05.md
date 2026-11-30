@@ -58,6 +58,8 @@ Every cross-engine performance comparison is accompanied by quality data bound t
 
 Independent of MEN03: can start as a plain lab script using the two existing launchers.
 
+2026-11-30 RV4800: consume matched Radiance numerical evidence from RAD08. MEN05 retains cross-engine comparability, TV, task quality, speculation/generation and unmatched-arm reporting; no new parser or generic cross-engine KLD threshold.
+
 ## Change Log
 
 - 2026-10-08T20:36:28.043533+00:00 (created-by): Created by agent
@@ -66,3 +68,5 @@ Independent of MEN03: can start as a plain lab script using the two existing lau
 
 - RV4236
 - 2026-11-20T02:20:43.995620+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- RV4800
+- 2026-11-30T01:02:48.238668+00:00 (updated-by): Updated: section:notes

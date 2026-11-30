@@ -65,6 +65,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 CONSOLIDATION 2026-11-22: documentation/publishing owner for MEN11's outstanding helper-layout KLD comparison; RAD08 is the metrics producer and MEN20 produces component-setting A/B evidence. Do not duplicate their commands in RAD07.
 
+2026-11-30 RV4796: RAD08 now owns shared numerical methodology including former RAD39. Publish overall/source/role metrics and counts, exact reference/run identity, fixed verdict and separate sensitivity; mark noncomparability explicitly. Existing model-doc acceptance remains, no separate parser.
+
 ## Change Log
 
 - 2026-10-14T22:16:25.441629+00:00 (created-by): Created by agent
@@ -79,3 +81,5 @@ CONSOLIDATION 2026-11-22: documentation/publishing owner for MEN11's outstanding
 
 - RV4471
 - 2026-11-22T09:19:47.029641+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- RV4796
+- 2026-11-30T01:02:18.574289+00:00 (updated-by): Updated: section:notes
