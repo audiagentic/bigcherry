@@ -1,20 +1,20 @@
 Command: bc_kv_cache_cost_bench METHOD 400, host backend, no GPU, load average about 2-4 on 20 cores, two runs each.
 == run 1 copy-all
 method copy-all: 918528 entries planned, pool 983008 blocks, host 459264 slots
-filled: 918528 entries indexed, 918528 resident, 1.1 s
+filled: 918528 entries indexed, 918528 resident, 1.0 s
 after 400 ticks: 859360 entries indexed, 720824 resident, to_host 282624, host_drops 0
   evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 228648
   free blocks before the trim: median 245752, min 64464; front clean 0, not 0
   entries lost with no host copy while making room: 0; reserve trims 17, of them short 11
-  publish+room   median     110.7 us  p99    6059.1 us  max    7614.6 us  allocs median    123 max    16773
-  tier tick      median     151.8 us  p99     268.3 us  max     508.2 us  allocs median   1289 max     1315
-  write-back     median     151.4 us  p99     267.9 us  max     508.1 us  allocs median   1289 max     1309
-  capacity       median       0.0 us  p99       0.1 us  max       0.2 us  allocs median      0 max        0
+  publish+room   median     111.7 us  p99    7139.9 us  max    8219.8 us  allocs median    123 max    16773
+  tier tick      median     139.4 us  p99     177.3 us  max     501.2 us  allocs median   1289 max     1315
+  write-back     median     139.3 us  p99     177.2 us  max     501.0 us  allocs median   1289 max     1309
+  capacity       median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
   settle         median       0.0 us  p99       0.2 us  max       0.4 us  allocs median      0 max        0
-  reserve trim   median       0.0 us  p99  180427.8 us  max  190300.7 us  allocs median      0 max    16673
-  evict(16)      median       7.6 us  p99  178047.8 us  max  196643.1 us  allocs median     26 max    82571
+  reserve trim   median       0.0 us  p99  171169.6 us  max  189328.2 us  allocs median      0 max    16673
+  evict(16)      median       6.4 us  p99  168983.0 us  max  188557.7 us  allocs median     26 max    82571
   release of a deep conversation, 65568 entries over 8:
-  release        median    6052.6 us  p99    6732.8 us  max    6732.8 us  allocs median      4 max        5
+  release        median    5905.3 us  p99    6380.7 us  max    6380.7 us  allocs median      3 max        5
 == run 1 overlap
 method overlap: 918528 entries planned, pool 983008 blocks, host 459264 slots
 filled: 918528 entries indexed, 918528 resident, 1.1 s
@@ -22,15 +22,15 @@ after 400 ticks: 859360 entries indexed, 807904 resident, to_host 108800, host_d
   evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 108800
   free blocks before the trim: median 115664, min 64464; front clean 800, not 400
   entries lost with no host copy while making room: 0; reserve trims 400, of them short 400
-  publish+room   median     107.3 us  p99    4161.8 us  max    6414.2 us  allocs median    122 max    16516
-  tier tick      median      58.6 us  p99      88.0 us  max     201.4 us  allocs median    277 max      302
-  write-back     median      58.4 us  p99      87.9 us  max     201.2 us  allocs median    277 max      296
+  publish+room   median     128.2 us  p99    5361.4 us  max    9958.2 us  allocs median    122 max    16516
+  tier tick      median      55.2 us  p99      84.9 us  max     202.0 us  allocs median    277 max      302
+  write-back     median      55.1 us  p99      84.2 us  max     201.7 us  allocs median    277 max      296
   capacity       median       0.0 us  p99       0.1 us  max       0.3 us  allocs median      0 max        0
-  settle         median       0.0 us  p99       0.1 us  max       0.2 us  allocs median      0 max        0
-  reserve trim   median      87.3 us  p99     115.4 us  max     175.2 us  allocs median    276 max      286
-  evict(16)      median      16.0 us  p99      20.5 us  max     301.3 us  allocs median     57 max       58
+  settle         median       0.0 us  p99       0.0 us  max       0.1 us  allocs median      0 max        0
+  reserve trim   median      92.4 us  p99     114.0 us  max     121.4 us  allocs median    532 max      542
+  evict(16)      median      16.3 us  p99      42.0 us  max     269.9 us  allocs median     73 max       74
   release of a deep conversation, 65568 entries over 8:
-  release        median    6398.5 us  p99    6899.9 us  max    6899.9 us  allocs median      4 max        5
+  release        median    7698.1 us  p99    8212.4 us  max    8212.4 us  allocs median      3 max        5
 == run 2 copy-all
 method copy-all: 918528 entries planned, pool 983008 blocks, host 459264 slots
 filled: 918528 entries indexed, 918528 resident, 1.1 s
@@ -38,15 +38,15 @@ after 400 ticks: 859360 entries indexed, 720824 resident, to_host 282624, host_d
   evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 228648
   free blocks before the trim: median 245752, min 64464; front clean 0, not 0
   entries lost with no host copy while making room: 0; reserve trims 17, of them short 11
-  publish+room   median     105.3 us  p99    6031.3 us  max    6624.9 us  allocs median    123 max    16773
-  tier tick      median     147.4 us  p99     193.9 us  max     514.3 us  allocs median   1289 max     1315
-  write-back     median     147.3 us  p99     189.0 us  max     514.1 us  allocs median   1289 max     1309
-  capacity       median       0.0 us  p99       0.1 us  max       0.4 us  allocs median      0 max        0
-  settle         median       0.0 us  p99       0.3 us  max       0.4 us  allocs median      0 max        0
-  reserve trim   median       0.0 us  p99  183732.1 us  max  203165.2 us  allocs median      0 max    16673
-  evict(16)      median       7.1 us  p99  176800.0 us  max  208599.1 us  allocs median     26 max    82571
+  publish+room   median     111.0 us  p99    7005.8 us  max    7461.7 us  allocs median    123 max    16773
+  tier tick      median     137.3 us  p99     173.0 us  max     508.3 us  allocs median   1289 max     1315
+  write-back     median     137.2 us  p99     172.6 us  max     508.0 us  allocs median   1289 max     1309
+  capacity       median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
+  settle         median       0.0 us  p99       0.2 us  max       0.4 us  allocs median      0 max        0
+  reserve trim   median       0.0 us  p99  170737.7 us  max  188765.9 us  allocs median      0 max    16673
+  evict(16)      median       6.5 us  p99  169489.6 us  max  179564.5 us  allocs median     26 max    82571
   release of a deep conversation, 65568 entries over 8:
-  release        median    6247.6 us  p99    7208.8 us  max    7208.8 us  allocs median      4 max        5
+  release        median    5923.2 us  p99    6370.9 us  max    6370.9 us  allocs median      3 max        5
 == run 2 overlap
 method overlap: 918528 entries planned, pool 983008 blocks, host 459264 slots
 filled: 918528 entries indexed, 918528 resident, 1.1 s
@@ -54,12 +54,12 @@ after 400 ticks: 859360 entries indexed, 807904 resident, to_host 108800, host_d
   evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 108800
   free blocks before the trim: median 115664, min 64464; front clean 800, not 400
   entries lost with no host copy while making room: 0; reserve trims 400, of them short 400
-  publish+room   median     109.5 us  p99    4055.4 us  max    7929.6 us  allocs median    122 max    16516
-  tier tick      median      57.5 us  p99      80.9 us  max     192.8 us  allocs median    277 max      302
-  write-back     median      57.4 us  p99      80.4 us  max     192.7 us  allocs median    277 max      296
-  capacity       median       0.0 us  p99       0.1 us  max       0.3 us  allocs median      0 max        0
+  publish+room   median     124.9 us  p99    4995.0 us  max    8446.9 us  allocs median    122 max    16516
+  tier tick      median      54.6 us  p99     106.7 us  max     188.1 us  allocs median    277 max      302
+  write-back     median      54.5 us  p99     106.4 us  max     187.9 us  allocs median    277 max      296
+  capacity       median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
   settle         median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
-  reserve trim   median      85.8 us  p99     109.9 us  max     121.3 us  allocs median    276 max      286
-  evict(16)      median      15.8 us  p99      20.4 us  max     293.7 us  allocs median     57 max       58
+  reserve trim   median      91.9 us  p99     144.9 us  max     196.6 us  allocs median    532 max      542
+  evict(16)      median      16.4 us  p99      29.0 us  max     283.3 us  allocs median     73 max       74
   release of a deep conversation, 65568 entries over 8:
-  release        median    6242.8 us  p99    6950.9 us  max    6950.9 us  allocs median      4 max        5
+  release        median    7680.9 us  p99    7927.0 us  max    7927.0 us  allocs median      3 max        5

@@ -11,6 +11,7 @@
 #include "rad_internal.h"
 #include "sched/mem_iface.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -838,6 +839,7 @@ void review_fixes() {
 struct Overlap : Cache {
     Overlap(int slots, int reserve) : Cache(true, slots) {
         CacheMethodTestAccess::set(tiers, kvc::make_overlap());
+        pc.set_tiers(&tiers);                          /* as the engine does it: the method first */
         pc.note_reserve(1, reserve);
     }
     /* The tier tick: one batch planned and landed. */
@@ -970,6 +972,123 @@ void overlap_method() {
         CHECK(x.pc.trim(8) == 2);
         CHECK(x.pc.indexed(b[0]) && x.pc.indexed(b[1]));
         x.pc.release(8);
+        invariants(x);
+    }
+    /* A chain of 80 whose last block stays in VRAM: 79 host-only entries with a child each, all of them older than
+     * B, the one host-only leaf, which left after them. */
+    auto long_chain = [](Overlap& x) {
+        x.publish(0, 80);
+        while (!x.tick().empty()) {}
+        auto m = std::make_unique<Scripted>();
+        m->is_exclusive = true;
+        m->reclaim = [](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
+            std::vector<kvc::Candidate> got = drain(q.resident);
+            std::sort(got.begin(), got.end(),
+                      [](const kvc::Candidate& l, const kvc::Candidate& r) { return l.value.depth < r.value.depth; });
+            for (const auto& c : got)
+                if (c.value.depth < 79) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+        };
+        CacheMethodTestAccess::set(x.tiers, std::move(m));
+        CHECK(x.pc.trim(79) == 79 && x.pc.resident() == 1);
+        CacheMethodTestAccess::set(x.tiers, kvc::make_overlap());
+        x.publish(1, 1);
+        while (!x.tick().empty()) {}
+        m = std::make_unique<Scripted>();
+        m->is_exclusive = true;
+        m->reclaim = [](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
+            for (const auto& c : drain(q.resident))
+                if (c.value.depth == 0) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+        };
+        CacheMethodTestAccess::set(x.tiers, std::move(m));
+        CHECK(x.pc.trim(1) == 1 && x.tiers.host_only_entries() == 80);
+        CacheMethodTestAccess::set(x.tiers, kvc::make_overlap());
+        invariants(x);
+    };
+    g_case = "the oldest host-only leaf is found behind any number of older entries with children";
+    {
+        Overlap x(81, 1);                              /* 80 permanent, all taken */
+        long_chain(x);
+        CHECK(x.pc.trim(1) == 1);                      /* the chain's end leaves: a tie with B, so it goes */
+        CHECK(x.pc.indexed(b[0]) && x.tiers.host_only_entries() == 80 && x.pc.size() == 80);
+        invariants(x);
+    }
+    g_case = "a short front takes its room from a leaf behind older entries with children";
+    {
+        Overlap x(81, 1);
+        long_chain(x);
+        x.pc.note_reserve(1, 2);                       /* the chain's end is the front: one clean, two wanted */
+        x.publish(2, 1);
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 1 && v[0].key == Cache::keys(2, 1)[0] && !x.pc.indexed(b[0]));
+        CHECK(x.pc.clean_front() == 2);
+    }
+    g_case = "a host-only entry gaining a child is no longer a leaf";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2);
+        TierJob j;
+        CHECK(x.tiers.plan_promote(a[1], &j));         /* in flight: publication leaves a[1] where it is */
+        x.publish(0, 4);
+        CHECK(CacheMethodTestAccess::check(x.tiers, x.pc, { j }).clean());
+        x.tiers.report(j, false);                      /* never started: it stays on the host */
+        CHECK(x.pc.settle() == 0);
+        invariants(x);
+    }
+    g_case = "an entry used while its copy is out does not keep the copy";
+    for (const bool lands : { true, false }) {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(4, &v);
+        CHECK(v.size() == 4);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);   /* l[0], l[1] used */
+        for (const TierJob& j : v) x.tiers.report(j, lands);
+        CHECK(x.slots() == (lands ? 2 : 0) && x.pc.clean_front() == (lands ? 2 : 0));
+        invariants(x);
+        CHECK(x.tick().size() == (lands ? 2u : 4u) && x.pc.clean_front() == 4);   /* copied again in turn */
+    }
+    g_case = "a removed key's count is aged for the time it was gone";
+    for (const int epochs : { 0, 1, 8 }) {
+        Overlap x(4, 2);
+        CHECK(CacheMethodTestAccess::ghost_room(x.pc) == 4);   /* taken at the start, not at the first drop */
+        for (int i = 0; i < 4; ++i) x.publish(0, 2);   /* A came back three times, B once */
+        x.tick();
+        CHECK(x.pc.trim(8) == 2);
+        x.publish(1, 2);
+        x.publish(1, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2 && !x.pc.indexed(b[0]));
+        CacheMethodTestAccess::age(x.pc, x.tiers, epochs);
+        x.publish(1, 2);
+        const uint32_t want = (epochs == 0 ? 1u : 0u) + 1u;    /* what it had, halved per epoch, and this return */
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == want);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[1]) == want);
+    }
+    g_case = "a removed subtree is remembered whole";
+    {
+        struct ParentFirst final : kvc::CacheMethod {  /* offers a chain's first block first, and admits nothing */
+            std::string_view name() const override { return "parent-first"; }
+            void plan_writeback(const kvc::WritebackRequest&, kvc::WritebackPlan&) override {}
+            void plan_reclaim(const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) override {
+                for (const auto& c : drain(q.resident))
+                    if (c.value.depth == 0) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+            }
+            bool exclusive() const override { return true; }
+            int64_t overlap_target(int64_t r) const override { return r; }
+            bool admits(const kvc::EntryValue&, const kvc::EntryValue&) const override { return false; }
+        };
+        Overlap x(4, 2);
+        fill(x);
+        x.publish(1, 2);
+        x.tick();
+        CacheMethodTestAccess::set(x.tiers, std::make_unique<ParentFirst>());
+        (void)x.pc.trim(1);                            /* b[0] loses to A, and b[1] goes with it */
+        CHECK(!x.pc.indexed(b[0]) && !x.pc.indexed(b[1]));
+        CacheMethodTestAccess::set(x.tiers, kvc::make_overlap());
+        x.publish(1, 2);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 1 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 1);
         invariants(x);
     }
     g_case = "what an exclusive method may not ask for";

@@ -14,8 +14,9 @@ unknown name is refused, and `/sessions` reports the name as `cache_method`.
 
 ## Outcome
 
-Untested: not qualified. One start check on cards passed (`docs/evidence/2026-12-01-rsc30-cache-method-seam`).
-Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from the tier before this patch.
+Tested without cards; not qualified on them. One start check on cards passed for the seam
+(`docs/evidence/2026-12-01-rsc30-cache-method-seam`); `overlap` has not run on cards. `copy-all`'s behaviour is held by
+`bc_kv_cache_trace_test`, first recorded from the tier before this patch and again where closure changed it.
 
 ## Detail
 

@@ -118,11 +118,16 @@ constant time, so a tick scans nothing.
 overlap short, one host-only entry gives up its place, as long as the permanent part keeps its size. The one that goes is
 the host-only leaf that left VRAM longest ago. A restore's own demand removes nothing here.
 
+The cache keeps the host-only entries in two ordered sets by when they left, those without a child and those with one,
+and moves an entry between them as its first child comes and its last goes. The victim, here and in admission, is the
+first of the leaves with no job out and no protection, however many older entries have children.
+
 **Leaving VRAM.** A clean front entry is demoted at once. At the first entry without a copy, a request that may lose
 nothing stops, the engine lands copies for the demand (the bounded flush) and asks again; a request that may lose an
 entry takes it. `/sessions` counts both (`front_clean`, `front_unclean`).
 
-**Exclusive.** A resident entry that is used again gives up its host copy, and a restore keeps none. Host-only entries
+**Exclusive.** A resident entry that is used again gives up its host copy, and a restore keeps none; where the copy is
+still being written, its slot is freed when every rank has reported. Host-only entries
 are ordered by when they left VRAM.
 
 **Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
@@ -131,9 +136,10 @@ leaving is removed, with its subtree. An entry leaving VRAM that a waiting reque
 descendant, stays whatever its count.
 
 **Reuse count.** One per cache record, counted when a request publishes an entry the index already has. A lookup does
-not count: the scheduler also looks up to price a preemption and retries admissions, so lookups are not requests. A key
-removed for room is remembered with its count, as many keys as the host holds, and its return counts too. Counts halve
-once for every host-capacity of admissions, applied when read.
+not count: the scheduler also looks up to price a preemption and retries admissions, so lookups are not requests. Every key
+removed for room, an entry's descendants with it, is remembered with its count and the time, the latest as many as the
+host holds (that room is taken at start); its return counts too. Counts halve once for every host-capacity of
+admissions, applied when read, and a removed key's count ages the same while it is gone.
 
 **Expiry** walks the host-only entries in the order they left VRAM and stops at the first one used since the cutoff, so
 an older entry behind it expires a little late.

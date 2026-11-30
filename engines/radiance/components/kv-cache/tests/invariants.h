@@ -7,6 +7,8 @@
  *   jobs        one outstanding job per record, and a record is pending exactly while it has one
  *   index       the cache and the tier agree: an entry out of VRAM has a host record, a host-only record has an entry
  *   quarantine  GPU blocks are kept back only for a key whose copy is still out
+ *   leaves      an exclusive method: each entry out of VRAM is indexed once by when it left, among the leaves exactly
+ *               while it has no child, and nothing else is
  *   front       an exclusive method: the clean front is a prefix of the eviction list, each of its entries has its
  *               copy, it is counted right and the cursor is the first entry after it
  *   closure     the union of VRAM and host entries is prefix-closed: every entry's parent is indexed too, the
@@ -48,6 +50,11 @@ using ParentOf = std::function<bool(const BlockHash& key, BlockHash* parent)>;
 struct CacheMethodTestAccess {
     static void set(IdleTiers& t, std::unique_ptr<bc::kv_cache::CacheMethod> m) { t.method_ = std::move(m); }
     static void set(PrefixCache& c, std::unique_ptr<bc::kv_cache::CacheMethod> m) { c.own_method_ = std::move(m); }
+
+    /* The reuse count as admission reads it, `epochs` of ageing, and the room kept for removed keys. */
+    static uint32_t reuse(const PrefixCache& c, const BlockHash& k) { return c.reuse_of(c.map_.at(k)); }
+    static void age(PrefixCache& c, const IdleTiers& t, int64_t epochs) { c.admitted_ += epochs * t.host_capacity(); }
+    static size_t ghost_room(const PrefixCache& c) { return c.ghost_ring_.size(); }
 
     static std::string hex(const BlockHash& h) {
         char s[40];
@@ -105,6 +112,21 @@ struct CacheMethodTestAccess {
         if (resident != c.lru_.size())
             r.add("index", std::to_string(resident) + " resident entries, LRU holds " + std::to_string(c.lru_.size()));
         if (t.exclusive()) {
+            size_t out_of_vram = 0;
+            for (const auto& [key, e] : c.map_) {
+                if (e.in_lru) {
+                    if (e.host_left) r.add("leaves", "resident entry indexed, " + hex(key));
+                    continue;
+                }
+                ++out_of_vram;
+                const auto& want = e.first_child.valid() ? c.host_inner_ : c.host_leaves_;
+                const auto at = want.find(e.host_left);
+                if (at == want.end() || at->second != key)
+                    r.add("leaves", "entry out of VRAM not where it belongs, " + hex(key));
+            }
+            if (out_of_vram != c.host_leaves_.size() + c.host_inner_.size())
+                r.add("leaves", std::to_string(out_of_vram) + " entries out of VRAM, " +
+                                std::to_string(c.host_leaves_.size() + c.host_inner_.size()) + " indexed");
             int64_t front = 0, flagged = 0;
             auto at = c.lru_.begin();
             for (; at != c.lru_.end() && c.map_.count(*at) && c.map_.at(*at).in_front; ++at, ++front)
