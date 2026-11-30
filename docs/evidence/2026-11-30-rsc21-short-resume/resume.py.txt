@@ -80,7 +80,7 @@ def ask(label, prompt):
 
 def state(label):
     s = req('/sessions')
-    row = {'label': label, 't': time.time(), 'moved': s.get('moved'), 'stall': s.get('stall'), 'pool': s.get('pool'),
+    row = {'full': s, 'label': label, 't': time.time(), 'moved': s.get('moved'), 'stall': s.get('stall'), 'pool': s.get('pool'),
            'occupancy': s.get('occupancy'), 'tiers': s.get('tiers'),
            'sessions': [{k: e.get(k) for k in ('on_device', 'on_host', 'moving', 'resume_tokens')} for e in s.get('sessions', [])]}
     log(row)
@@ -132,6 +132,11 @@ else:
     before = state('before-return')
     back = ask('turn2-after-others', turns[1])
     after = state('after-return')
+    late = []
+    for wait in (5, 10, 15):
+        time.sleep(wait)
+        late.append(state('after-return+%ds' % sum((5, 10, 15)[:len(late) + 1])))
+    after = late[-1]
     delta = {'restores': (after['stall'] or {}).get('restores', 0) - (before['stall'] or {}).get('restores', 0),
              'promoted': (after['moved'] or {}).get('promoted', 0) - (before['moved'] or {}).get('promoted', 0)}
     verdict = {'label': 'push-verdict', **delta, 'baseline_cached': base['cached'], 'return_cached': back['cached'],

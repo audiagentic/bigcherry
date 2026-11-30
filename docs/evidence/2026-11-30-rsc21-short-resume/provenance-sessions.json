@@ -1,0 +1,208 @@
+[
+ {
+  "label": "before-return",
+  "moved": {
+   "to_host": 13220,
+   "dropped": 9527,
+   "promoted": 0,
+   "host_drops": 0,
+   "held_back": 0,
+   "restore_cuts": 0,
+   "failures": 0
+  },
+  "restores": 0,
+  "pool_tokens_used": 93168,
+  "sessions": [
+   {
+    "tokens": 93181,
+    "idle_s": 0.005398505,
+    "on_device": 5823,
+    "on_host": 0,
+    "moving": true
+   },
+   {
+    "tokens": 95678,
+    "idle_s": 44.395131588,
+    "on_device": 0,
+    "on_host": 5979,
+    "moving": false
+   },
+   {
+    "tokens": 56783,
+    "idle_s": 89.579806216,
+    "on_device": 0,
+    "on_host": 3548,
+    "moving": false
+   }
+  ]
+ },
+ {
+  "label": "after-return",
+  "moved": {
+   "to_host": 13220,
+   "dropped": 9527,
+   "promoted": 0,
+   "host_drops": 0,
+   "held_back": 0,
+   "restore_cuts": 0,
+   "failures": 0
+  },
+  "restores": 0,
+  "pool_tokens_used": 93168,
+  "sessions": [
+   {
+    "tokens": 93181,
+    "idle_s": 0.005398505,
+    "on_device": 5823,
+    "on_host": 0,
+    "moving": true
+   },
+   {
+    "tokens": 95678,
+    "idle_s": 44.395131588,
+    "on_device": 0,
+    "on_host": 5979,
+    "moving": false
+   },
+   {
+    "tokens": 56783,
+    "idle_s": 89.579806216,
+    "on_device": 0,
+    "on_host": 3548,
+    "moving": false
+   }
+  ]
+ },
+ {
+  "label": "after-return+5s",
+  "moved": {
+   "to_host": 19187,
+   "dropped": 13673,
+   "promoted": 3544,
+   "host_drops": 0,
+   "held_back": 0,
+   "restore_cuts": 0,
+   "failures": 0
+  },
+  "restores": 1,
+  "pool_tokens_used": 85840,
+  "sessions": [
+   {
+    "tokens": 59015,
+    "idle_s": 5.008174651,
+    "on_device": 3688,
+    "on_host": 0,
+    "moving": false
+   },
+   {
+    "tokens": 93181,
+    "idle_s": 7.303117184,
+    "on_device": 1677,
+    "on_host": 4146,
+    "moving": false
+   },
+   {
+    "tokens": 95678,
+    "idle_s": 51.692850267,
+    "on_device": 0,
+    "on_host": 5979,
+    "moving": false
+   },
+   {
+    "tokens": 56783,
+    "idle_s": 96.877524895,
+    "on_device": 3544,
+    "on_host": 4,
+    "moving": false
+   }
+  ]
+ },
+ {
+  "label": "after-return+15s",
+  "moved": {
+   "to_host": 19187,
+   "dropped": 13673,
+   "promoted": 3544,
+   "host_drops": 0,
+   "held_back": 0,
+   "restore_cuts": 0,
+   "failures": 0
+  },
+  "restores": 1,
+  "pool_tokens_used": 85840,
+  "sessions": [
+   {
+    "tokens": 59015,
+    "idle_s": 15.010379232,
+    "on_device": 3688,
+    "on_host": 0,
+    "moving": false
+   },
+   {
+    "tokens": 93181,
+    "idle_s": 17.305321765,
+    "on_device": 1677,
+    "on_host": 4146,
+    "moving": false
+   },
+   {
+    "tokens": 95678,
+    "idle_s": 61.695054848,
+    "on_device": 0,
+    "on_host": 5979,
+    "moving": false
+   },
+   {
+    "tokens": 56783,
+    "idle_s": 106.879729476,
+    "on_device": 3544,
+    "on_host": 4,
+    "moving": false
+   }
+  ]
+ },
+ {
+  "label": "after-return+30s",
+  "moved": {
+   "to_host": 19187,
+   "dropped": 13673,
+   "promoted": 3544,
+   "host_drops": 0,
+   "held_back": 0,
+   "restore_cuts": 0,
+   "failures": 0
+  },
+  "restores": 1,
+  "pool_tokens_used": 85840,
+  "sessions": [
+   {
+    "tokens": 59015,
+    "idle_s": 30.015113081,
+    "on_device": 3688,
+    "on_host": 0,
+    "moving": false
+   },
+   {
+    "tokens": 93181,
+    "idle_s": 32.310055614,
+    "on_device": 1677,
+    "on_host": 4146,
+    "moving": false
+   },
+   {
+    "tokens": 95678,
+    "idle_s": 76.699788697,
+    "on_device": 0,
+    "on_host": 5979,
+    "moving": false
+   },
+   {
+    "tokens": 56783,
+    "idle_s": 121.884463325,
+    "on_device": 3544,
+    "on_host": 4,
+    "moving": false
+   }
+  ]
+ }
+]

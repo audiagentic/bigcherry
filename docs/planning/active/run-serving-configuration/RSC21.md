@@ -92,6 +92,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 
 - 2026-11-30 owner direction (relayed by the lead): no 8 h overnight test; simulate resuming with short timers and a small context. This replaces the overnight-pause requirement above and in the 2026-11-30 closing note. Done (docs/evidence/2026-11-30-rsc21-short-resume, stock power, one request at a time, no hang): (A) installed 2030.12.4, prefix-cache-ttl 30: reused after 10 s, recomputed in full after 60 s; ttl 0: reused after 90 s. (B) a 57K-token conversation pushed out of the VRAM pool (about 114K tokens) by two ~95K prompts: installed release recomputes it in full (24.8 s against 1.8 s from VRAM; the tier is off, the engine says only that group 1 has no device gather/scatter, without naming a card); rad0076 lane build (experimental, not accepted): returned with the full cached count and equal reply ids, the session list showed it in host memory only, but stall.restores and moved.promoted stayed 0, so this is not a demonstrated restore. A 10-prompt run with the host tier full returned cached 0 although a restore was counted. (C) real Claude Code 2.1.332 client, isolated config, dummy key, seven continued calls on the installed release: 0% then 48-93% cached, still reused after a 90 s pause, no errors; the client's default effort high is refused by the model's chat template (400), medium used. Remaining for RSC21 and not needed for the bump: per-token cost profile, tier on/off impact, further tuning; no 524288 or draft-window change ships.
 
+- 2026-11-30 correction to the note above: the rad0076 lane build DID restore the 57K conversation from host memory. The session list lags the engine by up to several seconds, so counters read right after the reply still showed 0; read 5 s later they showed restores 1, promoted 3,544 blocks, conversation back in VRAM, reply ids equal to the VRAM-resumed ones (docs/evidence/2026-11-30-rsc21-short-resume, provenance-sessions.json). Return took 2.3 s against 24.8 s recomputed on the installed release (tier off), same schedule. Counters must be read after a settle time until the lag is explained (RSC26). Still unproven: byte-level equality of restored data, behaviour under mixed load, and the earlier hang.
+
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
@@ -101,3 +103,4 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 - 2026-11-29T20:37:02.297007+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T23:21:54.709275+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:25:17.394390+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:45:56.859531+00:00 (updated-by): Updated: section:notes
