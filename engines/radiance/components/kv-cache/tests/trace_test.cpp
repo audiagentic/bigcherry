@@ -75,6 +75,7 @@ struct Scenario {
     int under;      /* blocks a long-lived sequence holds at the bottom of the pool (of 512): the rest is what is left */
     bool comes_and_goes;   /* that sequence ends and returns, leaving entries stranded above a loan's mark */
     int ops;
+    const char* method = "";   /* empty: the default, whose lines the fixtures hold */
 };
 
 class Run {
@@ -97,6 +98,7 @@ public:
         c.host_cap_bytes = sc_.slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
+        c.method = sc_.method;
         if (tiers_.configure(c) < 0 || !tiers_.host_on()) return false;
         pc_.set_tiers(&tiers_);
         tiers_.set_drop_sink([this](const BlockHash& h) {
@@ -115,6 +117,7 @@ public:
             }
         }
         total_ = kv_.total_blocks(G_FULL);
+        if (tiers_.exclusive()) pc_.note_reserve(G_FULL, 12);   /* an overlap smaller than most hosts here */
         if (sc_.under > 0) {
             if (kv_.add_sequence(kHolder) != RAD_OK || kv_.ensure(kHolder, (int64_t)kBlock * sc_.under) != RAD_OK)
                 return false;
@@ -177,7 +180,7 @@ public:
             for (int round = 0; round < 64; ++round) {
                 if (flying_.empty()) {
                     std::vector<TierJob> batch;
-                    tiers_.plan_writeback(8, &batch);
+                    pc_.plan_writeback(8, &batch);
                     if (batch.empty()) break;
                     flying_.push_back(std::move(batch));
                 }
@@ -284,7 +287,7 @@ public:
         if (k < 46) { /* the engine plans a batch and goes on stepping */
             if (flying_.size() >= 3) return "copy window-full";
             std::vector<TierJob> batch;
-            tiers_.plan_writeback(1 + (int64_t)r_.below(8), &batch);
+            pc_.plan_writeback(1 + (int64_t)r_.below(8), &batch);
             std::string out = "copy" + jobs(batch);
             if (!batch.empty()) flying_.push_back(std::move(batch));
             return out;
@@ -488,10 +491,27 @@ int main(int argc, char** argv) {
             ++bad;
         }
     }
+    /* The same sequences under the overlap method: no fixtures, the invariants after every op. */
+    if (!record && !print)
+        for (Scenario sc : kScenarios) {
+            sc.method = "overlap";
+            Run run(sc);
+            if (!run.build()) {
+                std::fprintf(stderr, "%s: setup failed\n", sc.name);
+                return 2;
+            }
+            (void)run.trace();
+            for (const auto& [k, v] : run.broken_) broken[k] += v;
+            const IdleTiers::Stats st = run.tiers().stats();
+            seen["overlap copied"] += st.to_host;
+            seen["overlap host drop"] += st.host_drops;
+            seen["overlap restored"] += st.promoted;
+        }
     /* A trace that never reaches a transition proves nothing about it. */
     for (const char* k : {"copied", "copy failed", "batch failed", "doomed report", "host drop", "held back",
                           "restored", "restore failed", "restore cut", "restore declined", "flush", "straggler",
-                          "expired"}) {
+                          "expired", "overlap copied", "overlap host drop", "overlap restored"}) {
+        if ((record || print) && std::strncmp(k, "overlap", 7) == 0) continue;
         std::printf("%s=%lld ", k, (long long)seen[k]);
         if (seen[k] <= 0) {
             std::fprintf(stderr, "\nno '%s' in any scenario\n", k);
@@ -499,7 +519,7 @@ int main(int argc, char** argv) {
         }
     }
     std::printf("\ninvariants:");
-    for (const char* k : {"slots", "jobs", "index", "closure"}) {
+    for (const char* k : {"slots", "jobs", "index", "front", "closure"}) {
         std::printf(" %s=%lld", k, (long long)broken[k]);
         if (broken[k] > 0) ++bad;
     }

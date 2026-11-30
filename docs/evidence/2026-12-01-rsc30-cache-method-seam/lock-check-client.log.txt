@@ -1,0 +1,78 @@
+state start {"moved": {"to_host": 1, "dropped": 0, "promoted": 0, "host_drops": 0, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 0, "host_cap_bytes": 18631098368}}
+fill-0 {'wall_s': 41.2, 'prompt': 87526, 'completion': 32, 'cached': 0, 'finish': 'length'}
+state after-fill-0 {"moved": {"to_host": 1, "dropped": 0, "promoted": 0, "host_drops": 0, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 3657170944, "host_cap_bytes": 18631098368}}
+fill-1 {'wall_s': 43.08, 'prompt': 89873, 'completion': 32, 'cached': 0, 'finish': 'length'}
+state after-fill-1 {"moved": {"to_host": 5473, "dropped": 5472, "promoted": 0, "host_drops": 0, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 11501830144, "host_cap_bytes": 18631098368}}
+fill-2 {'wall_s': 40.76, 'prompt': 85349, 'completion': 32, 'cached': 0, 'finish': 'length'}
+state after-fill-2 {"moved": {"to_host": 11089, "dropped": 11059, "promoted": 0, "host_drops": 223, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 17954291712, "host_cap_bytes": 18631098368}}
+fill-3 {'wall_s': 41.87, 'prompt': 87458, 'completion': 32, 'cached': 0, 'finish': 'length'}
+state after-fill-3 {"moved": {"to_host": 16421, "dropped": 16420, "promoted": 0, "host_drops": 4065, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 12661325824, "host_cap_bytes": 18631098368}}
+state round-0-before {"moved": {"to_host": 17701, "dropped": 16420, "promoted": 0, "host_drops": 5089, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 12347539456, "host_cap_bytes": 18631098368}}
+round-0-drop-prefill disconnected after 4.0 s, 0 events
+round-0-drop-decode disconnected after 35.57 s, 20 events
+round-0-load {'wall_s': 52.31, 'prompt': 47634, 'completion': 600, 'cached': 0, 'finish': 'length'}
+round-0-drop-late disconnected after 46.49 s, 60 events
+round-0-stop-0 {'wall_s': 4.4, 'prompt': 5700, 'completion': 6, 'cached': 0, 'finish': 'stop'}
+round-0-stop-3 {'wall_s': 5.98, 'prompt': 2897, 'completion': 2, 'cached': 0, 'finish': 'stop'}
+round-0-stop-2 {'wall_s': 8.72, 'prompt': 5700, 'completion': 6, 'cached': 0, 'finish': 'stop'}
+round-0-stop-1 {'wall_s': 14.62, 'prompt': 2897, 'completion': 58, 'cached': 0, 'finish': 'stop'}
+round-0-load-b {'wall_s': 36.56, 'prompt': 58483, 'completion': 200, 'cached': 0, 'finish': 'length'}
+state round-0-after {"moved": {"to_host": 29209, "dropped": 27511, "promoted": 0, "host_drops": 9070, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 16080748544, "host_cap_bytes": 18631098368}}
+round-0-alive {'wall_s': 0.15, 'prompt': 5, 'completion': 8, 'cached': 0, 'finish': 'length'}
+round 0 host_drops +3981 dropped +11091 to_host +11508
+state round-1-before {"moved": {"to_host": 30976, "dropped": 27511, "promoted": 0, "host_drops": 10422, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 15806414848, "host_cap_bytes": 18631098368}}
+round-1-drop-prefill disconnected after 6.01 s, 0 events
+round-1-drop-decode disconnected after 41.62 s, 50 events
+round-1-drop-late disconnected after 45.31 s, 60 events
+round-1-load {'wall_s': 52.84, 'prompt': 46107, 'completion': 600, 'cached': 0, 'finish': 'length'}
+round-1-stop-0 {'wall_s': 4.29, 'prompt': 5761, 'completion': 5, 'cached': 0, 'finish': 'stop'}
+round-1-stop-1 {'wall_s': 4.15, 'prompt': 2897, 'completion': 3, 'cached': 0, 'finish': 'stop'}
+round-1-stop-3 {'wall_s': 6.58, 'prompt': 2897, 'completion': 2, 'cached': 0, 'finish': 'stop'}
+round-1-stop-2 {'wall_s': 8.33, 'prompt': 5761, 'completion': 5, 'cached': 0, 'finish': 'stop'}
+round-1-load-b {'wall_s': 36.43, 'prompt': 59700, 'completion': 200, 'cached': 0, 'finish': 'length'}
+state round-1-after {"moved": {"to_host": 39881, "dropped": 38015, "promoted": 0, "host_drops": 16228, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 14918729728, "host_cap_bytes": 18631098368}}
+round-1-alive {'wall_s': 0.16, 'prompt': 5, 'completion': 8, 'cached': 0, 'finish': 'length'}
+round 1 host_drops +5806 dropped +10504 to_host +8905
+state round-2-before {"moved": {"to_host": 41060, "dropped": 38015, "promoted": 0, "host_drops": 16672, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 14659534848, "host_cap_bytes": 18631098368}}
+round-2-drop-prefill disconnected after 8.01 s, 0 events
+round-2-drop-decode disconnected after 48.37 s, 80 events
+round-2-load {'wall_s': 51.65, 'prompt': 46164, 'completion': 600, 'cached': 0, 'finish': 'length'}
+round-2-drop-late disconnected after 45.73 s, 60 events
+round-2-stop-0 {'wall_s': 4.31, 'prompt': 5677, 'completion': 9, 'cached': 0, 'finish': 'stop'}
+round-2-stop-1 {'wall_s': 5.22, 'prompt': 2867, 'completion': 15, 'cached': 0, 'finish': 'stop'}
+round-2-stop-3 {'wall_s': 7.39, 'prompt': 2867, 'completion': 16, 'cached': 0, 'finish': 'stop'}
+round-2-stop-2 {'wall_s': 8.51, 'prompt': 5677, 'completion': 6, 'cached': 0, 'finish': 'stop'}
+round-2-load-b {'wall_s': 35.39, 'prompt': 56686, 'completion': 200, 'cached': 0, 'finish': 'length'}
+state round-2-after {"moved": {"to_host": 50637, "dropped": 48582, "promoted": 0, "host_drops": 21406, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 14816428032, "host_cap_bytes": 18631098368}}
+round-2-alive {'wall_s': 0.16, 'prompt': 5, 'completion': 8, 'cached': 0, 'finish': 'length'}
+round 2 host_drops +4734 dropped +10567 to_host +9577
+state round-3-before {"moved": {"to_host": 52516, "dropped": 48582, "promoted": 0, "host_drops": 22174, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 13523664896, "host_cap_bytes": 18631098368}}
+round-3-drop-prefill disconnected after 10.01 s, 0 events
+round-3-drop-decode disconnected after 50.82 s, 110 events
+round-3-load {'wall_s': 52.52, 'prompt': 47761, 'completion': 600, 'cached': 0, 'finish': 'length'}
+round-3-drop-late disconnected after 46.85 s, 60 events
+round-3-stop-1 {'wall_s': 4.08, 'prompt': 2796, 'completion': 5, 'cached': 0, 'finish': 'stop'}
+round-3-stop-3 {'wall_s': 6.01, 'prompt': 2796, 'completion': 4, 'cached': 0, 'finish': 'stop'}
+round-3-stop-0 {'wall_s': 27.24, 'prompt': 5798, 'completion': 400, 'cached': 0, 'finish': 'length'}
+round-3-stop-2 {'wall_s': 31.18, 'prompt': 5798, 'completion': 400, 'cached': 0, 'finish': 'length'}
+round-3-load-b {'wall_s': 37.65, 'prompt': 56181, 'completion': 200, 'cached': 0, 'finish': 'length'}
+state round-3-after {"moved": {"to_host": 61407, "dropped": 59321, "promoted": 0, "host_drops": 27103, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 14951645184, "host_cap_bytes": 18631098368}}
+round-3-alive {'wall_s': 0.15, 'prompt': 5, 'completion': 8, 'cached': 0, 'finish': 'length'}
+round 3 host_drops +4929 dropped +10739 to_host +8891
+state after-cancels {"moved": {"to_host": 62083, "dropped": 59321, "promoted": 0, "host_drops": 27588, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "occupancy": {"host_bytes": 14816428032, "host_cap_bytes": 18631098368}}
+baseline-turn1 prompt 60439 cached 0 wall_s 27.619
+baseline-turn2-from-vram prompt 62904 cached 60416 wall_s 2.256
+turn1 prompt 60439 cached 0 wall_s 27.684
+state after-turn1 {"moved": {"to_host": 67841, "dropped": 59321, "promoted": 0, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "stall": {"restores": 0, "restore_ms": 0.0, "flushes": 0, "flush_ms": 0.0}, "occupancy": {"host_bytes": 2353397760, "host_cap_bytes": 18631098368}, "sessions": [{"on_device": 3781, "on_host": 0, "moving": false, "resume_tokens": 60416}]}
+other-1 prompt 94952 cached 0 wall_s 46.305
+state after-other-1 {"moved": {"to_host": 71622, "dropped": 63102, "promoted": 0, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "stall": {"restores": 0, "restore_ms": 0.0, "flushes": 0, "flush_ms": 0.0}, "occupancy": {"host_bytes": 9202909184, "host_cap_bytes": 18631098368}, "sessions": [{"on_device": 5938, "on_host": 0, "moving": true, "resume_tokens": 94208}, {"on_device": 0, "on_host": 3781, "moving": false, "resume_tokens": 60416}]}
+state before-return {"moved": {"to_host": 71622, "dropped": 63102, "promoted": 0, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 0, "failures": 0, "rebind_lost": 0, "verify_checked": 0, "verify_failed": 0}, "stall": {"restores": 0, "restore_ms": 0.0, "flushes": 0, "flush_ms": 0.0}, "occupancy": {"host_bytes": 9202909184, "host_cap_bytes": 18631098368}, "sessions": [{"on_device": 5938, "on_host": 0, "moving": true, "resume_tokens": 94208}, {"on_device": 0, "on_host": 3781, "moving": false, "resume_tokens": 60416}]}
+turn2-after-others prompt 62904 cached 60416 wall_s 2.859
+state after-return {"moved": {"to_host": 77560, "dropped": 67611, "promoted": 3777, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 60416, "failures": 0, "rebind_lost": 0, "verify_checked": 708, "verify_failed": 0}, "stall": {"restores": 1, "restore_ms": 520.218624, "flushes": 1, "flush_ms": 477.89048}, "occupancy": {"host_bytes": 14205140992, "host_cap_bytes": 18631098368}, "sessions": [{"on_device": 3935, "on_host": 0, "moving": true, "resume_tokens": 62848}, {"on_device": 1429, "on_host": 4509, "moving": false, "resume_tokens": 94208}, {"on_device": 3777, "on_host": 4, "moving": false, "resume_tokens": 60416}]}
+state after-return+5s {"moved": {"to_host": 77718, "dropped": 67611, "promoted": 3777, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 60416, "failures": 0, "rebind_lost": 0, "verify_checked": 708, "verify_failed": 0}, "stall": {"restores": 1, "restore_ms": 520.218624, "flushes": 1, "flush_ms": 477.89048}, "occupancy": {"host_bytes": 14205140992, "host_cap_bytes": 18631098368}, "sessions": [{"on_device": 3935, "on_host": 0, "moving": false, "resume_tokens": 62848}, {"on_device": 1429, "on_host": 4509, "moving": false, "resume_tokens": 94208}, {"on_device": 3777, "on_host": 4, "moving": false, "resume_tokens": 60416}]}
+state after-return+15s {"moved": {"to_host": 77718, "dropped": 67611, "promoted": 3777, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 60416, "failures": 0, "rebind_lost": 0, "verify_checked": 708, "verify_failed": 0}, "stall": {"restores": 1, "restore_ms": 520.218624, "flushes": 1, "flush_ms": 477.89048}, "occupancy": {"host_bytes": 14205140992, "host_cap_bytes": 18631098368}, "sessions": [{"on_device": 3935, "on_host": 0, "moving": false, "resume_tokens": 62848}, {"on_device": 1429, "on_host": 4509, "moving": false, "resume_tokens": 94208}, {"on_device": 3777, "on_host": 4, "moving": false, "resume_tokens": 60416}]}
+state after-return+30s {"moved": {"to_host": 77718, "dropped": 67611, "promoted": 3777, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 60416, "failures": 0, "rebind_lost": 0, "verify_checked": 708, "verify_failed": 0}, "stall": {"restores": 1, "restore_ms": 520.218624, "flushes": 1, "flush_ms": 477.89048}, "occupancy": {"host_bytes": 14205140992, "host_cap_bytes": 18631098368}, "sessions": [{"on_device": 3935, "on_host": 0, "moving": false, "resume_tokens": 62848}, {"on_device": 1429, "on_host": 4509, "moving": false, "resume_tokens": 94208}, {"on_device": 3777, "on_host": 4, "moving": false, "resume_tokens": 60416}]}
+VERDICT {"label": "push-verdict", "restores": 1, "promoted": 3777, "restored_tokens": 60416, "verify_checked": 708, "verify_failed": 0, "failures": 0, "rebind_lost": 0, "restore_cuts": 0, "baseline_cached": 60416, "return_cached": 60416, "baseline_wall_s": 2.256, "return_wall_s": 2.859, "turn1_wall_s": 27.684, "reused": true, "same_reply_ids": true}
+RESULT PASS
+state end {"moved": {"to_host": 77718, "dropped": 67611, "promoted": 3777, "host_drops": 28356, "held_back": 0, "restore_cuts": 0, "restored_tokens": 60416, "failures": 0, "rebind_lost": 0, "verify_checked": 708, "verify_failed": 0}, "occupancy": {"host_bytes": 14205140992, "host_cap_bytes": 18631098368}}
+RESULT PASS

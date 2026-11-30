@@ -1,0 +1,143 @@
+host/1 ws  returns  | lru reused, belady reused (whole) | per method: reused tokens, whole returns, front clean/unclean, waits, evicted, copies to host
+
+host 131072, working set 1.5x, carousel: lru 0 (0/114), belady 525696 (23/114)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all         0    0/114            0/0      0    67530    75714
+  reserve     221440   25/114        7676/40     40    52655    74685
+  step        279072   24/114        7227/40     40    47205    72718
+  batch       306272   24/114        7014/44     44    45806    72718
+
+host 131072, working set 1.5x, hot: lru 694176 (97/114), belady 820416 (114/114)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    679040   95/114            0/0      0    22928    31112
+  reserve     738720   94/114        3340/16     16    17761    39450
+  step        714688   90/114        3539/38     36    16035    36996
+  batch       734864   93/114        3387/39     40    16714    39373
+
+host 131072, working set 1.5x, zipf: lru 473216 (83/114), belady 674880 (104/114)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    446512   79/114            0/0      0    32421    40605
+  reserve     517664   74/114         4430/8      8    26929    53376
+  step        494848   69/114        4636/47     46    22219    50113
+  batch       522400   71/114        4407/28     28    24678    51376
+
+host 131072, working set 3x, carousel: lru 0 (0/225), belady 525696 (23/225)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all         0    0/225            0/0      0   144614   152798
+  reserve     376864   50/225       16259/54     54   119749   150288
+  step        368976   42/225       16347/66     66   117103   149901
+  batch       376480   44/225       16273/68     68   117596   149788
+
+host 131072, working set 3x, hot: lru 1436784 (173/225), belady 1699712 (214/225)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all   1295136  151/225            0/0      0    69201    77385
+  reserve    1486800  154/225       8301/164    162    56410   124439
+  step       1305344  124/225       9806/175    172    51711   121091
+  batch      1413680  131/225       8900/160    158    50458   123980
+
+host 131072, working set 3x, zipf: lru 926592 (148/225), belady 1353472 (200/225)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    905376  142/225            0/0      7    76924    85151
+  reserve     986352  128/225       10071/12     12    70789   118889
+  step        925104  123/225       10604/65     66    67187   109959
+  batch       978736  123/225       10168/42     46    69062   111703
+
+host 65536, working set 1.5x, carousel: lru 0 (0/75), belady 329088 (15/75)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all         0     0/75            0/0      0    45635    49723
+  reserve     165568    16/75         4775/4      4    34258    48700
+  step        216112    22/75        4396/25     25    29604    47687
+  batch       229760    20/75        4301/32     32    29036    47695
+
+host 65536, working set 1.5x, hot: lru 476928 (63/75), belady 564992 (75/75)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    471440    62/75            0/0      0    16433    20453
+  reserve     482592    59/75         2295/0      0    14512    26620
+  step        483648    60/75         2291/6      6    13327    22988
+  batch       483056    61/75         2296/5      6    13488    23168
+
+host 65536, working set 1.5x, zipf: lru 270448 (54/75), belady 378304 (67/75)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    214464    46/75            0/0      0    22734    26822
+  reserve     253872    49/75         2877/0      0    19187    30689
+  step        280384    49/75        2686/14     14    15595    27410
+  batch       265600    50/75         2793/6      6    17447    28617
+
+host 65536, working set 3x, carousel: lru 0 (0/147), belady 329088 (15/147)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all         0    0/147            0/0      0    95213    99301
+  reserve     171104   19/147        11027/4      4    83496    98279
+  step        215184   23/147       10704/24     24    79101    97276
+  batch       212544   22/147       10720/22     22    79300    97277
+
+host 65536, working set 3x, hot: lru 878464 (108/147), belady 1057600 (135/147)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    811424   97/147            0/0      0    46031    50119
+  reserve     907088  101/147        5420/22     21    38260    65768
+  step        903152  104/147        5539/58     53    32167    57891
+  batch       928768  102/147        5336/41     41    34265    59506
+
+host 65536, working set 3x, zipf: lru 508864 (82/147), belady 815936 (116/147)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    396208   68/147            0/0      0    65100    69188
+  reserve     492848   66/147         7747/2      2    58038    82697
+  step        557584   71/147        7305/16     16    51910    73643
+  batch       496288   66/147         7729/4      4    56745    75147
+
+host 32768, working set 1.5x, carousel: lru 0 (0/54), belady 230784 (11/54)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all       224     0/54            0/0      0    32167    33347
+  reserve      49312     8/54         3708/0      0    28095    33220
+  step        110480    15/54         3234/2      2    23162    32236
+  batch       117488    13/54         3177/2      2    22685    32214
+
+host 32768, working set 1.5x, hot: lru 260864 (46/54), belady 318272 (54/54)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    256832    45/54            0/0      0    11547    12511
+  reserve     273216    49/54         1388/0      0    10284    14510
+  step        276256    49/54         1366/0      0     8300    11554
+  batch       276256    49/54         1365/0      0     8388    11645
+
+host 32768, working set 1.5x, zipf: lru 182848 (36/54), belady 291904 (46/54)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    119408    27/54            0/0      0    20474    21242
+  reserve     141232    30/54         2482/0      0    18322    24881
+  step        170144    30/54         2259/2      2    15355    21095
+  batch       175152    30/54         2220/2      2    15142    20995
+
+host 32768, working set 3x, carousel: lru 0 (0/108), belady 230784 (11/108)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all       176    0/108            0/0      0    71817    72700
+  reserve      48576    5/108         8747/0      0    67798    72876
+  step        108928   10/108         8282/2      2    62959    71861
+  batch        98608   11/108         8356/2      2    63620    71869
+
+host 32768, working set 3x, hot: lru 555200 (76/108), belady 695168 (98/108)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    449616   61/108            0/0      0    39601    40532
+  reserve     535792   68/108         4363/0      0    33727    49921
+  step        582336   74/108         4131/6      7    29081    39747
+  batch       584496   73/108         4076/4      4    29567    40684
+
+host 32768, working set 3x, zipf: lru 267392 (51/108), belady 526592 (83/108)
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all    238272   44/108            0/0      0    49589    50770
+  reserve     275152   47/108         5941/0      0    46322    57836
+  step        319648   49/108         5694/4      4    42474    50262
+  batch       324224   48/108         5639/4      4    42237    50688
+
+sum over the 18 cells
+              reused    whole   front ok/not  waits  evicted  to_host
+  copy-all   6284128      917            0/0      7   929959  1009473
+  reserve    8124192     1042     110847/326    323   796592  1167124
+  step       8311888     1028     110046/590    581   724495  1094428
+  batch      8524672     1031     108157/505    509   736234  1108443
+
+cells where an overlap size has fewer whole returns than copy-all:
+   (131072, '1.5', 'hot') {'copy-all': '95/114', 'reserve': '94/114', 'step': '90/114', 'batch': '93/114'} reused {'copy-all': 679040, 'reserve': 738720, 'step': 714688, 'batch': 734864}
+   (131072, '1.5', 'zipf') {'copy-all': '79/114', 'reserve': '74/114', 'step': '69/114', 'batch': '71/114'} reused {'copy-all': 446512, 'reserve': 517664, 'step': 494848, 'batch': 522400}
+   (131072, '3', 'hot') {'copy-all': '151/225', 'reserve': '154/225', 'step': '124/225', 'batch': '131/225'} reused {'copy-all': 1295136, 'reserve': 1486800, 'step': 1305344, 'batch': 1413680}
+   (131072, '3', 'zipf') {'copy-all': '142/225', 'reserve': '128/225', 'step': '123/225', 'batch': '123/225'} reused {'copy-all': 905376, 'reserve': 986352, 'step': 925104, 'batch': 978736}
+   (65536, '1.5', 'hot') {'copy-all': '62/75', 'reserve': '59/75', 'step': '60/75', 'batch': '61/75'} reused {'copy-all': 471440, 'reserve': 482592, 'step': 483648, 'batch': 483056}
+   (65536, '3', 'zipf') {'copy-all': '68/147', 'reserve': '66/147', 'step': '71/147', 'batch': '66/147'} reused {'copy-all': 396208, 'reserve': 492848, 'step': 557584, 'batch': 496288}
+cells where an overlap size reuses fewer tokens than copy-all: []

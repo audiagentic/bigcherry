@@ -7,6 +7,11 @@ target_include_directories(rad_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 if(RAD_BUILD_TESTS)
   # The tier's behaviour against the recorded traces, and what it refuses a method that answers wrongly; the engine's
   # tests/CMakeLists.txt registers both.
+  # The retention comparison between the methods, and the tier's step-thread cost (reports, run by hand).
+  add_executable(bc_kv_cache_carousel "${CMAKE_CURRENT_LIST_DIR}/tests/carousel.cpp")
+  target_link_libraries(bc_kv_cache_carousel PRIVATE rad_core)
+  add_executable(bc_kv_cache_cost_bench "${CMAKE_CURRENT_LIST_DIR}/tests/cost_bench.cpp")
+  target_link_libraries(bc_kv_cache_cost_bench PRIVATE rad_core)
   add_executable(bc_kv_cache_contract_test "${CMAKE_CURRENT_LIST_DIR}/tests/contract_test.cpp")
   target_link_libraries(bc_kv_cache_contract_test PRIVATE rad_core)
   add_executable(bc_kv_cache_trace_test "${CMAKE_CURRENT_LIST_DIR}/tests/trace_test.cpp")

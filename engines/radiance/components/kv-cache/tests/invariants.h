@@ -6,6 +6,8 @@
  *   slots       every host slot has one owner: a record's own slot or an outstanding write-back job's
  *   jobs        one outstanding job per record, and a record is pending exactly while it has one
  *   index       the cache and the tier agree: an entry out of VRAM has a host record, a host-only record has an entry
+ *   front       an exclusive method: the clean front is a prefix of the eviction list, each of its entries has its
+ *               copy, it is counted right and the cursor is the first entry after it
  *   closure     the union of VRAM and host entries is prefix-closed: every entry's parent is indexed too, the
  *               parent/child links agree both ways, and no tier drop is left unsettled between operations */
 #pragma once
@@ -101,6 +103,17 @@ struct CacheMethodTestAccess {
         }
         if (resident != c.lru_.size())
             r.add("index", std::to_string(resident) + " resident entries, LRU holds " + std::to_string(c.lru_.size()));
+        if (t.exclusive()) {
+            int64_t front = 0, flagged = 0;
+            auto at = c.lru_.begin();
+            for (; at != c.lru_.end() && c.map_.count(*at) && c.map_.at(*at).in_front; ++at, ++front)
+                if (!t.droppable(*at)) r.add("front", "counted entry without its copy, " + hex(*at));
+            for (const auto& [key, e] : c.map_) flagged += e.in_front;
+            if (front != c.clean_front_ || flagged != front)
+                r.add("front", std::to_string(front) + " at the front, " + std::to_string(flagged) + " flagged, " +
+                                   std::to_string(c.clean_front_) + " counted");
+            if (at != decltype(at)(c.cursor_)) r.add("front", "the cursor is not the first entry after the front");
+        }
         for (const auto& [key, rec] : t.recs_)
             if (rec.tier == KVTier::Host && !rec.doomed && !c.map_.count(key))
                 r.add("index", "host record no lookup can find, " + hex(key));
