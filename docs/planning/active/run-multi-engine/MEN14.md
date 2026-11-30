@@ -15,15 +15,11 @@ work: L
 
 ## Description
 
-Consolidates MEN03/04/06/08 and generic CLI portions of MEN10. Native adapters, declarations, pillars, scoped pin commands, campaign and promotion already exist. Finish only remaining gaps. MEN24 owns bump/ABI, MEN17 release including MEN26, MEN20 setting evidence, MEN21 replay, MEN05 cross-engine quality, RAD08/07 numerical methodology and publication. No second runner, registry or store.
+Consolidates MEN03/04/06/08, generic CLI portions of MEN10 and Radiance replay/profiling from MEN21. Native adapters, declarations, pillars, scoped pin commands, campaign and promotion already exist. Finish only remaining gaps. MEN24 owns bump including CPU smoke and canonical lane, MEN17 release and documentation, RCS08 setting evidence, MEN05 cross-engine quality and RAD08 numerical methodology. No second runner, registry or store.
 
 ## Steps
 
-1. Inventory generic CLI, lane, jobs, audit, patch-status and path callers; declare explicit engine/lane/platform or genuine engine-only scope. Remove ambiguous fallback and generic legacy llama-root use. Verify independent markers and build/result identity.
-2. Audit recipe ownership and separate engine-specific CI jobs; prove two independent changes avoid shared edits and unrelated checks. Common platform tests remain shared.
-3. Reuse maintained adapters and A/B for native dual-engine queue/depth and reference/Flash-Next migrated run with same record schema. Replay patch 1350 verdict from attributable evidence. Explicitly decide legacy vLLM reference; if retained, demonstrate same schema settings A/B and container lifecycle fixtures.
-4. Inventory surviving lab scripts with TOOL_DISPOSITION; prove replacements, retain justified diagnostics. Consume MEN20/21 commands.
-5. Reuse exact MEN24/MEN17 patch-to-release receipts; exercise only missing contract.
+1. Inventory generic CLI, lane, jobs, audit, patch-status and path callers; explicit engine/lane/platform or genuine engine-only scope. Verify independent markers and identity. 2. Audit recipe ownership and separate engine-specific CI jobs; prove independent changes, shared platform tests stay shared. 3. Reuse maintained adapters and A/B for native dual-engine queue/depth and reference/Flash-Next migrated run; patch 1350 attributable replay and explicit legacy vLLM decision. 4. Finish native provenance and managed MoE capture/replay/report/scorer/profiling; consume RCS08 setting evidence, reconcile TOOL_DISPOSITION and retire only equivalent wrappers. 5. Reuse exact MEN24/MEN17 release receipts and exercise only missing contract.
 
 ## Detailed Solution & Technical Design
 
@@ -69,6 +65,10 @@ MEN06: common ABBA order/arm identity, activation positive/negative, greedy/acce
 
 MEN14: every surviving launcher has keep/retire and equivalent proof, no unverified deletion; named actual patch-to-release commands and pin/patch/build/evidence/promotion/release receipt via MEN24/MEN17; old MEN11 ROWS eight clean cells preserved as history, not KLD or new pass. RAD08/07 own quality/docs. No new framework.
 
+Transferred MEN21: one managed Radiance capture/replay/report/balance workflow. Preserve requested moe-capture actual A/B request recording, moe-replay one model load with env/declared setting variants and bitwise comparison plus optional rocprofv3, moe-trace-report critical-path and moe-balance-score offline scorer. Reuse worker --replay-sweep/capture format2, move existing small_capture/trace_report/balance_score library logic without duplicate runners. Exact lane/runtime binary and capture identity, idle/owner lifecycle, run JSON in existing workspace. Actual stored capture sweep bit-identical to old script, offline positive/negative report/scorer tests, docs and TOOL_DISPOSITION. Retire helper-capture/sweep and fn-profile wrappers only after equivalent functionality; preserve diagnostic captures/code. profile-campaign currently hardcodes llama-server/LLAMACPP_SERVE; use existing adapter or native attach, keep llama.cpp path unchanged. RAD43 owns kernel optimisation, RCS08 setting evidence.
+
+Transferred MEN20/21 shared native provenance: bench/workloads.py:158 still resolves flashnext/pids/engine and --manifest; replace only Radiance lookup with existing actual owner status/control endpoint and run-dir receipt, bind PID/start time/endpoint/current generation, candidate binary/source/model, resolved settings and power. Explicit historical evidence reader stays read-only; no newest-record fallback, no second registry or legacy launch shim. Unknown provenance cannot qualify; stale PID, two owners, wrong port, stop during measurement and one intended YAML arm change (including port/power) tests. Preserve exact same build and common evidence schema. RCS08 consumes this for setting A/B and MEN17 exact release gate; keep named caller and wrapper migration obligations.
+
 ## Notes
 
 Owner, 2026-10-15: consolidate and clean up, be process focused, follow the automated llama.cpp build/patch/test/validate/promote workflow. Performance work (RAD06 pipelining, 27B GEMM/AR) resumes on top of this.
@@ -86,6 +86,25 @@ CONSOLIDATION 2026-11-22: MEN11 lab-script disposition and full workflow gate as
 2026-11-25 cross-programme bump review: docs/design/radiance-bump-integration.md is the shared implementation-order and compatibility specification; MEN24 owns sequence and timing, domain implementation remains here. No duplicate checker, bump driver, manifest launch or legacy fallback. Existing one maintained patch-to-release workflow and actual script dispositions remain here, not a new upstream programme. RSC11 removes executable manifest callers, MEN15/16/17 and RCS19/23/MEN24 provide bump sequence/qualification. Final real end-to-end run must use same maintained commands and candidate-bound evidence; preserve unique MEN20/21 evidence/capture gates, no duplicate benchmark/launcher.
 
 2026-11-30 RV4809 controlling scope: supersedes MEN03/04/06/08 generic platform work and MEN10 CLI residual. Prior detailed inventory below and dated notes remain historical; use current native commands. Preserve every original acceptance criterion via the checklist and linked archived items; no hardware pass asserted. MEN24 and MEN17 independently own bump and release, MEN20/21 retain unique setting evidence and replay gates.
+
+2026-11-30: RSC15 broader resolver migration remains deferred. MEN14 owns removal or verified retirement of the three hardcoded model path exceptions in helper-long-rows.sh, helper-sweep.sh and rad32-perf.sh; use native model/layout identity or prove wrapper replacement. Keep category D guard until removed, never downgrade or waive. RCS12 checks the ownership.
+
+2026-11-30 RV4880 controlling scope: absorbs MEN21 complete managed capture/replay/report/scorer and native profiling workflow. RCS08 absorbs MEN20 evidence runner and lint. Earlier references to MEN20/21 are history/transfer, not separate active work. Keep existing MEN14 source/engine isolation, wrapper inventory including three model path guard debts, dual-engine parity and final actual workflow acceptance. No new command claimed delivered; shared llama.cpp unchanged.
+
+Original scope before 2026-11-30 tooling consolidation (historical, not execution instructions):
+
+
+Consolidates MEN03/04/06/08 and generic CLI portions of MEN10. Native adapters, declarations, pillars, scoped pin commands, campaign and promotion already exist. Finish only remaining gaps. MEN24 owns bump/ABI, MEN17 release including MEN26, MEN20 setting evidence, MEN21 replay, MEN05 cross-engine quality, RAD08/07 numerical methodology and publication. No second runner, registry or store.
+
+### Original Steps
+
+1. Inventory generic CLI, lane, jobs, audit, patch-status and path callers; declare explicit engine/lane/platform or genuine engine-only scope. Remove ambiguous fallback and generic legacy llama-root use. Verify independent markers and build/result identity.
+2. Audit recipe ownership and separate engine-specific CI jobs; prove two independent changes avoid shared edits and unrelated checks. Common platform tests remain shared.
+3. Reuse maintained adapters and A/B for native dual-engine queue/depth and reference/Flash-Next migrated run with same record schema. Replay patch 1350 verdict from attributable evidence. Explicitly decide legacy vLLM reference; if retained, demonstrate same schema settings A/B and container lifecycle fixtures.
+4. Inventory surviving lab scripts with TOOL_DISPOSITION; prove replacements, retain justified diagnostics. Consume MEN20/21 commands.
+5. Reuse exact MEN24/MEN17 patch-to-release receipts; exercise only missing contract.
+
+
 
 ## Change Log
 
@@ -110,3 +129,11 @@ CONSOLIDATION 2026-11-22: MEN11 lab-script disposition and full workflow gate as
 - 2026-11-30T01:35:21.578685+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T01:35:31.360301+00:00 (updated-by): Updated: section:validation
 - 2026-11-30T01:35:38.483233+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:08:01.886422+00:00 (updated-by): Updated: section:notes
+- RV4880
+- 2026-11-30T04:37:33.700980+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:37:41.792128+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:37:49.641483+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:41:37.679074+00:00 (updated-by): Updated: section:description
+- 2026-11-30T04:41:46.068601+00:00 (updated-by): Updated: section:steps
+- 2026-11-30T04:42:26.051070+00:00 (updated-by): Updated: section:notes

@@ -81,6 +81,10 @@ Each lever is a managed patch or validated layout setting with measured ABBA and
 - Every shipped lever is selectable per layout or run (no model or card constants), with its gain attributed by ABBA.
 - Every reordering change passes the reordering quality gate defined in VTP37 (noise floor against serial; no quality loss against BF16).
 
+2026-11-30 Transferred VTP32: measure per rank and actual layer kind for current IQ8R/IQR, M/N/K, decode 1/4/8 streams, prefill 2048/8192 and 50K-100K context, separate compute and collective/critical wait. Solve integer native tuning.tp_ownership with model-derived ratios/divisibility, rank order, memory/KV capacity and slowest rank per layer objective; no named model/card constants or new scheduler. Card-free infeasible/sum/ratio tests, best hand split vs solver matched ABBA 4/6/8 spec-on, within noise or better; record latency vs throughput compromises per layout and no capacity loss hidden. Historical 5/5/6 and 4.5/4.5/7 estimates are not new proof. VTP38 retains transport.
+
+2026-11-30 RWQ01/05 research deferred only for NEW lossy wire alternatives. Existing supported exact and dense WHT6 contracts remain active: actual issue/provider/graph/refusal, matched independent quality for lossy modes and rank symmetry, protocol/replay/epoch correctness; no blanket disable or lowered gates. Reopen experimental RWQ01/05 only on measured exposed multi-rank benefit; exact wins if no candidate.
+
 ## Notes
 
 **2026-11-13 VTP36 candidate receipt (not final production):** rad0032 fused pieces + rad0033 write-once + duplex weights, explicit `all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1`. Two completed ABBA comparisons report bit-identical logprobs: int8 2048 TTFT 1054.3→797.5 ms (-24.4%), 8 streams 233.2→265.6 tok/s (+13.9%); MXFP4 2048 TTFT 1064.4→774.7 ms (-27.2%), 8 streams 237.8→277.4 tok/s (+16.7%). Stress and 5,5,6 split validation were still outstanding. Evidence with sizes and sample counts in `docs/evidence/2026-11-13-hl02-vtp38-consolidation/README.md`; implementation lives in the separate unmerged VTP36 performance branch at this checkpoint. VTP38 must compare CPU host reduce against this improved reference, not the older ~4 ms rad0031 baseline.
@@ -501,3 +505,5 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - RV4778
 - 2026-11-30T00:19:13.274843+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:30:36.911982+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:13:32.811006+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:14:42.752661+00:00 (updated-by): Updated: section:acceptance_criteria

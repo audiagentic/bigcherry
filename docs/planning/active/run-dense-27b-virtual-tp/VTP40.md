@@ -52,6 +52,8 @@ S. Expected one stream +0% to +20%; nothing or negative at 6-8 streams unless th
 
 - [ ] One-stream decode-only tok/s +8% or more with no loss at 4 / 8 streams, or the acceptance curve that shows why not.
 
+2026-11-30 Transferred VTP53: independently of depth-window outcome, audit recurrent delta-net state read/write/snapshot/rollback bytes per sequence/layer in real verify; isolate actual row-count replay. If exposed state traffic below 0.5ms, record NO-GO; else smallest legal native commit path, preserve every intermediate accepted state and exact outputs/state at accepted lengths 0..depth+1 incl rollback. Cold replay, 6/8-stream matched ABBA gain above seed spread, text/acceptance unchanged. No unsafe discard or assuming arithmetic equivalence proves state semantics.
+
 ## Notes
 
 Created 2026-11-14 (`docs/evidence/2026-11-14-tp3-long-context/README.md`). ENG02 is the Flash-Next equivalent; VTP37 step 3a changes the cost of rows at 8 streams.
@@ -60,3 +62,4 @@ Created 2026-11-14 (`docs/evidence/2026-11-14-tp3-long-context/README.md`). ENG0
 
 - 2026-11-14T06:57:56.876565+00:00 (created-by): Created by agent
 - 2026-11-14T06:58:48.037448+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-11-30T04:13:47.746280+00:00 (updated-by): Updated: section:acceptance_criteria

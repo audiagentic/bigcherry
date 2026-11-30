@@ -73,7 +73,10 @@ References: `docs/design/ltx25-iq8r-tp3.md`, `docs/design/ltx25-tp3-component-te
 
 **Original plan design and scope evidence:** `docs/evidence/ltx25-plan-registration/LTX04.md`. Registered by the canonical Planning MCP via AUDiaGentic. Historical C milestones are not separate plan IDs.
 
+2026-11-30: LTX03 now owns first issued TP1 parity (former LTX02) and full viable TP3 graph; LTX05 owns actual video/audio and installed release (former LTX08). LTX07 optional deferred. Keep refusal until safe native opt-in proven; no change to this gate.
+
 ## Change Log
 
 - 2026-11-22T03:06:41.315642+00:00 (created-by): Created by planning-audit
 - 2026-11-22T03:14:13.372176+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:03:55.964084+00:00 (updated-by): Updated: section:notes

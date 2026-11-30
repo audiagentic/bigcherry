@@ -165,6 +165,10 @@ needs = []
 description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."
 patches = ["rad0076_tier_kernels_per_rank"]
 
+[experiment.tier-offload]
+description = "RSC26: mixed-card RAM offload work: rad0076 tier kernels per rank, rad0078 /sessions age and fresh reads, rad0079 lost rebinds cut and counted."
+patches = ["rad0076_tier_kernels_per_rank", "rad0078_sessions_fresh", "rad0079_tier_rebind_lost"]
+
 [experiment.tier-karg-shadow]
 description = "RSC26: rad0076 plus a host shadow of each launch's kernel arguments, compared when a queue faults (rad0077)."
 patches = ["rad0076_tier_kernels_per_rank", "rad0077_aql_karg_shadow"]
