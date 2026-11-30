@@ -1,0 +1,20 @@
+4c4
+<   port: 36080
+---
+>   port: 18413
+11c11,12
+<     max-model-len: 262144
+---
+>     max-model-len: 114688
+>     prefix-cache-ttl: 0
+42a44,45
+> memory:
+>   gpu-headroom-mib: 10240
+45c48
+<   power: {profile: efficient}
+---
+>   power: {profile: stock}
+52c55
+<   memory: {host-pool-mib: 0, host-kv-mib: 0}
+---
+>   memory: {host-pool-mib: 0, host-kv-mib: 24576}

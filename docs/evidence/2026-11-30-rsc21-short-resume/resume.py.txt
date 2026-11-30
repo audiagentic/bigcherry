@@ -1,0 +1,147 @@
+"""RSC21 short resume checks. One request at a time, never two together. Any failed or timed-out request ends the run.
+
+expiry URL OUT --pauses 10,60 --expect reuse,recompute
+    One conversation. Two turns without a pause, then one turn after each pause; each is judged by its cached count.
+push URL OUT --competitors N --competitor-tokens T [--expect-restore]
+    Baseline: turn 1, turn 2 resumed from VRAM. Then, from an empty cache: turn 1, N other prompts of T tokens, turn 2.
+    Records the tier's counters, turn 2's cached count and whether its reply ids equal the baseline's.
+Cache lifetime and pool sizes come from the arm YAML the server was started with."""
+import argparse, importlib.util, json, random, sys, time, urllib.request
+from pathlib import Path
+
+ap = argparse.ArgumentParser()
+ap.add_argument('mode', choices=('expiry', 'push'))
+ap.add_argument('url')
+ap.add_argument('out', type=Path)
+ap.add_argument('--agentreplay', type=Path, default=Path('<dev-root>/tmp/bigcherry/rsc21/up/scripts/agentreplay.py'))
+ap.add_argument('--base-tokens', type=int, default=12000)
+ap.add_argument('--turn-tokens', type=int, default=2000)
+ap.add_argument('--reply-tokens', type=int, default=64)
+ap.add_argument('--pauses', default='10,60')
+ap.add_argument('--expect', default='reuse,recompute')
+ap.add_argument('--competitors', type=int, default=3)
+ap.add_argument('--competitor-tokens', type=int, default=12000)
+ap.add_argument('--expect-restore', action='store_true')
+ap.add_argument('--timeout', type=int, default=180)
+a = ap.parse_args()
+
+spec = importlib.util.spec_from_file_location('agentreplay', a.agentreplay)
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+
+
+def req(path, body=None):
+    r = urllib.request.Request(a.url + path, None if body is None else json.dumps(body).encode(),
+                               {'content-type': 'application/json'})
+    with urllib.request.urlopen(r, timeout=a.timeout) as h:
+        raw = h.read()
+    return json.loads(raw) if raw else {}
+
+
+def log(row):
+    with open(a.out / 'resume.jsonl', 'a') as f:
+        f.write(json.dumps(row) + '\n')
+
+
+model = ar.Server(a.url, None, 60).model()
+text, rng = ar.corpus(), random.Random(21)
+
+
+def chunk(tokens):
+    n = int(tokens * ar.CHARS_PER_TOKEN)
+    at = rng.randrange(0, len(text) - n)
+    return text[at:at + n]
+
+
+def sized(head, tokens):
+    # Counted with the server's tokenizer: characters per token vary about twofold across the corpus.
+    body = chunk(tokens)
+    for _ in range(6):
+        n = req('/tokenize', {'prompt': head + body})['count']
+        if 0.93 * tokens <= n <= tokens:
+            break
+        want = int(len(body) * 0.965 * tokens / n)
+        body = body[:want] if want < len(body) else body + chunk(int((tokens - n) * 0.8))
+    assert n <= tokens, ('prompt over its size', n, tokens)
+    return head + body
+
+
+def ask(label, prompt):
+    t0 = time.time()
+    r = req('/v1/completions', {'model': model, 'prompt': prompt, 'max_tokens': a.reply_tokens, 'temperature': 0,
+                                'ignore_eos': True, 'return_token_ids': True, 'stream': False})
+    ch, u = r['choices'][0], r['usage']
+    row = {'label': label, 't': t0, 'wall_s': round(time.time() - t0, 3), 'prompt': u['prompt_tokens'],
+           'cached': (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0),
+           'ids': ch.get('token_ids') or ch.get('tokens')}
+    log(row)
+    print(label, 'prompt', row['prompt'], 'cached', row['cached'], 'wall_s', row['wall_s'], flush=True)
+    return row
+
+
+def state(label):
+    s = req('/sessions')
+    row = {'label': label, 't': time.time(), 'moved': s.get('moved'), 'stall': s.get('stall'), 'pool': s.get('pool'),
+           'occupancy': s.get('occupancy'), 'tiers': s.get('tiers'),
+           'sessions': [{k: e.get(k) for k in ('on_device', 'on_host', 'moving', 'resume_tokens')} for e in s.get('sessions', [])]}
+    log(row)
+    print('state', label, json.dumps({k: row[k] for k in ('moved', 'stall', 'occupancy', 'sessions')}), flush=True)
+    return row
+
+
+def history():
+    turns, p = [], 'RSC21 resume check.\n' + chunk(a.base_tokens)
+    for _ in range(8):
+        p += '\nTool result:\n' + chunk(a.turn_tokens) + '\nAssistant:'
+        turns.append(p)
+    return turns
+
+
+def reused(row, previous):
+    # A resumed turn ends near the previous prompt's end; allow the drafter window and block rounding.
+    return row['cached'] >= previous['prompt'] // 2
+
+
+log({'label': 'args', **{k: str(v) for k, v in vars(a).items()}})
+turns, failures = history(), []
+req('/reset_prefix_cache', {})
+if a.mode == 'expiry':
+    pauses = [float(x) for x in a.pauses.split(',')]
+    expect = a.expect.split(',')
+    assert len(pauses) == len(expect) and set(expect) <= {'reuse', 'recompute'}
+    previous = ask('turn1-cold', turns[0])
+    row = ask('turn2-no-pause', turns[1])
+    if not reused(row, previous):
+        failures.append('no reuse without a pause')
+    previous = row
+    for i, (pause, want) in enumerate(zip(pauses, expect)):
+        time.sleep(pause)
+        row = ask('after-%gs-expect-%s' % (pause, want), turns[2 + i])
+        if (want == 'reuse') != reused(row, previous) or (want == 'recompute' and row['cached'] != 0):
+            failures.append('after %g s: expected %s, cached %d of %d' % (pause, want, row['cached'], row['prompt']))
+        previous = row
+else:
+    ask('baseline-turn1', turns[0])
+    base = ask('baseline-turn2-from-vram', turns[1])
+    others = [sized('Other conversation %d.\n' % i, a.competitor_tokens) for i in range(a.competitors)]
+    req('/reset_prefix_cache', {})
+    first = ask('turn1', turns[0])
+    state('after-turn1')
+    for i, p in enumerate(others):
+        ask('other-%d' % (i + 1), p)
+        state('after-other-%d' % (i + 1))
+    before = state('before-return')
+    back = ask('turn2-after-others', turns[1])
+    after = state('after-return')
+    delta = {'restores': (after['stall'] or {}).get('restores', 0) - (before['stall'] or {}).get('restores', 0),
+             'promoted': (after['moved'] or {}).get('promoted', 0) - (before['moved'] or {}).get('promoted', 0)}
+    verdict = {'label': 'push-verdict', **delta, 'baseline_cached': base['cached'], 'return_cached': back['cached'],
+               'reused': reused(back, first), 'same_reply_ids': back['ids'] == base['ids']}
+    log(verdict)
+    print('VERDICT', json.dumps(verdict), flush=True)
+    if not reused(base, {'prompt': base['prompt'] - a.turn_tokens}):
+        failures.append('the VRAM baseline did not reuse')
+    if a.expect_restore and not (delta['restores'] > 0 and verdict['reused'] and verdict['same_reply_ids']
+                                 and back['cached'] == base['cached']):
+        failures.append('restore check failed: %s' % json.dumps(verdict))
+print('RESULT', 'FAIL ' + '; '.join(failures) if failures else 'PASS', flush=True)
+sys.exit(1 if failures else 0)

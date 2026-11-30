@@ -1,0 +1,28 @@
+#!/bin/bash
+# resume.sh TAG ARM_YAML RELEASE_OR_LANE_DIR CLIENT_ARGS...   (CLIENT_ARGS: mode, then resume.py options)
+# Serves the arm with that directory's bc-serve and engine, runs resume.py, stops with bc-serve stop. Run under a lease.
+cd <dev-root>/tmp/bigcherry/rsc21-resume || exit 1
+T=$PWD; tag=$1; cfg=$(realpath "$2"); B=$3; mode=$4; shift 4; o=$T/out/$tag; mkdir -p $o
+export ROCM_PATH=<system-lib> HIP_PATH=<system-lib> LD_LIBRARY_PATH=<system-lib>:<system-lib> PATH=<system-lib>:$PATH PYTHONDONTWRITEBYTECODE=1
+R=<work-root>/installed-radiance/releases/bc-radiance-2030.12.4; BS=$B/radiance_home/bin/bc-serve
+port=$(sed -n 's/^  port: *\([0-9]*\).*/\1/p' "$cfg" | head -1); url=http://127.0.0.1:$port
+cp "$cfg" $o/arm.yaml; echo "build=$B start $(date -u +%FT%TZ)"
+"$BS" serve qwen27b-tp3-long-q8 --configs $R/configs --native-config "$cfg" --model-root <models-root> --engine-binary $B/bin/radiance --run-dir $o/run >$o/serve.log 2>&1 &
+sp=$!; echo $sp > $o/serve.pid; state=down
+for _ in $(seq 1 600); do
+  kill -0 $sp 2>/dev/null || break
+  "$BS" status --run-dir $o/run --json >$o/status.json 2>/dev/null
+  grep -q '"state": *"running"' $o/status.json 2>/dev/null && { state=running; break; }
+  sleep 2
+done
+echo "state=$state"; rc=1
+if [ $state = running ]; then
+  curl -s -m 30 $url/diagnostics > $o/diagnostics.start.json
+  timeout 900 python3 -I $T/resume.py $mode $url $o "$@" > $o/client.log 2>&1; rc=$?; echo "client=$rc"
+  cat $o/client.log
+  curl -s -m 30 $url/diagnostics > $o/diagnostics.json; curl -s -m 30 $url/metrics > $o/metrics.end.txt
+fi
+"$BS" stop --run-dir $o/run >$o/stop.log 2>&1; echo "stop=$?"
+wait $sp; s=$?; echo "serve=$s end $(date -u +%FT%TZ)"
+[ $s = 0 ] || exit $s
+exit $rc
