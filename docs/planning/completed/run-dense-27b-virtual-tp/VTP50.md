@@ -2,7 +2,7 @@
 id: VTP50
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-23T21:05:38.143523+00:00'
 breadth: ''
 skill: advanced
@@ -82,6 +82,8 @@ Large, but split into independently shippable families. Main risk: native fragme
 
 2026-11-30 owner-approved controlling format scope: Retire reach-audit obligations for unreachable legacy block-FP8 and MXFP4 trunk sites, not shared live code. Use actual selected native INT8/IQR rows and retained drafter/HC/cache consumers; plain MXFP4 drafter if reached remains qualified. MEN24 owns archive and RCS27 refusal/provider proof. Preserve numerical/resource/replay and serving gates.
 
+2026-11-30 RV4839: superseded into VTP37 for shared non-IQR native families and VTP57 for IQR. Actual reach/resource/phase audit, exact/order-preserving fragment logic, cold/warm and measured serving gates, explicit remaining-site reasons transferred. Retain failed layout and no-gain results and approved format scope; no new implementation.
+
 ## Change Log
 
 - 2026-11-23T21:05:38.143523+00:00 (created-by): Created by agent
@@ -94,3 +96,6 @@ Large, but split into independently shippable families. Main risk: native fragme
 
 - RV4780
 - 2026-11-30T00:19:27.801333+00:00 (updated-by): Updated: section:notes
+- RV4839
+- 2026-11-30T03:05:26.740433+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:07:32.921279+00:00 (state-transition): State: pending → superseded

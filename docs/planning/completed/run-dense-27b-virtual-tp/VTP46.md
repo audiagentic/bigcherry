@@ -2,7 +2,7 @@
 id: VTP46
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-23T20:42:14.800583+00:00'
 breadth: ''
 skill: advanced
@@ -72,6 +72,8 @@ Ceiling basis (2026-11-24): the 0.4-0.8 ms estimate rests on the isolated replay
 
 **2026-11-24 ACCEPT-WORK.** A spill-free decode attention is a cleanup whatever its serving effect; the native-accumulate decode attention is released (2020.8.6), so the baseline exists. Gates: resource table without spills, byte identity, no regression in replay (cold and warm) and the 6/8-stream A/B.
 
+2026-11-30 RV4837: superseded by VTP37; preserve actual h256/gqa6 spill and resource targets, context/row replay, byte/reordering and 25% isolated or serving gain gate, three-seed 6/8-stream ABBA. Existing native-accumulate resource reduction not zero-spill proof. No new result.
+
 ## Change Log
 
 - 2026-11-23T20:42:14.800583+00:00 (created-by): Created by agent
@@ -85,3 +87,9 @@ Ceiling basis (2026-11-24): the 0.4-0.8 ms estimate rests on the isolated replay
 - 2026-11-23T21:15:03.676137+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-11-23T22:51:35.249468+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T23:21:16.169320+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4837
+- 2026-11-30T03:05:11.811133+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:07:17.854889+00:00 (state-transition): State: pending → superseded

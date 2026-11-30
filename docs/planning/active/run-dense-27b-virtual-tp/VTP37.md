@@ -11,39 +11,15 @@ work: L
 priority: P0
 ---
 
-# int8 (w8a8) TP3 decode and prefill: pipelined prefill on rotated-int8 trunks, gfx1100 int8 row selection, three-rank fused AR + norm + int8 quant
+# Finish measured native kernel and INT8 prefill performance
 
 ## Description
 
-**First priority (owner direction 2026-11-13): raise int8 (w8a8) TP3 decode and prefill.** World: dense Qwen3.8-27B w8a8 (`qwen3.8-27b-w8a8-df2.rad`, plugin `qwen35_w8a8` on the shared `qwen35_fp8` trunk) on XTX + XTX (gfx1100, native int8, emulated fp8) + R9700 (gfx1201), host-staged exact all-reduce, layout `qwen27b-tp3-int8` (kv 1,1,2; ffn 6656/6656/4096; lk 6,6,4; lv 18,18,12; tune_pin all_reduce:nblocks=4,nthreads=256; DFlash2 depth 3; fp8 KV).
-
-**Baseline (2026-11-12, VTP14 N6 refresh, build 8a6f2776, 2x ABBA):**
-
-| | 1 / 4 / 6 / 8 streams tok/s | one-prompt prefill tok/s 512 / 2048 / 8192 |
-|---|---|---|
-| w8a8 TP2 (two XTX) | 65.3 / 175.9 / 167.9 / 194.4 | 1438 / 1487 / 1903 |
-| **w8a8 TP3** | **83.6 / 188.0 / 179.2 / 213.1** | **1547 / 1615 / 2181** |
-| MXFP4 TP3 (reference) | 115.6 / 222.7 / 214.2 / 239.3 | 1848 / 1919 / 2709 |
-
-**Why int8 trails MXFP4 TP3 (assumptions to validate, each with its source):**
-
-1. **No pipelined prefill on int8.** `arch/qwen35_fp8/qwen35_fp8.cpp` (~line 1074) leaves `m.pipe_on` false when `m.a_h.q8_fed` (the w8a8 trunk's norms write rotated int8 codes via `rmsnorm_had_quant_i8g`), printing 'the pipelined prefill stays off on this trunk'. So rad0020, rad0025, rad0026 and rad0027 never run on int8. On MXFP4 they were worth: one-prompt TTFT -15 to -19% (rad0020), four-prompt TTFT 10.5 -> 9.0 s and 8 streams 214 -> 240 tok/s (+12%, rad0025+rad0026), a long prompt beside generating streams -19% (rad0027). The stated reason is that `NormQuantFP8::step_plain` (arch/common/rad_fp8.h ~486), used by the pipeline's boundary norms on lane 1, writes `a.q`/`a.s` (E4M3) while `step()` writes `hi8 ? a.q8 : a.q` / `hi8 ? a.s8 : a.s`. `op` is already declared as `rmsnorm_had_quant_i8g` when `hi8`. Hypothesis: the fix is to make `step_plain` write the int8 pair when `hi8`, add `a.q8`/`a.s8` of the pipelined activations to the lane-1 concurrent set (`rad_buf_concurrent`), check every other lane-1 producer (GateQuantFP8 / `gated_had_quant_i8g`, `a_go`, `a_attn`, `a_ffn` q8_fed paths) and drafter taps, then drop the q8_fed refusal.
-   - Corollary: VTP31 experiment 12's int8 'pipeline floor 256' gain (+0.3-1.3% decode, -1.7/-2.2% TTFT) cannot be the pipeline (it never ran); treat it as noise and fix the comment on `tuning.pipelined_prefill_min_rows` in the `qwen27b-tp3-int8` layout.
-2. **gfx1100 int8 GEMM row selection at M 9-128.** RAD47 fixed this band for MXFP4 on gfx1100 (tiled row 4-17x faster than the skinny/decode rows from M=17; +27% / +37% at 4 / 6 streams on TP2). The int8 rows (`gemm_i8a8_nt_m16`, `gemm_i8a8_tiled`, `gemm_i8a8_rb8_tiled`, `gemm_i8a8_rb32_tiled`) were not swept the same way. RAD48 recorded an open M 33-64 crossover: `gemm_i8a8_nt_m16` 358 us at M=32 and 772 us at M=64 against the native tiled row ~550 us flat (N=34816 K=5120, one XTX). Multi-stream decode with 3 drafts runs M = 4-32 rows per step; the last prefill chunk and mixed steps hit 33-128. Per-rank N is smaller in TP3 (ffn 6656 per XTX rank), so the crossover must be re-measured at TP3 shapes.
-3. **No three-rank fused all-reduce + RMSNorm + Hadamard int8 quant.** `NormQuantFP8::declare` declares `ar_rmsnorm_had_quant_i8g` only when `g.world == 2`; TP3 runs `all_reduce` then `rmsnorm_had_quant_i8g` (a separate full-row pass that also does the Hadamard rotation). GPT's estimate for the fp8 twin is under 1% of prefill; the int8 pass is heavier (rotation), so measure its share before building.
-4. **int8 kernel efficiency.** RAD48's native gfx11 IU8 tile (on main, #601): one XTX M=2048 N=34816 K=5120 25.8 -> 8.33 ms (3.1x, ~88 TFLOP/s); end-to-end int8 prefill and KLD never recorded. XDP08-A proposes per-row weight-scale LDS staging for `gemm_i8a8_tiled` (only weight scales are unstaged; upstream reports +4% from staging activation scales). Decode GEMV (M 1-8) bandwidth on both archs is unmeasured; int8 weights are ~2x MXFP4 bytes, so 1-stream decode is expected to trail MXFP4 - compute achieved GB/s per rank to see the headroom.
-5. **Split.** The int8 split was swept (VTP14 N6); keep it unless the pipeline changes the balance (re-check 6,6,4 vs neighbours after step 1).
+Consolidates VTP46, VTP48 and non-IQR VTP50 work. Shipped rotated-INT8 pipeline (explicit on), ragged M, IQ8R spill fix, K-parallel accumulate-once and drafter improvements are starting evidence, not work to repeat. Audit actual current native provider/row reach and exposed phase costs; address only measured bottlenecks, including shared non-IQR families across approved models. VTP57 owns IQR; VTP36 exact collective mechanics, VTP32 split, VTP52 small-op chains, VTP62 prefetch limits, RCS27 qualification and VTP60/VTP63 scheduler/serving. Preserve original reordering gate and current format scope; no legacy MXFP4 trunk retest.
 
 ## Steps
 
-1. **Validate the assumptions above** from the source and a short profile (`--profile-ops`, int8 TP3, one 2048-token prompt and 8-stream decode): confirm pipe_on is false today, the per-op share of `all_reduce` + `rmsnorm_had_quant_i8g`, the int8 GEMM rows selected at each M per rank, and achieved decode GB/s.
-2. **Pipelined prefill for rotated-int8 trunks** as a managed patch (next free number after rad0029, plan-ids VTP37): `step_plain` writes the int8 pair when `hi8`; lane-1 buffer sets include the q8/s8 activations; remove the q8_fed refusal (keep a refusal for any producer that still cannot write int8 on lane 1). Card-free test applying to the pinned source. Build; smoke; greedy identity serial vs pipelined on int8 TP3 (`--pipelined-prefill off` vs `auto`); int8 stress (12 runs, rad0028 guard); 2x ABBA vs the current int8 layout: TTFT 512/2048/8192, four 4096-token prompts, 8192 (or 6144 at max-model-len 8192) beside 4 generating streams, 1/4/6/8 streams.
-3. **gfx1100 int8 row crossover:** rad-kbench all-rows on the int8 rows at the TP3 per-rank shapes (N, K from the int8 split) for M 1-256; if a faster valid row loses on priority, change libr3's gfx11 constraints/priority (like RAD47, gfx1201 untouched); ABBA end to end; KLD vs BF16.
-4. **Three-rank fused `ar_rmsnorm_had_quant_i8g`** (libr4d `r4d_fused_quant_fp8.hip` / `rad_ar_rmsnorm_quant`, `ar_fused_ok`), only if step 1 shows the separate pass is >= 3% of int8 prefill or decode device time.
-5. **int8 tile weight-scale LDS staging** (XDP08-A) and decode GEMV, only if step 1 shows the kernel time dominates after steps 2-3.
-6. Fold winners into `qwen27b-tp3-int8`; refresh the baseline with 3x ABBA against int8 TP2 and MXFP4 TP3.
-
-3a. **gfx1100 int8 rows at 17-32 rows (2026-11-14).** `kbench-1/xtx.md`: `gemm_i8a8_nt_m16` is flat to M=9 (12288 x 5120: 91 us, ~691 GB/s) and costs 162 us at M=18 and 144 us at M=32; the R9700's row is flat to M=32 (105-108 us). Six and eight streams at depth 3 issue 24 and 32 rows, and the XTX ranks set the decode pace. Sweep every M from 10 to 32 at the TP3 per-rank shapes; if the band holds, a row that reads the weight once for up to 32 rows in libr3, gfx1201 untouched. ABBA at 4/6/8 streams with decode-only tok/s; KLD against BF16; stress. Expected decode-only +9% to +22% at 6-8 streams.
+1. Audit actual installed source, provider and per-rank M/N/K, row/resource/phase reach for supported IQ8R/INT8 and shared attention/float/MoE paths; reuse RCS26/27 and VTP60 phase evidence. Reconcile historical results, pipeline on/off and real activation; rank only exposed gaps. 2. Verify outstanding rotated-INT8 pipeline stress/quality on exact affected scope, not a new implementation. VTP36 owns conditional three-rank AR+norm+quant work. 3. Evaluate only admitted small-M INT8, attention spill or remaining WMMA family candidates, use existing native fragment helpers and exact oracles. 4. Record measured gain, clean nonregressing change or explicit NO-GO; paired serving, independent quality and no unsupported defaults. VTP57 owns IQR-specific kernels.
 
 ## Detailed Solution & Technical Design
 
@@ -81,6 +57,12 @@ priority: P0
   MXFP4 uses the same rule with its own floor (to be measured once) and its recorded BF16 values (VTP14: mean 0.0435, p99.9 1.16, top-1 87.07%, PPL +2.64%).
 - int8 TP3 one-prompt TTFT improves by at least 10% at 2048 tokens and 4/6/8-stream tok/s by at least 5% over the 2026-11-12 baseline, or each lever's NO-GO is recorded with its measurement.
 - Every change is a managed patch or layout setting (no model or card constants), selectable per run.
+
+Transferred VTP46: h256/gqa6 reachable decode forms on gfx1100; against current native-accumulate baseline derive accumulator split by head dimension and 1/2/4-warp resource budget. Require zero spills in changed shipped instantiations, random and recorded outputs byte-identical or explicitly reordering-qualified, cold and warm replay at context 700/4K/32K with 1/3 query rows. Three-seed 6/8-stream untraced ABBA with acceptance and temp-0 text; ship only with gain beyond seed spread or >=25% isolated at >=4K and no short-context regression; otherwise record NO-GO. Existing 388-entry resource check only reduced spills, not spill-free qualification.
+
+Transferred VTP48: conditional shim-free packed INT8 dot small-M candidate; exact int32 group sums, scales applied in same order, byte-identical output and no spills. Replay actual six rank shapes M1/4/8/16 versus current tile; crossover M>=6 and >=10% lower isolated time on at least one shape, then 1/4-stream ABBA gain above seed spread before row promotion; otherwise NO-GO. Selection derives from M/N/K and provider, not model name. No dependency on retired VTP47.
+
+Transferred VTP50: commit reachable shim-site table joined to actual row/provider, arch, resource and exposed phase; record remaining site reason (no reach, no gain or failed identity), no blanket conversion. Reuse shared native fragment/accumulator layout and order-preserving add; integer exact M1..64, float order-preserving bytes first, non-order-preserving only independent reordering KLD. Include reachable INT8/INT4/2-bit, W4/W5/W8/BF16 and LoRA, attention, emulated FP8 and MoE/one-off sites where applicable; IQR family VTP57. Per-family VGPR/spill, cold/warm and three-seed untraced decode/prefill ABBA, acceptance and temp-0 text, no additive gains across unrelated sessions. Retain failed direct fragments 432/576, rejected wave-per-tile, no measurable half-wave swap/lookahead benefit. Native provider reuse only.
 
 ## Notes
 
@@ -123,6 +105,43 @@ Consolidated 2026-11-13. Carries RAD48's open work (superseded into this item) a
 **2026-11-24 methodology: ceilings come from A/B or on/off measurements, not from tape sums.** The step-phase tape reports each op's own GPU time, which is not its cost on the critical path: ops on a second lane (the weight prefetch beside the collective), ops overlapped by the collective, and launch gaps all hide in or outside the segment sum. Two ceilings taken from tape sums this session were wrong: the prefetch op (2.6 ms a pass on rank 0 as 56 x 21 us; the engine issues it beside the collective by design, and prefetch on against off measured only 0.42 ms at one stream) and the decode-size piece count (1.5-2.3 ms from nine flag values at about 2 us each; the A/B measured -0.27 +- 0.21 ms at 6 streams and +0.08 +- 0.18 at 8). A lever's ceiling is therefore stated as one of: an on/off or A/B measurement; an isolated cold and prefetch-warm replay with the cost of the launch term removed; or an explicit model with its assumption named. A tape share alone is a pointer to where to look, not a bound. The open items VTP46, VTP48, VTP52, VTP53, VTP55 carry a one-line note on how their ceilings are bounded.
 
 2026-11-30 format rebaseline (owner-approved): only current IQ8R/INT8 and applicable IQR trunk shapes are required; MXFP4 trunk comparisons are historical evidence, not new acceptance. RAD36 low-row target verify findings transfer here for actual native INT8 small-M dispatch, and VTP57 for IQR; RAD47 row crossover methodology transfers here. For plain MXFP4 drafter retain existing row/provider and test only if actual current graph reaches it; do not resurrect gated MXFP4 trunk. Preserve exact/reordering quality, acceptance, and current TP3 throughput gates.
+
+2026-11-30 RV4836 controlling scope: VTP46/48/50 superseded here (IQR-specific VTP50 work VTP57). rad0030 in recipe, rotated INT8 explicit on only, auto/off serial; historical 42,761-position serial floor and relative BF16 pass, original absolute N6 reference unavailable. Original acceptance and exact threshold gate above retained, reconcile reference provenance before any new qualification. VTP36 owns actual AR+norm+quant candidate only if >=3% exposed, VTP32 split. Historical MXFP4 positive acceptance retired only as approved in prior format review. No revival of rejected candidates or new hardware pass.
+
+Historical original scope before 2026-11-30 consolidation (not execution instructions):
+
+
+**First priority (owner direction 2026-11-13): raise int8 (w8a8) TP3 decode and prefill.** World: dense Qwen3.8-27B w8a8 (`qwen3.8-27b-w8a8-df2.rad`, plugin `qwen35_w8a8` on the shared `qwen35_fp8` trunk) on XTX + XTX (gfx1100, native int8, emulated fp8) + R9700 (gfx1201), host-staged exact all-reduce, layout `qwen27b-tp3-int8` (kv 1,1,2; ffn 6656/6656/4096; lk 6,6,4; lv 18,18,12; tune_pin all_reduce:nblocks=4,nthreads=256; DFlash2 depth 3; fp8 KV).
+
+**Baseline (2026-11-12, VTP14 N6 refresh, build 8a6f2776, 2x ABBA):**
+
+| | 1 / 4 / 6 / 8 streams tok/s | one-prompt prefill tok/s 512 / 2048 / 8192 |
+|---|---|---|
+| w8a8 TP2 (two XTX) | 65.3 / 175.9 / 167.9 / 194.4 | 1438 / 1487 / 1903 |
+| **w8a8 TP3** | **83.6 / 188.0 / 179.2 / 213.1** | **1547 / 1615 / 2181** |
+| MXFP4 TP3 (reference) | 115.6 / 222.7 / 214.2 / 239.3 | 1848 / 1919 / 2709 |
+
+**Why int8 trails MXFP4 TP3 (assumptions to validate, each with its source):**
+
+1. **No pipelined prefill on int8.** `arch/qwen35_fp8/qwen35_fp8.cpp` (~line 1074) leaves `m.pipe_on` false when `m.a_h.q8_fed` (the w8a8 trunk's norms write rotated int8 codes via `rmsnorm_had_quant_i8g`), printing 'the pipelined prefill stays off on this trunk'. So rad0020, rad0025, rad0026 and rad0027 never run on int8. On MXFP4 they were worth: one-prompt TTFT -15 to -19% (rad0020), four-prompt TTFT 10.5 -> 9.0 s and 8 streams 214 -> 240 tok/s (+12%, rad0025+rad0026), a long prompt beside generating streams -19% (rad0027). The stated reason is that `NormQuantFP8::step_plain` (arch/common/rad_fp8.h ~486), used by the pipeline's boundary norms on lane 1, writes `a.q`/`a.s` (E4M3) while `step()` writes `hi8 ? a.q8 : a.q` / `hi8 ? a.s8 : a.s`. `op` is already declared as `rmsnorm_had_quant_i8g` when `hi8`. Hypothesis: the fix is to make `step_plain` write the int8 pair when `hi8`, add `a.q8`/`a.s8` of the pipelined activations to the lane-1 concurrent set (`rad_buf_concurrent`), check every other lane-1 producer (GateQuantFP8 / `gated_had_quant_i8g`, `a_go`, `a_attn`, `a_ffn` q8_fed paths) and drafter taps, then drop the q8_fed refusal.
+   - Corollary: VTP31 experiment 12's int8 'pipeline floor 256' gain (+0.3-1.3% decode, -1.7/-2.2% TTFT) cannot be the pipeline (it never ran); treat it as noise and fix the comment on `tuning.pipelined_prefill_min_rows` in the `qwen27b-tp3-int8` layout.
+2. **gfx1100 int8 GEMM row selection at M 9-128.** RAD47 fixed this band for MXFP4 on gfx1100 (tiled row 4-17x faster than the skinny/decode rows from M=17; +27% / +37% at 4 / 6 streams on TP2). The int8 rows (`gemm_i8a8_nt_m16`, `gemm_i8a8_tiled`, `gemm_i8a8_rb8_tiled`, `gemm_i8a8_rb32_tiled`) were not swept the same way. RAD48 recorded an open M 33-64 crossover: `gemm_i8a8_nt_m16` 358 us at M=32 and 772 us at M=64 against the native tiled row ~550 us flat (N=34816 K=5120, one XTX). Multi-stream decode with 3 drafts runs M = 4-32 rows per step; the last prefill chunk and mixed steps hit 33-128. Per-rank N is smaller in TP3 (ffn 6656 per XTX rank), so the crossover must be re-measured at TP3 shapes.
+3. **No three-rank fused all-reduce + RMSNorm + Hadamard int8 quant.** `NormQuantFP8::declare` declares `ar_rmsnorm_had_quant_i8g` only when `g.world == 2`; TP3 runs `all_reduce` then `rmsnorm_had_quant_i8g` (a separate full-row pass that also does the Hadamard rotation). GPT's estimate for the fp8 twin is under 1% of prefill; the int8 pass is heavier (rotation), so measure its share before building.
+4. **int8 kernel efficiency.** RAD48's native gfx11 IU8 tile (on main, #601): one XTX M=2048 N=34816 K=5120 25.8 -> 8.33 ms (3.1x, ~88 TFLOP/s); end-to-end int8 prefill and KLD never recorded. XDP08-A proposes per-row weight-scale LDS staging for `gemm_i8a8_tiled` (only weight scales are unstaged; upstream reports +4% from staging activation scales). Decode GEMV (M 1-8) bandwidth on both archs is unmeasured; int8 weights are ~2x MXFP4 bytes, so 1-stream decode is expected to trail MXFP4 - compute achieved GB/s per rank to see the headroom.
+5. **Split.** The int8 split was swept (VTP14 N6); keep it unless the pipeline changes the balance (re-check 6,6,4 vs neighbours after step 1).
+
+### Original steps
+
+1. **Validate the assumptions above** from the source and a short profile (`--profile-ops`, int8 TP3, one 2048-token prompt and 8-stream decode): confirm pipe_on is false today, the per-op share of `all_reduce` + `rmsnorm_had_quant_i8g`, the int8 GEMM rows selected at each M per rank, and achieved decode GB/s.
+2. **Pipelined prefill for rotated-int8 trunks** as a managed patch (next free number after rad0029, plan-ids VTP37): `step_plain` writes the int8 pair when `hi8`; lane-1 buffer sets include the q8/s8 activations; remove the q8_fed refusal (keep a refusal for any producer that still cannot write int8 on lane 1). Card-free test applying to the pinned source. Build; smoke; greedy identity serial vs pipelined on int8 TP3 (`--pipelined-prefill off` vs `auto`); int8 stress (12 runs, rad0028 guard); 2x ABBA vs the current int8 layout: TTFT 512/2048/8192, four 4096-token prompts, 8192 (or 6144 at max-model-len 8192) beside 4 generating streams, 1/4/6/8 streams.
+3. **gfx1100 int8 row crossover:** rad-kbench all-rows on the int8 rows at the TP3 per-rank shapes (N, K from the int8 split) for M 1-256; if a faster valid row loses on priority, change libr3's gfx11 constraints/priority (like RAD47, gfx1201 untouched); ABBA end to end; KLD vs BF16.
+4. **Three-rank fused `ar_rmsnorm_had_quant_i8g`** (libr4d `r4d_fused_quant_fp8.hip` / `rad_ar_rmsnorm_quant`, `ar_fused_ok`), only if step 1 shows the separate pass is >= 3% of int8 prefill or decode device time.
+5. **int8 tile weight-scale LDS staging** (XDP08-A) and decode GEMV, only if step 1 shows the kernel time dominates after steps 2-3.
+6. Fold winners into `qwen27b-tp3-int8`; refresh the baseline with 3x ABBA against int8 TP2 and MXFP4 TP3.
+
+3a. **gfx1100 int8 rows at 17-32 rows (2026-11-14).** `kbench-1/xtx.md`: `gemm_i8a8_nt_m16` is flat to M=9 (12288 x 5120: 91 us, ~691 GB/s) and costs 162 us at M=18 and 144 us at M=32; the R9700's row is flat to M=32 (105-108 us). Six and eight streams at depth 3 issue 24 and 32 rows, and the XTX ranks set the decode pace. Sweep every M from 10 to 32 at the TP3 per-rank shapes; if the band holds, a row that reads the weight once for up to 32 rows in libr3, gfx1201 untouched. ABBA at 4/6/8 streams with decode-only tok/s; KLD against BF16; stress. Expected decode-only +9% to +22% at 6-8 streams.
+
+
 
 ## Results (2026-11-13)
 
@@ -348,3 +367,10 @@ Evidence: `docs/evidence/2026-11-23-27b-decode-gemm-efficiency/README.md` sectio
 - 2026-11-30T00:04:27.465953+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:24:33.227846+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:26:27.927673+00:00 (updated-by): Updated: section:notes
+- RV4836
+- 2026-11-30T03:04:02.889405+00:00 (updated-by): Updated: section:title, section:description, section:steps
+- 2026-11-30T03:04:10.571009+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T03:04:18.151437+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T03:04:25.892899+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T03:04:33.106129+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:08:11.311789+00:00 (updated-by): Updated: section:notes

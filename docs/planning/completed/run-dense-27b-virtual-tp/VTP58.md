@@ -2,7 +2,7 @@
 id: VTP58
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-25T00:42:24.671410+00:00'
 breadth: ''
 skill: advanced
@@ -61,6 +61,8 @@ Measured context: VTP56 notes. Kernel work follows the composition rules (RCS19 
 
 2026-11-26 roadmap reconciliation at 165d6f724: Absorb VTP56 residual: single-band fused tile qualified both arch and integrated via bc-iqr; original byte/resource/replay/TTFT gates retained for actually changed cases, no need to repeat shipped forms. Multi-band 64x256 candidate already rejected/archived; only lower per-weight decode cost or feasible sharing if measured exposed, justify remaining spills with resource records. Preserve ragged N, chained/plain, both trellis kinds and unaffected controls for changes. VTP57 owns remaining decode/vocabulary issues.
 
+2026-11-30 RV4841: superseded by VTP57; preserve rejected 64x256 and archived patch, viable sharing/per-weight candidate only on measured need. Exact tails/ragged/forms, resources, cold/warm and gfx1201 agreement, TTFT and same-harness flag caveat transferred. No repeat or new pass.
+
 ## Change Log
 
 - 2026-11-25T00:42:24.671410+00:00 (created-by): Created by lead
@@ -69,3 +71,9 @@ Measured context: VTP56 notes. Kernel work follows the composition rules (RCS19 
 - 2026-11-25T04:07:56.842281+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:52:25.163112+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T19:02:06.096040+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4841
+- 2026-11-30T03:05:34.934475+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:07:40.880508+00:00 (state-transition): State: pending → superseded
