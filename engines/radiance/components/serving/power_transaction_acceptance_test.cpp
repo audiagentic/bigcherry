@@ -154,6 +154,8 @@ class SimulatedHardware final : public Hardware {
     bool ignore_cap = false;
     bool fail_restore = false;
     size_t inspect_calls = 0, execute_calls = 0;
+    // Inspections that read back no shader control (sysfs answering EBUSY after a GPU fault), and the waits asked for.
+    size_t blank_inspects = 0, settles = 0;
     size_t throw_inspect_on = std::numeric_limits<size_t>::max();
     size_t throw_execute_on = std::numeric_limits<size_t>::max();
     size_t throw_unknown_inspect_on = std::numeric_limits<size_t>::max();
@@ -183,6 +185,12 @@ class SimulatedHardware final : public Hardware {
             snapshot.controls[static_cast<size_t>(id)] = Capability{current, min, max, simulated.writable};
         };
         fill(ControlId::voltage, simulated.voltage, -200, 0);
+        if (blank_inspects > 0) {
+            --blank_inspects;
+            fill(ControlId::memory, simulated.memory, 900, simulated.max_memory);
+            fill(ControlId::board_cap, simulated.cap, simulated.min_cap, 350000000);
+            return snapshot;
+        }
         if (simulated.signed_shader)
             fill(ControlId::shader_offset, simulated.shader, -500, 1000);
         else
@@ -191,6 +199,7 @@ class SimulatedHardware final : public Hardware {
         fill(ControlId::board_cap, simulated.cap, simulated.min_cap, 350000000);
         return snapshot;
     }
+    void do_settle() override { ++settles; }
     Status do_execute(const PowerCommand& command) override {
         const auto call_index = execute_calls++;
         if (call_index == throw_unknown_execute_on)
@@ -876,6 +885,28 @@ void failures_and_recovery() {
         load_json(fs::path(__FILE__).parent_path() / "testdata/power_qualified_inputs.json").at("cases").at(0);
     auto plan = make_plan(fixture);
     fault_matrix(fixture, plan);
+    {
+        // A card that reads its shader control back empty for a while (EBUSY after a GPU fault) is waited for, then restored.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "settle", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "settle: apply");
+        hardware.blank_inspects = 3;
+        expect(!session.finish() && originals_preserved(hardware, fixture), "settle: restored once the card reads again");
+        expect(hardware.settles >= 1 && hardware.settles <= 3, "settle: waited while the card read back empty");
+    }
+    {
+        // A card that never reads back again is refused as before, after a bounded number of waits.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "settle-never", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "settle-never: apply");
+        hardware.blank_inspects = 1000;
+        expect(bool(session.finish()), "settle-never: refused");
+        expect(hardware.settles > 0 && hardware.settles < 1000, "settle-never: bounded waits");
+        expect(!records.journals.empty() && bc::serving::power::unresolved(records.journals.back().stage),
+               "settle-never: journal left for power-recover");
+    }
     {
         auto hardware = make_hardware(fixture);
         SimulatedRecords records;
