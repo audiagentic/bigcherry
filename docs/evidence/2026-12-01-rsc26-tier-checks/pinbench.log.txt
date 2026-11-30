@@ -1,0 +1,56 @@
+ACCOUNT before     MemAvailable: 179.5 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+ALLOC total 98 GiB chunk 98 GiB pieces 1: 8.62 s, slowest piece 8.62 s
+ACCOUNT allocated  MemAvailable: 80.7 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 102760468 KiB
+FREE 0.17 s
+ACCOUNT freed      MemAvailable: 178.7 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+alloc chunk=98 rc=0
+ACCOUNT before     MemAvailable: 179.2 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+ALLOC total 98 GiB chunk 98 GiB pieces 1: 8.64 s, slowest piece 8.64 s
+ACCOUNT allocated  MemAvailable: 80.4 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 102760468 KiB
+FREE 0.17 s
+ACCOUNT freed      MemAvailable: 178.9 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+alloc chunk=98 rc=0
+ACCOUNT before     MemAvailable: 179.1 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+ALLOC total 98 GiB chunk 4 GiB pieces 25: 8.60 s, slowest piece 0.36 s
+ACCOUNT allocated  MemAvailable: 80.5 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 102760468 KiB
+FREE 0.18 s
+ACCOUNT freed      MemAvailable: 179.1 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+alloc chunk=4 rc=0
+ACCOUNT before     MemAvailable: 179.1 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+ALLOC total 98 GiB chunk 1 GiB pieces 98: 8.77 s, slowest piece 0.09 s
+ACCOUNT allocated  MemAvailable: 80.2 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 102760468 KiB
+FREE 0.19 s
+ACCOUNT freed      MemAvailable: 177.8 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+alloc chunk=1 rc=0
+ACCOUNT before     MemAvailable: 179.0 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+ALLOC total 98 GiB chunk 98 GiB pieces 1: 8.67 s, slowest piece 8.67 s
+ACCOUNT allocated  MemAvailable: 80.3 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 102760468 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 102760468 KiB
+FREE 0.17 s
+ACCOUNT freed      MemAvailable: 178.0 Unevictable: 0.0 Mlocked: 0.0 | card0 gtt 0.0/94.3 | card1 gtt 0.0/94.3 | card2 gtt 0.0/94.3 | card3 gtt 0.0/94.3 | fdinfo 0000:03:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:06:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:09:00.0 gtt 6184 KiB cpu 20 KiB | fdinfo 0000:17:00.0 gtt 6184 KiB cpu 20 KiB
+alloc chunk=98 rc=0
+COPY vram->host   piece      196 KiB:  0000:03:00.0 alone 9.0 together 8.8 GiB/s  0000:06:00.0 alone 9.0 together 8.8 GiB/s  0000:09:00.0 alone 5.7 together 5.7 GiB/s  0000:17:00.0 alone 3.0 together 3.0 GiB/s
+COPY host->vram   piece      196 KiB:  0000:03:00.0 alone 8.4 together 8.4 GiB/s  0000:06:00.0 alone 8.4 together 7.6 GiB/s  0000:09:00.0 alone 5.4 together 5.4 GiB/s  0000:17:00.0 alone 2.9 together 2.9 GiB/s
+COPY vram->host   piece    12544 KiB:  0000:03:00.0 alone 13.2 together 13.2 GiB/s  0000:06:00.0 alone 13.2 together 13.2 GiB/s  0000:09:00.0 alone 6.5 together 6.4 GiB/s  0000:17:00.0 alone 3.3 together 3.3 GiB/s
+COPY host->vram   piece    12544 KiB:  0000:03:00.0 alone 12.4 together 12.4 GiB/s  0000:06:00.0 alone 12.4 together 12.3 GiB/s  0000:09:00.0 alone 6.3 together 6.3 GiB/s  0000:17:00.0 alone 3.3 together 3.3 GiB/s
+COPY vram->host   piece  1048576 KiB:  0000:03:00.0 alone 13.3 together 13.3 GiB/s  0000:06:00.0 alone 13.3 together 13.3 GiB/s  0000:09:00.0 alone 6.5 together 6.5 GiB/s  0000:17:00.0 alone 3.3 together 3.3 GiB/s
+COPY host->vram   piece  1048576 KiB:  0000:03:00.0 alone 12.4 together 12.4 GiB/s  0000:06:00.0 alone 12.4 together 12.3 GiB/s  0000:09:00.0 alone 6.3 together 6.3 GiB/s  0000:17:00.0 alone 3.3 together 3.3 GiB/s
+copy rc=0
+sample-on ready after 25.1 s
+sample-on client=0
+MemTotal:       197701364 kB
+MemAvailable:   58504868 kB
+Unevictable:       27292 kB
+Mlocked:           27292 kB
+SwapFree:         334940 kB
+Shmem:            114092 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmRSS:	   27136 kB
+VmSwap:	       0 kB
+0000:03:00.0 gtt used 0.0 of 94.3 GiB
+0000:06:00.0 gtt used 0.0 of 94.3 GiB
+0000:09:00.0 gtt used 0.0 of 94.3 GiB
+0000:17:00.0 gtt used 0.0 of 94.3 GiB
+sample-on stop=0
+sample-on serve=0
+BLOCK-DONE
