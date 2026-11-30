@@ -1,5 +1,6 @@
 #include "manifest_writer.h"
 #include "admission.h"
+#include "v2/p1_live_room.h"
 #include "data_files.h"
 
 #include "calibration.h"
@@ -196,18 +197,34 @@ int64_t retention_tokens(const CachedPlan& measured, int64_t tier_mib, int64_t c
 }
 
 /* memory.host_kv_policy = auto: the tier's size (ledger.h, host_kv_auto). The room is what the ledger leaves with the
- * checkpoint store at its want. */
-HostKvSize auto_host_kv(const Resolved& r, const CachedPlan& measured, const Json& calibration) {
+ * checkpoint store at its want. Its amdgpu pin cap is what is free of it now, by the measure P1 and S8 admit against
+ * (measure_live_room: the cap, as the engine's amdgpu_pin_cap states it, less every card's GTT use), so auto never asks
+ * for a size they then refuse. The tier itself is not GTT: it counts against that cap as pinned host memory
+ * (measured 2026-12-01: 98 GiB pinned showed as CPU-domain memory in drm fdinfo with GTT use 0, so ttm.pages_limit does
+ * not bound it). */
+HostKvSize auto_host_kv(const Resolved& r, const CachedPlan& measured, const Json& calibration,
+                        const std::filesystem::path& sys_root) {
     LedgerInputs li = ledger_inputs_of(r, measured, calibration);
     if (!li.retention_keep) return {0, "off: service.retention = discard keeps no finished session"};
     li.checkpoints.share = "want";
     li.checkpoints.share_from = "memory.host_kv_policy = auto";
     const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
+    Json& pin = li.host_facts.at("amdgpu_pin");
+    if (pin.at("loaded").get<bool>() && !pin.at("lifted").get<bool>()) {
+        const auto live = v2::measure_live_room(r.facts, sys_root,
+                                                r.values.at("layout").at("engine_cards").get<std::vector<std::string>>());
+        if (!live.ok()) fail("host KV tier (auto): " + v2::render_human("live pinned room", live.error()));
+        pin["cap_mib"] = std::min<uint64_t>(pin.at("cap_mib").get<uint64_t>(),
+                                            static_cast<uint64_t>(live.value().pin_available_bytes) / 1048576);
+    }
+    const Ledger ledger = host_ledger(li);
     HostKvSize size = host_kv_auto({static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
                          static_cast<uint64_t>(tier.pool_tokens),
                          r.values.at("service").at("max_sessions").get<uint64_t>(),
                          r.values.at("service").at("max_context").get<uint64_t>()},
-                        host_ledger(li).host_kv_mib);
+                        ledger.host_kv_mib);
+    // The limiting term, by name: it goes to the start-up line and the manifest's provenance.
+    size.why += "; host room: " + ledger.explain.at("host_kv_why").get<std::string>();
     if (size.mib) {
         // As S8 will derive it from the retention target, so the manifest carries this very number.
         const int64_t context = r.values.at("service").at("max_context"), sessions = r.values.at("service").at("max_sessions");
@@ -705,7 +722,8 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         // RSC26: auto is sized here, from the measured plan and the room the host has now, before P1: one number
         // reaches the retention target, the manifest and the engine's admission. (A number set by --set, such as the
         // owner's 0 after an off decision, is not derived and stands.)
-        const HostKvSize size = auto_host_kv(r, *plan, calibration_entries(r, opts.calibration_cache));
+        const HostKvSize size =
+            auto_host_kv(r, *plan, calibration_entries(r, opts.calibration_cache), opts.sys_root);
         const std::string line = "host KV tier (auto): " + std::to_string(size.mib) + " MiB, " + size.why;
         if (!size.mib) {
             // The cached plan reserved the tier's VRAM staging; an engine without a tier does not, so it is measured
