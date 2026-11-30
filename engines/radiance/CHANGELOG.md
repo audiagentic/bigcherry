@@ -1,5 +1,12 @@
 # Changelog
 
+## [2031.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.4.0...bc-radiance-2031.5.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** per-card power settings are a devices section of power-profiles.yaml; power-site.yaml goes ([#1966](https://github.com/audiagentic/bigcherry/issues/1966)) ([e977ee7](https://github.com/audiagentic/bigcherry/commit/e977ee7ffca390e00dd673f5d46bdbea0ef638bb))
+
 ## [2031.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.3.1...bc-radiance-2031.4.0) (2026-11-30)
 
 
