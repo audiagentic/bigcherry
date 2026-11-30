@@ -47,7 +47,9 @@ set(bc_manifest_writer_sources
   manifest_writer.cpp serving.cpp config_loader.cpp calibration.cpp ledger.cpp rank_demand.cpp
   live_policy.cpp live_policy_manifest.cpp plan_cache.cpp xbigcherry.cpp v2/s10_inputs.cpp v2/p1_producer.cpp)
 # The YAML reader: rapidyaml, the library Radiance reads its own configuration with, taken from the pinned source tree.
-add_library(bc_yaml STATIC yaml_reader.cpp "${RADIANCE_SRC}/vendor/shim/ryml_impl.cpp")
+# The implementation unit is a two-line file written into the build tree, so no object is built from outside it.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/ryml_impl.cpp" "#define RYML_SINGLE_HDR_DEFINE_NOW\n#include <ryml.hpp>\n")
+add_library(bc_yaml STATIC yaml_reader.cpp "${CMAKE_CURRENT_BINARY_DIR}/ryml_impl.cpp")
 target_include_directories(bc_yaml PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(bc_yaml SYSTEM PRIVATE "${RADIANCE_SRC}/vendor/rapidyaml")
 target_link_libraries(bc_yaml PUBLIC bc_json_dependency)
