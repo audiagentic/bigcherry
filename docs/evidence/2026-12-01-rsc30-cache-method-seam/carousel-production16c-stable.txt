@@ -1,0 +1,289 @@
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     863376    0/114       -        -       -    65780      -      -                -        -     0.0
+oracle:bel       525696     337680   23/114       -        -       -    32924      -      -                -        -     0.0
+copy-all              0     863376    0/114       0    75714       0    67530      0      0     6.0/15.8         1931     0.8
+  copy-all ticks 9771: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 14.0; admissions refused 0, replaced 0, ghost hits 0
+owner                 0     863376    0/114       0    73670       0    65478      0      0     3.0/14.0            7     3.2
+  owner ticks 9771: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 8 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+owner+stable     413552     449824   10/114       0    73214   25847     5456     15     15     2.9/349695.7      115     1.5
+  owner+stable ticks 6529: entries leaving VRAM per tick median 8 p99 156 max 1662, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 335; breaches: front refused 2, copy in flight 0, not yet planned 13, demand over the overlap 5
+  owner+stable: conversations kept only partially (avg per sample) 27.6; admissions refused 9526, replaced 5456, ghost hits 10395
+owner+gate            0     863376    0/114       0    73670       0    65480      0      0   383.8/1982.0          7     4.3
+  owner+gate ticks 9771: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 8 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+gate: conversations kept only partially (avg per sample) 19.3; admissions refused 0, replaced 65480, ghost hits 0
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       473216     274768   83/114       -        -       -    28992      -      -                -        -     0.0
+oracle:bel       674880      73104  104/114       -        -       -    16388      -      -                -        -     0.0
+copy-all         446512     301472   79/114       0    40605   14227    32421      0      0     5.5/1099.5       2004     0.6
+  copy-all ticks 5363: entries leaving VRAM per tick median 16 p99 16 max 1028, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 43; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 10.5; admissions refused 0, replaced 0, ghost hits 0
+owner            483104     264880   65/114       0    51824   15664    27269      6     10     4.8/20839.0        44     5.3
+  owner ticks 5078: entries leaving VRAM per tick median 16 p99 32 max 782, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 716; breaches: front refused 4, copy in flight 0, not yet planned 6, demand over the overlap 2
+owner+stable     547808     200176   69/114       0    52142   20193     7223     10     10     4.3/15635.5        51     2.1
+  owner+stable ticks 4577: entries leaving VRAM per tick median 8 p99 95 max 1427, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 342; breaches: front refused 2, copy in flight 0, not yet planned 8, demand over the overlap 3
+  owner+stable: conversations kept only partially (avg per sample) 19.5; admissions refused 6735, replaced 7223, ghost hits 5049
+owner+gate       487120     260864   61/114       0    51683   15837    27463      9      9   525.8/787911.7       37     6.5
+  owner+gate ticks 5046: entries leaving VRAM per tick median 16 p99 32 max 855, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 573; breaches: front refused 2, copy in flight 0, not yet planned 7, demand over the overlap 3
+  owner+gate: conversations kept only partially (avg per sample) 17.3; admissions refused 0, replaced 27463, ghost hits 0
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       694176     134448   97/114       -        -       -    20222      -      -                -        -     0.0
+oracle:bel       820416       8208  114/114       -        -       -    12332      -      -                -        -     0.0
+copy-all         679040     149584   95/114       0    31112   13596    22928      0      0     5.6/1250.5       2094     0.7
+  copy-all ticks 4176: entries leaving VRAM per tick median 16 p99 22 max 1028, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 45; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 9.2; admissions refused 0, replaced 0, ghost hits 0
+owner            696928     131696   91/114       0    40221   12695    18099     10     13     5.3/2787.4         26     3.5
+  owner ticks 4038: entries leaving VRAM per tick median 16 p99 32 max 676, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 372; breaches: front refused 4, copy in flight 0, not yet planned 9, demand over the overlap 4
+owner+stable     734848      93776   89/114       0    41965   16008     6081     12     12     4.7/477384.5       30     3.0
+  owner+stable ticks 3744: entries leaving VRAM per tick median 8 p99 41 max 1191, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 290; breaches: front refused 2, copy in flight 0, not yet planned 10, demand over the overlap 5
+  owner+stable: conversations kept only partially (avg per sample) 18.3; admissions refused 6358, replaced 6081, ghost hits 2977
+owner+gate       707616     121008   84/114       0    39829   12649    18870     10      9   296.1/1115204.6       15     8.4
+  owner+gate ticks 3951: entries leaving VRAM per tick median 16 p99 32 max 903, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 351; breaches: front refused 2, copy in flight 0, not yet planned 7, demand over the overlap 3
+  owner+gate: conversations kept only partially (avg per sample) 17.7; admissions refused 0, replaced 18828, ghost hits 0
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0    1732488    0/225       -        -       -   142860      -      -                -        -     0.0
+oracle:bel       525696    1206792   23/225       -        -       -   110004      -      -                -        -     0.0
+copy-all              0    1732488    0/225       0   152798       0   144614      0      0     3.8/45.1         1931     0.7
+  copy-all ticks 19584: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 13.7; admissions refused 0, replaced 0, ghost hits 0
+owner                 0    1732488    0/225       0   150752       0   142560      0      0     3.0/16.3            6     6.4
+  owner ticks 19584: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 8 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+owner+stable     374176    1358312   24/225       0   150216   23386     6552     19     19     7.1/392403.7       94     1.8
+  owner+stable ticks 16652: entries leaving VRAM per tick median 8 p99 58 max 1804, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 471; breaches: front refused 2, copy in flight 0, not yet planned 17, demand over the overlap 7
+  owner+stable: conversations kept only partially (avg per sample) 32.8; admissions refused 79540, replaced 6552, ghost hits 2480
+owner+gate            0    1732488    0/225       0   150752       0   142560      0      0   419.4/3174.3          6    11.6
+  owner+gate ticks 19584: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 8 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+gate: conversations kept only partially (avg per sample) 19.4; admissions refused 0, replaced 142560, ghost hits 0
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       926592     627080  148/225       -        -       -    73772      -      -                -        -     0.0
+oracle:bel      1353472     200200  200/225       -        -       -    47092      -      -                -        -     0.0
+copy-all         905376     648296  142/225       0    85151   31081    76916      7      0     5.5/1760.6       1985     1.0
+  copy-all ticks 11087: entries leaving VRAM per tick median 16 p99 16 max 1028, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 93; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 12.0; admissions refused 0, replaced 0, ghost hits 0
+owner            943328     610344  114/225       0   112203   32151    71213     13    171     3.6/16570.3        36     6.2
+  owner ticks 10788: entries leaving VRAM per tick median 16 p99 32 max 640, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 1722; breaches: front refused 7, copy in flight 0, not yet planned 164, demand over the overlap 129
+owner+stable    1002880     550792  111/225       0   112041   35881    15652     19     54     4.6/7679.4         45     1.9
+  owner+stable ticks 10325: entries leaving VRAM per tick median 8 p99 92 max 998, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 860; breaches: front refused 3, copy in flight 0, not yet planned 51, demand over the overlap 40
+  owner+stable: conversations kept only partially (avg per sample) 25.1; admissions refused 31516, replaced 15644, ghost hits 9533
+owner+gate       941296     612376  105/225       0   112367   32096    71848     18     61   343.5/604032.3       35    10.8
+  owner+gate ticks 10802: entries leaving VRAM per tick median 16 p99 32 max 1069, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 1310; breaches: front refused 7, copy in flight 0, not yet planned 54, demand over the overlap 38
+  owner+gate: conversations kept only partially (avg per sample) 19.2; admissions refused 1, replaced 71364, ghost hits 0
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru      1436784     384472  173/225       -        -       -    58609      -      -                -        -     0.0
+oracle:bel      1699712     121544  214/225       -        -       -    42176      -      -                -        -     0.0
+copy-all        1295136     526120  151/225       0    77385   54565    69201      0      0     5.9/4776.2       2133     1.2
+  copy-all ticks 10129: entries leaving VRAM per tick median 16 p99 177 max 1028, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 160; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 11.6; admissions refused 0, replaced 0, ghost hits 0
+owner           1373744     447512  123/225       0   125392   54473    59281     47     82     5.9/15937.8        31     9.3
+  owner ticks 9512: entries leaving VRAM per tick median 16 p99 40 max 1023, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 1574; breaches: front refused 18, copy in flight 0, not yet planned 64, demand over the overlap 30
+owner+stable    1462688     358568  102/225       0   125952   61189    14355     49     90     6.8/452985.4       23     5.4
+  owner+stable ticks 8818: entries leaving VRAM per tick median 8 p99 200 max 1623, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 810; breaches: front refused 5, copy in flight 0, not yet planned 85, demand over the overlap 33
+  owner+stable: conversations kept only partially (avg per sample) 23.5; admissions refused 27391, replaced 14355, ghost hits 4200
+owner+gate      1399504     421752   84/225       0   126805   56745    59022     44     66   316.6/313761.9       53     8.1
+  owner+gate ticks 9308: entries leaving VRAM per tick median 16 p99 79 max 1734, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 1102; breaches: front refused 5, copy in flight 0, not yet planned 61, demand over the overlap 23
+  owner+gate: conversations kept only partially (avg per sample) 19.7; admissions refused 525, replaced 57987, ghost hits 0
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     569304    0/75        -        -       -    43891      -      -                -        -     0.0
+oracle:bel       329088     240216   15/75        -        -       -    23323      -      -                -        -     0.0
+copy-all              0     569304    0/75        0    49723       0    45635      0      0     5.2/14.4         1866     0.4
+  copy-all ticks 6462: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 7.9; admissions refused 0, replaced 0, ghost hits 0
+owner             21040     548264    0/75        0    47590    1315    42179      0      0     5.4/17.1            3     5.3
+  owner ticks 6294: entries leaving VRAM per tick median 16 p99 16 max 17, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 1; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+owner+stable     210544     358760   11/75        0    47942   13159     2890      6      6     4.4/2494.0         97     0.5
+  owner+stable ticks 4815: entries leaving VRAM per tick median 8 p99 140 max 1548, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 306; breaches: front refused 1, copy in flight 0, not yet planned 5, demand over the overlap 3
+  owner+stable: conversations kept only partially (avg per sample) 17.4; admissions refused 7558, replaced 2890, ghost hits 6850
+owner+gate        18160     551144    0/75        0    47685    1135    42456      0      0  1056.9/2479.6          4     6.7
+  owner+gate ticks 6318: entries leaving VRAM per tick median 16 p99 16 max 24, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 22; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+gate: conversations kept only partially (avg per sample) 13.4; admissions refused 0, replaced 42456, ghost hits 0
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       270448     146024   54/75        -        -       -    17436      -      -                -        -     0.0
+oracle:bel       378304      38168   67/75        -        -       -    10695      -      -                -        -     0.0
+copy-all         214464     202008   46/75        0    26822    3950    22734      0      0     4.9/677.7        1901     0.3
+  copy-all ticks 3583: entries leaving VRAM per tick median 16 p99 16 max 972, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 10; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 6.9; admissions refused 0, replaced 0, ghost hits 0
+owner            267072     149400   42/75        0    28279    6796    17022      3     12     2.8/1017.9         11     0.8
+  owner ticks 3170: entries leaving VRAM per tick median 16 p99 32 max 674, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 405; breaches: front refused 2, copy in flight 0, not yet planned 10, demand over the overlap 9
+owner+stable     281920     134552   48/75        0    28387    7779     1443      3      3     3.2/1704.2         43     0.3
+  owner+stable ticks 3056: entries leaving VRAM per tick median 8 p99 102 max 1006, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 122; breaches: front refused 1, copy in flight 0, not yet planned 2, demand over the overlap 1
+  owner+stable: conversations kept only partially (avg per sample) 14.0; admissions refused 7774, replaced 1443, ghost hits 2758
+owner+gate       267552     148920   40/75        0    28559    7028    17125      5      8   344.9/63630.5        28     1.5
+  owner+gate ticks 3168: entries leaving VRAM per tick median 16 p99 32 max 759, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 298; breaches: front refused 2, copy in flight 0, not yet planned 6, demand over the overlap 6
+  owner+gate: conversations kept only partially (avg per sample) 12.6; admissions refused 0, replaced 16998, ghost hits 0
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       476928      93464   63/75        -        -       -    14151      -      -                -        -     0.0
+oracle:bel       564992       5400   75/75        -        -       -     8647      -      -                -        -     0.0
+copy-all         471440      98952   62/75        0    20453    6113    16365      0      0     5.3/1438.4       2002     0.3
+  copy-all ticks 2775: entries leaving VRAM per tick median 16 p99 16 max 1028, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 19; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 5.3; admissions refused 0, replaced 0, ghost hits 0
+owner            485680      84712   57/75        0    23092    5392    12994      3      4     4.3/1034.2         33     1.9
+  owner ticks 2664: entries leaving VRAM per tick median 16 p99 32 max 577, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 235; breaches: front refused 1, copy in flight 0, not yet planned 3, demand over the overlap 1
+owner+stable     474880      95512   58/75        0    23996    5308     1991      2      2     5.0/2811.5         48     0.5
+  owner+stable ticks 2750: entries leaving VRAM per tick median 8 p99 39 max 1006, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 114; breaches: front refused 1, copy in flight 0, not yet planned 1, demand over the overlap 1
+  owner+stable: conversations kept only partially (avg per sample) 12.3; admissions refused 7100, replaced 1991, ghost hits 1252
+owner+gate       486000      84392   57/75        0    22878    5180    13011      3      3   813.9/425146.4       32     2.9
+  owner+gate ticks 2662: entries leaving VRAM per tick median 16 p99 32 max 593, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 169; breaches: front refused 1, copy in flight 0, not yet planned 2, demand over the overlap 1
+  owner+gate: conversations kept only partially (avg per sample) 10.6; admissions refused 0, replaced 13009, ghost hits 0
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0    1132056    0/147       -        -       -    93470      -      -                -        -     0.0
+oracle:bel       329088     802968   15/147       -        -       -    72902      -      -                -        -     0.0
+copy-all              0    1132056    0/147       0    99301       0    95213      0      0     3.4/15.5         1907     0.4
+  copy-all ticks 12772: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 8.0; admissions refused 0, replaced 0, ghost hits 0
+owner                 0    1132056    0/147       0    97261       0    93165      0      0     2.7/20.3            5     3.5
+  owner ticks 12772: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 8 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+owner+stable     194336     937720   20/147       0    97266   12146      192      6      6     5.1/1543.9         60     0.4
+  owner+stable ticks 11247: entries leaving VRAM per tick median 8 p99 61 max 1444, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 844; breaches: front refused 1, copy in flight 0, not yet planned 5, demand over the overlap 3
+  owner+stable: conversations kept only partially (avg per sample) 23.7; admissions refused 42687, replaced 192, ghost hits 0
+owner+gate            0    1132056    0/147       0    97261       0    93170      0      0   382.7/1741.0          5     5.3
+  owner+gate ticks 12772: entries leaving VRAM per tick median 16 p99 16 max 16, copies per tick median 8 p99 8 (cap 16), ticks leaving more than the cap 0; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+gate: conversations kept only partially (avg per sample) 13.9; admissions refused 0, replaced 93170, ghost hits 0
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       508864     537176   82/147       -        -       -    56290      -      -                -        -     0.0
+oracle:bel       815936     230104  116/147       -        -       -    37098      -      -                -        -     0.0
+copy-all         396208     649832   68/147       0    69188    7317    65100      0      0     3.1/429.4        1928     0.3
+  copy-all ticks 8994: entries leaving VRAM per tick median 16 p99 16 max 1028, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 28; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 7.1; admissions refused 0, replaced 0, ghost hits 0
+owner            520880     525160   64/147       0    74115   14741    54765      6     17     2.8/5049.7         12     2.4
+  owner ticks 8013: entries leaving VRAM per tick median 16 p99 32 max 644, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 1406; breaches: front refused 4, copy in flight 0, not yet planned 13, demand over the overlap 4
+owner+stable     555776     490264   71/147       0    73155   16335     7391      5     93     4.7/1618.1         47     0.6
+  owner+stable ticks 7745: entries leaving VRAM per tick median 8 p99 71 max 1150, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 503; breaches: front refused 2, copy in flight 0, not yet planned 91, demand over the overlap 88
+  owner+stable: conversations kept only partially (avg per sample) 16.5; admissions refused 23956, replaced 7391, ghost hits 4064
+owner+gate       519808     526232   65/147       0    74406   14688    54144      5     17   380.9/87478.1        50     4.7
+  owner+gate ticks 8023: entries leaving VRAM per tick median 16 p99 32 max 714, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 775; breaches: front refused 2, copy in flight 0, not yet planned 15, demand over the overlap 10
+  owner+gate: conversations kept only partially (avg per sample) 12.9; admissions refused 72, replaced 52827, ghost hits 0
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       878464     278680  108/147       -        -       -    40134      -      -                -        -     0.0
+oracle:bel      1057600      99544  135/147       -        -       -    28938      -      -                -        -     0.0
+copy-all         811424     345720   97/147       0    50119   15819    46031      0      0     3.1/664.8        2015     0.3
+  copy-all ticks 6611: entries leaving VRAM per tick median 16 p99 16 max 1028, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 60; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 6.8; admissions refused 0, replaced 0, ghost hits 0
+owner            867232     289912   84/147       0    61589   16489    39073     13     25     2.7/8398.7         18     1.6
+  owner ticks 6170: entries leaving VRAM per tick median 16 p99 32 max 793, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 674; breaches: front refused 5, copy in flight 0, not yet planned 20, demand over the overlap 15
+owner+stable     897616     259528   95/147       0    61393   18620     6726      9      9     4.4/1340.4         17     0.6
+  owner+stable ticks 5938: entries leaving VRAM per tick median 8 p99 44 max 1222, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 380; breaches: front refused 2, copy in flight 0, not yet planned 7, demand over the overlap 5
+  owner+stable: conversations kept only partially (avg per sample) 15.0; admissions refused 20266, replaced 6726, ghost hits 1620
+owner+gate       868336     288808   84/147       0    61248   16631    39045     10     20   339.1/128433.3       25     3.0
+  owner+gate ticks 6160: entries leaving VRAM per tick median 16 p99 32 max 848, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 559; breaches: front refused 3, copy in flight 0, not yet planned 17, demand over the overlap 14
+  owner+gate: conversations kept only partially (avg per sample) 12.6; admissions refused 0, replaced 38132, ghost hits 0
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     394416    0/54        -        -       -    30462      -      -                -        -     0.0
+oracle:bel       230784     163632   11/54        -        -       -    16038      -      -                -        -     0.0
+copy-all           8704     385712    2/54        0    33526       0    31486      0      0     7.3/120.7        1466     0.3
+  copy-all ticks 4427: entries leaving VRAM per tick median 16 p99 16 max 19, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 2; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 6.1; admissions refused 0, replaced 0, ghost hits 0
+owner             30304     364112    0/54        0    31387    1894    26135     13     25     1.7/7854.6          2     0.9
+  owner ticks 4257: entries leaving VRAM per tick median 14 p99 20 max 346, copies per tick median 7 p99 16 (cap 16), ticks leaving more than the cap 301; breaches: front refused 25, copy in flight 0, not yet planned 0, demand over the overlap 9
+owner+stable     106160     288256   13/54        0    31874    6635        0      2      2     2.7/1408.1         49     0.1
+  owner+stable ticks 3660: entries leaving VRAM per tick median 8 p99 101 max 1847, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 290; breaches: front refused 1, copy in flight 0, not yet planned 1, demand over the overlap 1
+  owner+stable: conversations kept only partially (avg per sample) 13.1; admissions refused 6653, replaced 0, ghost hits 2819
+owner+gate        27744     366672    0/54        0    31781    1734    28006      0      0   311.8/764.9           3     1.4
+  owner+gate ticks 4275: entries leaving VRAM per tick median 16 p99 17 max 24, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 99; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+gate: conversations kept only partially (avg per sample) 10.0; admissions refused 0, replaced 23522, ghost hits 0
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       182848     147120   36/54        -        -       -    15006      -      -                -        -     0.0
+oracle:bel       291904      38064   46/54        -        -       -     8190      -      -                -        -     0.0
+copy-all         131424     198544   30/54        0    21675    1459    19635      0      0    22.5/370.6        1471     0.3
+  copy-all ticks 2958: entries leaving VRAM per tick median 16 p99 16 max 419, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 16; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 5.5; admissions refused 0, replaced 0, ghost hits 0
+owner            198256     131712   30/54        0    17789    2632    11933      6     17     2.4/18227.3         2     0.8
+  owner ticks 2435: entries leaving VRAM per tick median 12 p99 30 max 423, copies per tick median 7 p99 16 (cap 16), ticks leaving more than the cap 245; breaches: front refused 9, copy in flight 0, not yet planned 8, demand over the overlap 6
+owner+stable     169584     160384   31/54        0    21343    3322      164      2      2     5.2/2391.7         44     0.2
+  owner+stable ticks 2660: entries leaving VRAM per tick median 8 p99 88 max 1598, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 241; breaches: front refused 1, copy in flight 0, not yet planned 1, demand over the overlap 1
+  owner+stable: conversations kept only partially (avg per sample) 9.4; admissions refused 7038, replaced 164, ghost hits 2400
+owner+gate       202432     127536   29/54        0    19105    3502    13092      2     16   538.2/35970.7         5     1.4
+  owner+gate ticks 2402: entries leaving VRAM per tick median 16 p99 32 max 328, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 219; breaches: front refused 2, copy in flight 0, not yet planned 14, demand over the overlap 5
+  owner+gate: conversations kept only partially (avg per sample) 8.8; admissions refused 0, replaced 10143, ghost hits 0
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       260864      61296   46/54        -        -       -     9642      -      -                -        -     0.0
+oracle:bel       318272       3888   54/54        -        -       -     6054      -      -                -        -     0.0
+copy-all         259392      62768   45/54        0    12754    1072    10714      0      0    21.7/144.0        1532     0.1
+  copy-all ticks 1895: entries leaving VRAM per tick median 16 p99 16 max 424, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 16; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 3.7; admissions refused 0, replaced 0, ghost hits 0
+owner            266752      55408   46/54        0    11301     492     8626      1      2     1.5/448.8           3     0.3
+  owner ticks 1838: entries leaving VRAM per tick median 12 p99 32 max 456, copies per tick median 7 p99 16 (cap 16), ticks leaving more than the cap 196; breaches: front refused 1, copy in flight 0, not yet planned 1, demand over the overlap 1
+owner+stable     274976      47184   49/54        0    11637    1134      633      0      0     3.5/492.3          10     0.1
+  owner+stable ticks 1773: entries leaving VRAM per tick median 8 p99 16 max 695, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 13; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+stable: conversations kept only partially (avg per sample) 7.0; admissions refused 5839, replaced 633, ghost hits 146
+owner+gate       269008      53152   45/54        0    11637     761     8833      0      0   269.5/963.1           3     0.5
+  owner+gate ticks 1820: entries leaving VRAM per tick median 16 p99 17 max 23, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 25; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+gate: conversations kept only partially (avg per sample) 7.5; admissions refused 0, replaced 7786, ghost hits 0
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     844128    0/108       -        -       -    70119      -      -                -        -     0.0
+oracle:bel       230784     613344   11/108       -        -       -    55695      -      -                -        -     0.0
+copy-all           8704     835424    2/108       0    73272       0    71232      0      0     7.8/200.0        1615     0.5
+  copy-all ticks 9468: entries leaving VRAM per tick median 16 p99 16 max 19, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 2; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 5.8; admissions refused 0, replaced 0, ghost hits 0
+owner                 0     844128    0/108       0    70851       0    68803    745    745     2.8/1680.1          1     3.4
+  owner ticks 9536: entries leaving VRAM per tick median 14 p99 38 max 38, copies per tick median 7 p99 23 (cap 16), ticks leaving more than the cap 745; breaches: front refused 745, copy in flight 0, not yet planned 0, demand over the overlap 0
+owner+stable      89504     754624   11/108       0    71861    5594        0      2      2     4.2/1449.9         38     0.2
+  owner+stable ticks 8826: entries leaving VRAM per tick median 8 p99 40 max 1459, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 843; breaches: front refused 1, copy in flight 0, not yet planned 1, demand over the overlap 1
+  owner+stable: conversations kept only partially (avg per sample) 16.3; admissions refused 35756, replaced 0, ghost hits 0
+owner+gate            0     844128    0/108       0    71861       0    69819      0      0   311.1/2793.6          5     3.2
+  owner+gate ticks 9536: entries leaving VRAM per tick median 16 p99 17 max 17, copies per tick median 8 p99 8 (cap 16), ticks leaving more than the cap 229; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  owner+gate: conversations kept only partially (avg per sample) 9.5; admissions refused 0, replaced 57601, ghost hits 0
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       267392     458784   51/108       -        -       -    46035      -      -                -        -     0.0
+oracle:bel       526592     199584   83/108       -        -       -    29835      -      -                -        -     0.0
+copy-all         252096     474080   44/108       0    49533    1716    47485      0      0     8.9/486.7        1539     0.5
+  copy-all ticks 6638: entries leaving VRAM per tick median 16 p99 16 max 996, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 23; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 5.7; admissions refused 0, replaced 0, ghost hits 0
+owner            305392     420784   47/108       0    47942    3188    41746    102    109     1.9/10061.1         1     1.3
+  owner ticks 6217: entries leaving VRAM per tick median 14 p99 38 max 482, copies per tick median 7 p99 22 (cap 16), ticks leaving more than the cap 964; breaches: front refused 107, copy in flight 0, not yet planned 2, demand over the overlap 4
+owner+stable     309696     416480   47/108       0    50076    4804     1016      2     70     4.1/517.2          23     0.2
+  owner+stable ticks 6185: entries leaving VRAM per tick median 8 p99 70 max 891, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 527; breaches: front refused 1, copy in flight 0, not yet planned 69, demand over the overlap 69
+  owner+stable: conversations kept only partially (avg per sample) 15.2; admissions refused 22730, replaced 1016, ghost hits 2088
+owner+gate       310784     415392   46/108       0    48570    4144    41405      2     92   294.1/1251.1          4     2.0
+  owner+gate ticks 6175: entries leaving VRAM per tick median 16 p99 32 max 240, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 423; breaches: front refused 1, copy in flight 0, not yet planned 91, demand over the overlap 91
+  owner+gate: conversations kept only partially (avg per sample) 9.9; admissions refused 23, replaced 32821, ghost hits 0
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       555200     231008   76/108       -        -       -    31799      -      -                -        -     0.0
+oracle:bel       695168      91040   98/108       -        -       -    23051      -      -                -        -     0.0
+copy-all         448752     337456   60/108       0    39947    1502    37903      0      0    36.6/587.2        1526     0.5
+  copy-all ticks 5568: entries leaving VRAM per tick median 16 p99 16 max 618, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 43; breaches: front refused 0, copy in flight 0, not yet planned 0, demand over the overlap 0
+  copy-all: conversations kept only partially (avg per sample) 6.1; admissions refused 0, replaced 0, ghost hits 0
+owner            549760     236448   65/108       0    38480    5600    30011    164    223     2.6/20259.8         1     1.5
+  owner ticks 4775: entries leaving VRAM per tick median 14 p99 38 max 530, copies per tick median 7 p99 23 (cap 16), ticks leaving more than the cap 723; breaches: front refused 166, copy in flight 0, not yet planned 57, demand over the overlap 58
+owner+stable     594336     191872   74/108       0    39420    8686     4133      3      2     3.8/855.3           7     0.2
+  owner+stable ticks 4425: entries leaving VRAM per tick median 8 p99 32 max 923, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 160; breaches: front refused 0, copy in flight 0, not yet planned 2, demand over the overlap 2
+  owner+stable: conversations kept only partially (avg per sample) 10.5; admissions refused 16683, replaced 4133, ghost hits 747
+owner+gate       555456     230752   65/108       0    39164    5708    30355      4     27   297.8/1266.2          2     1.5
+  owner+gate ticks 4728: entries leaving VRAM per tick median 16 p99 32 max 148, copies per tick median 8 p99 16 (cap 16), ticks leaving more than the cap 773; breaches: front refused 2, copy in flight 0, not yet planned 25, demand over the overlap 25
+  owner+gate: conversations kept only partially (avg per sample) 9.6; admissions refused 35, replaced 23787, ghost hits 0

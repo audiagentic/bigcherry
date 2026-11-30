@@ -68,7 +68,8 @@ struct Result {
     int64_t held_back = 0, demoted = 0, demoted_by_trim = 0, evicted = 0, breach = 0, waits = 0;
     int64_t breach_reserve = 0, breach_alloc = 0, breach_restore = 0;
     int64_t breach_pending = 0, breach_refused = 0, breach_waiting = 0, cushion = 0, holes = 0, samples = 0;
-    int64_t partial = 0, admit_refused = 0, admit_replaced = 0, ghost_hits = 0;
+    int64_t partial = 0, admit_refused = 0, admit_replaced = 0, ghost_hits = 0, breach_over = 0;
+    std::vector<int64_t> tick_leave, tick_copy;   /* per tier tick: VRAM entries that left since the last, copies landed */
     std::vector<double> evict_us;   /* each room-making call: PCBinding::evict and the reserve trim */
 };
 
@@ -106,9 +107,10 @@ const Variant kOwnerGate{ "owner+gate", true, false, true, true, true, false, fa
 class Carousel {
 public:
     Carousel(const Variant& variant, int gpu, int host, int convs, int each, int64_t step_tokens = 2048,
-             int64_t max_copy = kMaxCopy, std::vector<int> lens = {}, int sample = 1, int concurrent = 1)
+             int64_t max_copy = kMaxCopy, std::vector<int> lens = {}, int sample = 1, int concurrent = 1,
+             bool chunked = false)
         : method_(variant.bounded ? "bounded-writeback" : "copy-all"), convs_(convs), each_(each),
-          max_copy_(max_copy), lens_(std::move(lens)), sample_(sample), concurrent_(concurrent) {
+          max_copy_(max_copy), lens_(std::move(lens)), sample_(sample), concurrent_(concurrent), chunked_(chunked) {
         cfg_.vram_weights_mib = 1;
         cfg_.gpu_headroom_mib = 1;
         cfg_.host_pool_mib = 0;
@@ -173,16 +175,27 @@ public:
         bool done = kv_.add_sequence(id) == RAD_OK;
         if (done && hit.n_attn_tokens > 0 && kv_.adopt(id, G, found[0], hit.n_attn_tokens) != RAD_OK) done = false;
         if (done) {
-            /* As the scheduler does: room for what the request is short of, until it fits or nothing more can go. */
-            int st = kv_.ensure(id, (int64_t)t.size());
-            while (st == RAD_E_FULL) {
-                const int64_t want = ((int64_t)t.size() + kBlock - 1) / kBlock -
-                                     (int64_t)kv_.block_table(id, G).size() - kv_.free_blocks(G);
-                const auto t0 = std::chrono::steady_clock::now();
-                const int64_t got = binding_->evict(std::max<int64_t>(8, want));
-                r_.evict_us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
-                st = kv_.ensure(id, (int64_t)t.size());
-                if (got <= 0) break;
+            /* As the scheduler does: room for what the request is short of, until it fits or nothing more can go. With
+             * `chunked_`, the prompt is admitted a step (--max-num-batched-tokens) at a time with a tier tick between
+             * steps, as the engine prefills it; otherwise all at once. */
+            const int64_t len = (int64_t)t.size();
+            int64_t upto = chunked_ ? std::min<int64_t>(len, hit.n_attn_tokens + cfg_.max_tok) : len;
+            int st = RAD_OK;
+            for (;;) {
+                st = kv_.ensure(id, upto);
+                while (st == RAD_E_FULL) {
+                    const int64_t want = (upto + kBlock - 1) / kBlock - (int64_t)kv_.block_table(id, G).size() -
+                                         kv_.free_blocks(G);
+                    const auto t0 = std::chrono::steady_clock::now();
+                    const int64_t got = binding_->evict(std::max<int64_t>(8, want));
+                    r_.evict_us.push_back(
+                        std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
+                    st = kv_.ensure(id, upto);
+                    if (got <= 0) break;
+                }
+                if (st != RAD_OK || upto >= len) break;
+                step();
+                upto = std::min<int64_t>(len, upto + cfg_.max_tok);
             }
             done = st == RAD_OK && pc_.insert(id, t, {}, { kv_.block_table(id, G) }, (int64_t)t.size()) == RAD_OK;
         }
@@ -250,6 +263,7 @@ public:
         r_.admit_refused = pc_.stats().admit_refused;
         r_.admit_replaced = pc_.stats().admit_replaced;
         r_.ghost_hits = pc_.stats().ghost_hits;
+        r_.breach_over = pc_.stats().breach_over;
         return r_;
     }
 
@@ -319,6 +333,11 @@ private:
     }
     /* What the engine does around a step: copies planned and landed, the capacity pass, the reserve trim. */
     void step() {
+        const int64_t leave = pc_.stats().drops + pc_.stats().evictions, copied = tiers_.stats().to_host;
+        r_.tick_leave.push_back(leave - last_leave_);
+        r_.tick_copy.push_back(copied - last_copy_);
+        last_leave_ = leave;
+        last_copy_ = copied;
         std::vector<TierJob> v;
         plan(max_copy_, &v);
         for (const TierJob& j : v) tiers_.report(j, true);
@@ -344,6 +363,8 @@ private:
     std::vector<int> lens_;
     int sample_;
     int concurrent_;
+    bool chunked_;
+    int64_t last_leave_ = 0, last_copy_ = 0;
     std::vector<uint64_t> live_;
     int64_t reqs_ = 0;
     bool ok_ = false;
@@ -592,7 +613,7 @@ void production(int scale, int* bad, bool argc_stable = false, int only_host = 0
                 const int sample = std::max<int>(1, (int)schedule.size() / 40);
                 for (const Variant& v : set) {
                     const auto t0 = std::chrono::steady_clock::now();
-                    Carousel c(v, gpu, host, convs, sizes[3], step, max_copy, length, sample, 8);
+                    Carousel c(v, gpu, host, convs, sizes[3], step, max_copy, length, sample, 8, true);
                     if (!c.ok()) {
                         std::fprintf(stderr, "%s: setup failed\n", v.name);
                         ++*bad;
@@ -611,6 +632,23 @@ void production(int scale, int* bad, bool argc_stable = false, int only_host = 0
                                 (long long)(r.samples ? r.duplicates / r.samples : 0),
                                 std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(),
                                 r.broken ? "  INVARIANT BROKEN" : "");
+                    {
+                        auto pct = [](std::vector<int64_t> x, double q) {
+                            if (x.empty()) return (int64_t)0;
+                            std::sort(x.begin(), x.end());
+                            return x[std::min(x.size() - 1, (size_t)(q * (double)x.size()))];
+                        };
+                        int64_t over = 0;
+                        for (int64_t l : r.tick_leave) over += l > max_copy;
+                        std::printf("  %s ticks %zu: entries leaving VRAM per tick median %lld p99 %lld max %lld, copies per "
+                                    "tick median %lld p99 %lld (cap %lld), ticks leaving more than the cap %lld; breaches: "
+                                    "front refused %lld, copy in flight %lld, not yet planned %lld, demand over the "
+                                    "overlap %lld\n", v.name, r.tick_leave.size(), (long long)pct(r.tick_leave, 0.5),
+                                    (long long)pct(r.tick_leave, 0.99), (long long)pct(r.tick_leave, 1.0),
+                                    (long long)pct(r.tick_copy, 0.5), (long long)pct(r.tick_copy, 0.99),
+                                    (long long)max_copy, (long long)over, (long long)r.breach_refused,
+                                    (long long)r.breach_pending, (long long)r.breach_waiting, (long long)r.breach_over);
+                    }
                     if (v.stable || v.gate || !v.bounded)
                         std::printf("  %s: conversations kept only partially (avg per sample) %.1f; admissions refused %lld, "
                                     "replaced %lld, ghost hits %lld\n", v.name,
