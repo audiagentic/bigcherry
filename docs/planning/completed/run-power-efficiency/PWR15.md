@@ -2,7 +2,7 @@
 id: PWR15
 order: 0
 plan: run-power-efficiency
-state: in_progress
+state: completed
 created-at: '2026-11-26T05:48:37.575642+00:00'
 breadth: ''
 skill: advanced
@@ -77,6 +77,8 @@ Absorb PWR07/PWR04: explicit unsupported requests refuse before writes; optional
 
 - 2026-11-30 restore after a GPU fault (RSC26 plain-1): the R9700's sysfs read back 'Device or resource busy' at stop, so the restore check saw the shader offset missing ('original shader offset missing or changed control kind'), refused, and left the journal restore_failed (power-recover then restored exactly). Fix: before a restore or a recovery, when the only fault is that a control the card reported before now reads back empty, wait 500 ms and read again, up to 20 times (about 10 s); any other fault is refused at once as before, and a card that never reads back is still refused with the journal kept. Card-free: a simulated card reading back empty three times is restored after waits; one that never reads back is refused after bounded waits with the journal unresolved; the first case fails with retries disabled. Serving ctests 41/41.
 
+- 2026-11-30 closed for 2.3 (lead). The 2.3 scope was (b) and the restore robustness: both merged (#1927; #1935 settle on read-back; #1952 resend of a refused OverDrive commit), and PWR18 removed qualification receipts. Platform/native reciprocal admission hardware qualification is not a 2.3 need and is carried with the next release tracker if still wanted; (a) is PWR17.
+
 ## Change Log
 
 - 2026-11-26T05:48:37.575642+00:00 (created-by): Created by agent
@@ -99,3 +101,5 @@ Absorb PWR07/PWR04: explicit unsupported requests refuse before writes; optional
 - 2026-11-27T02:53:57.206402+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:36:26.575178+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:14:32.381054+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:08:14.907328+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:08:20.127871+00:00 (state-transition): State: in_progress → completed
