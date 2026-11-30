@@ -57,6 +57,8 @@ Created 2026-11-26 from RSC11 slice E (RSC01 note). Callers named: radiance_inve
 
 2026-11-30 RV4852: Formalize existing owner/lead deferral. Reopen only actual legacy caller retirement scheduled; retain named --set callers, three hardcoded model path exceptions, exact explain parity and all card-free tests. Native release RSC22-25/RSC27 scope unaffected.
 
+2026-11-30: the three hardcoded model-path guard exceptions transfer to active MEN14 wrapper migration; deferred resolver flags/site-YAML work remains here. CI guard stays strict.
+
 ## Change Log
 
 - 2026-11-26T05:41:50.993519+00:00 (created-by): Created by bigcherry-2
@@ -68,3 +70,4 @@ Created 2026-11-26 from RSC11 slice E (RSC01 note). Callers named: radiance_inve
 - RV4852
 - 2026-11-30T03:28:48.177855+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:33:38.724027+00:00 (state-transition): State: pending → deferred
+- 2026-11-30T04:08:11.541010+00:00 (updated-by): Updated: section:notes

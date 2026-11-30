@@ -51,6 +51,8 @@ A current production R9700-engine/two-XTX-helper per-op attribution and matched 
 
 Transferred ENG03: matched 1/2/4/6/8-stream same-prompt runs, exact effective settings and plan key, accepted/output tokens per step, step latency vs aggregate/per-stream throughput, stage time and work counts, identify worst scaling stage and explicit fix go/no-go. Transfer VTP54: flashnext-4gpu 6 and 8 streams at 512-token prompts/96 new tokens; per helper and layer p50/p95 GPU, engine wait, publish, wait bookkeeping and finish; compare per-pass sum of slowest per-layer helper duration with exposed engine wait. Use only mailbox_stamp_ok, do not subtract different clock origins or sum parallel waits; report protocol, compute and unexplained split with uncertainty and basis, not fitted whole-run averages. Current trace-only lab admission exists in source but verify actual start/power constraints; no bypass. BRBC05 exact members and same-pin matching, independent RAD10 cancellation/fairness; release acceptance MEN17 does not require broad optimization sweep.
 
+2026-11-30 RAD21 deferred until current exposed helper wait plus captured C1 cost model and C2 standalone independent bulk-slot probe prove gain; do not infer concurrency from metadata ring. Keep existing single-chunk path. RWQ01/05 deferred until current actual multi-rank transport costs justify new codec; no mandatory Flash-Next TP2 requalification.
+
 ## Notes
 
 Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-profile-policy-on.
@@ -58,6 +60,8 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. First performance decision gate: overlay 2020.17.0 parity within 1.7% of old baseline; no current measured causal speedup. Profile existing installed release with matched unprofiled control, actual policy state (frozen if not qualified), rank/helper timing and exposed overlap. ENG03/VTP54 reuse same measurement, no independent repeated run. Quality/cancel under RAD10. Prioritize actual bottlenecks, not blanket kernel sweep.
 
 2026-11-30 RV4832: ENG03 and VTP54 absorbed. Existing ENG05 one-stream stamps measured absolute protocol 2.75 ms/26 ms and trace overhead +0.48 ms, not causal v26 loss. Native trace-only lab path exists; actual start and power constraints remain unverified. Use frozen/off when live policy not qualified; do not promote diagnostic run to ON pass.
+
+2026-11-30 RV4862: absorbs RAD49 topology attribution and provenance gap. Historical XTX-engine TP2 + R9700 helper negative 1945 vs3100 pp and72 vs46ms six streams, capacity 6x65K vs8x262K confounds; no promotion/retest. Preserve archived RAD49 compact table and linked run names; original rad49-findings/3card-split/tp-prefill-prof/4gpu-regress raw paths not located in inspected tree/work root; verify exact receipts if later cited, do not treat as current proof. Actual reach/phase shares diagnostic only. Current primary configs TP1 R9700. Remaining mechanism owners RAD43/VTP37, RAD23, RHP09/16, VTP55; external Strata only MEN05 if qualified.
 
 ## Change Log
 
@@ -72,3 +76,5 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 - 2026-11-30T02:47:31.122061+00:00 (updated-by): Updated: section:title, section:description, section:steps
 - 2026-11-30T02:47:38.440569+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:48:17.310418+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:50:43.257856+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:14:35.071455+00:00 (updated-by): Updated: section:acceptance_criteria

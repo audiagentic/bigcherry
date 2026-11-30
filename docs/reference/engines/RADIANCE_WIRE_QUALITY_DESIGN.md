@@ -1,6 +1,6 @@
 # Radiance tensor-parallel wire-quality redesign
 
-**Scope:** BigCherry libr3 gfx1100 and the pinned Radiance 1.3.0 (89cee7ce414486c717aa2085c99e1f522e4c0ea6) two-rank no-P2P transport on two RX 7900 XTX cards, first Qwen3.8-Flash-Next then Qwen3.8-27B. Work plans RWQ01–RWQ06 at docs/planning/active/patching-radiance-wire-quality/.
+**Scope:** BigCherry libr3 gfx1100 and the pinned Radiance 1.3.0 (89cee7ce414486c717aa2085c99e1f522e4c0ea6) two-rank no-P2P transport on two RX 7900 XTX cards, first Qwen3.8-Flash-Next then Qwen3.8-27B. Historical design; deferred research owners RWQ01 (issued-site attribution) and RWQ05 (conditional candidate, qualification and promotion) under docs/planning/completed/patching-radiance-wire-quality/. Reopen only on measured exposed multi-rank benefit. Existing exact and dense WHT6 qualification remains under VTP36/MEN17. RWQ02/03/06 superseded into RWQ05; RWQ04 deprecated. Historical 1.3 anchors and old settings are not current-pin implementation instructions. Use current native YAML, actual INT8/HC and native declared/issued graph.
 
 ## Evidence and decision
 

@@ -53,6 +53,10 @@ Card-free existing parser/campaign fixtures plus native-row, role-mask and inval
 
 Native overall JSON, source and row counts reconcile; malformed/nonfinite, missing/duplicate rows, mismatched reference/tokenizer/corpus or invalid labels refuse required qualification. Explicitly labelled role subset metrics and counts from actual scored rows; missing labels => noncomparable. Fixture tests for quantiles, NLL-derived PPL, top1, score_from alignment, bad identities and negative controls. Named helper-layout replay/capture and BF16/F32/F16 valid controls, >=6 predeclared arithmetic perturbations, identical repeat, document/block paired CIs, held-out robustness and poisoned helper failure. Record historical RAD23 re-score where inputs suffice or explain missing data. Keep existing fixed six limits and RHP22 FAIL; proposed absolute bounds are diagnostic until separate owner approval, no post-hoc outlier exclusion or candidate-defined tolerance. Publish exact run/reference identity, metrics and verdict under RAD07; independent MEN17 reference and release gates unchanged.
 
+2026-11-30 Transferred VTP62 correctness: two six-stream draft-off outputs differed from both controls after prefetch movement in VTP51 rejected arms. Preserve summary and rad0075-patch.py.txt under docs/evidence/2026-11-29-vtp51-derived-prefetch-limit. Mandatory explain root cause or demonstrate same difference without change using exact matched repeats, identities and per-position/first divergence; no numerical tolerance waiver or performance no-go as closure. VTP37 owns parameter derivation only after this safety disposition.
+
+2026-11-30 Transferred RAD07 publication: provide source-bound overall and text+assistant helper-layout metrics with exact reference and noncomparability where unavailable; update affected model docs with each accepted numerical disposition. MEN17 owns initial doc reconciliation and ongoing pin/link/version release gate.
+
 ## Notes
 
 2026-10-17: radiance --kld-out JSON already holds mean/median/p90/p95/p99/p99.9/p99.99/max, top-1 and PPL overall ('all') and per corpus source ('by_source'); the summary log line carries the same. Parser + gate extended in feat/rad08-kld-metrics (4919eb61). Remaining: (1) read the JSON instead of the log line; (2) a chat-format KLD corpus whose sources tag turn roles, so 'by_source' yields the text+assistant column of the owner's reference table; (3) record the helper layout's full set on the Flash-Next model page (RAD07).
@@ -64,6 +68,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome belongs here, consuming existing Radiance/native KLD producers and role-tagged evidence. RAD07 publishes the results. KLD acceptance remains unproven until the named replay.
 
 2026-11-30 RV4794: RAD39 superseded here. Native 2.3 core/kld.cpp exports .rows in reference order and reference doc row0/score_from; by_source groups documents, not token roles. quality_capture.py already parses native JSON; token_kld is test-only and finite/domain validation incomplete. Reuse existing code and 11-document VTP44 evidence; no new KLD producer. Existing helper gate limits remain 0.02 mean, 0.01 median, 0.2 p99, 0.5 p99.9, 1 point top1, 0.05 PPL-ratio increase. RHP22 deterministic +0.234 p99 FAIL and RAD46 tail gate retained. MEN29 branch owns typed storage; do not edit it. No new hardware evidence or threshold approval.
+
+2026-11-30 RV4861: absorbs VTP45 steps1/6: 11-doc short-07 pos2604 layer19 first routing divergence then 999 rows, three of four independent runs equal; replay exactly matched, deterministic placement is not arithmetic. Use native route/row evidence, compare N repeated under quiet and CPU load, layer18/19 residual and op bisection only if reproduction; fix or document precise limit, no unearned repeatability. Separate natural prose/code from identifier-heavy corpus and 32K, independent R9700-engine reference on exact model identity. Use archived VTP44 evidence and current native methodology, no duplicate capture.
 
 ## Change Log
 
@@ -87,3 +93,6 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 - 2026-11-30T01:01:18.320250+00:00 (updated-by): Updated: section:validation
 - 2026-11-30T01:01:57.796876+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T01:05:59.516192+00:00 (updated-by): Updated: section:steps, priority='P1', work='M'
+- 2026-11-30T03:49:47.076246+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:14:03.539877+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:14:27.412234+00:00 (updated-by): Updated: section:acceptance_criteria

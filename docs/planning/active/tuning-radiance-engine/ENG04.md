@@ -61,6 +61,8 @@ Dense streaming is separate conditional research in ENG10, consuming ENG04 resid
 
 2026-11-30 owner-approved controlling cache scope: native 2.4.0 core/config.cpp:822-832 refuses fp8_v4/k6_v4 and accepts bf16/i8/i6r/i4r/fp8. Drop mandatory legacy packed-cache sweeps; refuse obsolete formats once MEN24 verifies no supported consumer. RAD38 K16/V8 implementation superseded by completed VTP43/ENG06; retain unique long-context Flash-Next BF16-reference quality, K-only/V-only precision attribution where useful to decide retained formats, context capacity/retained sessions and quality gates here. Compare supported bf16, bf16_i8 (preferred), fp8 (capacity), native i8 when approved target supports it; bf16_fp8 only if actual use or measured value. i6r/i4r below owner 8-bit floor are not required absent explicit approval. No silent capacity loss: current 8-session Flash-Next fp8 remains. RSC21/ENG10 retain independent host/streaming gates.
 
+2026-11-30 RV4861: absorbs VTP45 steps4/7: helper-free R9700 supported KV variants via native YAML, short serve, exact model/format and ngram admission; previous io_uring/seccomp blocker explicit, never disable security automatically. Use existing named config and supported native ngram placement if available, record blocked cell otherwise. Quiet matched layout smoke R9700/7900/6900 where actual supported consumer, repeated arms and ngram residency; compare earlier evidence, retired packed formats refusal only. No unnecessary repeat of compatible ENG09/current baseline.
+
 ## Change Log
 
 - 2026-11-10T13:12:01.542345+00:00 (created-by): Created by agent
@@ -82,3 +84,4 @@ Dense streaming is separate conditional research in ENG10, consuming ENG04 resid
 - 2026-11-30T00:24:58.467325+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:26:52.475010+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:30:11.784607+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria
+- 2026-11-30T03:50:27.719772+00:00 (updated-by): Updated: section:notes
