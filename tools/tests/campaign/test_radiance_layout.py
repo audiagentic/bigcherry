@@ -85,25 +85,26 @@ class FileRuleTests(unittest.TestCase):
             ).read_text(encoding="utf-8"), encoding="utf-8")
         return root
 
-    ARCHS = '''schema = 1
-[arch.gfx1100]
-plugin = "libr3.so"
-formats = ["w4nl64"]
-rows-kernel = false
-reserve-mib = 1024
-roles = ["helper"]
-[arch.gfx1201]
-plugin = "libr4d.so"
-formats = ["w4nl64"]
-rows-kernel = false
-reserve-mib = 2048
-roles = ["engine", "helper"]
-[arch.gfx1030]
-plugin = "libr2.so"
-formats = ["w4nl64"]
-rows-kernel = true
-reserve-mib = 1024
-roles = ["helper"]
+    ARCHS = '''schema: 1
+arch:
+  gfx1100:
+    plugin: "libr3.so"
+    formats: ["w4nl64"]
+    rows-kernel: false
+    reserve-mib: 1024
+    roles: ["helper"]
+  gfx1201:
+    plugin: "libr4d.so"
+    formats: ["w4nl64"]
+    rows-kernel: false
+    reserve-mib: 2048
+    roles: ["engine", "helper"]
+  gfx1030:
+    plugin: "libr2.so"
+    formats: ["w4nl64"]
+    rows-kernel: true
+    reserve-mib: 1024
+    roles: ["helper"]
 '''
 
     def test_the_mask_is_a_typed_v26_refusal(self):
@@ -112,9 +113,9 @@ roles = ["helper"]
         self.assertEqual(rl.topology_refusal(1, 32), "ParticipantMask")
 
     def test_archs_file_rules(self):
-        for why, archs in {"plugin must be": self.ARCHS.replace("libr3.so", "../libr3.so"), "formats must be": self.ARCHS.replace('formats = ["w4nl64"]', 'formats = ["fp9"]', 1),
-                           "roles must be": self.ARCHS.replace('roles = ["helper"]', 'roles = []', 1), "required": self.ARCHS.replace("reserve-mib = 1024\n", "", 1),
-                           "not a gfx": self.ARCHS.replace("[arch.gfx1100]", "[arch.card]")}.items():
+        for why, archs in {"plugin must be": self.ARCHS.replace("libr3.so", "../libr3.so"), "formats must be": self.ARCHS.replace('formats: ["w4nl64"]', 'formats: ["fp9"]', 1),
+                           "roles must be": self.ARCHS.replace('roles: ["helper"]', 'roles: []', 1), "required": self.ARCHS.replace("    reserve-mib: 1024\n", "", 1),
+                           "not a gfx": self.ARCHS.replace("  gfx1100:", "  card:")}.items():
             with self.subTest(why=why):
                 root = self.roots(archs, "schema = 1\n")
                 with self.assertRaisesRegex(rl.LayoutError, why):

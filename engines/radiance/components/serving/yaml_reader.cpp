@@ -79,7 +79,7 @@ Json parse_yaml(std::string_view text, const std::string& what) {
         ryml::Tree tree(callbacks);
         ryml::parse_in_place(ryml::to_substr(copy), &tree);
         if (tree.empty() || tree.root_id() == ryml::NONE)
-            return Json::object();
+            return nullptr;
         const ryml::ConstNodeRef root = tree.rootref();
         if (root.is_stream() && root.num_children() == 1)
             return convert(root.child(0), what);

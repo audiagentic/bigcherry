@@ -24,15 +24,6 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/calibration_seed.inc"
      "R\"bccal(${bc_calibration_seed})bccal\"\n")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/calibration.toml")
 
-# The card types (engines/radiance/archs.toml) are compiled in: the same file the platform inventory tools read, so the
-# resolver has no copy. A config is a run-time YAML file (NAME.yaml of the bundle or --configs), never compiled in.
-foreach(bc_data archs)
-  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../${bc_data}.toml" bc_data_seed)
-  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/${bc_data}_seed.inc" "R\"bcdata(${bc_data_seed})bcdata\"\n")
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../${bc_data}.toml")
-endforeach()
-
-
 # helper_profile.toml is compiled in: the helper_common values bc-serve writes into the serving manifest.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/helper_profile.toml" bc_helper_profile_seed)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/helper_profile_seed.inc"
@@ -62,13 +53,16 @@ target_include_directories(bc_yaml SYSTEM PRIVATE "${RADIANCE_SRC}/vendor/rapidy
 target_link_libraries(bc_yaml PUBLIC bc_json_dependency)
 target_compile_features(bc_yaml PUBLIC cxx_std_20)
 
-add_library(bc_serving STATIC ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp calibration_watch.cpp sdk_check.cpp lab_experiment.cpp)
+add_library(bc_serving STATIC data_files.cpp ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp calibration_watch.cpp sdk_check.cpp lab_experiment.cpp)
 
 target_link_libraries(bc_serving PUBLIC bc_yaml bc_jcs bc_serving_v2 bc_owner_map bc_serving_v2_runtime_receipt bc_feature_state)
 target_compile_features(bc_serving PUBLIC cxx_std_20)
 target_include_directories(bc_serving PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(bc_serving PUBLIC radiance::abi)
 target_include_directories(bc_serving PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+# A build that is not an installed release reads the data files from the source tree it was built from.
+get_filename_component(bc_source_data_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../archs.yaml" DIRECTORY)
+target_compile_definitions(bc_serving PRIVATE BC_SOURCE_DATA_DIR="${bc_source_data_dir}")
 
 # Inactive P1 native live-room publication. This option is linked into
 # bc-serve but does not generate or activate a v2 serving manifest.

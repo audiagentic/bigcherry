@@ -9,6 +9,7 @@
 #include "sha256.h"
 #include "serving_types.h"
 #include "third_party/toml.hpp"
+#include "data_files.h"
 
 #include <cstdlib>
 #include <algorithm>
@@ -400,12 +401,9 @@ Json parse_set(const std::string& key, const std::string& raw) {
     }
 }
 
-// archs.toml, embedded at build time (CMakeLists.txt writes archs_seed.inc): what a card type is. The layouts, which
+// archs.yaml (data/archs.yaml of the release, read at run time): what a card type is. The layouts, which
 // cards play which part for which model, are run-time data (layout_sources): never compiled in, so a model or a run is
 // defined without a rebuild. Device choice comes only from discovery. The numeric limits are interim RSC03 inputs.
-constexpr const char kArchsSeed[] =
-#include "archs_seed.inc"
-    ;
 
 struct ArchInfo {
     std::string plugin;                   // kernels/<plugin>, e.g. libr4d.so
@@ -439,9 +437,9 @@ Json embedded_toml(const char* text, const char* what) {
 }
 
 ArchInfo arch_info(const std::string& arch) {
-    static const Json archs = embedded_toml(kArchsSeed, "engines/radiance/archs.toml");
-    if (!archs.at("arch").contains(arch))
-        throw std::runtime_error("archs.toml: no card type " + arch);
+    const Json& archs = data_file("archs.yaml");
+    if (!archs.contains("arch") || !archs.at("arch").contains(arch))
+        throw std::runtime_error("archs.yaml: no card type " + arch);
     const Json& a = archs.at("arch").at(arch);
     ArchInfo info;
     info.plugin = a.at("plugin").get<std::string>();
@@ -500,7 +498,7 @@ LayoutRecipe recipe_for(const std::string& name, const Options& options) {
         if (count < 1) throw std::runtime_error(where + "engine count must be at least 1");
         const auto roles = arch_info(arch).roles;
         if (std::find(roles.begin(), roles.end(), "engine") == roles.end())
-            throw std::runtime_error(where + "architecture " + arch + " cannot run the engine (archs.toml roles)");
+            throw std::runtime_error(where + "architecture " + arch + " cannot run the engine (archs.yaml roles)");
         for (const auto& [seen, n] : r.engine_groups)
             if (seen == arch) throw std::runtime_error(where + "engine names " + arch + " in two groups; give one count");
         r.engine_groups.emplace_back(arch, size_t(count));
@@ -526,7 +524,7 @@ LayoutRecipe recipe_for(const std::string& name, const Options& options) {
             g.arch = h.at("arch");
             const auto hroles = arch_info(g.arch).roles;
             if (std::find(hroles.begin(), hroles.end(), "helper") == hroles.end())
-                throw std::runtime_error(where + "architecture " + g.arch + " cannot be a helper (archs.toml roles)");
+                throw std::runtime_error(where + "architecture " + g.arch + " cannot be a helper (archs.yaml roles)");
             if (h.at("count").is_string()) {
                 if (h.at("count") != "all") throw std::runtime_error(where + "helper count is a number or \"all\"");
                 g.count = -1;
@@ -534,7 +532,7 @@ LayoutRecipe recipe_for(const std::string& name, const Options& options) {
                 g.count = h.at("count");
                 if (g.count < 1) throw std::runtime_error(where + "helper count must be at least 1");
             }
-            // absent: the card's own VRAM less its archs.toml reserve-mib, per selected card (derived, not a literal)
+            // absent: the card's own VRAM less its archs.yaml reserve-mib, per selected card (derived, not a literal)
             g.budget_mib = h.value("budget-mib", uint64_t{0});
             g.share = h.value("share", 1);
             g.tail = h.at("placement") == "tail";
@@ -1155,7 +1153,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             ceiling.describe("calibration.combine_threads.max"),
             Json::array({"facts.host.cpu_count", "calibration.combine_threads.max"}));
     }
-    // An omitted budget-mib (RAD49): the EXPERT budget is the card's VRAM less its archs.toml reserve-mib less the helper's own
+    // An omitted budget-mib (RAD49): the EXPERT budget is the card's VRAM less its archs.yaml reserve-mib less the helper's own
     // device memory besides its arena (its lanes, pointer banks, slot map and one incoming slot, worker_footprint.h, the
     // definition the worker checks its allocations against), so the owner planner (plan_owners) and the helper's arena agree.
     // Only while no site, profile or --set gave the budgets; the lanes follow the resolved hand-off and power-save settings.
@@ -1208,7 +1206,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             derived_budgets[i] = budget;
         }
         put(values, provenance, *field_for("memory.helper_budgets_mib"), derived_budgets, "derived",
-            "card VRAM less archs.toml reserve-mib less the helper's lanes, pointer banks, slot map and incoming slot "
+            "card VRAM less archs.yaml reserve-mib less the helper's lanes, pointer banks, slot map and incoming slot "
             "(worker_footprint.h)", inputs);
     }
     {
@@ -1336,7 +1334,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
           "RSC01 memory/host KV projection", "memory.host_kv_mib");
     alias("engine.host_headroom_mib", value_at(values, "memory.host_reserve_mib"),
           "RSC03 memory/reserve projection: one reserve for the plan and the engine", "memory.host_reserve_mib");
-    // The engine architecture's plugin (archs.toml), the mailbox plugin when helpers exist, then ref.
+    // The engine architecture's plugin (archs.yaml), the mailbox plugin when helpers exist, then ref.
     {
         // every engine group's plugin, in rank order and once each (a mixed world loads one plugin per architecture)
         std::string stems, archs;
@@ -1359,7 +1357,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             native_value("engine.kernels", order);
         } else {
             alias("engine.kernels", required,
-                  "engines/radiance/archs.toml " + archs + " plugin; launcher ENGINE_KERNELS",
+                  "engines/radiance/archs.yaml " + archs + " plugin; launcher ENGINE_KERNELS",
                   "layout.engine_cards");
         }
     }
@@ -1484,7 +1482,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             {"plugin_file", arch.plugin},
             {"formats", arch.formats}, {"rows_kernel", arch.rows_kernel},
             {"placement", tail_card ? "tail" : "head"}, {"share", share},
-            {"provenance", {{"origin", "archs.toml + layout + KFD"},
+            {"provenance", {{"origin", "archs.yaml + layout + KFD"},
                             {"inputs", Json::array({"layout.name", "facts.gpus"})},
                             {"lifecycle", "startup-only"}}}
         });

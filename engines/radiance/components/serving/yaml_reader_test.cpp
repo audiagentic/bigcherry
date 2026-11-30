@@ -34,8 +34,8 @@ int main() {
     expect(j.at("ratio") == 0.5 && j.at("neg") == -125, "numbers");
     expect(j.at("list") == Json::array({"a", 2, "3"}), "sequences");
     expect(j.at("nested").at("key").at("x") == 1 && j.at("nested").at("key").at("y").empty(), "nesting");
-    expect(parse_yaml("", "t.yaml").is_object() && parse_yaml("# only a comment\n", "t.yaml").is_object(),
-           "an empty document is an empty object");
+    expect(parse_yaml("", "t.yaml").is_null() && parse_yaml("# only a comment\n", "t.yaml").is_null(),
+           "an empty document is null");
     expect(refuses("a: 1\na: 2\n", "duplicate key 'a'"), "duplicate keys are refused");
     expect(refuses("a: &x 1\nb: *x\n", "anchors"), "anchors are refused");
     expect(refuses("a: [1, 2\n", "t.yaml"), "a parse error names the file");
