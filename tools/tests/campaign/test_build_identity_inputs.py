@@ -76,8 +76,9 @@ class BuildIdentityInputsTests(unittest.TestCase):
     def test_a_declared_inputs_bytes_change_the_identity_and_nothing_else_does(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "engines/radiance").mkdir(parents=True)
-            (root / "engines/radiance/archs.yaml").write_text("a = 1\n")
+            for declared in RADIANCE.repo_inputs:
+                (root / declared).parent.mkdir(parents=True, exist_ok=True)
+                (root / declared).write_text("a = 1\n")
             before = RADIANCE.repo_input_hashes(root)
             self.assertEqual(before, RADIANCE.repo_input_hashes(root))
             (root / "engines/radiance/layouts").mkdir()

@@ -73,6 +73,16 @@ nlohmann::json yaml_json(ryml::ConstNodeRef node, const std::string& path) {
     return typed_scalar(node);
 }
 
+
+// models.<id>.kv-cache-method as the engine parsed it; empty when not stated. The field comes with the cache-method
+// seam (engine patch rad0082); an engine without it refuses the option, so there is never a value to report.
+template <class EngineConfig>
+std::string authored_cache_method(const EngineConfig& cfg) {
+    if constexpr (requires { cfg.kv_cache_method; })
+        return cfg.kv_cache_method;
+    else
+        return {};
+}
 }  // namespace
 
 // The top-level x-bigcherry subtree of the sealed YAML as JSON, null when the file has none. Radiance's parser skips
@@ -210,7 +220,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
             return cfg.given.contains(key) ? nlohmann::json(value) : nlohmann::json(nullptr);
         };
 
-        const nlohmann::json report = {
+        nlohmann::json report = {
             {"protocol", "bigcherry.native-fleet-inspect/v3"},
             {"snapshot", {{"sha256", managed.snapshot().sha256()},
                            {"resolution_root", managed.snapshot().resolution_root()}}},
@@ -276,6 +286,8 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                        {"prefill_interleave", cfg.prefill_interleave_set && cfg.prefill_interleave >= 0
                                            ? nlohmann::json(cfg.prefill_interleave) : nlohmann::json(nullptr)}}}}}
         };
+        if (const std::string method = authored_cache_method(cfg); !method.empty())
+            report["settings"]["kv_cache_method"] = method;
         std::cout << report.dump() << '\n';
         return 0;
     } catch (const std::exception& error) {

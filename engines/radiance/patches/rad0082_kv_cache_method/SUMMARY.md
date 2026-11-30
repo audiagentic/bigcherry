@@ -1,0 +1,28 @@
+# rad0082_kv_cache_method
+
+**Status:** untested
+**Plan item:** RSC30
+
+## Summary
+
+The host KV tier's policy becomes a swappable cache method. What to copy to host memory, which host-only entries make
+room, and which entries leave VRAM are decisions of a method in BigCherry's component
+`engines/radiance/components/kv-cache`; the engine keeps one copy of the mechanism (records, slots, transfers,
+completion) and checks every decision. `--kv-cache-method` picks the method; the only one, `copy-all`, is the
+behaviour the tier had. An unknown name is refused, and `/sessions` reports the name as `cache_method`.
+
+## Outcome
+
+Untested: no run on cards yet. Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from the
+tier before this patch.
+
+## Detail
+
+- `core/mem/kvtier.cpp` offers the method two lazy cursors (entries waiting for a copy, host-only entries from the
+  least valuable); `core/mem/prefix.cpp` offers one per way of leaving VRAM (trim and eviction, the loan's clean
+  entries, the loan's stragglers). The old inline policy is removed.
+- The engine rejects a decision for an entry its cursor did not yield, a second one for the same entry, a demotion of
+  an entry without a landed host copy, and an eviction the request does not allow.
+- The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
+- Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are
+  promoted together.

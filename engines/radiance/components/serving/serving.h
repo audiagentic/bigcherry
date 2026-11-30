@@ -84,6 +84,7 @@ struct NativeEngineSettings {
     // The native tuning projection (kNativeTuningFields). The engine validates YAML;
     // the resolver validates the manifest field types and ranges.
     std::map<std::string, nlohmann::json> tuning;
+    std::string kv_cache_method;   // the host KV tier's cache method as authored; empty: not stated
 };
 // One serving config as its native YAML states it, read by the engine's own parser through the device-free inspector
 // (session.h inspect_config_file): the config name is the file stem. This replaces the RSC12 TOML catalogue as the
