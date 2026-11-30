@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.4...bc-platform-2.0.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **serving:** external power profiles with a default, no platform lease in bc-serve ([#1896](https://github.com/audiagentic/bigcherry/issues/1896))
+
+### New and changed
+
+* **serving:** external power profiles with a default, no platform lease in bc-serve ([#1896](https://github.com/audiagentic/bigcherry/issues/1896)) ([58285c6](https://github.com/audiagentic/bigcherry/commit/58285c6c951cf25c8663e78d43daf81fd79c0917))
+
 ## [1.94.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.3...bc-platform-1.94.4) (2026-11-29)
 
 
