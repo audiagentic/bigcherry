@@ -1178,7 +1178,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                     largest = std::max(largest, uint64_t(b));
                 }
         // The lanes the helpers will prepare: the helper_common section the manifest emits for these values (its small-lane
-        // classes and power save, helper_profile.toml with the resolved rows) and the hand-off rows -- the settings the worker
+        // classes and power save, helper_profile.yaml with the resolved rows) and the hand-off rows -- the settings the worker
         // reads (v1 helper settings) and sizes its lanes with through the same worker_footprint.h functions.
         const Json common = helper_common_settings(values);
         std::vector<uint32_t> small_lanes;
@@ -1189,7 +1189,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             fp::small_classes(small_lanes, uint32_t(value_at(values, "handoff.small_rows").get<uint64_t>()), max_rows);
         Json derived_budgets = value_at(values, "memory.helper_budgets_mib");
         Json inputs = Json::array({"layout.name", "facts.gpus", "engine.model", "handoff.max_rows", "handoff.small_rows",
-                                   "helper.power_save", "helper_profile.toml lanes/small_lanes"});
+                                   "helper.power_save", "helper_profile.yaml lanes/small_lanes"});
         for (size_t i = 0; i < selected.size(); ++i) {
             if (!budget_derived[i]) continue;
             const fp::Lanes lanes = fp::lanes_for(classes, max_rows, uint32_t(cards.size()), uint32_t(i),

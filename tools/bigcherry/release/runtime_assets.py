@@ -114,7 +114,7 @@ SHIPPED_HEAT_DIGESTS = {
 }
 # Data files bc-serve reads at run time, shipped as data/NAME (sources under engines/radiance/); the C++ installer keeps the
 # same list (release_archive.cpp kDataFiles).
-SHIPPED_DATA = ("archs.yaml", "calibration.yaml")
+SHIPPED_DATA = ("archs.yaml", "calibration.yaml", "helper_profile.yaml")
 RUN_MANIFEST = (
     ("bin/radiance", True),
     ("radiance_home/bin/bc-serve", True),
