@@ -79,6 +79,8 @@ Isolated candidate chatgpt/rel02-240-kickstart (RV4875): main base 6a441e669; pr
 
 RV4875: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 targeted host tests passed, ABI47 fingerprint bbce6b36fc5ff0d. Release major 2041. No release promotion, full build or GPU runs. Retain REL01 gates.
 
+2026-11-30 continuation, candidate 6e25aadaf: run_phase_drift passed component coupling, native rewrites and owned origins against private fe12b49a checkout. Exact production tree materialized; gate1 passed; all four Radiance adapter audit checks passed, including 36 applied, 16 unselected, none partial; ABI47 and seven source components present. Syntax started while GPU lease free; RSC26 measurement acquired lease and jobs daemon lost tracking/output, so stopped only our verified syntax process; child exited. Syntax result unverified, do not count as PASS. No heavy lane build during measurement. RCS30 ngram-helper also touches CI matrix, runtime-asset fixtures and contract inputs; retain for baseline, defer to separate coordinated cleanup. Next run syntax with durable report, canonical lane and component tests when measurement permits; no shared vendor changes.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -109,3 +111,4 @@ RV4875: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 - 2026-11-30T04:43:14.020770+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-11-30T04:43:32.201024+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:44:06.034436+00:00 (updated-by): Updated (no visible changes)
+- 2026-11-30T04:54:39.112622+00:00 (updated-by): Updated: section:notes
