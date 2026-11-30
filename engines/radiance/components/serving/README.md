@@ -92,11 +92,8 @@ Both owners also use a nonblocking host-local exclusive lock at
 exit; platform prepare, apply, restore and recovery hold it for their
 durable mutation. A busy or unavailable lock refuses the operation.
 Do not remove or replace the lock file. The durable journal checks remain mandatory.
-Each card that will be written is also claimed with a lock on its own sysfs directory, so two power sessions on one
-host cannot change one card whatever their work roots, and a card that a compute (KFD) process has open, or whose use
-cannot be read, is refused before the first write. These checks see only `bc-serve` claims and compute processes at that
-moment: they do not stop a job that starts later, or see graphics-only use. Scheduling the cards is the host's business.
-An unresolved journal blocks only starts that use its own work root.
+Run one power-changing server on a host, and do not share its cards with another GPU job while it runs: the lock is
+per work root and nothing checks other users of a card. Scheduling the cards is the host's business.
 Do not create per-arm work roots for physical writes. Legacy private or
 XDG journal directories require an operator inventory and recovery before
 adopting the shared root; a scan of the shared root does not prove they

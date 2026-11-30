@@ -546,13 +546,6 @@ v2::Status SessionPower::begin() {
         receipt_.stage = journal_.stage;
         return records_.save(receipt_); // observe: no journal, no writes
     }
-    // Every card is claimed, and found idle, before the first one is written.
-    for (const auto& saved : journal_.devices) {
-        auto claim = hardware_.claim(saved.policy.device.pci, true);
-        if (!claim)
-            return claim.error();
-        claims_.push_back(std::move(claim.value()));
-    }
     journal_.stage = Stage::prepared;
     record(EventKind::prepared);
     if (auto err = persist())
@@ -765,14 +758,6 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
         return allowed.error();
     Journal record = std::move(allowed.value());
     record.events.push_back({EventKind::recovery, {}, "explicit recovery; not a qualification"});
-    // Recovery has its own idle check; the claim keeps another power session off these cards while it writes.
-    std::vector<std::shared_ptr<void>> claims;
-    for (const auto& pci : record.touched) {
-        auto claim = hardware.claim(pci, false);
-        if (!claim)
-            return claim.error();
-        claims.push_back(std::move(claim.value()));
-    }
     v2::Status failure;
     Observation stopping{Moment::stop, ObservationState::restored, "", {}};
     for (auto it = record.touched.rbegin(); it != record.touched.rend(); ++it) {

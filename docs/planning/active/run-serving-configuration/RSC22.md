@@ -35,7 +35,7 @@ Selection: shipped configs name no profile and get `default`; x-bigcherry.power.
 
 Unapproved cards: an apply profile whose only obstacle is a missing qualification receipt starts with no power write and one warning naming the cards and the approval command.
 
-Write guards: probe ranges, gfx1100 voltage/clock pairing, receipts, the work root's power owner lock, a host-wide claim on each written card, no compute process on it before the first write, unresolved journals of that work root, readback and restore. The release reads no platform GPU lease; scheduling the cards is the host's business.
+Write guards: probe ranges, gfx1100 voltage/clock pairing, receipts, the work root's power owner lock, unresolved journals, readback and restore. The release reads no platform GPU lease. Owner 2026-11-30: one server runs at a time, so no per-card claim or busy-card check; the rule (one power-changing server per host, its cards not shared) is documented, not enforced.
 
 Approval: `bc-serve power-approve CONFIG --work-root DIR --model-root DIR` applies, reads back and restores, leaving receipts; it says this does not show stability under load.
 
@@ -55,7 +55,7 @@ Card-free tests: creation from nothing; existing content preserved; override, nu
 
 ## Effort & Risk
 
-A user-editable file controls voltage and clocks, so the write guards must stay. Card claims and the idle check do not stop a job that starts later. The cause of the 2026-11-30 hang is open; approval is not a stability statement.
+A user-editable file controls voltage and clocks, so the write guards must stay. Nothing stops or detects another job sharing the cards. The cause of the 2026-11-30 hang is open; approval is not a stability statement.
 
 ## Standards
 
@@ -79,3 +79,4 @@ No power profile data is compiled into bc-serve. A fresh work root gets the file
 - 2026-11-29T23:18:00.548742+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T23:25:19.271209+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:13:12.622750+00:00 (updated-by): Updated: section:detailed_solution, section:effort_risk
+- 2026-11-30T00:17:22.833140+00:00 (updated-by): Updated: section:detailed_solution, section:effort_risk

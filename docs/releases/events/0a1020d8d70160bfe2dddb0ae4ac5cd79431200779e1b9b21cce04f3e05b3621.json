@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261130_001717_correction-no-per-card-power_8733",
+  "files": [
+    "engines/radiance/components/serving/power_linux.cpp",
+    "engines/radiance/components/serving/power_transaction.cpp",
+    "engines/radiance/components/serving/power_transaction.h",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correction to event chg_20261130_001255 before release: the per-card claim and the compute-process idle check were removed by owner direction and do not ship. Power uses the per-work-root owner lock; run one power-changing server per host and do not share its cards. The other review fixes in that event remain.",
+  "timestamp-utc": "2026-11-30T00:17:17.722415Z",
+  "user-summary-candidate": "Correction: no per-card power claim or busy-card refusal ships. Run one power-changing server per host."
+}

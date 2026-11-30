@@ -1303,30 +1303,6 @@ void diagnostics() {
     write_text(device / "hwmon/hwmon2/power1_cap_max", "350000000\n");
     fs::create_symlink("/drivers/amdgpu", device / "driver");
     LinuxHardware adapter(t.root);
-    {
-        const auto card = bdf("0000:03:00.0");
-        const auto unreadable = adapter.claim(card, true);
-        expect(!unreadable && unreadable.error().message.find("cannot tell") != std::string::npos,
-               "a card whose use cannot be read is not claimed for a write");
-        const auto kfd = t.root / "sys/class/kfd/kfd";
-        fs::create_directories(kfd / "topology/nodes/1");
-        fs::create_directories(kfd / "proc/41");
-        write_text(kfd / "topology/nodes/1/properties", "simd_count 192\ndomain 0\nlocation_id 768\n");
-        write_text(kfd / "topology/nodes/1/gpu_id", "5150\n");
-        write_text(kfd / "proc/41/vram_5150", "4096\n");
-        const auto busy = adapter.claim(card, true);
-        expect(!busy && busy.error().message.find("process 41") != std::string::npos,
-               "a card a compute process has open is refused");
-        fs::rename(kfd / "proc/41/vram_5150", kfd / "proc/41/vram_999");   // another card
-        {
-            const auto mine = adapter.claim(card, true);
-            expect(bool(mine), "an idle card is claimed while another card is in use");
-            LinuxHardware other(t.root);
-            expect(!other.claim(card, false), "a second session cannot claim the card");
-        }
-        expect(bool(adapter.claim(card, true)), "the claim ends with its holder");
-        fs::remove_all(kfd);
-    }
     auto snapshot = adapter.inspect(bdf("0000:03:00.0"));
     expect(bool(snapshot) && snapshot.value().amdgpu &&
                snapshot.value().at(ControlId::shader).current == 2600 &&
