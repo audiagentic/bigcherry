@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.8.1...bc-radiance-2041.0.0) (2026-11-30)
+
+
+### Fixes
+
+* **release:** pin-bump pins the commit for engines that state their version beside the pin ([66fa690](https://github.com/audiagentic/bigcherry/commit/66fa690ec4f72472ddf011e61ac48decf52dfc4d))
+
 ## [2031.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.8.0...bc-radiance-2031.8.1) (2026-11-30)
 
 
