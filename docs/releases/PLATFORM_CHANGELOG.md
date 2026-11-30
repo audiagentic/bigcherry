@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.1.1...bc-platform-2.2.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** calibration seeds read at run time from the release's data/calibration.yaml ([#1932](https://github.com/audiagentic/bigcherry/issues/1932)) ([715b667](https://github.com/audiagentic/bigcherry/commit/715b66728a8739c2555178a9466311883b51b0ac))
+
 ## [2.1.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.1.0...bc-platform-2.1.1) (2026-11-30)
 
 
