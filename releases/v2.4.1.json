@@ -11,8 +11,276 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "8ba2fc00aeced7f25623d7ca3ac51eba4b0a7c4e",
-  "evidence_gate": {},
+  "bigcherry_revision": "82c8481331bffd3794042da736f2200746096404",
+  "evidence_gate": {
+    "failures": [],
+    "first_five_patch_ids": [],
+    "message": "",
+    "mode": "enforced",
+    "notes": [
+      {
+        "note": "evidence recorded at pin v1.9.0 (now v2.4.1)",
+        "patch": "rad0008_hc_upmix_rt_sweep"
+      },
+      {
+        "note": "evidence recorded at patch digest 8211e4ec6433 (now c6a30293693e)",
+        "patch": "rad0008_hc_upmix_rt_sweep"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0070_managed_native_entry"
+      },
+      {
+        "note": "evidence recorded at patch digest 3a4f647efa1e (now 3c826d35268e)",
+        "patch": "rad0070_managed_native_entry"
+      },
+      {
+        "note": "evidence recorded at pin v1.14.0 (now v2.4.1)",
+        "patch": "rad0002_moe_remote_handoff"
+      },
+      {
+        "note": "evidence recorded at patch digest 663b0856fbc4 (now de3cf7e5ed7b)",
+        "patch": "rad0002_moe_remote_handoff"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0011_plan_memory"
+      },
+      {
+        "note": "evidence recorded at patch digest e596bc827e08 (now daec1bf17e81)",
+        "patch": "rad0011_plan_memory"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0016_vtp14_rank_code_selection"
+      },
+      {
+        "note": "evidence recorded at patch digest d0ebdd420de2 (now 091598180ed2)",
+        "patch": "rad0016_vtp14_rank_code_selection"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0017_vtp14_n3_shared_rendezvous"
+      },
+      {
+        "note": "evidence recorded at patch digest aa3726c03e65 (now 0c2f4fb8d993)",
+        "patch": "rad0017_vtp14_n3_shared_rendezvous"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0018_vtp14_n2_tp_ownership"
+      },
+      {
+        "note": "evidence recorded at patch digest 054334366137 (now bbb9fd7b7005)",
+        "patch": "rad0018_vtp14_n2_tp_ownership"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0019_vtp14_n2_tp_ownership_fp8"
+      },
+      {
+        "note": "evidence recorded at patch digest 1ad5cb38df51 (now e61d4c3f27ef)",
+        "patch": "rad0019_vtp14_n2_tp_ownership_fp8"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0020_vtp14_tp3_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at patch digest 9eaabd2df616 (now df1facb3992b)",
+        "patch": "rad0020_vtp14_tp3_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0025_multiseq_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at patch digest 5a0e47f549c7 (now afa75bc169d0)",
+        "patch": "rad0025_multiseq_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0026_mixed_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at patch digest 42b969452a1f (now 7b6c23e053fe)",
+        "patch": "rad0026_mixed_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0027_mixed_one_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at patch digest 4e16be5a1a08 (now f5754dc2515b)",
+        "patch": "rad0027_mixed_one_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0021_vtp14_weighted_twoshot_3rank"
+      },
+      {
+        "note": "evidence recorded at patch digest ded6097adcd4 (now 164e7ad5894a)",
+        "patch": "rad0021_vtp14_weighted_twoshot_3rank"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0022_tune_pin"
+      },
+      {
+        "note": "evidence recorded at patch digest f95e44852b74 (now 1733951c53c4)",
+        "patch": "rad0022_tune_pin"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0024_ts3_decode"
+      },
+      {
+        "note": "evidence recorded at patch digest 9983442cb7ca (now b5323c923095)",
+        "patch": "rad0024_ts3_decode"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0031_ts_timeline"
+      },
+      {
+        "note": "evidence recorded at patch digest f33e2b2277d2 (now baadf55d4eaf)",
+        "patch": "rad0031_ts_timeline"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0032_ts3_duplex"
+      },
+      {
+        "note": "evidence recorded at patch digest bbadccf5259f (now 6e03d6f5c286)",
+        "patch": "rad0032_ts3_duplex"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0033_ts3_once"
+      },
+      {
+        "note": "evidence recorded at patch digest 23bbac837e61 (now ba9eacbfc5ea)",
+        "patch": "rad0033_ts3_once"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0028_rank_consistent_block_drafts"
+      },
+      {
+        "note": "evidence recorded at patch digest acd1afc5ab59 (now 8a894351fe4d)",
+        "patch": "rad0028_rank_consistent_block_drafts"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0029_rank_own_split"
+      },
+      {
+        "note": "evidence recorded at patch digest f02b25d53edb (now 78b4f8d2397e)",
+        "patch": "rad0029_rank_own_split"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0012_helper_kernel_config"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0030_int8_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at patch digest aa98f5be17b4 (now aed3eccb89c0)",
+        "patch": "rad0030_int8_pipelined_prefill"
+      },
+      {
+        "note": "evidence recorded at pin v1.17.0 (now v2.4.1)",
+        "patch": "rad0036_prefill_governor"
+      },
+      {
+        "note": "evidence recorded at patch digest 88a0d3bfef92 (now 53b6282a25e1)",
+        "patch": "rad0036_prefill_governor"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0046_retained_moe_rows"
+      },
+      {
+        "note": "evidence recorded at patch digest 4658a926d594 (now 8fdf624c0d05)",
+        "patch": "rad0046_retained_moe_rows"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0048_abi44_kv_contract"
+      },
+      {
+        "note": "evidence recorded at patch digest 905c5a788ca7 (now 3c036b6ec9e0)",
+        "patch": "rad0048_abi44_kv_contract"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0049_qwen4exp_e4m3_kv"
+      },
+      {
+        "note": "evidence recorded at patch digest fd904b06c35d (now bdeea74fb6d5)",
+        "patch": "rad0049_qwen4exp_e4m3_kv"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0050_b16_kv_runtime_contract"
+      },
+      {
+        "note": "evidence recorded at patch digest 178395801a3e (now fba1b3a3c6ae)",
+        "patch": "rad0050_b16_kv_runtime_contract"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0051_b16_kv_kernels"
+      },
+      {
+        "note": "evidence recorded at patch digest 719fd8b906fd (now a0fb6d6e09b3)",
+        "patch": "rad0051_b16_kv_kernels"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0052_b16_kv_geometries"
+      },
+      {
+        "note": "evidence recorded at patch digest daa881b2c445 (now a9eddc6fbc70)",
+        "patch": "rad0052_b16_kv_geometries"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0053_v4_kv_layouts"
+      },
+      {
+        "note": "evidence recorded at patch digest 7ff58497249a (now ad9567135bc6)",
+        "patch": "rad0053_v4_kv_layouts"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0054_attn_prefill_fp8"
+      },
+      {
+        "note": "evidence recorded at patch digest cfb38205baab (now e173d897c74e)",
+        "patch": "rad0054_attn_prefill_fp8"
+      },
+      {
+        "note": "evidence recorded at pin b6b8751cccb0e834a13ae9e5afca824ee9a487aa (now v2.4.1)",
+        "patch": "rad0064_owned_weighted_head"
+      },
+      {
+        "note": "evidence recorded at pin 3b13fd32663ef52252a7f0be255523480aa22ffe (now v2.4.1)",
+        "patch": "rad0074_session_beyond_pool"
+      },
+      {
+        "note": "evidence recorded at pin 3b13fd32663ef52252a7f0be255523480aa22ffe (now v2.4.1)",
+        "patch": "rad0073_growth_error_status"
+      }
+    ],
+    "pending_count": 0,
+    "pin": "v2.4.1",
+    "result": "passed",
+    "skipped_sets": [],
+    "validated_count": 34
+  },
   "first_seen": "2026-11-30T14:59:21.630283+00:00",
   "manifest_hash": "",
   "notes": "",
@@ -495,5 +763,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-11-30T14:59:50.968490+00:00"
+  "updated_at": "2026-11-30T15:28:13.174331+00:00"
 }
