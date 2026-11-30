@@ -52,7 +52,4 @@ x-bigcherry:
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
-  # The host KV tier (RSC26) keeps conversations pushed out of VRAM in host RAM. "auto" sizes it at each fresh
-  # measurement: every session at full context, at most the host RAM left after the engine and its checkpoints, and off
-  # when that would not hold the VRAM pool and one full session more.
-  memory: {host-pool-mib: 0, host-kv-mib: auto, kv-tier-verify: sample}
+  memory: {host-pool-mib: 0, host-kv-mib: 0}
