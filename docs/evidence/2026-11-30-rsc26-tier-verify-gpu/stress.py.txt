@@ -1,0 +1,92 @@
+"""Hang stress: one continuous decode stream beside back-to-back long prefills, no warm-up conversations.
+python3 -I stress.py URL OUT DURATION_S RUN_DIR [PREFILL_TOKENS]
+Stops at the first stall (the engine log says it advanced nothing or a queue faulted, or the engine exits) or after
+DURATION_S. Writes OUT/stress.json: {"result": "stall"|"survived", "seconds": load seconds until the stall or the duration,
+"prefills": completed long prefills, "decode_tokens": streamed tokens, "first_stall_line": ...}."""
+import glob, importlib.util, json, random, sys, threading, time, urllib.request
+from pathlib import Path
+url, out, duration, run_dir = sys.argv[1], Path(sys.argv[2]), float(sys.argv[3]), Path(sys.argv[4])
+target = int(sys.argv[5]) if len(sys.argv) > 5 else 130000
+spec = importlib.util.spec_from_file_location('agentreplay', '<dev-root>/tmp/bigcherry/rsc21/up/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+text, rng = ar.corpus(), random.Random(26)
+STALL = ('no queue advance', 'advanced nothing', 'AQL queue faulted', 'GPU memory fault', 'stopped for good')
+
+def req(path, body=None, timeout=900):
+    r = urllib.request.Request(url + path, None if body is None else json.dumps(body).encode(), {'content-type': 'application/json'})
+    with urllib.request.urlopen(r, timeout=timeout) as h:
+        raw = h.read()
+    return json.loads(raw) if raw else {}
+
+model = req('/v1/models', timeout=60)['data'][0]['id']
+
+def long_prompt(i):
+    # Distinct from the first token, so nothing is served from the prefix cache; sized with the server's tokenizer.
+    head = 'Stress prompt %d %d.\n' % (i, rng.randrange(1 << 30))
+    n = int(target * ar.CHARS_PER_TOKEN)
+    at = rng.randrange(0, len(text) - n)
+    body = text[at:at + n]
+    for _ in range(5):
+        got = req('/tokenize', {'prompt': head + body}, timeout=120)['count']
+        if 0.95 * target <= got <= target:
+            break
+        body = body[:int(len(body) * 0.97 * target / got)] if got > target else body + text[:int((target - got) * ar.CHARS_PER_TOKEN * 0.9)]
+    return head + body
+
+stop = threading.Event()
+state = {'prefills': 0, 'decode_tokens': 0, 'errors': []}
+
+def decoder():
+    while not stop.is_set():
+        body = {'model': model, 'prompt': 'Write a very long technical report about memory hierarchies.\n', 'max_tokens': 4000,
+                'temperature': 0, 'ignore_eos': True, 'stream': True}
+        try:
+            r = urllib.request.Request(url + '/v1/completions', json.dumps(body).encode(), {'content-type': 'application/json'})
+            with urllib.request.urlopen(r, timeout=900) as h:
+                for line in h:
+                    if stop.is_set():
+                        return
+                    if line.startswith(b'data: ') and not line.startswith(b'data: [DONE]'):
+                        state['decode_tokens'] += 1
+        except Exception as e:
+            state['errors'].append('decode: %r' % e)
+            return
+
+def prefiller():
+    i = 0
+    while not stop.is_set():
+        p = long_prompt(i); i += 1
+        try:
+            req('/v1/completions', {'model': model, 'prompt': p, 'max_tokens': 1, 'temperature': 0, 'stream': False}, timeout=900)
+            state['prefills'] += 1
+        except Exception as e:
+            state['errors'].append('prefill: %r' % e)
+            return
+
+def stall_line():
+    for f in glob.glob(str(run_dir / 'engine-*.log')):
+        for line in open(f, errors='replace'):
+            if any(s in line for s in STALL):
+                return line.strip()[:300]
+    return None
+
+t0 = time.time()
+threads = [threading.Thread(target=decoder, daemon=True), threading.Thread(target=prefiller, daemon=True)]
+for t in threads: t.start()
+result, line = 'survived', None
+while time.time() - t0 < duration:
+    time.sleep(2)
+    line = stall_line()
+    if line:
+        result = 'stall'; break
+    try:
+        req('/health', timeout=10)
+    except Exception:
+        time.sleep(5)
+        line = stall_line() or 'health failed: the engine stopped answering'
+        result = 'stall'; break
+stop.set()
+rec = {'result': result, 'seconds': round(time.time() - t0, 1), 'prefills': state['prefills'],
+       'decode_tokens': state['decode_tokens'], 'first_stall_line': line, 'errors': state['errors'][:4], 'prefill_tokens': target}
+json.dump(rec, open(out / 'stress.json', 'w'), indent=1)
+print('RESULT', json.dumps(rec), flush=True)

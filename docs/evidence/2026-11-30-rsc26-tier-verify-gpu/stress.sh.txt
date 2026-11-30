@@ -1,0 +1,35 @@
+#!/bin/bash
+# stress.sh WORK_ROOT PROFILE DURATION_S [BUILD] [TAG] [PREFILL_TOKENS]
+# Quick hang stress on qwen27b-tp3-long-q8 (tier off, 524288): one continuous decode stream beside back-to-back ~130K-token
+# prefills from the first second, no warm-up. PROFILE must be a profile in WORK_ROOT/power-profiles.yaml. Stops at the first
+# stall or after DURATION_S; the server is stopped either way (bc-serve stop restores power), logs, power and dmesg are kept.
+# Prints 'STRESS <tag> stall after S s' or 'STRESS <tag> survived S s'. Run under the gpu lease.
+WR=$1; prof=$2; dur=$3; B=${4:-<work-root>/builds/8709c9ce647f4c454b5fd3f3b69e24b7/0a45d0004952f759ca1a2a612c47b548}
+tag=${5:-stress-$prof-$(date -u +%H%M%S)}; ptok=${6:-130000}
+D=<dev-root>/tmp/bigcherry/rsc26/stress; H=<dev-root>/tmp/bigcherry/rsc26-hang; K=<dev-root>/tmp/bigcherry/rsc26/karg
+o=$D/$tag; [ -e $o ] && { echo "$tag exists, refusing"; exit 2; }; mkdir -p $o; cd $D || exit 1
+[ -f $WR/power-profiles.yaml ] || { echo "no $WR/power-profiles.yaml"; exit 2; }
+export ROCM_PATH=/opt/rocm-7.2.4 HIP_PATH=/opt/rocm-7.2.4 LD_LIBRARY_PATH=/opt/ffmpeg6/lib:/opt/rocm-7.2.4/lib PATH=/opt/rocm-7.2.4/bin:$PATH BC_WORK_ROOT=$WR
+R=${CONFIG_RELEASE:-<work-root>/installed-radiance/releases/bc-radiance-2031.1.1}; BS=$B/radiance_home/bin/bc-serve; url=http://127.0.0.1:18413
+sed "s/power: {profile: [a-z0-9_-]*}/power: {profile: $prof}/" ${ARM:-$K/arm-tieroff.yaml} > $o/arm.yaml
+grep -q "profile: $prof}" $o/arm.yaml || { echo "could not set profile"; exit 2; }
+dmesg > $o/dmesg-before.txt 2>&1; $H/readpower.sh before > $o/power.txt
+echo "start $(date -u +%FT%TZ) profile=$prof work_root=$WR build=$B duration=$dur"
+"$BS" serve qwen27b-tp3-long-q8 --configs $R/configs --native-config $o/arm.yaml --model-root <models-root> --work-root $WR --engine-binary $B/bin/radiance --run-dir $o/run --allow-power-apply >$o/serve.log 2>&1 &
+sp=$!; state=down; t0=$(date +%s)
+for _ in $(seq 1 600); do
+  kill -0 $sp 2>/dev/null || break
+  "$BS" status --run-dir $o/run --json >$o/status.json 2>/dev/null
+  grep -q '"state": *"running"' $o/status.json 2>/dev/null && { state=running; break; }
+  sleep 2
+done
+echo "state=$state start_s=$(( $(date +%s) - t0 ))"
+if [ $state = running ]; then
+  $H/readpower.sh serving >> $o/power.txt
+  timeout $(( ${dur%.*} + 1200 )) python3 -I $D/stress.py $url $o $dur $o/run $ptok > $o/client.log 2>&1; echo "client=$?"
+  tail -1 $o/client.log
+fi
+"$BS" stop --run-dir $o/run >$o/stop.log 2>&1; echo "stop=$?"
+wait $sp; echo "serve=$?"; $H/readpower.sh after >> $o/power.txt; dmesg > $o/dmesg-after.txt 2>&1
+grep -h "power_hook\|keep journal" $o/serve.log | head -3
+python3 -I -c "import json,sys; r=json.load(open('$o/stress.json')); print('STRESS $tag', r['result'], 'after' if r['result']=='stall' else '', r['seconds'], 's', 'prefills', r['prefills'])" 2>/dev/null || echo "STRESS $tag no result (start failed?)"
