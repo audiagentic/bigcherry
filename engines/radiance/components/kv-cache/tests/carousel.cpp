@@ -1,6 +1,6 @@
 /* carousel.cpp -- the retention comparison the cache methods are judged on, card-free (RSC30).
  *
- *   bc_kv_cache_carousel [gpu-entries host-entries conversations entries-each cycles]
+ *   bc_kv_cache_carousel [gpu-entries host-entries conversations entries-each cycles [carousel|zipf|hot]]
  *
  * A fixed set of conversations is visited in a fixed order, cycle after cycle, each visit its whole history plus a
  * short new turn, with a fresh competitor prompt between visits. The working set is larger than the host tier alone
@@ -22,6 +22,7 @@
 #include "rad_internal.h"
 #include "sched/mem_iface.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -341,16 +342,44 @@ Oracle oracle(const std::vector<Step>& schedule, int convs, int each, int64_t vr
     return o;
 }
 
-void compare(int gpu, int host, int convs, int each, int cycles, int* bad) {
+/* Which conversation returns. carousel: every one in a fixed order. zipf: conversation k with weight 1/(k+1).
+ * hot: a fifth of them take four visits in five, the rest share the remainder evenly. The first cycle visits each
+ * once in order (the fill) whatever the pattern; the pattern has its own generator, apart from the competitors'. */
+std::vector<int> returns_of(const char* pattern, int convs, int visits) {
+    std::vector<int> v;
+    Random rng{ 0x9e3779b97f4a7c15ull };
+    std::vector<double> w((size_t)convs);
+    const int hot = std::max(1, convs / 5);
+    for (int c = 0; c < convs; ++c)
+        w[(size_t)c] = std::strcmp(pattern, "zipf") == 0 ? 1.0 / (c + 1)
+                     : std::strcmp(pattern, "hot") == 0   ? (c < hot ? 0.8 / hot : 0.2 / (convs - hot))
+                                                          : 1.0;
+    double sum = 0;
+    for (double x : w) sum += x;
+    for (int i = 0; i < visits; ++i) {
+        if (std::strcmp(pattern, "carousel") == 0) {
+            v.push_back(i % convs);
+            continue;
+        }
+        double r = (double)(rng.next() >> 11) / (double)(1ull << 53) * sum;
+        int c = 0;
+        while (c + 1 < convs && r >= w[(size_t)c]) r -= w[(size_t)c++];
+        v.push_back(c);
+    }
+    return v;
+}
+
+void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const char* pattern = "carousel") {
     Random rng{ 0x2545f4914f6cdd1dull };
     std::vector<Step> schedule;
-    for (int cy = 0; cy < cycles; ++cy)
-        for (int c = 0; c < convs; ++c) {
-            schedule.push_back({ true, c, 0 });
-            schedule.push_back({ false, cy * convs + c, rng.between(4, 24) });
-        }
+    const std::vector<int> back = returns_of(pattern, convs, (cycles - 1) * convs);
+    for (int i = 0; i < cycles * convs; ++i) {
+        const int c = i < convs ? i : back[(size_t)(i - convs)];
+        schedule.push_back({ true, c, 0 });
+        schedule.push_back({ false, i, rng.between(4, 24) });
+    }
     std::printf("\ngpu %d entries (cache part %d after the scheduler's quarter), host %d, working set %d (%d x %d), "
-                "%d cycles\n", gpu, gpu - gpu / 4, host, convs * each, convs, each, cycles);
+                "%d cycles, returns %s\n", gpu, gpu - gpu / 4, host, convs * each, convs, each, cycles, pattern);
     std::printf("%-14s %9s %9s %8s %8s %7s %8s %8s %7s %8s\n", "", "reused", "fresh", "whole", "to_host", "back",
                 "hostlost", "flushed", "revoke", "heldback");
     for (const bool belady : { false, true }) {
@@ -385,11 +414,12 @@ int main(int argc, char** argv) {
     int bad = 0;
     if (argc > 5) {
         compare(std::atoi(argv[1]), std::atoi(argv[2]), std::atoi(argv[3]), std::atoi(argv[4]), std::atoi(argv[5]),
-                &bad);
+                &bad, argc > 6 ? argv[6] : "carousel");
     } else {
-        for (const int host : { 512, 1024, 2048 })
-            for (const auto& [convs, each] : { std::pair{ 16, 64 }, std::pair{ 22, 64 }, std::pair{ 30, 48 } })
-                compare(512, host, convs, each, 6, &bad);
+        for (const char* pattern : { "carousel", "zipf", "hot" })
+            for (const int host : { 512, 1024, 2048 })
+                for (const auto& [convs, each] : { std::pair{ 16, 64 }, std::pair{ 22, 64 }, std::pair{ 30, 48 } })
+                    compare(512, host, convs, each, 6, &bad, pattern);
     }
     std::printf("\nreused/fresh: prompt tokens over returning visits (the first cycle fills); whole: visits reusing all "
                 "but the last block of their history; to_host/back: entries copied out / restored; hostlost: host "

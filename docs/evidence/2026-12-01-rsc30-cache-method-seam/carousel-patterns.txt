@@ -1,0 +1,277 @@
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1024 (16 x 64), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0     82560   0/80       7034       0     6522        -       -        -
+oracle:belady      71680     10880  70/80          -       -     2042        -       -        -
+copy-all           29104     53456   2/80       2371    1819     1404      788       0        0
+bounded            13968     68592   0/80       6203     873     5593     3281      98        0
+b:eject-only       13840     68720   0/80       6153     865     5641     3437       0        0
+b:no-reenter       14672     67888   0/80       6848     917     5596     3386     740        0
+b:no-reserve       13968     68592   0/80       6203     873     5593     3281      98        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    113520   0/110      9843       0     9331        -       -        -
+oracle:belady      71680     41840  70/110         -       -     4851        -       -        -
+copy-all           20592     92928   1/110      2761    1287     1984     1448       0        0
+bounded                0    113520   0/110      9872       0     9262     5292      98        0
+b:eject-only           0    113520   0/110      9774       0     9262     5397       0        0
+b:no-reenter           0    113520   0/110      9903       0     9262     5310     129        0
+b:no-reserve           0    113520   0/110      9872       0     9262     5292      98        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1440 (30 x 48), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    116400   0/150     10650       0    10138        -       -        -
+oracle:belady      71680     44720  90/150         -       -     5658        -       -        -
+copy-all           13792    102608   0/150      3373     862     2752     2152       0        0
+bounded                0    116400   0/150     10583       0    10069     2378       2        0
+b:eject-only           0    116400   0/150     10629       0    10117     2417       0        0
+b:no-reenter           0    116400   0/150     10583       0    10069     2378       2        0
+b:no-reserve           0    116400   0/150     10583       0    10069     2378       2        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1024 (16 x 64), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         81920       640  80/80       7034    5120      890        -       -        -
+oracle:belady      81920       640  80/80          -       -      890        -       -        -
+copy-all           78592      3968  48/80       2313    4903     1280        0       0       16
+bounded            70416     12144   2/80       4592    4401     1828        0    1740        0
+b:eject-only       67552     15008   3/80       3087    4222     2063      156       0        0
+b:no-reenter       73008      9552   2/80       5237    4563     1668        0    2545        0
+b:no-reserve       70416     12144   2/80       4592    4401     1828        0    1740        0
+
+gpu 512 entries (cache parW prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
+t 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    113520   0/110      9843       0     8819        -       -        -
+oracle:belady     112640       880 110/110         -       -     1779        -       -        -
+copy-all           67456     46064   7/110      3221    4216     1856      848       0        0
+bounded            58048     55472   0/110      6366    3628     5287      353      55        0
+b:eject-only       57840     55680   0/110      6322    3615     5298      586       0        0
+b:no-reenter       56400     57120   0/110      7811    3525     5364     1023    1423        0
+b:no-reserve       58048     55472   0/110      6366    3628     5287      353      55        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1440 (30 x 48), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    116400   0/150     10650       0     9626        -       -        -
+oracle:belady     112640      3760 145/150         -       -     2586        -       -        -
+copy-all           58320     58080   9/150      3883    3645     2624     1352       0        0
+bounded            36528     79872   0/150      8923    2283     7422        0     477        0
+b:eject-only       36880     79520   0/150      8440    2305     7416        0       0        0
+b:no-reenter       35152     81248   0/150     10677    2197     7507        0    2146        0
+b:no-reserve       36528     79872   0/150      8923    2283     7422        0     477        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1024 (16 x 64), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         81920       640  80/80       7034    5120        0        -       -        -
+oracle:belady      81920       640  80/80          -       -        0        -       -        -
+copy-all           81920       640  80/80       2274    5120      234        0       0        0
+bounded            81920       640  80/80       2730    5120      124        0     558        0
+b:eject-only       81920       640  80/80       2231    5120      183      156       0        0
+b:no-reenter       81920       640  80/80       2688    5120      104        0     536        0
+b:no-reserve       81920       640  80/80       2730    5120      124        0     558        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        112640       880 110/110      9843    7040      755        -       -        -
+oracle:belady     112640       880 110/110         -       -      755        -       -        -
+copy-all          112640       880 110/110      3174    7040     1134        0       0        0
+bounded           112640       880 110/110      5773    7040     1022        0    2703        0
+b:eject-only      112640       880 110/110      3128    7040     1080      230       0        0
+b:no-reenter      112640       880 110/110      5768    7040      991        0    2729        0
+b:no-reserve      112640       880 110/110      5773    7040     1022        0    2703        0
+
+gpu 512 entries (cache part 384 after the schedulerW prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
+'s quarter), host 2048, working set 1440 (30 x 48), 6 cycles, returns carousel
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        115200      1200 150/150     10650    7200     1402        -       -        -
+oracle:belady     115200      1200 150/150         -       -     1402        -       -        -
+copy-all          115200      1200 150/150      3813    7200     1773        0       0        0
+bounded           115200      1200 150/150      7986    7200     1644        0    4294        0
+b:eject-only      115200      1200 150/150      3740    7200     1692        0       0        0
+b:no-reenter      115200      1200 150/150      8855    7200     1612        0    5195        0
+b:no-reserve      115200      1200 150/150      7986    7200     1644        0    4294        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1024 (16 x 64), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         64576     17984  61/80       4548    1550     2486        -       -        -
+oracle:belady      81920       640  80/80          -       -     1402        -       -        -
+copy-all           59264     23296  51/80       2322    2106     1387      303       0       44
+bounded            61776     20784  45/80       3475    1438     2668      636     238        0
+b:eject-only       61328     21232  46/80       3272    1515     2738      882       0        0
+b:no-reenter       62256     20304  43/80       3973    1360     2693      666     742        0
+b:no-reserve       61776     20784  45/80       3475    1438     2668      636     238        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         77040     36480  72/110      7181    2153     4516        -       -        -
+oracle:belady     106496      7024 104/110         -       -     2675        -       -        -
+copy-all           64208     49312  46/110      3302    2065     1970      787       0        0
+bounded            74368     39152  53/110      5505    1994     4756     1741     206        0
+b:eject-only       74192     39328  53/110      5361    2038     4802     1993       0        0
+b:no-reenter       74672     38848  52/110      6404    1797     4732     2033    1106        0
+b:no-reserve       74368     39152  53/110      5505    1994     4756     1741     206        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1440 (30 x 48), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         81888     34512 106/150      7172    1640     5020        -       -        -
+oracle:belady     108800      7600 141/150         -       -     3338        -       -        -
+copy-all           68784     47616  76/150      3836    2379     2752      992       0        0
+bounded            79360     37040  77/150      6556    1591     5279      290     765        0
+b:eject-only       78864     37536  78/150      5843    1669     5331      334       0        0
+b:no-reenter       80000     36400  77/150      6974    1569     5203      290    1259        0
+b:no-reserve       79360     37040  77/150      6556    1591     5279      290     765        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, 
+024 (16 x 64), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         77232      5328  74/80       4548    2341     1183        -       -        -
+oracle:belady      81920       640  80/80          -       -      890        -       -        -
+copy-all           73136      9424  67/80       2379    3461     1280       56       0        0
+bounded            76080      6480  59/80       3546    2296     1464        0    1058        0
+b:eject-only       75264      7296  56/80       2575    2273     1551      156       0        0
+b:no-reenter       76080      6480  57/80       3894    2288     1422        0    1448        0
+b:no-reserve       76080      6480  59/80       3546    2296     1464        0    1058        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         90784     22736  88/110      7181    3012     3145        -       -        -
+oracle:belady     112640       880 110/110         -       -     1779        -       -        -
+copy-all           88304     25216  70/110      3339    4182     1839      395       0        0
+bounded            92928     20592  59/110      5485    3314     3212      128    1249        0
+b:eject-only       91504     22016  59/110      4355    3148     3331      364       0        0
+b:no-reenter       93504     20016  62/110      6085    3111     3132      136    1929        0
+b:no-reserve       92928     20592  59/110      5485    3314     3212      128    1249        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1440 (30 x 48), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         89856     26544 117/150      7172    2138     4010        -       -        -
+oracle:belady     115200      1200 150/150         -       -     2426        -       -        -
+copy-all           84864     31536  96/150      4116    3902     2624      504       0        0
+bounded            92192     24208 103/150      6706    2385     4023        0    1659        0
+b:eject-only       91600     24800 100/150      5145    2322     4121        0       0        0
+b:no-reenter       92288     24112 103/150      7028    2313     3988        0    2016        0
+b:no-reserve       92192     24208 103/150      6706    2385     4023        0    1659        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1024 (16 x 64), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         81920       640  80/80       4548    2634        0        -       -        -
+oracle:belady      81920       640  80/80          -       -        0        -       -        -
+copy-all           81920       640  80/80       2274    2639      234        0       0        0
+bounded            81920       640  80/80       2399    2641       96        0     255        0
+b:eject-only       81920       640  80/80       2202    2672      154      156       0        0
+b:no-reenter       81920       640  80/80       2368    2639       67        0     253        0
+b:no-reserve       81920       640  80/80       2399    2641       96        0     255        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns zipf
+   W prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
+               reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        111616      1904 109/110      7181    4314      819        -       -        -
+oracle:belady     112640       880 110/110         -       -      755        -       -        -
+copy-all          108064      5456 105/110      3386    4211     1346        0       0        0
+bounded           111216      2304 105/110      4788    4344     1033        0    1707        0
+b:eject-only      110832      2688 103/110      3174    4309     1126      230       0        0
+b:no-reenter      111744      1776 104/110      4868    4242      972        0    1848        0
+b:no-reserve      111216      2304 105/110      4788    4344     1033        0    1707        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1440 (30 x 48), 6 cycles, returns zipf
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        111360      5040 145/150      7172    3482     1642        -       -        -
+oracle:belady     115200      1200 150/150         -       -     1402        -       -        -
+copy-all          106928      9472 138/150      4126    3758     2086        0       0        0
+bounded           110592      5808 134/150      6063    3500     1869        0    2146        0
+b:eject-only      109792      6608 132/150      4059    3428     2011        0       0        0
+b:no-reenter      110800      5600 135/150      6410    3466     1823        0    2539        0
+b:no-reserve      110592      5808 134/150      6063    3500     1869        0    2146        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1024 (16 x 64), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         71680     10880  70/80       3031     477     2042        -       -        -
+oracle:belady      81920       640  80/80          -       -     1402        -       -        -
+copy-all           71216     11344  67/80       2085    3074     1405      149       0        0
+bounded            72608      9952  66/80       2923     585     2119      256     280        0
+b:eject-only       72592      9968  65/80       2673     689     2161      410       0        0
+b:no-reenter       72736      9824  64/80       3128     629     2130      323     486        0
+b:no-reserve       72608      9952  66/80       2923     585     2119      256     280        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         96848     16672  94/110      5213    1423     3278        -       -        -
+oracle:belady     112640       880 110/110         -       -     2291        -       -        -
+copy-all           89792     23728  79/110      2826    3552     1983      445       0        0
+bounded            96784     16736  83/110      4479    1476     3467      773     500        0
+b:eject-only       96160     17360  84/110      4070    1843     3558      748       0        0
+b:no-reenter       96496     17024  80/110      4814    1326     3410      660     892        0
+b:no-reserve       96784     16736  83/110      4479    1476     3467      773     500        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1440 (30 x 48), 6 cycles, returns hot
+                  reused     fresh    whole  to_hW prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
+ost    back hostlost  flushed  revoke heldback
+oracle:lru         97904     18496 127/150      6030    1499     4019        -       -        -
+oracle:belady     114176      2224 148/150         -       -     3002        -       -        -
+copy-all           94320     22080 118/150      3516    4213     2752      536       0        0
+bounded            96928     19472 112/150      5728    1581     4176      290    1040        0
+b:eject-only       96496     19904 110/150      4789    1596     4277      326       0        0
+b:no-reenter       97104     19296 110/150      5909    1475     4144      290    1253        0
+b:no-reserve       96928     19472 112/150      5728    1581     4176      290    1040        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1024 (16 x 64), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         76800      5760  75/80       3031     797     1210        -       -        -
+oracle:belady      81920       640  80/80          -       -      890        -       -        -
+copy-all           76032      6528  74/80       2296    2531     1280        0       0        0
+bounded            78192      4368  71/80       2807     966     1325        0     458        0
+b:eject-only       77920      4640  70/80       2367     907     1343      156       0        0
+b:no-reenter       78400      4160  71/80       2899     974     1276        0     599        0
+b:no-reserve       78192      4368  71/80       2807     966     1325        0     458        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         99760     13760  97/110      5213    1605     2584        -       -        -
+oracle:belady     112640       880 110/110         -       -     1779        -       -        -
+copy-all           97504     16016  87/110      3166    4476     1851      259       0        0
+bounded           103424     10096  92/110      4497    1923     2559      128     914        0
+b:eject-only      102432     11088  92/110      3699    1970     2675      364       0        0
+b:no-reenter      102880     10640  91/110      4845    1894     2554      134    1267        0
+b:no-reserve      103424     10096  92/110      4497    1923     2559      128     914        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1440 (30 x 48), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        100608     15792 131/150      6030    1668     3338        -       -        -
+oracle:belady     115200      1200 150/150         -       -     2426        -       -        -
+copy-all           96704     19696 122/150      3899    4562     2624      376       0        0
+bounded           102464     13936 127/150      5801    1920     3329        0    1448        0
+b:eject-only      102288     14112 127/150      4446    1840     3422        0       0        0
+b:no-reenter      102624     13776 128/150      5904    1811     3288        0    1592        0
+b:no-reserve      102464     13936 127/150      5801    1920     3329        0    1448        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1024 (16 x 64), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         81920       640  80/80       3031    1117        0        -       -        -
+oracle:belady      81920       640  80/80          -       -        0        -       -        -
+copy-all           81920       640  80/80       2274    1119      234        0       0        0
+bounded            81920       640  80/80       2274    1119       90        0     136        0
+b:eject-only       81920       640  80/80       2172    1150      124      156       0        0
+b:no-reenter       81920       640  80/80       2230    1119       70        0     112        0
+b:no-reserve       81920       640  80/80       2274    1119       90        0     136        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        112640       880 110/110      5213    2410      755        -       -        -
+oracle:belady     112640       880 110/110         -       -      755        -       -        -
+copy-all          111616      1904 109/110      3217    2352     1177        0       0        0
+bounded           111952      1568 103/110      4051    2467      992        0    1011        0
+b:eject-only      111696      1824 103/110      3120    2488     1072      230       0        0
+b:no-reenter      112192      1328 106/110      4074    2391      950        0    1076        0
+b:no-reserve      111952      1568 103/110      4051    2467      992        0    1011        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1440 (30 x 48), 6 cycles, returns hot
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        112896      3504 147/150      6030    2436     1546        -       -        -
+oracle:belady     115200      1200 150/150         -       -     1402        -       -        -
+copy-all          111360      5040 145/150      3983    2348     1943        0       0        0
+bounded           112528      3872 141/150      5392    2508     1705        0    1639        0
+b:eject-only      111952      4448 140/150      3890    2406     1842        0       0        0
+b:no-reenter      112576      3824 142/150      5562    2429     1682        0    1832        0
+b:no-reserve      112528      3872 141/150      5392    2508     1705        0    1639        0
+
+reused/fresh: prompt tokens over returning visits (the first cycle fills); whole: visits reusing all but the last block of their history; to_host/back: entries copied out / restored; hostlost: host entries given up (oracles: entries lost); flushed: copies a request waited for; heldback: copies a full host did not take (copy-all)
