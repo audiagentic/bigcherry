@@ -938,7 +938,9 @@ class TestPlanMemoryPatch(unittest.TestCase):
             added = self._added_code(root, "core/engine_bringup.cpp")
             for expected in (
                 ("bc_plan_memory_note(cfg_, facts, vb, emb_bytes, wfs, ngram_bytes, ck_slot, host_arenas, kv_floor, ctx, "
-                 "ranks_[0]->program);"),
+                 "ranks_[0]->program, bc_kv_probes);"),
+                "std::vector<std::unique_ptr<KVManager>> bc_kv_probes;",
+                "bc_kv_probes.push_back(std::make_unique<KVManager>()); KVManager& probe = *bc_kv_probes.back();",
                 ("if (ri == 0) { std::vector<int> actual_rank_devices; actual_rank_devices.reserve(ranks_.size()); "
                  "for (const auto& rank : ranks_) actual_rank_devices.push_back(rank->device); "
                  "bc_plan_memory_note_ranks(rank_cfg_, actual_rank_devices); }"),

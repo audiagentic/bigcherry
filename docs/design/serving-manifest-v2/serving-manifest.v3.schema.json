@@ -3136,6 +3136,7 @@
         "host",
         "checkpoints",
         "kv_one_session",
+        "host_kv_tier",
         "vram",
         "host_pool_mib"
       ],
@@ -3233,6 +3234,36 @@
           "properties": {
             "bytes": {
               "description": "Bytes.",
+              "$ref": "#/$defs/uint"
+            },
+            "from": {
+              "description": "Where the engine computes it.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "host_kv_tier": {
+          "description": "RSC26: what the host KV tier costs and what it must hold, measured whether or not a tier is asked for: one host slot (every rank's part of a prefix-cache entry, replicated groups once), the tokens a slot covers and the tokens the VRAM KV pool holds. bc-serve sizes `memory.host_kv_mib: auto` from these.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "slot_bytes",
+            "block_tokens",
+            "pool_tokens",
+            "from"
+          ],
+          "properties": {
+            "slot_bytes": {
+              "description": "Bytes of one host slot (TierExec::slot_layout); 0 when the prefix cache indexes no paged group.",
+              "$ref": "#/$defs/uint"
+            },
+            "block_tokens": {
+              "description": "Tokens one slot covers (the prefix cache's block size); 0 with slot_bytes.",
+              "$ref": "#/$defs/uint"
+            },
+            "pool_tokens": {
+              "description": "Tokens of context the resolved VRAM KV pool pages, the least over the ranks; 0 when no rank pages a bounded count.",
               "$ref": "#/$defs/uint"
             },
             "from": {

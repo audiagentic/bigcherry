@@ -573,6 +573,8 @@ int main(int argc, char** argv) {
                               {"from", "engine plan (fake measurement)"}}},
             {"kv_one_session", {{"bytes", std::max<int64_t>(4096, m.value("max_context", int64_t{4096}))},
                                   {"from", "engine plan (fake measurement)"}}},
+            {"host_kv_tier", {{"slot_bytes", 262144}, {"block_tokens", 16}, {"pool_tokens", 4096},
+                                {"from", "engine plan (fake measurement)"}}},
             {"vram", {{"claimable", 10}, {"statics", 1}, {"elastic", 9}, {"experts", 0}, {"kv", 9},
                        {"stage", 0}, {"kv_resolved", 9}, {"expert_floor", 0}, {"kv_ceiling", 9},
                        {"expert_ceiling", 0}, {"from", "engine plan (fake measurement)"},

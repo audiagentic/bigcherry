@@ -106,17 +106,21 @@ std::string file_sha256_checked(const fs::path& path) {
 // found under another.
 const std::set<std::string> kNonPlanEngineKeys = {"prefix_cache_mib", "host_headroom_mib", "port", "radiance_home", "model"};
 
+// 4 and 5 (RSC26): the measured plan carries host_kv_tier; plans stored in the earlier shape are measured again.
+constexpr int kPlanCacheVersion = 4;
+constexpr int kNativePlanCacheVersion = 5;  // keyed on a native config snapshot and ordered device identity
+
 int plan_cache_version(const Json& key_inputs) {
     if (!key_inputs.is_object() || !key_inputs.contains("cache_version") ||
         !key_inputs.at("cache_version").is_number_integer())
         throw std::runtime_error("plan cache key: missing integer cache_version");
     const int version = key_inputs.at("cache_version").get<int>();
-    if (version == 2) {
+    if (version == kPlanCacheVersion) {
         if (key_inputs.contains("native_config"))
-            throw std::runtime_error("plan cache key: native snapshot requires cache version 3");
+            throw std::runtime_error("plan cache key: native snapshot requires cache version 5");
         return version;
     }
-    if (version == 3) {
+    if (version == kNativePlanCacheVersion) {
         if (!key_inputs.contains("native_config") || !key_inputs.at("native_config").is_object() ||
             !key_inputs.at("native_config").contains("sha256") ||
             !key_inputs.at("native_config").at("sha256").is_string() ||
@@ -342,7 +346,7 @@ Json plan_key_inputs(const Json& values, const Json& facts, const std::string& m
             // not a new cache identity or an authored BigCherry option.
             !(native_config && it.key() == "ngram_placement"))
             engine[it.key()] = it.value();
-    Json key = {{"cache_version", native_config ? 3 : 2},
+    Json key = {{"cache_version", native_config ? kNativePlanCacheVersion : kPlanCacheVersion},
             {"model", model_id},
             {"engine_build", engine_id},
             {"card", {{"arch", gpu->at("arch")}, {"vram_total_mib", gpu->at("vram_total_mib")}}},
@@ -516,7 +520,7 @@ std::optional<CachedPlan> plan_cache_lookup(const fs::path& dir, const Json& key
     // An entry from before the resident host memory was measured (RSC08 S3) has no "resident": it is a miss, so the
     // configuration is measured again and the entry rewritten, never planned with a guessed figure.
     if (!e.contains("resident")) {
-        if (expected_version == 3)
+        if (expected_version == kNativePlanCacheVersion)
             throw std::runtime_error(where + ": native cache entry is missing measured resident memory");
         return std::nullopt;
     }
@@ -525,7 +529,7 @@ std::optional<CachedPlan> plan_cache_lookup(const fs::path& dir, const Json& key
     if (e.at("cache_version") != expected_version)
         throw std::runtime_error(where + ": cache_version differs from key inputs");
     const bool has_owner = e.contains("owner");
-    if (e.size() != (has_owner ? 8U : 7U) || (expected_version == 3 && !has_owner))
+    if (e.size() != (has_owner ? 8U : 7U) || (expected_version == kNativePlanCacheVersion && !has_owner))
         throw std::runtime_error(where + ": unknown keys");
     if (has_owner) {
         if (!e.at("owner").is_object() || e.at("owner").size() != 11 ||
@@ -543,7 +547,7 @@ std::optional<CachedPlan> plan_cache_lookup(const fs::path& dir, const Json& key
             !e.at("owner").contains("native_config_sha256") ||
             !e.at("owner").contains("resolution_root"))
             throw std::runtime_error(where + ": invalid owner measurement provenance");
-        const bool native = expected_version == 3;
+        const bool native = expected_version == kNativePlanCacheVersion;
         if ((native && (!is_sha256(e.at("owner").at("native_config_sha256")) ||
                         e.at("owner").at("native_config_sha256") != key_inputs.at("native_config").at("sha256") ||
                         e.at("owner").at("resolution_root") != key_inputs.at("native_config").at("resolution_root"))) ||
@@ -580,7 +584,7 @@ std::optional<CachedPlan> plan_cache_lookup(const fs::path& dir, const Json& key
 CachedPlan plan_cache_store(const fs::path& dir, const Json& key_inputs, const Json& plan_json, const Json& rank_demand,
                             const HostResident& resident) {
     const int version = plan_cache_version(key_inputs);
-    if (version == 3)
+    if (version == kNativePlanCacheVersion)
         throw std::runtime_error("native version-3 plans require owner measurement provenance");
     if (resident.engine_mib == 0)
         throw std::runtime_error("the resident host memory of the helpers and of the engine must both be measured (positive MiB)");
@@ -609,7 +613,7 @@ CachedPlan plan_cache_store_owned(const fs::path& dir, const Json& key_inputs, c
     for (const EngineRankGpuDemand& gpu : decoded_ranks.gpu) engine_bdfs.push_back(gpu.bdf);
     if (engine_bdfs.empty() || rank_demand.at("gpu").size() != engine_bdfs.size())
         throw std::runtime_error("owner rank demand does not match the engine-device count");
-    if (version == 3) {
+    if (version == kNativePlanCacheVersion) {
         std::vector<std::string> native_engine_bdfs;
         for (const Json& device : key_inputs.at("native_config").at("rank_devices"))
             if (device.is_object() && device.value("role_group", std::string()) == "engine_cards")
@@ -638,8 +642,8 @@ CachedPlan plan_cache_store_owned(const fs::path& dir, const Json& key_inputs, c
         {"plan_sha256", sha256_hex(plan_json.dump())},
         {"rank_demand_sha256", sha256_hex(rank_demand.dump())},
         {"helpers_resident_mib", resident.helpers_mib}, {"engine_resident_mib", resident.engine_mib},
-        {"native_config_sha256", version == 3 ? key_inputs.at("native_config").at("sha256") : Json(nullptr)},
-        {"resolution_root", version == 3 ? key_inputs.at("native_config").at("resolution_root") : Json(nullptr)}};
+        {"native_config_sha256", version == kNativePlanCacheVersion ? key_inputs.at("native_config").at("sha256") : Json(nullptr)},
+        {"resolution_root", version == kNativePlanCacheVersion ? key_inputs.at("native_config").at("resolution_root") : Json(nullptr)}};
     c.owner_sha256 = owner_measurement_digest(provenance, c.key);
     provenance["measurement_sha256"] = c.owner_sha256;
     c.owner = owner;

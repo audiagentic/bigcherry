@@ -74,6 +74,7 @@ inline void set_measured_manifest_fixture(sv::ManifestInputs& inputs, const sv::
       "host": [{"name": "ngram_table", "bytes": 1048576, "residence": "pinned", "from": "engine plan (test)", "remedy": ""}],
       "checkpoints": {"slot_bytes": 1048576, "floor_slots": 8, "want_slots": 72, "from": "engine plan (test)"},
       "kv_one_session": {"bytes": 4096, "from": "engine plan (test)"},
+      "host_kv_tier": {"slot_bytes": 64, "block_tokens": 16, "pool_tokens": 4096, "from": "engine plan (test)"},
       "vram": {"claimable": 10, "statics": 1, "elastic": 9, "experts": 0, "kv": 9, "stage": 0, "kv_resolved": 9, "expert_floor": 0,
                "kv_ceiling": 9, "expert_ceiling": 0, "from": "engine plan (test)", "cards": []},
       "host_pool_mib": 9216})json");

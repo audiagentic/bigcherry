@@ -724,6 +724,7 @@ void host_ledger_plan() {
       "checkpoints": {"slot_bytes": 117941452, "floor_slots": 8, "want_slots": 72,
                       "from": "engine plan (rad0011: KVManager::checkpoint_bytes, checkpoint_slots_want)"},
       "kv_one_session": {"bytes": 4000000000, "from": "engine plan (rad0011: VramFacts::kv_one)"},
+      "host_kv_tier": {"slot_bytes": 262144, "block_tokens": 16, "pool_tokens": 400000, "from": "engine plan (rad0011)"},
       "vram": {"claimable": 31224000000, "statics": 5800000000, "elastic": 25400000000, "experts": 0,
                "kv": 22800000000, "stage": 2600000000, "kv_resolved": 22799187968, "expert_floor": 0, "kv_ceiling": 40000000000,
                "expert_ceiling": 9000000000, "from": "engine plan (rad0011: vram_budget_resolve)",
@@ -837,7 +838,7 @@ void measured_plan_cache(Fixture& t) {
     Json native_values = r.values;
     native_values["engine"]["radiance_home"] = (t.root / "engine/runtime-home").string();
     const Json native_key = sv::plan_key_inputs(native_values, t.facts, id, eid, "", &native);
-    assert(native_key.at("cache_version") == 3 && native_key.at("native_config").at("sha256") == native.sha256() &&
+    assert(native_key.at("cache_version") == 5 && native_key.at("native_config").at("sha256") == native.sha256() &&
            native_key.at("native_config").at("resolution_root") == t.root.string());
     assert(native_key.at("native_config").at("rank_devices").size() == r.values.at("layout").at("engine_cards").size() +
                                                                           r.values.at("layout").at("helper_cards").size());
@@ -970,6 +971,7 @@ void measured_plan_cache(Fixture& t) {
       "plan_version": 1, "producer": "radiance --plan-memory (rad0011)", "host": [],
       "checkpoints": {"slot_bytes": 1048576, "floor_slots": 8, "want_slots": 72, "from": "engine plan (test)"},
       "kv_one_session": {"bytes": 4096, "from": "engine plan (test)"},
+      "host_kv_tier": {"slot_bytes": 64, "block_tokens": 16, "pool_tokens": 4096, "from": "engine plan (test)"},
       "vram": {"claimable": 10, "statics": 1, "elastic": 9, "experts": 0, "kv": 9, "stage": 0, "kv_resolved": 9, "expert_floor": 0,
                "kv_ceiling": 9, "expert_ceiling": 0, "from": "engine plan (test)",
                "cards": [{"capacity": 10, "free": 10, "engine_expert_plane": 0, "expert_unit_max": 1}]},
@@ -1032,7 +1034,7 @@ void measured_plan_cache(Fixture& t) {
         std::ifstream in(native_entry_path, std::ios::binary);
         in >> native_entry;
     }
-    assert(native_entry.at("cache_version") == 3);
+    assert(native_entry.at("cache_version") == 5);
     Json changed_resident = native_entry;
     changed_resident["resident"]["engine_mib"] = 1537;
     write(native_entry_path, changed_resident.dump(2) + "\n");
@@ -1043,7 +1045,7 @@ void measured_plan_cache(Fixture& t) {
         assert(std::string(error.what()).find("owner measurement digest mismatch") != std::string::npos);
     }
     write(native_entry_path, native_entry.dump(2) + "\n");
-    native_entry["cache_version"] = 2;
+    native_entry["cache_version"] = 4;
     write(native_entry_path, native_entry.dump(2) + "\n");
     try {
         (void)sv::plan_cache_lookup(native_dir, native_key);

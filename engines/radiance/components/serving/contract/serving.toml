@@ -605,6 +605,36 @@ min_length = 1
 doc = "Where the engine computes it."
 
 [[field]]
+path = "$defs/enginePlan/host_kv_tier"
+kind = "object"
+cpp = "PlanHostKvTier"
+doc = "RSC26: what the host KV tier costs and what it must hold, measured whether or not a tier is asked for: one host slot (every rank's part of a prefix-cache entry, replicated groups once), the tokens a slot covers and the tokens the VRAM KV pool holds. bc-serve sizes `memory.host_kv_mib: auto` from these."
+
+[[field]]
+path = "$defs/enginePlan/host_kv_tier/slot_bytes"
+kind = "ref"
+ref = "uint"
+doc = "Bytes of one host slot (TierExec::slot_layout); 0 when the prefix cache indexes no paged group."
+
+[[field]]
+path = "$defs/enginePlan/host_kv_tier/block_tokens"
+kind = "ref"
+ref = "uint"
+doc = "Tokens one slot covers (the prefix cache's block size); 0 with slot_bytes."
+
+[[field]]
+path = "$defs/enginePlan/host_kv_tier/pool_tokens"
+kind = "ref"
+ref = "uint"
+doc = "Tokens of context the resolved VRAM KV pool pages, the least over the ranks; 0 when no rank pages a bounded count."
+
+[[field]]
+path = "$defs/enginePlan/host_kv_tier/from"
+kind = "string"
+min_length = 1
+doc = "Where the engine computes it."
+
+[[field]]
 path = "$defs/enginePlan/vram"
 kind = "object"
 cpp = "PlanVram"

@@ -18,6 +18,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -64,6 +70,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -116,6 +128,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -162,6 +180,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -214,6 +238,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -260,6 +290,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -312,6 +348,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -358,6 +400,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -410,6 +458,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -456,6 +510,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -508,6 +568,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -554,6 +620,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -606,6 +678,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -652,6 +730,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 5557452800,
@@ -704,6 +788,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -750,6 +840,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -802,6 +898,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -848,6 +950,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -900,6 +1008,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -946,6 +1060,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -998,6 +1118,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1044,6 +1170,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1096,6 +1228,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1142,6 +1280,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1194,6 +1338,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1240,6 +1390,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1294,6 +1450,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1340,6 +1502,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1392,6 +1560,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1438,6 +1612,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 536870912,
@@ -1490,6 +1670,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1536,6 +1722,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1588,6 +1780,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1634,6 +1832,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1688,6 +1892,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1734,6 +1944,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1788,6 +2004,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1834,6 +2056,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1886,6 +2114,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1932,6 +2166,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -1984,6 +2224,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 4500,
@@ -2030,6 +2276,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 4500,
@@ -2082,6 +2334,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2128,6 +2386,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2180,6 +2444,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2226,6 +2496,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2280,6 +2556,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2326,6 +2608,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2379,6 +2667,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2425,6 +2719,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2477,6 +2777,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2523,6 +2829,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2577,6 +2889,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2623,6 +2941,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2677,6 +3001,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2723,6 +3053,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2777,6 +3113,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2823,6 +3165,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2875,6 +3223,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2921,6 +3275,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -2975,6 +3335,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3021,6 +3387,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3075,6 +3447,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3121,6 +3499,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3173,6 +3557,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3219,6 +3609,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3273,6 +3669,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3319,6 +3721,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3373,6 +3781,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3419,6 +3833,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3471,6 +3891,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3517,6 +3943,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3571,6 +4003,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3623,6 +4061,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3681,6 +4125,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3733,6 +4183,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3791,6 +4247,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3843,6 +4305,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3903,6 +4371,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -3955,6 +4429,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -4015,6 +4495,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -4067,6 +4553,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -4127,6 +4619,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
@@ -4179,6 +4677,12 @@
       "residence": "pinned"
      }
     ],
+    "host_kv_tier": {
+     "block_tokens": 16,
+     "from": "engine plan (vectors)",
+     "pool_tokens": 4096,
+     "slot_bytes": 64
+    },
     "host_pool_mib": 9216,
     "kv_one_session": {
      "bytes": 500,
