@@ -128,6 +128,10 @@ class PinReleaseTests(unittest.TestCase):
         radiance, llama = _notes.load_config(paths.REPO_ROOT, "radiance"), _notes.load_config(paths.REPO_ROOT, "llamacpp")
         pin, version = _radiance_pin()
         self.assertEqual(_notes.pin_version(paths.REPO_ROOT, radiance, pin).label, version)
+        # the pinned version's tag names the same pin (it keys the release record); another tag does not
+        self.assertEqual(_notes.pin_version(paths.REPO_ROOT, radiance, f"v{version}").label, version)
+        with self.assertRaises(_notes.ReleaseNotesError):
+            _notes.pin_version(paths.REPO_ROOT, radiance, "v0.0.1")
         self.assertEqual(_notes.pin_version(paths.REPO_ROOT, llama, "b11552"), _notes.PinVersion(11552, "b11552"))
         with self.assertRaises(_notes.ReleaseNotesError):
             _notes.pin_version(paths.REPO_ROOT, llama, "48f7b8eb6d70")

@@ -501,17 +501,21 @@ def run_phase_declare(*, repo_root: Path, engine: str, vendor_root: Path, target
     then commits the recipes file + the marker together. Returns the
     declaring commit SHA."""
     recipes_file = recipes_path(engine)
-    old = recipes_module.repin(target_ref, recipes_file)
+    to_sha = resolve_pin_sha(engine, target_ref, vendor_root)
+    # An engine that states its version beside the pin pins the full commit (its tag keys the release record);
+    # an engine versioned by its upstream tag pins the tag.
+    versioned_beside_pin = engines.load(repo_root, engine).version_source == "pinned-version"
+    pin_value = to_sha if versioned_beside_pin else target_ref
+    old = recipes_module.repin(pin_value, recipes_file)
     # What moves with the pin: the release version beside it (engines whose release line follows upstream) and every
     # component's built-against, so the declarations the tests compare never lag the pin.
-    if engines.load(repo_root, engine).version_source == "pinned-version":
+    if versioned_beside_pin:
         recipes_module.set_pinned_version(recipes_module.version_of_ref(target_ref, vendor_root), recipes_file)
-    declarations = components_module.repin_components(repo_root, engine, target_ref)
+    declarations = components_module.repin_components(repo_root, engine, pin_value)
     # The release major follows the pin: a new major starts its release line (release-please's `release-as`), cleared
     # by the release-please workflow once the release exists.
     release_config = release_line.follow_pin(repo_root, engine)
     from_sha = resolve_pin_sha(engine, old, vendor_root)
-    to_sha = resolve_pin_sha(engine, target_ref, vendor_root)
     declaring_before = _git(repo_root, "rev-parse", "HEAD")
     marker = pin_transition.marker_path(engine)
     pin_transition.write(from_sha, to_sha, target_ref, declaring_before, marker)

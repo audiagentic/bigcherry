@@ -2,7 +2,7 @@
 id: REL02
 order: 0
 plan: radiance-releases
-state: pending
+state: in_progress
 created-at: '2026-11-30T00:08:47.380009+00:00'
 breadth: ''
 skill: ''
@@ -110,6 +110,8 @@ RSC24 direct plan mutation was blocked by the remote command policy during this 
 
 Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad0081 GUIDE hunk ported to 2.4.1 configuration table; 52/52 catalogue, 34/34 stock, 39/39 tier-offload rebase pass. No code change to the experiment. Native quality captures now require clean durable owner completion, all child exits, matching output/row count and sidecar, save receipt digest. 94/94 focused regression tests. Full native admission and effective runtime input binding remain open. 2.3 GPU lease held by RSC26 owner; no heavy build or device run.
 
+2026-12-01: the pin is v2.4.1 (fe12b49a, composed ABI47) and bc-radiance-2041.0.0 is released, installed natively and verified (2031.8.0 kept as previous); installed smoke: init listing and explain from the bundle's configs. Old-against-new regression against 2031.7.0 in docs/evidence/2026-11-30-rel02-2.4.1-regression: 27B KLD identical, 27B speed and 600 s long-context stress without regression, Flash-Next decode and TTFT equal or better, document prefill -0.55% accepted at merge and followed under VTP64. Bump tooling fixed on the way (pin-bump pins the commit; pin-release accepts the version's tag); lessons in the bump-radiance skill, tool gaps in REL03. Still open: Gate E of 2041.0.0, RSC26 step 4 (tier on by default, automatic sizing), RSC24 gate B real-GPU init-to-start check and gate C, RSC27, RSC28.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -155,3 +157,5 @@ Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad
 - 2026-11-30T10:38:55.763983+00:00 (updated-by): Updated: priority='P1', section:steps, section:notes
 - 2026-11-30T10:43:32.951852+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:57:01.097234+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T16:10:44.620716+00:00 (state-transition): State: pending → in_progress
+- 2026-11-30T16:10:49.667115+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,59 @@
+---
+id: REL03
+order: 0
+plan: radiance-releases
+state: pending
+created-at: '2026-11-30T16:00:08.616218+00:00'
+breadth: ''
+skill: ''
+created-by: agent
+priority: P2
+work: S
+---
+
+# Bump tooling gaps from 2.4: CI refuses a pin without its release record; pin-release waits for the release PR
+
+## Description
+
+Two failures of the 2.4.1 release that documentation alone does not prevent. (1) A hand-ported pin move merged without releases/<tag>.json because no CI check requires a release record for the pinned revision; pin-release stopped only after the merge. (2) pin-release's release phase met release-please's own PR before its checks finished: it first failed to open a PR that already existed, then tried to merge one the branch policy still blocked, so it had to be rerun by hand twice.
+
+## Steps
+
+1. A card-free test: for an engine with a release line, releases/index.json holds a record whose revision is the pinned commit (allow the declared mid-bump state only while pin-bump is running on its branch); it must fail on a pin move without a record. 2. In the pin-release release phase, reuse an existing release PR (including one created between the lookup and the create) and wait for its required checks to finish before merging, with a bounded wait that stops with the failing check's name. 3. Remove the matching workaround text from the bump-radiance skill.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Tests that fail on the old behaviour: a tree whose pin has no record; a release phase with an already-existing PR and pending checks.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A pin move without its release record cannot merge, and pin-release completes in one run when release-please opens the release PR itself.
+
+## Notes
+
+
+
+## Change Log
+
+- 2026-11-30T16:00:08.616218+00:00 (created-by): Created by agent
+- 2026-11-30T16:00:24.700193+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria

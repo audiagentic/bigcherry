@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.8.0...bc-platform-2.8.1) (2026-11-30)
+
+
+### Fixes
+
+* **release:** pin-bump pins the commit for engines that state their version beside the pin ([66fa690](https://github.com/audiagentic/bigcherry/commit/66fa690ec4f72472ddf011e61ac48decf52dfc4d))
+* **release:** the pinned version's tag names a commit-pinned engine's pin ([03519ad](https://github.com/audiagentic/bigcherry/commit/03519ada7626a5a8f782239ce951f1fc78ee68c0))
+
 ## [2.8.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.7.0...bc-platform-2.8.0) (2026-11-30)
 
 
