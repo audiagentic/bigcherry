@@ -1,0 +1,10 @@
+#!/bin/bash
+# RSC26 steps 2-3 under one gpu lease.
+B=<work-root>/builds/bec89099e9b9112f9ca8873afc9670fe/c4a079ff4acf1f8c1289e61698005f47
+D=<dev-root>/tmp/bigcherry/rsc26
+export CONFIG_RELEASE=<work-root>/installed-radiance/releases/bc-radiance-2031.5.0
+for i in 1 2; do
+  ARM=$D/stress/arm-tieron-verify.yaml $D/stress/stress.sh <work-root>/bc-model efficient 600 $B tieron-verify-$i
+done
+$D/onoff/run-onoff.sh $B
+echo BLOCK-DONE

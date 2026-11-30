@@ -1,0 +1,23 @@
+4c4
+<   port: 36080
+---
+>   port: 18413
+11c11,13
+<     max-model-len: 262144
+---
+>     max-model-len: 114688
+>     prefix-cache-ttl: 0
+>     kv-tier-verify: all
+20,22d21
+<     # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
+<     # a 400, so both reach the template's top level.
+<     reasoning-effort-map: high=xhigh,max=xhigh
+45a45,46
+> memory:
+>   gpu-headroom-mib: 10240
+47a49
+>   power: {profile: efficient}
+54c56
+<   memory: {host-pool-mib: 0, host-kv-mib: 0}
+---
+>   memory: {host-pool-mib: 0, host-kv-mib: 24576}
