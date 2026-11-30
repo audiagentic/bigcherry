@@ -85,7 +85,7 @@ Sources: docs/planning/active/patching-radiance-rdna3/RAD23.md and RAD46.md; doc
 | [TK02](completed/tuning-radiance-tail-kernel/TK02.md) | RX 6900 XT tail quad kernel: fold the quad DPP broadcasts into v_add_f32_dpp (bit-identical) | completed | done | #794; rad49-tail-quadopt; exact DPP-add reduction | None; merged together with TK01 |
 | [TK03](completed/tuning-radiance-tail-kernel/TK03.md) | RX 6900 XT tail quad kernel: occupancy-specialised row batches and no padded-row work | deprecated | done no-go | tk03-split: 40 captures match; 1.7% kernel improvement below 5% bar | Do not integrate marginal split experiment |
 | [TK04](completed/tuning-radiance-tail-kernel/TK04.md) | RX 6900 XT tail quad kernel: stage each activation row once per expert, not once per N-tile CTA | completed | done | #797; tk04-bypass and 40 captures; packed E4M3 widening -5.7% GEMM | None; N64 branch rejected by 0.8 ms go gate |
-| [TK05](active/tuning-radiance-tail-kernel/TK05.md) | Experimental branch: INT8 dot4 tail kernel (W4NL codebook as int8, activations re-quantised) under its own quality gate | pending | open low-priority | TK05 exact INT8 two-pass cost no gain, lossy gate headroom absent | Offline representation error study only; no default production kernel |
+| [TK05](completed/tuning-radiance-tail-kernel/TK05.md) | Experimental branch: INT8 dot4 tail kernel (W4NL codebook as int8, activations re-quantised) under its own quality gate | deferred | exact no-go; lossy unqualified | TK05 exact INT8 two-pass cost no gain, lossy gate headroom absent | Reopen offline study only after RAD46/RAD08 and measured exposure |
 
 ### Host links (HL)
 
@@ -93,9 +93,9 @@ Sources: docs/planning/active/patching-radiance-rdna3/RAD23.md and RAD46.md; doc
 | --- | --- | --- | --- | --- | --- |
 | [HL01](completed/run-radiance-host-link/HL01.md) | Diagnose primary PEG-half GPU host-transfer contention | completed | verified slot-swap 2026-11-13 | Matching PCIe/IOMMU; before/after XTX card swap and partial-population matrix; ~400 us TP3 reduce skew | Diagnosis closed; HL02 owns transfer-method mitigation |
 | [HL02](active/run-radiance-host-link/HL02.md) | Shared contended host-link matrix: non-coherent mailbox, true CPU push to one/all, R9700 qualification | pending | new gates untested | HL01 swap diagnosis, RAD40 physics, RAD50 DMA-BUF serial/live receipts | Gate A non-coherent; Gate B simultaneous 320 KiB–10 MiB CPU push; Gate C GPU-live safety, then VTP38 handoff |
-| [HL03](active/run-radiance-host-link/HL03.md) | CPU-push the helpers' activation copies instead of each helper pulling them (prefill activation round) | pending | open | HL03 design, depends on HL02 | Bench activation plane CPU push, only if link cost is critical |
+| [HL03](completed/run-radiance-host-link/HL03.md) | CPU-push the helpers' activation copies instead of each helper pulling them (prefill activation round) | deferred | conditional research | HL03 design, depends on HL02 | Reopen after HL02/RAD50 safety and exposed benefit |
 | [HL04](completed/run-radiance-host-link/HL04.md) | Prefill-only CPU-combine push into R9700 VRAM: is the combine on the flashnext-4gpu critical path? | completed | done no-go | hl04-combine-trace: combine ~0.1-0.2 ms exposed, doc steps engine-bound | No R9700 BAR push integration until >0.3 ms exposed |
-| [HL05](active/run-radiance-host-link/HL05.md) | Host-memory all-reduce via CPU relay push for tensor-parallel layouts (27B on two XTX) | pending | open low-priority | HL05 TP all-reduce relay design; TP performance open | Lab two-XTX relay with end-to-end benefit before implementation |
+| [HL05](completed/run-radiance-host-link/HL05.md) | Host-memory all-reduce via CPU relay push for tensor-parallel layouts (27B on two XTX) | deferred | conditional research | HL05 TP all-reduce relay design; TP performance open | Reopen after HL02/RAD50 and actual TP2 benefit |
 
 ### Workspace lifecycle (WSL)
 

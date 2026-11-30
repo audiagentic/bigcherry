@@ -81,7 +81,9 @@ Historical original scope before 2026-11-30 consolidation (not execution instruc
 3. Trunk trellis decode at 1-16 rows: measure the per-weight ALU cost of the computed trellis against the plain int8 tile at equal bytes (VGPRs, instructions per decoded weight, stream- or ALU-bound) and decide the lever from the numbers.
 4. A/B on the serving layout after each step: IQR container against int8 container, ABBA, 1/4/6 streams.
 
+2026-11-30 RV4853 controlling disposition: Correct prior notes after locating docs/evidence/2026-11-29-tp3-27b-baseline-2030.8. Q6BC and Q4BC reach padding skip; Q6BC decode 22.22->22.12,23.34->23.41,26.34->26.41,37.91->37.95ms at 1/2/4/8 streams; same-day TTFT -0.2/-0.5/+0.1% at 2K/8K/32K, long 255743 prompt passes, BF16 quality 8240 positions. Release comparison does not isolate 0.12-0.14ms head saving, raw run folders not retained. Recognize existing serving regression proof, no repeat merely for padding skip. Stored padding removal only conditional measured memory/compute gain and exact indexing proof.
 
+2026-11-30 RV4853 evidence correction: docs/evidence/2026-11-29-tp3-27b-baseline-2030.8 is full TP3 serving regression evidence for padding skip. q6bc/q4bc reached it; q6bc 1/2/4/8 stream changes -0.4/+0.3/+0.2/+0.1%, same-day 2K/8K/32K TTFT -0.2/-0.5/+0.1%, 255743 prompt passed, BF16 quality 8240 positions. Releases differ beyond this patch; isolated 0.12-0.14ms saving not attributable end-to-end. Raw run folders not retained, summary per seed preserved. Do not repeat merely for padding skip. Stored padding removal conditional on measured recoverable VRAM/compute and exact layout/index/gather proof.
 
 ## Change Log
 
@@ -102,3 +104,6 @@ Historical original scope before 2026-11-30 consolidation (not execution instruc
 - 2026-11-30T03:04:56.593901+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T03:05:04.208624+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:08:19.380826+00:00 (updated-by): Updated: section:notes
+- RV4853
+- 2026-11-30T03:23:18.227685+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:28:55.833692+00:00 (updated-by): Updated: section:notes

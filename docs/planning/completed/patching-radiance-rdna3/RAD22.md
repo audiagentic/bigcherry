@@ -2,7 +2,7 @@
 id: RAD22
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: deferred
 created-at: '2026-10-23T05:23:14.763211+00:00'
 breadth: ''
 skill: advanced
@@ -63,6 +63,8 @@ Upper bound from the trace: ~10% of helper GPU time, about 2-3% end to end. Lowe
 
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "MERGE as costed optional replication only if RHP04 solver/RHP13 can express it" was NOT applied; this item stays open. Why: docs/planning/active/patching-radiance-heat-placement/RHP04.md:25 and :80 require disjoint, exactly-once ownership, directly excluding RAD22's simultaneous hot-expert replicas; RHP13.md:14-30 concerns movement between execution and residency tiers rather than per-step replica routing. RAD22.md:21-32 still requires a measured K-versus-eviction simulation and gated end-to-end comparison; RAD23.md continues to sequence RAD22 after profiling. Active items that reference this one: RAD23. Preserve the simulation-first replica experiment unless the RHP solver contract is explicitly extended to multiple resident copies and per-step replica routing.
 
+2026-11-30 RV4843: Deferred until qualified RHP11/12/16 and current exposed imbalance justify captured replica K8..128 simulation with eviction, fallback and net savings. Preserve exactly-once ownership and H/R contract, independent KL and paired serving. No default replicas.
+
 ## Execution gate review (2026-10-23)
 
 - **Simulation-only first PR** after RAD21 profiling. Use captured per-step per-expert route and duration distributions, paired with available VRAM and R9700 fallback costs. Evaluate replica counts K and explicit eviction costs (not only helper route imbalance). Report median/p95/p99 critical path and the theoretical upper bound as a bound, not a forecast.
@@ -74,3 +76,9 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 - 2026-10-23T05:23:14.763211+00:00 (created-by): Created by agent
 - 2026-10-23T05:23:32.642210+00:00 (updated-by): Updated: section:description, section:steps, section:files, section:validation, section:acceptance_criteria, section:notes
 - 2026-11-04T04:24:02.600474+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4843
+- 2026-11-30T03:27:34.272381+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:32:24.954794+00:00 (state-transition): State: pending → deferred

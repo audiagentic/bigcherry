@@ -2,7 +2,7 @@
 id: RAD11
 order: 11
 plan: patching-radiance-rdna3
-state: pending
+state: deferred
 created-at: '2026-10-18T14:43:51.861513+00:00'
 breadth: ''
 skill: advanced
@@ -58,6 +58,8 @@ A pinned current-build model/source has quantified expert size, residency and tr
 
 References: Paiton W3A8 (all-resident on 2 x 32 GiB, quality claims given for their 4-bit tune only), Strata IQ3_XXS (GGUF) on RDNA2. Strata's IQ/K-quant kernels cannot read radiance's container directly. Related: RCS07, RHP07, RAD10.
 
+2026-11-30 RV4842: Deferred until actual ENG01/RHP09 measured residency/host traffic bottleneck cannot be met by current native formats. Original feasibility and independent quality/coding/replay gates retained; no converter or implementation.
+
 ## Change Log
 
 - 2026-10-18T14:43:51.861513+00:00 (created-by): Created by agent
@@ -66,3 +68,6 @@ References: Paiton W3A8 (all-resident on 2 x 32 GiB, quality claims given for th
 
 - RV4237
 - 2026-11-20T02:21:53.155223+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
+- RV4842
+- 2026-11-30T03:27:25.968966+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:32:17.550982+00:00 (state-transition): State: pending → deferred

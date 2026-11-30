@@ -2,7 +2,7 @@
 id: RAD51
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: deferred
 created-at: '2026-11-08T22:20:00+00:00'
 breadth: ''
 skill: advanced
@@ -12,8 +12,6 @@ priority: P2
 ---
 
 # Optional CPU BAR-pushed remote-MoE results, without CPU-driven engine scheduling
-
-> Archived 2026-11-12 from branch `exp/rad42-cpu-bar-push` (git tag `archive/exp-rad42-cpu-bar-push`), which never merged. The lab programs (tools/lab/rad42-bar-push) are in that tag; the lab notes and raw A/B logs are in docs/evidence/2026-11-10-rad50-cpu-bar-push.
 
 ## Description
 
@@ -306,6 +304,10 @@ adds CPU orchestration/copying on the critical path and must be
 measured against the already-overlapped GPU-pull baseline first.
 No default engine change is justified by serial single-process data.
 
+2026-11-30 RV4846: Deferred pending HL02/RAD50 full-size concurrent visibility/lifetime and ENG01 measured net exposed chunk result gain. Tag archive/exp-rad42-cpu-bar-push retained; HL04 no-go unchanged. Distinct from VTP38 TP3, VTP55 DMA and RAD41 encoding. Original generation/retirement, fallback, crash and exact quality gates unchanged.
+
+> Archived 2026-11-12 from branch `exp/rad42-cpu-bar-push` (git tag `archive/exp-rad42-cpu-bar-push`), which never merged. The lab programs (tools/lab/rad42-bar-push) are in that tag; the lab notes and raw A/B logs are in docs/evidence/2026-11-10-rad50-cpu-bar-push.
+
 ## Change Log
 
 - 2026-11-08T22:20:00+00:00 (created-by): Proposed staged,
@@ -339,3 +341,10 @@ Following a corrected gfx11 GPU deadline and separate 256-block verification, bo
 ### RAD50 clock fix and staged integration gate (2026-11-09)
 
 The previous RAD50 768-row GPU-live failure was traced to a GFX11-incompatible `clock64()` watchdog; corrected `wall_clock64()` live canaries now pass 100 generations on BOTH RX 7900 XTXs, with production CPU FP16 combine directly into DMA-BUF GPU-local VRAM, exact ready/done ticketing, a GPU verifier already armed before CPU writes, and GPU full-word correctness. Both direct CPU ready publication and coherent parent relay work. Direct 768-row full synthetic live diagnostic p50 ~464us on each GPU, versus ~469–471us with relay; these figures include GPU launch/host sync/full-word verifier and are NOT model inference times. The major next optimization is CPU combine (~363us), then GPU scheduling/consumer (~24us arm, ~70us after helper ACK). A real fused GPU consumer, captured MoE rows, helper crash/restart and FD lifetime, multi-rank once-only, no-P2P/PCIe contention and actual TP2 end-to-end parity/perf remain **mandatory** before enabling RAD51. See `RAD50_SLICE_OPTIMISATION.md`. Retain mapped-host fallback; no production change authorised.
+
+## Reviews
+
+- RV4846
+- 2026-11-30T03:27:58.684801+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:32:47.561653+00:00 (state-transition): State: pending → deferred
+- 2026-11-30T03:35:24.179162+00:00 (updated-by): Updated: section:notes
