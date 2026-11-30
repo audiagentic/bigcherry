@@ -1,6 +1,6 @@
 # Host KV tier: swappable cache methods
 
-Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); the rest is not. Plan: RSC30.
+Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); slice 2 under way: prefix closure built. Plan: RSC30.
 
 ## Why
 
@@ -32,8 +32,18 @@ cannot corrupt the cache. A method gets no pointer to the arena, the transfer en
 7. Distinct reachable tokens, resumable tokens (bounded by checkpoints) and duplicate bytes are accounted
    separately.
 
-The current engine does not enforce invariant 1: expiry, capacity drops and eviction of an uncopied VRAM entry can
-leave host entries that no lookup can reach.
+Before slice 2 the engine did not enforce invariant 1: expiry, capacity drops and eviction of an uncopied VRAM entry
+left host entries that no lookup could reach (5,319 such states over the ten recorded traces). Slice 2 makes the prefix
+index a tree (parent and child links from the chained hashes at publication), and removing an entry for good removes
+its subtree. A drop the tiers make is recorded under their lock and settled under the scheduler's lock, after a capacity
+pass's reports and after a restore's rebinds, so a descendant a restore brought back is released once, by the cache; a
+failed rebind leaves the same way. An eviction is refused while anything in the subtree it would remove is held by a
+waiting request, read by a live sequence, spared by the restore asking for room, or holds a snapshot a pass reads or
+writes; a protected entry marks its ancestral path for the rest of the reclaim, so repeated questions cost nothing. A
+snapshot in use when its entry goes is dead: out of lookup's reach at once, never valid again (a later publication of
+the key does not revive it), retired when the step ends. GPU blocks a write-back still reads stay allocated until the
+copy reports on every rank. `release_session` keeps a protected entry's ancestral path and counts every removed entry's
+bytes; `clear()` takes each entry the same way.
 
 ### Interface
 
