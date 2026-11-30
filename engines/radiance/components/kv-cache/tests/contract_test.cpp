@@ -1,0 +1,585 @@
+/* contract_test.cpp -- what the tier does with a method that answers wrongly. A scripted method is put in place of the
+ * compiled one and asks for everything the mechanism must refuse: ids it was never given, one entry twice, more copies
+ * than slots, drops nobody needs, the loss of an only copy where that is not allowed, a value that is no action, and an
+ * exception in the middle of a plan. After every step each host slot has one owner and each record at most one job. */
+#include "mem/kv.h"
+#include "mem/kvtier.h"
+#include "mem/pools.h"
+#include "mem/prefix.h"
+#include "rad_internal.h"
+
+#include <cstdio>
+#include <functional>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+int g_failed = 0, g_checks = 0;
+const char* g_case = "";
+#define CHECK(x)                                                                                  \
+    do {                                                                                          \
+        ++g_checks;                                                                               \
+        if (!(x)) {                                                                               \
+            ++g_failed;                                                                           \
+            std::fprintf(stderr, "FAIL [%s] %s:%d %s\n", g_case, __FILE__, __LINE__, #x);         \
+        }                                                                                         \
+    } while (0)
+}  // namespace
+
+namespace kvc = bc::kv_cache;
+
+namespace rad {
+/* The tier's and the cache's way in (a friend of both). */
+struct CacheMethodTestAccess {
+    static void set(IdleTiers& t, std::unique_ptr<kvc::CacheMethod> m) { t.method_ = std::move(m); }
+    static void set(PrefixCache& c, std::unique_ptr<kvc::CacheMethod> m) { c.own_method_ = std::move(m); }
+
+    /* `out` holds every job planned and not yet reported. */
+    static void owners(const IdleTiers& t, const std::vector<TierJob>& out) {
+        std::set<int32_t> slots;
+        size_t owned = 0, pending = 0;
+        for (const auto& [key, r] : t.recs_) {
+            if (r.pending) ++pending;
+            if (r.host_slot >= 0) { slots.insert(r.host_slot); ++owned; }
+        }
+        std::set<std::pair<uint64_t, uint64_t>> keys;
+        for (const TierJob& j : out) {
+            CHECK(keys.insert({ j.key.lo, j.key.hi }).second);
+            const auto it = t.recs_.find(j.key);
+            CHECK(it != t.recs_.end() && it->second.pending);
+            if (j.kind == TierJob::Kind::WriteBack) {  /* the job owns its slot until it reports */
+                CHECK(j.host_slot >= 0);
+                slots.insert(j.host_slot);
+                ++owned;
+            }
+        }
+        CHECK(pending == out.size());
+        CHECK(slots.size() == owned);
+        CHECK((int64_t)owned == const_cast<IdleTiers&>(t).arena().used_slots());
+    }
+};
+}  // namespace rad
+
+using namespace rad;
+
+namespace {
+std::vector<kvc::Candidate> drain(kvc::Candidates* c) {
+    std::vector<kvc::Candidate> v;
+    kvc::Candidate x;
+    while (c && c->next(&x)) v.push_back(x);
+    return v;
+}
+
+struct Scripted final : kvc::CacheMethod {
+    std::function<void(const kvc::WritebackRequest&, kvc::WritebackPlan&)> writeback;
+    std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> reclaim;
+    std::string_view name() const override { return "scripted"; }
+    void plan_writeback(const kvc::WritebackRequest& q, kvc::WritebackPlan& p) override {
+        if (writeback) writeback(q, p);
+    }
+    void plan_reclaim(const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) override {
+        if (reclaim) reclaim(q, p);
+    }
+};
+
+Scripted* script(IdleTiers& t) {
+    auto m = std::make_unique<Scripted>();
+    Scripted* p = m.get();
+    CacheMethodTestAccess::set(t, std::move(m));
+    return p;
+}
+void copy_all(IdleTiers& t) { CacheMethodTestAccess::set(t, kvc::make_copy_all()); }
+
+constexpr int kBlock = 16;
+
+BlockHash key_of(int i) {
+    std::vector<int32_t> tokens(kBlock, 100 + i);
+    return chain_block_hash(BlockHash{}, tokens.data(), kBlock, nullptr, 0, 0);
+}
+
+struct Tier {
+    IdleTiers t;
+    std::vector<TierJob> out;      /* planned, not reported */
+    explicit Tier(int slots) {
+        IdleTiers::Config c;
+        c.host_cap_bytes = slots * 1024;
+        c.entry_bytes = 1024;
+        c.block_tokens = kBlock;
+        CHECK(t.configure(c) == 0 && t.host_on() && t.arena().capacity() == slots);
+    }
+    void publish(int i, uint64_t at) { t.note_used(key_of(i), { i }, at); }
+    std::vector<TierJob> copy(int64_t batch) {
+        std::vector<TierJob> v;
+        t.plan_writeback(batch, &v);
+        out.insert(out.end(), v.begin(), v.end());
+        owners();
+        return v;
+    }
+    std::vector<TierJob> room(int budget) {
+        std::vector<TierJob> v;
+        t.plan(budget, &v);
+        out.insert(out.end(), v.begin(), v.end());
+        owners();
+        return v;
+    }
+    void land() {
+        while (!out.empty()) {
+            const TierJob j = out.front();
+            out.erase(out.begin());
+            t.report(j, true);
+            owners();
+        }
+    }
+    void owners() { CacheMethodTestAccess::owners(t, out); }
+    /* `i` in the host tier only. */
+    void host_only(int i, uint64_t at) {
+        publish(i, at);
+        copy_all(t);
+        CHECK(copy(1).size() == 1);
+        land();
+        t.drop_commit(key_of(i));
+        owners();
+    }
+};
+
+bool is(const std::vector<TierJob>& v, std::initializer_list<int> keys) {
+    if (v.size() != keys.size()) return false;
+    size_t i = 0;
+    for (int k : keys)
+        if (!(v[i++].key == key_of(k))) return false;
+    return true;
+}
+
+/* Candidates the tier did not commit are still there, in publication order. */
+void still_waiting(Tier& x, std::initializer_list<int> keys) {
+    copy_all(x.t);
+    CHECK(is(x.copy(64), keys));
+}
+
+void writeback_decisions() {
+    g_case = "ids never yielded";
+    {
+        Tier x(4);
+        for (int i = 0; i < 3; ++i) x.publish(i, 10 + i);
+        script(x.t)->writeback = [](const auto&, auto& p) {
+            p.copy = { 0, 1, 99 };
+            p.retry = { 2 };
+            p.hold = { 0, 7 };
+        };
+        CHECK(x.copy(8).empty());
+        CHECK(x.t.stats().held_back == 0);
+        still_waiting(x, { 0, 1, 2 });
+    }
+    g_case = "one id repeated";
+    {
+        Tier x(4);
+        for (int i = 0; i < 3; ++i) x.publish(i, 10 + i);
+        script(x.t)->writeback = [](const auto& q, auto& p) {
+            drain(q.waiting);
+            p.copy = { 0, 0, 0, 1 };
+        };
+        CHECK(is(x.copy(8), { 0, 1 }));
+        still_waiting(x, { 2 });
+    }
+    g_case = "copy, retry and hold for one entry";
+    {
+        Tier x(4);
+        for (int i = 0; i < 3; ++i) x.publish(i, 10 + i);
+        script(x.t)->writeback = [](const auto& q, auto& p) {
+            drain(q.waiting);
+            p.copy = { 0 };
+            p.retry = { 0, 1 };
+            p.hold = { 0, 1, 2, 2 };
+        };
+        CHECK(is(x.copy(8), { 0 }));
+        CHECK(x.t.stats().held_back == 1);
+        still_waiting(x, { 1 });
+    }
+    g_case = "more candidates asked for than the batch";
+    {
+        Tier x(8);
+        for (int i = 0; i < 5; ++i) x.publish(i, 10 + i);
+        size_t seen = 0;
+        script(x.t)->writeback = [&seen](const auto& q, auto&) {
+            seen = drain(q.waiting).size() + drain(q.waiting).size();
+        };
+        CHECK(x.copy(2).empty());
+        CHECK(seen == 2);
+        still_waiting(x, { 0, 1, 2, 3, 4 });
+    }
+    g_case = "more copies than free slots";
+    {
+        Tier x(4);
+        for (int i = 0; i < 6; ++i) x.publish(i, 10 + i);
+        script(x.t)->writeback = [](const auto& q, auto& p) {
+            for (const auto& c : drain(q.waiting)) p.copy.push_back(c.id);
+        };
+        CHECK(is(x.copy(16), { 0, 1, 2, 3 }));
+        CHECK(x.t.arena().used_slots() == 4);
+        x.land();
+        CHECK(x.t.writeback_waiting() || x.t.stats().to_host == 4);
+    }
+    g_case = "forgotten and published again while waiting";
+    {
+        Tier x(8);
+        x.publish(0, 10);
+        x.publish(1, 11);
+        x.t.forget(key_of(0));
+        x.publish(0, 12);
+        x.publish(2, 13);
+        x.t.forget(key_of(0));
+        x.publish(0, 14);
+        std::vector<kvc::Candidate> got;
+        script(x.t)->writeback = [&got](const auto& q, auto& p) {
+            got = drain(q.waiting);
+            for (const auto& c : got) p.copy.push_back(c.id);
+        };
+        const std::vector<TierJob> v = x.copy(8);
+        CHECK(got.size() == 3);
+        CHECK(v.size() == 3);
+        x.land();
+        CHECK(x.t.arena().used_slots() == 3);
+        copy_all(x.t);
+        CHECK(x.copy(8).empty());
+    }
+    g_case = "published again while its copy is out";
+    {
+        Tier x(8);
+        x.publish(0, 10);
+        copy_all(x.t);
+        CHECK(is(x.copy(8), { 0 }));
+        x.t.forget(key_of(0));
+        x.publish(0, 11);
+        x.publish(1, 12);
+        CHECK(is(x.copy(8), { 1 }));       /* one job a record: 0 waits for its first to report */
+        x.t.forget(key_of(0));             /* again, before that report */
+        x.publish(0, 13);
+        CHECK(x.copy(8).empty());
+        x.land();
+        still_waiting(x, { 0 });
+        x.land();
+        CHECK(x.t.arena().used_slots() == 2);
+    }
+    g_case = "forgotten while its copy is out";
+    {
+        Tier x(8);
+        x.publish(0, 10);
+        copy_all(x.t);
+        CHECK(x.copy(8).size() == 1);
+        x.t.forget(key_of(0));
+        x.land();
+        CHECK(x.t.arena().used_slots() == 0);
+        CHECK(x.copy(8).empty());
+    }
+    g_case = "the method throws in the middle of a plan";
+    {
+        Tier x(8);
+        for (int i = 0; i < 3; ++i) x.publish(i, 10 + i);
+        x.t.forget(key_of(1));
+        x.publish(1, 20);
+        script(x.t)->writeback = [](const auto& q, auto& p) {
+            for (const auto& c : drain(q.waiting)) p.copy.push_back(c.id);
+            throw std::runtime_error("scripted");
+        };
+        bool threw = false;
+        std::vector<TierJob> v;
+        try {
+            x.t.plan_writeback(8, &v);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        CHECK(threw && v.empty());
+        CHECK(x.t.writeback_waiting());
+        x.owners();
+        still_waiting(x, { 0, 2, 1 });
+    }
+}
+
+void victims() {
+    g_case = "victims nobody needs";
+    {
+        Tier x(2);
+        x.host_only(0, 10);
+        x.host_only(1, 11);
+        script(x.t)->writeback = [](const auto& q, auto& p) {
+            drain(q.host_only);
+            p.victims = { 0, 1 };
+        };
+        CHECK(x.room(8).empty());
+    }
+    g_case = "a retry with a free slot is no demand";
+    {
+        Tier x(3);
+        x.host_only(0, 10);
+        x.publish(5, 50);
+        Scripted* s = script(x.t);
+        s->writeback = [](const auto& q, auto& p) {
+            if (q.waiting) { drain(q.waiting); p.retry = { 0 }; return; }
+            drain(q.host_only);
+            p.victims = { 0 };
+        };
+        CHECK(x.copy(8).empty());
+        CHECK(x.room(8).empty());
+    }
+    g_case = "more victims than refusals";
+    {
+        Tier x(3);
+        for (int i = 0; i < 3; ++i) x.host_only(i, 10 + i);
+        x.publish(5, 50);
+        int64_t limit = -1;
+        Scripted* s = script(x.t);
+        s->writeback = [&limit](const auto& q, auto& p) {
+            if (q.waiting) { drain(q.waiting); p.retry = { 0, 0, 9 }; return; }
+            limit = q.victim_limit;
+            drain(q.host_only);
+            p.victims = { 99, 0, 0, 1, 2 };
+        };
+        CHECK(x.copy(8).empty());
+        CHECK(is(x.room(8), { 0 }));
+        CHECK(limit == 1);
+        CHECK(x.room(8).empty());          /* the demand was served */
+    }
+    g_case = "a victim worth more than what it makes room for";
+    {
+        Tier x(2);
+        x.host_only(0, 10);
+        x.host_only(1, 90);
+        x.publish(5, 50);
+        x.publish(6, 5);
+        Scripted* s = script(x.t);
+        s->writeback = [](const auto& q, auto& p) {
+            if (q.waiting) { drain(q.waiting); p.retry = { 0, 1 }; return; }
+            drain(q.host_only);
+            p.victims = { 1, 0, 1 };       /* 90 for 50: no; 10 for 50: yes; 90 for 5: no */
+        };
+        CHECK(x.copy(8).empty());
+        CHECK(is(x.room(8), { 0 }));
+    }
+    g_case = "the budget bounds the victims";
+    {
+        Tier x(3);
+        for (int i = 0; i < 3; ++i) x.host_only(i, 10 + i);
+        for (int i = 5; i < 8; ++i) x.publish(i, 50 + i);
+        Scripted* s = script(x.t);
+        s->writeback = [](const auto& q, auto& p) {
+            if (q.waiting) {
+                for (const auto& c : drain(q.waiting)) p.retry.push_back(c.id);
+                return;
+            }
+            for (const auto& c : drain(q.host_only)) p.victims.push_back(c.id);
+        };
+        CHECK(x.copy(8).empty());
+        CHECK(is(x.room(2), { 0, 1 }));
+    }
+}
+
+/* ------------------------------------------------------------------ reclaim */
+
+std::vector<KVGroupInfo> groups() {
+    KVGroupInfo k;
+    k.name = "full";
+    k.decl.kind = RAD_KV_FULL;
+    k.decl.dtype = RAD_BF16;
+    k.decl.n_head_kv = 2;
+    k.decl.head_dim = 8;
+    k.block_size = kBlock;
+    k.layers = {0, 1};
+    return {KVGroupInfo{}, k};
+}
+
+struct Cache {
+    Config cfg;
+    Pools pools;
+    KVManager kv;
+    PrefixCache pc;
+    IdleTiers tiers;
+    uint64_t next_id = 1;
+
+    explicit Cache(bool tiered) {
+        cfg.vram_weights_mib = 1;
+        cfg.vram_kv_mib = 1;
+        cfg.gpu_headroom_mib = 1;
+        cfg.host_pool_mib = 0;
+        cfg.max_seqs = 16;
+        cfg.checkpoint_interval = 64;
+        cfg.checkpoint_slots = 0;
+        cfg.prefix_cache = true;
+        CHECK(pools.configure(cfg, 0, &rad_malloc_allocator(), &rad_malloc_allocator()) >= 0);
+        CHECK(kv.configure(groups(), cfg, pools.kv()) >= 0);
+        CHECK(pc.configure(cfg, &kv, cfg.checkpoint_interval) >= 0);
+        if (!tiered) return;
+        IdleTiers::Config c;
+        c.host_cap_bytes = 64 * 1024;
+        c.entry_bytes = 1024;
+        c.block_tokens = kBlock;
+        CHECK(tiers.configure(c) >= 0 && tiers.host_on());
+        pc.set_tiers(&tiers);
+        tiers.set_drop_sink([this](const BlockHash& h) { pc.drop_offdevice(h); });
+    }
+    static std::vector<int32_t> prompt(int family, int blocks) {
+        std::vector<int32_t> tokens;
+        for (int i = 0; i < blocks * kBlock; ++i) tokens.push_back(1000 * (family + 1) + i);
+        return tokens;
+    }
+    static std::vector<BlockHash> keys(int family, int blocks) {
+        const std::vector<int32_t> tokens = prompt(family, blocks);
+        std::vector<BlockHash> v;
+        BlockHash parent;
+        for (int b = 0; b < blocks; ++b) {
+            parent = chain_block_hash(parent, tokens.data() + b * kBlock, kBlock, nullptr, 0, b * kBlock);
+            v.push_back(parent);
+        }
+        return v;
+    }
+    /* One conversation of `blocks` entries, published and over. */
+    void publish(int family, int blocks) {
+        const std::vector<int32_t> tokens = prompt(family, blocks);
+        const uint64_t id = next_id++;
+        CHECK(kv.add_sequence(id) == RAD_OK);
+        CHECK(kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
+        pc.insert(id, tokens, {}, { kv.block_table(id, 1) }, (int64_t)tokens.size());
+        kv.free_sequence(id);
+    }
+    /* Every waiting entry gets its host copy. */
+    void copy_to_host() {
+        copy_all(tiers);
+        std::vector<TierJob> v;
+        tiers.plan_writeback(64, &v);
+        for (const TierJob& j : v) tiers.report(j, true);
+        CacheMethodTestAccess::owners(tiers, {});
+    }
+};
+
+/* Every candidate, with one action, each twice and after an id never yielded. */
+std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> all(kvc::ReclaimAction a, size_t* seen = nullptr) {
+    return [a, seen](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
+        p.take.push_back({ 1000000, a });
+        const std::vector<kvc::Candidate> got = drain(q.resident);
+        if (seen) *seen = got.size();
+        for (const auto& c : got) {
+            p.take.push_back({ c.id, a });
+            p.take.push_back({ c.id, a });
+        }
+    };
+}
+
+void reclaim_decisions() {
+    const auto kBad = static_cast<kvc::ReclaimAction>(7);
+    g_case = "no action that loses or demotes without leave";
+    {
+        Cache x(true);
+        x.publish(0, 6);
+        CHECK(x.pc.size() == 6 && x.pc.resident() == 6);
+        Scripted* s = script(x.tiers);
+        size_t seen = 0;
+        s->reclaim = all(kvc::ReclaimAction::Evict, &seen);
+        CHECK(x.pc.trim(8) == 0);          /* with a host tier a trim may not lose an only copy */
+        CHECK(seen == 6);
+        s->reclaim = all(kvc::ReclaimAction::Demote);
+        CHECK(x.pc.trim(8) == 0);          /* no host copy has landed: nothing is clean */
+        CHECK(x.pc.evict_lru(8) == 0);
+        CHECK(x.pc.drop_clean(0) == 0);
+        s->reclaim = all(kBad);
+        CHECK(x.pc.evict_lru(8) == 0);     /* may evict, but this is no action */
+        CHECK(x.pc.trim(8) == 0);
+        CHECK(x.pc.size() == 6 && x.pc.resident() == 6 && x.pc.stats().evictions == 0 && x.pc.stats().drops == 0);
+    }
+    g_case = "one decision a candidate, no more than asked for";
+    {
+        Cache x(true);
+        x.publish(0, 6);
+        x.copy_to_host();
+        Scripted* s = script(x.tiers);
+        s->reclaim = all(kvc::ReclaimAction::Demote);
+        CHECK(x.pc.trim(2) == 2);
+        CHECK(x.pc.resident() == 4 && x.pc.stats().drops == 2);
+        CHECK(x.pc.trim(100) == 4);
+        CHECK(x.pc.resident() == 0 && x.pc.size() == 6 && x.pc.stats().evictions == 0);
+        CacheMethodTestAccess::owners(x.tiers, {});
+    }
+    g_case = "eviction where the request allows it";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        script(x.tiers)->reclaim = all(kvc::ReclaimAction::Evict);
+        CHECK(x.pc.evict_lru(3) == 3);
+        CHECK(x.pc.size() == 1 && x.pc.stats().evictions == 3);
+        CacheMethodTestAccess::owners(x.tiers, {});
+    }
+    g_case = "clean when offered, not when applied";
+    {
+        Cache x(true);
+        x.publish(0, 3);
+        x.copy_to_host();
+        script(x.tiers)->reclaim = [&x](const auto& q, auto& p) {
+            for (const auto& c : drain(q.resident)) {
+                CHECK(c.clean);
+                p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+            }
+            for (const BlockHash& h : Cache::keys(0, 3)) x.tiers.forget(h);
+        };
+        CHECK(x.pc.trim(8) == 0);
+        CHECK(x.pc.resident() == 3 && x.pc.stats().drops == 0);
+    }
+    /* The loan's method asks for no candidate, one, one that it takes, all of them, or throws: every entry it
+     * left is offered again once a sequence frees blocks. */
+    enum Loan { AsksNone, AsksOne, TakesOne, DeclinesAll, Throws };
+    static const char* kLoan[] = { "the loan's method asks for nothing", "the loan's method stops after one",
+                                   "the loan's method takes one and stops", "the loan's method declines them all",
+                                   "the loan's method throws" };
+    for (const Loan how : { AsksNone, AsksOne, TakesOne, DeclinesAll, Throws }) {
+        g_case = kLoan[how];
+        Cache x(true);
+        x.publish(0, 4);
+        x.copy_to_host();
+        script(x.tiers)->reclaim = [how](const auto& q, auto& p) {
+            kvc::Candidate c;
+            if (how == AsksNone) return;
+            if (how == AsksOne || how == TakesOne) {
+                CHECK(q.resident->next(&c));
+                if (how == TakesOne) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+                return;
+            }
+            drain(q.resident);
+            if (how == Throws) throw std::runtime_error("scripted");
+        };
+        const int64_t taken = how == TakesOne ? 1 : 0;
+        bool threw = false;
+        try {
+            CHECK(x.pc.drop_clean(0) == taken);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        CHECK(threw == (how == Throws) && x.pc.resident() == 4 - taken);
+        copy_all(x.tiers);
+        x.publish(1, 1);                   /* a sequence frees blocks: the loan asks again */
+        CHECK(x.pc.drop_clean(0) == 4 - taken);
+        CacheMethodTestAccess::owners(x.tiers, {});
+    }
+    g_case = "no host tier";
+    {
+        Cache x(false);
+        x.publish(0, 4);
+        auto m = std::make_unique<Scripted>();
+        Scripted* s = m.get();
+        CacheMethodTestAccess::set(x.pc, std::move(m));
+        s->reclaim = all(kvc::ReclaimAction::Demote);
+        CHECK(x.pc.trim(8) == 0);          /* nowhere to demote to */
+        s->reclaim = all(kBad);
+        CHECK(x.pc.evict_lru(8) == 0);
+        s->reclaim = all(kvc::ReclaimAction::Evict);
+        CHECK(x.pc.evict_lru(8) == 4);
+        CHECK(x.pc.size() == 0);
+    }
+}
+}  // namespace
+
+int main() {
+    writeback_decisions();
+    victims();
+    reclaim_decisions();
+    std::printf("%d checks, %d failed\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}

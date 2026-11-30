@@ -1,6 +1,6 @@
 # Host KV tier: swappable cache methods
 
-Status: agreed design (2026-12-01). Not yet built. Plan: RSC30.
+Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); the rest is not. Plan: RSC30.
 
 ## Why
 
@@ -37,35 +37,46 @@ leave host entries that no lookup can reach.
 
 ### Interface
 
-Two decisions; publication, hits, completions and removals are mechanism bookkeeping, not callbacks.
+Two decisions; publication, hits, completions and removals are mechanism bookkeeping, not callbacks. The header is
+`engines/radiance/components/kv-cache/cache_method.h`; it holds only what a registered method uses, so slice 2 adds
+what `bounded-writeback` needs (the cushion target, the residency of a candidate) with the method.
 
 ```cpp
-enum class WritebackReason { Maintenance, Reclaim };
-enum class ReclaimReason { Allocation, Restore, Loan };
-enum class Residency { DeviceOnly, HostOnly, Both };
-
-struct CacheEntryView { BlockHash key; uint64_t used_ns; int64_t depth; Residency residency; };
-
-struct WritebackRequest {
-    WritebackReason reason;
-    int64_t batch_limit, host_free_slots, cushion_target;
-    const CacheCandidates& candidates;   // ordered, read-only views
-};
-struct ReclaimRequest { ReclaimReason reason; int64_t entries_needed; const CacheCandidates& candidates; };
-
 class CacheMethod {
 public:
     virtual ~CacheMethod() = default;
     virtual std::string_view name() const = 0;
-    virtual void plan_writeback(const WritebackRequest&, WritebackPlan&) = 0;  // copies, and host victims if needed
-    virtual void plan_reclaim(const ReclaimRequest&, ReclaimPlan&) = 0;        // clean demotions or evictions
+    virtual void plan_writeback(const WritebackRequest&, WritebackPlan&) = 0;  // copy, retry, hold, host victims
+    virtual void plan_reclaim(const ReclaimRequest&, ReclaimPlan&) = 0;        // demotions and evictions, in order
 };
 ```
 
-`CacheCandidates` iterates mechanism-owned indexes with bounds: publication order, retention order, VRAM eviction
-order, host-only victims that may be removed, revocable replicas, and membership of the cushion and explicit reclaim
-targets. A temporary `copy-all` method also needs to express today's refusal and retry order; those stay planning
-results the mechanism manages, not a general event system. Add nothing no registered method uses.
+**Candidates are lazy cursors that the mechanism owns.** A cursor walks one mechanism index (publication order,
+host-only entries from the least valuable, VRAM eviction order, loan blockers, stragglers) and yields only eligible
+entries, so a method never sees a held, shared or in-flight one. The upkeep the walk needs stays inside the cursor:
+removing stale places, moving an entry a running sequence shares to the back and restamping it, and remembering a
+loan blocker to ask about again. A method pays only for the entries it asks for. The mechanism rejects a decision
+for an entry the cursor did not yield in that request, a second decision for the same entry, and a decision the entry
+no longer allows when it is applied, and an answer that is no action.
+
+**What the mechanism holds a write-back plan to.** The waiting cursor yields a record once a request, however often
+its key stands in the queue, and no more candidates than the batch. It gives back, in order, whatever it took off the
+queue and the mechanism did not start copying or give up, so a method that decides nothing or throws loses nothing;
+running out of memory while giving back ends the process rather than leaving a half-taken queue. A retry counts as a
+demand for room only where the host has no free slot. Victims are bounded by those demands and the budget, and the
+k-th one accepted must be worth strictly less than the k-th demand; with no demand nothing is dropped.
+
+**Calls are serial.** The engine makes every call to a method instance with the scheduler's lock held, so calls come
+one at a time and never nested, and a method may keep state without locks. They do not all come from one thread: a
+request cancelled on a server thread publishes its prefix and trims the cache, which asks for a reclaim plan there,
+so a method keeps no thread-local state. The seam takes the lock for the victim plan, which the tier before it ran
+under the tier's mutex alone. A decision is a proposal: a stateful method learns what happened from later requests.
+`name()` is read from server threads without the lock and is a constant. `cache_method.h` states the same contract.
+
+**The request says what may be lost.** `ReclaimRequest::may_evict` is set by the mechanism: false where this request
+may only demote (a trim with a host tier that can take entries back, the loan's drop of clean entries), true where an
+entry may be lost (allocation pressure, loan stragglers). A demotion is accepted only for a candidate marked `clean`.
+`entries_needed` is a count, or the named constant `kEveryEligibleEntry` where the request covers all of them.
 
 A method is chosen at start-up by the native key `engine.kv_cache_method` (`--kv-cache-method NAME`) from a compiled
 registry; an unknown name fails configuration validation. The name is recorded in the plan record and in
@@ -126,15 +137,26 @@ they already mean the same.
 
 Each slice builds, passes its own card-free tests and ships alone. The methods and their tests are an owned
 component (`engines/radiance/components/kv-cache/`); a small managed patch adds the seam in the engine
-(`core/mem/kvtier.*`, `core/mem/prefix.*`, `core/sched/mem_iface.h`, `core/engine.cpp`, the dashboard, native
-configuration).
+(`core/mem/kvtier.*`, `core/mem/prefix.*`, the dashboard, native configuration, the engine's CMake files). The engine
+compiles the component's files through `BC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`), and they are part of the
+build identity.
 
-1. **Seam, behaviour unchanged.** `cache_method.h`, `registry.cpp`, `copy_all.cpp`, `tests/trace_test.cpp`. Accept
+**Placement.** The seam is patch `rad0082` in `[experiment.tier-offload]`, after `rad0081`; it is promoted with the
+tier patches once slice 2's qualification passes. Until then a production binary has no seam: a configuration that
+does not set `engine.kv_cache_method` passes nothing and runs as before, and one that sets it on such a binary is
+refused with the engine naming the option it does not know.
+
+1. **Seam, behaviour unchanged.** `cache_method.h`, `registry.cpp`, `copy_all.cpp`, `tests/trace_test.cpp`,
+   `tests/contract_test.cpp` (a scripted method asks for everything the mechanism must refuse). Accept
    only if copy order, host victim, refusal and retry behaviour, trim and eviction order, restore decisions, kept
    replicas, and pending, doomed and rank-failure transitions are identical, shown by a differential trace test
    against the pre-seam code, with no second copy of the old behaviour left in the engine. Existing tests pass and an
-   unknown method name is refused.
-2. **`bounded-writeback` and prefix closure.** `bounded_writeback.cpp`, `tests/contract_test.cpp`, trace tests; a
+   unknown method name is refused. The trace fixtures were recorded from Radiance 2.4.1 with `rad0076` and
+   `rad0078`-`rad0081`, before the seam, plus `tests/golden/pre-seam-dedup.diff`: the old code gave a key forgotten
+   and published again while it waited two copy jobs, which the seam does not.
+   `bc_kv_cache_trace_test <dir> --record` writes them. Record them again only where a change of behaviour is
+   intended.
+2. **`bounded-writeback` and prefix closure.** `bounded_writeback.cpp`, contract and trace tests; a
    read-only accessor for the allocator's per-group buffer target. Tests: copies continue with a full host; a fixed
    point on an unchanged workload; no unique data dropped with a zero deficit; only strictly lower-value host-only
    leaves replaced; a host smaller than the cushion; a restore larger than the cushion; removing an inner ancestor

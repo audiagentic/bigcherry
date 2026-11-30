@@ -204,6 +204,9 @@ const std::vector<Field>& schema_fields() {
             {"nearest", "exact"});
         // Production engine options with no default: the manifest carries them only when an operator sets them, and an
         // absent one leaves radiance to its own default (amendment 11 fields; the contract registry binds each to its flag).
+        add_optional("engine.kv_cache_method", "string",
+                     "radiance --kv-cache-method, the host KV tier's cache method (RSC30): recorded when the native YAML states it",
+                     0, 0);
         add_optional("engine.tp_wire", "string", "radiance --tp-wire (cross-rank all-reduce payload)", 0, 0, {"exact", "wht6"});
         add_optional("engine.no_prefix_cache", "string", "radiance --no-prefix-cache: the value \"on\" disables prefix caching", 0, 0, {"on"});
         add_optional("engine.gpu_headroom_mib", "integer", "radiance --gpu-headroom-mib (VRAM left unclaimed on every engine card)", 0, UINT32_MAX);
@@ -1306,6 +1309,14 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         native_value("engine.num_speculative_tokens", native->speculative_tokens.value());
         native_value("engine.rope_scaling", native->rope_scaling);
         native_value("engine.prefix_resume", native->prefix_resume);
+        // The YAML is the one source, and the engine's parser the one list of names: a value from anywhere else
+        // would never reach the engine.
+        if (provenance.contains("engine.kv_cache_method"))
+            throw std::runtime_error(
+                "engine.kv_cache_method: set by " +
+                provenance.at("engine.kv_cache_method").at("origin").get<std::string>() +
+                ", which the engine never reads; state kv-cache-method in the native YAML (models.<id>.kv-cache-method)");
+        if (!native->kv_cache_method.empty()) native_value("engine.kv_cache_method", native->kv_cache_method);
         if (native->prefix_cache) {
             values.at("engine").erase("no_prefix_cache");
             provenance.erase("engine.no_prefix_cache");

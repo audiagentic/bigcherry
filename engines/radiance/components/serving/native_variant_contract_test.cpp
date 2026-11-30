@@ -74,6 +74,7 @@ Leaves authored(const Json& doc) {
     Leaves out;
     flatten(doc, "", out);
     out.erase("x-bigcherry.description");
+    out.erase("x-bigcherry.recommended");   // a mark for listings (bc-serve init), not a serving difference
     out.erase("x-bigcherry.variant-of");
     out.erase("x-bigcherry.differs");
     out.erase("server.port"); // Intentional endpoint exemption; actual port remains inspected.

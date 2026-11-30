@@ -1003,6 +1003,32 @@ void measured_plan_cache(Fixture& t) {
                    base_key);
         }
     }
+    // RSC30: the host KV tier's cache method is recorded when the native YAML states it, and only from there.
+    {
+        std::vector<std::string> kernels;   // the config's own list, as the engine's parser would report it
+        std::stringstream listed(r.values.at("engine").at("kernels").get<std::string>());
+        for (std::string kernel; std::getline(listed, kernel, ',');) kernels.push_back(kernel);
+        sv::NativeEngineSettings stated{36081, 262144, 8, 2048, 4096, 3, kernels, "expert_tiered", "ram", "bf16_i8",
+                                        "none", "nearest", true, false, std::nullopt, {}, "copy-all"};
+        auto opts = t.standard();
+        const auto recorded = tresolve(opts, t.facts, &stated);
+        assert(recorded.values.at("engine").at("kv_cache_method") == "copy-all");
+        assert(recorded.provenance.at("engine.kv_cache_method").at("origin") == "native");
+        assert(sv::plan_key(sv::plan_key_inputs(recorded.values, t.facts, id, eid, "")) != std::string());
+        opts.sets = {"engine.kv_cache_method=\"copy-all\""};
+        for (const char* authored : {"copy-all", ""}) {   // beside the YAML's own, and with the YAML silent
+            stated.kv_cache_method = authored;
+            bool refused = false;
+            try {
+                tresolve(opts, t.facts, &stated);
+            } catch (const std::runtime_error& e) {
+                refused = std::string(e.what()).find("models.<id>.kv-cache-method") != std::string::npos;
+            }
+            assert(refused);
+        }
+        stated.kv_cache_method.clear();
+        assert(!tresolve(t.standard(), t.facts, &stated).values.at("engine").contains("kv_cache_method"));
+    }
     // Store, then lookup; a miss is nothing; a tampered entry is an error.
     const auto dir = t.root / "plan-cache";
     assert(!sv::plan_cache_lookup(dir, k).has_value());
@@ -1498,7 +1524,7 @@ void session_engine_plan(Fixture& t) {
             {"max_batched_tokens", 384}, {"checkpoint_interval", 1536}, {"kv_dtype", "bf16"},
             {"ngram_placement", session_resolved.values.at("engine").at("ngram_placement")},
             {"speculative_tokens", 2}, {"rope_scaling", "yarn:4"}, {"prefix_resume", "exact"},
-            {"prefill_interleave", 1}};
+            {"prefill_interleave", 1}, {"kv_cache_method", "copy-all"}};   // the inspector's one optional setting
         ss::Env native_overrides = {
             {"TEST_NATIVE_INSPECT_TP", "3"},
             {"TEST_NATIVE_INSPECT_TP_WIRE", "exact"},

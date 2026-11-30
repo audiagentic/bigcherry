@@ -297,6 +297,26 @@ int main() {
               "a native profile-ops: true is not reported by the inspector");
     }
 
+    {   // RSC30: a stated cache method is reported among the engine's settings, and adds nothing else to the report. An
+        // engine without the seam (no rad0082) refuses the key, so there is nothing to report.
+        const int fd = sealed_memfd(inspected_yaml + "    kv-cache-method: copy-all\n");
+        const auto arg = std::to_string(fd);
+        char* argv[] = {command, inspect, const_cast<char*>(arg.c_str()), nullptr};
+        std::ostringstream buf;
+        auto* saved = std::cout.rdbuf(buf.rdbuf());
+        const auto status = bc::serving::inspect_native_fleet_config_command(3, argv);
+        std::cout.rdbuf(saved);
+        ::close(fd);
+        if (status && *status == 0) {
+            const Json stated = Json::parse(buf.str());
+            Json settings = report.at("engine").at("settings");
+            settings["kv_cache_method"] = "copy-all";
+            check(stated.size() == report.size() && stated.at("engine").size() == report.at("engine").size() &&
+                      stated.at("engine").at("settings") == settings,
+                  "a stated kv-cache-method is not reported among the engine settings alone");
+        }
+    }
+
     for (const auto& mode : {std::string("0"), std::string("auto"), std::string("auto:1")}) {
         const int fd = sealed_memfd(inspected_yaml + "    prefill-interleave: " + mode +
                                   "\n    prefill-room-gate: on\n    long-prefill-token-threshold: 128\n    preempt-wait-ms: 0\n");
