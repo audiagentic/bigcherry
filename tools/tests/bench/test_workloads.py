@@ -19,6 +19,26 @@ class WorkloadsTest(unittest.TestCase):
         })
         self.assertTrue(all(v["version"] == 1 for v in entries.values()))
 
+    def test_board_watts_only_when_asked(self):
+        cfg = {"kind": "stream"}
+        readings = iter([{"0000:03:00.0": 200.0, "0000:09:00.0": 150.0}] * 1000)
+
+        def slow_run(*_):
+            import time
+            time.sleep(0.1)
+            return {"decode_tps": {"median": 30.0, "unit": "tok/s"}}, {}
+        with patch.object(w, "_run_kind", side_effect=slow_run), \
+                patch.object(w.host_facts, "board_watts", side_effect=lambda: next(readings)):
+            metrics, detail = w.execute("decode-1stream", "http://example", Path("."), cfg, 0.01)
+        watts = metrics["run_board_watts"]
+        self.assertEqual(watts["median"], {"0000:03:00.0": 200.0, "0000:09:00.0": 150.0})
+        self.assertEqual(watts["total_median"], 350.0)
+        self.assertGreater(len(watts["per_rep"]), 2)
+        self.assertEqual(detail["power_sample_seconds"], 0.01)
+        self.assertIsNone(w._metric_phase("run_board_watts"), "structured: kept in the record, not a phase metric")
+        with patch.object(w, "_run_kind", side_effect=slow_run):
+            self.assertNotIn("run_board_watts", w.execute("decode-1stream", "http://example", Path("."), cfg)[0])
+
     def test_doc_slices_retain_original_offset_and_prompt(self):
         blob = "some-very-long-doc-body-" * 20000
         rows = list(w.doc_slices(blob, 44000, 1, 3))

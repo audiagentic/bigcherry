@@ -267,7 +267,7 @@ def _run_power(cfg: dict, url: str) -> tuple[dict, dict]:
                      "cpu_power": "not_sampled"}
 
 
-def execute(workload_id: str, url: str, repo_root: Path, cfg: dict) -> tuple[dict, dict]:
+def _run_kind(cfg: dict, url: str, repo_root: Path) -> tuple[dict, dict]:
     kind = cfg["kind"]
     if kind == "doc":
         return _run_doc(cfg, url, repo_root)
@@ -278,6 +278,38 @@ def execute(workload_id: str, url: str, repo_root: Path, cfg: dict) -> tuple[dic
     if kind == "power":
         return _run_power(cfg, url)
     raise WorkloadError(kind)
+
+
+def execute(workload_id: str, url: str, repo_root: Path, cfg: dict,
+            sample_seconds: float | None = None) -> tuple[dict, dict]:
+    """Run the workload. Off by default: with `sample_seconds` (workload run --power-sample-seconds), every kind but `power`
+    (which samples per phase itself) also gets board power sampled at that interval for its whole run: per-card
+    medians, every sample and the total, recorded as the `run_board_watts` metric."""
+    interval = sample_seconds
+    if cfg["kind"] == "power" or not interval:
+        return _run_kind(cfg, url, repo_root)
+    samples: list[dict] = []
+    stop = threading.Event()
+
+    def poll():
+        while not stop.is_set():
+            samples.append({"t": round(time.time(), 3), "w": host_facts.board_watts()})
+            stop.wait(float(interval))
+
+    thread = threading.Thread(target=poll, daemon=True)
+    thread.start()
+    try:
+        metrics, detail = _run_kind(cfg, url, repo_root)
+    finally:
+        stop.set()
+        thread.join(timeout=3)
+    bdfs = sorted({bdf for s in samples for bdf in s["w"]})
+    per_card = {bdf: statistics.median(s["w"][bdf] for s in samples if bdf in s["w"]) for bdf in bdfs}
+    metrics["run_board_watts"] = {"median": per_card, "per_rep": samples, "unit": "W",
+                                  "total_median": round(sum(per_card.values()), 1)}
+    detail["power_sensor"] = "sysfs:power1_average"
+    detail["power_sample_seconds"] = float(interval)
+    return metrics, detail
 
 
 def make_row(workload_id: str, cfg: dict, metrics: dict, detail: dict,
