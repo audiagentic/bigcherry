@@ -58,7 +58,7 @@ struct Settings {
 
     /* The calibrating settings, from facts the launch declares: the heat period (the histogram feed's write period, which is
      * also the poll cadence and the freshness horizon of one missed write), the helper shares and the declared objectives.
-     * The heat-age limit is a declared objective (live_calibration.max_heat_age_ns, from calibration.toml), not a literal here.
+     * The heat-age limit is a declared objective (live_calibration.max_heat_age_ns, from calibration.yaml), not a literal here.
      * No planner margin exists yet, nothing has to dwell, no sample count is required, and the size of a move is set
      * per probe by the driver's ramp. The 1-valued members below (min_residency_ns, min_samples, max_moves,
      * max_moved_bytes) and the 1e-6 margin are the smallest values controls_valid() accepts, not tuned numbers: they say

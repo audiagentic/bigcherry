@@ -16,6 +16,7 @@
 #include "s8_replay.h"
 #include "sdk_check.h"
 #include "serving.h"
+#include "yaml_reader.h"
 #include "lab_experiment.h"
 #include "session.h"
 #include "power_profile_file.h"
@@ -441,14 +442,16 @@ static void sha256_vectors() { /* FIPS 180-4 examples, incl. the two-block 56-by
 void calibration_store(Fixture& t) {
     using bc::serving::Calibration;
     using bc::serving::CalibrationMatch;
+    // The seeds are the release's YAML data file; the refit cache is TOML (the engine writes it).
+    const auto yaml = [](const std::string& text) { return bc::serving::parse_yaml(text, "seed.yaml"); };
     const std::string seed =
-        "schema_version = 1\n"
-        "[[entry]]\nkey = \"calibration.x.v\"\nvalue = 1\nseeded = \"2026-01-01\"\nevidence = \"any\"\n"
-        "[[entry]]\nkey = \"calibration.x.v\"\nmatch = { layout = \"L\" }\nvalue = 2\nseeded = \"2026-01-02\"\n"
-        "evidence = \"layout L\"\n"
-        "[[entry]]\nkey = \"calibration.x.v\"\nmatch = { layout = \"L\", objective = \"latency\" }\nvalue = 3\n"
-        "seeded = \"2026-01-03\"\nevidence = \"L latency\"\n";
-    const Calibration c = Calibration::load(seed);
+        "schema_version: 1\n"
+        "entry:\n"
+        "  - {key: calibration.x.v, value: 1, seeded: \"2026-01-01\", evidence: any}\n"
+        "  - {key: calibration.x.v, match: {layout: L}, value: 2, seeded: \"2026-01-02\", evidence: layout L}\n"
+        "  - {key: calibration.x.v, match: {layout: L, objective: latency}, value: 3, seeded: \"2026-01-03\",\n"
+        "     evidence: L latency}\n";
+    const Calibration c = Calibration::load(yaml(seed));
     assert(c.integer("calibration.x.v", {"m", "other", "latency"}) == 1);
     assert(c.integer("calibration.x.v", {"m", "L", "throughput"}) == 2);
     assert(c.integer("calibration.x.v", {"m", "L", "latency"}) == 3);
@@ -460,7 +463,7 @@ void calibration_store(Fixture& t) {
                                             "[[entry]]\nkey = \"calibration.x.v\"\nmatch = { layout = \"L\" "
                                             "}\nvalue = 20\nseeded = \"2026-02-01\"\n"
                                             "evidence = \"RHP12 refit\"\n");
-    const Calibration r = Calibration::load(seed, cache);
+    const Calibration r = Calibration::load(yaml(seed), cache);
     assert(r.integer("calibration.x.v", {"m", "L", "throughput"}) == 20);
     assert(r.get("calibration.x.v", {"m", "L", "throughput"}).source == "cache");
     assert(r.integer("calibration.x.v", {"m", "L", "latency"}) == 3);
@@ -477,29 +480,28 @@ void calibration_store(Fixture& t) {
     refused([&] { (void)c.get("calibration.y.v", {"m", "L", "latency"}); }, "no entry for calibration.y.v");
     refused(
         [&] {
-            (void)Calibration::load("schema_version = 1\n[[entry]]\nkey = \"calibration.a\"\nvalue = 1\n"
-                                    "seeded = \"d\"\nevidence = \"e\"\nnote = 1\n");
+            (void)Calibration::load(yaml("schema_version: 1\nentry:\n  - {key: calibration.a, value: 1, seeded: d, "
+                                         "evidence: e, note: 1}\n"));
         },
         "unknown key note");
     refused(
         [&] {
-            (void)Calibration::load("schema_version = 1\n[[entry]]\nkey = \"calibration.a\"\nvalue = 1\n"
-                                    "seeded = \"d\"\nevidence = \"e\"\nmatch = { host = \"h\" }\n");
+            (void)Calibration::load(yaml("schema_version: 1\nentry:\n  - {key: calibration.a, value: 1, seeded: d, "
+                                         "evidence: e, match: {host: h}}\n"));
         },
         "allowed: model, layout, objective");
     refused(
         [&] {
-            (void)Calibration::load("schema_version = 1\n[[entry]]\nkey = \"calibration.a\"\nvalue = 1\n"
-                                    "seeded = \"d\"\nevidence = \"\"\n");
+            (void)Calibration::load(yaml("schema_version: 1\nentry:\n  - {key: calibration.a, value: 1, seeded: d, "
+                                         "evidence: \"\"}\n"));
         },
         "evidence must be a non-empty");
     refused(
         [&] {
-            (void)Calibration::load(seed + "[[entry]]\nkey = \"calibration.x.v\"\nvalue = 9\n"
-                                           "seeded = \"d\"\nevidence = \"e\"\n");
+            (void)Calibration::load(yaml(seed + "  - {key: calibration.x.v, value: 9, seeded: d, evidence: e}\n"));
         },
         "duplicate entry");
-    // The compiled-in seeds parse and carry evidence for every rule parameter the plan reads.
+    // The release's seeds (calibration.yaml) parse and carry evidence for every rule parameter the plan reads.
     const Calibration standard = Calibration::standard();
     for (const char* objective : {"latency", "balanced"})
         assert(!standard.get("calibration.kv_backing_floor.fraction_ppm", {"m", "flashnext-4gpu", objective})
@@ -520,8 +522,7 @@ void calibration_store(Fixture& t) {
     // v1: a calibration value is an integer, a string or a boolean; a fraction is parts per million.
     refused(
         [&] {
-            (void)Calibration::load(seed + "[[entry]]\nkey = \"calibration.y.v\"\nvalue = 0.5\n"
-                                           "seeded = \"d\"\nevidence = \"e\"\n");
+            (void)Calibration::load(yaml(seed + "  - {key: calibration.y.v, value: 0.5, seeded: d, evidence: e}\n"));
         },
         "non-integer number");
 }

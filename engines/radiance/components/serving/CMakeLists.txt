@@ -18,12 +18,6 @@ bc_add_contract_generator()
 include("${CMAKE_CURRENT_SOURCE_DIR}/bc_experts.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/owner_map.cmake")
 
-# calibration.toml is compiled in: the seeds bc-serve derives with, each carrying its evidence.
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/calibration.toml" bc_calibration_seed)
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/calibration_seed.inc"
-     "R\"bccal(${bc_calibration_seed})bccal\"\n")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/calibration.toml")
-
 # helper_profile.toml is compiled in: the helper_common values bc-serve writes into the serving manifest.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/helper_profile.toml" bc_helper_profile_seed)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/helper_profile_seed.inc"
