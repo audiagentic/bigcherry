@@ -15,7 +15,6 @@
       "rad0020_vtp14_tp3_pipelined_prefill",
       "rad0021_vtp14_weighted_twoshot_3rank",
       "rad0022_tune_pin",
-      "rad0023_ar_timeline",
       "rad0024_ts3_decode",
       "rad0025_multiseq_pipelined_prefill",
       "rad0026_mixed_pipelined_prefill",
@@ -94,7 +93,6 @@
       "rad0020_vtp14_tp3_pipelined_prefill",
       "rad0021_vtp14_weighted_twoshot_3rank",
       "rad0022_tune_pin",
-      "rad0023_ar_timeline",
       "rad0024_ts3_decode",
       "rad0025_multiseq_pipelined_prefill",
       "rad0026_mixed_pipelined_prefill",
@@ -132,7 +130,6 @@
       "rad0020_vtp14_tp3_pipelined_prefill",
       "rad0021_vtp14_weighted_twoshot_3rank",
       "rad0022_tune_pin",
-      "rad0023_ar_timeline",
       "rad0024_ts3_decode",
       "rad0025_multiseq_pipelined_prefill",
       "rad0026_mixed_pipelined_prefill",
@@ -167,13 +164,13 @@
   },
   "totals": {
     "composed_patches": 42,
-    "edits": 692,
-    "anchors": 660,
-    "upstream_anchors": 625,
+    "edits": 691,
+    "anchors": 659,
+    "upstream_anchors": 624,
     "created_target_anchors": 35,
-    "anchor_sites": 682,
-    "anchor_bytes": 84246,
-    "inserted_bytes": 623906,
+    "anchor_sites": 681,
+    "anchor_bytes": 84216,
+    "inserted_bytes": 623821,
     "created_edits": 32,
     "upstream_files": 84
   },
@@ -1159,10 +1156,7 @@
     {
       "patch": "rad0023_ar_timeline",
       "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
+        "radiance-diag"
       ],
       "files_touched": [
         "libr4d/r4d_ar_oneshot_Nrank_exact.hip"
@@ -1247,36 +1241,6 @@
       "anchor_sites": 7,
       "anchor_bytes": 694,
       "inserted_bytes": 2570,
-      "created_edits": 0
-    },
-    {
-      "patch": "rad0022_tune_pin",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "core/config.cpp",
-        "core/engine_bringup.cpp",
-        "core/rad_core.h",
-        "tests/config_test.cpp"
-      ],
-      "upstream_files": [
-        "core/config.cpp",
-        "core/engine_bringup.cpp",
-        "core/rad_core.h",
-        "tests/config_test.cpp"
-      ],
-      "created_files": [],
-      "edits": 7,
-      "anchors": 7,
-      "upstream_anchors": 7,
-      "created_target_anchors": 0,
-      "anchor_sites": 7,
-      "anchor_bytes": 574,
-      "inserted_bytes": 2531,
       "created_edits": 0
     },
     {
@@ -1391,6 +1355,36 @@
       "anchor_sites": 6,
       "anchor_bytes": 959,
       "inserted_bytes": 1418,
+      "created_edits": 0
+    },
+    {
+      "patch": "rad0022_tune_pin",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/rad_core.h",
+        "tests/config_test.cpp"
+      ],
+      "upstream_files": [
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/rad_core.h",
+        "tests/config_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 6,
+      "anchors": 6,
+      "upstream_anchors": 6,
+      "created_target_anchors": 0,
+      "anchor_sites": 6,
+      "anchor_bytes": 544,
+      "inserted_bytes": 2446,
       "created_edits": 0
     },
     {
@@ -1635,10 +1629,10 @@
         "rad0054_attn_prefill_fp8",
         "rad0074_session_beyond_pool"
       ],
-      "anchors": 34,
-      "anchor_sites": 34,
-      "anchor_bytes": 2683,
-      "inserted_bytes": 23031,
+      "anchors": 33,
+      "anchor_sites": 33,
+      "anchor_bytes": 2653,
+      "inserted_bytes": 22946,
       "patch_count": 14
     },
     {

@@ -31,7 +31,6 @@ patches = [
   "rad0028_rank_consistent_block_drafts",
   "rad0029_rank_own_split",
   "rad0012_helper_kernel_config",
-  "rad0023_ar_timeline",
   "rad0030_int8_pipelined_prefill",
   "rad0036_prefill_governor",
   "rad0046_retained_moe_rows",
@@ -62,29 +61,12 @@ required-state = "diagnostic"
 patches = ["rad0010_routing_evidence"]
 required-state = "diagnostic"
 
-# Required by the helper and kernel ports; engine behavior remains unchanged until RSC07.
-[patch-set.helper-config]
-patches = []
-required-state = "untested"
+# Validated collective timeline is a diagnostic capability, not a stock build obligation.
+[patch-set.ar-timeline]
+patches = ["rad0023_ar_timeline"]
+required-state = "validated"
 
-# Mixed-architecture tensor parallelism (VTP14), each patch inert until its option is given: per-rank kernel code
-# selection and --rank-devices (rad0016), one all-reduce rendezvous shared by libr3 and libr4d (rad0017), an uneven split
-# from --tp-ownership SPEC checked against the model (rad0018/rad0019), and the pipelined prefill's mode and narrowest
-# step as options (rad0020), and link-weighted shards for the three-rank exact two-shot (rad0021). One build serves every split and topology: the layout and the manifest choose them.
-[patch-set.vtp14-mixed-tp]
-patches = [
-]
-required-state = "untested"
-
-# VTP44 evidence tools, built only into the diagnostic source radiance-vtp44-evidence: rad0042 the packed-KV selftest
-# cases, rad0043 complete --expert-stats (protected experts too), rad0044 --expert-route-record, rad0045
-# --expert-route-replay. Evidence: docs/evidence/2026-11-16-vtp44-generic-kv-layouts/ and
-# docs/evidence/2026-11-20-prq06-diagnostic-evidence/.
-[patch-set.vtp44-evidence]
-patches = [
-]
-required-state = "untested"
-
+# VTP44 evidence tools are selected only by radiance-vtp44-evidence.
 [patch-set.rad0042-diagnostic]
 patches = ["rad0042_kv_b16_selftest"]
 required-state = "diagnostic"
@@ -117,19 +99,19 @@ patch-sets = []
 class = "production"
 description = "The pinned upstream source with BigCherry's production patch sets."
 overlay = false
-patch-sets = ["serving-core", "helper-config", "vtp14-mixed-tp"]
+patch-sets = ["serving-core"]
 
 [source.radiance-diag]
 class = "diagnostic"
-description = "The pinned upstream source with the production patch sets plus remote-MoE diagnostics (rad0004); build it with build.moe-diag."
+description = "The pinned upstream source with the production patch sets plus remote-MoE diagnostics (rad0004) and one-shot collective timeline (rad0023); build it with build.moe-diag."
 overlay = false
-patch-sets = ["serving-core", "moe-remote-diag", "helper-config", "vtp14-mixed-tp"]
+patch-sets = ["serving-core", "moe-remote-diag", "ar-timeline"]
 
 [source.radiance-routing-evidence]
 class = "diagnostic"
 description = "Production Radiance plus RHP01 opt-in host histogram coverage diagnostics; not a production source."
 overlay = false
-patch-sets = ["serving-core", "routing-evidence", "helper-config", "vtp14-mixed-tp"]
+patch-sets = ["serving-core", "routing-evidence"]
 
 [source.radiance-vtp44-evidence]
 class = "diagnostic"
@@ -137,9 +119,6 @@ description = "Production Radiance plus the VTP44 evidence tools (KV selftest ca
 overlay = false
 patch-sets = [
   "serving-core",
-  "helper-config",
-  "vtp14-mixed-tp",
-  "vtp44-evidence",
   "rad0042-diagnostic",
   "rad0043-diagnostic",
   "rad0044-diagnostic",

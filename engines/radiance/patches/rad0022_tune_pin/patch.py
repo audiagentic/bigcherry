@@ -105,14 +105,6 @@ CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", descripti
 
 ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description="VTP31 tune pin to the selector", edits=(
     _edit(
-        "tp-include",
-        "#include \"rad_internal.h\"\n",
-        "#include \"rad_internal.h\"\n"
-        "#include <cstdlib> /* BC_VTP31_TUNE_PIN_INCLUDE: setenv */\n",
-        guard="BC_VTP31_TUNE_PIN_INCLUDE",
-        max_span=2,
-    ),
-    _edit(
         "tp-apply",
         "int Engine::load_plugins() {\n",
         "int Engine::load_plugins() {\n"

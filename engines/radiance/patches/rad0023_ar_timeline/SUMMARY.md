@@ -14,7 +14,7 @@ kernel takes no stamp and does the same work.
 
 ## Outcome
 
-Untested (not promoted). Built to split a host-staged decode all-reduce into push, peer wait and fold (VTP31
+Validated historically; diagnostic-source-only on the 2.4.1 candidate (runtime requalification pending). Built to split a host-staged decode all-reduce into push, peer wait and fold (VTP31
 experiment 2).
 
 ## Detail

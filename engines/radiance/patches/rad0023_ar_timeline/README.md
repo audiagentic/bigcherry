@@ -30,7 +30,7 @@ the round trip, and the rest is a peer arriving later.
 
 ## Outcome
 
-Untested (not promoted). A diagnostic for VTP31 experiment 2.
+Validated historically; on the 2.4.1 candidate it is selected only by the existing radiance-diag source. Build that source for R4D_AR_TIMELINE capture, not the stock radiance source. The analysis tool and promotion evidence remain unchanged. The stock source uses the native one-shot unit; runtime requalification is pending.
 
 ## Detail
 

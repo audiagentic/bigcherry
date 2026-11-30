@@ -51,6 +51,9 @@ Each reduction has native successor/remaining delta and exact evidence, archive 
 
 ## Notes
 
+2026-11-30 first bounded slice on REL02 candidate: rad0022 redundant cstdlib include anchor removed (native engine_bringup.cpp already includes it); rad0023 validated diagnostic now selected only by radiance-diag, no dependent patches or libr3 rewrite references, tool and source preserved. rad0031 retained because rad0032 requires its timeline kernel signature. Removed three empty patch sets, exact resolved source order unchanged except intended rad0023 membership. Stock 36 to 35 patches, 8 fewer anchors; all-composed union 42 patches/659 anchors/84 files, 1 fewer anchor overall. Compared entire old/new production tree: only engine_bringup.cpp (one redundant include) and r4d_ar_oneshot_Nrank_exact.hip (byte-identical to native) differ; gate1 clean; 17 focused offline tests passed. Scope is candidate only; production loses one-shot trace capture, use radiance-diag; full syntax/build and runtime quality/performance still required. Preserve owned kernel implementations. Further seam contraction after baseline.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
+- 2026-11-30T05:31:26.499159+00:00 (updated-by): Updated: section:notes
