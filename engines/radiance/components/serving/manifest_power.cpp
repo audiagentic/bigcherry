@@ -65,31 +65,6 @@ bool same_policy(const power::PowerPlan& x, const power::PowerPlan& y) {
 }
 } // namespace
 
-v2::Status approve_power(const v2::PowerPlan& resolved, const std::vector<power::SelectedGpu>& cards,
-                         power::Hardware& hardware, power::Records& records, power::SessionPower::Predicate owner,
-                         const std::string& run_id, const std::string& workload) {
-    if (resolved.mode != v2::PowerMode::kApply || resolved.devices.size() != cards.size())
-        return refusal("approval needs an applying plan for exactly the selected cards");
-    const auto digest = power::Digest::parse(resolved.profile_digest);
-    if (!digest)
-        return digest.error();
-    power::PowerPlan plan;
-    plan.mode = power::Mode::apply;
-    plan.profile = resolved.profile;
-    plan.profile_digest = digest.value();
-    plan.manifest_digest = digest.value();   // no serving manifest: the receipt records the approved settings' digest
-    for (size_t i = 0; i < cards.size(); ++i) {
-        if (resolved.devices[i].bdf != cards[i].pci.value)
-            return refusal("approval card order differs from the resolved plan");
-        plan.devices.push_back({cards[i], power::tuning_of(resolved.devices[i].settings)});
-    }
-    power::SessionPower transaction(plan, run_id, hardware, records, std::move(owner), [] { return true; });
-    transaction.set_workload(workload);
-    if (auto error = transaction.begin())
-        return error;
-    return transaction.finish();
-}
-
 ManifestPower::ManifestPower(power::Hardware& hardware, power::Records& records, power::Sensor& sensor,
                              power::SessionPower::Predicate owner, std::string workload)
     : hardware_(hardware), records_(records), sensor_(sensor), owner_(std::move(owner)),
@@ -106,7 +81,7 @@ v2::Status ManifestPower::begin(const v2::Manifest& manifest, v2::PlanUse use) {
     if (!plan)
         return plan.error();
     // Whether to apply was decided once, by the S10 plan (the profile's default_mode or --allow-power-apply); the owner lock,
-    // the probe ranges, the qualifying receipt and the readback still gate every write.
+    // the probe ranges and the readback still gate every write.
     for (const auto& bdf : manifest.spec.processes.engine.device.gpus) {
         const auto pci = power::PciAddress::parse(bdf);
         if (!pci)

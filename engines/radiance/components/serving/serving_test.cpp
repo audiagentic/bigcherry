@@ -2730,7 +2730,7 @@ void helper_vram_owner_graph(Fixture& t) {
             throw std::runtime_error("a lab serve stopped during measurement was not a failure: " + early_record.dump());
 
         // A plan that would apply power is refused before the power admission: a config selecting a capped profile, a
-        // site naming every card's cap, and the lab-only qualifying apply.
+        // site naming every card's cap, and the operator's authorization.
         const auto power_before = in.power;
         const auto admission_before = in.native_admission;
         {
@@ -2753,7 +2753,6 @@ void helper_vram_owner_graph(Fixture& t) {
             env["TEST_NATIVE_INSPECT_POWER_SITE"] = Json{{"schema", 1}, {"devices", devices}}.dump();
         }
         in.power.apply = true;
-        in.power.evidence.qualify = true;
         in.power.evidence.probe = [](const std::string& bdf) {
             bc::serving::v2::S10DeviceProbe probe;
             probe.bdf = bdf;
@@ -3082,9 +3081,9 @@ void power_profile_selection() {
     const std::string ordered = key_of(two);
     two["processes"]["engine"]["device"]["gpus"] = Json::array({"0000:09:00.0", "0000:03:00.0"});
     assert(key_of(two) != ordered && ordered != key);
-    // --qualify-power is a lab apply: refused on its own, before any config is read
+    // --qualify-power is gone: an unknown option, refused before any config is read
     const auto qualify_alone = run_bc_serve({"serve", "any", "--run-dir", "/tmp/qualify-alone", "--qualify-power"});
-    assert(qualify_alone.exit_code != 0 && qualify_alone.output.find("--allow-power-apply") != std::string::npos);
+    assert(qualify_alone.exit_code != 0 && qualify_alone.output.find("unknown option") != std::string::npos);
 }
 
 // `serve NAME`: an explicit config source overrides the release's NAME.yaml; the release answers for other names.

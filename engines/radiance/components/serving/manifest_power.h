@@ -46,11 +46,4 @@ class ManifestPower final {
     std::vector<std::optional<power::Window>> floor_;
 };
 
-// `bc-serve power-approve`: apply a resolved plan, read it back and restore the originals through the same transaction
-// a start uses, which leaves the receipts that approve these settings on these cards. No engine runs in between, so it
-// says nothing about stability under load. `cards` are in the plan's device order.
-v2::Status approve_power(const v2::PowerPlan& resolved, const std::vector<power::SelectedGpu>& cards,
-                         power::Hardware& hardware, power::Records& records, power::SessionPower::Predicate owner,
-                         const std::string& run_id, const std::string& workload);
-
 } // namespace bc::serving::session

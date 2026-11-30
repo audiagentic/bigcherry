@@ -60,12 +60,11 @@ Shipped model configurations name no power profile, so they use `default` from `
   any write. Every profile in the file is checked, selected or not. The start log shows the chain and effective settings.
 - **Efficient.** `engines/radiance/examples/power-profiles.efficient.yaml` is an example that nothing loads: copy its
   `efficient` profile into the file and set `default: {extends: efficient}`; `default: {extends: stock}` goes back.
-- **Approval.** A profile with `default_mode: apply` is applied at start and restored at stop. Cards without a
-  qualification receipt for these settings do not fail the start: nothing is written to any card and one warning names
-  them. `bc-serve power-approve CONFIG --work-root DIR --model-root MODEL_DIR` applies the config's
-  settings, reads them back, restores them and writes the receipts (`--profile-name` approves another profile). The lab
-  flags `--allow-power-apply --qualify-power` on a start also write them. A receipt shows that apply, readback and restore worked, not that the settings are stable
-  under load.
+- **Applying.** A profile with `default_mode: apply` is applied at start and restored at stop; others apply only with
+  `--allow-power-apply`. A setting outside the card's probed range, or a gfx1100 VDDGFX offset without an SCLK maximum,
+  refuses the start before any write. Every write is read back and journalled, and the originals are restored at stop
+  (`bc-serve power-recover` restores an unresolved journal). This shows the writes work and are undone, not that the
+  settings are stable under load.
 - **Writes** need `--work-root` (equal to `BC_WORK_ROOT` where the host sets it) and its power owner lock. Deciding who
   may use the cards is the host platform's business. Stock baseline and parity arms select `stock` explicitly, so keep that
   profile in the file.
