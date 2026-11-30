@@ -120,8 +120,8 @@ NATIVE_ARGS=(--run-dir "$RUN" --model-root "$BC_MODEL_ROOT" --engine-binary "$BU
              --allow-power-apply
              --work-root "$BC_WORK_ROOT")   # the host-wide model-identity cache lives there
 # The default is stock (observe only): bc-serve refuses a named non-stock profile without its rule file, and the stored
-# baseline was taken with the cards' own settings. The power profile is explicit so a held GPU lease can apply only qualified,
-# journalled settings; a missing lease or missing qualification fails closed.
+# baseline was taken with the cards' own settings. The power profile is explicit so only probed-range, journalled settings
+# are applied; a setting outside the probed range fails closed.
 # The owner derives the runtime home from --engine-binary.
 # The helpers need the workload heat file (it has no portable path). The default is the Flash-Next mixed-workload heat,
 # the launcher's default when the v1.17.0 baseline was taken (that run's own copy was lost; this is the 2026-11-18

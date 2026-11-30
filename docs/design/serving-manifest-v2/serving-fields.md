@@ -258,7 +258,7 @@ Contract fingerprint `sha256:c2e392e95b8d530cdac0bd5bd27a64b5715730aaec977f01625
 | `/spec/processes/helpers/[]/settings` | `helperPatch` |  | policy |  | This role's partial override of `helper_common`. |
 | `/spec/plan` | object `Plan` | yes | derived |  | Measured and planned state the engine and helpers verify at start-up. |
 | `/spec/plan/power` | object `PowerPlan` | yes | derived |  | S10-resolved immutable per-BDF power plan. |
-| `/spec/plan/power/mode` | one of `"observe"`, `"apply"` | yes | policy |  | Observe never writes; apply requires qualified settings. |
+| `/spec/plan/power/mode` | one of `"observe"`, `"apply"` | yes | policy |  | Observe never writes; apply requires settings inside the probed ranges. |
 | `/spec/plan/power/profile` | `powerProfileName` | yes | policy |  | Echo of intent.power.profile; semantic equality is checked by S10. |
 | `/spec/plan/power/profile_digest` | `digest` | yes | derived |  | Digest of immutable resolved named profile content. |
 | `/spec/plan/power/devices` | array of object `PowerDevice` (1–32) | yes | derived |  | Selected engine BDFs (one per TP rank) and helper BDFs. |

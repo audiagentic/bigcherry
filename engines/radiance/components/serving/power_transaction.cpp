@@ -807,7 +807,7 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
     if (!allowed)
         return allowed.error();
     Journal record = std::move(allowed.value());
-    record.events.push_back({EventKind::recovery, {}, "explicit recovery; not a qualification"});
+    record.events.push_back({EventKind::recovery, {}, "explicit recovery"});
     v2::Status failure;
     Observation stopping{Moment::stop, ObservationState::restored, "", {}};
     for (auto it = record.touched.rbegin(); it != record.touched.rend(); ++it) {
