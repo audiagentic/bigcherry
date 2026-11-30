@@ -1,6 +1,6 @@
 # moe-remote: the remote-MoE hand-off. The helper process (r3_moe_worker) computes routed experts for an engine on
 # another card family, and the libr3moe plugin is the engine-side mailbox (RAD02, RCS04). Arch-neutral in its
-# protocol; the cards it runs on are the card types in engines/radiance/archs.toml (RAD23): the helper and the mailbox plugin are
+# protocol; the cards it runs on are the card types in engines/radiance/archs.yaml (RAD23): the helper and the mailbox plugin are
 # built for every one of them, so a new card type is a stanza there and not an edit here.
 #
 #   cmake -S engines/radiance/components/moe-remote -B <build> -G Ninja -DCMAKE_PREFIX_PATH=<installed radiance> \
@@ -11,18 +11,18 @@ find_package(radiance REQUIRED)
 rad_plugin_defaults()
 find_package(Threads REQUIRED)
 
-# GPU targets: the card types of archs.toml, unless -DR3MOE_TARGETS narrows them (a quick build for one card).
-file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../../archs.toml arch_lines REGEX "^\\[arch\\.gfx[0-9a-f]+\\]")
+# GPU targets: the card types of archs.yaml, unless -DR3MOE_TARGETS narrows them (a quick build for one card).
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../../archs.yaml arch_lines REGEX "^  gfx[0-9a-f]+:$")
 set(arch_targets "")
 foreach(line ${arch_lines})
-  string(REGEX MATCH "arch\\.(gfx[0-9a-f]+)" _ "${line}")
+  string(REGEX MATCH "(gfx[0-9a-f]+)" _ "${line}")
   list(APPEND arch_targets ${CMAKE_MATCH_1})
 endforeach()
 if(NOT arch_targets)
-  message(FATAL_ERROR "moe-remote: no [arch.gfx...] table in engines/radiance/archs.toml")
+  message(FATAL_ERROR "moe-remote: no card type under arch: in engines/radiance/archs.yaml")
 endif()
-set(R3MOE_TARGETS "${arch_targets}" CACHE STRING "GPU targets the remote-MoE helper and mailbox plugin are compiled for (default: every card type in archs.toml)")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../archs.toml)
+set(R3MOE_TARGETS "${arch_targets}" CACHE STRING "GPU targets the remote-MoE helper and mailbox plugin are compiled for (default: every card type in archs.yaml)")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../archs.yaml)
 
 set(RADIANCE_SRC "" CACHE PATH "radiance source tree (the plugin ABI headers are read from it)")
 if(NOT EXISTS "${RADIANCE_SRC}/abi")

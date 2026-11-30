@@ -85,8 +85,8 @@ class ChangedPathsIntegration(unittest.TestCase):
         }), "run=false")
 
     def test_layout_and_arch_data_build(self):
-        # declared build inputs (engine.toml [build] repo-inputs): bc-serve embeds both, moe-remote reads archs.toml
-        for name in ("engines/radiance/layouts/flashnext.toml", "engines/radiance/archs.toml"):
+        # declared build inputs (engine.toml [build] repo-inputs): moe-remote reads archs.yaml
+        for name in ("engines/radiance/layouts/flashnext.toml", "engines/radiance/archs.yaml"):
             self.assertEqual(self.check({name: name}), "run=true", name)
 
     def test_build_tooling_and_config_build(self):

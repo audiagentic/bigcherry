@@ -1,4 +1,5 @@
 #include "serving.h"
+#include "data_files.h"
 
 #include "serving_codec.h"
 #include "live_policy.h"
@@ -887,6 +888,11 @@ const std::string cache_note = work_root.empty()
 
 int main(int argc, char** argv) {
     try {
+        // An installed release carries its data files (card types, ...) under data/.
+        std::error_code self_error;
+        if (const auto self = fs::read_symlink("/proc/self/exe", self_error); !self_error)
+            if (const auto prefix = bc::serving::installed_prefix(self))
+                bc::serving::set_data_dir(*prefix / "data");
         if (argc > 1) {
             const std::string cmd(argv[1]);
             if (cmd == "explain")

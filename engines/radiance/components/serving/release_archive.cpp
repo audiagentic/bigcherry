@@ -60,6 +60,12 @@ constexpr std::array<std::string_view, 21> kNativeProfiles = {
     "qwen27b-tp3-q8-capacity",
     "qwen27b-tp3-q8",
 };
+// The data files bc-serve reads at run time (card types, ...): data/NAME.yaml, exactly this set
+// (tools/bigcherry/release/runtime_assets.py SHIPPED_DATA).
+constexpr std::array<std::string_view, 1> kDataFiles = {"data/archs.yaml"};
+bool is_data_file(std::string_view name) {
+    return std::ranges::find(kDataFiles, name) != kDataFiles.end();
+}
 // Installed profiles are bound to their original manifest, not this binary's
 // candidate allowlist. Only a single, bounded YAML filename is structurally valid.
 bool is_config_profile(std::string_view name) {
@@ -113,7 +119,7 @@ bool runtime_member(const std::string& name, ProfilePolicy policy) {
         "heat/flashnext-mixed.hot-first",
         "heat/perf51.rank0.hot-first",
     };
-    if (exact.contains(name) || (policy == ProfilePolicy::candidate ? is_native_profile(name) : is_config_profile(name)))
+    if (exact.contains(name) || is_data_file(name) || (policy == ProfilePolicy::candidate ? is_native_profile(name) : is_config_profile(name)))
         return true;
     if (prefix(name, "radiance_home/vectors/"))
         return name.size() > std::string("radiance_home/vectors/").size();
@@ -170,7 +176,7 @@ void check_interpreter(const fs::path& path, const std::string& name) {
     require(!(input.gcount() == 2 && shebang[0] == '#' && shebang[1] == '!'), ErrorCode::unsafe_archive,
             "script shebang: " + name);
     const auto suffix = fs::path(name).extension().string();
-    const bool native_profile = is_config_profile(name);
+    const bool native_profile = is_config_profile(name) || is_data_file(name);
     if (!native_profile && suffix != ".toml" && suffix != ".json" && suffix != ".txt" &&
         suffix != ".ini" && suffix != ".conf")
         return;

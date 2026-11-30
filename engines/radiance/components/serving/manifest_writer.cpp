@@ -297,7 +297,7 @@ Json static_provenance(bool measured, bool engine_only) {
     p["/spec/processes/engine/execution"] = record("profile", "serving profile", "policy", "exact");
     if (!engine_only)
         p["/spec/processes/helper_common"] = record("profile", "serving/helper_profile.toml (parity-tested against the launcher and component settings)", "policy", "exact");
-    p["/spec/processes/helpers"] = record("derived", "archs.toml, layout and budget derivation", "derived", "estimate",
+    p["/spec/processes/helpers"] = record("derived", "archs.yaml, layout and budget derivation", "derived", "estimate",
                                           Json::array({"/spec/facts/gpus", "/spec/intent/layout", "/spec/calibration"}));
     p["/spec/plan"] = record("derived", "bc::experts owner selection and the rad0011 measured plan", "derived", "estimate",
                              Json::array({"/spec/intent", "/spec/facts", "/spec/calibration"}));

@@ -330,7 +330,7 @@ Result<S10Inputs> s10_inputs(const Manifest &m, const bc::serving::Resolved &r, 
     room.physical_vram_bytes = gpu->vram.total_mib * kMiB;
     room.live_claimable_bytes = gpu->vram.available_mib * kMiB;
     room.arch_reserve_bytes = static_cast<int64_t>(bc::serving::arch_reserve_mib(gpu->arch)) * kMiB;
-    room.reserve_evidence = "archs.toml reserve-mib for " + gpu->arch;
+    room.reserve_evidence = "archs.yaml reserve-mib for " + gpu->arch;
     room.owned_experts = m.spec.plan.owner_map.helpers.at(i).count;
     s.helpers.push_back(room);
   }

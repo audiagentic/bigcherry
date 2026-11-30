@@ -44,6 +44,10 @@ class RuntimeAssetsTests(unittest.TestCase):
             seed = self.root / "tools/lab/radiance/heat" / name
             seed.parent.mkdir(parents=True, exist_ok=True)
             seed.write_bytes(("heat fixture: " + name).encode())
+        for name in assets.SHIPPED_DATA:
+            data = self.root / "engines/radiance" / name
+            data.parent.mkdir(parents=True, exist_ok=True)
+            data.write_text("schema: 1\n")
         self.committed_heat = mock.patch.object(assets, "check_committed_heat")
         self.committed_heat.start()
         self.committed_config = mock.patch.object(assets, "check_committed_config")
@@ -343,10 +347,12 @@ class RuntimeAssetsTests(unittest.TestCase):
         for pattern, required in assets.RUN_MANIFEST:
             if not required:
                 continue
-            if pattern.startswith(("configs/", "heat/")):
+            if pattern.startswith(("configs/", "heat/", "data/")):
                 members = ([self.root / "engines/radiance" / pattern] if pattern.startswith("configs/")
-                           else [self.root / "tools/lab/radiance" / pattern])
-                refusal = "RSC12 config closure changed" if pattern.startswith("configs/") else "heat"
+                           else [self.root / "engines/radiance" / pattern.removeprefix("data/")]
+                           if pattern.startswith("data/") else [self.root / "tools/lab/radiance" / pattern])
+                refusal = ("RSC12 config closure changed" if pattern.startswith("configs/")
+                           else "data file" if pattern.startswith("data/") else "heat")
             else:
                 members = list(self.build.glob(pattern))
                 refusal = "missing runtime requirement"

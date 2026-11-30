@@ -178,6 +178,7 @@ class Fixture {
             add("configs/unreviewed.yaml", "cards: [0]\n");
         add("heat/flashnext-mixed.hot-first", "mixed production heat seed\n");
         add("heat/perf51.rank0.hot-first", "baseline heat seed\n");
+        add("data/archs.yaml", "schema: 1\narch: {}\n");
 
         if (fault == Fault::benchmark_catalog)
             add("radiance_home/kernels.rkb", "benchmark fixture");

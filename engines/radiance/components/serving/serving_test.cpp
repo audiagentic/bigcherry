@@ -1187,7 +1187,7 @@ void measured_plan_cache(Fixture& t) {
 
 
 
-// RAD49 steps 3-4: two helpers behind a TP2 engine. The budgets are each card less its archs.toml reserve (no
+// RAD49 steps 3-4: two helpers behind a TP2 engine. The budgets are each card less its archs.yaml reserve (no
 // budget-mib), the RX 6900 XT is the tail, the combine is on, and the manifest carries both helpers behind the
 // two ranks.
 

@@ -128,6 +128,6 @@ Resolved resolve(const Options& options, const Json& facts,
 /* The one named config of Options::inspected as a layout, with its file: {"layout": {name: table}, "source": {name: path},
  * "kind": {name: "config"}}. Refused when no config was read. */
 Json load_layouts(const Options& options);
-/* archs.toml reserve-mib of a card type: the VRAM a card of it keeps free. */
+/* archs.yaml reserve-mib of a card type: the VRAM a card of it keeps free. */
 uint64_t arch_reserve_mib(const std::string& arch);
 } // namespace bc::serving
