@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.0.0...bc-platform-2.0.1) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** accept the published 2031 line until the pin reaches it; drop the duplicate changelog entry ([#1919](https://github.com/audiagentic/bigcherry/issues/1919)) ([e5950dc](https://github.com/audiagentic/bigcherry/commit/e5950dc25ec67b5379078a388ecab9e651ba485c))
+* **radiance:** the release manifest follows the pinned Radiance version again ([#1914](https://github.com/audiagentic/bigcherry/issues/1914)) ([a628483](https://github.com/audiagentic/bigcherry/commit/a6284831ef6a39263ba576b8f3b2bc0cbab4be09))
+
 ## [2.0.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-1.94.4...bc-platform-2.0.0) (2026-11-30)
 
 

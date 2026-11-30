@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261130_030058_recorded-that-the-local-model_1801",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Notes that the Claude Code client at max effort with a 256K context and a 100K thinking budget was accepted by the server, and that the first turn was stopped by hand after 3.6 minutes of streaming.",
+  "timestamp-utc": "2026-11-30T03:00:58.946763Z",
+  "user-summary-candidate": "Recorded that the local model accepts Claude Code's highest thinking level."
+}

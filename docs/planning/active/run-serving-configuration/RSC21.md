@@ -96,6 +96,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 
 - 2026-11-30 owner direction (relayed by the lead): any Claude Code test against the local model uses a 256K context (CLAUDE_CODE_MAX_CONTEXT_TOKENS) and a very high thinking budget or effort; the HTTP 400 at the client's default effort is a server defect to fix, not a setting to avoid. Cause (the lead, checked on cards with the installed release): Qwen3.8's chat template accepts reasoning_effort xhigh (default), medium and low only, and Claude Code sends high; the engine's reasoning-effort-map key (FROM=TO) maps it, and the shipped configs carry high=xhigh,max=xhigh (queued fix). The first client session (docs/evidence/2026-11-30-rsc21-short-resume, section C) therefore ran at effort medium and with the default context; it is to be redone at 256K and the highest effort against a config with the map, with budgets large enough that the model's thinking does not use the whole reply (Qwen thinks until the budget ends unless enable_thinking is false). Not done yet.
 
+- 2026-11-30 13:33-13:37 AEDT redo of the Claude Code session on installed 2031.0.0, default (efficient) power applied, a scratch config with reasoning-effort-map high=xhigh,max=xhigh, client at --effort max, CLAUDE_CODE_MAX_CONTEXT_TOKENS=262144, MAX_THINKING_TOKENS=100000, output 64000: the request was accepted (no 400) and the first turn streamed about 4,800 events in 3.6 minutes without a reply, then was stopped by hand (the user asked for a shorter check; max-effort turns think for minutes). So acceptance at the highest effort through the real client is confirmed; a finished multi-turn session at that effort was not run, and cache reuse across turns is as measured in the first session. A full-length turn can be run later if wanted: one turn, short prompt, a turn limit.
+
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
@@ -107,3 +109,4 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 - 2026-11-30T00:25:17.394390+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:45:56.859531+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T02:28:19.346223+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:00:26.261674+00:00 (updated-by): Updated: section:notes
