@@ -1,6 +1,6 @@
 # Host KV tier: swappable cache methods
 
-Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); the rest is not. Plan: RSC30.
+Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); slice 2 under way: prefix closure built, `bounded-writeback` not yet. Plan: RSC30.
 
 ## Why
 
@@ -32,8 +32,13 @@ cannot corrupt the cache. A method gets no pointer to the arena, the transfer en
 7. Distinct reachable tokens, resumable tokens (bounded by checkpoints) and duplicate bytes are accounted
    separately.
 
-The current engine does not enforce invariant 1: expiry, capacity drops and eviction of an uncopied VRAM entry can
-leave host entries that no lookup can reach.
+Before slice 2 the engine did not enforce invariant 1: expiry, capacity drops and eviction of an uncopied VRAM entry
+left host entries that no lookup could reach (5,319 such states over the ten recorded traces). Slice 2's closure
+change makes the prefix index a tree (parent and child links from the chained hashes at publication) and makes
+removing an entry for good remove its subtree. A drop the tiers make is recorded under their lock and settled under
+the scheduler's lock, after a capacity pass's reports and after a restore's rebinds, so a descendant a restore
+brought back is released once, by the cache. A snapshot handed out or reserved when its entry goes stays in its slot
+until the step ends or the save lands. An eviction is refused while a descendant is held or read by a live sequence.
 
 ### Interface
 

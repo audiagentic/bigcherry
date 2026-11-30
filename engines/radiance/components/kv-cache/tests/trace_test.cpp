@@ -9,8 +9,11 @@
  * The fixtures were recorded from the tier before it had cache methods: Radiance 2.4.1 with the managed patches
  * rad0076 and rad0078-rad0081, plus golden/pre-seam-dedup.diff and nothing else. That diff is the one change the
  * seam makes to what the tier does here: a key forgotten and published again while it waited got two copy jobs.
- * To record again, build this file against that tree and run it with --record. They are the tier's behaviour; record
- * from a later tree only where a change to it is intended.
+ * Slice 2 recorded them again for prefix closure, the one intended change: removing an entry for good removes its
+ * subtree, and a drop the tiers make is settled after the reports and rebinds. The fixtures before it are kept in
+ * golden-pre-closure. Record from a later tree only where a change of behaviour is intended.
+ *
+ * After every op the invariants (invariants.h) are checked; any violation fails the test.
  *
  * One line per op: what was done, what it returned (jobs, counts, entries the tier dropped), the tier's counters and a
  * digest of every key's state. The ops include transfers left outstanding while other ops run, whole batches that fail
@@ -218,6 +221,9 @@ public:
                 ++seen_["restored"];
             }
         }
+        /* As the engine does, after the rebinds: what a failed promotion took with it leaves the index. */
+        const int64_t settled = pc_.settle();
+        if (settled) out += " settled=" + std::to_string(settled);
         return out;
     }
 
@@ -298,6 +304,7 @@ public:
                 tiers_.report(j, true);
                 ++seen_["host drop"];
             }
+            pc_.settle();
             return out;
         }
         if (k < 69) {
@@ -488,12 +495,10 @@ int main(int argc, char** argv) {
             ++bad;
         }
     }
-    /* Every kind must hold, except closure: the tier before slice 2 does not keep it (the design's "Invariants"), so
-     * it is reported until the mechanism does. */
     std::printf("\ninvariants:");
     for (const char* k : {"slots", "jobs", "index", "closure"}) {
         std::printf(" %s=%lld", k, (long long)broken[k]);
-        if (broken[k] > 0 && std::strcmp(k, "closure") != 0) ++bad;
+        if (broken[k] > 0) ++bad;
     }
     std::printf("\n%s\n", bad ? "FAIL" : record ? "recorded" : "OK");
     return bad ? 1 : 0;

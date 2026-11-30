@@ -26,6 +26,9 @@ Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from
 - Every call to a method is made under the scheduler lock. `core/engine.cpp` now takes it for the plan that picks
   host victims too: a request cancelled on a server thread asks the method for a reclaim plan, so that plan could
   otherwise run beside it.
+- Prefix closure (slice 2): the cache index is a tree; removing an entry for good (an eviction, expiry, a release, a
+  host drop, a failed promotion) removes its subtree, settled outside the tier's lock. The trace fixtures were recorded
+  again for it; the earlier ones are kept in `tests/golden-pre-closure`.
 - The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
 - Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are
   promoted together.

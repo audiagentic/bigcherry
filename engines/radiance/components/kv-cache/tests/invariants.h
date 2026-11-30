@@ -6,7 +6,8 @@
  *   slots       every host slot has one owner: a record's own slot or an outstanding write-back job's
  *   jobs        one outstanding job per record, and a record is pending exactly while it has one
  *   index       the cache and the tier agree: an entry out of VRAM has a host record, a host-only record has an entry
- *   closure     the union of VRAM and host entries is prefix-closed: every entry's parent is indexed too */
+ *   closure     the union of VRAM and host entries is prefix-closed: every entry's parent is indexed too, the
+ *               parent/child links agree both ways, and no tier drop is left unsettled between operations */
 #pragma once
 
 #include "mem/kvtier.h"
@@ -103,6 +104,19 @@ struct CacheMethodTestAccess {
         for (const auto& [key, rec] : t.recs_)
             if (rec.tier == KVTier::Host && !rec.doomed && !c.map_.count(key))
                 r.add("index", "host record no lookup can find, " + hex(key));
+        if (c.unsettled()) r.add("closure", std::to_string(c.unsettled()) + " drops not settled");
+        for (const auto& [key, e] : c.map_) {
+            if (e.parent.valid()) {
+                const auto p = c.map_.find(e.parent);
+                bool listed = false;
+                if (p != c.map_.end())
+                    for (BlockHash k = p->second.first_child; k.valid() && !listed; k = c.map_.at(k).next_sibling)
+                        listed = k == key;
+                if (!listed) r.add("closure", "entry not among its parent's children, " + hex(key));
+            }
+            for (BlockHash k = e.first_child; k.valid(); k = c.map_.at(k).next_sibling)
+                if (!c.map_.count(k) || c.map_.at(k).parent != key) r.add("closure", "child link without parent link, " + hex(k));
+        }
         if (parent)
             for (const auto& [key, e] : c.map_) {
                 BlockHash p;

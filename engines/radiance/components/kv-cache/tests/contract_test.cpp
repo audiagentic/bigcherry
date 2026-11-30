@@ -412,9 +412,18 @@ struct Cache {
         }
         return v;
     }
+    static std::vector<BlockHash> chain(const std::vector<int32_t>& tokens) {
+        std::vector<BlockHash> v;
+        BlockHash parent;
+        for (size_t b = 0; (b + 1) * kBlock <= tokens.size(); ++b) {
+            parent = chain_block_hash(parent, tokens.data() + b * kBlock, kBlock, nullptr, 0, (int64_t)b * kBlock);
+            v.push_back(parent);
+        }
+        return v;
+    }
     /* One conversation of `blocks` entries, published and over. */
-    void publish(int family, int blocks) {
-        const std::vector<int32_t> tokens = prompt(family, blocks);
+    void publish(int family, int blocks) { publish_tokens(prompt(family, blocks)); }
+    void publish_tokens(const std::vector<int32_t>& tokens) {
         const uint64_t id = next_id++;
         CHECK(kv.add_sequence(id) == RAD_OK);
         CHECK(kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
@@ -442,6 +451,87 @@ std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> all(kvc::Recl
             p.take.push_back({ c.id, a });
         }
     };
+}
+
+/* The candidate of this depth used least recently, evicted; nothing else. */
+std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> evict_at(int64_t depth) {
+    return [depth](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
+        const kvc::Candidate* pick = nullptr;
+        const std::vector<kvc::Candidate> got = drain(q.resident);
+        for (const auto& c : got)
+            if (c.value.depth == depth && (!pick || c.value.used_ns < pick->value.used_ns)) pick = &c;
+        if (pick) p.take.push_back({ pick->id, kvc::ReclaimAction::Evict });
+    };
+}
+
+void invariants(const Cache& x) {
+    const InvariantReport r = CacheMethodTestAccess::check(x.tiers, x.pc, {});
+    CHECK(r.clean());
+    if (!r.clean()) std::fprintf(stderr, "  %s\n", r.first.c_str());
+}
+
+void closure() {
+    /* Two conversations sharing their first two blocks. */
+    const std::vector<int32_t> a = Cache::prompt(0, 4);
+    std::vector<int32_t> b = a;
+    for (size_t i = 2 * kBlock; i < b.size(); ++i) b[i] += 7;
+    g_case = "an evicted inner entry takes its subtree; the other branch stays";
+    {
+        Cache x(true);
+        x.publish_tokens(a);
+        x.publish_tokens(b);
+        CHECK(x.pc.size() == 6);
+        script(x.tiers)->reclaim = evict_at(2);        /* a's third block: a's end goes with it */
+        CHECK(x.pc.evict_lru(1) == 2);                 /* progress is what left VRAM */
+        CHECK(x.pc.size() == 4 && x.pc.stats().subtree == 1);
+        CHECK(x.pc.lookup(b, {}).n_attn_tokens == 3 * kBlock);
+        CHECK(!x.pc.indexed(Cache::chain(a)[3]));
+        invariants(x);
+    }
+    g_case = "a held descendant keeps its ancestor";
+    {
+        Cache x(true);
+        x.publish_tokens(a);
+        x.publish_tokens(b);
+        x.pc.hold(7, b, {});
+        script(x.tiers)->reclaim = evict_at(1);        /* the shared block: both branches hang from it */
+        CHECK(x.pc.evict_lru(1) == 0);
+        CHECK(x.pc.stats().evict_blocked == 1 && x.pc.size() == 6);
+        x.pc.release(7);
+        CHECK(x.pc.evict_lru(1) == 5);
+        CHECK(x.pc.size() == 1);
+        invariants(x);
+    }
+    g_case = "a restore whose ancestor fails and descendants land";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        x.copy_to_host();
+        CHECK(x.pc.trim(8) == 4 && x.pc.resident() == 0);
+        const std::vector<BlockHash> hs = Cache::keys(0, 4);
+        std::vector<TierJob> jobs(4);
+        for (size_t i = 0; i < 4; ++i) CHECK(x.tiers.plan_promote(hs[i], &jobs[i]));
+        std::vector<int32_t> ids;
+        CHECK(x.kv.reserve_blocks(1, 4, &ids) == 4);
+        const int64_t free_before = x.kv.free_blocks(1) + 4;
+        for (size_t i = 0; i < 4; ++i) {
+            TierJob& j = jobs[i];
+            j.started = true;
+            j.blocks = { ids[i] };
+            const bool ok = i != 1;                     /* the second block's copy fails */
+            if (!ok) {
+                x.kv.release_block(1, ids[i]);
+                j.blocks.clear();
+            }
+            x.tiers.report(j, ok, rad_mono_ns());
+            if (ok) CHECK(x.pc.rebind(j.key, j.blocks) == RAD_OK);
+        }
+        CHECK(x.pc.unsettled() == 1);
+        CHECK(x.pc.settle() == 3);                     /* the failed one and the two after it */
+        CHECK(x.pc.size() == 1 && x.pc.resident() == 1);
+        CHECK(x.kv.free_blocks(1) == free_before - 1); /* each block back once: only the first is held */
+        invariants(x);
+    }
 }
 
 void reclaim_decisions() {
@@ -559,6 +649,7 @@ int main() {
     writeback_decisions();
     victims();
     reclaim_decisions();
+    closure();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
