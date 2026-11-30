@@ -12,7 +12,7 @@ for line in open(sys.argv[1]):
         m = re.search(r'host (\d+), working set \d+ \((\d+) x (\d+)(, \+\d+ a visit)?\).*returns (\w+)', line)
         head = '%s%s host %s %sx%s' % (m.group(5), '+grow' if m.group(4) else '', m.group(1), m.group(2), m.group(3)); continue
     t = line.split()
-    if not t or t[0] not in ('copy-all', 'bounded', 'b:eject-only', 'b:no-reenter', 'oracle:lru'): continue
+    if not t or t[0] not in ('copy-all', 'bounded', 'b:eject-only', 'b:no-reenter', 'b:fill-lru', 'b:fill+excl', 'oracle:lru'): continue
     # columns: name reused fresh whole failed to_host back ...
     to_host = 0 if t[5] == '-' else int(t[5]); back = 0 if t[6] == '-' else int(t[6])
     rows.append((head, t[0], int(t[1]), int(t[2]), to_host, back))

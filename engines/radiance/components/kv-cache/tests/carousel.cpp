@@ -65,8 +65,9 @@ struct Result {
 };
 
 /* The variants compared: the two methods, and bounded-writeback with one switch each. */
-enum Variant { CopyAll, Bounded, EjectOnly, NoReenter, NoReserve, Exclusive };
-const char* kVariant[] = { "copy-all", "bounded", "b:eject-only", "b:no-reenter", "b:no-reserve", "b:exclusive" };
+enum Variant { CopyAll, Bounded, EjectOnly, NoReenter, NoReserve, Exclusive, Fill, FillExclusive };
+const char* kVariant[] = { "copy-all", "bounded", "b:eject-only", "b:no-reenter", "b:no-reserve", "b:exclusive",
+                           "b:fill-lru", "b:fill+excl" };
 
 class Carousel {
 public:
@@ -94,7 +95,8 @@ public:
             CacheMethodTestAccess::set(tiers_, bc::kv_cache::make_bounded_writeback({ false, false }));
         if (variant == NoReenter) CacheMethodTestAccess::replica_gap(pc_, true);
         if (variant == NoReserve) CacheMethodTestAccess::cushion_reserve(pc_, false);
-        if (variant == Exclusive) {
+        if (variant == Fill || variant == FillExclusive) CacheMethodTestAccess::fill_lru(pc_, true);
+        if (variant == Exclusive || variant == FillExclusive) {
             CacheMethodTestAccess::exclusive(tiers_, true);
             CacheMethodTestAccess::cushion_step(pc_, true);
         }
@@ -394,17 +396,18 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
     std::printf("\ngpu %d entries (cache part %d after the scheduler's quarter), host %d, working set %d (%d x %d%s), "
                 "%d cycles, returns %s\n", gpu, gpu - gpu / 4, host, convs * each, convs, each,
                 grow ? (", +" + std::to_string(grow) + " a visit").c_str() : "", cycles, pattern);
-    std::printf("%-14s %9s %9s %8s %6s %8s %7s %8s %8s %7s %8s\n", "", "reused", "fresh", "whole", "failed",
-                "to_host", "back", "hostlost", "flushed", "revoke", "heldback");
+    std::printf("%-14s %9s %9s %8s %6s %8s %7s %8s %8s %7s %8s %8s\n", "", "reused", "fresh", "whole", "failed",
+                "to_host", "back", "hostlost", "flushed", "revoke", "heldback", "subtree");
     for (const bool belady : { false, true }) {
         const Oracle o = oracle(schedule, convs, each, gpu - gpu / 4, host, belady);
-        std::printf("%-14s %9lld %9lld %3lld/%-4lld %6s %8s %7s %8lld %8s %7s %8s\n", belady ? "oracle:belady" : "oracle:lru",
+        std::printf("%-14s %9lld %9lld %3lld/%-4lld %6s %8s %7s %8lld %8s %7s %8s %8s\n", belady ? "oracle:belady" : "oracle:lru",
                     (long long)o.reused, (long long)o.fresh, (long long)o.whole, (long long)o.returns, "-",
                     belady ? "-" : std::to_string(o.copies).c_str(), belady ? "-" : std::to_string(o.restores).c_str(),
-                    (long long)o.lost, "-", "-", "-");
+                    (long long)o.lost, "-", "-", "-", "-");
     }
-    std::vector<Variant> variants = { CopyAll, Bounded, EjectOnly, NoReenter, NoReserve };
-    if (exclusive) variants.push_back(Exclusive);
+    /* `exclusive`: the fill comparison (owner's question), with and without the exclusive switches. */
+    std::vector<Variant> variants = exclusive ? std::vector<Variant>{ CopyAll, Bounded, Fill, FillExclusive }
+                                              : std::vector<Variant>{ CopyAll, Bounded, EjectOnly, NoReenter, NoReserve };
     for (const Variant v : variants) {
         Carousel c(v, gpu, host, convs, each);
         if (!c.ok()) {
@@ -414,10 +417,11 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
         }
         for (size_t i = 0; i < schedule.size(); ++i) c.run(schedule[i], i >= (size_t)(2 * convs));
         const Result r = c.result();
-        std::printf("%-14s %9lld %9lld %3lld/%-4lld %6lld %8lld %7lld %8lld %8lld %7lld %8lld%s\n", kVariant[v],
+        std::printf("%-14s %9lld %9lld %3lld/%-4lld %6lld %8lld %7lld %8lld %8lld %7lld %8lld %8lld%s\n", kVariant[v],
                     (long long)r.reused, (long long)r.fresh, (long long)r.whole, (long long)r.returns, (long long)r.failed,
                     (long long)r.to_host, (long long)r.promoted, (long long)r.host_lost, (long long)r.flushed,
-                    (long long)r.revoked, (long long)r.held_back, r.broken ? "  INVARIANT BROKEN" : "");
+                    (long long)r.revoked, (long long)r.held_back, (long long)r.subtree,
+                    r.broken ? "  INVARIANT BROKEN" : "");
         *bad += r.broken > 0;
         if (v == CopyAll)
             std::printf("  copy-all: %lld copies to host, %lld VRAM copies given up after (%lld of them by the reserve "
@@ -428,7 +432,13 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
 
 int main(int argc, char** argv) {
     int bad = 0;
-    if (argc > 5) {
+    if (argc > 1 && std::strcmp(argv[1], "fill") == 0) {
+        for (const int grow : { 0, 2 })
+            for (const char* pattern : { "carousel", "zipf", "hot" })
+                for (const int host : { 512, 1024, 2048 })
+                    for (const auto& [convs, each] : { std::pair{ 16, 64 }, std::pair{ 22, 64 }, std::pair{ 30, 48 } })
+                        compare(512, host, convs, each, 6, &bad, pattern, grow, true);
+    } else if (argc > 5) {
         compare(std::atoi(argv[1]), std::atoi(argv[2]), std::atoi(argv[3]), std::atoi(argv[4]), std::atoi(argv[5]),
                 &bad, argc > 6 ? argv[6] : "carousel", argc > 7 ? std::atoi(argv[7]) : 0,
                 argc > 8 && std::strcmp(argv[8], "exclusive") == 0);
