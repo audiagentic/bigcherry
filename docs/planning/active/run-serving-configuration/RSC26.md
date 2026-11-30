@@ -57,6 +57,8 @@ Per supported card combination: restored data verified equal, tier disabled with
 
 - 2026-11-30 plan to finish for 2.3 (lead, owner asked to complete the plans): the hang was the R9700 -125 mV undervolt (docs/evidence/2026-11-30-r9700-undervolt-hang), not the tier; the counter lag was the front's 5 s /sessions cache; host-restored tokens are counted per request (#1959). Remaining, bigcherry-2: (1) restore verify option, a native key, default off, comparing restored blocks with the staged bytes, card-free tests; (2) GPU, about 30 min: the failing load (decode beside long prefills) with the tier on at the new efficient, twice, must run clean; (3) GPU: same-build tier on/off on the growing-conversation return (the 2.3 s vs 24.8 s case) with the verify option on, recording restores, failures and reply equality; (4) decide with the owner whether the tier ships on by default for the 27B config, with the host-tier size derived from host memory (no literal). rad0076 then moves from experiment to the production set, or stays experimental with the reason. Done when (1)-(4) are recorded.
 
+- 2026-11-30 steps (1)-(3) done (bigcherry-2): (1) rad0081 `kv-tier-verify off|sample|all`, default off (#1973). (2) The failing load with the tier on, verify all, at the new efficient: clean twice (600 s each, 8 long prompts each). (3) Same build, tier on vs off, on the pushed-out 57K-token return: 3.37 s with all 56,704 tokens restored, verify_checked 10,632, verify_failed 0, same reply ids, against 26.76 s recomputed with the tier off (docs/evidence/2026-11-30-rsc26-tier-verify-gpu). Step (4), the default, is the owner's: the tier stays off by default in 2.3 (lead, 2026-11-30).
+
 ## Change Log
 
 - 2026-11-29T23:35:27.767892+00:00 (created-by): Created by agent
