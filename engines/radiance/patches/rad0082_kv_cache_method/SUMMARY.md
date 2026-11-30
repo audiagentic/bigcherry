@@ -13,8 +13,8 @@ behaviour the tier had. An unknown name is refused, and `/sessions` reports the 
 
 ## Outcome
 
-Untested: no run on cards yet. Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from the
-tier before this patch.
+Untested: not qualified. One start check on cards passed (`docs/evidence/2026-12-01-rsc30-cache-method-seam`).
+Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from the tier before this patch.
 
 ## Detail
 

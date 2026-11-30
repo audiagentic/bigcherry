@@ -1,0 +1,16 @@
+{
+ "cache_method": "copy-all",
+ "moved": {
+  "to_host": 19967,
+  "dropped": 14440,
+  "promoted": 3777,
+  "host_drops": 0,
+  "held_back": 0,
+  "restore_cuts": 0,
+  "restored_tokens": 60416,
+  "failures": 0,
+  "rebind_lost": 0,
+  "verify_checked": 708,
+  "verify_failed": 0
+ }
+}
