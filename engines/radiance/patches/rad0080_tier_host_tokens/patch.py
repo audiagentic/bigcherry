@@ -292,11 +292,11 @@ TEST(host_restored_tokens_are_not_counted_for_a_refused_attempt) {
     Fixture f;
     f.build(/*blocks=*/12, /*states=*/64);
     CHECK_OK(f.start());
-    uint64_t a = f.submit(160, 8);                  /* ten blocks of twelve */
+    uint64_t a = f.submit(150, 8);                  /* ten blocks of twelve */
     CHECK(f.sch.step() != nullptr);
     f.commit_plain();
     f.pc.runs_next = { { 0, 32 } };
-    uint64_t b = f.submit(160, 8);                  /* no room beside a: refused */
+    uint64_t b = f.submit(150, 8);                  /* no room beside a: refused */
     (void)f.sch.step();
     CHECK_EQ(f.sch.find(b)->n_computed, 0);
     CHECK(f.pc.runs_next.empty());                  /* taken by the refused attempt */
