@@ -2,7 +2,7 @@
 id: LTX06
 order: 6
 plan: build-radiance-ltx25-tp3
-state: pending
+state: superseded
 created-at: '2026-11-22T03:06:56.862017+00:00'
 breadth: ''
 skill: advanced
@@ -72,7 +72,15 @@ References: `docs/design/ltx25-iq8r-tp3.md`, `docs/design/ltx25-tp3-component-te
 
 **Original plan design and scope evidence:** `docs/evidence/ltx25-plan-registration/LTX06.md`. Registered by the canonical Planning MCP via AUDiaGentic. Historical C milestones are not separate plan IDs.
 
+2026-11-30 RV4885: superseded into LTX07 deferred optional programme; actual Gemma row eligibility, two-prompt fit and native quality remain first gate, no fourth DiT rank.
+
 ## Change Log
 
 - 2026-11-22T03:06:56.862017+00:00 (created-by): Created by planning-audit
 - 2026-11-22T03:14:33.977963+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4885
+- 2026-11-30T04:58:35.728460+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:02:02.321442+00:00 (state-transition): State: pending → superseded

@@ -2,7 +2,7 @@
 id: RCS10
 order: 10
 plan: build-radiance-components
-state: pending
+state: superseded
 created-at: '2026-10-19T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -99,6 +99,8 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 
 2026-11-26 roadmap reconciliation at 165d6f724: VTP34 C09 rad0008 RT=128 is previously promoted with actual evidence and existing typed setting; do not revert to 256 blindly. Derive/change only if measured value/shape warrants; preserve typed native YAML, no getenv knob. C14 existing calibration data and actual eligibility under RHP16; only authored helper policy migrates with RSC06. No extra default sweep.
 
+2026-11-30 RV4888: superseded by RHP09 measured topology/defaults/calibration/cache and RHP16 optional adaptation. RSC27 independent nonblocking ordinary-start collection preserved; no duplicate cache or mandatory synthetic sweep. Original derivation, actual_rows, second-shape, identity and performance gates transferred.
+
 ## Ledger-events
 
 - chg_20261102_002943_planning-every-resource-budge_5643
@@ -109,3 +111,9 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 - 2026-11-04T04:11:48.561589+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:51:25.764875+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T22:03:27.421283+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4888
+- 2026-11-30T04:58:51.345282+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:02:17.449246+00:00 (state-transition): State: pending → superseded

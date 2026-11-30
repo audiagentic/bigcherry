@@ -58,6 +58,8 @@ Transferred RHP07/21: one native worker policy, observation-based heat half-life
 
 Transferred RHP20/03: actual supported per-layout policy/calibration keys, per-card state/reasons, bounded decision/rollback/gain/churn telemetry using existing status; no duplicate collector or metrics namespace. Report calibrated/observing/off/degraded accurately; no silent enablement. RHP11 owns generation/eligibility, RHP09 measured costs, RHP12 independent gates. RSC27 owns first-run normal-start wiring (separate REL01 requirement); no duplication or new store. RHP22 four-GPU p99 FAIL remains, require warmed frozen final map and genuine mid-scoring moves under RAD08 methodology.
 
+Transferred RCS10 optional online lane/crossover adaptation: existing observed actual_rows distribution may propose different derived classes only after RHP09 calibration/identity and bitwise tests; explicit enablement, idle point only, no mid-request or active lane change, bounded hysteresis/cooldown and fixed change budget, logs and rollback; no additional polling or armed queue. RSC27 ordinary start live traffic remains independently required; no new mandatory autotuning.
+
 ## Notes
 
 Depends on RHP11 slice D (live moves) and RHP06. Follows the owner's direction: live placement, no restarts, auto-calibrate by default, no regressions.
@@ -685,3 +687,4 @@ Merge: off by default (no record in the production store). Enabling waits on the
 - 2026-11-30T01:57:42.731133+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T01:57:50.468950+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:00:15.259259+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:58:12.243476+00:00 (updated-by): Updated: section:acceptance_criteria

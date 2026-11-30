@@ -2,7 +2,7 @@
 id: LTX02
 order: 2
 plan: build-radiance-ltx25-tp3
-state: pending
+state: superseded
 created-at: '2026-11-22T03:06:26.779657+00:00'
 breadth: ''
 skill: advanced
@@ -105,6 +105,8 @@ References: `docs/design/ltx25-iq8r-tp3.md`, `docs/design/ltx25-tp3-component-te
 
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. Stage 6 separate capability programme after RUM14/RUM15; current checkpoint-backed 1/16/64 mixed-order self-attention issued, but TP1 oracle and fault/cancel, native resident loader and scale decision still open. Do not repeat declarations or reopen generic AQL. LTX03–05 then LTX08 release only after actual complete video/audio and quality, LTX06/07 optional. TP3 remains refused until LTX04.
 
+2026-11-30 RV4882: superseded by LTX03 first mandatory issued TP1 oracle and fault gate; actual checkpoint 1/16/64 issue and cross-order mismatch retained, captured TP1 activations/tolerance and native loader/scale integration remain. No new pass.
+
 ## Change Log
 
 - 2026-11-22T03:06:26.779657+00:00 (created-by): Created by planning-audit
@@ -118,3 +120,6 @@ References: `docs/design/ltx25-iq8r-tp3.md`, `docs/design/ltx25-tp3-component-te
 - 2026-11-22T09:18:12.361715+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T12:50:39.750825+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:52:55.652660+00:00 (updated-by): Updated: section:notes
+- RV4882
+- 2026-11-30T04:58:27.834334+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:01:54.814418+00:00 (state-transition): State: pending → superseded

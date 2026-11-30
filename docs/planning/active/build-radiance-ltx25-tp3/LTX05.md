@@ -11,7 +11,7 @@ priority: P0
 work: L
 ---
 
-# Qualify three-card LTX video/audio numerical parity and end-to-end performance
+# LTX matched video/audio qualification and installed release decision
 
 ## Description
 
@@ -64,6 +64,8 @@ BigCherry `docs/reference/agents/WORKFLOW.md`, patch and tooling dispositions, s
 
 No quality regression beyond owner-approved thresholds, no unbounded VRAM or deadlocks, full clip generated and decoded; report whole-video speed (target >=20% faster for proposed promotion, not a promised result). If candidate is slower or unqualified, keep TP1 as default and withhold TP3 release.
 
+Transferred LTX08: after LTX03/04 and actual matched TP1/TP3 clip quality and latency, bind exact current pin/ABI/plugin/recipe, model/checksum, native YAML, device BDF order, seed/guidance/power and installed bundle. Named opt-in LTX recipe only selects rad0060 after qualification, unchanged TP1/other recipes; no lab executable, Python or direct-HIP launcher shipped. Real installed 121-frame video/audio generation, cancellation, resume/restart, termination, artifacts/checksums and explicit TP1 rollback. Publish supported cards, licenses/access, quality/latency limits, runbook and unreleased ledger event via existing release workflow/MEN17; required CI/review/ledger complete, no release if missing gate. Optional four-card acceptance only if LTX07 separately qualifies, never silently omit worker. Strongest feasible TP1 control (gfx1201 historical faster than TP3), original >=20% speed target and owner-approved quality remain; slower/unqualified means no-go, keep TP1. Alternative independent guidance passes require separate cross-arch quality and whole-clip proof, not TP3 promotion.
+
 ## Notes
 
 Do not use C08 33/33 collective numeric receipts as a substitute for an end-to-end LTX timing or video quality result. Any replacement for C05's full-width pack/reduce/RMS path requires a measured bottleneck, TP1 parity and **deletion of the replaced graph code** within the existing Radiance runtime. No separate collective/benchmark service. Generic native GPU profiling/collective changes are routed to RUM13 or RUM06; LTX05 owns only model-specific optimization and video quality.
@@ -72,7 +74,16 @@ References: `docs/design/ltx25-iq8r-tp3.md`, `docs/design/ltx25-tp3-component-te
 
 **Original plan design and scope evidence:** `docs/evidence/ltx25-plan-registration/LTX05.md`. Registered by the canonical Planning MCP via AUDiaGentic. Historical C milestones are not separate plan IDs.
 
+2026-11-30 RV4884: absorbs LTX08 release/rollback, no additional plan or new packaging. Exact TP3 block negative and independent-pass lab cross-architecture mismatch retained; quality and 121-frame installed proof absent. Current candidate identity, not historical 2.2 ABI44, controls all new evidence.
+
 ## Change Log
 
 - 2026-11-22T03:06:51.410896+00:00 (created-by): Created by planning-audit
 - 2026-11-22T03:14:23.857584+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4884
+- 2026-11-30T04:57:01.843374+00:00 (updated-by): Updated: section:title
+- 2026-11-30T04:57:09.982929+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:57:17.567931+00:00 (updated-by): Updated: section:notes
