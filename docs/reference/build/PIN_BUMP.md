@@ -136,7 +136,7 @@ the llama.cpp repin/transition procedure below is independent.
    a temporary YAML arm with `num-speculative-tokens: 0`; leave
    production draft depth unchanged for throughput tests. Compare
    matched old/new model, KV dtype, prompts and topology with
-   interleaved A B B A pairs for prefill, TTFT and decode. Two launches
+   interleaved A B B A pairs for prefill, TTFT and decode (Flash-Next parity: three per build, both orders). Two launches
    per arm is the minimum the baseline tolerance needs (it is derived
    from the spread between the old launches; one launch is refused);
    run a third pair when a result lies within the old arms' spread or
@@ -159,6 +159,25 @@ the llama.cpp repin/transition procedure below is independent.
      Archive evidence and scratch you want to keep first; `finish` refuses
      to discard ignored files without `discard-ignored N`.
    - Record the new pin in the plan and ledger.
+
+### Lessons from the 2.4 bump (REL02)
+
+The rules are in the bump-radiance skill; these are the reasons.
+
+- **A hand port skipped the release record.** The 2.4.1 port was prepared and merged with every gate run by hand.
+  Nothing in CI required `releases/v2.4.1.json`, so the missing record appeared only when `pin-release` stopped, after
+  the merge. `pin-bump` had to be run again at the already-moved pin.
+- **`pin-bump` and Radiance's tests disagreed on the pin's form.** Given a tag, it wrote the tag into `pinned` and
+  `built-against`, which the component and recipe tests refuse; with the commit pinned, `pin-release <tag>` then
+  refused the tag. Both are fixed: engines that state `pinned-version` pin the commit, and the pinned version's tag
+  names that pin.
+- **Local runs covered too little.** About a dozen stale expectations reached CI one push at a time, including ones
+  from a feature merged during the bump (a new `x-bigcherry` key in the variant comparison).
+- **The stored parity baseline could not be used** because the workload definition had gained a field, and two
+  launches per build gave tolerances too tight to separate noise from a real 0.55% document-prefill difference.
+  Three launches per build in both orders did.
+- **An extraction tool rewrote an installed library** during a parity run, which invalidated one launch and made the
+  install fail verification. The file was restored from the tag's release archive after checking its digest.
 
 ### Lessons from the 2.2 bump (RUM09)
 
