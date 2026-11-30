@@ -1,6 +1,6 @@
 # Dense 27B — current Radiance-native physical TP work
 
-**Current Planning state (2026-11-22):** The earlier VTP01–VTP14 logical-rank, model-geometry, IQ6R, W8A8 and initial TP3 investigation series is **completed historical evidence**, not fourteen active implementation tasks. VTP31/33/35/39/41/43/44 also completed. The earlier `exp/xtx27-prefill-opt` worktree and archive tag are historical; **do not use them as the current execution branch**. Check the current canonical plan owner and the pinned engine before changing code.
+**Current Planning state (2026-11-30):** The earlier VTP01–VTP14 logical-rank, model-geometry, IQ6R, W8A8 and initial TP3 investigation series is **completed historical evidence**, not fourteen active implementation tasks. VTP31/33/35/39/41/43/44 also completed. The earlier `exp/xtx27-prefill-opt` worktree and archive tag are historical; **do not use them as the current execution branch**. Check the current canonical plan owner and the pinned engine before changing code.
 
 ## Active owners and acceptance
 
@@ -8,16 +8,18 @@
 | --- | --- |
 | [VTP32](VTP32.md) | Per-op-kind physical-card split costs and measured `tp_ownership` decisions |
 | [VTP36](VTP36.md) | Physical TP3 prefill/decode performance and mixed-device kernel, collective and split evidence |
-| [VTP37](VTP37.md) | INT8 W8A8 TP3 decode/prefill route and exact fused collective/normalisation admission |
+| [VTP37](VTP37.md) | Shared native kernel performance and INT8 prefill; absorbs VTP46/48 and non-IQR VTP50; retains reordering quality gate |
+| [VTP57](VTP57.md) | IQR-specific head, trellis decode/prefill; absorbs VTP58 and IQR VTP50 |
 | [VTP38](VTP38.md) | Production physical TP3 host transport and optional ordered reduction |
 | [VTP40](VTP40.md) | Measured speculative-window decisions under load |
-| [VTP42](VTP42.md) | Prefill governor, bounded reservation and backfill; source and A/B proof |
+| [VTP60](VTP60.md) | Native scheduler fast gates and measured phase correlation |
+| [VTP63](VTP63.md) | Uncovered production concurrency cells; no repeat of accepted VTP59 |
 | [VTP45](VTP45.md) | Outstanding VTP44 follow-ups: routing determinism, selftest geometry, R9700-only and KLD |
 
 ## Completed source/evidence, not pending dependencies
 
 - [VTP34](../../completed/run-dense-27b-virtual-tp/VTP34.md) superseded: C01–C24 audit retained; native configuration and model geometry work transferred to RSC11/RCS12 and existing owners.
-- [VTP56](../../completed/run-dense-27b-virtual-tp/VTP56.md) superseded: shipped IQR tiles and negative results retained; remaining work in VTP57/VTP58.
+- [VTP56](../../completed/run-dense-27b-virtual-tp/VTP56.md) superseded: shipped IQR tiles and negative results retained; remaining work in VTP57 (also absorbs VTP58); VTP46/48/50 archived with acceptance transferred.
 
 - [VTP14](../../completed/run-dense-27b-virtual-tp/VTP14.md) holds the native Radiance integration and physical TP3 foundation. Avoid a second virtual-rank scheduler.
 - [VTP01](../../completed/run-dense-27b-virtual-tp/VTP01.md)–[VTP13](../../completed/run-dense-27b-virtual-tp/VTP13.md) preserve the original Q6/Q8 geometry, capacity, per-GPU kernels, host collective and model-quality decisions.

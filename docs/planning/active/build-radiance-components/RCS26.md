@@ -11,7 +11,7 @@ priority: P1
 work: M
 ---
 
-# Resolve kernel family, ownership and naming from existing metadata
+# Finish canonical affected-kernel selection and composition gates
 
 ## Description
 
@@ -19,7 +19,7 @@ Reuse r3_groups.cmake/tsv, patch registry, component.toml targets and origins.to
 
 ## Steps
 
-1. Validate full build inventory, exclusions and origin row mapping. 2. Resolve affected units and transitive header dependencies. 3. Replace naming suffix regex with metadata-resolved literals; scope-aware declarations and exception audit. 4. Integrate existing compose and pin-triage gates.
+1. Reuse delivered canonical inventory, origin mapping and compiler dependency closure; verify actual configured membership and exclusions. 2. Finish lexical naming/ownership exception audit with metadata-resolved literal suffixes and existing fixtures. 3. Wire existing affected-unit plan into pin-triage, compose and pin-bump automatically; unknown or removed scope widens and stale inputs refuse. RCS27 consumes this result for qualification and reuse.
 
 ## Detailed Solution & Technical Design
 
@@ -62,6 +62,8 @@ RV4754: use existing affected owner/row/family metadata for necessary baseline s
 
 2026-11-28 compiler dependency evidence: `unit_harness.py plan --deps-build <libr3 build>` scopes changed paths by that build's Ninja dependency log (what the compiler read per unit object) instead of the local include scan. On the 2.3.0 canonical build (130 units, 124 recorded objects): libr4d/r4d_gemm_8a8_prefill.h affects 1 unit, r4d_keyed.h 6, abi/rad_abi.h 118; a path no object records (CMakeLists, registry, removed or new files) still widens to the full inventory, and a stale record refuses. Remaining: wiring the plan into pin-bump/compose gates automatically, and the lexical exception audit.
 
+2026-11-30 RV4823: compiler dependency scope and model/owner inventory already delivered; retain actual 130/124 build evidence and fail-closed closure. No second taxonomy, compiler scanner or build path. RCS27 absorbs RCS28 qualification integration; VTP60 independently owns scheduler screens.
+
 ## Change Log
 
 - 2026-11-26T01:36:23.064898+00:00 (created-by): Created by agent
@@ -69,3 +71,8 @@ RV4754: use existing affected owner/row/family metadata for necessary baseline s
 - 2026-11-26T05:06:55.737981+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T15:14:17.841665+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T09:26:51.890443+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4823
+- 2026-11-30T02:30:50.732011+00:00 (updated-by): Updated: section:title, section:steps, section:notes

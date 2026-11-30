@@ -127,7 +127,7 @@ class EngineLayout:
     #: build passes each as an absolute path, so an engine tree never carries a copy
     repo_paths: tuple[tuple[str, str], ...] = ()
     #: repository-relative files outside every component directory that the components read at configure or build time
-    #: (radiance: archs.toml sets moe-remote's GPU targets, and serving embeds archs.toml; layouts are run-time data): their bytes
+    #: (radiance: archs.yaml sets moe-remote's GPU targets, and bc-serve reads archs.yaml at run time; layouts are run-time data): their bytes
     #: are part of what a build produces, so they are part of its identity (see repo_input_hashes)
     repo_inputs: tuple[str, ...] = ()
     #: (name, repository-relative directory) of each component the engine builds, from [components]

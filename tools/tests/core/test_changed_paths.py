@@ -28,8 +28,8 @@ class ChangedPathsTests(unittest.TestCase):
             self.assertEqual(changed_paths.first_match([path], RADIANCE), path)
 
     def test_one_code_file_among_docs_triggers_it(self):
-        changed = ["engines/radiance/README.md", "docs/planning/x.md", "engines/radiance/archs.toml"]
-        self.assertEqual(changed_paths.first_match(changed, RADIANCE), "engines/radiance/archs.toml")
+        changed = ["engines/radiance/README.md", "docs/planning/x.md", "engines/radiance/archs.yaml"]
+        self.assertEqual(changed_paths.first_match(changed, RADIANCE), "engines/radiance/archs.yaml")
 
     def test_an_exclude_wins_wherever_it_is_listed(self):
         self.assertIsNone(changed_paths.first_match(["engines/radiance/a.md"], ["!engines/radiance/**/*.md", "engines/radiance/**"]))

@@ -54,6 +54,10 @@ Card-free tests: each derivation from a recorded series of measurements (golden 
 
 The policy starts with no hand-picked policy number: every trigger, size and age is derived from a measurement recorded in a per-layout calibration store or is an explicit operator override that is printed; before calibration it observes only; the experiment-value runs are reproduced by derived values within the validation bounds.
 
+Transferred RHP07/21: one native worker policy, observation-based heat half-life with separate decode/prefill weighting and bounded per-session contribution where needed; derive age/cadence, hysteresis, residency, move/byte caps and cooldown from measured data. Distinguish heat drift (re-solve), shape drift (retune), topology drift (recalibrate), residual drift (invalidate prediction); only commit when predicted savings lower bound beats movement cost and uncertainty. Native replay alternating shifts and multi-hour trace without oscillation; no independent Python planner. Compare first cold 27K after documents, settling and steady TTFT, doc throughput/decode both orders. Improve first-cold measurably or demonstrate transaction-time lower bound; no quality/effect/steady throughput regression.
+
+Transferred RHP20/03: actual supported per-layout policy/calibration keys, per-card state/reasons, bounded decision/rollback/gain/churn telemetry using existing status; no duplicate collector or metrics namespace. Report calibrated/observing/off/degraded accurately; no silent enablement. RHP11 owns generation/eligibility, RHP09 measured costs, RHP12 independent gates. RSC27 owns first-run normal-start wiring (separate REL01 requirement); no duplication or new store. RHP22 four-GPU p99 FAIL remains, require warmed frozen final map and genuine mid-scoring moves under RAD08 methodology.
+
 ## Notes
 
 Depends on RHP11 slice D (live moves) and RHP06. Follows the owner's direction: live placement, no restarts, auto-calibrate by default, no regressions.
@@ -101,6 +105,8 @@ RESULTS 2026-11-10 (fresh calibration through the supported path after #801/#802
 2026-11-30: the first-run calibration part (note of the same day) is now RSC27, in the 2.3 release by owner direction. RHP16 keeps the rest of its scope.
 
 2026-11-30 RV4802: use RAD08 (absorbs RAD39) numerical methodology, but retain RHP22 deterministic four-GPU forced-churn p99 +0.234 vs +0.2 FAIL and no waiver. Frozen warmed placement and real mid-scoring moves remain separate gates; exact policy state and reference required. Diagnostic sensitivity cannot promote the policy.
+
+2026-11-30 RV4819 controlling scope absorbs RHP07/21, RHP20 policy/calibration and RHP03 decision observability. RHP01 current admitted histogram, not deprecated RHP02; RHP11 owns all migration receipts. RSC27 owns ordinary start wiring and current release; this item is broader backlog only. Historical ON states not permission to enable unqualified automatic moves. RHP22 FAIL unchanged.
 
 ## Status 2026-11-19 (live policy works natively on flashnext-4gpu)
 
@@ -675,3 +681,7 @@ Merge: off by default (no record in the production store). Enabling waits on the
 - 2026-11-29T23:55:10.995351+00:00 (updated-by): Updated: section:notes
 - RV4802
 - 2026-11-30T01:03:02.655152+00:00 (updated-by): Updated: section:notes
+- RV4819
+- 2026-11-30T01:57:42.731133+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T01:57:50.468950+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:00:15.259259+00:00 (updated-by): Updated: section:notes

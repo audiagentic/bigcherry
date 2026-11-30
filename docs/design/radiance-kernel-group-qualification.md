@@ -1,6 +1,6 @@
-# Kernel group qualification and profile selection (RCS26–28)
+# Kernel group qualification and profile selection (RCS26–27; RCS28 superseded)
 
-See also [GPU qualification code-level implementation guide](gpu-qualification-code-guide.md), especially section 7 for the native harness power-intent gate and section 9 for owner admission/recovery prerequisites. PWR13 owns independent workload expansion; RCS26–28 retain native selection and integration.
+See also [GPU qualification code-level implementation guide](gpu-qualification-code-guide.md), especially section 7 for the native harness power-intent gate and section 9 for owner admission/recovery prerequisites. PWR13 owns independent workload expansion; RCS26 owns canonical selection; RCS27 owns discrete qualification and integration (absorbs RCS28).
 
 Extends [kernel composition](radiance-kernel-composition.md), [bump integration](radiance-bump-integration.md) and [AI power screen](../reference/tooling/AI_POWER_SCREEN.md). RCS19–25 delivered the foundations; do not reopen their completed records. RCS08/RCS10, KAB01, FKE01, MEN bump work and PWR07/08/10/12/PWR02 remain their existing owners. This design introduces no alternate build graph, engine runtime authority, profile format, launch manifest, cache or evidence database.
 
@@ -64,7 +64,7 @@ Power controls remain in the power profile file (`<work-root>/power-profiles.yam
 
 ## 5. Delivery and acceptance
 
-RCS26: one family/ownership/naming resolution from actual build metadata; lexical and data-policy fixtures; audit exception removals, unknown scope and shared-header expansion. RCS27: existing harness plan selection, coverage gaps and fail-closed outcome gates; add missing family oracles and overlay mapping, then real matched builds/tests. RCS28: consume these outputs in existing bump/campaign/profile workflow and prove evidence reuse and refusal; physical profile testing stays with current authorized owners. Merge planning/design before implementing. Commit implementation and its ledger record together. Do not revise active related plans without coordinating; retain completed plans as evidence.
+RCS26: one family/ownership/naming resolution from actual build metadata; lexical and data-policy fixtures; audit exception removals, unknown scope and shared-header expansion. RCS27: existing harness plan selection, coverage gaps and fail-closed outcome gates; add missing family oracles and overlay mapping, then real matched builds/tests. RCS27 also consumes these outputs in existing bump/campaign/profile workflow and proves evidence reuse and refusal (former RCS28); physical profile testing stays with current authorized owners. Merge planning/design before implementing. Commit implementation and its ledger record together. Do not revise active related plans without coordinating; retain completed plans as evidence.
 
 Acceptance: adding a synthetic group/target/qualification family through existing metadata does not require another classification table; exact source/build coverage, dependency and overlay gaps visible; fixtures include malformed/partial inventory, invalid naming rules, missing rows, wrong layout/provider, empty hashes, bad reference, skipped/unconverged replay and stale evidence; real selected family build, matched discrete GPU qualification and existing release gates separately reported. No new persistent authority or auto profile application. Unimplemented coverage stays pending rather than being described as qualified.
 

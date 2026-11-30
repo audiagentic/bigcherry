@@ -65,9 +65,9 @@ def _run(args: Namespace) -> int:
             archs = radiance_layout.load_archs()
             card = inventory.by_ordinal(args.device)
             if card.arch not in archs:
-                raise radiance_inventory.InventoryError(f"device {args.device} is {card.arch}, which archs.toml does not describe")
+                raise radiance_inventory.InventoryError(f"device {args.device} is {card.arch}, which archs.yaml does not describe")
             if "helper" not in archs[card.arch].roles:
-                raise radiance_inventory.InventoryError(f"device {args.device} is {card.arch}, which archs.toml does not allow as a helper")
+                raise radiance_inventory.InventoryError(f"device {args.device} is {card.arch}, which archs.yaml does not allow as a helper")
             print(" ".join(shlex.quote(f"{k}={v}") for k, v in radiance_layout.card_env(archs[card.arch]).items()))
             return 0
         layout = _resolve(args)

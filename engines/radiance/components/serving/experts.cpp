@@ -79,14 +79,14 @@ bool container_shape(const Container& f, MoeShape* s) {
 }
 
 
-/* The backend of the card this process runs on, from R3_MOE_WORKER_FORMATS (the weight formats its kernels run; engines/radiance/archs.toml,
+/* The backend of the card this process runs on, from R3_MOE_WORKER_FORMATS (the weight formats its kernels run; engines/radiance/archs.yaml,
  * set by the launcher and the harness). A card type is data: nothing here knows which architectures exist. */
 bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Backend* out) {
     uint32_t mask = 0;
     const char* env = formats;
     if (!r3::moe_backend::parse_formats(env, &mask)) {
         std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FORMATS must list the weight formats this card runs (w4nl64, fp8_e4m3_block), got '%s'; "
-                             "the card types are engines/radiance/archs.toml\n", env ? env : "");
+                             "the card types are engines/radiance/archs.yaml\n", env ? env : "");
         return false;
     }
     *out = r3::moe_backend::Backend{};

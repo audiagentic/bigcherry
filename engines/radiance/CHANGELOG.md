@@ -1,5 +1,24 @@
 # Changelog
 
+## [2031.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.0.1...bc-radiance-2031.1.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** read card types from a shipped YAML file at run time ([#1905](https://github.com/audiagentic/bigcherry/issues/1905)) ([38ee526](https://github.com/audiagentic/bigcherry/commit/38ee5263f104ae9c9e7481edce26bf72a805a8ec))
+
+
+### Fixes
+
+* **radiance:** accept the published 2031 line until the pin reaches it; drop the duplicate changelog entry ([#1919](https://github.com/audiagentic/bigcherry/issues/1919)) ([e5950dc](https://github.com/audiagentic/bigcherry/commit/e5950dc25ec67b5379078a388ecab9e651ba485c))
+
+## [2031.0.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.0.0...bc-radiance-2031.0.1) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** shipped configs map the reasoning effort high and max to Qwen3.8's xhigh ([#1910](https://github.com/audiagentic/bigcherry/issues/1910)) ([b1cfdcc](https://github.com/audiagentic/bigcherry/commit/b1cfdccafb64647933ec542cf154960fd48e6714))
+
 ## [2031.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.12.4...bc-radiance-2031.0.0) (2026-11-30)
 
 

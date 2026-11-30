@@ -1,4 +1,4 @@
-# Naming only: architecture tokens come from archs.toml, and aliases below
+# Naming only: architecture tokens come from archs.yaml, and aliases below
 # preserve the existing family spelling. They do not assert build support.
 [patch]
 suffixes = ["_{arch}_{id}", "_{id}"]

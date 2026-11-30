@@ -52,6 +52,8 @@ class CiBundleTests(unittest.TestCase):
             seed = self.root / "tools/lab/radiance/heat" / name
             seed.parent.mkdir(parents=True, exist_ok=True)
             seed.write_bytes(("heat fixture: " + name).encode())
+        for name in assets.SHIPPED_DATA:
+            (self.root / "engines/radiance" / name).write_text("schema: 1\n")
         # Minimal production-schema build identity for the synthetic repository.
         engine_dir = self.root / "engines/radiance"
         components = ("bc-gfx12", "libr2", "libr3", "moe-remote", "ngram-helper", "serving")

@@ -11,7 +11,7 @@ static void check(bool ok, const char* what) {
 
 using namespace r3::moe_backend;
 
-// A card type's backend is data (engines/radiance/archs.toml -> R3_MOE_WORKER_FORMATS), parsed, never looked up by architecture.
+// A card type's backend is data (engines/radiance/archs.yaml -> R3_MOE_WORKER_FORMATS), parsed, never looked up by architecture.
 static Backend backend(const char* name, const char* formats) {
     Backend b{};
     std::strncpy(b.name, name, sizeof(b.name) - 1);

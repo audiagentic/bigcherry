@@ -112,12 +112,16 @@ SHIPPED_HEAT_DIGESTS = {
     "flashnext-mixed.hot-first": "230398970a6f744723a90f4799e4885a664e06742d8a6f1224ee32f0bfd83b29",
     "perf51.rank0.hot-first": "cbf8e17ad4e0e57470da2c000904d863621d5affcf8876c9b87960b9472ba06e",
 }
+# Data files bc-serve reads at run time, shipped as data/NAME (sources under engines/radiance/); the C++ installer keeps the
+# same list (release_archive.cpp kDataFiles).
+SHIPPED_DATA = ("archs.yaml",)
 RUN_MANIFEST = (
     ("bin/radiance", True),
     ("radiance_home/bin/bc-serve", True),
     ("radiance_home/bin/bc-release", True),
     (BUILD_METADATA, True),
     *((f"heat/{name}", True) for name in SHIPPED_HEAT_SEEDS),
+    *((f"data/{name}", True) for name in SHIPPED_DATA),
     ("radiance_home/helpers/r3_moe_worker", True),
     ("radiance_home/helpers/*.so*", False),
     ("radiance_home/kernels/*.so*", True),
@@ -409,7 +413,7 @@ def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] =
     files: dict[str, Path] = {}
     build_root = build.resolve()
     for pattern, _ in RUN_MANIFEST:
-        if pattern.startswith(("configs/", "heat/")):
+        if pattern.startswith(("configs/", "heat/", "data/")):
             continue
         for item in sorted(build.glob(pattern)):
             if not item.is_file():
@@ -439,6 +443,12 @@ def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] =
             raise BundleError(f"missing or unsafe heat seed: {name}")
         check_committed_heat(root, name, source.read_bytes())
         files[f"heat/{name}"] = source
+    data_dir = root / "engines/radiance"
+    for name in SHIPPED_DATA:
+        source = data_dir / name
+        if not source.is_file() or source.is_symlink() or source.stat().st_mode & 0o111:
+            raise BundleError(f"missing or unsafe data file: {name}")
+        files[f"data/{name}"] = source
     check_run_manifest(set(files))
     for name, path in files.items():
         check_no_interpreter(name, path)

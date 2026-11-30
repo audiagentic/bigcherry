@@ -11,19 +11,15 @@ priority: P1
 work: M
 ---
 
-# R9700 engine per-op attribution with the live policy on: prefill (document, cold) and decode, with an unprofiled reference
+# Measure the exposed engine and helper critical path across serving loads
 
 ## Description
 
-First kernel-cost decision gate for production Radiance on the R9700 engine with two XTX helpers. Attribute exposed per-operation work on the current source/ABI with live policy confirmed ON, and pair the profile with a matched unprofiled baseline. Existing historical local-call and decode figures are diagnostic context, not proof of current policy-on op shares or prospective speedup. Profile instrumentation can synchronize and disable replay; keep its overhead separate.
+One shared attribution campaign absorbs ENG03 and VTP54. Use installed candidate and independent matched unprofiled control, actual model/layout/provider/phase and policy state. Rank exposed engine, helper compute, protocol/transport, host/scheduler, draft and idle costs, not sums of overlapping events. Only run missing cells, no new tracer or blanket kernel sweep. RAD10 correctness independent; VTP55 consumes admitted helper opportunities.
 
 ## Steps
 
-1. Record exact current source/ABI/build, topology, manifest and runtime feature state; verify live placement is ON and identity matches the production R9700-engine/two-XTX-helper layout.
-2. Profile separate cold/document prefill and one-/six-stream decode probes. Correlate rank-0 operator time, host work, synchronization, overlap and idle wait using valid clock domains; identify exposed critical-path time rather than summing overlapped device time.
-3. Run the same production configuration unprofiled for throughput and dispersion. Keep instrumentation overhead and any admission/resource changes explicit.
-4. Rank operations by exposed time and calculate a maximum Amdahl bound for eliminating each operation. Compare it with paired noise and a declared worthwhile gain before admitting a kernel candidate.
-5. Record the go/no-go and route any admitted single-operation work to its existing owner. Do not create a generic optimization campaign.
+1. Resolve exact runtime members (BRBC05), source/ABI, measured key, power, topology and policy; ON only for independently qualified scope, otherwise frozen/off diagnostic with missing ON evidence explicit. 2. Profile cold/document prefill and 1/2/4/6/8-stream decode on R9700 engine with XTX helpers; record step work, accepted tokens, expert/row counts, stage distributions. Include four-GPU 6/8-stream tail split with existing ENG05 lane stamps (512 input/96 output). 3. Pair matched unprofiled references; correlate same-step durations in valid clock domains, separate overhead, exposed wait and unexplained remainder. 4. Rank worst scaling stage and Amdahl bound versus paired noise and declared minimum worthwhile gain; route only justified fixes to existing owners.
 
 ## Detailed Solution & Technical Design
 
@@ -53,11 +49,15 @@ Policy-on identity and runtime activation are recorded with source/build/ABI, mo
 
 A current production R9700-engine/two-XTX-helper per-op attribution and matched unprofiled baseline are recorded. The exposed path, operator shares and maximum Amdahl bound are explicit. Each kernel candidate has a written admission/rejection against paired noise and a declared minimum worthwhile gain. No kernel implementation is admitted without this gate.
 
+Transferred ENG03: matched 1/2/4/6/8-stream same-prompt runs, exact effective settings and plan key, accepted/output tokens per step, step latency vs aggregate/per-stream throughput, stage time and work counts, identify worst scaling stage and explicit fix go/no-go. Transfer VTP54: flashnext-4gpu 6 and 8 streams at 512-token prompts/96 new tokens; per helper and layer p50/p95 GPU, engine wait, publish, wait bookkeeping and finish; compare per-pass sum of slowest per-layer helper duration with exposed engine wait. Use only mailbox_stamp_ok, do not subtract different clock origins or sum parallel waits; report protocol, compute and unexplained split with uncertainty and basis, not fitted whole-run averages. Current trace-only lab admission exists in source but verify actual start/power constraints; no bypass. BRBC05 exact members and same-pin matching, independent RAD10 cancellation/fairness; release acceptance MEN17 does not require broad optimization sweep.
+
 ## Notes
 
 Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-profile-policy-on.
 
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. First performance decision gate: overlay 2020.17.0 parity within 1.7% of old baseline; no current measured causal speedup. Profile existing installed release with matched unprofiled control, actual policy state (frozen if not qualified), rank/helper timing and exposed overlap. ENG03/VTP54 reuse same measurement, no independent repeated run. Quality/cancel under RAD10. Prioritize actual bottlenecks, not blanket kernel sweep.
+
+2026-11-30 RV4832: ENG03 and VTP54 absorbed. Existing ENG05 one-stream stamps measured absolute protocol 2.75 ms/26 ms and trace overhead +0.48 ms, not causal v26 loss. Native trace-only lab path exists; actual start and power constraints remain unverified. Use frozen/off when live policy not qualified; do not promote diagnostic run to ON pass.
 
 ## Change Log
 
@@ -68,3 +68,7 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 - RV4235
 - 2026-11-20T02:19:41.977225+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-11-25T18:51:48.552284+00:00 (updated-by): Updated: section:notes
+- RV4832
+- 2026-11-30T02:47:31.122061+00:00 (updated-by): Updated: section:title, section:description, section:steps
+- 2026-11-30T02:47:38.440569+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:48:17.310418+00:00 (updated-by): Updated: section:notes
