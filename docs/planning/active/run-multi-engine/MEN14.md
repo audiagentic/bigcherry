@@ -11,17 +11,19 @@ priority: P0
 work: L
 ---
 
-# Radiance consolidation: one engine workflow from build to promote, lab scripts retired
+# Finish the shared engine workflow: scope isolation, evidence parity and launcher retirement
 
 ## Description
 
-Umbrella for aligning radiance with the automated llama.cpp workflow: build -> patch -> test -> validate -> promote -> release, every step a bigcherry command with recorded evidence. Sequence: RAD09 (reconcile branch, merge to main) -> MEN10 (engine-aware pin/bump/rebase) -> MEN11 (radiance runs through ab-benchmark and the activation/KL evidence path from #223; component settings get a promotion path) -> RAD08 (KLD metric set) -> RAD07 (per-model docs) -> MEN13 (release line) -> MEN12 (first real radiance bump + release as the end-to-end fire test).
+Consolidates MEN03/04/06/08 and generic CLI portions of MEN10. Native adapters, declarations, pillars, scoped pin commands, campaign and promotion already exist. Finish only remaining gaps. MEN24 owns bump/ABI, MEN17 release including MEN26, MEN20 setting evidence, MEN21 replay, MEN05 cross-engine quality, RAD08/07 numerical methodology and publication. No second runner, registry or store.
 
 ## Steps
 
-1. Inventory current `tools/lab/radiance/` scripts and `docs/reference/tooling/TOOL_DISPOSITION.md` against commands already available. Record absent historic wrappers separately; do not delete archived evidence or live helpers without verified replacements.
-2. Make the existing build/patch/verify/promote/release command sequence the single supported Radiance change workflow. Reuse MEN20 component-setting evidence and MEN21 operator capture/replay once delivered; do not add a second launcher or evidence framework.
-3. Run one genuine Radiance patch-to-release exercise and record the exact commands, pinned revision, build/evidence identifiers, validation, outcome and release in ledger/model documentation. Keep unfinished sub-gates linked to their distinct owners.
+1. Inventory generic CLI, lane, jobs, audit, patch-status and path callers; declare explicit engine/lane/platform or genuine engine-only scope. Remove ambiguous fallback and generic legacy llama-root use. Verify independent markers and build/result identity.
+2. Audit recipe ownership and separate engine-specific CI jobs; prove two independent changes avoid shared edits and unrelated checks. Common platform tests remain shared.
+3. Reuse maintained adapters and A/B for native dual-engine queue/depth and reference/Flash-Next migrated run with same record schema. Replay patch 1350 verdict from attributable evidence. Explicitly decide legacy vLLM reference; if retained, demonstrate same schema settings A/B and container lifecycle fixtures.
+4. Inventory surviving lab scripts with TOOL_DISPOSITION; prove replacements, retain justified diagnostics. Consume MEN20/21 commands.
+5. Reuse exact MEN24/MEN17 patch-to-release receipts; exercise only missing contract.
 
 ## Detailed Solution & Technical Design
 
@@ -45,7 +47,7 @@ No scratch scripts outside tools/lab: untracked .capture.sh and .gemvl.sh (RAD06
 
 ## Validation
 
-Review the current lab launcher inventory against `TOOL_DISPOSITION.md`; run the affected CLI smoke tests and documentation links. Final validation is one source-backed real Radiance patch-to-release workflow receipt. A successful `bc-serve` startup alone is insufficient.
+Use existing engine-scope, adapter/campaign, patch promotion and CI fixtures, negative mismatched lane/engine/receipt cases, paired engine-only changes, unchanged production composition for path-only moves. Reuse real native receipts where exact, one minimal dual-engine fire-test for missing evidence. Missing required proof remains nonpass; legacy reference retirement requires explicit disposition. Original acceptance retained in archived source items.
 
 ## Effort & Risk
 
@@ -57,11 +59,15 @@ Review the current lab launcher inventory against `TOOL_DISPOSITION.md`; run the
 
 ## Acceptance Criteria
 
-1. Every remaining Radiance lab launcher has a recorded keep/retire disposition and, for each retirement, an existing equivalent command plus passing proof; missing historic wrappers are reported as absent, not deleted.
-2. The final patch-to-release run uses maintained BigCherry commands and produces identifiable pin, patch, build, evidence, promotion and release records, with no parallel workflow introduced.
-3. MEN20's component-setting A/B evidence and MEN21's operator capture/replay, where relevant, are consumed through their existing interfaces rather than reimplemented in MEN14.
-4. The historic MEN11 helper-ROWS result (`men11-fire-10171108`, 8/8 clean cells, 2026-10-17) remains traceable; MEN14 does not assert new KLD parity from those throughput numbers.
-5. Any remaining RAD08/RAD07 KLD/role-split and model documentation work stays assigned to those IDs, not duplicated here.
+MEN03: fake native process and failure/teardown tests; same queue/depth across native engines; real reference and Flash-Next A/B through maintained adapters, identical normalized record schema (TTFT, prompt/decode, draft/acceptance, health/logs/VRAM where applicable). Explicit legacy vLLM reference decision; if retained and supported, fake container and real settings A/B same schema. No unmatched quant as engine parity.
+
+MEN04/MEN10: source/lane or explicit scope selects engine; mismatch refused; generic records carry engine and exact build/pin; independent transition markers. Unchanged build plan IDs/tree identity for unchanged inputs or explicit migration proof. Audit jobs payload, overlay sync, admission, check/doctor, patch-status filtering and clean errors; declare engine-specific validation campaigns; guard new generic engine literals and implicit llama fallback.
+
+MEN08: independent patch IDs/catalog/requires/conflicts, recipe/overlay/vendor/release roots, queue/build isolation; no cross-engine CI cost for engine-only changes except justified shared platform checks. Prove two independent patch changes, unchanged llama production tree hash for mechanical moves, affected offline suite.
+
+MEN06: common ABBA order/arm identity, activation positive/negative, greedy/acceptance and no-regression, same schema consumed by patch-promote; attributable patch 1350 equivalence fixture or explicit missing proof; retained container A/B as above. MEN20/21 retain their unique gates.
+
+MEN14: every surviving launcher has keep/retire and equivalent proof, no unverified deletion; named actual patch-to-release commands and pin/patch/build/evidence/promotion/release receipt via MEN24/MEN17; old MEN11 ROWS eight clean cells preserved as history, not KLD or new pass. RAD08/07 own quality/docs. No new framework.
 
 ## Notes
 
@@ -79,6 +85,8 @@ CONSOLIDATION 2026-11-22: MEN11 lab-script disposition and full workflow gate as
 
 2026-11-25 cross-programme bump review: docs/design/radiance-bump-integration.md is the shared implementation-order and compatibility specification; MEN24 owns sequence and timing, domain implementation remains here. No duplicate checker, bump driver, manifest launch or legacy fallback. Existing one maintained patch-to-release workflow and actual script dispositions remain here, not a new upstream programme. RSC11 removes executable manifest callers, MEN15/16/17 and RCS19/23/MEN24 provide bump sequence/qualification. Final real end-to-end run must use same maintained commands and candidate-bound evidence; preserve unique MEN20/21 evidence/capture gates, no duplicate benchmark/launcher.
 
+2026-11-30 RV4809 controlling scope: supersedes MEN03/04/06/08 generic platform work and MEN10 CLI residual. Prior detailed inventory below and dated notes remain historical; use current native commands. Preserve every original acceptance criterion via the checklist and linked archived items; no hardware pass asserted. MEN24 and MEN17 independently own bump and release, MEN20/21 retain unique setting evidence and replay gates.
+
 ## Change Log
 
 - 2026-10-14T22:28:08.305053+00:00 (created-by): Created by agent
@@ -95,3 +103,10 @@ CONSOLIDATION 2026-11-22: MEN11 lab-script disposition and full workflow gate as
 - 2026-11-22T09:18:12.343518+00:00 (updated-by): Updated (no visible changes)
 - RV4620
 - 2026-11-25T02:12:03.269058+00:00 (updated-by): Updated: section:notes
+- RV4809
+- 2026-11-30T01:34:59.132350+00:00 (updated-by): Updated: section:title, section:description
+- 2026-11-30T01:35:06.629414+00:00 (updated-by): Updated: section:steps
+- 2026-11-30T01:35:14.264982+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T01:35:21.578685+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T01:35:31.360301+00:00 (updated-by): Updated: section:validation
+- 2026-11-30T01:35:38.483233+00:00 (updated-by): Updated: section:notes

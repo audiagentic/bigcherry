@@ -122,6 +122,8 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 
 2026-11-30 RV4801: RAD08 owns shared numerical capture/validation and sensitivity; MEN17 independently owns immutable reference, exact candidate and release verdict. Same-run references are diagnostic, never a qualified release gate; missing required rows/roles/identity nonpass. Use MRC08 and existing MEN29 storage work, no new schema here.
 
+2026-11-30 RV4810: absorbs MEN26 residual production-promotion acceptance. Verify current selected patch/subject/profile and pin applicability with patch-verify-evidence, patch-lint and existing check; no untested active patch promotion. rad0002 validated serving-core and rad0008 validated but promotion records still v1.14.0 and v1.9.0 respectively; rebind only on proven compatible exact identity, otherwise affected qualification. Verify release composition equals maintained lab base minus explicit experiments; named matched one-stream text identity ABBA on actual release/lab build if not already attributable. Gate E 2031.0.0 proves installed stock canary/stop, not full quality or profile adoption. rad0009 and rad0005 archived; do not revive obsolete manifest or FFmpeg patch; preserve retained native/media contract and adoption/refusal via MEN24. Original two-XTX KLD pass is historical; RAD46 tail remains failed and independent. MEN20 owns setting-level evidence. All existing independent reference and candidate-bound acceptance gates remain.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -165,3 +167,5 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 - 2026-11-27T23:15:34.084422+00:00 (updated-by): Updated: section:notes
 - RV4801
 - 2026-11-30T01:02:55.256060+00:00 (updated-by): Updated: section:notes
+- RV4810
+- 2026-11-30T01:34:19.024191+00:00 (updated-by): Updated: section:notes

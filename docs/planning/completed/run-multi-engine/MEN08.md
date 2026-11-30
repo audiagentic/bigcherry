@@ -2,7 +2,7 @@
 id: MEN08
 order: 4
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-08T20:47:01.932040+00:00'
 breadth: ''
 skill: advanced
@@ -79,6 +79,8 @@ BACKLOG TRIAGE 2026-11-04 (SUPERSEDED; revalidated against main 6eb31a708, verdi
 
 REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) rejected the closure recorded above, which had been based on a lighter check. It stays open. Why: engines/llamacpp/engine.toml:8-19 and engines/radiance/engine.toml:9-19 deliver isolated roots and release-please-config.json has separate engine packages. But .github/workflows/patch-offline-validation.yml:99-122 runs Radiance package mechanics and :186-225 prepares llama.cpp and runs its offline checks in the same job, contrary to MEN08.md:63-80's no cross-engine CI cost acceptance.
 
+2026-11-30 RV4806: superseded by MEN14; pillar roots and releases exist, residual recipe ownership, CI isolation, parallel changes, unchanged tree/hash and offline proof transferred. Current offline patch job still mixes engines; no full isolation pass claimed.
+
 ## Change Log
 
 - 2026-10-08T20:47:01.932040+00:00 (created-by): Created by agent
@@ -92,3 +94,9 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 - 2026-11-04T03:46:27.902889+00:00 (state-transition): State: pending → superseded
 - 2026-11-04T04:44:21.538362+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:44:29.151142+00:00 (state-transition): State: superseded → pending
+
+## Reviews
+
+- RV4806
+- 2026-11-30T01:36:37.730928+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:39:45.656247+00:00 (state-transition): State: pending → superseded
