@@ -140,11 +140,11 @@ class ReleaseLineTests(unittest.TestCase):
         engine = mock.Mock(version_source="pinned-version")
         engine.release_package.return_value = "engines/radiance"
         with (mock.patch.object(pin_bump, "recipes_path", return_value=self.root / "recipes.toml"),
-              mock.patch.object(pin_bump.recipes_module, "repin", return_value="v2.1.0"),
+              mock.patch.object(pin_bump.recipes_module, "repin", return_value="v2.1.0") as repin,
               mock.patch.object(pin_bump.recipes_module, "set_pinned_version"),
               mock.patch.object(pin_bump.recipes_module, "version_of_ref", return_value="2.2.0"),
               mock.patch.object(pin_bump.engines, "load", return_value=engine),
-              mock.patch.object(pin_bump.components_module, "repin_components", return_value=[]),
+              mock.patch.object(pin_bump.components_module, "repin_components", return_value=[]) as repin_components,
               mock.patch.object(pin_bump.release_line, "pin_major", return_value=2020),
               mock.patch.object(pin_bump, "resolve_pin_sha", return_value="b" * 40),
               mock.patch.object(pin_bump.pin_transition, "write"),
@@ -152,6 +152,9 @@ class ReleaseLineTests(unittest.TestCase):
               mock.patch.object(pin_bump, "_git", side_effect=git)):
             (self.root / "marker.json").write_text("{}")
             pin_bump.run_phase_declare(repo_root=self.root, engine="radiance", vendor_root=self.root, target_ref="v2.2.0")
+        # a version-beside-the-pin engine pins the commit, not the tag it was asked for
+        self.assertEqual(repin.call_args.args[0], "b" * 40)
+        self.assertEqual(repin_components.call_args.args[2], "b" * 40)
         self.assertEqual(self.release_as(), "2020.0.0")
         added = next(args for args in commits if args and args[0] == "add")
         self.assertIn("release-please-config.json", added)

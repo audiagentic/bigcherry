@@ -3,8 +3,8 @@
 # here are engines/radiance/patches/<id>/ packages; they never mix with llama.cpp's.
 version = 2
 engine = "radiance"
-# Radiance 2.4.1 candidate: upstream ABI46, fe12b49a610b6b7f57f747a84369441a258fabe3; composed ABI47 pending qualification.
-pinned = "v2.4.1"
+# Radiance 2.4.1: upstream ABI46; composed plugin ABI47.
+pinned = "fe12b49a610b6b7f57f747a84369441a258fabe3"
 pinned-version = "2.4.1"
 
 # Validated serving patches, including the production remote-MoE hand-off.
