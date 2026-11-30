@@ -2,7 +2,7 @@
 id: RAD07
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-14T22:16:25.441629+00:00'
 breadth: ''
 skill: intermediate
@@ -67,6 +67,8 @@ CONSOLIDATION 2026-11-22: documentation/publishing owner for MEN11's outstanding
 
 2026-11-30 RV4796: RAD08 now owns shared numerical methodology including former RAD39. Publish overall/source/role metrics and counts, exact reference/run identity, fixed verdict and separate sensitivity; mark noncomparability explicitly. Existing model-doc acceptance remains, no separate parser.
 
+2026-11-30 RV4871: MEN17 owns initial refresh and ongoing model docs evidence/pin/link gate; RAD08 owns role-aware publication. Not current-doc pass.
+
 ## Change Log
 
 - 2026-10-14T22:16:25.441629+00:00 (created-by): Created by agent
@@ -83,3 +85,6 @@ CONSOLIDATION 2026-11-22: documentation/publishing owner for MEN11's outstanding
 - 2026-11-22T09:19:47.029641+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - RV4796
 - 2026-11-30T01:02:18.574289+00:00 (updated-by): Updated: section:notes
+- RV4871
+- 2026-11-30T04:17:24.766655+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:23:28.803731+00:00 (state-transition): State: pending → superseded

@@ -2,7 +2,7 @@
 id: RWQ01
 order: 1
 plan: patching-radiance-wire-quality
-state: pending
+state: deferred
 created-at: '2026-10-15T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -71,6 +71,8 @@ Dependencies: none; blocks RWQ02 quality attribution, RWQ03 selector scope, RWQ0
 
 2026-11-30 RV4854 controlling scope: retain one current-pin exact/reference and issued-site attribution owner. RWQ05 absorbs RWQ02/03/06, including family-ablation selector if needed. ENG01 must first show exposed multi-rank cost; primary Flash-Next configurations currently TP1; qwen27b-2xtx WHT6 separate control. Use actual INT8 and HC paths, native RAD08 rows and RCS27 reference; 1.3 source anchors historical, not current implementation instructions. No WHT8 or policy selection implied; exact remains safe fallback.
 
+2026-11-30 RV4873: Reopen only actual exposed multi-rank transport benefit; TP1 primary Flash-Next; VTP36/MEN17 retain existing exact and dense WHT6 qualification.
+
 ## Change Log
 
 - 2026-10-15T00:00:00+00:00 (created-by): Initial plan; unimplemented GPU work remains pending.
@@ -82,3 +84,6 @@ Dependencies: none; blocks RWQ02 quality attribution, RWQ03 selector scope, RWQ0
 - 2026-11-30T00:19:50.277631+00:00 (updated-by): Updated: section:notes
 - RV4854
 - 2026-11-30T03:48:38.759897+00:00 (updated-by): Updated: section:notes
+- RV4873
+- 2026-11-30T04:17:58.698642+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:23:51.234861+00:00 (state-transition): State: pending → deferred

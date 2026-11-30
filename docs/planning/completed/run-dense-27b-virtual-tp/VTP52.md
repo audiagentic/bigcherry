@@ -2,7 +2,7 @@
 id: VTP52
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-23T21:15:23.514546+00:00'
 breadth: ''
 skill: advanced
@@ -68,6 +68,8 @@ Ceiling basis (2026-11-24): rests on a tape sum (2.85 ms of the traced wall outs
 
 **2026-11-24 ACCEPT-WORK.** Any fusion that keeps the arithmetic and its order is a cleanup and a gain; gate: byte identity, no regression. The launch-chain test (dependent tiny kernels cost about 3 us each on the GPU side, graph launch gains nothing) says to fuse chains of small dependent kernels rather than to change the submission method.
 
+2026-11-30 RV4867: VTP37 owns untraced gap census, exact small-op chain and paired serving gain or no-go.
+
 ## Change Log
 
 - 2026-11-23T21:15:23.514546+00:00 (created-by): Created by agent
@@ -75,3 +77,9 @@ Ceiling basis (2026-11-24): rests on a tape sum (2.85 ms of the traced wall outs
 - 2026-11-23T21:45:22.185007+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T22:51:45.053129+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T23:21:41.669708+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4867
+- 2026-11-30T04:16:17.231989+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:22:35.184487+00:00 (state-transition): State: pending → superseded

@@ -2,7 +2,7 @@
 id: RWQ05
 order: 5
 plan: patching-radiance-wire-quality
-state: pending
+state: deferred
 created-at: '2026-10-15T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -121,7 +121,7 @@ High GPU-time and confounding risk: helper remote results, MTP, quantised KV and
 - 27B independent result prevents changing its production WHT6 policy based solely on Flash-Next.
 - Scores, worst tails, MTP acceptance and link bytes shown together.
 
-
+2026-11-30 RV4874: Reopen only RWQ01 measured opportunity, exact default and original device/quality/promotion gates retained. No existing-mode qualification deferred.
 
 ## Change Log
 
@@ -137,3 +137,6 @@ High GPU-time and confounding risk: helper remote results, MTP, quantised KV and
 - 2026-11-30T03:49:09.649833+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T03:49:16.705473+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:56:32.514589+00:00 (updated-by): Updated: section:notes
+- RV4874
+- 2026-11-30T04:18:15.516126+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:24:03.166977+00:00 (state-transition): State: pending → deferred

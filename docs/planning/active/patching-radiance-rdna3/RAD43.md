@@ -50,7 +50,7 @@ Per-stage harness numbers before and after each change; live 42K probe and 8-ses
 
 ## Acceptance Criteria
 
-
+2026-11-30 Transferred RAD45: current small-row tail provider and row-bucket replay with actual 6 x ~900-token concurrent prompt captures; compare act/GEMM/write and <=512-row candidate only if exposed. Row-derived routing, reduce time to last first token vs matched baseline, no 42K/long prefill or decode regression, RHP12 layout and RAD46/RAD08 fixed quality; retain original 2.2 vs 1.4s historic result and placement as alternative. No blanket kernel or assumed KLD noise waiver.
 
 ## Notes
 
@@ -100,3 +100,4 @@ ms a head request, the heads being last on 62% of prefill layers.
 - 2026-11-04T04:46:00.212430+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:50:50.490744+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:56:00.639598+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:13:23.524378+00:00 (updated-by): Updated: section:acceptance_criteria

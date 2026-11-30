@@ -2,7 +2,7 @@
 id: RAD21
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: deferred
 created-at: '2026-10-23T02:13:57.784115+00:00'
 breadth: ''
 skill: advanced
@@ -66,6 +66,8 @@ Next prefill lever after RAD18 (combine). Measurements from RAD18 notes. Ask GPT
 
 BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes keep the full history): RAD03: Transfer remaining overlap to RAD21 and keep wake-path investigation in RAD26, with no claim of GPU-only completion.; RAD06: Move the prefill pipeline to RAD21 and preserve independent helper-kernel timing and tuning in RAD43.
 
+2026-11-30 RV4872: Reopen only after ENG01/VTP55 exposes worthwhile helper wait and captured replay plus independently owned bulk-slot probe prove feasible. Original byte, lifetime, four pairs, derived chunking and liveness gates retained.
+
 ## Execution gate review (2026-10-23)
 
 - First PR is **harness + isolated scheduling experiment only**. Model per-chunk publish, helper execution, local engine work, engine read/merge, and x4 upstream bus contention using captured M/route distributions. Measure end-to-end *critical path*, not helper idle time in isolation.
@@ -80,3 +82,9 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 - 2026-10-23T02:15:13.650842+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-10-27T02:35:22.779320+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:11:40.605879+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4872
+- 2026-11-30T04:17:41.791512+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:23:39.653550+00:00 (state-transition): State: pending → deferred

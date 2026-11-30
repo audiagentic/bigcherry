@@ -2,7 +2,7 @@
 id: XDP12
 order: 11
 plan: run-xtx27-prefill
-state: pending
+state: superseded
 created-at: '2026-11-27T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -12,6 +12,46 @@ work: M
 ---
 
 # IQ6R-V4 toolchain: current-release compatibility and portability
+
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+2026-11-30 RV4870: XDP11 owns all six preflight workstreams A-F, original archive binding; no conversion before current profile validated.
 
 ## Scope and lineage
 
@@ -94,3 +134,12 @@ unreconciled numeric claim; XDP11 is the resumption entry.
 - Historical receipts, work-root artifacts and the #1718 archive are preserved as-is.
 - The 2020.23.2 profile stays `unverified` until the card-free preflights pass on the
   current pin; device qualification follows at resumption.
+
+## Reviews
+
+- RV4870
+
+## Change Log
+
+- 2026-11-30T04:17:07.873765+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:23:15.209716+00:00 (state-transition): State: pending → superseded

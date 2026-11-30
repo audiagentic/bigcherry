@@ -51,6 +51,8 @@ A current production R9700-engine/two-XTX-helper per-op attribution and matched 
 
 Transferred ENG03: matched 1/2/4/6/8-stream same-prompt runs, exact effective settings and plan key, accepted/output tokens per step, step latency vs aggregate/per-stream throughput, stage time and work counts, identify worst scaling stage and explicit fix go/no-go. Transfer VTP54: flashnext-4gpu 6 and 8 streams at 512-token prompts/96 new tokens; per helper and layer p50/p95 GPU, engine wait, publish, wait bookkeeping and finish; compare per-pass sum of slowest per-layer helper duration with exposed engine wait. Use only mailbox_stamp_ok, do not subtract different clock origins or sum parallel waits; report protocol, compute and unexplained split with uncertainty and basis, not fitted whole-run averages. Current trace-only lab admission exists in source but verify actual start/power constraints; no bypass. BRBC05 exact members and same-pin matching, independent RAD10 cancellation/fairness; release acceptance MEN17 does not require broad optimization sweep.
 
+2026-11-30 RAD21 deferred until current exposed helper wait plus captured C1 cost model and C2 standalone independent bulk-slot probe prove gain; do not infer concurrency from metadata ring. Keep existing single-chunk path. RWQ01/05 deferred until current actual multi-rank transport costs justify new codec; no mandatory Flash-Next TP2 requalification.
+
 ## Notes
 
 Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-profile-policy-on.
@@ -75,3 +77,4 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 - 2026-11-30T02:47:38.440569+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:48:17.310418+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:50:43.257856+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:14:35.071455+00:00 (updated-by): Updated: section:acceptance_criteria
