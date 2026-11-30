@@ -2,7 +2,7 @@
 id: RAD30
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-27T02:35:13.767302+00:00'
 breadth: ''
 skill: advanced
@@ -55,6 +55,14 @@ Same outputs; every existing protocol check still fires on malformed input; deco
 
 From the DeepEP/MORI-EP brief (MORI reuses its routing handle across phases, intranode.hpp:167-257).
 
+2026-11-30 RV4829: superseded by VTP55; current route-mark is sole ticket and result validation gate. Transfer local mask only with all checks, chunked tail wait, retirement, malformed fault and performance/identity tests. No deletion of required validation.
+
 ## Change Log
 
 - 2026-10-27T02:35:13.767302+00:00 (created-by): Created by agent
+
+## Reviews
+
+- RV4829
+- 2026-11-30T02:49:02.024308+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:52:14.842794+00:00 (state-transition): State: pending → superseded

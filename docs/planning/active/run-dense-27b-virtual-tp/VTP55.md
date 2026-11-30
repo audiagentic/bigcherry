@@ -11,22 +11,15 @@ work: M
 priority: P1
 ---
 
-# RDNA2 tail helper: remaining request-front and launch-chain latency
+# Trace-gated helper request and mailbox launch-chain optimisation
 
 ## Description
 
-The RDNA2 tail helper (gfx1030) paces the flashnext-4gpu MoE collective (VTP54): 871 us a request against 548-559 on the XTX helpers although it carries a third of the routes. Stage times per request (large lane): gate/up 478 us against 252, reduce 99 against 51, routes 121 against 72, quant 18 against 12, down level (158 against 162). Fitting the two request sizes in the helper logs (about 5 and 92 rows a request) gives a fixed cost of about 186 us a request on the tail (105 us on the XTX) plus 7.5 us a row (4.8): the fixed part times 49 layers is about 9.1 ms a pass on the tail.
-
-**Static census of the tail's kernels (libr2, release 2020.8.5).** Wave32; no matrix unit; no dot-product instruction in any kernel (the expert GEMMs are f32 fused-multiply-add loops, 1045-2084 static FMAs a kernel, on dequantised 4-bit weights and E4M3 activations). The expert GEMM instantiations use 80-256 VGPRs; every instantiation at 80-128 VGPRs spills (100-864 B private memory a thread: eight of eight at 112 / 128, six at 192, the 80-96 family at 392-536 B), and the spill-free ones at 193-256 VGPRs run only four to five waves per SIMD. The small kernels (routes, quant, norm) are 7-94 VGPRs without spills.
-
-**What we will try, in order.** (1) From the helper's launch structure, count kernels and launches per request on the tail (routes, gate/up, quant, down, reduce) and which stages are serialised by host or stream synchronisation; the fixed ~190 us is a launch-and-sync number, not an arithmetic one. (2) Resource and occupancy table of the instantiations the tail actually launches at 1-8 and 9-32 rows (the helper's kernel selection), and a spill fix where the selected one spills (the same method as the IQR drafter: split the live state, keep the arithmetic order, bit-identical). (3) A dot-product form for the int8-activation expert GEMM (gfx1030 has the packed int8 dot) is evaluated only after (1) and (2): at decode row counts the request is dominated by its fixed part, which a faster inner loop does not touch.
+One bounded follow-on to ENG01 (absorbs RAD28/29/30/54). Focus only on measured exposed request-front, publication, merge/retirement or result-transfer costs; preserve each candidate distinct and allow NO-GO without implementation. Use existing worker replay, actual provider row shapes and matched serving A/B; not another scheduler, transfer-format study or placement programme. Historical waves-per-SIMD/grouped spill experiment rejected; selected gfx1030 decode kernels were spill-free.
 
 ## Steps
 
-1. Launch count and sync points per request on the tail from the helper source (static), plus the helper's lane stage timers; table of stage x launches.
-2. Resource table for the selected kernels at the real row counts; flag spills and waves per SIMD.
-3. If a selected kernel spills: scratch fix with byte identity against the shipped kernel on the host reference, cold timing on the tail card at 1-32 rows; then the traced run of VTP54 decides the step effect.
-4. Per-request fixed cost: fuse or overlap the small stages (routes, quant, reduce) only where the launch table shows serialisation; byte identity gate.
+1. Consume ENG01 same-step attribution; record stage/launch/sync table, actual row provider/resource/occupancy and measured worthwhile bound. 2. Test only admitted isolated route/activation-front fusion or conditional RAD28/29/30/54 mechanism using existing replay and archived code/design. 3. Verify bytes, route ownership, complete ticket/retire checks and negative controls before serving; independent RAD10/RAD46 quality and liveness. 4. Separate diagnostic launch trace and cold replay from paired unprofiled serving; record gain or NO-GO, no automatic promotion. No rerun of rejected waves cap or RAD25 blocking wait.
 
 ## Detailed Solution & Technical Design
 
@@ -57,6 +50,12 @@ Medium. The tail card is used only by this layout; gains there reach the step on
 
 - The launch and sync table is committed; a change ships only with a measured flashnext-4gpu step gain above the seed spread; otherwise a NO-GO with the table.
 
+Transferred RAD28 distinct output-transfer mechanism: captured rows 1..4096 compare mapped_direct vs VRAM reduction plus single/chunked same-stream DMA. Record reduce/copy/publish/total request latency, bytes, GPU power, exact output and decode no regression. Only on measured crossover derive auto per device/build/row band; four rotated serving pairs and kill test, no extra armed queue. Publication after transfer; preserve RAD42 chunk visibility/retirement. Retain unchanged default and archive loser. Encoding RAD41, combine RAD23 and CPU BAR RAD51 remain separate.
+
+Transferred RAD29: current shared atomic vs wave-aggregated and block prefix scan on captured 8..4096 rows; uniform in-bounds wave32/64 votes, exact route set/ownership/capacity, empty/full/sparse and partial wave, multiple helpers, reduction-order/output identity, publish speed and prefill A/B/decode unchanged. Archived experiments/radiance/RAD29-rad29-route-compaction/change.patch is untested on hardware; rebase only if justified. Transferred RAD30: local mask only with all existing immutable ticket/sequence/epoch/slot/status/count/bounds/router weight/duplicate checks retained; chunked tail wait and finish lifetime preserved. Malformed fault controls, matching layer timings and output, prefill/decode no regression. Route-mark is the sole current identity gate, not a dispensable read.
+
+Transferred RAD54: full checked packet docs/reviews/astra-performance-2026-11-18/IMPLEMENTATION-HANDOFF.md section RAD54 is binding. Protocol review, BRBC05 actual runtime members first; only fused nonconsumer after existing argument/shape/mask/shadow guards. Same-stream immutable pass ticket/stamp check, zero published slots/combine, valid eoff, no mutable ticket read or parent-count reset; consumer and ordinary add unchanged, finish/seal and parent bank lifetimes preserved. Card-free exactly-once/admission/owner tests and separate GPU trap children, TP1 negative/TP2 alternating consumer positive, sparse/zero routes, previous nonzero parent counts and epoch/bank switch, real eager and recorded/AQL ordering, exact tensor/count/stamp parity. Separate launch trace and three-seed paired unprofiled serving, quality/no-regression; fewer launches alone not speedup.
+
 ## Notes
 
 Ceiling basis (2026-11-24): the 6.8 ms gap is a per-request model fitted from whole-run helper averages (two request sizes, prefill included) against the engine rank's mailbox wait; it is a compute ceiling under stated assumptions, not a measured bound, and the wait is not separable from transport with the data we have (the lab trace is not reachable from a production start). The libr2 waves-per-SIMD change is judged by its own resource table, cold replay on the tail card and a flashnext-4gpu step A/B, not by this model.
@@ -75,6 +74,8 @@ Ceiling basis (2026-11-24): the 6.8 ms gap is a per-request model fitted from wh
 
 2026-11-30 controlling scope (RV4793): RAD25 is deprecated / measured NO-GO on the tested ROCm 7.2 wait mechanism, not an ordinary trace-gated implementation candidate. Retain RAD28/29/30/54 only where current traces show their specific overhead, preserving the existing resource, byte identity and serving gates. RAD25 requires its archived re-entry condition.
 
+2026-11-30 RV4835: RAD28/29/30/54 residual candidates and full safety/validation transferred here. No claim they are implemented or profitable. RAD29 archived code retained; RAD28 separate mechanism from encoding; RAD30 sole validation gate; RAD54 checked packet retained. ENG01 owns attribution, BRBC05 member identity, RAD10 concurrent correctness, RAD46 tail quality. RAD25 and grouped GEMM waves no-go unchanged.
+
 ## Change Log
 
 - 2026-11-23T21:26:04.398434+00:00 (created-by): Created by agent
@@ -89,3 +90,9 @@ Ceiling basis (2026-11-24): the 6.8 ms gap is a per-request model fitted from wh
 
 - RV4793
 - 2026-11-30T00:44:27.393092+00:00 (updated-by): Updated: section:notes
+- RV4835
+- 2026-11-30T02:47:46.920551+00:00 (updated-by): Updated: section:title, section:description, section:steps
+- 2026-11-30T02:47:54.930213+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:48:02.186442+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:48:09.731756+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:48:24.521944+00:00 (updated-by): Updated: section:notes
