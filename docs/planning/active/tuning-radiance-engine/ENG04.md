@@ -11,18 +11,15 @@ priority: P3
 work: L
 ---
 
-# KV format and context-capacity matrix on the current build: fp8 / fp8_v4 / k6_v4, 262K concurrency, single-session 1M
+# Supported KV format, retained-session and context-capacity decisions
 
 ## Description
 
-The host pool/KV tier reallocation (RSC03, #512) is delivered and the 1M-context tail-size matrix is recorded (RHP10), but no matrix exists on the current pin for the KV formats (fp8 default, fp8_v4 0.78x, k6_v4 0.69x per token: both lossy), the full 262K concurrent-session limit, retained-session behaviour after long residency, or whether a single 1M-token session fits without costing ordinary multi-stream throughput. Aggregate 1M-token fills across eight sessions are not a 1M single session.
+Compare supported native BF16, FP8, i8 where available, and BigCherry bf16_i8; retain bf16_fp8 only where measured useful. Existing RSC03/RHP10 and ENG09 evidence supplies baseline capacity and performance. Retired fp8_v4/k6_v4 are not positive qualification targets. Keep 8-bit minimum unless explicitly approved. Do not claim a 1M single session from aggregate context.
 
 ## Steps
 
-1. Per format: capacity (tokens), prefill and decode at 52K/370K/729K used context, quality (KL or long-context accuracy), host-memory admission.
-2. 262K x 8 sessions: concurrency and decode step.
-3. Single 1M session with yarn:4: fit, prefill, decode.
-4. Per-arm short lease windows.
+1. Reuse exact current baseline; compare supported formats at real model/context and concurrency limits, with BF16 reference and K-only/V-only attribution when useful. 2. Measure retained-session and admission boundaries, per-format speed, quality and actual capacity; preserve current 8-session Flash-Next FP8 capacity. 3. Qualify native i8 on approved target before offering; lower precision only if explicitly approved. 4. Report unsupported cells and refusal; no separate legacy packed format sweep or unsupported 1M session.
 
 ## Detailed Solution & Technical Design
 
@@ -50,7 +47,7 @@ A table per format and context depth with the policy state, plan key and build r
 
 ## Acceptance Criteria
 
-Measured capacity, throughput and quality per KV format on the current build, and a recorded decision on whether any lossy format should be offered.
+Record capacity, throughput, latency and BF16-reference quality for relevant supported formats on the current pin; explicit decision and refusal for unsupported formats, no silent capacity or quality loss. Preserve current configuration capability. RSC21/ENG10 retain separate host/streaming gates.
 
 ## Notes
 
@@ -61,6 +58,8 @@ RV4754: qualify existing approved FP8/BF16/BF16-I8 formats and capacity boundari
 2026-11-29: judge this against the 2.3 baseline (ENG09): docs/evidence/2026-11-29-eng09-2.3-baseline and docs/evidence/2026-11-29-tp3-27b-baseline-2030.8. Earlier numbers and premises predate it.
 
 Dense streaming is separate conditional research in ENG10, consuming ENG04 resident-format decisions and ENG09 baseline. Do not expand this format matrix to streaming or add a bump gate.
+
+2026-11-30 owner-approved controlling cache scope: native 2.4.0 core/config.cpp:822-832 refuses fp8_v4/k6_v4 and accepts bf16/i8/i6r/i4r/fp8. Drop mandatory legacy packed-cache sweeps; refuse obsolete formats once MEN24 verifies no supported consumer. RAD38 K16/V8 implementation superseded by completed VTP43/ENG06; retain unique long-context Flash-Next BF16-reference quality, K-only/V-only precision attribution where useful to decide retained formats, context capacity/retained sessions and quality gates here. Compare supported bf16, bf16_i8 (preferred), fp8 (capacity), native i8 when approved target supports it; bf16_fp8 only if actual use or measured value. i6r/i4r below owner 8-bit floor are not required absent explicit approval. No silent capacity loss: current 8-session Flash-Next fp8 remains. RSC21/ENG10 retain independent host/streaming gates.
 
 ## Change Log
 
@@ -77,3 +76,9 @@ Dense streaming is separate conditional research in ENG10, consuming ENG04 resid
 
 - RV4757
 - 2026-11-29T02:23:15.846112+00:00 (updated-by): Updated: section:notes
+- RV4761
+- 2026-11-30T00:02:25.568145+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:05:02.210320+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:24:58.467325+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:26:52.475010+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:30:11.784607+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:acceptance_criteria

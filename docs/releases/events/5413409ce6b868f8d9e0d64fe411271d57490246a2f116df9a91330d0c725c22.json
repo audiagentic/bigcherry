@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261130_002521_checked-how-a-paused-or-evicte_1963",
+  "files": [
+    "docs/evidence/2026-11-30-rsc21-short-resume/README.md",
+    "docs/planning/active/run-serving-configuration/RSC21.md",
+    "docs/reference/engines/radiance/RUNBOOK.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Short-timer simulation of resuming a paused or pushed-out conversation on the shipped three-card 27B config: expiry timers behave as set, a conversation pushed out of VRAM is recomputed in full on the installed release (host tier off), the experimental lane build reused it without a counted restore, and a real Claude Code client session kept its cache across a 90 s pause. Replaces the overnight-pause requirement in RSC21.",
+  "timestamp-utc": "2026-11-30T00:25:21.948408Z",
+  "user-summary-candidate": "Checked how a paused or evicted long conversation resumes on the shipped three-card setup; the RUNBOOK now says what to expect."
+}

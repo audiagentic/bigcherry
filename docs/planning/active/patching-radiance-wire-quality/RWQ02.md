@@ -66,6 +66,13 @@ Risk high: 8-bit can still produce unacceptable KL, fused norm may shift reducti
 
 Depends on RWQ01 measurements; no engine patch is mandatory for the first plugin-only isolated experiment if it replaces the existing wire=6 codec with explicit diagnostic labeling. A real independent wire=8 protocol and selective use need RWQ03.
 
+2026-11-30 owner-approved controlling format scope: Qualify WHT8 only for real current fused collective forms that execute; remove mandatory legacy FP8 activation path if unreachable, preserving exact default and no hidden fallback. FP8/E4M3 wire coding is distinct from retired model weight compute. Retain hardware and end-to-end quality gates.
+
 ## Change Log
 
 - 2026-10-15T00:00:00+00:00 (created-by): Initial plan; unimplemented GPU work remains pending.
+
+## Reviews
+
+- RV4784
+- 2026-11-30T00:19:57.654129+00:00 (updated-by): Updated: section:notes

@@ -90,6 +90,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 
 - 2026-11-30 closing 2.3 (owner: a clean bump without added features; order approved by the lead). Operator write-up of contention, expiry and eviction added to docs/reference/engines/radiance/RUNBOOK.md. Still needed on 2.3: a real Claude Code session against a test server (isolated config directory, dummy local key) and an overnight pause with expiry off (needs the owner's timing). Deferred, not needed for the bump: the per-token cost profile (step 5), the host tier and contention with it (rad0076 stays experimental; hang cause open), and further tuning. No 524288 config and no checkpoint-draft-window change ships without the owner accepting the results.
 
+- 2026-11-30 owner direction (relayed by the lead): no 8 h overnight test; simulate resuming with short timers and a small context. This replaces the overnight-pause requirement above and in the 2026-11-30 closing note. Done (docs/evidence/2026-11-30-rsc21-short-resume, stock power, one request at a time, no hang): (A) installed 2030.12.4, prefix-cache-ttl 30: reused after 10 s, recomputed in full after 60 s; ttl 0: reused after 90 s. (B) a 57K-token conversation pushed out of the VRAM pool (about 114K tokens) by two ~95K prompts: installed release recomputes it in full (24.8 s against 1.8 s from VRAM; the tier is off, the engine says only that group 1 has no device gather/scatter, without naming a card); rad0076 lane build (experimental, not accepted): returned with the full cached count and equal reply ids, the session list showed it in host memory only, but stall.restores and moved.promoted stayed 0, so this is not a demonstrated restore. A 10-prompt run with the host tier full returned cached 0 although a restore was counted. (C) real Claude Code 2.1.332 client, isolated config, dummy key, seven continued calls on the installed release: 0% then 48-93% cached, still reused after a 90 s pause, no errors; the client's default effort high is refused by the model's chat template (400), medium used. Remaining for RSC21 and not needed for the bump: per-token cost profile, tier on/off impact, further tuning; no 524288 or draft-window change ships.
+
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
@@ -98,3 +100,4 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 - 2026-11-29T13:55:16.795364+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T20:37:02.297007+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T23:21:54.709275+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:25:17.394390+00:00 (updated-by): Updated: section:notes

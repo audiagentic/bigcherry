@@ -2,7 +2,7 @@
 id: XDP10
 order: 9
 plan: run-xtx27-prefill
-state: pending
+state: deprecated
 created-at: '2026-11-11T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -13,7 +13,45 @@ work: L
 
 # Hardware-selected multi-variant quantized model bundle and loader
 
-> Archived 2026-11-12 from branch `exp/xtx27-prefill-opt` (git tag `archive/exp-xtx27-prefill-opt`), which never merged. Its lab programs and tests are in that tag.
+## Description
+
+
+
+## Steps
+
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+Owner-approved deprecation 2026-11-30: retired Qwen block-FP8 trunk invalidates the mixed per-GPU format motivation; VTP12 found decode slower and native INT8 matched the M64 gain. Preserve archived tag archive/exp-xtx27-prefill-opt and negative findings. No new loader; VTP32/VTP37 own native split/dispatch and XDP11 immutable model qualification. Reopen only with approved supported-format need and measured advantage. See RV4775.
 
 ## Purpose / ownership
 
@@ -156,3 +194,12 @@ separate eventual option. See VTP12 hardware receipt matrix.
 First evaluate Radiance's existing sensitivity-allocated `q38-27b-iq6r-v4.recipe` (mixed 6/7-bit IQR projection/layer-band choices and special vocabulary head) against the same-source W8A8 and MXFP4 controls. Do not conflate generic GGUF Q6_K import with native IQR serving. Complete representative 64-layer BF16 calibration first (VTP06/VTP11); a first-layer smoke is insufficient. VTP09's gfx1100 microkernel tests are not an end-to-end TP3 gate. No IQ6R .rad artifact was found in the local Radiance inventory during this audit.
 
 Only after a real IQ6R baseline passes should XDP03 propose *minimal* BF16/F16 projection promotions guided by held-out BF16-reference KL/top-1/PPL and per-layer errors. XDP10 must reject any variant without converter `--plan-only` and resolved kernel/layout evidence on libr3/libr4d, correct activation producer/consumer ABI, same-layer TP-shard agreement, original checkpoint provenance, VRAM/KV accounting, and matched full-service performance. Do not assume `qwen35_w8a8` supports arbitrary mixed activation formats, do not duplicate unused variants in VRAM, and do not silently fall back. Whole-BF16 layers are an expensive negative control only. Defer new bit-allocation machinery and the heterogeneous loader until these gates and VTP12/VTP14 transport/graph proof.
+
+## Reviews
+
+- RV4775
+
+## Change Log
+
+- 2026-11-30T00:10:43.973374+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:15:54.364318+00:00 (state-transition): State: pending → deprecated

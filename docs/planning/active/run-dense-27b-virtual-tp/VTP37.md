@@ -122,6 +122,8 @@ Consolidated 2026-11-13. Carries RAD48's open work (superseded into this item) a
 
 **2026-11-24 methodology: ceilings come from A/B or on/off measurements, not from tape sums.** The step-phase tape reports each op's own GPU time, which is not its cost on the critical path: ops on a second lane (the weight prefetch beside the collective), ops overlapped by the collective, and launch gaps all hide in or outside the segment sum. Two ceilings taken from tape sums this session were wrong: the prefetch op (2.6 ms a pass on rank 0 as 56 x 21 us; the engine issues it beside the collective by design, and prefetch on against off measured only 0.42 ms at one stream) and the decode-size piece count (1.5-2.3 ms from nine flag values at about 2 us each; the A/B measured -0.27 +- 0.21 ms at 6 streams and +0.08 +- 0.18 at 8). A lever's ceiling is therefore stated as one of: an on/off or A/B measurement; an isolated cold and prefetch-warm replay with the cost of the launch term removed; or an explicit model with its assumption named. A tape share alone is a pointer to where to look, not a bound. The open items VTP46, VTP48, VTP52, VTP53, VTP55 carry a one-line note on how their ceilings are bounded.
 
+2026-11-30 format rebaseline (owner-approved): only current IQ8R/INT8 and applicable IQR trunk shapes are required; MXFP4 trunk comparisons are historical evidence, not new acceptance. RAD36 low-row target verify findings transfer here for actual native INT8 small-M dispatch, and VTP57 for IQR; RAD47 row crossover methodology transfers here. For plain MXFP4 drafter retain existing row/provider and test only if actual current graph reaches it; do not resurrect gated MXFP4 trunk. Preserve exact/reordering quality, acceptance, and current TP3 throughput gates.
+
 ## Results (2026-11-13)
 
 Builds: base `9a5d8194a35fcffae6b8b43c2450d586` (main, rad0016-rad0029); with rad0030
@@ -338,3 +340,11 @@ Evidence: `docs/evidence/2026-11-23-27b-decode-gemm-efficiency/README.md` sectio
 - 2026-11-23T11:08:04.931913+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T22:16:12.158310+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T22:51:24.478196+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4759
+- 2026-11-30T00:01:51.402087+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:04:27.465953+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:24:33.227846+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:26:27.927673+00:00 (updated-by): Updated: section:notes

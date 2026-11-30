@@ -62,7 +62,7 @@ This item turns the hand sweeps into a solver. Measure each card's cost per op k
 ## Acceptance Criteria
 
 - The solver emits a valid spec for any model and card set from calibration data alone (no model or card named in code).
-- On MXFP4 and w8a8 its split is within noise of, or better than, the best hand split at 4/6/8 streams.
+- On supported current IQ8R and IQR formats its split is within noise of, or better than, the best hand split at 4/6/8 streams.
 - Splits are chosen per layout or run, never compiled in.
 
 ## Notes
@@ -74,6 +74,8 @@ Hand-sweep data: VTP14.md (N2 rebalance, split sweep, N6). Profile tooling: ${BC
 2026-11-22 final BCOP authority reconciliation (BCOP32): The dense-model-specific hetero split recommendation is already owned by VTP32 and native tuning.tp_ownership, constrained by exact per-kind measured compute/collective wait, KV capacity and physical topology; do not adopt the superseded RPL01 generic scheduler or cross-engine autotuning module. Matched A/B evidence remains required before changing the physical split. Original source and reviewed decisions: docs/evidence/2026-11-22-bcop-final-disposition/README.md
 
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. Stage 4 after current collective/launch changes: solve per-kind ownership against exposed measured rank costs, actual short/long prefill and decode, KV capacity and group divisibility. Use native tuning.tp_ownership; no new scheduler. Rank order must match completed RSC05. Do not pick one ratio by nominal bandwidth.
+
+2026-11-30 owner-approved controlling format scope: Use measured native IQ8R/IQR per-card and per-kind split costs, current actual M/K/N, KV capacity, group divisibility and native tuning.tp_ownership. Retire mandatory MXFP4 trunk calibration and comparison; its timings are historical. XDP10 is deprecated; no heterogeneous variant loader. Preserve hand-split parity and current 4/6/8-stream gates.
 
 ## Results so far
 
@@ -90,3 +92,9 @@ Hand-sweep data: VTP14.md (N2 rebalance, split sweep, N6). Profile tooling: ${BC
 - 2026-11-14T06:59:34.819823+00:00 (updated-by): Updated: section:notes
 - 2026-11-22T06:46:16.990165+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:52:17.718295+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4777
+- 2026-11-30T00:19:05.647259+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:30:24.388678+00:00 (updated-by): Updated: section:acceptance_criteria

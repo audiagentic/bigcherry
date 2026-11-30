@@ -57,6 +57,8 @@ work: L
 
 2026-11-29: back to pending, no conversion is running; not complete. Remaining: the full newly calibrated model, BF16-reference quality and matched TP3 speed, capacity and long-context acceptance. q6bc results do not prove it.
 
+2026-11-30 controlling qualification scope: use original BF16 and current native IQ8R/IQR same-source controls, not a retired MXFP4 trunk as required comparator. Retain historical MXFP4 receipts only. XDP10 heterogeneous loader is deprecated; no per-GPU variant loader is required. Preserve immutable artifact, calibration, converter, BF16-reference quality, current TP3 speed/capacity and speculation acceptance.
+
 ## Scope and lineage
 
 The owner requested a real Qwen3.8-27B IQ6R-V4 RAD model and assessment, **after** the precision policy merged to main (PR #996). This branch was created from the merged main revision. XDP03 owns model quantisation/per-layer candidate decisions; XDP10 owns optional variant-loader admission. This item owns the **single immutable IQ6R-V4 artifact and its calibration, converter, quality, performance and acceptance evidence**. VTP06/VTP11 supply the original-BF16 calibration prerequisites; VTP09 supplies gfx1100 IQR kernel evidence; VTP14 owns the TP3 runtime contract.
@@ -159,3 +161,11 @@ The exact managed-release gfx1100 libr3.so passes a repeatable offline IQR contr
 - 2026-11-29T01:00:45.345775+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:41:52.816385+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:31.690634+00:00 (state-transition): State: in_progress → pending
+
+## Reviews
+
+- RV4764
+- 2026-11-30T00:03:16.982710+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:05:52.413729+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:25:36.006148+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:27:30.669202+00:00 (updated-by): Updated: section:notes

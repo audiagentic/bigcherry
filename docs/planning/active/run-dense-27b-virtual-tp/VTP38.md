@@ -111,8 +111,15 @@ Created 2026-11-13 from the VTP36 all-reduce timeline review and the HL01 lspci/
 
 **2026-11-14 expected size at depth, and the ceiling** (`docs/evidence/2026-11-14-tp3-long-context/README.md`). In the 100k profile the all-reduce's device share (42% XTX, 56% R9700) is mostly waiting; the part a receive change can remove is the R9700's link time, ~2.83 ms a 1024-row call, which is the whole linear term of TTFT (35.1 s of 53.8 s at 100k). Gate B's -17% applied to the whole call would give about -15% TTFT at 2048 tokens and -11% at 100k; attention on the XTX ranks (18.7 s at 100k) is untouched by transport (RAD52). The XTX ranks' compute between calls is at ~80% of the chain, so a gain above ~20% on the call will not show in TTFT until XTX compute falls. Add 60k and 100k one-prompt TTFT to step 9 and record per-rank between-call time before and after.
 
+2026-11-30 owner-approved controlling format scope: Use current native IQ8R/IQR matched improved GPU collective control, not historical MXFP4 trunk ABBA as a required new arm. Preserve exact or approved arithmetic order, hardware transfer safety, critical-path latency and serving gates. FP8 KV is separate and may be retained where configured.
+
 ## Change Log
 
 - 2026-11-13T05:14:45.261435+00:00 (created-by): Created by agent
 - 2026-11-13T05:15:16.842115+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-11-14T06:59:26.713769+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+
+## Reviews
+
+- RV4779
+- 2026-11-30T00:19:20.478577+00:00 (updated-by): Updated: section:notes

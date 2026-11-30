@@ -2,7 +2,7 @@
 id: RAD47
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-11-04T11:41:29.284540+00:00'
 breadth: ''
 skill: advanced
@@ -64,6 +64,8 @@ IMPLEMENTED AND MEASURED 2026-11-04 (this PR). Full band data (rad-kbench --all-
 
 Status 2026-11-13: the change is on main (libr3 `rewrites.txt` caps decode at M <= 16; `native/r4d_rows.cpp.rw` lowers nt_m64 to R4D_PRIO_GEMM_TILED - 1). Acceptance items 1-2 are recorded above; item 3 still lacks the 27B KLD against BF16 at the changed rows (offline KLD runs 2048-row chunks). The int8 counterpart (gemm_i8a8 rows on gfx1100) is VTP37 step 3.
 
+Owner-approved supersession 2026-11-30: shipped historical MXFP4 trunk crossover but remaining KLD gate applies to retired Qwen trunk. VTP37/VTP57 own native crossover and numerical acceptance; MEN24/RCS27 retain reachable plain drafter. Preserve evidence, do not claim old quality gate passed. See RV4774.
+
 ## Change Log
 
 - 2026-11-04T11:41:29.284540+00:00 (created-by): Created by agent
@@ -77,3 +79,9 @@ Status 2026-11-13: the change is on main (libr3 `rewrites.txt` caps decode at M 
 - chg_20261104_141923_qwen38-27b-on-the-two-7900-xt_4203
 - 2026-11-04T14:19:27.293810+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-12T23:31:13.174659+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4774
+- 2026-11-30T00:10:36.247830+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:15:47.208742+00:00 (state-transition): State: pending → superseded
