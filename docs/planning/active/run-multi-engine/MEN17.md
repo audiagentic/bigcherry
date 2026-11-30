@@ -68,6 +68,10 @@ Current engine.toml has only helper-ab and helper-kld, the latter a same-run ref
 ### MRC08 bump comparison integration (owner request 2026-11-27)
 Include reviewed MRC08 (run-measurement-records) in this bump; draft 99e2ee554 is not qualified. Reuse explicit stream-bench record, existing immutable local run store, allowlisted portable export and MEN17 comparator, not a new store. Match old/candidate cohorts on model/drafter content and layout, resolved profile, KV dtype/cache state, TP/helper topology and architecture classes, power policy, workload revision, token targets, concurrency, depth, seed, repeats and warm/cold order. Record source pin, build plan, binary/plugin identity and actual effective routing. Compare matching cohort keys excluding deliberately changed pin/build; missing provenance or mismatch is INCOMPARABLE, not PASS. Store independent run IDs, both build identities, per-trial samples, median/dispersion, delta, noise threshold and verdict for prefill, decode, TTFT, throughput, cache and errors. Keep independent KLD reference and typed quality evidence. Export controlled identifiers, hashes and typed metrics only, never local paths, device locators, URLs or raw text. Retain failed/aborted runs and retry export without GPU rerun. Existing short smokes are not baselines. Capture paired old and 2.3 measurements before qualified promotion; use shortest useful matched cohort set.
 
+2026-11-30 Transferred RAD07: explicit initial refresh of existing Radiance overview and per-model Flash-Next/27B/35B pages where affected, current release/pin/manifest and hardware/model/quant/default/shelved status from exact receipts (overview still 2020.x despite 2031.x release). Distinguish historical versus current measured best/reference throughput, quality, enabled/default-off/shelved reasons, links to unfinished owners. Reproducible link/pin/version and source identity check, same-change model-page update with each new accepted measurement/promotion. RAD08 owns role-aware numerical table; no second parser or lab history as current docs. Missing evidence explicit noncomparability, not pass.
+
+2026-11-30 RWQ01/05 deferral does not defer qualification or safe refusal of existing production wire modes (including dense WHT6). Preserve exact reference, current pin/provider, all-rank graph and quality acceptance in current release gate; any new codec reopens archived research only after exposed gain.
+
 ## Notes
 
 BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes keep the full history): MEN11: Merge target MEN17/MEN26 exist and are open; radiance measurement/evidence paths are used by patch-promote (#543/#546).
@@ -169,3 +173,5 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 - 2026-11-30T01:02:55.256060+00:00 (updated-by): Updated: section:notes
 - RV4810
 - 2026-11-30T01:34:19.024191+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:14:19.540432+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:14:50.590143+00:00 (updated-by): Updated: section:acceptance_criteria

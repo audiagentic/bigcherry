@@ -59,6 +59,8 @@ No hand-picked constants (derive from the container, layout and runtime); no com
 
 **Transferred RCS13 acceptance (independent gate):** RCS12 C02 GEMV bound gate inherited from RCS13: replace fixed kGemvMaxK/2560 LDS arrays and silent early-return in moe-remote and bc-gfx12 with checked variant-specific required_lds_bytes and pre-launch choose_gemv(K/group/actual arch capability) that returns eligible GEMV with allocated LDS, grouped-GEMM fallback or a typed refusal before output is reported. Guard must reject stale output and oversized unsupported K; test pure-host 2560 and >2560, topology/group/overflow and selected variants, and register CMake/component tests; retire RCS12 guard allowances only after code tests prove all C02 cases. On gfx1201, gfx1100 and gfx1030 qualify K=2560 byte-identical output and independently measured decode/no-regression (not transferred between architectures); run a real >2560 intermediate shape showing valid grouped GEMM or a clear startup refusal, with no no-op success. Preserve RCS13's cross-file/ABI dependency ordering with RCS14 topology work, and keep RCS14's separate v26 protocol and helper topology owner. No extra GEMV dispatch/selector or model-specific literal allowed.
 
+2026-11-30 Transferred RAD19: audit live helper slice selection against pinned engine/container metadata, not historical TP2 assumptions. Derive split/width/dtype and remove remaining model-shaped selection constants (640/384/w4nl64a8h) where reached; refuse unsupported geometry with actual reason, never revive obsolete slice mode merely for a test. Verify current fallback kDtype in moe_remote_gpu.h, kExpertWidth in moe_lane_common.h; bit-identical Flash-Next slice replay and second model where admitted, synthetic alternate shapes and r3_moe_shm/backend tests; explicit no-reach/refusal and guard ownership for dead paths.
+
 ## Notes
 
 Source: model-constants audit 2026-11-04 (55 findings; report and findings.json kept in the work root, not in git). Plan ownership per the audit: RCS09 shape negotiation and per-kernel limits, RCS10 generic-model coverage, RSC05 layout and device resolution, RSC06 typed helper loader, RSC07 engine loader, RSC08 unified manifest and launch cutover, RSC03 calibrated resource plan, RAD19 performance experiments. These are assignments, not completed items.
@@ -108,3 +110,4 @@ Historical 2026-11-13 order superseded by delivered v26 and RHP02 deprecation. C
 - 2026-11-30T00:20:14.312817+00:00 (updated-by): Updated: section:notes
 - RV4791
 - 2026-11-30T00:44:12.371505+00:00 (updated-by): Updated: section:execution_staging_2026_11_13, section:notes
+- 2026-11-30T04:13:15.773300+00:00 (updated-by): Updated: section:acceptance_criteria

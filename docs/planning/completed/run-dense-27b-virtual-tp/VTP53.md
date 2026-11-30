@@ -2,7 +2,7 @@
 id: VTP53
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-23T21:15:28.492767+00:00'
 breadth: ''
 skill: advanced
@@ -64,9 +64,17 @@ Ceiling basis (2026-11-24): the bound is a share of the 2.29 ms tape op time (th
 
 **2026-11-24 ACCEPT-WORK.** Gate: state and outputs byte-identical at every accepted length including rollback; no regression. The static read of per-token state traffic is the first step.
 
+2026-11-30 RV4868: VTP40 owns independent recurrent state traffic screen, exact accepted-prefix state/rollback and 6/8-stream gain, even if window choice no-go.
+
 ## Change Log
 
 - 2026-11-23T21:15:28.492767+00:00 (created-by): Created by agent
 - 2026-11-23T21:16:03.089284+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-11-23T22:51:49.961768+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T23:21:46.722819+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4868
+- 2026-11-30T04:16:34.198323+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:22:48.296562+00:00 (state-transition): State: pending → superseded

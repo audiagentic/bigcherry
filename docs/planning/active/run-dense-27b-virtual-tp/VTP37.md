@@ -64,6 +64,10 @@ Transferred VTP48: conditional shim-free packed INT8 dot small-M candidate; exac
 
 Transferred VTP50: commit reachable shim-site table joined to actual row/provider, arch, resource and exposed phase; record remaining site reason (no reach, no gain or failed identity), no blanket conversion. Reuse shared native fragment/accumulator layout and order-preserving add; integer exact M1..64, float order-preserving bytes first, non-order-preserving only independent reordering KLD. Include reachable INT8/INT4/2-bit, W4/W5/W8/BF16 and LoRA, attention, emulated FP8 and MoE/one-off sites where applicable; IQR family VTP57. Per-family VGPR/spill, cold/warm and three-seed untraced decode/prefill ABBA, acceptance and temp-0 text, no additive gains across unrelated sessions. Retain failed direct fragments 432/576, rejected wave-per-tile, no measurable half-wave swap/lookahead benefit. Native provider reuse only.
 
+2026-11-30 Transferred VTP52: current per-pass-type and per-rank launch/gap census (dense and reachable shared Flash-Next); traced 2.85ms outside segments is inflated, not serving bound. Untraced graph replay or isolated A/B, rank candidates by exposed gap/count, never cross collective or reorder arithmetic; byte identity, cold replay, temp0 text and acceptance unchanged, paired step gain above seed spread or explicit no-go. No duplicate tracer; ENG01/VTP60 evidence.
+
+2026-11-30 Transferred VTP62 performance: existing VTP51 NO-GO receipts, four-sequence and 8MiB out-projection prefetch limits each derived from runtime or explicitly justified by measured data (cache quotient insufficient), no reproducible slowdown in same-day mirrored pairs. Before any adoption close independent RAD08 six-stream draft-off output discrepancy; no repeat failed rad0075 candidate or implied current production reach.
+
 ## Notes
 
 Consolidated 2026-11-13. Carries RAD48's open work (superseded into this item) and XDP08-A (int8 weight-scale staging). Related: VTP36 (TP3 performance generally, MXFP4 2048-token gap), RAD47 (gfx1100 MXFP4 row selection, implemented), VTP32 (split solver). Patched source used for the assumptions: the current build's source tree (rad0016-rad0029 applied). Implementation and validation of the assumptions: handed to a Fable 5.2 agent (2026-11-13).
@@ -375,3 +379,5 @@ Evidence: `docs/evidence/2026-11-23-27b-decode-gemm-efficiency/README.md` sectio
 - 2026-11-30T03:04:33.106129+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:08:11.311789+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:50:58.055759+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:13:40.505929+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:13:55.460051+00:00 (updated-by): Updated: section:acceptance_criteria

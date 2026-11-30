@@ -6,7 +6,7 @@
 
 | Active plan | Single responsible scope |
 | --- | --- |
-| [VTP32](VTP32.md) | Per-op-kind physical-card split costs and measured `tp_ownership` decisions |
+| VTP36 | Per-op-kind physical-card split costs and measured `tp_ownership` decisions (absorbs VTP32) |
 | [VTP36](VTP36.md) | Physical TP3 prefill/decode performance and mixed-device kernel, collective and split evidence |
 | [VTP37](VTP37.md) | Shared native kernel performance and INT8 prefill; absorbs VTP46/48 and non-IQR VTP50; retains reordering quality gate |
 | [VTP57](VTP57.md) | IQR-specific head, trellis decode/prefill; absorbs VTP58 and IQR VTP50 |

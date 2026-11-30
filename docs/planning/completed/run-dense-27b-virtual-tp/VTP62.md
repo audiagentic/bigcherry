@@ -2,7 +2,7 @@
 id: VTP62
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-29T04:14:59.456837+00:00'
 breadth: ''
 skill: ''
@@ -51,9 +51,15 @@ Each fixed value is derived from the runtime environment with no reproducible sl
 
 ## Notes
 
-
+2026-11-30 RV4869: VTP37 owns derived or measured prefetch limits; RAD08 owns mandatory unexplained six-stream output difference. No correctness waiver.
 
 ## Change Log
 
 - 2026-11-29T04:14:59.456837+00:00 (created-by): Created by agent
 - 2026-11-29T04:15:09.400238+00:00 (updated-by): Updated: section:description, section:acceptance_criteria
+
+## Reviews
+
+- RV4869
+- 2026-11-30T04:16:50.768036+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:23:01.664934+00:00 (state-transition): State: pending → superseded

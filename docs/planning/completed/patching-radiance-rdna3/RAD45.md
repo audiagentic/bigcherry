@@ -2,7 +2,7 @@
 id: RAD45
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-11-02T01:49:14.187104+00:00'
 breadth: ''
 skill: advanced
@@ -55,6 +55,8 @@ Measurable reduction of the 6 x short-prompt time to first token with no regress
 
 Kernel changes stay in the bigcherry moe-remote component (managed). Coordinate with RHP04 stage 3: placement may reduce the need.
 
+2026-11-30 RV4864: RAD43 owns small-row tail replay and six short-prompt TTFT; RHP12/RAD46 retain independent gates.
+
 ## Change Log
 
 - 2026-11-02T01:49:14.187104+00:00 (created-by): Created by agent
@@ -63,3 +65,9 @@ Kernel changes stay in the bigcherry moe-remote component (managed). Coordinate 
 
 - chg_20261102_014941_documented-the-r9700-idle-powe_8134
 - 2026-11-02T01:49:49.397575+00:00 (updated-by): Updated: section:ledger-events
+
+## Reviews
+
+- RV4864
+- 2026-11-30T04:15:43.805191+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:22:09.281513+00:00 (state-transition): State: pending → superseded

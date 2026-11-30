@@ -2,7 +2,7 @@
 id: VTP32
 order: 32
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-12T07:38:53.993312+00:00'
 breadth: ''
 skill: advanced
@@ -77,6 +77,8 @@ Hand-sweep data: VTP14.md (N2 rebalance, split sweep, N6). Profile tooling: ${BC
 
 2026-11-30 owner-approved controlling format scope: Use measured native IQ8R/IQR per-card and per-kind split costs, current actual M/K/N, KV capacity, group divisibility and native tuning.tp_ownership. Retire mandatory MXFP4 trunk calibration and comparison; its timings are historical. XDP10 is deprecated; no heterogeneous variant loader. Preserve hand-split parity and current 4/6/8-stream gates.
 
+2026-11-30 RV4866: VTP36 owns per-kind measured TP3 solver, KV capacity constraints, best hand split comparison and current native format gates.
+
 ## Results so far
 
 - MXFP4, `--profile-ops`, one stream depth 7: XTX compute 3468 ms against R9700 2263 ms at 6/6/12. Bandwidth weighting (more on the XTX) made the XTX +10% slower.
@@ -98,3 +100,6 @@ Hand-sweep data: VTP14.md (N2 rebalance, split sweep, N6). Profile tooling: ${BC
 - RV4777
 - 2026-11-30T00:19:05.647259+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:30:24.388678+00:00 (updated-by): Updated: section:acceptance_criteria
+- RV4866
+- 2026-11-30T04:16:00.464498+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:22:21.938419+00:00 (state-transition): State: pending → superseded
