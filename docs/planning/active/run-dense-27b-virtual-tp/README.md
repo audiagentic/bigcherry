@@ -14,7 +14,7 @@
 | [VTP40](VTP40.md) | Measured speculative-window decisions under load |
 | [VTP60](VTP60.md) | Native scheduler fast gates and measured phase correlation |
 | [VTP63](VTP63.md) | Uncovered production concurrency cells; no repeat of accepted VTP59 |
-| [VTP45](VTP45.md) | Outstanding VTP44 follow-ups: routing determinism, selftest geometry, R9700-only and KLD |
+| RAD08 / RCS27 / ENG04 / RHP01 | VTP45 residual routing repeatability and KLD, supported geometry, KV smoke and protected-expert statistics transferred to existing owners |
 
 ## Completed source/evidence, not pending dependencies
 
@@ -24,7 +24,7 @@
 - [VTP14](../../completed/run-dense-27b-virtual-tp/VTP14.md) holds the native Radiance integration and physical TP3 foundation. Avoid a second virtual-rank scheduler.
 - [VTP01](../../completed/run-dense-27b-virtual-tp/VTP01.md)–[VTP13](../../completed/run-dense-27b-virtual-tp/VTP13.md) preserve the original Q6/Q8 geometry, capacity, per-GPU kernels, host collective and model-quality decisions.
 - [VTP31](../../completed/run-dense-27b-virtual-tp/VTP31.md), [VTP33](../../completed/run-dense-27b-virtual-tp/VTP33.md), [VTP35](../../completed/run-dense-27b-virtual-tp/VTP35.md), [VTP39](../../completed/run-dense-27b-virtual-tp/VTP39.md) and [VTP41](../../completed/run-dense-27b-virtual-tp/VTP41.md) record collective, capacity, prefill-order and concurrency acceptance already delivered.
-- [VTP43](../../completed/run-dense-27b-virtual-tp/VTP43.md) and [VTP44](../../completed/run-dense-27b-virtual-tp/VTP44.md) record the packed-KV and generic layout acceptance; follow-ups belong only to VTP45, not a reopened VTP44.
+- [VTP43](../../completed/run-dense-27b-virtual-tp/VTP43.md) and [VTP44](../../completed/run-dense-27b-virtual-tp/VTP44.md) record the packed-KV and generic layout acceptance; [VTP45](../../completed/run-dense-27b-virtual-tp/VTP45.md) superseded, with all seven residuals assigned to RAD08/RCS27/ENG04/RHP01. Do not reopen VTP44.
 
 The target remains native dense 27B **Q6/Q8**, 4+ concurrent streams and resident KV on two gfx1100 RX 7900 XTX cards plus a gfx1201 R9700 with no assumed P2P. Benchmark results must be tied to actual model quantisation, physical device ownership, full numerical acceptance, pinned source and the current native release. A microkernel result or archived experimental data is **not** a new production TP3 performance or capacity claim.
 

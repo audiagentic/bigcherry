@@ -60,6 +60,8 @@ Independent of MEN03: can start as a plain lab script using the two existing lau
 
 2026-11-30 RV4800: consume matched Radiance numerical evidence from RAD08. MEN05 retains cross-engine comparability, TV, task quality, speculation/generation and unmatched-arm reporting; no new parser or generic cross-engine KLD threshold.
 
+2026-11-30 RV4862: historical Strata external comparison BCOP37 deprecated (bad output and unmatched coherent model), MEN29 completed metric schema not engine adoption. Only if supported external current engine is separately authorized, reuse exact native artifact/tokenizer/quant/workload and independent quality/evidence rules here; no inference from RAD49 topology. Preserve license/source provenance for any adopted technique. No new Strata qualification obligation.
+
 ## Change Log
 
 - 2026-10-08T20:36:28.043533+00:00 (created-by): Created by agent
@@ -70,3 +72,4 @@ Independent of MEN03: can start as a plain lab script using the two existing lau
 - 2026-11-20T02:20:43.995620+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - RV4800
 - 2026-11-30T01:02:48.238668+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:51:20.792921+00:00 (updated-by): Updated: section:notes

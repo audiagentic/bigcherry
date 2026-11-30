@@ -2,7 +2,7 @@
 id: RWQ02
 order: 2
 plan: patching-radiance-wire-quality
-state: pending
+state: superseded
 created-at: '2026-10-15T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -68,6 +68,8 @@ Depends on RWQ01 measurements; no engine patch is mandatory for the first plugin
 
 2026-11-30 owner-approved controlling format scope: Qualify WHT8 only for real current fused collective forms that execute; remove mandatory legacy FP8 activation path if unreachable, preserving exact default and no hidden fallback. FP8/E4M3 wire coding is distinct from retired model weight compute. Retain hardware and end-to-end quality gates.
 
+2026-11-30 RV4855: superseded by RWQ05. Original WHT8 packet, oracle, both-rank fused coverage, graph/scratch and explicit wire8 promotion gates retained; conditional on RWQ01 actual exposure. No hardware pass.
+
 ## Change Log
 
 - 2026-10-15T00:00:00+00:00 (created-by): Initial plan; unimplemented GPU work remains pending.
@@ -76,3 +78,6 @@ Depends on RWQ01 measurements; no engine patch is mandatory for the first plugin
 
 - RV4784
 - 2026-11-30T00:19:57.654129+00:00 (updated-by): Updated: section:notes
+- RV4855
+- 2026-11-30T03:51:28.201150+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:54:37.149734+00:00 (state-transition): State: pending → superseded

@@ -2,7 +2,7 @@
 id: RWQ06
 order: 6
 plan: patching-radiance-wire-quality
-state: pending
+state: superseded
 created-at: '2026-10-15T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -69,7 +69,15 @@ Depends RWQ05. Current baseline production selections remain untouched. No GPU w
 
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "MERGE into MEN26 release/promotion gate" was NOT applied; this item stays open. Why: docs/planning/active/patching-radiance-wire-quality/RWQ06.md:16-25,46-59 requires wire-specific defaults, codec/policy registration, two-rank mismatch rejection, 27B/Flash-Next regression fixtures and migration tests. docs/planning/active/run-multi-engine/MEN26.md:16-32,53-59 owns current Radiance serving-core patch promotion and releases, not the distinct wire-protocol and codec-specific regression gates; closing RWQ06 into MEN26 loses those responsibilities. Keep RWQ06 wire-specific promotion and fail-closed protocol fixtures distinct, while using MEN26's shared release machinery after RWQ05 passes.
 
+2026-11-30 RV4858: superseded by RWQ05 for all wire-specific promotion and safety, with MEN17/MEN24 current release/bump. Native YAML replaces old profile references; no prototype shipped or new pass.
+
 ## Change Log
 
 - 2026-10-15T00:00:00+00:00 (created-by): Initial plan; unimplemented GPU work remains pending.
 - 2026-11-04T04:25:45.059140+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4858
+- 2026-11-30T03:51:43.834535+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:54:51.823838+00:00 (state-transition): State: pending → superseded

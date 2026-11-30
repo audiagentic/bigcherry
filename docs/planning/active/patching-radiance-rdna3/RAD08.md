@@ -65,6 +65,8 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 
 2026-11-30 RV4794: RAD39 superseded here. Native 2.3 core/kld.cpp exports .rows in reference order and reference doc row0/score_from; by_source groups documents, not token roles. quality_capture.py already parses native JSON; token_kld is test-only and finite/domain validation incomplete. Reuse existing code and 11-document VTP44 evidence; no new KLD producer. Existing helper gate limits remain 0.02 mean, 0.01 median, 0.2 p99, 0.5 p99.9, 1 point top1, 0.05 PPL-ratio increase. RHP22 deterministic +0.234 p99 FAIL and RAD46 tail gate retained. MEN29 branch owns typed storage; do not edit it. No new hardware evidence or threshold approval.
 
+2026-11-30 RV4861: absorbs VTP45 steps1/6: 11-doc short-07 pos2604 layer19 first routing divergence then 999 rows, three of four independent runs equal; replay exactly matched, deterministic placement is not arithmetic. Use native route/row evidence, compare N repeated under quiet and CPU load, layer18/19 residual and op bisection only if reproduction; fix or document precise limit, no unearned repeatability. Separate natural prose/code from identifier-heavy corpus and 32K, independent R9700-engine reference on exact model identity. Use archived VTP44 evidence and current native methodology, no duplicate capture.
+
 ## Change Log
 
 - 2026-10-14T22:16:29.378987+00:00 (created-by): Created by agent
@@ -87,3 +89,4 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 - 2026-11-30T01:01:18.320250+00:00 (updated-by): Updated: section:validation
 - 2026-11-30T01:01:57.796876+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T01:05:59.516192+00:00 (updated-by): Updated: section:steps, priority='P1', work='M'
+- 2026-11-30T03:49:47.076246+00:00 (updated-by): Updated: section:notes

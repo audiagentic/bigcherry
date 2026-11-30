@@ -62,6 +62,8 @@ Supersedes RPL01 (patching-runtime-placement). Budgets: cache hit <0.5 s, change
 
 2026-11-30 RV4821: RHP07 topology/tier costs transfer here; RHP16 controls and RHP13 deferred cross-tier actuation. RSC27 owns ordinary first-start calibration; RCS10 tune reuse. No pre-start GPU run forced by this consolidation.
 
+2026-11-30 RV4862: measured per-layer link/consumer cost for RAD49 residual belongs here, reuse ENG01 actual wait/compute/transport and current histogram telemetry; RHP16 owns policy effect and RAD23 sole reduction choice, no second calibration store. RHP13 deferred.
+
 ## Change Log
 
 - 2026-11-01T22:51:30.189099+00:00 (updated-by): Updated: section:title, order=20, section:description, section:validation, section:acceptance_criteria, section:notes
@@ -80,3 +82,4 @@ Supersedes RPL01 (patching-runtime-placement). Budgets: cache hit <0.5 s, change
 - RV4821
 - 2026-11-30T01:58:00.050511+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:00:31.667403+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:51:13.488341+00:00 (updated-by): Updated: section:notes

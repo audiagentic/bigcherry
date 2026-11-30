@@ -2,7 +2,7 @@
 id: RWQ03
 order: 3
 plan: patching-radiance-wire-quality
-state: pending
+state: superseded
 created-at: '2026-10-15T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -74,6 +74,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 2026-11-30 owner-approved controlling format scope: Derive current op/layer/phase policy map from selected native graph and actual issue; historical ar_rmsnorm_quant_fp8 example is not a required positive path if retired. Preserve rank policy agreement, exact default and quality gates; no new FP8 trunk dispatch.
 
+2026-11-30 RV4856: superseded by RWQ05. All per-site immutable selection, exact fallback, rank mismatch and actual declaration/issue coverage transferred. Family ablation first, no new selector absent measured need.
+
 ## Change Log
 
 - 2026-10-15T00:00:00+00:00 (created-by): Initial plan; unimplemented GPU work remains pending.
@@ -83,3 +85,6 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 - RV4785
 - 2026-11-30T00:20:06.125562+00:00 (updated-by): Updated: section:notes
+- RV4856
+- 2026-11-30T03:51:36.066300+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:54:44.440625+00:00 (state-transition): State: pending → superseded

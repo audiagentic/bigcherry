@@ -64,6 +64,8 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 
 CORRECTION 2026-11-04: the earlier note that MEN21 were absorbed into this item is withdrawn. An independent revalidation found each either still has open scope of its own (reopened) or was delivered outright. This item's scope is unchanged.
 
+2026-11-30 RAD49 closure audit: RAD49 remaining native integer expert candidate/replay belongs here only if actual provider/row and ENG01 exposed cost justify it. Current unit_families moe_w4a8i8 exists; no blanket plain-i4 conversion or revival of old formats. Current supported codebook and activation semantics, exact captured oracle RCS27 and independent RAD46/RAD08/MEN05 quality; candidate NO-GO if absent benefit. VTP37 owns shared HC/trunk path, RAD23 gather/reduction.
+
 ## Change Log
 
 - 2026-11-01T11:26:24.954166+00:00 (created-by): Created by agent
@@ -96,3 +98,5 @@ family, five template axes, two weight formats); expected gain if the non-math p
 ms a head request, the heads being last on 62% of prefill layers.
 - 2026-11-04T03:48:07.632610+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:46:00.212430+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:50:50.490744+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:56:00.639598+00:00 (updated-by): Updated: section:notes
