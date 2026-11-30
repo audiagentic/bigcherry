@@ -1,4 +1,5 @@
 #include "calibration.h"
+#include "data_files.h"
 #include "third_party/toml.hpp"
 
 #include <fstream>
@@ -9,25 +10,37 @@ namespace bc::serving {
 namespace {
 using Json = nlohmann::json;
 
-// calibration.toml, embedded at build time (CMakeLists.txt writes calibration_seed.inc).
-constexpr const char kSeed[] =
-#include "calibration_seed.inc"
-    ;
-
-Json value_of(const toml::node& node, const std::string& where) {
+// The refit cache is TOML (the engine writes it); the seeds are the release's YAML data file.
+Json toml_node_to_json(const toml::node& node) {
+    if (auto t = node.as_table()) {
+        Json out = Json::object();
+        for (const auto& [k, v] : *t) out[std::string(k.str())] = toml_node_to_json(v);
+        return out;
+    }
+    if (auto a = node.as_array()) {
+        Json out = Json::array();
+        for (const auto& v : *a) out.push_back(toml_node_to_json(v));
+        return out;
+    }
     if (auto s = node.as_string()) return s->get();
     if (auto n = node.as_integer()) return n->get();
-    if (node.as_floating_point())
-        throw std::runtime_error(where + ": non-integer number (a calibration value is an integer, string or boolean; a fraction is parts per million)");
+    if (auto f = node.as_floating_point()) return f->get();
     if (auto b = node.as_boolean()) return b->get();
+    return Json(nullptr);   // dates and times: not a calibration type, refused where used
+}
+
+Json value_of(const Json& v, const std::string& where) {
+    if (v.is_string() || v.is_boolean() || v.is_number_integer()) return v;
+    if (v.is_number())
+        throw std::runtime_error(where + ": non-integer number (a calibration value is an integer, string or boolean; a fraction is parts per million)");
     throw std::runtime_error(where + ": a calibration value is an integer, string or boolean");
 }
 
-std::string text_of(const toml::table& t, const char* key, const std::string& where) {
-    const auto* v = t.get(key);
-    if (!v || !v->as_string() || v->as_string()->get().empty())
+std::string text_of(const Json& t, const char* key, const std::string& where) {
+    const auto it = t.find(key);
+    if (it == t.end() || !it->is_string() || it->get_ref<const std::string&>().empty())
         throw std::runtime_error(where + ": " + key + " must be a non-empty string");
-    return v->as_string()->get();
+    return it->get<std::string>();
 }
 
 int specificity(const Json& match) { return int(match.size()); }
@@ -46,49 +59,46 @@ std::string Calibrated::describe(const std::string& key) const {
     return "calibrated (" + source + ": " + seeded + ") " + key + ": " + evidence;
 }
 
-void Calibration::parse(const std::string& text, const std::string& where, const std::string& source,
+void Calibration::parse(const Json& root, const std::string& where, const std::string& source,
                         std::vector<Entry>& into) {
-    toml::table root;
-    try { root = toml::parse(text, where); }
-    catch (const toml::parse_error& e) { throw std::runtime_error(where + ": TOML parse error: " + e.what()); }
-    for (const auto& [k, v] : root)
-        if (k.str() != "schema_version" && k.str() != "entry" && k.str() != "live_policy_record")
-            throw std::runtime_error(where + ": unknown key " + std::string(k.str()));
-    const auto* version = root.get("schema_version");
-    if (!version || !version->as_integer() || version->as_integer()->get() != 1)
+    if (!root.is_object()) throw std::runtime_error(where + ": not a mapping");
+    for (auto it = root.begin(); it != root.end(); ++it)
+        if (it.key() != "schema_version" && it.key() != "entry" && it.key() != "live_policy_record")
+            throw std::runtime_error(where + ": unknown key " + it.key());
+    if (!root.contains("schema_version") || !root.at("schema_version").is_number_integer() ||
+        root.at("schema_version").get<int64_t>() != 1)
         throw std::runtime_error(where + ": schema_version must be 1");
-    const auto* list = root.get("entry");
-    if (!list) return;
-    if (!list->as_array()) throw std::runtime_error(where + ": entry must be an array of tables");
+    if (!root.contains("entry")) return;
+    const Json& list = root.at("entry");
+    if (!list.is_array()) throw std::runtime_error(where + ": entry must be a list of mappings");
     size_t index = 0;
-    for (const auto& node : *list->as_array()) {
+    for (const Json& t : list) {
         const std::string at = where + ": entry[" + std::to_string(index++) + "]";
-        const auto* t = node.as_table();
-        if (!t) throw std::runtime_error(at + " must be a table");
-        for (const auto& [k, v] : *t)
-            if (k.str() != "key" && k.str() != "match" && k.str() != "value" && k.str() != "seeded" &&
-                k.str() != "evidence")
-                throw std::runtime_error(at + ": unknown key " + std::string(k.str()));
+        if (!t.is_object()) throw std::runtime_error(at + " must be a mapping");
+        for (auto it = t.begin(); it != t.end(); ++it)
+            if (it.key() != "key" && it.key() != "match" && it.key() != "value" && it.key() != "seeded" &&
+                it.key() != "evidence")
+                throw std::runtime_error(at + ": unknown key " + it.key());
         Entry e;
-        e.key = text_of(*t, "key", at);
+        e.key = text_of(t, "key", at);
         if (e.key.rfind("calibration.", 0) != 0)
             throw std::runtime_error(at + ": key must start with calibration.");
-        e.seeded = text_of(*t, "seeded", at);
-        e.evidence = text_of(*t, "evidence", at);
+        e.seeded = text_of(t, "seeded", at);
+        e.evidence = text_of(t, "evidence", at);
         e.source = source;
-        const auto* value = t->get("value");
-        if (!value) throw std::runtime_error(at + ": missing value");
-        e.value = value_of(*value, at);
+        if (!t.contains("value")) throw std::runtime_error(at + ": missing value");
+        e.value = value_of(t.at("value"), at);
         e.match = Json::object();
-        if (const auto* m = t->get("match")) {
-            if (!m->as_table()) throw std::runtime_error(at + ": match must be a table");
-            for (const auto& [mk, mv] : *m->as_table()) {
-                const std::string name(mk.str());
+        if (t.contains("match")) {
+            const Json& m = t.at("match");
+            if (!m.is_object()) throw std::runtime_error(at + ": match must be a mapping");
+            for (auto it = m.begin(); it != m.end(); ++it) {
+                const std::string& name = it.key();
                 if (name != "model" && name != "layout" && name != "objective")
                     throw std::runtime_error(at + ": match." + name + " (allowed: model, layout, objective)");
-                if (!mv.as_string() || mv.as_string()->get().empty())
+                if (!it.value().is_string() || it.value().get_ref<const std::string&>().empty())
                     throw std::runtime_error(at + ": match." + name + " must be a non-empty string");
-                e.match[name] = mv.as_string()->get();
+                e.match[name] = it.value();
             }
         }
         for (const Entry& other : into)
@@ -98,22 +108,25 @@ void Calibration::parse(const std::string& text, const std::string& where, const
     }
 }
 
-Calibration Calibration::load(const std::string& seed_toml, const std::filesystem::path& cache) {
+Calibration Calibration::load(const Json& seed, const std::filesystem::path& cache) {
     Calibration c;
-    parse(seed_toml, "calibration.toml (seed)", "seed", c.entries_);
+    parse(seed, "calibration.yaml (seed)", "seed", c.entries_);
     if (!cache.empty()) {
         std::ifstream in(cache);
         if (!in) throw std::runtime_error("cannot read calibration cache " + cache.string());
         std::ostringstream text;
         text << in.rdbuf();
+        Json refits_root;
+        try { refits_root = toml_node_to_json(toml::parse(text.str(), cache.string())); }
+        catch (const toml::parse_error& e) { throw std::runtime_error(cache.string() + ": TOML parse error: " + e.what()); }
         std::vector<Entry> refits;
-        parse(text.str(), cache.string(), "cache", refits);
+        parse(refits_root, cache.string(), "cache", refits);
         for (auto& e : refits) c.entries_.push_back(std::move(e));
     }
     return c;
 }
 
-Calibration Calibration::standard(const std::filesystem::path& cache) { return load(kSeed, cache); }
+Calibration Calibration::standard(const std::filesystem::path& cache) { return load(data_file("calibration.yaml"), cache); }
 
 std::optional<Calibrated> Calibration::find(const std::string& key, const CalibrationMatch& at) const {
     const Entry* best = nullptr;

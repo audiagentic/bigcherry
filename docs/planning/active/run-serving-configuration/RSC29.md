@@ -23,7 +23,7 @@ REL02 follow-on; RSC11 native launch already delivered, do not repeat. Audit dup
 
 ## Detailed Solution & Technical Design
 
-
+RUM16 source review, evidence docs/evidence/2026-11-30-rel02-patch-reduction/README.md section E: native Engine::plan already computes real facts, but rad0011 is not just a report; it mutates the expert/KV split via refit_serving_pools, publishes rank receipt and verifies admission before weights. Keep typed measurement and check protocol, minimal hooks; use native values where equivalent, never substitute log parsing or a parallel budget. RSC24 owns current runtime-data changes; preserve them.
 
 ## Code Samples & Guidance
 
@@ -51,9 +51,16 @@ Single authority per fact and policy, no new manifest or compatibility path, mea
 
 ## Notes
 
+2026-11-30: RSC24 A/B/C now own former RSC23/24/25 external runtime data, init and timers. All remain independent current-release gates; no overlap with post-2.4 source reduction. RSC27 normal-start collection remains separate.
+
+Coordinate rad0011 exclusively here with RUM16, no duplicate work; no full deletion until exact native producer/admission equivalent. Verify native/composed budgets, BDF order, MiB rounding, cache keys, terminal host/VRAM shortfall and cold/reused plan.
+
 2026-11-30 candidate slice: relocate engine-independent bc_plan_check.h/cpp from rad0011 generated files into owned serving, byte-identical, add one source-list entry within existing rad0070 CMake hook. Leave native-dependent bc_plan_memory wrapper in patch. 2 fewer created edits, 13,822 fewer inserted patch bytes; upstream anchors unchanged. rad0070 reap anchor accepts indentation on both reviewed pins, exact unique match; 4 managed entry mechanics tests now pass (old fixture had stale indentation). 8 plan memory mechanics + 8 component coupling tests pass; full composed tree differs only by CMake line and relocation, final native rewrite gate passes. No changes to admission, ledger or runtime behavior by design. Full compiled plan flags test and runtime qualification outstanding; no heavy build while R9700 lease held. No trace demotion.
 
 ## Change Log
 
 - 2026-11-30T04:23:22.692283+00:00 (created-by): Created by agent
-- 2026-11-30T05:55:44.824263+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:27:16.108301+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:41:11.561483+00:00 (updated-by): Updated: section:detailed_solution, section:notes
+- 2026-11-30T05:43:15.333995+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-11-30T06:13:41.136444+00:00 (updated-by): Updated: section:notes

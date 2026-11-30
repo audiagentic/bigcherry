@@ -11,7 +11,7 @@ priority: P1
 work: M
 ---
 
-# Finish native scheduler fast gates and measured phase correlation
+# Native scheduler qualification: fast gates, measured phase correlation and serving boundaries
 
 ## Description
 
@@ -55,6 +55,8 @@ Native exact build, fake linkage, no model/GPU; fail missing/skipped tests, stal
 
 Controlling boundary: RCS27 owns the native rad-tune/rad-kbench kernel and exact graph/KV/TP equivalence requirement above, including wrapper retirement; VTP60 consumes its evidence rather than runs a separate tuner. Historical 544-cell deterministic screen uses hypothetical costs, fixed acceptance and no staging; do not repeat solely for provenance or claim qualification. Fresh combined CTest/default audit, injected clock, acceptance distribution, calibrated phase costs and held-out fairness/latency remain. rad0072 unmerged and GPU trace unproven; use existing phase analyzer and require actual rank/row mapping, matched untraced control, lifecycle and phase count correctness if adopted. Existing quality and exact release gates unchanged.
 
+Transferred VTP63 independent serving stage: use exact VTP59 method and owner-accepted 4096 target in named TP3 q8 and TP2 short configs. Reuse compatible existing results, do not rerun already accepted cells solely because of this consolidation. Run only uncovered concurrency 2/6, page/speculative-row/session-limit/KV-pressure boundaries, staggered and mixed arrivals and supported other dense/Flash-Next layouts. Declare per-class latency and noise budgets incl longest single event gap before judging, repeated matched fresh-start cohorts, exact prompt/output/effective settings, independent quality for changed setting. Each uncovered cell has a receipt or explicit owner-approved dropped reason, classify regression, only owner-approved setting change. Reuse ENG01 and RAD10 exact workload receipts, separate instrumented traces from latency acceptance; MRC08 cohort and MEN17 binding still required. Not a prerequisite for the current bump; no extra broad concurrency sweep. Original scheduler simulation/host gates remain independent.
+
 ## Notes
 
 Owner direction: reuse Radiance tooling first. Native 2.3 source slice 90bca121c9dcee4cac6cf2b41a8d7b3e verified; commit 724ebe40c replaced manual linking with attested native CMake/CTest. Seven native cases, 18,221 assertions, 0.21 s rerun; 31 Python checks; injected default drift rejected and restored. Initial host build 151 s. Fresh combined launcher and full profile audit remain. Upstream sim_burst supports seeded acceptance and configurable linear costs; mixed target and clock not yet wired. Prefer upstream-compatible changes over new BigCherry implementations. Evidence docs/evidence/VTP60-native-host/summary.json.
@@ -83,6 +85,8 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 
 2026-11-30 RV4826: discrete native tool requirements transferred to RCS27, scope to RCS26. This remains distinct scheduler/simulator acceptance; all historical tests and negative strict-cap result preserved. VTP63 owns actual remaining production boundary runs, ENG04/06 KV quality. No new GPU campaign or implementation in this cleanup.
 
+2026-11-30 RV4898: VTP63 absorbed as actual serving stage, not completed. Host/simulation and real workload acceptance distinct; reuse exact VTP59 evidence and shared current cohort, no replay of passed 4096 cells without changed scope. RCS27 now owns former RCS26 affected selection and discrete kernel gates. No changes to scheduler or settings.
+
 ## Change Log
 
 - 2026-11-27T10:22:17.436914+00:00 (created-by): Created by agent
@@ -109,3 +113,6 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 - 2026-11-30T02:31:37.319636+00:00 (updated-by): Updated: section:title, section:description, section:steps
 - 2026-11-30T02:31:44.891525+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:31:52.663291+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:56:22.832154+00:00 (updated-by): Updated: section:title
+- 2026-11-30T05:56:30.664592+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T05:56:38.850296+00:00 (updated-by): Updated: section:notes

@@ -128,6 +128,10 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 
 2026-11-30 RV4810: absorbs MEN26 residual production-promotion acceptance. Verify current selected patch/subject/profile and pin applicability with patch-verify-evidence, patch-lint and existing check; no untested active patch promotion. rad0002 validated serving-core and rad0008 validated but promotion records still v1.14.0 and v1.9.0 respectively; rebind only on proven compatible exact identity, otherwise affected qualification. Verify release composition equals maintained lab base minus explicit experiments; named matched one-stream text identity ABBA on actual release/lab build if not already attributable. Gate E 2031.0.0 proves installed stock canary/stop, not full quality or profile adoption. rad0009 and rad0005 archived; do not revive obsolete manifest or FFmpeg patch; preserve retained native/media contract and adoption/refusal via MEN24. Original two-XTX KLD pass is historical; RAD46 tail remains failed and independent. MEN20 owns setting-level evidence. All existing independent reference and candidate-bound acceptance gates remain.
 
+2026-11-30 RV4900: MEN01 actual source-built /health, pinned native installed/provider role identity are consumed from existing MEN24/MEN17 release receipts, not a duplicate build/start. RCS27 owns per-card inventory, ENG01 24K and native API comparison, MEN05 independent quality; historical 1.3 format baseline retired. All release acceptance remains independent.
+
+2026-11-30: shared campaign roadmap controls execution efficiency, not acceptance. Preserve each exact candidate release gate, mark reused vs missing/invalidated/failed/diagnostic/owner-approved dropped, independent references and repetitions; no automatic promotion from source/compile or historical baseline. Record distinct run IDs, actual launch counts and receipt links.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -175,3 +179,5 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 - 2026-11-30T01:34:19.024191+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:14:19.540432+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:14:50.590143+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T05:57:33.991925+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:05:33.550580+00:00 (updated-by): Updated: section:notes

@@ -75,11 +75,21 @@ Stage 0: RCS30 (bounded screen) and RV4854 triage; preserve REL01 requirements u
 ### Early reduction decision gate
 Prefer source-proven removal or trivial native seam adoption only if fewer edits/compile targets than porting and no new runtime/provider/format change. RCS30 ngram-helper already shelved, but still registered and serving contract_check.cpp consumes its manifest; only archive with consumer and install inventory migration. bc-gfx12 no explicit YAML selection is not proof of inactivity; defer active-path equivalence testing. Preserve native 2.4 dead sweep/history_end/band/park changes in port, avoid parallel local logic. Keep all mixed-card, custom KV, helper and weighted-head contracts; no ABI redesign solely to remove a number. RCS29 native provider migration, RSC29 policy changes and RUM16 large patch reductions after baseline. If early screen discovers difficult consumer or safety risk, stop, retain and record reason. Reuse old qualified release as rollback; after baseline compare each changed family against exact 2.4 build rather than mix bump regressions with optimization regressions.
 
-Isolated candidate chatgpt/rel02-240-kickstart (RV4875): main base 6a441e669; prior port cherry-picked, exact fe12b49a pin and marker; five recipe checks and 48/48 catalogue pass prior to fixture amendment; 30/30 targeted host tests with no skips, ABI47 fingerprint bbce6b36fc5ff0d. Native KV size fixtures updated, 2031 exception removed. No release promotion, GPU runs or full build. Retain REL01 gates. Next: composition syntax and canonical build, then CPU/serving smoke and hardware qualification.
+2026-11-30 tooling ownership reconciliation: MEN24 now owns the former MEN15/16 canonical lane and real CPU smoke gates. The native-first 2.4 stage order, retained extensions, independent MEN17 acceptance and RCS29/30, RSC29, RUM16 later reductions are unchanged. Use the same mandatory phase receipts, not a new pre-bump gate.
 
-RV4875: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 targeted host tests passed, ABI47 fingerprint bbce6b36fc5ff0d. Release major 2041. No release promotion, full build or GPU runs. Retain REL01 gates.
+2026-11-30: RSC23/25 superseded into RSC24 gates A/C; gate B remains init. REL01 retains all three required rows. No carry, waiver or new bump prerequisite. RSC27 and post-bump RSC29 unchanged; RHP09/RHP16 absorb RCS10 as recorded in #1941.
+
+RUM16 source review review: prioritize actual upstream engine patch seams over duplicate independent kernel implementations. Bump branch faf56052f has first bounded reduction (35 stock patches, 659 union anchors; 17 targeted tests and full composed-source diff passed); syntax/build/runtime not qualified. Latest main 2c00f7c95 includes RSC26 rad0078/79 and #1932 calibration data changes, must reconcile before release. RUM16/RSC29 own detailed follow-on; no broader reduction blocks baseline. Evidence docs/evidence/2026-11-30-rel02-patch-reduction/README.md.
+
+2026-11-30: RCS27 includes former RCS26 offline affected selection; former VTP63 is VTP60 serving stage, same carry status. MEN24/MEN17 exact candidate gate and working-build-first sequence unchanged. Use shared Radiance campaign roadmap and existing exact evidence receipts, no blanket GPU rerun or new prerequisite.
+
+Isolated candidate chatgpt/rel02-240-kickstart (RV4902): main base 6a441e669; prior port cherry-picked, exact fe12b49a pin and marker; five recipe checks and 48/48 catalogue pass prior to fixture amendment; 30/30 targeted host tests with no skips, ABI47 fingerprint bbce6b36fc5ff0d. Native KV size fixtures updated, 2031 exception removed. No release promotion, GPU runs or full build. Retain REL01 gates. Next: composition syntax and canonical build, then CPU/serving smoke and hardware qualification.
+
+RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 targeted host tests passed, ABI47 fingerprint bbce6b36fc5ff0d. Release major 2041. No release promotion, full build or GPU runs. Retain REL01 gates.
 
 2026-11-30 continuation, candidate 6e25aadaf: run_phase_drift passed component coupling, native rewrites and owned origins against private fe12b49a checkout. Exact production tree materialized; gate1 passed; all four Radiance adapter audit checks passed, including 36 applied, 16 unselected, none partial; ABI47 and seven source components present. Syntax started while GPU lease free; RSC26 measurement acquired lease and jobs daemon lost tracking/output, so stopped only our verified syntax process; child exited. Syntax result unverified, do not count as PASS. No heavy lane build during measurement. RCS30 ngram-helper also touches CI matrix, runtime-asset fixtures and contract inputs; retain for baseline, defer to separate coordinated cleanup. Next run syntax with durable report, canonical lane and component tests when measurement permits; no shared vendor changes.
+
+2026-11-30 card-free reconciliation of main ff7582651 into candidate 5efd8f6ea: current calibration YAML and qualification consolidation plus RSC26 rad0078/79 imported; experimental only. Three plan conflicts resolved using latest main design plus branch evidence. Review RV4902 preserves previous branch review (ID collided with MEN15 on main). Exact fe12b49a remains pinned. 50/50 catalog rebase clean; 5/5 source and 3/3 experiment compositions clean, structured reports in work/rel02-reconcile-rebase. Full stock composed tree identical to pre-merge candidate; rewrite and footprint gates pass, 34 card-free recipe/coupling/release-line/managed-entry tests pass. Source-only; no build/GPU or runtime safety claim. Full canonical build remains outstanding.
 
 ## Change Log
 
@@ -107,8 +117,11 @@ RV4875: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 - 2026-11-30T04:25:15.309744+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:25:23.029345+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:26:15.172689+00:00 (updated-by): Updated: section:notes
-- RV4875
-- 2026-11-30T04:43:14.020770+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
-- 2026-11-30T04:43:32.201024+00:00 (updated-by): Updated: section:notes
-- 2026-11-30T04:44:06.034436+00:00 (updated-by): Updated (no visible changes)
-- 2026-11-30T04:54:39.112622+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:43:31.442218+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:27:08.319156+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:41:26.959290+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:43:27.772391+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:05:18.521902+00:00 (updated-by): Updated: section:notes
+- RV4902
+- 2026-11-30T06:13:54.049184+00:00 (updated-by): Updated: section:notes, section:acceptance_criteria
+- 2026-11-30T06:15:49.459661+00:00 (updated-by): Updated: section:notes

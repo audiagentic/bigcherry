@@ -7,6 +7,6 @@
 3. RAD49 superseded: retain historical TP2 negative and context confounder; ENG01 attribution, RAD43/VTP37 native kernels, RAD23 gather/consumer, RHP09/16 costs/policy and VTP55 handoff own residuals.
 4. Do not repeat completed TK01-04 or RHP10 matrix.
 
-RAD11/22/26/44/51 deferred with explicit measured-need re-entry conditions; archive code, negative results and independent safety/quality gates retained. RAD50 and RAD10 remain active.
+RAD11/22/26/44/51 deferred with explicit measured-need re-entry conditions; archive code, negative results and independent safety/quality gates retained. HL02 absorbs RAD50 laboratory safety; RAD10 remains active.
 
 See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for item states, evidence paths and tail sizes.
