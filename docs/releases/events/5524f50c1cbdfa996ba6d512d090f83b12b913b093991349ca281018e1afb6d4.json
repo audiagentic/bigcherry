@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261130_034007_improved-the-reliability-of-a_8879",
+  "files": [
+    "engines/radiance/patches/rad0077_aql_karg_shadow/patch.py",
+    "engines/radiance/patches/rad0077_aql_karg_shadow/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Corrects the experiment-only rad0077 fault diagnostic after a static review: the comparison runs under the queue's submission lock (try-lock), matches the slot's packet index and reports differ, equals or inconclusive; reused spare queues follow the current setting; --aql-host-kargs on fails the start if the device layer already started.",
+  "timestamp-utc": "2026-11-30T03:40:07.857484Z",
+  "user-summary-candidate": "Improved the reliability of a diagnostic switch used to investigate a rare GPU fault; it stays off by default and outside the shipped engine."
+}

@@ -420,7 +420,7 @@ struct NativeAdmissionRequest {
 // What the operator asked of the power controller for this start and the evidence the resolver may use for it.
 struct PowerRequest {
     bool apply = false;                 // --allow-power-apply
-    v2::S10PowerEvidence evidence;      // probe, receipt qualification, qualify flag (site overrides come from the config)
+    v2::S10PowerEvidence evidence;      // probe (site overrides come from the config)
 };
 
 struct EnginePlanInputs {

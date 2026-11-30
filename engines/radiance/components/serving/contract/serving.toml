@@ -2705,7 +2705,7 @@ path = "/spec/plan/power/mode"
 kind = "enum"
 values = ["observe", "apply"]
 cpp_type = "PowerMode"
-doc = "Observe never writes; apply requires qualified settings."
+doc = "Observe never writes; apply requires settings inside the probed ranges."
 
 [[field]]
 path = "/spec/plan/power/profile"

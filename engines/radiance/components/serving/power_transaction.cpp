@@ -1,6 +1,7 @@
 #include "power_transaction.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <thread>
 #include <array>
 #include <exception>
@@ -149,6 +150,36 @@ Status restorable_after_settle(Hardware& hardware, const SavedDevice& saved) {
 
 Status issue(Hardware& hardware, const PowerCommand& command) {
     return hardware.execute(command);
+}
+
+// The firmware can refuse an OverDrive commit for a moment (EINVAL or EBUSY while the card changes state, seen at
+// engine stop on gfx1100) although the staged values are valid. A restore program holds only the originals, so it is
+// sent again whole after a wait. A refused value write, or any other failure, is final.
+bool commit_refused(const PowerCommand& command, const Status& failure) {
+    return failure && std::holds_alternative<OverdriveCommit>(command.value) && failure->os_error &&
+           (*failure->os_error == EINVAL || *failure->os_error == EBUSY);
+}
+
+template <class Gate> Status send_restore(Hardware& hardware, const SavedDevice& saved, Gate gate) {
+    auto program = commands_for(saved.policy, saved.before, true);
+    if (!program)
+        return program.error();
+    for (int attempt = 0;; ++attempt) {
+        Status failure;
+        bool retry = false;
+        for (const auto& cmd : program.value()) {
+            if ((failure = gate()))
+                break;
+            if ((failure = issue(hardware, cmd))) {
+                retry = commit_refused(cmd, failure);
+                break;
+            }
+        }
+        if (!retry || attempt + 1 >= kSettleTries)
+            return failure;
+        if (auto err = hardware.settle())
+            return err;
+    }
 }
 
 v2::Result<Journal> validate_recovery(Journal record, Hardware& hardware) {
@@ -687,21 +718,9 @@ v2::Status SessionPower::restore_touched(bool rollback) {
     }
     v2::Status first_error;
     for (const auto* saved : reverse) {
-        v2::Status problem;
-        auto program = commands_for(saved->policy, saved->before, true);
-        if (!program)
-            problem = program.error();
-        else
-            for (const auto& cmd : program.value()) {
-                if (auto failure = checked(owner_, "power.owner", "power owner lock lost during restore")) {
-                    problem = failure;
-                    break;
-                }
-                if (auto err = issue(hardware_, cmd)) {
-                    problem = err;
-                    break;
-                }
-            }
+        v2::Status problem = send_restore(hardware_, *saved, [&] {
+            return checked(owner_, "power.owner", "power owner lock lost during restore");
+        });
         if (!problem) {
             auto now = probe(hardware_, saved->policy.device.pci);
             if (!now)
@@ -788,7 +807,7 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
     if (!allowed)
         return allowed.error();
     Journal record = std::move(allowed.value());
-    record.events.push_back({EventKind::recovery, {}, "explicit recovery; not a qualification"});
+    record.events.push_back({EventKind::recovery, {}, "explicit recovery"});
     v2::Status failure;
     Observation stopping{Moment::stop, ObservationState::restored, "", {}};
     for (auto it = record.touched.rbegin(); it != record.touched.rend(); ++it) {
@@ -796,22 +815,9 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
                                         [&](const SavedDevice& d) { return d.policy.device.pci == *it; });
         if (found == record.devices.end())
             return state_error("invalid recovery touched list");
-        v2::Status problem;
-        auto program = commands_for(found->policy, found->before, true);
-        if (!program)
-            problem = program.error();
-        else
-            for (const auto& cmd : program.value()) {
-                if (auto gate_failure =
-                        SessionPower::checked(owner, "power.recovery", "recovery is no longer allowed")) {
-                    problem = gate_failure;
-                    break;
-                }
-                if (auto err = issue(hardware, cmd)) {
-                    problem = err;
-                    break;
-                }
-            }
+        v2::Status problem = send_restore(hardware, *found, [&] {
+            return SessionPower::checked(owner, "power.recovery", "recovery is no longer allowed");
+        });
         if (!problem) {
             auto now = probe(hardware, found->policy.device.pci);
             if (!now) {

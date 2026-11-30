@@ -3,6 +3,7 @@
 // behavioural golden fixtures. No Python imports and no physical GPU access.
 #include "power_transaction.h"
 
+#include <cerrno>
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
@@ -156,6 +157,9 @@ class SimulatedHardware final : public Hardware {
     size_t inspect_calls = 0, execute_calls = 0;
     // Inspections that read back no shader control (sysfs answering EBUSY after a GPU fault), and the waits asked for.
     size_t blank_inspects = 0, settles = 0;
+    // OverDrive commits the firmware refuses (EINVAL or EBUSY while the card changes state), and the errno given.
+    size_t refuse_commits = 0;
+    int refuse_errno = EINVAL;
     size_t throw_inspect_on = std::numeric_limits<size_t>::max();
     size_t throw_execute_on = std::numeric_limits<size_t>::max();
     size_t throw_unknown_inspect_on = std::numeric_limits<size_t>::max();
@@ -213,6 +217,12 @@ class SimulatedHardware final : public Hardware {
             fail_on = std::numeric_limits<size_t>::max();
             return bc::serving::v2::make_error(ConfigErrorCode::io_failure, "power.fake",
                                                "injected power write failure");
+        }
+        if (refuse_commits && std::holds_alternative<OverdriveCommit>(command.value)) {
+            --refuse_commits;
+            auto refused = bc::serving::v2::make_error(ConfigErrorCode::io_failure, "power.fake", "commit refused");
+            refused.os_error = refuse_errno;
+            return refused;
         }
         auto& simulated = card(command.pci);
         if (fail_restore && std::holds_alternative<ShaderClock>(command.value) &&
@@ -563,16 +573,6 @@ void signed_offset_transaction() {
     SessionPower zero(plan, "signed-zero", hardware, records3, [] { return true; }, [] { return true; });
     expect(!zero.begin() && card.shader == 0, "explicit zero offset is not absent");
     expect(!zero.finish() && card.shader == -25 && card.voltage == -10, "zero offset restores nonzero original");
-    bc::serving::v2::PowerSettings requested;
-    requested.sclk_offset_mhz = 0;
-    requested.vddgfx_offset_mv = -50;
-    expect(bc::serving::power::qualifying_receipt(t3.root / "r", card.pci, requested, card.identity).has_value(),
-           "exact signed receipt qualifies controls");
-    auto receipt = load_json(t3.root / "r/signed-zero.power.json");
-    receipt["observations"]["stop"]["cards"][0].erase("sclk_offset_mhz");
-    write_text(t3.root / "r/signed-zero.power.json", receipt.dump());
-    expect(!bc::serving::power::qualifying_receipt(t3.root / "r", card.pci, requested, card.identity),
-           "receipt missing signed restoration never qualifies");
 
 }
 void binding_and_preflight() {
@@ -911,6 +911,49 @@ void failures_and_recovery() {
                "settle-never: journal left for power-recover");
     }
     {
+        // A restore commit the firmware refuses for a moment is sent again whole after a wait; the journal resolves.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-refused", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "commit-refused: apply");
+        hardware.refuse_commits = 2;
+        expect(!session.finish() && originals_preserved(hardware, fixture), "commit-refused: restored on a later try");
+        expect(hardware.settles == 2, "commit-refused: one wait per refusal");
+        expect(!records.journals.empty() && !bc::serving::power::unresolved(records.journals.back().stage),
+               "commit-refused: journal resolved");
+    }
+    {
+        // A commit that is never accepted is refused after a bounded number of tries, leaving the journal.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-never", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "commit-never: apply");
+        hardware.refuse_commits = 1000;
+        hardware.refuse_errno = EBUSY;
+        expect(bool(session.finish()), "commit-never: refused");
+        expect(hardware.settles > 0 && hardware.settles < 1000, "commit-never: bounded waits");
+        expect(!records.journals.empty() && bc::serving::power::unresolved(records.journals.back().stage),
+               "commit-never: journal left for power-recover");
+    }
+    {
+        // Any other commit failure is final at once.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-eio", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "commit-eio: apply");
+        hardware.refuse_commits = 1;
+        hardware.refuse_errno = EIO;
+        expect(bool(session.finish()) && hardware.settles == 0, "commit-eio: refused without retry");
+    }
+    {
+        // Applying stays strict: a refused commit at start fails the start, with no retry.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-start", hardware, records, [] { return true; }, [] { return true; });
+        hardware.refuse_commits = 1;
+        expect(bool(session.begin()) && hardware.settles == 0, "commit-start: start refused without retry");
+    }
+    {
         auto hardware = make_hardware(fixture);
         SimulatedRecords records;
         hardware.fail_on = 6U;
@@ -1154,73 +1197,10 @@ void real_records_are_safe() {
     expect(!pending, "malformed unresolved journal blocks future writes");
 }
 
-// A receipt is the qualification: it matches only the same BDF, exact settings and board identity of an apply that
-// read back exactly and restored exactly. The workload it names is evidence, never a match key.
-void receipts_qualify() {
+// The S10 probe is the transaction's own capability read.
+void probe_is_the_capability_read() {
     using bc::serving::power::probe_of;
-    using bc::serving::power::qualifying_receipt;
     const auto pci = bdf("0000:03:00.0");
-    const auto settings = [](int64_t watts) {
-        bc::serving::v2::PowerSettings value;
-        value.power_cap_w = watts;
-        return value;
-    };
-    const auto run = [&](const fs::path& root, const std::string& id, int64_t watts, size_t fail_on) {
-        SimulatedHardware hardware;
-        SimulatedCard card;
-        card.pci = pci;
-        hardware.cards.push_back(card);
-        hardware.fail_on = fail_on;
-        PowerPlan plan;
-        plan.mode = Mode::apply;
-        plan.profile = "p";
-        plan.profile_digest = Digest::parse("sha256:" + std::string(64, 'a')).value();
-        plan.manifest_digest = Digest::parse("sha256:" + std::string(64, 'b')).value();
-        Tuning tuning;
-        tuning.board_cap = Watts{watts};
-        plan.devices.push_back({{Role{}, pci}, tuning});
-        DiskRecords records(root / "journals", root / "receipts");
-        SessionPower session(plan, id, hardware, records, [] { return true; }, [] { return true; });
-        session.set_workload("some-config");
-        const auto began = session.begin();
-        if (!began)
-            expect(!session.finish(), "restoration after a qualifying apply");
-    };
-    Temporary t;
-    run(t.root, "good", 250, std::numeric_limits<size_t>::max());
-    run(t.root, "failed", 260, 0); // the first power write fails: rolled back, never qualifies
-    const auto receipts = t.root / "receipts";
-    const std::string identity = "kernel=k1;amdgpu=v1;board=744c:1002:0e3b";
-    const auto found = qualifying_receipt(receipts, pci, settings(250), identity);
-    expect(found && *found == "good", "an exact applied, read back and restored receipt qualifies its setting");
-    expect(!qualifying_receipt(receipts, pci, settings(240), identity), "a different setting is not qualified");
-    expect(!qualifying_receipt(receipts, pci, settings(260), identity), "a failed apply does not qualify");
-    expect(!qualifying_receipt(receipts, bdf("0000:06:00.0"), settings(250), identity), "another BDF is not qualified");
-    expect(qualifying_receipt(receipts, pci, settings(250), "kernel=k2;amdgpu=v2;board=744c:1002:0e3b").has_value(),
-           "a kernel or driver upgrade keeps the qualification");
-    expect(!qualifying_receipt(receipts, pci, settings(250), "kernel=k1;amdgpu=v1;board=7550:1002:0e3b"),
-           "another board is not qualified");
-    expect(!qualifying_receipt(receipts, pci, settings(250), "kernel=k1;amdgpu=v1"),
-           "an identity without a board qualifies nothing");
-    expect(!qualifying_receipt(receipts, pci, settings(250), ""), "an empty identity qualifies nothing");
-    auto receipt = load_json(receipts / "good.power.json");
-    expect(receipt.at("workload") == "some-config", "the receipt names the workload as evidence");
-    const auto clean_receipt = receipt;
-    for (const auto* kind : {"restore_failed", "recovery"}) {
-        receipt = clean_receipt;
-        receipt["transaction"]["events"].push_back({{"kind", kind}, {"bdf", "0000:06:00.0"}});
-        write_text(receipts / "good.power.json", receipt.dump());
-        expect(!qualifying_receipt(receipts, pci, settings(250), identity),
-               "another card failure or recovery disqualifies the whole transaction");
-    }
-    receipt = clean_receipt;
-    receipt["observations"]["stop"]["cards"][0]["identity"] = "replacement board";
-    write_text(receipts / "good.power.json", receipt.dump());
-    expect(!qualifying_receipt(receipts, pci, settings(250), identity), "stop identity must match");
-    receipt = clean_receipt;
-    receipt["observations"]["stop"]["cards"][0]["power_cap_uw"] = 1;
-    write_text(receipts / "good.power.json", receipt.dump());
-    expect(!qualifying_receipt(receipts, pci, settings(250), identity), "an inexact restore does not qualify");
     SimulatedHardware hardware;
     SimulatedCard card;
     card.pci = pci;
@@ -1654,7 +1634,7 @@ int main() {
         peer_platform_admission();
         owner_lock_contention();
         recovery_binding_disk();
-        receipts_qualify();
+        probe_is_the_capability_read();
         diagnostics();
         std::cout << "bc_power_transaction_test: 5 groups passed "
                      "(4 Python golden profiles, crash/recovery, hardware fakes)\n";

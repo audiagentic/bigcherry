@@ -288,9 +288,11 @@ v2::Status LinuxHardware::do_execute(const PowerCommand& command) {
     const auto target = root_ / operation.value().path.relative_path();
     detail::FileDescriptor fd(::open(target.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW));
     const auto failure = [&](const char* action, int error) {
-        return problem(Code::io_failure, target, std::string(action) + " [" +
-                       command.pci.value + " " + operation.value().value + "]: " +
-                       std::error_code(error, std::generic_category()).message());
+        auto out = problem(Code::io_failure, target, std::string(action) + " [" +
+                           command.pci.value + " " + operation.value().value + "]: " +
+                           std::error_code(error, std::generic_category()).message());
+        out.os_error = error;
+        return out;
     };
     if (!fd)
         return failure("cannot open power sysfs control", errno);
