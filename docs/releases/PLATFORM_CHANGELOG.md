@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.2.0...bc-platform-2.3.0) (2026-11-30)
+
+
+### New and changed
+
+* **bench:** optional board watt sampling for any workload run ([#1947](https://github.com/audiagentic/bigcherry/issues/1947)) ([2795074](https://github.com/audiagentic/bigcherry/commit/27950749bc65a7a2783ae63e6b62ac689b220528))
+
 ## [2.2.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.1.1...bc-platform-2.2.0) (2026-11-30)
 
 
