@@ -29,6 +29,10 @@ Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from
 - Prefix closure (slice 2): the cache index is a tree; removing an entry for good (an eviction, expiry, a release, a
   host drop, a failed promotion) removes its subtree, settled outside the tier's lock. The trace fixtures were recorded
   again for it; the earlier ones are kept in `tests/golden-pre-closure`.
+- `bounded-writeback` (slice 2): copies planned by the cache against the clean cushion (the allocator's buffer less
+  its free blocks), refusals paired with a specific victim (a replica outside the cushion, or a host-only leaf worth
+  strictly less), copies into spare room otherwise, most valuable first. Selected with `--kv-cache-method
+  bounded-writeback`; `copy-all` stays the default and its behaviour is unchanged.
 - The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
 - Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are
   promoted together.

@@ -42,6 +42,8 @@ struct Candidate {
     EntryValue value;
     /* Its host copy has landed: giving up its VRAM copy loses nothing. */
     bool clean = false;
+    /* Nothing in the cache index hangs from it: losing it takes nothing else with it. */
+    bool leaf = false;
 };
 
 /* A lazy walk over one of the mechanism's ordered indexes. It yields only eligible entries; whatever the walk has to
@@ -56,7 +58,16 @@ protected:
 
 /* ------------------------------------------------------------------ write-back */
 
-/* One of two questions, the other's limit 0: what to copy now, or what to drop from a full host. */
+/* How a method takes write-back requests. PublicationQueue: one batch at a time from the entries waiting in publication
+ * order, refusals answered later by a separate request for host victims (copy-all). Bounded: one request carries every
+ * candidate class below and the method pairs each refusal it can serve with a specific victim (bounded-writeback). */
+enum class WritebackStyle { PublicationQueue, Bounded };
+
+/* PublicationQueue: one of two questions, the other's limit 0: what to copy now, or what to drop from a full host.
+ * Bounded: one question; `waiting`, `victim_limit` and `wanting_room` are unused, and the cursors below are given.
+ *
+ * Bounded ids are one namespace across every cursor of a request: a record two cursors would both offer is yielded
+ * once, by the first. */
 struct WritebackRequest {
     int64_t batch_limit = 0;      /* copies to decide on */
     int64_t host_free_slots = 0;
@@ -68,6 +79,32 @@ struct WritebackRequest {
     Candidates* host_only = nullptr;
     /* The copies the last plan refused for room, most valuable first (victim_limit). */
     const std::vector<EntryValue>* wanting_room = nullptr;
+
+    /* ---- Bounded ---- */
+    /* Entries next in line to leave VRAM that should already have a host copy (the clean cushion), and how many of
+     * them have one. */
+    int64_t cushion_target = 0;
+    int64_t cushion_clean = 0;
+    /* Unclean entries a demand needs copied before they can leave VRAM without loss (the expert loan's blockers). */
+    Candidates* reclaim_targets = nullptr;
+    /* Unclean cushion members, in the order they leave VRAM. */
+    Candidates* cushion = nullptr;
+    /* Clean entries outside the cushion, least valuable first: their host copy can be given up (revoked), the VRAM
+     * copy stays. */
+    Candidates* replicas = nullptr;
+    /* Entries waiting for a copy, most valuable first (newer, then shallower): copies into spare room. */
+    Candidates* speculative = nullptr;
+    /* Host-only entries with nothing hanging from them, least valuable first: dropping one loses only itself. */
+    Candidates* host_leaves = nullptr;
+};
+
+/* Bounded: a copy that needs a slot the host does not have, paired with the victim that gives it one. `victim` is a
+ * replicas or host_leaves id, `for_id` a reclaim_targets or cushion id. The mechanism checks both before touching
+ * either: a host leaf must be worth strictly less than the entry it makes room for, a replica must still be outside the
+ * cushion, and each id is used once. */
+struct Exchange {
+    uint32_t victim = 0;
+    uint32_t for_id = 0;
 };
 
 struct WritebackPlan {
@@ -77,7 +114,14 @@ struct WritebackPlan {
     /* host_only ids to drop, at most victim_limit (never more than the refusals): the k-th accepted must be worth
      * strictly less than (*wanting_room)[k]. */
     std::vector<uint32_t> victims;
-    void clear() { copy.clear(); retry.clear(); hold.clear(); victims.clear(); }
+    /* Bounded. `copy` takes ids from reclaim_targets, cushion and speculative, into free slots. */
+    std::vector<Exchange> exchange;
+    std::vector<uint32_t> refuse;   /* no room worth making now; asked again when capacity, a victim or a target changes */
+    std::vector<uint32_t> defer;    /* not now; still a candidate */
+    void clear() {
+        copy.clear(); retry.clear(); hold.clear(); victims.clear();
+        exchange.clear(); refuse.clear(); defer.clear();
+    }
 };
 
 /* ------------------------------------------------------------------ reclaim */
@@ -111,6 +155,7 @@ class CacheMethod {
 public:
     virtual ~CacheMethod() = default;
     virtual std::string_view name() const = 0;
+    virtual WritebackStyle writeback_style() const { return WritebackStyle::PublicationQueue; }
     virtual void plan_writeback(const WritebackRequest& request, WritebackPlan& plan) = 0;
     virtual void plan_reclaim(const ReclaimRequest& request, ReclaimPlan& plan) = 0;
 };
@@ -125,5 +170,6 @@ std::unique_ptr<CacheMethod> make_cache_method(std::string_view name);
 std::string cache_method_list();
 
 std::unique_ptr<CacheMethod> make_copy_all();
+std::unique_ptr<CacheMethod> make_bounded_writeback();
 
 }  // namespace bc::kv_cache

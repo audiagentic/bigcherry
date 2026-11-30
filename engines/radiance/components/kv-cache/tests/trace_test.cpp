@@ -30,6 +30,7 @@
 #include <cstring>
 #include <deque>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -72,11 +73,14 @@ struct Scenario {
     int under;      /* blocks a long-lived sequence holds at the bottom of the pool (of 512): the rest is what is left */
     bool comes_and_goes;   /* that sequence ends and returns, leaving entries stranded above a loan's mark */
     int ops;
+    /* Entries are lost only as the engine loses them: when a sequence finds no room, through PCBinding::evict, which
+     * demotes clean entries and copies for the shortfall first. No random evict_lru. */
+    bool engine_eviction = false;
 };
 
 class Run {
 public:
-    explicit Run(const Scenario& s) : sc_(s), r_{s.seed} {}
+    Run(const Scenario& s, const char* method) : sc_(s), r_{s.seed}, method_(method) {}
 
     bool build() {
         cfg_.vram_weights_mib = 1;
@@ -94,6 +98,7 @@ public:
         c.host_cap_bytes = sc_.slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
+        c.method = method_;
         if (tiers_.configure(c) < 0 || !tiers_.host_on()) return false;
         pc_.set_tiers(&tiers_);
         tiers_.set_drop_sink([this](const BlockHash& h) {
@@ -161,6 +166,38 @@ public:
 
     /* The engine's restore: the binding's plan (room made, chain cut), promote, reserve, cut where the pool ran out,
      * report each job, rebind what landed. */
+    /* The engine's bounded flush: land what is out, then copy and land what waits. */
+    std::function<bool()> flusher(std::string* flushed) {
+        return [this, flushed]() {
+            bool landed = false;
+            for (int round = 0; round < 64; ++round) {
+                if (flying_.empty()) {
+                    std::vector<TierJob> batch;
+                    plan_copies(8, &batch);
+                    if (batch.empty()) break;
+                    flying_.push_back(std::move(batch));
+                }
+                *flushed += " flush" + jobs(flying_.front()) + " ";
+                report_batch(flying_.front(), 0, flushed);
+                flying_.pop_front();
+                landed = true;
+            }
+            if (landed) ++seen_["flush"];
+            return landed;
+        };
+    }
+
+    /* Room the way the engine makes it under pressure (PCBinding::evict): demote clean entries, copy for what is
+     * still short, demote again, and only then lose entries. */
+    int64_t engine_evict(int64_t n, std::string* out) {
+        PCBinding<PrefixCache> binding(&pc_);
+        std::string flushed;
+        binding.flush_fn = flusher(&flushed);
+        const int64_t k = binding.evict(n);
+        *out += flushed;
+        return k;
+    }
+
     std::string restore(const std::vector<int32_t>& tokens, bool whole_only) {
         Request q;
         q.id = 1 + r_.below(4);
@@ -168,24 +205,7 @@ public:
         PCBinding<PrefixCache> binding(&pc_);
         RestoreResult res{};
         std::string flushed;
-        /* The engine's bounded flush: land what is out, then copy and land what waits. */
-        binding.flush_fn = [this, &flushed]() {
-            bool landed = false;
-            for (int round = 0; round < 64; ++round) {
-                if (flying_.empty()) {
-                    std::vector<TierJob> batch;
-                    tiers_.plan_writeback(8, &batch);
-                    if (batch.empty()) break;
-                    flying_.push_back(std::move(batch));
-                }
-                flushed += " flush" + jobs(flying_.front()) + " ";
-                report_batch(flying_.front(), 0, &flushed);
-                flying_.pop_front();
-                landed = true;
-            }
-            if (landed) ++seen_["flush"];
-            return landed;
-        };
+        binding.flush_fn = flusher(&flushed);
         const std::vector<BlockHash> want = binding.restore_plan(q, 0, whole_only, &res);
         std::vector<TierJob> planned;
         for (const BlockHash& h : want) {
@@ -243,7 +263,12 @@ public:
         if (reuse && hit.n_attn_tokens > 0 && kv_.adopt(id, G_FULL, found[0], hit.n_attn_tokens) != RAD_OK)
             return out + " adopt-failed";
         int st = kv_.ensure(id, len);
-        if (st == RAD_E_FULL) {
+        if (st == RAD_E_FULL && sc_.engine_eviction) {
+            std::string flushed;
+            const int64_t a = engine_evict(8, &flushed);
+            out += " room=" + std::to_string(a) + flushed;
+            st = kv_.ensure(id, len);
+        } else if (st == RAD_E_FULL) {
             const int64_t a = pc_.trim(8), b = pc_.evict_lru(8);
             out += " room=" + std::to_string(a) + "+" + std::to_string(b);
             st = kv_.ensure(id, len);
@@ -281,7 +306,7 @@ public:
         if (k < 46) { /* the engine plans a batch and goes on stepping */
             if (flying_.size() >= 3) return "copy window-full";
             std::vector<TierJob> batch;
-            tiers_.plan_writeback(1 + (int64_t)r_.below(8), &batch);
+            plan_copies(1 + (int64_t)r_.below(8), &batch);
             std::string out = "copy" + jobs(batch);
             if (!batch.empty()) flying_.push_back(std::move(batch));
             return out;
@@ -320,6 +345,8 @@ public:
         }
         if (k < 78) {
             const int64_t n = (int64_t)r_.below(6);
+            /* Pressure workloads lose entries only the way the engine does, when a sequence finds no room (publish). */
+            if (sc_.engine_eviction) return "evict skipped";
             return "evict " + std::to_string(n) + " -> " + std::to_string(pc_.evict_lru(n));
         }
         if (k < 89) {
@@ -370,9 +397,27 @@ public:
             std::string what = step();
             lines.push_back(std::to_string(op) + " " + what + note_ + state());
             check(op);
+            tally();
         }
         return lines;
     }
+
+    /* What the engine does for the method in use: a bounded method's copies are planned by the cache. */
+    void plan_copies(int64_t n, std::vector<TierJob>* out) {
+        if (tiers_.bounded()) pc_.plan_copies(n, out);
+        else tiers_.plan_writeback(n, out);
+    }
+
+    /* Retention, summed over the ops: entries the index holds (all reachable: the index is prefix-closed), and
+     * entries held twice (in VRAM with a landed host copy). */
+    void tally() {
+        int64_t dup = 0;
+        for (const BlockHash& h : keys_)
+            if (pc_.indexed(h) && tiers_.droppable(h)) ++dup;
+        retained_ += pc_.size();
+        duplicates_ += dup;
+    }
+    int64_t retained_ = 0, duplicates_ = 0;
 
     /* invariants.h after every op. The first violation of each kind is printed with its op. */
     void check(int op) {
@@ -386,7 +431,7 @@ public:
         });
         for (const auto& [kind, n] : r.broken) {
             if (broken_[kind] == 0)
-                std::fprintf(stderr, "%s op %d: %s\n", sc_.name, op, r.first.c_str());
+                std::fprintf(stderr, "%s %s op %d: %s\n", method_, sc_.name, op, r.first.c_str());
             broken_[kind] += n;
         }
     }
@@ -400,6 +445,7 @@ private:
     static constexpr uint64_t kHolder = 1u << 30;
     Scenario sc_;
     Random r_;
+    const char* method_;
     Config cfg_;
     Pools pools_;
     KVManager kv_;
@@ -427,6 +473,12 @@ const Scenario kScenarios[] = {
     {"loan-tiny-host", 0x5be0cd19137e2179ull, 3, 430, true, 2000},
     {"loan-small-host", 0x9b05688c2b3e6c1full, 12, 400, true, 2000},
     {"loan-ample-host", 0x1f83d9abfb41bd6bull, 128, 400, true, 2000},
+    /* Pressure workloads, for the retention comparison: the pool held by a long-lived sequence, eviction as the engine
+     * does it. */
+    {"pressure-small-host", 0x2b992ddfa23249d6ull, 8, 440, false, 2000, true},
+    {"pressure-mid", 0x3243f6a8885a308dull, 32, 440, false, 2000, true},
+    {"pressure-ample-host", 0x13198a2e03707344ull, 128, 460, false, 2000, true},
+    {"pressure-loan", 0xa4093822299f31d0ull, 24, 400, true, 2000, true},
 };
 /* One digest of every kChunk lines, each over all the lines before it too. */
 constexpr size_t kChunk = 20;
@@ -452,43 +504,67 @@ int main(int argc, char** argv) {
     const bool print = argc > 2 && std::strcmp(argv[2], "--print") == 0;
     int bad = 0;
     std::map<std::string, int64_t> seen, broken;
-    for (const Scenario& sc : kScenarios) {
-        Run run(sc);
-        if (!run.build()) {
-            std::fprintf(stderr, "%s: setup failed\n", sc.name);
-            return 2;
-        }
-        const std::vector<std::string> lines = run.trace();
-        for (const auto& [k, v] : run.seen_) seen[k] += v;
-        for (const auto& [k, v] : run.broken_) broken[k] += v;
-        if (run.tiers().stats().held_back > 0) seen["held back"] += run.tiers().stats().held_back;
-        if (print) {
-            for (const std::string& l : lines) std::printf("%s %s\n", sc.name, l.c_str());
-            continue;
-        }
-        const std::vector<std::string> now = digests(lines);
-        const std::string path = dir + "/" + sc.name + ".digests";
-        if (record) {
-            std::ofstream out(path);
-            for (const std::string& d : now) out << d << '\n';
-            if (!out) return 2;
-            continue;
-        }
-        std::ifstream in(path);
-        std::string want;
-        size_t i = 0;
-        for (; i < now.size() && std::getline(in, want); ++i)
-            if (want != now[i]) break;
-        if (i != now.size() || std::getline(in, want)) {
-            std::fprintf(stderr, "%s: differs in ops %zu..%zu (compare --print output of both builds)\n", sc.name,
-                         i * kChunk, i * kChunk + kChunk - 1);
-            ++bad;
+    /* copy-all's fixtures in `dir`, bounded-writeback's in dir/bounded. */
+    std::map<std::string, std::pair<int64_t, int64_t>> retained, duplicates;   /* scenario -> (copy-all, bounded) */
+    std::map<std::string, std::pair<int64_t, int64_t>> copies;
+    for (const char* method : { "copy-all", "bounded-writeback" }) {
+        const bool bounded = std::strcmp(method, "bounded-writeback") == 0;
+        for (const Scenario& sc : kScenarios) {
+            Run run(sc, method);
+            if (!run.build()) {
+                std::fprintf(stderr, "%s %s: setup failed\n", method, sc.name);
+                return 2;
+            }
+            const std::vector<std::string> lines = run.trace();
+            if (!bounded) {
+                for (const auto& [k, v] : run.seen_) seen[k] += v;
+                if (run.tiers().stats().held_back > 0) seen["held back"] += run.tiers().stats().held_back;
+            } else {
+                seen["bounded revoked"] += run.tiers().stats().revoked;
+                seen["bounded leaf drops"] += run.tiers().stats().leaf_drops;
+                seen["bounded restored"] += run.seen_["restored"];
+            }
+            for (const auto& [k, v] : run.broken_) broken[k] += v;
+            (bounded ? retained[sc.name].second : retained[sc.name].first) = run.retained_;
+            (bounded ? duplicates[sc.name].second : duplicates[sc.name].first) = run.duplicates_;
+            (bounded ? copies[sc.name].second : copies[sc.name].first) = run.tiers().stats().to_host;
+            if (print) {
+                for (const std::string& l : lines) std::printf("%s %s %s\n", method, sc.name, l.c_str());
+                continue;
+            }
+            const std::vector<std::string> now = digests(lines);
+            const std::string path = dir + (bounded ? "/bounded/" : "/") + sc.name + ".digests";
+            if (record) {
+                std::ofstream out(path);
+                for (const std::string& d : now) out << d << '\n';
+                if (!out) return 2;
+                continue;
+            }
+            std::ifstream in(path);
+            std::string want;
+            size_t i = 0;
+            for (; i < now.size() && std::getline(in, want); ++i)
+                if (want != now[i]) break;
+            if (i != now.size() || std::getline(in, want)) {
+                std::fprintf(stderr, "%s %s: differs in ops %zu..%zu (compare --print output of both builds)\n", method,
+                             sc.name, i * kChunk, i * kChunk + kChunk - 1);
+                ++bad;
+            }
         }
     }
+    /* Retention against copy-all on the same trace and host size: entries indexed and entries held twice, each
+     * summed over the ops, and copies made. A report: bounded-writeback need not win every trace. */
+    std::printf("%-22s %14s %14s %12s %12s %9s %9s\n", "scenario", "retained c-a", "retained b-w", "dup c-a",
+                "dup b-w", "copies c-a", "copies b-w");
+    for (const Scenario& sc : kScenarios)
+        std::printf("%-22s %14lld %14lld %12lld %12lld %9lld %9lld\n", sc.name, (long long)retained[sc.name].first,
+                    (long long)retained[sc.name].second, (long long)duplicates[sc.name].first,
+                    (long long)duplicates[sc.name].second, (long long)copies[sc.name].first,
+                    (long long)copies[sc.name].second);
     /* A trace that never reaches a transition proves nothing about it. */
     for (const char* k : {"copied", "copy failed", "batch failed", "doomed report", "host drop", "held back",
                           "restored", "restore failed", "restore cut", "restore declined", "flush", "straggler",
-                          "expired"}) {
+                          "expired", "bounded revoked", "bounded leaf drops", "bounded restored"}) {
         std::printf("%s=%lld ", k, (long long)seen[k]);
         if (seen[k] <= 0) {
             std::fprintf(stderr, "\nno '%s' in any scenario\n", k);

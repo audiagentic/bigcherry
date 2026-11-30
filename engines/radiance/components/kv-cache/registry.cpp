@@ -6,7 +6,7 @@ struct Entry {
     std::string_view name;
     std::unique_ptr<CacheMethod> (*make)();
 };
-constexpr Entry kMethods[] = {{"copy-all", make_copy_all}};
+constexpr Entry kMethods[] = {{"copy-all", make_copy_all}, {"bounded-writeback", make_bounded_writeback}};
 }  // namespace
 
 const std::vector<std::string_view>& cache_method_names() {

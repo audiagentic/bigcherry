@@ -1,6 +1,6 @@
 # Host KV tier: swappable cache methods
 
-Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); slice 2 under way: prefix closure built, `bounded-writeback` not yet. Plan: RSC30.
+Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); slice 2 under way: prefix closure and `bounded-writeback` built and tested card-free, GPU qualification not run. Plan: RSC30.
 
 ## Why
 
@@ -130,6 +130,26 @@ restore the host slot stays as a revocable replica and no new copy is queued.
 
 Maintenance must run when the host is full. A deferred copy must not look like a refused one to the loan's straggler
 handling, which would drop the entry.
+
+### As built (slice 2)
+
+The tier keeps, per record waiting for a copy, one copy disposition (Ready, Deferred, Refused, Revoked; the rest of
+the ownership state stays in pending, doomed and the tier) and, for a Bounded method, a retention index of the Ready
+and Deferred ones in place of the publication queue. The prefix cache plans (`PrefixCache::plan_copies`, under the
+scheduler's lock): it reads the cushion from the allocator's per-group buffer and free blocks, takes the reclaim
+targets (the last trim's shortfall and the loan's unclean blockers), walks VRAM eviction order read-only and bounded
+(the cushion, then clean entries past it as replicas), and offers the retention index and the host-only leaves through
+the tier's walks. Ids are one namespace for the request; nothing leaves an index until a decision is applied, and each
+is checked against the state at that moment. An exchange is checked on both sides before either is touched; a host
+leaf drop is settled like any other drop. The plan runs only when a record, a slot, residency, a hold, the tree, the
+cushion or the demand changed, or spare room meets a waiting copy; what the plan itself changed does not count.
+Refusals are asked about again at the next plan after capacity, a victim or a target changed, and until then an
+outdated refusal does not make an entry a loan straggler.
+
+Card-free result on the trace workloads (retained entries summed over the ops, bounded-writeback against copy-all,
+same trace and host size): on the four engine-faithful pressure workloads +3.5 % (small host), +6.8 % (ample host),
+-0.5 % (mid), -2.1 % (loan). On the older traces, whose random `evict_lru` calls lose entries without the pressure
+that sets a cushion, from -17 % to +26 %. Duplicate entries fall by 0-18 %. The GPU qualification decides.
 
 ## Metrics
 

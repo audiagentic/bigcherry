@@ -54,7 +54,9 @@ std::vector<kvc::Candidate> drain(kvc::Candidates* c) {
 struct Scripted final : kvc::CacheMethod {
     std::function<void(const kvc::WritebackRequest&, kvc::WritebackPlan&)> writeback;
     std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> reclaim;
+    kvc::WritebackStyle style = kvc::WritebackStyle::PublicationQueue;
     std::string_view name() const override { return "scripted"; }
+    kvc::WritebackStyle writeback_style() const override { return style; }
     void plan_writeback(const kvc::WritebackRequest& q, kvc::WritebackPlan& p) override {
         if (writeback) writeback(q, p);
     }
@@ -376,7 +378,7 @@ struct Cache {
     IdleTiers tiers;
     uint64_t next_id = 1;
 
-    explicit Cache(bool tiered) {
+    explicit Cache(bool tiered, int slots = 64, const char* method = "") {
         cfg.vram_weights_mib = 1;
         cfg.vram_kv_mib = 1;
         cfg.gpu_headroom_mib = 1;
@@ -390,9 +392,10 @@ struct Cache {
         CHECK(pc.configure(cfg, &kv, cfg.checkpoint_interval) >= 0);
         if (!tiered) return;
         IdleTiers::Config c;
-        c.host_cap_bytes = 64 * 1024;
+        c.host_cap_bytes = (int64_t)slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
+        c.method = method;
         CHECK(tiers.configure(c) >= 0 && tiers.host_on());
         pc.set_tiers(&tiers);
         tiers.set_drop_sink([this](const BlockHash& h) { pc.drop_offdevice(h); });
@@ -430,6 +433,15 @@ struct Cache {
         pc.insert(id, tokens, {}, { kv.block_table(id, 1) }, (int64_t)tokens.size());
         kv.free_sequence(id);
     }
+    /* A bounded plan, its jobs landed. */
+    std::vector<TierJob> plan_and_land(int64_t batch) {
+        std::vector<TierJob> v;
+        pc.plan_copies(batch, &v);
+        CacheMethodTestAccess::check_tier(tiers, v, &report);
+        for (const TierJob& j : v) tiers.report(j, true);
+        return v;
+    }
+    InvariantReport report;
     /* Every waiting entry gets its host copy. */
     void copy_to_host() {
         copy_all(tiers);
@@ -530,6 +542,148 @@ void closure() {
         CHECK(x.pc.settle() == 3);                     /* the failed one and the two after it */
         CHECK(x.pc.size() == 1 && x.pc.resident() == 1);
         CHECK(x.kv.free_blocks(1) == free_before - 1); /* each block back once: only the first is held */
+        invariants(x);
+    }
+}
+
+/* A long-lived sequence holds blocks until the clean cushion is exactly `entries` (free blocks short of the
+ * allocator's buffer by that many; one block an entry here). */
+void pressure(Cache& x, int64_t entries) {
+    const int64_t take = x.kv.free_blocks(1) - (x.kv.buffer_blocks(1) - entries);
+    CHECK(take > 0);
+    CHECK(x.kv.add_sequence(1u << 30) == RAD_OK);
+    CHECK(x.kv.ensure(1u << 30, take * kBlock) == RAD_OK);
+    CHECK(x.pc.cushion_target() == entries);
+}
+
+bool keyed(const std::vector<TierJob>& v, std::initializer_list<BlockHash> keys) {
+    if (v.size() != keys.size()) return false;
+    size_t i = 0;
+    for (const BlockHash& k : keys)
+        if (!(v[i++].key == k)) return false;
+    return true;
+}
+
+void bounded_writeback() {
+    const std::vector<BlockHash> f0 = Cache::keys(0, 4), f1 = Cache::keys(1, 4);
+    g_case = "bounded: copies go into spare room, most valuable first";
+    {
+        Cache x(true, 8, "bounded-writeback");
+        x.publish(0, 4);
+        x.publish(1, 4);
+        CHECK(keyed(x.plan_and_land(2), { f1[0], f1[1] }));   /* the newer conversation, its start first */
+        invariants(x);
+    }
+    g_case = "bounded: a full host stops speculative copies and drops nothing; then a fixed point";
+    {
+        Cache x(true, 4, "bounded-writeback");
+        x.publish(0, 4);
+        CHECK(x.plan_and_land(8).size() == 4);
+        x.publish(1, 4);
+        CHECK(x.plan_and_land(8).empty());
+        CHECK(x.tiers.stats().revoked == 0 && x.tiers.stats().host_drops == 0);
+        CHECK(!x.tiers.dirty());
+        CHECK(x.plan_and_land(8).empty() && !x.tiers.dirty());   /* nothing changed: nothing planned */
+        invariants(x);
+    }
+    g_case = "bounded: what must leave VRAM takes a replica's slot when the host is full";
+    {
+        Cache x(true, 4, "bounded-writeback");
+        x.publish(0, 4);
+        x.publish(1, 4);
+        CHECK(keyed(x.plan_and_land(4), { f1[0], f1[1], f1[2], f1[3] }));
+        pressure(x, 2);                                /* f0[3] and f0[2] leave VRAM next, with no host copy */
+        const std::vector<TierJob> v = x.plan_and_land(8);
+        CHECK(keyed(v, { f0[3], f0[2] }));             /* for the two least valuable replicas */
+        CHECK(x.tiers.stats().revoked == 2);
+        CHECK(x.pc.trim(2) == 2);                      /* and they leave without loss */
+        g_case = "bounded: a revoked entry is not copied again into spare room";
+        SessionRelease out;
+        CHECK(x.pc.release_session(std::string(), 1, 0, &out) == RAD_OK);   /* f0 goes: two slots free */
+        CHECK(x.tiers.free_slots() == 2);
+        CHECK(x.plan_and_land(8).empty());             /* f1[3], f1[2] were revoked: not copied again for room */
+        invariants(x);
+        CHECK(x.report.clean());
+    }
+    g_case = "bounded: a host leaf goes only for an entry worth more";
+    {
+        Cache x(true, 2, "bounded-writeback");
+        x.publish(0, 2);
+        CHECK(x.plan_and_land(8).size() == 2);
+        CHECK(x.pc.trim(2) == 2);                      /* f0 is host-only now, and older */
+        x.publish(1, 2);
+        CHECK(x.pc.trim(1) == 0);
+        CHECK(keyed(x.plan_and_land(8), { f1[1] }));
+        CHECK(x.tiers.stats().leaf_drops == 1);
+        CHECK(!x.pc.indexed(f0[1]) && x.pc.indexed(f0[0]));   /* the leaf went, its parent stayed */
+        invariants(x);
+    }
+    g_case = "bounded: a refusal is a straggler; capacity readmits it";
+    {
+        Cache x(true, 2, "bounded-writeback");
+        x.publish(1, 2);                               /* older */
+        x.publish(0, 2);                               /* newer: its copies take the host */
+        CHECK(keyed(x.plan_and_land(8), { f0[0], f0[1] }));
+        CHECK(x.pc.trim(3) == 2);                      /* f0 demoted; f1 short by one */
+        CHECK(x.plan_and_land(8).empty());             /* the only leaf is worth more: refused */
+        CHECK(x.tiers.no_copy_coming(f1[1]));
+        CHECK(!x.tiers.no_copy_coming(f1[0]));         /* outside the demand: still waiting, not refused */
+        SessionRelease out;
+        CHECK(x.pc.release_session(std::string(), 2, 0, &out) == RAD_OK);   /* f0 goes: two free slots */
+        CHECK(!x.tiers.no_copy_coming(f1[1]));         /* the refusal is outdated: not a straggler any more */
+        CHECK(x.plan_and_land(8).size() == 2);
+        invariants(x);
+    }
+    g_case = "bounded: the mechanism refuses what a method may not do";
+    {
+        Cache x(true, 4, "bounded-writeback");
+        x.publish(0, 4);
+        x.publish(1, 4);
+        CHECK(x.plan_and_land(4).size() == 4);         /* f1 replicas, host full */
+        pressure(x, 2);
+        Scripted* s = script(x.tiers);
+        s->style = kvc::WritebackStyle::Bounded;
+        std::vector<kvc::Candidate> cushion, replicas;
+        s->writeback = [&](const kvc::WritebackRequest& q, kvc::WritebackPlan& p) {
+            cushion = drain(q.cushion);
+            replicas = drain(q.replicas);
+            CHECK(cushion.size() == 2 && replicas.size() == 4);
+            const uint32_t c0 = cushion[0].id, c1 = cushion[1].id, r0 = replicas[0].id, r1 = replicas[1].id;
+            p.copy = { r0, 999 };                      /* a replica is not a copy candidate; an id never yielded */
+            p.exchange = { { c0, c1 },                 /* a cushion member is no victim */
+                           { r0, r0 },                 /* itself */
+                           { 999, c0 },
+                           { r0, 999 },
+                           { r1, c0 },                 /* valid */
+                           { r1, c1 },                 /* the same victim again */
+                           { replicas[2].id, c0 } };   /* the same candidate again */
+            p.refuse = { r0, 999 };
+            p.defer = { c1 };
+        };
+        std::vector<TierJob> v;
+        x.pc.plan_copies(8, &v);
+        CHECK(keyed(v, { f0[3] }));
+        CHECK(x.tiers.stats().revoked == 1);
+        CHECK(!x.tiers.no_copy_coming(f0[2]));         /* deferred: still a candidate, not a straggler */
+        owners_of(x.tiers, v);
+        for (const TierJob& j : v) x.tiers.report(j, true);
+        g_case = "bounded: a method that throws changes nothing";
+        x.tiers.mark_dirty();
+        s->writeback = [](const kvc::WritebackRequest& q, kvc::WritebackPlan& p) {
+            for (const auto& c : drain(q.cushion)) p.copy.push_back(c.id);
+            drain(q.speculative);
+            drain(q.host_leaves);
+            throw std::runtime_error("scripted");
+        };
+        bool threw = false;
+        v.clear();
+        try {
+            x.pc.plan_copies(8, &v);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        CHECK(threw && v.empty() && x.tiers.dirty());
+        CHECK(x.tiers.stats().revoked == 1);
         invariants(x);
     }
 }
@@ -650,6 +804,7 @@ int main() {
     victims();
     reclaim_decisions();
     closure();
+    bounded_writeback();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
