@@ -127,7 +127,7 @@ PIN_BLOBS = {
         "arch/common/rad_block_moe_q.h": ("cb1c572", "c35941e"),
     },
     RAD0070: {
-        "core/CMakeLists.txt": ("28155e5", "952a0b8"),
+        "core/CMakeLists.txt": ("28155e5", "fd1635c"),
         "core/main.cpp": ("12feef0", "fc18ddd"),
         "tests/CMakeLists.txt": ("d60af91", "473da55"),
         "core/fleet/fleet.cpp": ("da9fcfc", "ababf03"),
