@@ -287,7 +287,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                            ? nlohmann::json(cfg.prefill_interleave) : nlohmann::json(nullptr)}}}}}
         };
         if (const std::string method = authored_cache_method(cfg); !method.empty())
-            report["settings"]["kv_cache_method"] = method;
+            report["engine"]["settings"]["kv_cache_method"] = method;
         std::cout << report.dump() << '\n';
         return 0;
     } catch (const std::exception& error) {
