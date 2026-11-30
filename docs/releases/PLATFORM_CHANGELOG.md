@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.7.0...bc-platform-2.8.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** bc-serve init writes an editable config for this host's cards from the shipped configs ([#1984](https://github.com/audiagentic/bigcherry/issues/1984)) ([b4e8580](https://github.com/audiagentic/bigcherry/commit/b4e858010a80f5952a211635b7529a7362069260))
+
 ## [2.7.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.6.0...bc-platform-2.7.0) (2026-11-30)
 
 
