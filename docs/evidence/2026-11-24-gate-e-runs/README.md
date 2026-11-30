@@ -63,6 +63,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2031.0.0 | 5f0a8816 | 183 s | 21 s | Power profiles are read from the work root file (default profile, created when missing); bc-serve reads no GPU lease record; bc-serve power-approve. Gate starts are at stock power, so applying profiles is not exercised here |
 | 2031.1.0 | 20b3c9dd | 186 s | 22 s | Card types are read at run time from the release's data/archs.yaml (YAML library of the engine); the reasoning-effort map in the shipped configs. 2031.0.0 and 2031.0.1 share archive id 5f0a8816 and are recorded once in the 2031.0.0 row. The previous release's bc-release refuses this release's data file: the gate installs with the new archive's own |
 | 2031.1.1 | 1b769a86 | 186 s | 21 s | Fixes since 2031.1.0 (an unresolved power journal no longer blocks a start that writes nothing, among others). Gate starts are at stock power |
+| 2031.3.0 | c2908a9e | 198 s | 21 s | Power qualification receipts removed (a profile setting within range applies directly); power restore resends a refused OverDrive commit; calibration seeds read from data/calibration.yaml. 2031.2.1 and 2031.2.2 were not gated separately (superseded). Gate starts are at stock power |
 
 ## How to read this, and when Gate E need not be run again
 

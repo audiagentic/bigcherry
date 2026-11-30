@@ -17,7 +17,7 @@ STOCK = {"identity": {"vendor": "0x1002", "device": "0x744c", "unique_id": "fixt
          "controls": {"vddgfx_offset_mv": 0, "sclk_max_mhz": 2935,
                       "mclk_max_mhz": 1250, "power_cap_w": 303000000},
          "default_cap_uw": 303000000}
-TUNED = STOCK | {"controls": STOCK["controls"] | {"vddgfx_offset_mv": -125, "sclk_max_mhz": 2700}}
+TUNED = STOCK | {"controls": STOCK["controls"] | {"vddgfx_offset_mv": -125, "sclk_max_mhz": 2500}}
 
 
 @pytest.fixture(autouse=True)
@@ -71,7 +71,7 @@ def test_bdf_is_exact_and_stock_must_be_observable():
 
 
 def test_candidate_must_match_all_controls_and_device():
-    settings = {"sclk_max_mhz": 2700, "vddgfx_offset_mv": -125}
+    settings = {"sclk_max_mhz": 2500, "vddgfx_offset_mv": -125}
     a.verify_settings(TUNED, settings, STOCK)
     with pytest.raises(a.ScreenError, match="requested"):
         a.verify_settings(STOCK, settings, STOCK)
@@ -122,7 +122,7 @@ def test_stock_and_candidate_same_profile_recipe(tmp_path):
             patch.object(a, "run_case", side_effect=[case(0), case(2)]):
         result = a.screen(ns)
     assert result["status"] == "pass"
-    assert result["request"]["settings"] == {"sclk_max_mhz": 2700, "vddgfx_offset_mv": -125}
+    assert result["request"]["settings"] == {"sclk_max_mhz": 2500, "vddgfx_offset_mv": -125}
     assert result["reference_digest"] == a.digest(ref)
     assert result["production_qualified"] is False
 
@@ -307,7 +307,7 @@ def test_apply_uses_existing_transaction_and_fences_restore(tmp_path, outcome, o
             self.touched = []
             self.state = "new"
         def prepare(self, requested, bdfs):
-            assert requested == {BDF: a.gpu_power.Setting(sclk_max_mhz=2700, vddgfx_offset_mv=-125)}
+            assert requested == {BDF: a.gpu_power.Setting(sclk_max_mhz=2500, vddgfx_offset_mv=-125)}
             assert bdfs == [BDF]
             events.append("prepare")
             self.state = "prepared"
@@ -397,7 +397,7 @@ def test_real_transaction_integration_on_fake_sysfs(tmp_path):
               reference=ref_path, apply_profile=True, confirm_idle=True)
     def checked_probe(*unused, **kw):
         readback, _ = native_snapshot(BDF, sysfs_root=root)
-        assert readback["controls"]["sclk_max_mhz"] == 2700
+        assert readback["controls"]["sclk_max_mhz"] == 2500
         assert readback["controls"]["vddgfx_offset_mv"] == -125
         return case(0, status="mismatch")
     with patch.object(a.lease,"held_by_this_process",return_value=True), \
