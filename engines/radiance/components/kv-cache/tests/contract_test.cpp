@@ -694,6 +694,27 @@ void bounded_writeback() {
     }
 }
 
+void owner_names() {
+    g_case = "the test-only owner methods select their mechanism switches";
+    {
+        Cache x(true, 8, "bounded-writeback:owner-1xres");
+        CHECK(CacheMethodTestAccess::owner_of(x.pc) && CacheMethodTestAccess::reserve_k_of(x.pc) == 1);
+        CHECK(!CacheMethodTestAccess::stable_of(x.pc) && CacheMethodTestAccess::exclusive_of(x.tiers));
+        x.publish(0, 4);
+        x.plan_and_land(8);
+        invariants(x);
+    }
+    {
+        Cache x(true, 8, "bounded-writeback:owner-stable");
+        CHECK(CacheMethodTestAccess::owner_of(x.pc) && CacheMethodTestAccess::stable_of(x.pc));
+        CHECK(CacheMethodTestAccess::reserve_k_of(x.pc) == 0 && CacheMethodTestAccess::exclusive_of(x.tiers));
+    }
+    {
+        Cache x(true, 8, "bounded-writeback");
+        CHECK(!CacheMethodTestAccess::owner_of(x.pc) && !CacheMethodTestAccess::exclusive_of(x.tiers));
+    }
+}
+
 void review2_fixes() {
     const std::vector<BlockHash> f0 = Cache::keys(0, 2), f1 = Cache::keys(1, 2);
     g_case = "bounded: a refusal the facts do not support only defers";
@@ -930,6 +951,7 @@ int main() {
     bounded_writeback();
     review_fixes();
     review2_fixes();
+    owner_names();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

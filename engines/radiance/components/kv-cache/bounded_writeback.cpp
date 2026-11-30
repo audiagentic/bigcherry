@@ -23,6 +23,7 @@ public:
     BoundedWritebackOptions opt;
     std::string_view name() const override { return "bounded-writeback"; }
     WritebackStyle writeback_style() const override { return WritebackStyle::Bounded; }
+    MechanismSwitches switches() const override { return opt.mechanism; }
 
     void plan_writeback(const WritebackRequest& q, WritebackPlan& plan) override {
         int64_t budget = q.batch_limit;

@@ -57,6 +57,10 @@ struct CacheMethodTestAccess {
     static void overlap_reserve(PrefixCache& c, int k) { c.overlap_reserve_k_ = k; }
     static void stable(PrefixCache& c, bool on) { c.stable_ = on; }
     static void gate(PrefixCache& c, bool on) { c.gate_ = on; }
+    static bool owner_of(const PrefixCache& c) { return c.owner_; }
+    static int reserve_k_of(const PrefixCache& c) { return c.overlap_reserve_k_; }
+    static bool stable_of(const PrefixCache& c) { return c.stable_; }
+    static bool exclusive_of(const IdleTiers& t) { return t.exclusive_; }
 
     static std::string hex(const BlockHash& h) {
         char s[40];

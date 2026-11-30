@@ -154,11 +154,24 @@ struct ReclaimPlan {
     void clear() { take.clear(); }
 };
 
+/* Mechanism switches a method runs with. All off for copy-all and bounded-writeback; the test-only variants below
+ * turn some on (they exist for the RSC30 qualification and go with whatever does not ship). */
+struct MechanismSwitches {
+    bool fill = false;        /* spare-room copies in VRAM eviction order */
+    bool exclusive = false;   /* a restored or hit entry gives up its host copy */
+    bool step = false;        /* the overlap minimum from the step's blocks */
+    bool owner = false;       /* the owner's overlap rules (tail-first replicas, front-only reclaim, breach counts) */
+    int reserve_k = 0;        /* owner: the overlap minimum as k x the scheduler's reserve */
+    bool freq = false;        /* reuse counted from request hits */
+    bool stable = false;      /* owner: reuse-aware admission with stable ties */
+};
+
 class CacheMethod {
 public:
     virtual ~CacheMethod() = default;
     virtual std::string_view name() const = 0;
     virtual WritebackStyle writeback_style() const { return WritebackStyle::PublicationQueue; }
+    virtual MechanismSwitches switches() const { return {}; }
     virtual void plan_writeback(const WritebackRequest& request, WritebackPlan& plan) = 0;
     virtual void plan_reclaim(const ReclaimRequest& request, ReclaimPlan& plan) = 0;
 };
@@ -180,6 +193,7 @@ struct BoundedWritebackOptions {
     /* Leaving VRAM takes candidates strictly in order: clean ones are demoted, the first unclean one ends a
      * demote-only request (the owner's design: its overlap keeps the front clean). */
     bool front_only = false;
+    MechanismSwitches mechanism;
 };
 std::unique_ptr<CacheMethod> make_bounded_writeback(BoundedWritebackOptions options = {});
 

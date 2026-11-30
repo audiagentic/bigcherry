@@ -6,8 +6,19 @@ struct Entry {
     std::string_view name;
     std::unique_ptr<CacheMethod> (*make)();
 };
+/* The two owner variants are test-only (RSC30 qualification on cards); they go with whatever does not ship. */
+std::unique_ptr<CacheMethod> make_owner(int reserve_k, bool stable) {
+    BoundedWritebackOptions o;
+    o.front_only = true;
+    o.mechanism.fill = o.mechanism.exclusive = o.mechanism.step = o.mechanism.owner = true;
+    o.mechanism.reserve_k = reserve_k;
+    o.mechanism.freq = o.mechanism.stable = stable;
+    return make_bounded_writeback(o);
+}
 constexpr Entry kMethods[] = {{"copy-all", make_copy_all},
-                               {"bounded-writeback", [] { return make_bounded_writeback(); }}};
+                               {"bounded-writeback", [] { return make_bounded_writeback(); }},
+                               {"bounded-writeback:owner-1xres", [] { return make_owner(1, false); }},
+                               {"bounded-writeback:owner-stable", [] { return make_owner(0, true); }}};
 }  // namespace
 
 const std::vector<std::string_view>& cache_method_names() {
