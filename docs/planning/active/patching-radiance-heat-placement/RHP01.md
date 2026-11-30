@@ -58,6 +58,8 @@ Risk: a lossless drain may require bounded backpressure under unlimited CPU run-
 - Transferred RHP08: compare coherent engine/route oracle and helper histogram for the SAME remote-admitted passes, model, rank, step/window, layer, expert IDs, ownership epoch or frozen map, phase and MTP multiplicity. Verify per-layer/expert counts and actual tail-owned subset on held-out cold/document/long-context workloads; explain static-profile bias and any unmatched domains. Unaligned totals are not parity.
 - Retain current live HistogramFileSource, no duplicate production GPU collector, observer revival or forced GPU waits. No output/quality or paired throughput regression; RHP09 owns cost and RHP12 regression.
 
+Transferred RHP03: bounded phase/rank observed/credited/dropped/pending/age and route-share metrics, local VRAM hit and helper request counts where available. Reconcile with matched HeatEngine and transform traces. Test status reads during load, stop and epoch change; no per-expert metric labels, per-request polling or extra GPU waits. Disabled path identical. RHP11 owns generation snapshots; RHP16 owns policy effect state.
+
 ## Notes
 
 P0 prerequisite for reusing Radiance heat as the remote ownership oracle. RHP02 must not remove the BigCherry collection diagnostic until this gate passes.
@@ -67,6 +69,8 @@ P0 prerequisite for reusing Radiance heat as the remote ownership oracle. RHP02 
 MEASURED 2026-11-04 (production layout flashnext-4gpu: R9700 engine, two 7900 XTX head helpers, 6900 XT tail; radiance v1.16.0 with the rad0010 routing-evidence diagnostic, RAD_ROUTING_EVIDENCE=1; chunk 2048, prefix cache 2 GiB). Workloads: 4 single-stream decodes, one 6-stream soak (2048-token prompts), three 8K prefills (about 13.6K tokens each), one 32K prefill (about 54K tokens, 27 prefill steps) and four concurrent 8K prefills. Result, rank 0 counters at teardown: prefill issued 3696, credited 3696, overwritten 0; decode issued 26736, credited 26640, pending 96 (the in-flight tail at shutdown); mixed 960 of 960; draft 590 of 591 (pending 1); upstream_dropped 0, stale/duplicate/order rejects 0, counter overflow 0; histogram credit delay p50 1 step, p95 2 steps. So in this regime the existing asynchronous histogram path is complete: nothing was overwritten, and the bank ring (32 banks) is never close to being outrun. Cost of the diagnostics when on: 1-stream decode 24.58 ms/step against the usual 24.6 (no measurable cost); prefill about 2,300-2,400 tokens/s over the 8K and 32K prompts. Limits of this result: one chunk size (2048); rank 0 only; the 4096 and 8192 chunk sizes and a real 64-row verification batch from the plan are not yet exercised; the earlier note of about 2% of layer histograms credited in a long-prefill experiment came from a different regime (more host run-ahead), so it is not refuted, only not reproduced here. The code reading (pinned ctx.cpp route_report_impl) shows an uncredited bank CAN be recycled under enough run-ahead, so the remaining question is how much run-ahead the production layouts allow. Consequence for the plan: the placement policy (RHP02/04) may rely on the existing histogram feed in this regime, with the rad0010 counters kept as an on-demand coverage check; step 4 (lossless staging) stays deferred unless a heavier regime shows loss.
 
 2026-11-30 controlling scope, RV4789: RHP08 residual transfers here, not a hardware pass. RHP02 observer deprecated, rad0039 archived; prior references to its slices or RHP04 are historical, not dependencies. Current mailbox_publish_kernel counts remote-admitted passes into pinned host histogram and r3_moe_worker.cpp uses rank0 HistogramFileSource; engine HeatEngine counters cover a broader domain. Keep sources distinct and live file input intact. Later 2026-11-11 hardware table supersedes earlier 2K-only premise: 2K/4K/131K index wrap no lost/overwritten banks; 8K OOM; actual 64-row verification and applicable rank coverage remain unproven. Use existing diagnostic/replay, not a separate tail collector campaign.
+
+2026-11-30 RV4820: RHP03 coverage telemetry transfers here; RHP11 owns coherent generation/snapshot, RHP16 decision state. Preserve live collector and matched-domain parity.
 
 ## Staged plan (GPT analysis 2026-11-13)
 
@@ -188,3 +192,6 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - 2026-11-30T00:44:50.714136+00:00 (updated-by): Updated: section:title, section:acceptance_criteria
 - 2026-11-30T00:44:58.543751+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:45:39.704944+00:00 (updated-by): Updated: section:acceptance_criteria
+- RV4820
+- 2026-11-30T01:58:22.365342+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:00:23.255047+00:00 (updated-by): Updated: section:notes

@@ -2,7 +2,7 @@
 id: RHP13
 order: 40
 plan: patching-radiance-heat-placement
-state: pending
+state: deferred
 created-at: '2026-11-01T22:51:59.877467+00:00'
 breadth: ''
 skill: advanced
@@ -57,6 +57,8 @@ Target-version coordination (RV4226, November 18): RUM05 implements this item's 
 
 Astra RV4229 supersedes the initial migration reservation suggestion in RV4226: target single-model Fleet bypasses its broker. RUM05 preserves existing measured per-BDF admission, exact ordered child-local devices in normal/offline paths and disjoint engine/helper cards. Do not add unused Fleet::grant hooks. RHP13 dynamic tier moves retain their own scope and gates; shared fleet reservations/reclaim are optional RUM10 after a real co-residency requirement.
 
+2026-11-30 RV4817: defer, not abandon owner direction. RUM05 admission does not deliver live tier moves. Retain all original design and acceptance, plus RHP07 conditional host cache and CPU-vs-copy admission design. Reopen only with measured capacity or critical-path need after RHP11/RHP12/RHP16 safety/quality gates, reuse native HeatEngine and epoch authority, no duplicate allocator or unused Fleet grant hooks. RSC26/RSC27 release scope unchanged.
+
 ## Change Log
 
 - 2026-11-01T22:51:59.877467+00:00 (created-by): Created by agent
@@ -72,3 +74,6 @@ Astra RV4229 supersedes the initial migration reservation suggestion in RV4226: 
 - 2026-11-18T01:41:19.665983+00:00 (updated-by): Updated: section:notes
 - RV4229
 - 2026-11-18T02:21:21.425473+00:00 (updated-by): Updated: section:notes
+- RV4817
+- 2026-11-30T01:59:57.012749+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:04:20.609869+00:00 (state-transition): State: pending → deferred

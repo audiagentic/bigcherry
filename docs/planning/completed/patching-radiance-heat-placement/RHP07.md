@@ -2,7 +2,7 @@
 id: RHP07
 order: 13
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-10-18T14:26:48.723847+00:00'
 breadth: ''
 skill: advanced
@@ -74,6 +74,8 @@ and placeholder latency constants. Do not revive that second policy
 path for stage 5: the worker's native replay owns placement invariants;
 measured service traces are required for cost and speedup comparisons.
 
+2026-11-30 RV4814: superseded by RHP16 for derived controls, native replay, drift, stability and bounded policy telemetry; RHP09 for topology, tier costs and economics. RHP13 retains conditional host-cache and CPU-vs-copy miss/admission research. No old Python planner revival.
+
 ## Change Log
 
 - 2026-10-18T14:26:48.723847+00:00 (created-by): Created by agent
@@ -94,8 +96,13 @@ Validation: Shifting-workload traces, cold-tail misprediction, gfx1030 prefill p
 
 ## Ledger-events
 
-
 - chg_20261101_225732_planning-a-staged-roadmap-for_4092
 - 2026-11-01T22:57:43.412382+00:00 (updated-by): Updated: section:ledger-events
 - chg_20261102_022722_groundwork-for-live-expert-pla_5619
 - 2026-11-02T02:27:38.401701+00:00 (updated-by): Updated: section:ledger-events
+
+## Reviews
+
+- RV4814
+- 2026-11-30T01:59:30.434725+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:03:55.460894+00:00 (state-transition): State: pending → superseded

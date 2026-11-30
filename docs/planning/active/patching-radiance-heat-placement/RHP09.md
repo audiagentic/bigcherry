@@ -50,6 +50,8 @@ Depends on: RAD23. Added by the 2026-10-31 GPT review of this plan.
 
 Cards, links and kernel costs are measured automatically on any supported layout; a known topology is a cache hit (<0.5 s); the predictor meets its held-out targets; no change to serving behaviour until RHP04 stage 3 uses it.
 
+Transferred RHP07: measured per-tier expert-row compute/transfer/queue cost, actual usable capacity after trunk/KV/reserves and shared uplink contention, topology descriptor from discovered devices/links not fixed device rank. Retain held-out predictor, cache identity and lower-bound gain gates; native replay for invariants, measured traces for performance. Conditional CPU miss/host-cache and cross-tier actuation remain deferred RHP13; no separate allocator or simulator.
+
 ## Notes
 
 Supersedes RPL01 (patching-runtime-placement). Budgets: cache hit <0.5 s, changed link 3-8 s, new GPU/kernel 5-15 s, cold first start 10-30 s cap. Plan source: GPT staged plan 2026-11-01.
@@ -57,6 +59,8 @@ Supersedes RPL01 (patching-runtime-placement). Budgets: cache hit <0.5 s, change
 2026-11-22 final BCOP authority reconciliation (BCOP118 BCOP30 BCOP32 BCOP33): RPL01's Phase-B additive placement score is invalid under overlapping compute/copy/wait. RHP09 remains the one Radiance topology and calibration authority: physical link identity, current ABI, measured engine/helper critical-path completion and real available VRAM, held-out predictions, cross-clock and no-P2P refusal. Consume existing QFP46/producer traces where applicable, never synthesize missing counters or build another generic runtime placement scorer; RHP04 owns actuation. Original source and reviewed decisions: docs/evidence/2026-11-22-bcop-final-disposition/README.md
 
 2026-11-29, from superseded RHP04: the remaining measured cost-model work (apply a move only when the predicted gain's lower bound is above zero, and measured gain exceeds paired noise) belongs here; regression gates stay in RHP12 and allocator consolidation in RHP13.
+
+2026-11-30 RV4821: RHP07 topology/tier costs transfer here; RHP16 controls and RHP13 deferred cross-tier actuation. RSC27 owns ordinary first-start calibration; RCS10 tune reuse. No pre-start GPU run forced by this consolidation.
 
 ## Change Log
 
@@ -73,3 +77,6 @@ Supersedes RPL01 (patching-runtime-placement). Budgets: cache hit <0.5 s, change
 - 2026-11-20T02:32:00.345179+00:00 (updated-by): Updated: section:steps
 - 2026-11-22T06:45:58.779822+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T00:57:44.012397+00:00 (updated-by): Updated: section:notes
+- RV4821
+- 2026-11-30T01:58:00.050511+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:00:31.667403+00:00 (updated-by): Updated: section:notes

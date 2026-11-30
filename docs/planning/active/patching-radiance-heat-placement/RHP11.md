@@ -11,19 +11,15 @@ priority: P0
 work: L
 ---
 
-# Stage 1: placement-epoch mailbox protocol v23 (live helper ownership changes)
+# Live expert migration: epoch safety, residency and supported-layout qualification
 
 ## Description
 
-Stage 1 prerequisite of the live-placement roadmap (README). Owner direction 2026-11-01: expert placement across the helpers changes live, never by restart. The v22 mailbox (engines/radiance/components/moe-remote/moe_remote_shm.h) carries per-helper ownership bitsets that the engine uploads to its GPU once at start (moe_remote_hook.cpp) and that worker_heat.h's proposals never change. v23 adds a placement epoch: a PlacementControl block (active_epoch, pending_epoch, transaction_state, owner_map_digest, ready_mask, fault_code, two generation slots each holding the complete canonical owner map, one byte an expert, sized from the model shape), and Request gains placement_epoch + generation_slot written before the sequence. A completion is valid only when sequence and epoch both match. Breaking revision: every engine and helper caller migrates together, no v22 reader or writer remains.
+One owner for delivered helper-to-helper live migration and remaining safety/eligibility work (absorbs RHP06, RHP20 mechanics and RHP03 generation/snapshot recovery). Existing coordinator, journal, admission ledger, slot lifecycle and immutable owner maps remain authoritative; no rebuild of v23 or slice G. Engine-local ownership remains fixed. RHP16 owns policy/calibration, RHP12 independent acceptance, RHP15 media admission. Owner hold remains until explicitly resumed.
 
 ## Steps
 
-1. Spec the v23 layout (PlacementControl, Request fields, layout_for, size/offset asserts in C++ and HIP).
-2. Engine side (moe_remote_hook.cpp, moe_mailbox_ops.hip): per-step epoch snapshot; route against that generation's owner table; device copies of both generations.
-3. Helper side (worker_lanes.h, worker_combine.h, r3_moe_worker.cpp): epoch capture per request, pre-queued lane handling, combine epoch scoping, result-consumed ack.
-4. Coordinator (one, in the engine hook or a helper-0 role - decide in the spec) running the state machine with timeouts and fault codes.
-5. Card-free tests of the protocol (moe_remote_shm_test.cpp and a new epoch test).
+1. Reuse existing worker_epoch/residency, coordinator and admission tests; reconcile actual remaining gaps against the archived RHP06/20 contracts. 2. Finish exact per-layout/format eligibility, owner-map and lifetime fault cases; use current native forced-move harness. 3. Close coherent bounded generation/snapshot recovery and per-card observability gaps using existing status/journal. 4. With RHP12/RHP16 validate exact remaining legal moves, frozen vs mid-scoring quality, actual policy-rate latency and stress, without broad reruns. Owner hold and no unqualified automatic movement remain.
 
 ## Detailed Solution & Technical Design
 
@@ -53,6 +49,12 @@ Depends on: RHP06. Added by the 2026-10-31 GPT review of this plan.
 
 v23 is the only protocol; every transition passes the card-free suite; with RHP06 a live expert move under serving traffic completes with exact per-step ownership agreement and no missing, duplicate or stale-epoch expert work.
 
+Transferred RHP06: verify immutable host weight source, reserved/copy/ready/active/retiring slots, protected experts, MTP and capacity, byte-identical planes/pointers, no stale references or leaks (poison retired slots), exact per-step generation and exactly-once consumption. Fault injection for copy/checksum/pressure, lost ACK, crash, timeout, delayed retirement, prequeued lanes, CPU combine, wrap, rollback or safe stop. >=1000 forced transitions across eligible same/cross-ISA pairs including zero-owner destination, near-capacity exchanges and 42K prefill; reuse compatible receipts. Same ISA bit identity; cross-ISA numerical gates. RHP12 retains strict idle and migration latency limits and measured failure.
+
+Transferred RHP20: derive matrix of actual layouts x role x arch x format/budget from current configs and row providers; include 4gpu, 2xtx, rdna2-head/tail, TP2 engine and gfx1201 helper where applicable. Record supported/disabled/not-applicable with reason, per-card ownership, bytes, move outcomes, calibration key and receipts in LIVE_PLACEMENT. Destination eligibility before proposal plus authoritative receiver check; protected BF16 and native U4/E4M3 scales, no retired block-FP8 positive obligation. Verify rank-0 heat completeness and all-rank epoch/consumption for TP before enabling; never infer last helper is tail or enable unsupported layout. Engine/helper moves deferred RHP13.
+
+Transferred RHP03: one coherent generation/status surface with GPU owner distinct from tier; bounded existing journal and optional compact versioned machine-local ownership snapshot (model/container, exact engine/plugin/patch, ordered BDF/slot geometry, coverage, owner digest, previous validated generation, timestamps/reason). Atomic fsync/rename/checksum; round-trip, partial/corrupt/stale/wrong identity/permission tests; static fallback or safe refusal. Never treat file as actual GPU residency or revive restart activation; validate loaded weights and all participants. No new database/polling/exporter or per-expert labels; RHP01 coverage and RHP16 decision metrics.
+
 ## Notes
 
 Plan source: GPT staged plan 2026-11-01 (gateway session ses_335f497feb31449a, request req_main_8f893e8abe79), reviewed against the code. Delivered together with RHP06 as one stage 1 milestone; neither is complete alone. Deterministic mode (--deterministic) keeps placement fixed.
@@ -74,6 +76,8 @@ PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): h
 - 2026-11-30 on hold by owner decision (not completed). State: forced-move stress passed; the step-time gate FAILED while swapping (p95 client event gap +31.1% against a 5% limit, p50 +3.4% against 2%; docs/evidence has the runs, #1856, #1859). Remaining: meet the gate or measure the limits at the move rate the policy really produces, and the card-free protocol suite. Automatic moves stay off.
 
 - 2026-11-30 recorded at the 2.3 closing: what live expert moves cost in speed, and whether replies change while they happen, is untested under the efficient power profile (now the base). The forced-move stress and the failed step-time gate ran at stock power and had no KL, per-expert identity or static-control arm. Nothing is to be built or measured for the bump; take these arms up with the remaining step-time work.
+
+2026-11-30 RV4818 controlling scope absorbs RHP06 and RHP20 mechanics plus RHP03 generation/snapshot. Existing physical and protocol design historical, do not reimplement. Owner hold retained. RHP15 separate actual media bug, RHP13 deferred cross-tier expansion. RHP12 independent acceptance and RHP16 warmed-policy quality; no current pass claimed.
 
 ## Current evidence reconciliation (2026-11-10)
 
@@ -117,3 +121,13 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-11-29T18:46:28.562095+00:00 (state-transition): State: in_progress → pending
 - 2026-11-29T18:46:46.177215+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T23:21:59.828591+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4818
+- 2026-11-30T01:56:43.586124+00:00 (updated-by): Updated: section:title, section:description
+- 2026-11-30T01:56:58.317343+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T01:57:11.429562+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T01:57:24.503191+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T01:57:34.708302+00:00 (updated-by): Updated: section:steps
+- 2026-11-30T02:00:06.685212+00:00 (updated-by): Updated: section:notes
