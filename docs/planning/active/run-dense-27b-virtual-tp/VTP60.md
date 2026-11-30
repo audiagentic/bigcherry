@@ -11,15 +11,15 @@ priority: P1
 work: M
 ---
 
-# Promote fast scheduler and model-layout qualification to canonical gates
+# Finish native scheduler fast gates and measured phase correlation
 
 ## Description
 
-Turn VTP59 host-burst proof into repeatable, provenance-bound fast tests. Reuse actual native scheduler, CTest, RCS26–28 affected-family resolution, existing replay/cost captures, MRC08 and MEN17. Do not own production tuning or replace integrated serving gates.
+Own the remaining native scheduler host CTest and simulator qualification, effective defaults, measured phase costs and held-out correlation. RCS26 owns affected build scope; RCS27 owns all discrete kernel/native tool qualification including former RCS28 and VTP60 kernel-tool requirements. VTP63 owns uncovered production concurrency cells; ENG04/06 KV quality/capacity. Reuse existing RUM09 analyzer, MRC08 records and MEN17 independent release gate. No duplicate scheduler, kernel tuner, workload catalog or store.
 
 ## Steps
 
-S1 consolidate native host build/CTest: retain regression assertions and retire ad hoc link launcher; validate fresh combined run. S2 native effective configuration and workload descriptors, no duplicated defaults. S3 reuse rad-tune for declared kernel variants, rad-kbench for independent correctness and isolated replay, rad-info for model/graph scope and native --diagnose for actual phase/serving costs. Extend upstream sched_test sim_burst minimally for mixed-step timing, injected clock, versioned costs, structured schedule records; reuse actual scheduler and existing VTP42 governor. Deterministic policy search is orchestration only; RCS26–28 select affected families. S4 route receipts through MRC08 and MEN17 exact candidate gates. S5 mutation, repeated schedule hashes, held-out hardware correlation, final quality; retire redundant adapters only after equivalent coverage and evidence are verified.
+1. Reuse seven native CTests and deterministic screen; finish fresh combined launcher, effective profile/default audit and missing/skipped/mutation refusal. 2. Finish native simulated age clock, measured phase costs and acceptance distribution, exact frozen scenario/seed/clock/trace hashes; preserve fairness and reject strict aggregate-cap experiment. 3. Reuse RUM09 analyzer and native diagnose, qualify only needed phase attribution seam with matched untraced control, actual rank/provider and request lifecycle, coverage and on/off parity. 4. Hold out model/layout cohorts, compare predeclared throughput/latency/fairness and independent quality; reuse VTP63 serving evidence and RCS27 discrete oracles. 5. Bind existing MRC08/MEN17 records; retire redundant adapters only after equivalent coverage.
 
 ## Detailed Solution & Technical Design
 
@@ -53,6 +53,8 @@ Native exact build, fake linkage, no model/GPU; fail missing/skipped tests, stal
 - [ ] Native diagnose calibration and held-out hardware correlation by model/layout, with predeclared throughput/latency/fairness budgets and independent numerical quality.
 - [ ] Existing MRC08 and MEN17 exact candidate/reference, privacy, coverage and fail-closed gates; no duplicate tuner, controller, workload catalog or evidence store.
 
+Controlling boundary: RCS27 owns the native rad-tune/rad-kbench kernel and exact graph/KV/TP equivalence requirement above, including wrapper retirement; VTP60 consumes its evidence rather than runs a separate tuner. Historical 544-cell deterministic screen uses hypothetical costs, fixed acceptance and no staging; do not repeat solely for provenance or claim qualification. Fresh combined CTest/default audit, injected clock, acceptance distribution, calibrated phase costs and held-out fairness/latency remain. rad0072 unmerged and GPU trace unproven; use existing phase analyzer and require actual rank/row mapping, matched untraced control, lifecycle and phase count correctness if adopted. Existing quality and exact release gates unchanged.
+
 ## Notes
 
 Owner direction: reuse Radiance tooling first. Native 2.3 source slice 90bca121c9dcee4cac6cf2b41a8d7b3e verified; commit 724ebe40c replaced manual linking with attested native CMake/CTest. Seven native cases, 18,221 assertions, 0.21 s rerun; 31 Python checks; injected default drift rejected and restored. Initial host build 151 s. Fresh combined launcher and full profile audit remain. Upstream sim_burst supports seeded acceptance and configurable linear costs; mixed target and clock not yet wired. Prefer upstream-compatible changes over new BigCherry implementations. Evidence docs/evidence/VTP60-native-host/summary.json.
@@ -79,6 +81,8 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 
 2026-11-29, from superseded VTP42: the production prefill governor (rad0036) shipped; its replay simulator, policy-equivalence and wait-bound tests were not delivered. Any of that which fast qualification needs is assessed here; no second scheduler.
 
+2026-11-30 RV4826: discrete native tool requirements transferred to RCS27, scope to RCS26. This remains distinct scheduler/simulator acceptance; all historical tests and negative strict-cap result preserved. VTP63 owns actual remaining production boundary runs, ENG04/06 KV quality. No new GPU campaign or implementation in this cleanup.
+
 ## Change Log
 
 - 2026-11-27T10:22:17.436914+00:00 (created-by): Created by agent
@@ -101,3 +105,7 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 - 2026-11-27T22:28:47.909252+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T22:32:17.975269+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T00:57:39.209787+00:00 (updated-by): Updated: section:notes
+- RV4826
+- 2026-11-30T02:31:37.319636+00:00 (updated-by): Updated: section:title, section:description, section:steps
+- 2026-11-30T02:31:44.891525+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:31:52.663291+00:00 (updated-by): Updated: section:notes
