@@ -202,8 +202,6 @@ struct Hooks {
     // resolves selected cards but before any measuring/serving child starts.
     // The path names the pinned file for the session record; the typed manifest is the S10 output the power plan comes from.
     Callback<v2::Status(const std::filesystem::path&, const v2::Manifest&, v2::PlanUse)> admit_power;
-    // This host's power-site.yaml text for the native config inspector ("" = the host has none).
-    std::string power_site_yaml;
     // The work root's power-profiles.yaml ("" = no work root: only the stock profile). A serving start creates it, or
     // adds its missing `default`; anything else (explain) only reads.
     std::filesystem::path power_profiles_file;
@@ -351,7 +349,7 @@ struct NativeConfigInspection {
     std::vector<std::string> rank_devices;
     NativeEngineSettings settings{};
     XBigcherry x_bigcherry;   // the file's BigCherry-owned section, decoded against the closed v1 schema
-    v2::PowerSite power_site;           // this host's per-BDF power settings (empty without a site file)
+    v2::PowerSite power_site;           // per-card settings from power-profiles.yaml's devices (empty without them)
     v2::PowerProfiles power_profiles;   // the named power profiles, converted by the same engine and decoded strictly
     Json receipt;
 };

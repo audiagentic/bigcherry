@@ -92,8 +92,7 @@ void reply(int fd, int status, const std::string& body) {
 int main(int argc, char** argv) {
     using nlohmann::json;
     using Clock = std::chrono::steady_clock;
-    if ((argc == 3 || ((argc == 5 || (argc == 7 && std::strcmp(argv[5], "--bc-site-fd") == 0)) &&
-                         std::strcmp(argv[3], "--bc-profile-fd") == 0)) &&
+    if ((argc == 3 || (argc == 5 && std::strcmp(argv[3], "--bc-profile-fd") == 0)) &&
         std::strcmp(argv[1], "--bc-inspect-native-config") == 0) {
         const int fd = std::atoi(argv[2]);
         constexpr int seals_required = F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL;
@@ -217,16 +216,13 @@ int main(int argc, char** argv) {
         // the new file), and the profile descriptor must be a readable sealed memfd as a real call gets.
         json power_profiles = {{"schema", 1}, {"profiles", {{"stock", {{"default_mode", "observe"}}},
                                                            {"default", {{"extends", "stock"}}}}}};
-        json power_site = nullptr;   // the site file's JSON also comes from the test; its descriptor must still be sealed
         for (int at = 4; at < argc; at += 2) {
             const int descriptor = std::atoi(argv[at]);
             if (descriptor < 3 || ::fcntl(descriptor, F_GET_SEALS) < 0) {
-                std::fprintf(stderr, "fake inspector: invalid sealed profile or site descriptor\n");
+                std::fprintf(stderr, "fake inspector: invalid sealed profile descriptor\n");
                 return 20;
             }
         }
-        if (const char* configured = std::getenv("TEST_NATIVE_INSPECT_POWER_SITE"))
-            power_site = json::parse(configured);
         if (const char* configured = std::getenv("TEST_NATIVE_INSPECT_POWER_PROFILES"))
             power_profiles = json::parse(configured);
         json report = {{"protocol", "bigcherry.native-fleet-inspect/v3"},
@@ -243,7 +239,6 @@ int main(int argc, char** argv) {
                                     {"tuning", native_tuning},
                                     {"x_bigcherry", x_bigcherry},
                                     {"power_profiles", power_profiles},
-                                    {"power_site", power_site},
                                     {"tp", tp},
                                     {"cards", cards},
                                     {"rank_devices", rank_devices},

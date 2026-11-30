@@ -27,11 +27,10 @@ struct WriterInputs {
 // No name is special; a missing parent or a loop is refused.
 using PowerProfiles = std::map<std::string, S10PowerProfile>;
 Result<PowerProfiles> decode_power_profiles(const nlohmann::json &document);
-// This host's power-site.yaml as the engine's YAML parser converted it: null (no file) or exactly
-// {schema: 1, devices: {BDF: {settings, evidence}}}. Per-BDF settings override the named profile for that card only;
-// they are a request like any other, still subject to the probe range, the pairing rule and qualification.
+// The `devices` section of the work root's power-profiles.yaml (the same converted document as the profiles): per-card
+// settings, keyed by PCI BDF, that replace the selected profile's settings for that card only. Empty without the section.
 using PowerSite = std::map<std::string, PowerPatch>;
-Result<PowerSite> decode_power_site(const nlohmann::json &document);
+Result<PowerSite> decode_power_devices(const nlohmann::json &document);
 // `draft` is the decoded manifest with its owner map; `resolved` is what it was resolved from.
 Result<S10Inputs> s10_inputs(const Manifest &draft, const bc::serving::Resolved &resolved,
                              const WriterInputs &in);
