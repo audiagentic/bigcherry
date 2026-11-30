@@ -87,6 +87,8 @@ CONSOLIDATION 2026-11-22: MEN11 lab-script disposition and full workflow gate as
 
 2026-11-30 RV4809 controlling scope: supersedes MEN03/04/06/08 generic platform work and MEN10 CLI residual. Prior detailed inventory below and dated notes remain historical; use current native commands. Preserve every original acceptance criterion via the checklist and linked archived items; no hardware pass asserted. MEN24 and MEN17 independently own bump and release, MEN20/21 retain unique setting evidence and replay gates.
 
+2026-11-30: RSC15 broader resolver migration remains deferred. MEN14 owns removal or verified retirement of the three hardcoded model path exceptions in helper-long-rows.sh, helper-sweep.sh and rad32-perf.sh; use native model/layout identity or prove wrapper replacement. Keep category D guard until removed, never downgrade or waive. RCS12 checks the ownership.
+
 ## Change Log
 
 - 2026-10-14T22:28:08.305053+00:00 (created-by): Created by agent
@@ -110,3 +112,4 @@ CONSOLIDATION 2026-11-22: MEN11 lab-script disposition and full workflow gate as
 - 2026-11-30T01:35:21.578685+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T01:35:31.360301+00:00 (updated-by): Updated: section:validation
 - 2026-11-30T01:35:38.483233+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:08:01.886422+00:00 (updated-by): Updated: section:notes
