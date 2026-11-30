@@ -83,6 +83,16 @@ public:
          * is lost. The walk is bounded by the demand: it stops once enough are demoted, or once it has passed over
          * twice as many unclean candidates as were needed (the most it could be asked to evict, and a choice among
          * them). The shortfall of a demote-only request becomes the next copy plan's demand. */
+        if (opt.front_only) {
+            Candidate f;
+            int64_t n = 0;
+            while (n < q.entries_needed && q.resident && q.resident->next(&f)) {
+                if (!f.clean && !q.may_evict) return;
+                plan.take.push_back({ f.id, f.clean ? ReclaimAction::Demote : ReclaimAction::Evict });
+                ++n;
+            }
+            return;
+        }
         const int64_t need = q.entries_needed;
         const int64_t pass = need > INT64_MAX / 2 ? need : 2 * need;
         std::vector<Candidate> unclean;

@@ -24,14 +24,17 @@
 
 namespace bc::kv_cache {
 
-/* An entry's worth: when it was last used, and its block's index in its conversation. */
+/* An entry's worth: how often it was reused lately (0 unless the mechanism counts reuse), when it was last used, and
+ * its block's index in its conversation. */
 struct EntryValue {
     uint64_t used_ns = 0;
     int64_t depth = 0;
+    uint32_t reuse = 0;
 };
 
-/* Older is worth less; of two used at the same moment (a chain has one clock) the deeper one is. */
+/* Reused less lately is worth less; then older; of two used at the same moment (a chain has one clock) the deeper. */
 inline bool worth_less(const EntryValue& a, const EntryValue& b) {
+    if (a.reuse != b.reuse) return a.reuse < b.reuse;
     return a.used_ns != b.used_ns ? a.used_ns < b.used_ns : a.depth > b.depth;
 }
 
@@ -174,6 +177,9 @@ std::unique_ptr<CacheMethod> make_copy_all();
 struct BoundedWritebackOptions {
     bool speculative = true;
     bool revoke = true;
+    /* Leaving VRAM takes candidates strictly in order: clean ones are demoted, the first unclean one ends a
+     * demote-only request (the owner's design: its overlap keeps the front clean). */
+    bool front_only = false;
 };
 std::unique_ptr<CacheMethod> make_bounded_writeback(BoundedWritebackOptions options = {});
 

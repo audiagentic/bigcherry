@@ -51,6 +51,9 @@ struct CacheMethodTestAccess {
     static void cushion_step(PrefixCache& c, bool on) { c.cushion_step_ = on; }
     static void exclusive(IdleTiers& t, bool on) { t.exclusive_ = on; }
     static void fill_lru(PrefixCache& c, bool on) { c.fill_lru_ = on; }
+    static void cushion_half(PrefixCache& c, bool on) { c.cushion_half_ = on; }
+    static void freq(PrefixCache& c, bool on) { c.freq_ = on; }
+    static void owner(PrefixCache& c, bool on) { c.owner_ = on; }
 
     static std::string hex(const BlockHash& h) {
         char s[40];

@@ -1,6 +1,6 @@
 /* carousel.cpp -- the retention comparison the cache methods are judged on, card-free (RSC30).
  *
- *   bc_kv_cache_carousel [gpu-entries host-entries conversations entries-each cycles [carousel|zipf|hot [grow [exclusive]]]]
+ *   bc_kv_cache_carousel [base|fill|admission [gpu host conversations entries-each cycles [carousel|zipf|hot [grow [seed]]]]]
  *
  * A fixed set of conversations is visited in a fixed order, cycle after cycle, each visit its whole history plus a
  * short new turn, with a fresh competitor prompt between visits. The working set is larger than the host tier alone
@@ -23,6 +23,7 @@
 #include "sched/mem_iface.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -61,18 +62,39 @@ struct Result {
     int64_t returns = 0, reused = 0, fresh = 0, whole = 0, failed = 0;
     int64_t steps = 0, reachable = 0, duplicates = 0;
     int64_t host_lost = 0, subtree = 0, to_host = 0, promoted = 0, flushed = 0, revoked = 0, broken = 0;
-    int64_t held_back = 0, demoted = 0, demoted_by_trim = 0, evicted = 0;
+    int64_t held_back = 0, demoted = 0, demoted_by_trim = 0, evicted = 0, breach = 0, waits = 0;
+    std::vector<double> evict_us;   /* each room-making call: PCBinding::evict and the reserve trim */
 };
 
 /* The variants compared: the two methods, and bounded-writeback with one switch each. */
-enum Variant { CopyAll, Bounded, EjectOnly, NoReenter, NoReserve, Exclusive, Fill, FillExclusive };
-const char* kVariant[] = { "copy-all", "bounded", "b:eject-only", "b:no-reenter", "b:no-reserve", "b:exclusive",
-                           "b:fill-lru", "b:fill+excl" };
+/* One switch set a line: bounded-writeback, and on it eject-only (no spare-room copies, no revocation), spare-room
+ * copies in eviction order, exclusive restores, a fixed cushion of one step's blocks (or half), reuse-counted host
+ * admission, no re-entry, no reserve term. */
+struct Variant {
+    const char* name;
+    bool bounded = true, eject = false, fill = false, excl = false, step = false, half = false, freq = false,
+         reenter = false, noreserve = false, owner = false;
+};
+const Variant kCopyAll{ "copy-all", false }, kBounded{ "bounded" };
+const Variant kEject{ "b:eject-only", true, true }, kNoReenter{ "b:no-reenter", true, false, false, false, false, false,
+                                                                  false, true };
+const Variant kNoReserve{ "b:no-reserve", true, false, false, false, false, false, false, false, true };
+const Variant kFill{ "b:fill-lru", true, false, true };
+const Variant kFillExcl{ "b:fill+excl", true, false, true, true, true };
+const Variant kFixed{ "b:fixed", true, false, false, false, true };
+const Variant kFixedHalf{ "b:fixed/2", true, false, false, false, true, true };
+const Variant kFreq{ "b:freq", true, false, false, false, false, false, true };
+const Variant kFixedFreq{ "b:fixed+freq", true, false, false, false, true, false, true };
+const Variant kFixedExclFreq{ "b:fix+excl+fq", true, false, false, true, true, false, true };
+/* The owner's design: a minimum overlap of one step's blocks at the front of eviction order, grown into spare room in
+ * eviction order, exclusive restores and hits, eviction from the front only. */
+const Variant kOwner{ "owner", true, false, true, true, true, false, false, false, false, true };
+const Variant kOwnerFreq{ "owner+freq", true, false, true, true, true, false, true, false, false, true };
 
 class Carousel {
 public:
-    Carousel(Variant variant, int gpu, int host, int convs, int each)
-        : method_(variant == CopyAll ? "copy-all" : "bounded-writeback"), convs_(convs), each_(each) {
+    Carousel(const Variant& variant, int gpu, int host, int convs, int each)
+        : method_(variant.bounded ? "bounded-writeback" : "copy-all"), convs_(convs), each_(each) {
         cfg_.vram_weights_mib = 1;
         cfg_.gpu_headroom_mib = 1;
         cfg_.host_pool_mib = 0;
@@ -91,15 +113,17 @@ public:
         c.block_tokens = kBlock;
         c.method = method_;
         ok_ = ok_ && tiers_.configure(c) >= 0 && tiers_.host_on();
-        if (variant == EjectOnly)
-            CacheMethodTestAccess::set(tiers_, bc::kv_cache::make_bounded_writeback({ false, false }));
-        if (variant == NoReenter) CacheMethodTestAccess::replica_gap(pc_, true);
-        if (variant == NoReserve) CacheMethodTestAccess::cushion_reserve(pc_, false);
-        if (variant == Fill || variant == FillExclusive) CacheMethodTestAccess::fill_lru(pc_, true);
-        if (variant == Exclusive || variant == FillExclusive) {
-            CacheMethodTestAccess::exclusive(tiers_, true);
-            CacheMethodTestAccess::cushion_step(pc_, true);
-        }
+        if (variant.eject) CacheMethodTestAccess::set(tiers_, bc::kv_cache::make_bounded_writeback({ false, false }));
+        if (variant.owner)
+            CacheMethodTestAccess::set(tiers_, bc::kv_cache::make_bounded_writeback({ true, true, true }));
+        CacheMethodTestAccess::owner(pc_, variant.owner);
+        CacheMethodTestAccess::replica_gap(pc_, variant.reenter);
+        CacheMethodTestAccess::cushion_reserve(pc_, !variant.noreserve);
+        CacheMethodTestAccess::fill_lru(pc_, variant.fill);
+        CacheMethodTestAccess::exclusive(tiers_, variant.excl);
+        CacheMethodTestAccess::cushion_step(pc_, variant.step);
+        CacheMethodTestAccess::cushion_half(pc_, variant.half);
+        CacheMethodTestAccess::freq(pc_, variant.freq);
         pc_.set_tiers(&tiers_);
         tiers_.set_drop_sink([this](const BlockHash& h) { pc_.drop_offdevice(h); });
         binding_ = std::make_unique<PCBinding<PrefixCache>>(&pc_);
@@ -133,7 +157,9 @@ public:
         if (done) {
             int st = kv_.ensure(id, (int64_t)t.size());
             for (int tries = 0; st == RAD_E_FULL && tries < 16; ++tries) {
-                (void)binding_->evict(8);
+                const auto t0 = std::chrono::steady_clock::now();
+            (void)binding_->evict(8);
+            r_.evict_us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
                 st = kv_.ensure(id, (int64_t)t.size());
             }
             done = st == RAD_OK && pc_.insert(id, t, {}, { kv_.block_table(id, G) }, (int64_t)t.size()) == RAD_OK;
@@ -168,6 +194,7 @@ public:
         r_.held_back = tiers_.stats().held_back;
         r_.demoted = tiers_.stats().dropped;
         r_.evicted = pc_.stats().evictions;
+        r_.breach = pc_.stats().overlap_breach;
         return r_;
     }
 
@@ -200,6 +227,7 @@ private:
             r_.flushed += (int64_t)v.size();
             landed = true;
         }
+        if (landed) ++r_.waits;     /* a room-making call that had to wait for copies */
         return landed;
     }
     void restore(const std::vector<int32_t>& t) {
@@ -244,7 +272,11 @@ private:
         const int64_t total = kv_.total_blocks(G), reserve = total / 4;
         pc_.note_reserve(G, reserve);
         const int64_t short_by = reserve - (total - kv_.held_blocks(G));
-        if (short_by > 0) r_.demoted_by_trim += pc_.trim(short_by);
+        if (short_by > 0) {
+            const auto t0 = std::chrono::steady_clock::now();
+            r_.demoted_by_trim += pc_.trim(short_by);
+            r_.evict_us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
+        }
     }
 
     const char* method_;
@@ -355,9 +387,9 @@ Oracle oracle(const std::vector<Step>& schedule, int convs, int each, int64_t vr
 /* Which conversation returns. carousel: every one in a fixed order. zipf: conversation k with weight 1/(k+1).
  * hot: a fifth of them take four visits in five, the rest share the remainder evenly. The first cycle visits each
  * once in order (the fill) whatever the pattern; the pattern has its own generator, apart from the competitors'. */
-std::vector<int> returns_of(const char* pattern, int convs, int visits) {
+std::vector<int> returns_of(const char* pattern, int convs, int visits, uint64_t seed) {
     std::vector<int> v;
-    Random rng{ 0x9e3779b97f4a7c15ull };
+    Random rng{ 0x9e3779b97f4a7c15ull ^ (seed * 0x2545f4914f6cdd1dull) };
     std::vector<double> w((size_t)convs);
     const int hot = std::max(1, convs / 5);
     for (int c = 0; c < convs; ++c)
@@ -380,11 +412,11 @@ std::vector<int> returns_of(const char* pattern, int convs, int visits) {
 }
 
 /* `grow`: each visit adds that many entries to its conversation (turns accumulate); 0: the history stays as it is. */
-void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const char* pattern = "carousel",
-             int grow = 0, bool exclusive = false) {
-    Random rng{ 0x2545f4914f6cdd1dull };
+void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const char* pattern,
+             int grow, const std::vector<Variant>& variants, uint64_t seed = 0) {
+    Random rng{ 0x2545f4914f6cdd1dull ^ (seed * 0x9e3779b97f4a7c15ull) };
     std::vector<Step> schedule;
-    const std::vector<int> back = returns_of(pattern, convs, (cycles - 1) * convs);
+    const std::vector<int> back = returns_of(pattern, convs, (cycles - 1) * convs, seed);
     std::vector<int> length((size_t)convs, 0);
     for (int i = 0; i < cycles * convs; ++i) {
         const int c = i < convs ? i : back[(size_t)(i - convs)];
@@ -394,10 +426,12 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
         schedule.push_back({ false, i, rng.between(4, 24), 0 });
     }
     std::printf("\ngpu %d entries (cache part %d after the scheduler's quarter), host %d, working set %d (%d x %d%s), "
-                "%d cycles, returns %s\n", gpu, gpu - gpu / 4, host, convs * each, convs, each,
-                grow ? (", +" + std::to_string(grow) + " a visit").c_str() : "", cycles, pattern);
-    std::printf("%-14s %9s %9s %8s %6s %8s %7s %8s %8s %7s %8s %8s\n", "", "reused", "fresh", "whole", "failed",
-                "to_host", "back", "hostlost", "flushed", "revoke", "heldback", "subtree");
+                "%d cycles, returns %s, seed %llu\n", gpu, gpu - gpu / 4, host, convs * each, convs, each,
+                grow ? (", +" + std::to_string(grow) + " a visit").c_str() : "", cycles, pattern,
+                (unsigned long long)seed);
+    std::printf("%-14s %9s %9s %8s %6s %8s %7s %8s %8s %7s %8s %8s %6s %6s %14s\n", "", "reused", "fresh", "whole",
+                "failed", "to_host", "back", "hostlost", "flushed", "revoke", "heldback", "subtree", "breach", "waits",
+                "evict us med/max");
     for (const bool belady : { false, true }) {
         const Oracle o = oracle(schedule, convs, each, gpu - gpu / 4, host, belady);
         std::printf("%-14s %9lld %9lld %3lld/%-4lld %6s %8s %7s %8lld %8s %7s %8s %8s\n", belady ? "oracle:belady" : "oracle:lru",
@@ -405,25 +439,25 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
                     belady ? "-" : std::to_string(o.copies).c_str(), belady ? "-" : std::to_string(o.restores).c_str(),
                     (long long)o.lost, "-", "-", "-", "-");
     }
-    /* `exclusive`: the fill comparison (owner's question), with and without the exclusive switches. */
-    std::vector<Variant> variants = exclusive ? std::vector<Variant>{ CopyAll, Bounded, Fill, FillExclusive }
-                                              : std::vector<Variant>{ CopyAll, Bounded, EjectOnly, NoReenter, NoReserve };
-    for (const Variant v : variants) {
+    for (const Variant& v : variants) {
         Carousel c(v, gpu, host, convs, each);
         if (!c.ok()) {
-            std::fprintf(stderr, "%s: setup failed\n", kVariant[v]);
+            std::fprintf(stderr, "%s: setup failed\n", v.name);
             ++*bad;
             return;
         }
         for (size_t i = 0; i < schedule.size(); ++i) c.run(schedule[i], i >= (size_t)(2 * convs));
         const Result r = c.result();
-        std::printf("%-14s %9lld %9lld %3lld/%-4lld %6lld %8lld %7lld %8lld %8lld %7lld %8lld %8lld%s\n", kVariant[v],
+        std::vector<double> ev = r.evict_us;
+        std::sort(ev.begin(), ev.end());
+        const double med = ev.empty() ? 0 : ev[ev.size() / 2], mx = ev.empty() ? 0 : ev.back();
+        std::printf("%-14s %9lld %9lld %3lld/%-4lld %6lld %8lld %7lld %8lld %8lld %7lld %8lld %8lld %6lld %6lld %6.1f/%-7.1f%s\n", v.name,
                     (long long)r.reused, (long long)r.fresh, (long long)r.whole, (long long)r.returns, (long long)r.failed,
                     (long long)r.to_host, (long long)r.promoted, (long long)r.host_lost, (long long)r.flushed,
-                    (long long)r.revoked, (long long)r.held_back, (long long)r.subtree,
-                    r.broken ? "  INVARIANT BROKEN" : "");
+                    (long long)r.revoked, (long long)r.held_back, (long long)r.subtree, (long long)r.breach,
+                    (long long)r.waits, med, mx, r.broken ? "  INVARIANT BROKEN" : "");
         *bad += r.broken > 0;
-        if (v == CopyAll)
+        if (!v.bounded)
             std::printf("  copy-all: %lld copies to host, %lld VRAM copies given up after (%lld of them by the reserve "
                         "trim), %lld entries lost\n", (long long)r.to_host, (long long)r.demoted,
                         (long long)r.demoted_by_trim, (long long)r.evicted);
@@ -432,22 +466,40 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
 
 int main(int argc, char** argv) {
     int bad = 0;
-    if (argc > 1 && std::strcmp(argv[1], "fill") == 0) {
-        for (const int grow : { 0, 2 })
-            for (const char* pattern : { "carousel", "zipf", "hot" })
-                for (const int host : { 512, 1024, 2048 })
-                    for (const auto& [convs, each] : { std::pair{ 16, 64 }, std::pair{ 22, 64 }, std::pair{ 30, 48 } })
-                        compare(512, host, convs, each, 6, &bad, pattern, grow, true);
-    } else if (argc > 5) {
-        compare(std::atoi(argv[1]), std::atoi(argv[2]), std::atoi(argv[3]), std::atoi(argv[4]), std::atoi(argv[5]),
-                &bad, argc > 6 ? argv[6] : "carousel", argc > 7 ? std::atoi(argv[7]) : 0,
-                argc > 8 && std::strcmp(argv[8], "exclusive") == 0);
+    const std::vector<Variant> base = { kCopyAll, kBounded, kEject, kNoReenter, kNoReserve };
+    const std::vector<Variant> fill = { kCopyAll, kBounded, kFill, kFillExcl };
+    const std::vector<Variant> admission = { kCopyAll, kBounded,   kEject,      kFillExcl,    kFixed,
+                                             kFixedHalf, kFreq,   kFixedFreq,  kFixedExclFreq };
+    const std::vector<Variant> owner = { kCopyAll, kBounded, kFillExcl, kOwner, kOwnerFreq };
+    const char* mode = argc > 1 ? argv[1] : "base";
+    if (std::strcmp(mode, "owner") == 0 && argc <= 6) {
+        for (const uint64_t seed : { 0ull, 1ull, 2ull })
+            for (const int grow : { 0, 2 })
+                for (const char* pattern : { "carousel", "zipf", "hot" })
+                    for (const int host : { 512, 1024, 2048 })
+                        compare(512, host, 22, 64, 6, &bad, pattern, grow, owner, seed);
+    } else if (std::strcmp(mode, "admission") == 0 && argc <= 6) {
+        /* 22 x 64 first, several seeds. */
+        for (const uint64_t seed : { 0ull, 1ull, 2ull })
+            for (const int grow : { 0, 2 })
+                for (const char* pattern : { "carousel", "zipf", "hot" })
+                    for (const int host : { 512, 1024, 2048 })
+                        compare(512, host, 22, 64, 6, &bad, pattern, grow, admission, seed);
+    } else if (argc > 6) {
+        const std::vector<Variant>& set = std::strcmp(mode, "fill") == 0        ? fill
+                                        : std::strcmp(mode, "admission") == 0 ? admission
+                                        : std::strcmp(mode, "owner") == 0     ? owner
+                                                                              : base;
+        compare(std::atoi(argv[2]), std::atoi(argv[3]), std::atoi(argv[4]), std::atoi(argv[5]), std::atoi(argv[6]),
+                &bad, argc > 7 ? argv[7] : "carousel", argc > 8 ? std::atoi(argv[8]) : 0, set,
+                argc > 9 ? (uint64_t)std::atoll(argv[9]) : 0);
     } else {
+        const std::vector<Variant>& set = std::strcmp(mode, "fill") == 0 ? fill : base;
         for (const int grow : { 0, 2 })
             for (const char* pattern : { "carousel", "zipf", "hot" })
                 for (const int host : { 512, 1024, 2048 })
                     for (const auto& [convs, each] : { std::pair{ 16, 64 }, std::pair{ 22, 64 }, std::pair{ 30, 48 } })
-                        compare(512, host, convs, each, 6, &bad, pattern, grow);
+                        compare(512, host, convs, each, 6, &bad, pattern, grow, set);
     }
     std::printf("\nreused/fresh: prompt tokens over returning visits (the first cycle fills); whole: visits reusing their "
                 "entire previous history; failed: returns that were not admitted (not counted in reused/fresh); to_host/back: entries copied out / restored; hostlost: host "

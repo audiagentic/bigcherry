@@ -1,0 +1,542 @@
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    113520   0/110       -     9843       0     9331        -       -        -        -
+oracle:belady      71680     41840  70/110       -        -       -     4851        -       -        -        -
+copy-all           20592     92928   1/110       0     2761    1287     1984     1448       0        0        0      0    181   17.4/34.8   
+bounded                0    113520   0/110       0     9872       0     9262     5292      98        0        0      0     58   11.0/913.8  
+b:fill+excl            0    113520   0/110       0     9781       0     9269     5440       0        0        0      0     40    9.4/373.9  
+owner                  0    113520   0/110       0     9781       0     9269     5440       0        0        0     40     40    2.7/367.8  
+owner+freq             0    113520   0/110       0     9781       0     9269     5440       0        0        0     40     40    2.8/360.7  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    113520   0/110       -     9843       0     8819        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1779        -       -        -        -
+copy-all           67456     46064   4/110       0     3221    4216     1856      848       0        0        0      0    106   16.5/30.7   
+bounded            58048     55472   0/110       0     6366    3628     5287      353      55        0        0      0      3   10.1/317.4  
+b:fill+excl        69904     43616   0/110       0     9787    4369     4394     1904       0        0        0      0     14   11.2/296.3  
+owner              69904     43616   0/110       0     9787    4369     4394     1904       0        0        0     15     14    4.6/400.3  
+owner+freq         69904     43616   0/110       0     9787    4369     4394     1904       0        0        0     15     14    4.6/295.5  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        112640       880 110/110       -     9843    7040      755        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      755        -       -        -        -
+copy-all          112640       880 110/110       0     3174    7040     1134        0       0        0        0      0      0    4.5/13.4   
+bounded           112640       880 110/110       0     5773    7040     1022        0    2703        0        0      0      0    7.1/20.4   
+b:fill+excl       111920      1600 104/110       0     9861    6995      773     1609       0        0        0      0     10   10.2/156.9  
+owner             111920      1600 104/110       0     9861    6995      773     1609       0        0        0     16     10    4.5/150.3  
+owner+freq        111920      1600 104/110       0     9861    6995      773     1609       0        0        0     16     10    4.5/155.5  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         77040     36480  72/110       -     7181    2153     4516        -       -        -        -
+oracle:belady     106496      7024 104/110       -        -       -     2675        -       -        -        -
+copy-all           64208     49312  45/110       0     3302    2065     1970      787       0        0        0      0     99   17.3/36.5   
+bounded            74368     39152  50/110       0     5505    1994     4756     1741     206        0        0      0     16    8.5/447.9  
+b:fill+excl        78224     35296  42/110       0     7215    2150     4542     1360       2        0        0      0     10    8.2/363.9  
+owner              78320     35200  42/110       0     7229    2144     4536     1360      28        0        0     12     10    3.1/367.5  
+owner+freq         79024     34496  45/110       0     7139    2137     4463     1360      27        0        0     11     10    3.1/354.9  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         90784     22736  88/110       -     7181    3012     3145        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1779        -       -        -        -
+copy-all           88304     25216  69/110       0     3339    4182     1839      395       0        0        0      0     50   16.7/32.8   
+bounded            92928     20592  54/110       0     5485    3314     3212      128    1249        0        0      0      1    4.3/319.2  
+b:fill+excl        97088     16432  57/110       0     7379    3369     2867        0     119        0        0      0      0    4.1/14.0   
+owner              97600     15920  57/110       0     7421    3401     2835        0     161        0        0      0      0    3.7/9.3    
+owner+freq         97760     15760  61/110       0     7421    3411     2825        0     161        0        0      0      0    3.7/10.7   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        111616      1904 109/110       -     7181    4314      819        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      755        -       -        -        -
+copy-all          108064      5456 105/110       0     3386    4211     1346        0       0        0        0      0      0    3.7/14.3   
+bounded           111216      2304 104/110       0     4788    4344     1033        0    1707        0        0      0      0    4.3/18.9   
+b:fill+excl       111984      1536 104/110       0     7350    4318      912        0      72        0        0      0      0    3.5/13.3   
+owner             111984      1536 106/110       0     7559    4318      912        0     281        0        0      0      0    3.5/10.6   
+owner+freq        111984      1536 106/110       0     7559    4318      912        0     281        0        0      0      0    3.5/12.3   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns hot, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         96848     16672  94/110       -     5213    1423     3278        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     2291        -       -        -        -
+copy-all           89792     23728  79/110       0     2826    3552     1983      445       0        0        5      0     56   17.0/33.2   
+bounded            96784     16736  80/110       0     4479    1476     3467      773     500        0        0      0      7    6.2/322.3  
+b:fill+excl        95840     17680  72/110       0     5830    1366     3594      680     358        0        0      0      5    2.9/373.1  
+owner              96352     17168  73/110       0     5988    1398     3421      680     657        0        0      5      5    2.7/385.9  
+owner+freq         97008     16512  80/110       0     5978    1439     3380      680     647        0        0      5      5    2.7/379.2  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns hot, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         99760     13760  97/110       -     5213    1605     2584        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1779        -       -        -        -
+copy-all           97504     16016  87/110       0     3166    4476     1851      259       0        0        0      0     33   16.3/33.4   
+bounded           103424     10096  92/110       0     4497    1923     2559      128     914        0        0      0      1    3.5/332.6  
+b:fill+excl       104368      9152  89/110       0     5977    1899     2570        0     484        0        0      0      0    2.9/13.6   
+owner             104848      8672  90/110       0     6105    1929     2378        0     774        0        0      0      0    2.9/11.3   
+owner+freq        104848      8672  90/110       0     6105    1929     2378        0     774        0        0      0      0    2.8/10.5   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns hot, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        112640       880 110/110       -     5213    2410      755        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      755        -       -        -        -
+copy-all          111616      1904 109/110       0     3217    2352     1177        0       0        0        0      0      0    3.0/13.4   
+bounded           111952      1568 103/110       0     4051    2467      992        0    1011        0        0      0      0    3.6/18.4   
+b:fill+excl       111696      1824 103/110       0     5887    2357     1088        0     394        0        0      0      0    3.0/21.6   
+owner             112032      1488 103/110       0     6566    2378      905        0    1235        0        0      0      0    2.8/10.4   
+owner+freq        112032      1488 103/110       0     6566    2378      905        0    1235        0        0      0      0    2.9/10.7   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    124080   0/110       -    10503       0     9991        -       -        -        -
+oracle:belady      71680     52400  14/110       -        -       -     5511        -       -        -        -
+copy-all           19472    104608   1/110       0     2777    1217     1984     1440       0        0        0      0    180   17.3/27.2   
+bounded                0    124080   0/110       0    10505       0     9895     6196      98        0        0      0     64    8.8/325.7  
+b:fill+excl            0    124080   0/110       0    10460       0     9948     6392       0        0        0      0     47    9.0/376.9  
+owner                  0    124080   0/110       0    10460       0     9948     6392       0        0        0     47     47    2.4/378.3  
+owner+freq             0    124080   0/110       0    10460       0     9948     6392       0        0        0     47     47    2.5/384.1  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    124080   0/110       -    10503       0     9479        -       -        -        -
+oracle:belady     112640     11440  22/110       -        -       -     2439        -       -        -        -
+copy-all           63728     60352   5/110       0     3324    3983     1856      856       0        0        0      0    107   16.7/31.5   
+bounded            45296     78784   0/110       0     7798    2831     6703     1575      71        0        0      0     15   11.0/335.4  
+b:fill+excl        51536     72544   0/110       0    10482    3221     6237     3128       0        0        0      0     23   11.4/333.2  
+owner              51536     72544   0/110       0    10482    3221     6237     3128       0        0        0     23     23    4.4/335.3  
+owner+freq         51536     72544   0/110       0    10482    3221     6237     3128       0        0        0     23     23    4.5/333.3  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        119680      4400 110/110       -    10503    7480      975        -       -        -        -
+oracle:belady     119680      4400 110/110       -        -       -      975        -       -        -        -
+copy-all          119680      4400 110/110       0     3378    7480     1338        0       0        0        0      0      0    5.2/13.9   
+bounded           119680      4400 110/110       0     5902    7480     1248        0    2606        0        0      0      0    7.9/20.1   
+b:fill+excl       119264      4816 107/110       0    10436    7454      948     2297       0        0        0      0     28   11.2/142.2  
+owner             119264      4816 107/110       0    10436    7454      948     2297       0        0        0     23     28    4.7/142.6  
+owner+freq        119264      4816 107/110       0    10436    7454      948     2297       0        0        0     23     28    4.6/158.3  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         89536     50064  63/110       -     8197    2320     5365        -       -        -        -
+oracle:belady     127968     11632 102/110       -        -       -     2963        -       -        -        -
+copy-all           74656     64944  40/110       0     3413    2512     1935      736       0        0       58      0     93   16.7/36.5   
+bounded            88096     51504  45/110       0     6418    1985     5444     2832     285        0        0      0     25    7.9/419.2  
+b:fill+excl        92560     47040  37/110       0     8167    2370     5160     2734       0        0        0      0     22    8.6/363.9  
+owner              92640     46960  37/110       0     8167    2363     5165     2733       9        0        0     30     22    2.8/362.5  
+owner+freq         92208     47392  37/110       0     8167    2338     5149     2733       9        0        0     30     22    2.9/369.0  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        110624     28976  86/110       -     8197    3638     3535        -       -        -        -
+oracle:belady     135200      4400 110/110       -        -       -     1999        -       -        -        -
+copy-all          101328     38272  56/110       0     3601    4566     1843      445       0        0       20      0     57   16.6/41.0   
+bounded           112400     27200  50/110       0     5689    3802     3653      130    1012        0        0      0      1    4.3/337.5  
+b:fill+excl       116048     23552  46/110       0     8280    3912     3276      582      32        0        0      0      7    3.4/256.7  
+owner             116208     23392  49/110       0     8399    3990     3266      713      83        0        0      6      8    3.5/253.2  
+owner+freq        116272     23328  48/110       0     8399    3994     3262      713      83        0        0      6      8    3.5/250.9  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        133152      6448 108/110       -     8197    5046     1103        -       -        -        -
+oracle:belady     135200      4400 110/110       -        -       -      975        -       -        -        -
+copy-all          130080      9520 105/110       0     3452    5271     1412        0       0        0        0      0      0    6.5/28.1   
+bounded           133024      6576 101/110       0     5047    5061     1342        0    1657        0        0      0      0    3.5/27.7   
+b:fill+excl       133968      5632 103/110       0     8256    5039     1168      330       1        0        0      0      5    3.3/176.3  
+owner             133200      6400 103/110       0     8418    5049     1160      491     105        0        0      6      7    3.1/209.6  
+owner+freq        133200      6400 103/110       0     8418    5049     1160      491     105        0        0      6      7    3.1/205.4  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        129472     21968  93/110       -     6743    2622     3609        -       -        -        -
+oracle:belady     146464      4976 109/110       -        -       -     2547        -       -        -        -
+copy-all          120288     31152  76/110       0     2907    5053     1965      495       0        0       26      0     61   16.7/30.8   
+bounded           125776     25664  72/110       0     5091    2623     3963     1378     494        0        0      0     12    5.3/429.6  
+b:fill+excl       127984     23456  66/110       0     6926    2515     3641      997     266        0        0      0      8    2.9/371.0  
+owner             128144     23296  66/110       0     7114    2525     3625     1048     457        0        0     10      9    2.5/471.5  
+owner+freq        128448     22992  66/110       0     7104    2544     3599     1047     441        0        0     11      9    2.5/367.3  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        133024     18416  96/110       -     6743    2844     2875        -       -        -        -
+oracle:belady     147040      4400 110/110       -        -       -     1999        -       -        -        -
+copy-all          127008     24432  77/110       0     3284    5769     1846      331       0        0       40      0     39   16.4/32.4   
+bounded           136512     14928  86/110       0     4996    3317     2915      130    1057        0        0      0      1    3.0/328.6  
+b:fill+excl       138080     13360  85/110       0     7286    3163     2588      364     511        0        0      0      4    2.6/245.7  
+owner             138176     13264  86/110       0     7470    3169     2582      364     695        0        0      4      4    2.7/239.0  
+owner+freq        138176     13264  86/110       0     7470    3169     2582      364     695        0        0      4      4    2.7/250.4  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 0
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        147040      4400 110/110       -     6743    3720      975        -       -        -        -
+oracle:belady     147040      4400 110/110       -        -       -      975        -       -        -        -
+copy-all          144992      6448 108/110       0     3378    3664     1338        0       0        0        0      0      0    2.7/27.2   
+bounded           146016      5424 102/110       0     4519    3718     1295        0    1176        0        0      0      0    3.1/25.8   
+b:fill+excl       145872      5568 102/110       0     7086    3650     1027       94     413        0        0      0      2    2.9/19.1   
+owner             146160      5280 103/110       0     7641    3668     1009       94     968        0        0      2      2    2.8/14.5   
+owner+freq        146160      5280 103/110       0     7641    3668     1009       94     968        0        0      2      2    2.7/32.8   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    113520   0/110       -     9932       0     9420        -       -        -        -
+oracle:belady      71680     41840  70/110       -        -       -     4940        -       -        -        -
+copy-all           20432     93088   0/110       0     2737    1277     1984     1432       0        0        0      0    179   16.9/28.7   
+bounded                0    113520   0/110       0    10001       0     9391     5472      98        0        0      0     59   10.7/294.0  
+b:fill+excl            0    113520   0/110       0     9943       0     9431     5576       0        0        0      0     41    9.2/387.1  
+owner                  0    113520   0/110       0     9943       0     9431     5576       0        0        0     41     41    2.7/388.9  
+owner+freq             0    113520   0/110       0     9943       0     9431     5576       0        0        0     41     41    2.8/374.4  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    113520   0/110       -     9932       0     8908        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1868        -       -        -        -
+copy-all           65648     47872   5/110       0     3302    4103     1856      928       0        0        0      0    116   17.6/33.6   
+bounded            55520     58000   0/110       0     6706    3470     5528      460     154        0        0      0      4   10.6/345.8  
+b:fill+excl        67296     46224   0/110       0     9936    4206     4706     2176       0        0        0      0     16   11.2/302.0  
+owner              67296     46224   0/110       0     9936    4206     4706     2176       0        0        0     17     16    4.6/297.4  
+owner+freq         67296     46224   0/110       0     9936    4206     4706     2176       0        0        0     17     16    4.6/301.7  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        112640       880 110/110       -     9932    7040      844        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      844        -       -        -        -
+copy-all          112640       880 110/110       0     3259    7040     1219        0       0        0        0      0      0    7.7/11.4   
+bounded           112640       880 110/110       0     5815    7040     1110        0    2657        0        0      0      0    7.6/17.5   
+b:fill+excl       111696      1824 103/110       0     9875    6981      787     1624       0        0        0      0     10   10.1/167.9  
+owner             111696      1824 103/110       0     9875    6981      787     1624       0        0        0     17     10    4.6/159.6  
+owner+freq        111696      1824 103/110       0     9875    6981      787     1624       0        0        0     17     10    4.7/167.7  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         75632     37888  73/110       -     7064    1859     4693        -       -        -        -
+oracle:belady     108544      4976 106/110       -        -       -     2636        -       -        -        -
+copy-all           69552     43968  52/110       0     3264    2602     1978      776       0        0       70      0     92   17.0/34.8   
+bounded            77184     36336  53/110       0     5440    1904     4709     1578     219        0        0      0     15    7.8/321.6  
+b:fill+excl        79632     33888  47/110       0     7127    1927     4563     1360     125        0        0      0     10    8.3/392.7  
+owner              79744     33776  47/110       0     7121    1934     4556     1360     119        0        0     10     10    3.1/379.2  
+owner+freq         80240     33280  49/110       0     7111    1955     4525     1360     119        0        0     11     10    3.2/380.0  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         92560     20960  90/110       -     7064    2917     3123        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1868        -       -        -        -
+copy-all           89408     24112  74/110       0     3406    4078     1837      350       0        0        0      0     44   16.6/37.8   
+bounded            94272     19248  59/110       0     5517    3003     3171      136    1322        0        0      0      1    4.3/332.6  
+b:fill+excl        98016     15504  61/110       0     7368    3251     2941      136     152        0        0      0      1    3.5/250.8  
+owner              98432     15088  63/110       0     7460    3265     2876      136     295        0        0      1      1    3.7/264.1  
+owner+freq         99040     14480  64/110       0     7460    3303     2838      136     295        0        0      1      1    3.7/260.7  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        112640       880 110/110       -     7064    4172      844        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      844        -       -        -        -
+copy-all          110592      2928 108/110       0     3342    4057     1302        0       0        0        0      0      0    4.0/17.4   
+bounded           111616      1904 104/110       0     4685    4099     1146        0    1491        0        0      0      0    4.4/18.2   
+b:fill+excl       112192      1328 106/110       0     7352    4147     1056        0     101        0        0      0      0    3.3/14.0   
+owner             112224      1296 106/110       0     7475    4139      990        0     298        0        0      0      0    3.5/11.9   
+owner+freq        112224      1296 106/110       0     7475    4139      990        0     298        0        0      0      0    3.4/12.4   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns hot, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         96560     16960  94/110       -     4802     905     3385        -       -        -        -
+oracle:belady     111616      1904 109/110       -        -       -     2444        -       -        -        -
+copy-all           89760     23760  80/110       0     2815    3551     1975      454       0        0        0      0     57   16.7/31.3   
+bounded            95264     18256  83/110       0     4585    1014     3547      581     526        0        0      0      6    6.3/296.6  
+b:fill+excl        95024     18496  81/110       0     5821     850     3625      544     834        0        0      0      4    2.9/376.0  
+owner              95200     18320  81/110       0     5990     829     3566      544    1083        0        0      4      4    2.5/377.9  
+owner+freq         95840     17680  86/110       0     5988     869     3526      544    1081        0        0      4      4    2.6/372.5  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns hot, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         97968     15552  95/110       -     4802     993     2785        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1868        -       -        -        -
+copy-all           95744     17776  86/110       0     3182    3770     1843      243       0        0        0      0     32   16.5/33.7   
+bounded           101104     12416  91/110       0     4469    1407     2677      136     768        0        0      0      1    3.0/340.2  
+b:fill+excl       102080     11440  92/110       0     5876    1259     2680      136     913        0        0      0      1    2.7/251.6  
+owner             102256     11264  92/110       0     6078    1270     2613      136    1171        0        0      1      1    2.7/252.3  
+owner+freq        102368     11152  94/110       0     6078    1277     2606      136    1171        0        0      1      1    2.7/246.3  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns hot, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        112144      1376 109/110       -     4802    1879      875        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      844        -       -        -        -
+copy-all          108544      4976 106/110       0     3358    2529     1318        0       0        0        0      0      0    4.4/20.5   
+bounded           111072      2448 103/110       0     4060    1926     1076        0     936        0        0      0      0    3.2/18.7   
+b:fill+excl       111456      2064 102/110       0     5713    1845     1097        0     723        0        0      0      0    3.0/11.4   
+owner             111856      1664 103/110       0     6636    1870      989        0    1729        0        0      0      0    2.9/10.0   
+owner+freq        111856      1664 103/110       0     6636    1870      989        0    1729        0        0      0      0    2.9/10.3   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    124080   0/110       -    10592       0    10080        -       -        -        -
+oracle:belady      71680     52400  14/110       -        -       -     5600        -       -        -        -
+copy-all           20896    103184   0/110       0     2666    1306     1984     1440       0        0        0      0    180   16.9/27.2   
+bounded                0    124080   0/110       0    10636       0    10026     6358      98        0        0      0     65    8.9/318.9  
+b:fill+excl            0    124080   0/110       0    10607       0    10095     6528       0        0        0      0     48    9.2/393.0  
+owner                  0    124080   0/110       0    10607       0    10095     6528       0        0        0     48     48    2.6/401.6  
+owner+freq             0    124080   0/110       0    10607       0    10095     6528       0        0        0     48     48    2.6/374.1  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    124080   0/110       -    10592       0     9568        -       -        -        -
+oracle:belady     112640     11440  22/110       -        -       -     2528        -       -        -        -
+copy-all           62672     61408   4/110       0     3348    3917     1856      928       0        0        0      0    116   16.6/33.5   
+bounded            43504     80576   0/110       0     8001    2719     6879     1641      98        0        0      0     16   11.5/329.7  
+b:fill+excl        49344     74736   0/110       0    10553    3084     6445     3128       0        0        0      0     23   12.0/343.5  
+owner              49344     74736   0/110       0    10553    3084     6445     3128       0        0        0     24     23    4.5/327.3  
+owner+freq         49344     74736   0/110       0    10553    3084     6445     3128       0        0        0     24     23    4.4/345.4  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        119680      4400 110/110       -    10592    7480     1064        -       -        -        -
+oracle:belady     119680      4400 110/110       -        -       -     1064        -       -        -        -
+copy-all          119680      4400 110/110       0     3442    7480     1402        0       0        0        0      0      0    7.7/28.3   
+bounded           119680      4400 110/110       0     5982    7480     1328        0    2606        0        0      0      0    7.7/19.9   
+b:fill+excl       119232      4848 106/110       0    10625    7452     1097     2563       0        0        0      0     30   10.8/157.0  
+owner             119232      4848 106/110       0    10625    7452     1097     2563       0        0        0     26     30    4.7/164.7  
+owner+freq        119232      4848 106/110       0    10625    7452     1097     2563       0        0        0     26     30    4.6/154.6  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         97520     44192  72/110       -     7865    2266     5087        -       -        -        -
+oracle:belady     132384      9328 103/110       -        -       -     2908        -       -        -        -
+copy-all           86672     55040  43/110       0     3330    3342     1970      704       0        0       54      0     87   17.5/37.2   
+bounded            96208     45504  47/110       0     6195    2101     5083     2193     497        0        0      0     20    8.0/380.5  
+b:fill+excl       100560     41152  44/110       0     7831    2397     4885     2184       0        0        0      0     17    8.9/410.0  
+owner             100448     41264  44/110       0     7862    2390     4882     2184      31        0        0     20     17    3.1/403.3  
+owner+freq        100448     41264  44/110       0     7827    2388     4871     2184       4        0        0     20     17    3.2/395.6  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        114704     27008  87/110       -     7865    3340     3501        -       -        -        -
+oracle:belady     137312      4400 110/110       -        -       -     2088        -       -        -        -
+copy-all          107008     34704  66/110       0     3536    4886     1834      411       0        0       53      0     47   16.7/37.3   
+bounded           116896     24816  54/110       0     5784    3643     3460      136    1300        0        0      0      1    4.0/338.0  
+b:fill+excl       120320     21392  57/110       0     8205    3689     3364      422     120        0        0      0      4    3.2/249.4  
+owner             120944     20768  60/110       0     8301    3724     3229      544     322        0        0      5      4    3.2/253.0  
+owner+freq        121152     20560  60/110       0     8301    3737     3216      544     322        0        0      5      4    3.2/248.8  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        135968      5744 108/110       -     7865    4669     1148        -       -        -        -
+oracle:belady     137312      4400 110/110       -        -       -     1064        -       -        -        -
+copy-all          134208      7504 107/110       0     3442    5275     1402        0       0        0        0      0      0    4.9/28.1   
+bounded           135632      6080 104/110       0     5046    4857     1373        0    1625        0        0      0      0    3.9/25.0   
+b:fill+excl       136480      5232 104/110       0     8139    4705     1342      286      44        0        0      0      1    3.4/18.7   
+owner             136528      5184 105/110       0     8375    4708     1233      364     386        0        0      2      2    3.2/17.5   
+owner+freq        136528      5184 105/110       0     8375    4708     1233      364     386        0        0      2      2    3.1/16.7   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        128592     23808  91/110       -     6573    2248     3813        -       -        -        -
+oracle:belady     146272      6128 108/110       -        -       -     2708        -       -        -        -
+copy-all          121056     31344  78/110       0     2934    4638     1958      517       0        0        0      0     63   16.6/33.0   
+bounded           129248     23152  77/110       0     5072    2340     3892     1127     667        0        0      0     10    5.9/311.0  
+b:fill+excl       129312     23088  69/110       0     6909    2308     3867      680     252        0        0      0      5    2.7/387.5  
+owner             128944     23456  69/110       0     7115    2230     3837      680     532        0        0      6      5    2.5/376.9  
+owner+freq        129168     23232  69/110       0     7108    2242     3823      680     526        0        0      6      5    2.7/402.7  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        132576     19824  95/110       -     6573    2497     3052        -       -        -        -
+oracle:belady     148000      4400 110/110       -        -       -     2088        -       -        -        -
+copy-all          126864     25536  80/110       0     3270    5506     1851      307       0        0        0      0     39   16.4/31.5   
+bounded           135648     16752  89/110       0     5153    2955     3015      136    1114        0        0      0      1    2.9/340.0  
+b:fill+excl       136880     15520  90/110       0     7250    2745     2933      136     584        0        0      0      1    2.3/253.9  
+owner             137296     15104  90/110       0     7418    2763     2851      136     816        0        0      1      1    2.4/250.4  
+owner+freq        137360     15040  90/110       0     7418    2767     2847      136     816        0        0      1      1    2.5/259.2  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 1
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        145072      7328 106/110       -     6573    3278     1247        -       -        -        -
+oracle:belady     148000      4400 110/110       -        -       -     1064        -       -        -        -
+copy-all          142880      9520 105/110       0     3442    5457     1402        0       0        0        0      0      0    7.6/28.1   
+bounded           146208      6192 102/110       0     4727    3564     1388        0    1291        0        0      0      0    3.1/25.4   
+b:fill+excl       146368      6032 102/110       0     7094    3358     1327        0     397        0        0      0      0    2.4/21.0   
+owner             146688      5712 102/110       0     7903    3350     1240        0    1301        0        0      0      0    2.5/14.6   
+owner+freq        146688      5712 102/110       0     7903    3350     1240        0    1301        0        0      0      0    2.5/14.3   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    113520   0/110       -     9914       0     9402        -       -        -        -
+oracle:belady      71680     41840  70/110       -        -       -     4922        -       -        -        -
+copy-all           20960     92560   2/110       0     2736    1310     1984     1392       0        0        0      0    174   17.0/27.3   
+bounded                0    113520   0/110       0     9932       0     9321     5374      99        0        0      0     59   10.5/272.3  
+b:fill+excl            0    113520   0/110       0     9879       0     9367     5576       0        0        0      0     41    9.4/345.5  
+owner                  0    113520   0/110       0     9879       0     9367     5576       0        0        0     41     41    2.7/354.8  
+owner+freq             0    113520   0/110       0     9879       0     9367     5576       0        0        0     41     41    2.9/364.2  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    113520   0/110       -     9914       0     8890        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1850        -       -        -        -
+copy-all           66384     47136   8/110       0     3301    4149     1856      832       0        0        0      0    104   16.6/29.2   
+bounded            56752     56768   0/110       0     6517    3547     5389      465     104        0        0      0      4   10.4/332.5  
+b:fill+excl        68880     44640   0/110       0     9911    4305     4582     2040       0        0        0      0     15   11.0/294.5  
+owner              68880     44640   0/110       0     9911    4305     4582     2040       0        0        0     17     15    4.5/297.4  
+owner+freq         68880     44640   0/110       0     9911    4305     4582     2040       0        0        0     17     15    4.7/298.4  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns carousel, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        112640       880 110/110       -     9914    7040      826        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      826        -       -        -        -
+copy-all          112640       880 110/110       0     3236    7040     1196        0       0        0        0      0      0    5.2/18.9   
+bounded           112640       880 110/110       0     5932    7040     1077        0    2807        0        0      0      0    8.1/18.5   
+b:fill+excl       111856      1664 104/110       0     9865    6991      777     1602       0        0        0      0     10    9.8/149.4  
+owner             111856      1664 104/110       0     9865    6991      777     1602       0        0        0     16     10    4.5/151.3  
+owner+freq        111856      1664 104/110       0     9865    6991      777     1602       0        0        0     16     10    4.6/158.6  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         76096     37424  73/110       -     7275    2117     4646        -       -        -        -
+oracle:belady     106496      7024 104/110       -        -       -     2746        -       -        -        -
+copy-all           73680     39840  58/110       0     3099    2514     1974      711       0        0       63      0     87   17.9/37.3   
+bounded            76464     37056  49/110       0     5564    2043     4683     1814     355        0        0      0     17    8.1/314.1  
+b:fill+excl        79392     34128  45/110       0     7209    2221     4434     1088      42        0        0      0      8    8.0/372.9  
+owner              79488     34032  44/110       0     7221    2208     4421     1088      80        0        0      8      8    3.1/352.8  
+owner+freq         80672     32848  47/110       0     7178    2262     4338     1088      66        0        0      8      8    3.1/336.7  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         91936     21584  89/110       -     7275    3107     3144        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1850        -       -        -        -
+copy-all           89856     23664  71/110       0     3319    4354     1849      388       0        0        7      0     49   16.7/35.1   
+bounded            94048     19472  65/110       0     5436    3189     3183      131    1229        0        0      0      1    4.2/323.3  
+b:fill+excl        97088     16432  59/110       0     7512    3424     2935      136     129        0        0      0      1    3.2/233.4  
+owner              97392     16128  61/110       0     7623    3443     2916      136     240        0        0      2      1    3.2/238.5  
+owner+freq         97984     15536  64/110       0     7623    3480     2879      136     240        0        0      2      1    3.3/239.7  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns zipf, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        110592      2928 108/110       -     7275    4273      954        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      826        -       -        -        -
+copy-all          108688      4832 106/110       0     3444    4211     1404        0       0        0        0      0      0    3.9/19.9   
+bounded           111392      2128 102/110       0     4838    4223     1130        0    1660        0        0      0      0    4.2/19.4   
+b:fill+excl       111824      1696 105/110       0     7443    4320      990        0      85        0        0      0      0    3.7/14.6   
+owner             111936      1584 105/110       0     7624    4327      983        0     266        0        0      0      0    3.3/11.1   
+owner+freq        111936      1584 105/110       0     7624    4327      983        0     266        0        0      0      0    3.4/10.2   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles, returns hot, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         93600     19920  91/110       -     5618    1554     3552        -       -        -        -
+oracle:belady     109568      3952 107/110       -        -       -     2554        -       -        -        -
+copy-all           86992     26528  78/110       0     2895    3261     1964      506       0        0        0      0     64   16.7/33.2   
+bounded            92496     21024  73/110       0     4824    1485     3743      694     569        0        0      0      7    7.8/277.8  
+b:fill+excl        92112     21408  68/110       0     6206    1455     3763      680     476        0        0      0      5    3.2/367.1  
+owner              92288     21232  66/110       0     6297    1474     3747      680     564        0        0      5      5    2.6/354.7  
+owner+freq         93216     20304  71/110       0     6284    1529     3689      680     554        0        0      5      5    2.7/346.0  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns hot, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         97280     16240  95/110       -     5618    1784     2810        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -     1850        -       -        -        -
+copy-all           92208     21312  78/110       0     3279    3957     1833      338       0        0        3      0     44   16.2/40.3   
+bounded            99792     13728  87/110       0     4741    2103     2777      131     940        0        0      0      1    3.7/330.2  
+b:fill+excl       101456     12064  84/110       0     6326    2056     2697      136     549        0        0      0      1    3.0/235.8  
+owner             101872     11648  84/110       0     6567    2082     2636      136     825        0        0      2      1    2.9/237.6  
+owner+freq        101936     11584  85/110       0     6567    2086     2632      136     825        0        0      2      1    3.0/238.5  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns hot, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        111616      1904 109/110       -     5618    2680      890        -       -        -        -
+oracle:belady     112640       880 110/110       -        -       -      826        -       -        -        -
+copy-all          108304      5216 105/110       0     3444    2773     1404        0       0        0        0      0      0    3.8/18.5   
+bounded           111520      2000 103/110       0     4244    2731     1017        0    1179        0        0      0      0    3.6/18.7   
+b:fill+excl       111888      1632 105/110       0     6119    2708     1026        0     337        0        0      0      0    3.2/11.6   
+owner             112016      1504 105/110       0     6732    2716      978        0     990        0        0      0      0    3.0/11.8   
+owner+freq        112016      1504 105/110       0     6732    2716      978        0     990        0        0      0      0    2.9/10.3   
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    124080   0/110       -    10574       0    10062        -       -        -        -
+oracle:belady      71680     52400  14/110       -        -       -     5582        -       -        -        -
+copy-all           19376    104704   2/110       0     2794    1211     1984     1424       0        0        0      0    178   17.5/29.9   
+bounded                0    124080   0/110       0    10623       0    10012     6322      99        0        0      0     66    8.9/326.8  
+b:fill+excl            0    124080   0/110       0    10519       0    10007     6528       0        0        0      0     48    9.4/386.9  
+owner                  0    124080   0/110       0    10519       0    10007     6528       0        0        0     48     48    2.6/397.2  
+owner+freq             0    124080   0/110       0    10519       0    10007     6528       0        0        0     48     48    2.7/379.3  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru             0    124080   0/110       -    10574       0     9550        -       -        -        -
+oracle:belady     112640     11440  22/110       -        -       -     2510        -       -        -        -
+copy-all           63648     60432   4/110       0     3286    3978     1856      920       0        0        0      0    115   16.6/29.7   
+bounded            44064     80016   0/110       0     7991    2754     6850     1689     117        0        0      0     16   11.1/463.0  
+b:fill+excl        51072     73008   0/110       0    10494    3192     6278     3128       0        0        0      0     23   11.6/336.5  
+owner              51072     73008   0/110       0    10494    3192     6278     3128       0        0        0     23     23    4.4/329.3  
+owner+freq         51072     73008   0/110       0    10494    3192     6278     3128       0        0        0     23     23    4.4/337.9  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns carousel, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        119680      4400 110/110       -    10574    7480     1046        -       -        -        -
+oracle:belady     119680      4400 110/110       -        -       -     1046        -       -        -        -
+copy-all          119680      4400 110/110       0     3439    7480     1399        0       0        0        0      0      0    5.1/19.8   
+bounded           119680      4400 110/110       0     6082    7480     1295        0    2739        0        0      0      0    8.3/18.6   
+b:fill+excl       119456      4624 108/110       0    10514    7466      994     2412       0        0        0      0     27   10.7/261.6  
+owner             119456      4624 108/110       0    10514    7466      994     2412       0        0        0     23     27    4.7/258.7  
+owner+freq        119456      4624 108/110       0    10514    7466      994     2412       0        0        0     23     27    4.6/265.0  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru         92176     45312  71/110       -     8198    2547     5139        -       -        -        -
+oracle:belady     126752     10736 102/110       -        -       -     2978        -       -        -        -
+copy-all           85408     52080  52/110       0     3245    3032     1941      767       0        0      117      0     92   17.3/40.9   
+bounded            90720     46768  43/110       0     6257    2378     5292     2559     421        0        0      0     24    8.0/722.4  
+b:fill+excl        95184     42304  42/110       0     7964    2570     4838     2127       0        0        0      0     18    9.0/357.5  
+owner              93616     43872  41/110       0     8000    2476     4866     2197       6        0        0     21     18    2.9/346.7  
+owner+freq         94288     43200  41/110       0     7987    2506     4815     2192       6        0        0     21     18    3.0/374.4  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        108800     28688  87/110       -     8198    3586     3588        -       -        -        -
+oracle:belady     133088      4400 110/110       -        -       -     2070        -       -        -        -
+copy-all          102048     35440  61/110       0     3478    4496     1820      402       0        0       19      0     53   16.6/41.8   
+bounded           111120     26368  53/110       0     5839    3758     3632      234    1183        0        0      0      2    3.9/317.8  
+b:fill+excl       116048     21440  55/110       0     8233    4014     3144      408      48        0        0      0      3    4.5/227.9  
+owner             116176     21312  55/110       0     8279    4017     3136      408      99        0        0      4      3    3.9/225.8  
+owner+freq        116704     20784  56/110       0     8279    4050     3106      411      99        0        0      3      4    3.9/223.1  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns zipf, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        131040      6448 108/110       -     8198    4976     1174        -       -        -        -
+oracle:belady     133088      4400 110/110       -        -       -     1046        -       -        -        -
+copy-all          128992      8496 106/110       0     3494    5446     1454        0       0        0        0      0      0    6.4/27.0   
+bounded           130976      6512 100/110       0     5189    4898     1448        0    1693        0        0      0      0    3.9/25.9   
+b:fill+excl       132064      5424 105/110       0     8196    4998     1122      136      28        0        0      0      1    3.9/169.5  
+owner             132112      5376 105/110       0     8294    4996     1119      272     131        0        0      2      2    4.1/163.4  
+owner+freq        132112      5376 105/110       0     8294    4996     1119      272     131        0        0      2      2    4.1/165.9  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        123744     25744  89/110       -     7081    2653     3916        -       -        -        -
+oracle:belady     141856      7632 106/110       -        -       -     2784        -       -        -        -
+copy-all          113440     36048  70/110       0     2972    4463     1946      573       0        0        0      0     72   17.4/37.2   
+bounded           121184     28304  69/110       0     5498    2561     4197     1670     718        0        0      0     15    6.3/361.4  
+b:fill+excl       122656     26832  59/110       0     7192    2500     4017      965     127        0        0      0      8    3.3/351.5  
+owner             122608     26880  60/110       0     7306    2452     3987      965     305        0        0      9      8    2.7/348.1  
+owner+freq        122864     26624  60/110       0     7290    2468     3958      965     289        0        0      9      8    2.7/346.9  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        129664     19824  95/110       -     7081    3023     3034        -       -        -        -
+oracle:belady     145088      4400 110/110       -        -       -     2070        -       -        -        -
+copy-all          119968     29520  74/110       0     3358    4913     1838      418       0        0       23      0     52   16.4/43.3   
+bounded           131312     18176  81/110       0     5345    3500     3088      131    1233        0        0      0      1    3.4/321.9  
+b:fill+excl       133072     16416  82/110       0     7591    3259     2984      136     324        0        0      0      1    2.7/221.1  
+owner             133424     16064  80/110       0     7786    3272     2859      136     631        0        0      1      1    3.0/219.4  
+owner+freq        133472     16016  80/110       0     7786    3275     2856      136     631        0        0      1      1    3.0/224.1  
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64, +2 a visit), 6 cycles, returns hot, seed 2
+                  reused     fresh    whole failed  to_host    back hostlost  flushed  revoke heldback  subtree breach  waits evict us med/max
+oracle:lru        144064      5424 109/110       -     7081    3923     1110        -       -        -        -
+oracle:belady     145088      4400 110/110       -        -       -     1046        -       -        -        -
+copy-all          139968      9520 105/110       0     3494    5662     1454        0       0        0        0      0      0    8.7/29.2   
+bounded           143504      5984 100/110       0     4964    4052     1317        0    1599        0        0      0      0    3.3/24.1   
+b:fill+excl       143936      5552 101/110       0     7480    3938     1281        0     213        0        0      0      0    2.8/21.6   
+owner             144240      5248 105/110       0     7924    3948     1159        0     769        0        0      0      0    2.8/13.5   
+owner+freq        144240      5248 105/110       0     7924    3948     1159        0     769        0        0      0      0    2.7/13.6   
+
+reused/fresh: prompt tokens over returning visits (the first cycle fills); whole: visits reusing their entire previous history; failed: returns that were not admitted (not counted in reused/fresh); to_host/back: entries copied out / restored; hostlost: host entries given up (oracles: entries lost); flushed: copies a request waited for; heldback: copies a full host did not take (copy-all)
