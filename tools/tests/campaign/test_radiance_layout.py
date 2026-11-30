@@ -1,4 +1,4 @@
-"""RAD23: card types (archs.toml) and serving configs (the native YAML files, BIGCHERRY_CONFIGS) as data, resolved against a host's device inventory."""
+"""RAD23: card types (archs.yaml) and serving configs (the native YAML files, BIGCHERRY_CONFIGS) as data, resolved against a host's device inventory."""
 import re
 import tempfile
 import unittest
@@ -27,7 +27,7 @@ class RepoDataTests(unittest.TestCase):
         self.assertEqual(rl.topology_refusal(0, 1), "ZeroTopology")
 
     def test_archs_name_a_plugin_that_a_component_builds(self):
-        # every plugin file in archs.toml is the output of a declared radiance component, or the engine's own libr4d
+        # every plugin file in archs.yaml is the output of a declared radiance component, or the engine's own libr4d
         built = {"libr4d.so"}
         for toml in (paths.REPO_ROOT / "engines/radiance/components").glob("*/component.toml"):
             built |= set(re.findall(r'kernels/([A-Za-z0-9_.-]+\.so)', toml.read_text(encoding="utf-8")))
@@ -36,16 +36,16 @@ class RepoDataTests(unittest.TestCase):
 
 
 class BuildTargetsTests(unittest.TestCase):
-    """A card type in archs.toml must be a card the helper is built for: the component must not pin its own list of architectures."""
+    """A card type in archs.yaml must be a card the helper is built for: the component must not pin its own list of architectures."""
 
     def test_the_helper_builds_for_every_card_type_in_archs_toml(self):
         moe = paths.REPO_ROOT / "engines/radiance/components/moe-remote"
         cmake = (moe / "CMakeLists.txt").read_text(encoding="utf-8")
-        self.assertIn("archs.toml", cmake)
+        self.assertIn("archs.yaml", cmake)
         self.assertIn("HIP_ARCHITECTURES ${R3MOE_TARGETS}", cmake)
         toml = (moe / "component.toml").read_text(encoding="utf-8")
         configure = re.search(r"^configure\s*=\s*\{([^}]*)\}", toml, re.M).group(1)
-        self.assertNotIn("R3MOE_TARGETS", configure, "the lane build must not pin the helper's architectures; archs.toml decides")
+        self.assertNotIn("R3MOE_TARGETS", configure, "the lane build must not pin the helper's architectures; archs.yaml decides")
         # no architecture named as a build target in the helper's CMake (comments aside)
         for line in cmake.splitlines():
             if not line.lstrip().startswith("#"):
@@ -75,7 +75,7 @@ class FileRuleTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
         (root / "engines/radiance").mkdir(parents=True)
-        (root / "engines/radiance/archs.toml").write_text(archs, encoding="utf-8")
+        (root / "engines/radiance/archs.yaml").write_text(archs, encoding="utf-8")
         (root / "engines/radiance/layouts").mkdir()
         (root / "engines/radiance/layouts/test.toml").write_text(layouts, encoding="utf-8")
         schema = root / "engines/radiance/components/moe-remote"

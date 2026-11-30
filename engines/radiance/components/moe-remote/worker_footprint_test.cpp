@@ -65,7 +65,7 @@ int main() {
     check(fp::pointer_bank_bytes(flash) == kMeasuredBanks, "pointer banks as measured");
     check(fp::slot_map_bytes(flash) == kMeasuredMap, "slot map as measured");
 
-    /* the 16 GiB card (16368 MiB, archs.toml gfx1030 reserve-mib 1024) with its measured free memory */
+    /* the 16 GiB card (16368 MiB, archs.yaml gfx1030 reserve-mib 1024) with its measured free memory */
     constexpr uint64_t kCard = 16368 * MiB, kReserve = 1024 * MiB;
     /* free before the lanes, and free at the arena (the lanes and the lane streams' queues and code taken) */
     constexpr uint64_t kFreeBeforeLanes = 17131634688ull, free_now = 16007561216ull;

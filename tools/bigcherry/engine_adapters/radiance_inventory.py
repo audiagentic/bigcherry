@@ -213,7 +213,7 @@ def resolve(
             if gpu.arch not in archs:
                 raise InventoryError(f"unknown helper architecture {gpu.arch}")
             if rec.get("plugin_file") != archs[gpu.arch].plugin or rec.get("formats") != list(archs[gpu.arch].formats) or rec.get("rows_kernel") != archs[gpu.arch].rows_kernel:
-                raise InventoryError(f"bc-serve helper{i} architecture metadata disagrees with archs.toml")
+                raise InventoryError(f"bc-serve helper{i} architecture metadata disagrees with archs.yaml")
             budget = rec.get("budget_mib")
             share = rec.get("share")
             placement = rec.get("placement")

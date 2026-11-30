@@ -1,6 +1,6 @@
 """How the cards of a host are used by radiance's remote-MoE offload (RAD23): card types and layouts as data.
 
-``engines/radiance/archs.toml`` describes a card type (its kernel plugin, the weight formats it runs, whether it takes the few-rows
+``engines/radiance/archs.yaml`` describes a card type (its kernel plugin, the weight formats it runs, whether it takes the few-rows
 kernel); the serving configs (native YAML files, ``BIGCHERRY_CONFIGS``, default ``engines/radiance/configs/``) name which cards play which part. This module reads both and produces the environment each process needs. It never selects a card: the cards come from bc-serve's detection (``radiance_inventory``). No architecture, device index or budget is named in code.
 """
 
@@ -42,7 +42,7 @@ class HelperCard:
     index: int                    # HIP/ROCR ordinal of the card
     arch: Arch
     vram_mib: int
-    #: the expert budget; when ``budget_derived`` it is the card limit (VRAM less archs.toml reserve-mib), an upper bound: bc-serve
+    #: the expert budget; when ``budget_derived`` it is the card limit (VRAM less archs.yaml reserve-mib), an upper bound: bc-serve
     #: derives the expert budget the owner planner and the helper use as this less the helper's own lanes, pointer banks, slot map
     #: and incoming slot (moe-remote worker_footprint.h, RAD49), which needs the model's shape
     budget_mib: int
@@ -56,7 +56,7 @@ class Resolved:
     name: str
     engine_indices: tuple[int, ...]  # inventory indices, in TP-rank order
     engine_arch: str              # the first rank's architecture ("+"-joined in rank order for a mixed world)
-    engine_plugin: str            # engine kernel plugin(s) (archs.toml), comma-joined in rank order for a mixed world
+    engine_plugin: str            # engine kernel plugin(s) (archs.yaml), comma-joined in rank order for a mixed world
     model: str                    # portable path, relative to BC_MODEL_ROOT
     tp_wire: str | None
     server_args: tuple[str, ...]
@@ -138,10 +138,14 @@ def max_helpers(repo_root: Path | None = None) -> int:
 
 
 def _load(path: Path) -> dict:
+    import yaml   # tooling dependency, imported here so a command that reads no data file needs no PyYAML
+
     try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
         raise LayoutError(f"{path}: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise LayoutError(f"{path}: not a YAML mapping")
     if raw.get("schema") != SCHEMA:
         raise LayoutError(f"{path}: schema must be {SCHEMA}")
     return raw
@@ -154,7 +158,7 @@ def _allow(table: dict, keys: set[str], where: str) -> None:
 
 
 def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
-    path = _root(repo_root) / "engines" / "radiance" / "archs.toml"
+    path = _root(repo_root) / "engines" / "radiance" / "archs.yaml"
     raw = _load(path)
     _allow(raw, {"schema", "arch"}, str(path))
     out: dict[str, Arch] = {}

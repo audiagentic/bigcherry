@@ -1992,24 +1992,24 @@ lifecycle = "startup-only"
 key = "arch.plugin"
 type = "str"
 class = "discovered"
-owner = "engines/radiance/archs.toml"
-source = "engines/radiance/archs.toml"
+owner = "engines/radiance/archs.yaml"
+source = "engines/radiance/archs.yaml"
 lifecycle = "startup-only"
 
 [[setting]]
 key = "arch.formats"
 type = "array[str]"
 class = "discovered"
-owner = "engines/radiance/archs.toml"
-source = "engines/radiance/archs.toml"
+owner = "engines/radiance/archs.yaml"
+source = "engines/radiance/archs.yaml"
 lifecycle = "startup-only"
 
 [[setting]]
 key = "arch.rows-kernel"
 type = "bool"
 class = "tuned"
-owner = "engines/radiance/archs.toml"
-source = "engines/radiance/archs.toml"
+owner = "engines/radiance/archs.yaml"
+source = "engines/radiance/archs.yaml"
 lifecycle = "startup-only"
 derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
 
@@ -2017,8 +2017,8 @@ derive_from = "model and topology keyed calibration, shape and serving objective
 key = "arch.reserve-mib"
 type = "int"
 class = "derived"
-owner = "engines/radiance/archs.toml"
-source = "engines/radiance/archs.toml"
+owner = "engines/radiance/archs.yaml"
+source = "engines/radiance/archs.yaml"
 lifecycle = "startup-only"
 derive_from = "host/VRAM discovery, model tensor sizes and runtime reserves (RSC03)"
 
@@ -2026,8 +2026,8 @@ derive_from = "host/VRAM discovery, model tensor sizes and runtime reserves (RSC
 key = "arch.roles"
 type = "array[str]"
 class = "discovered"
-owner = "engines/radiance/archs.toml"
-source = "engines/radiance/archs.toml"
+owner = "engines/radiance/archs.yaml"
+source = "engines/radiance/archs.yaml"
 lifecycle = "startup-only"
 
 [[setting]]

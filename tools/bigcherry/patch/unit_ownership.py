@@ -223,8 +223,10 @@ def introduced(engine: str) -> list[tuple[str, str, str]]:
 def rules(engine: str) -> dict:
     """Load naming policy and architecture tokens from existing engine metadata."""
     policy = _data(engine, RULES_FILE)
-    arch_path = paths.REPO_ROOT / "engines" / engine / "archs.toml"
-    architectures = tomllib.loads(arch_path.read_text(encoding="utf-8"))["arch"]
+    import yaml
+
+    arch_path = paths.REPO_ROOT / "engines" / engine / "archs.yaml"
+    architectures = yaml.safe_load(arch_path.read_text(encoding="utf-8"))["arch"]
     aliases = policy.get("architecture_aliases", {})
     if set(aliases) - architectures.keys():
         raise ValueError("naming architecture aliases refer to an unknown architecture")

@@ -55,9 +55,16 @@ target_link_libraries(bc_feature_state PUBLIC bc_json_dependency)
 set(bc_manifest_writer_sources
   manifest_writer.cpp serving.cpp config_loader.cpp calibration.cpp ledger.cpp rank_demand.cpp
   live_policy.cpp live_policy_manifest.cpp plan_cache.cpp xbigcherry.cpp v2/s10_inputs.cpp v2/p1_producer.cpp)
+# The YAML reader: rapidyaml, the library Radiance reads its own configuration with, taken from the pinned source tree.
+add_library(bc_yaml STATIC yaml_reader.cpp "${RADIANCE_SRC}/vendor/shim/ryml_impl.cpp")
+target_include_directories(bc_yaml PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(bc_yaml SYSTEM PRIVATE "${RADIANCE_SRC}/vendor/rapidyaml")
+target_link_libraries(bc_yaml PUBLIC bc_json_dependency)
+target_compile_features(bc_yaml PUBLIC cxx_std_20)
+
 add_library(bc_serving STATIC ${bc_manifest_writer_sources} session.cpp power_profile_file.cpp helper_vram.cpp stored_manifest.cpp stored_manifest_cache.cpp s8_replay.cpp runtime_guards.cpp resources.cpp manifest_power.cpp power_transaction.cpp power_linux.cpp power_records.cpp power_qualification.cpp power_diagnostics.cpp live_policy_ingest.cpp calibration_watch.cpp sdk_check.cpp lab_experiment.cpp)
 
-target_link_libraries(bc_serving PUBLIC bc_jcs bc_serving_v2 bc_owner_map bc_serving_v2_runtime_receipt bc_feature_state)
+target_link_libraries(bc_serving PUBLIC bc_yaml bc_jcs bc_serving_v2 bc_owner_map bc_serving_v2_runtime_receipt bc_feature_state)
 target_compile_features(bc_serving PUBLIC cxx_std_20)
 target_include_directories(bc_serving PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(bc_serving PUBLIC radiance::abi)
@@ -148,6 +155,9 @@ if(BUILD_TESTING)
   target_link_libraries(bc_fake_engine PRIVATE bc_json_dependency radiance::abi)
   target_compile_features(bc_fake_engine PRIVATE cxx_std_20)
   add_dependencies(bc_release_install_test bc-serve bc-release bc_fake_engine)
+  add_executable(bc_yaml_reader_test EXCLUDE_FROM_ALL yaml_reader_test.cpp)
+  target_link_libraries(bc_yaml_reader_test PRIVATE bc_yaml)
+  add_test(NAME bc_yaml_reader_test COMMAND bc_yaml_reader_test)
   add_executable(bc_helper_vram_test EXCLUDE_FROM_ALL helper_vram_test.cpp)
   target_link_libraries(bc_helper_vram_test PRIVATE bc_serving)
   add_test(NAME bc_helper_vram_test COMMAND bc_helper_vram_test)

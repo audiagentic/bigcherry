@@ -2,7 +2,7 @@
 // The helper's own device memory besides its expert arena (RAD49): the prepared lanes, the two pointer-table banks, the frozen
 // runtime slot map and the one incoming expert slot. One card-free definition for the worker (moe_remote_gpu.h sizes and checks
 // its allocations against it) and for bc-serve (serving.cpp derives a layout's omitted budget-mib from it), so the expert budget
-// the owner planner fills is the one the helper can hold: budget = card VRAM - archs.toml reserve-mib - fixed_bytes(...).
+// the owner planner fills is the one the helper can hold: budget = card VRAM - archs.yaml reserve-mib - fixed_bytes(...).
 //
 // Not in it: the kernel plugins' per-lane scratch (the plugin sizes it at run time) and the HIP context and code objects; the
 // arch's reserve-mib covers those, and the worker's start-up check (worker_slot_pool.h check_device_memory) still compares the

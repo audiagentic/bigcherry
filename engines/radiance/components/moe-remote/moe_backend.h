@@ -139,7 +139,7 @@ inline MoeExpertDesc expert_for(const MoeShape& s, const MoeWeightDesc& w) {
 }
 
 // A card type's backend, as data (RAD23): the weight formats its kernels run. Which card types exist, and which formats each runs, is
-// engines/radiance/archs.toml; the launcher and the harness pass the list to the helper (R3_MOE_WORKER_FORMATS). Nothing here names an
+// engines/radiance/archs.yaml; the launcher and the harness pass the list to the helper (R3_MOE_WORKER_FORMATS). Nothing here names an
 // architecture - the plugin the helper loads for its card is checked against that card when it is opened.
 struct Backend {
     char name[32];             // the card's architecture, for messages
