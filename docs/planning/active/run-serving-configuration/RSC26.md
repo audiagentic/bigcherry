@@ -55,6 +55,8 @@ Per supported card combination: restored data verified equal, tier disabled with
 
 2026-11-30 owner: RDNA2 can move to the next bump. It is now RSC28; step 5 and the RDNA2 parts of validation and acceptance are not part of this item. This release makes no claim for RAM offload on layouts that include a gfx1030 card. The design must not rule gfx1030 out: copy kernels stay resolved per rank's card, and a rank without one turns the tier off and says why (step 6, which stays).
 
+- 2026-11-30 plan to finish for 2.3 (lead, owner asked to complete the plans): the hang was the R9700 -125 mV undervolt (docs/evidence/2026-11-30-r9700-undervolt-hang), not the tier; the counter lag was the front's 5 s /sessions cache; host-restored tokens are counted per request (#1959). Remaining, bigcherry-2: (1) restore verify option, a native key, default off, comparing restored blocks with the staged bytes, card-free tests; (2) GPU, about 30 min: the failing load (decode beside long prefills) with the tier on at the new efficient, twice, must run clean; (3) GPU: same-build tier on/off on the growing-conversation return (the 2.3 s vs 24.8 s case) with the verify option on, recording restores, failures and reply equality; (4) decide with the owner whether the tier ships on by default for the 27B config, with the host-tier size derived from host memory (no literal). rad0076 then moves from experiment to the production set, or stays experimental with the reason. Done when (1)-(4) are recorded.
+
 ## Change Log
 
 - 2026-11-29T23:35:27.767892+00:00 (created-by): Created by agent
@@ -62,3 +64,4 @@ Per supported card combination: restored data verified equal, tier disabled with
 - 2026-11-29T23:37:36.905950+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T23:57:53.470452+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:23:55.872765+00:00 (updated-by): Updated: section:title, section:description
+- 2026-11-30T10:19:34.419045+00:00 (updated-by): Updated: section:notes
