@@ -62,6 +62,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2030.12.4 | b3dc2880 | 192 s | 21 s | The power preflight refuses a zero original board cap. Gate starts are at stock power, so the preflight change is not exercised here |
 | 2031.0.0 | 5f0a8816 | 183 s | 21 s | Power profiles are read from the work root file (default profile, created when missing); bc-serve reads no GPU lease record; bc-serve power-approve. Gate starts are at stock power, so applying profiles is not exercised here |
 | 2031.1.0 | 20b3c9dd | 186 s | 22 s | Card types are read at run time from the release's data/archs.yaml (YAML library of the engine); the reasoning-effort map in the shipped configs. 2031.0.0 and 2031.0.1 share archive id 5f0a8816 and are recorded once in the 2031.0.0 row. The previous release's bc-release refuses this release's data file: the gate installs with the new archive's own |
+| 2031.1.1 | 1b769a86 | 186 s | 21 s | Fixes since 2031.1.0 (an unresolved power journal no longer blocks a start that writes nothing, among others). Gate starts are at stock power |
 
 ## How to read this, and when Gate E need not be run again
 
