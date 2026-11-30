@@ -54,7 +54,10 @@ def cmd_workload(args: argparse.Namespace) -> int:
         (run / "record.sha256").write_text(digest + "\n")
         print(f"{args.id}@{cfg['version']} {row['row_id']} -> {run}")
         for name, metric in metrics.items():
-            if name != "board_watts":
+            if name == "run_board_watts":
+                cards = ", ".join(f"{bdf} {w:.0f}" for bdf, w in metric["median"].items())
+                print(f"  board watts (median over the run): {metric['total_median']:.0f} W total ({cards})")
+            elif name != "board_watts":
                 print(f"  {name}: {metric['median']:.3f} {metric['unit']}")
         print(f"run-record v1: {digest}")
         return 0

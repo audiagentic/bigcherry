@@ -1,6 +1,9 @@
 # Change the version whenever the prompt, seed, repetition schedule, or metric definition changes.
+# power_sample_seconds: board power (every card) is sampled at this interval for the whole run and recorded as the
+# run_board_watts metric; 0 or absent turns it off. pwr-phases samples per phase itself and ignores it.
 [workload.prefill-doc-44k]
-version = 1
+version = 2
+power_sample_seconds = 1
 kind = "doc"
 description = "One /v1/completions request per document slice, 44k target characters-to-token estimate (~44-50k measured prompt tokens); no parallelism."
 reps = 10
@@ -9,7 +12,8 @@ chars_per_token = 3.9
 max_tokens = 1
 
 [workload.cold-27k-ttft]
-version = 1
+version = 2
+power_sample_seconds = 1
 kind = "cold"
 description = "Eight successive fresh 27k-token chat requests, one stream, TTFT maximum; seed 501..508."
 reps = 8
@@ -18,7 +22,8 @@ max_tokens = 8
 seed_first = 501
 
 [workload.decode-1stream]
-version = 1
+version = 2
+power_sample_seconds = 1
 kind = "stream"
 description = "stream-bench calibrated 900-token prompt, seed 7, 256 tokens, 2 reps at one stream."
 streams = 1
@@ -28,7 +33,8 @@ max_tokens = 256
 seed = 7
 
 [workload.decode-6stream]
-version = 1
+version = 2
+power_sample_seconds = 1
 kind = "stream"
 description = "stream-bench calibrated 900-token prompt, seed 7, 256 tokens, 2 reps at six concurrent streams."
 streams = 6

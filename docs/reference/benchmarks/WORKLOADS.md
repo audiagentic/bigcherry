@@ -4,11 +4,13 @@ The **one registry** is [tools/bigcherry/bench/workloads.toml](../../../tools/bi
 
 | ID @ version | What it measures | Protocol |
 | --- | --- | --- |
-| `prefill-doc-44k@1` | **Prefill**, prompt tokens / request wall time | `/v1/completions`, ten sequential slices 1–10 of repository `docs/**/*.md`, original `doc_prefill.py` offset and 3.9 chars/token rule, target 44k (~44–50k actual), 1 output token, `temperature=0`, `ignore_eos=true`. Corpus SHA-256 retained, and checked on comparison. |
-| `cold-27k-ttft@1` | **Cold TTFT**, milliseconds to first stream output | Eight individual 1-stream `stream-bench` runs, calibrated 27k prompt tokens, seeds 501–508, eight generated tokens each. |
-| `decode-1stream@1` | **Decode** finite-batch aggregate tokens/s | Existing `stream-bench`, 1 stream, calibrated 900-token prompt, seed 7, 256 output tokens, 2 reps, `temperature=0`; engine decode rate also retained when available. |
-| `decode-6stream@1` | **Decode** finite-batch aggregate tokens/s | Same stream-bench inputs, 6 simultaneous streams, 2 reps. |
+| `prefill-doc-44k@2` | **Prefill**, prompt tokens / request wall time | `/v1/completions`, ten sequential slices 1–10 of repository `docs/**/*.md`, original `doc_prefill.py` offset and 3.9 chars/token rule, target 44k (~44–50k actual), 1 output token, `temperature=0`, `ignore_eos=true`. Corpus SHA-256 retained, and checked on comparison. |
+| `cold-27k-ttft@2` | **Cold TTFT**, milliseconds to first stream output | Eight individual 1-stream `stream-bench` runs, calibrated 27k prompt tokens, seeds 501–508, eight generated tokens each. |
+| `decode-1stream@2` | **Decode** finite-batch aggregate tokens/s | Existing `stream-bench`, 1 stream, calibrated 900-token prompt, seed 7, 256 output tokens, 2 reps, `temperature=0`; engine decode rate also retained when available. |
+| `decode-6stream@2` | **Decode** finite-batch aggregate tokens/s | Same stream-bench inputs, 6 simultaneous streams, 2 reps. |
 | `pwr-phases@1` | **Separate decode and prefill** tokens/s and board watts | PWR01 phase order idle-loaded / lighthouse 1024-token decode / unique-prefix 800× fox-sentence 1-token prefill / idle-after, 60 s each plus idle settling. Today's `run` is against an already-running server (no launcher/lease/power writes). Historical PWR01 used 40 s or 60 s and AMD-SMI; the new client samples read-only sysfs hwmon; the index flags phase/sensor differences. |
+
+Version 2 of the four workloads above adds `run_board_watts`: every card's board power (sysfs `power1_average`) sampled at the catalog's `power_sample_seconds` (1 s) for the whole run, with per-card medians, every sample and the total, kept in the run record beside the speeds. Version 1 records have no watts.
 
 **Never call an unqualified number “prefill”.** The document-slice and PWR01 fixed-prompt rates are different workloads. Decode is separately named, never combined with prefill. Stream-bench aggregate rate is finite-batch makespan throughput, **not** instantaneous token generation rate. Cold TTFT is a latency, not prefill throughput.
 
