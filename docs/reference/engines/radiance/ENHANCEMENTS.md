@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (51)
+## Engine patches (52)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0078_sessions_fresh](../../../../engines/radiance/patches/rad0078_sessions_fresh/SUMMARY.md) | `untested` | GET /sessions is answered from a copy kept for five seconds per model (`core/server/front.cpp`, `kSessionsKeepNs`), with no sign that it is a copy: the tier counters and every session's `idle_s` read up to five seconds old. A client measuring a restore read "no restore" for a restore that had happened. Likely an upstream defect (the copy is reasonable for dashboard pages, the silence is not). With this patch a reused answer carries `Age` (seconds, RFC 9111) and `X-Radiance-Age-Ms`, and `?fresh=1` reads the engine now (and refreshes the copy). |
 | [rad0079_tier_rebind_lost](../../../../engines/radiance/patches/rad0079_tier_rebind_lost/SUMMARY.md) | `untested` | When a restored entry's copy landed but the prefix cache could not take it back (`pc.rebind` failed in the engine's restore callback), the blocks were released and the tier record forgotten, but the restore still answered `Whole` and the entry stayed counted as `promoted`. The request was told its chain was whole. Likely an upstream defect. Now the restore answers `Cut` and the loss is counted in a new `rebind_lost` counter, shown in GET /sessions as `moved.rebind_lost`, apart from transfer `failures`. |
 | [rad0080_tier_host_tokens](../../../../engines/radiance/patches/rad0080_tier_host_tokens/SUMMARY.md) | `untested` | The host tier's counters say how many entries moved, not how many of a request's reused tokens came back from host memory, so the benefit of the RAM offload could not be read from a run. A restore now records the prompt token ranges it brought back and rebound; the scheduler keeps them with the request (across refused attempts) and, once the request is admitted, counts the part inside the tokens it reused. GET /sessions shows the total as `moved.restored_tokens` and each request's share as `cached_host` (a subset of `cached`; the rest of `cached` was VRAM-resident). |
+| [rad0081_tier_verify](../../../../engines/radiance/patches/rad0081_tier_verify/SUMMARY.md) | `untested` | Nothing checked that a conversation restored from the host tier came back as it went out, except a debug environment variable that only logged a mismatch and then served the bytes anyway. `--kv-tier-verify off\|sample\|all` (the model key `kv-tier-verify:`, off by default) replaces that variable. Each rank sums the part of an entry's host slot it wrote once the copy has landed, and sums it again before a restore reads the slot. An entry whose bytes changed fails on that rank, so the engine drops it and the request recomputes it. It is never served. `sample` checks one host slot in 16. GET /sessions counts `moved.verify_checked` and `moved.verify_failed`. This checks the host copy, not the transfer back into the pool, and a 64-bit sum can miss a change. |
 
 ## Components (7)
 
