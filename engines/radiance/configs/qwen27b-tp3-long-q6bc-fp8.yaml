@@ -15,6 +15,9 @@ models:
     placement: expert_tiered
     # The fp8 variant is kept for capacity only; the standard cache is bf16_i8.
     kv-cache-dtype: fp8
+    # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
+    # a 400, so both reach the template's top level.
+    reasoning-effort-map: high=xhigh,max=xhigh
     # A dense model has no n-gram table to keep in RAM.
     ngram-placement: disk
     num-speculative-tokens: 3
