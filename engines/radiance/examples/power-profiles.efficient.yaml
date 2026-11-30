@@ -37,3 +37,9 @@ profiles:
   #   extends: efficient
   #   rules:
   #     - {role: engine, arch: gfx1201, settings: {power_cap_w: null}}
+  # Per-card settings for this host (optional): keyed by PCI BDF, they replace the selected profile's settings for that
+  # card only, e.g. a card that needs more voltage than its siblings.
+# devices:
+#   "0000:09:00.0":
+#     settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -75, power_cap_w: 210}
+#     evidence: docs/evidence/2026-11-30-r9700-undervolt-hang

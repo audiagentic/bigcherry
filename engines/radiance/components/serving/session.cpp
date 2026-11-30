@@ -2566,22 +2566,14 @@ NativeConfigInspection inspect_native_config(const fs::path& engine, const Nativ
     }
     NativeExecutionRoot::require_descriptor_matches(resolution_root_fd, snapshot.resolution_root());
 
-    // The power profile file goes to the same engine call on a second sealed descriptor: the engine's YAML parser is
-    // the only one, and its JSON comes back inside the report. This host's power-site.yaml, when there is one, goes the
-    // same way on a third.
-    std::shared_ptr<PinnedManifest> site;
-    if (!hooks.power_site_yaml.empty())
-        site = std::make_shared<PinnedManifest>(hooks.power_site_yaml);
+    // The power profile file (profiles and per-card devices) goes to the same engine call on a second sealed descriptor:
+    // the engine's YAML parser converts it and its JSON comes back inside the report.
     const auto inspect = [&](const std::string& profiles_yaml) -> Json {
         auto profiles = std::make_shared<PinnedManifest>(profiles_yaml);
         std::vector<std::string> argv = {absolute_engine.string(), "--bc-inspect-native-config",
                                          std::to_string(input->descriptor()), "--bc-profile-fd",
                                          std::to_string(profiles->descriptor())};
         std::vector<int> extra = {profiles->descriptor()};
-        if (site) {
-            argv.insert(argv.end(), {"--bc-site-fd", std::to_string(site->descriptor())});
-            extra.push_back(site->descriptor());
-        }
         if (::lseek(input->descriptor(), 0, SEEK_SET) < 0)
             throw PlanFailed("native config inspector: cannot rewind the admitted YAML: " + errno_text());
         const ManifestRun result = run_planning_child(argv, complete_environment, hooks,
@@ -2637,7 +2629,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     const Json& listener = engine_report.value("listener", Json::object());
     if (!exact_keys(engine_report, {"abi_version", "model", "radiance_home", "kernels",
                                     "listener", "tp", "tp_wire", "cards", "rank_devices",
-                                    "max_context", "max_sequences", "tuning", "x_bigcherry", "power_profiles", "power_site", "scheduler", "settings"}) ||
+                                    "max_context", "max_sequences", "tuning", "x_bigcherry", "power_profiles", "scheduler", "settings"}) ||
         !integer_field(engine_report, "abi_version") || !string_field(engine_report, "model") ||
         !string_field(engine_report, "radiance_home") ||
         !engine_report.contains("kernels") || !engine_report.at("kernels").is_array() ||
@@ -2703,7 +2695,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
         out.power_profiles = std::move(loaded.value());
         // the selection must name a profile of the file
         (void)selected_power_rules(out.power_profiles, out.x_bigcherry.power_profile());
-        auto site = v2::decode_power_site(engine_report.at("power_site"));
+        auto site = v2::decode_power_devices(engine_report.at("power_profiles"));
         if (!site)
             throw PlanFailed(v2::render_human("native config admission", site.error()));
         out.power_site = std::move(site.value());

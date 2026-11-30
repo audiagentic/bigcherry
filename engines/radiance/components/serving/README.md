@@ -77,8 +77,8 @@ The capability probe is the transaction's own read of the card. The S10 output (
 power transaction; power is admitted once, before any measuring child, and the final serving manifest must carry the same
 effective settings. Power is not part of the live-policy calibration key; a record keeps the
 profile name, or `name@digest` of the applied per-BDF settings, in `measured_under` as provenance.
-This host's per-BDF settings come from `<work-root>/power-site.yaml` (`schema: 1`, `devices: {BDF: {settings, evidence}}`,
-read through the engine's YAML parser) and replace the profile's settings for that card only.
+Per-card settings go in the same file, `power-profiles.yaml`, as a `devices` section (`devices: {BDF: {settings, evidence}}`);
+they replace the selected profile's settings for that card only.
 New physical applies require one shared work root per host, passed as `--work-root`; where the host sets
 `BC_WORK_ROOT` it must be the same directory. Native
 `power/journals` and platform `flashnext/power/journals` each inspect the
