@@ -1,5 +1,12 @@
 # Changelog
 
+## [2031.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.2...bc-radiance-2031.3.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** drop power qualification receipts (PWR18) ([#1955](https://github.com/audiagentic/bigcherry/issues/1955)) ([16d50b0](https://github.com/audiagentic/bigcherry/commit/16d50b074b02529e8d5f6e9ff03608656e5f0f77))
+
 ## [2031.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.1...bc-radiance-2031.2.2) (2026-11-30)
 
 
