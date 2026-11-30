@@ -27,17 +27,19 @@ Today engines/radiance/power-profiles.yaml is compiled into bc-serve, `stock` is
 
 One file: <work-root>/power-profiles.yaml, read at run time through the engine's YAML parser. Nothing compiled in; no search list. Without --work-root there is no file: stock, nothing created.
 
-Missing or empty file: bc-serve writes `stock: {default_mode: observe}` and `default: {extends: stock}`, atomically, and says so. A file that has profiles but no `default` gets the `default` entry added (and `stock` if absent) without losing the user's content or comments; if that cannot be done safely, warn, run stock and print the lines to add.
+Missing or empty file: bc-serve writes `stock: {default_mode: observe}` and `default: {extends: stock}` and says so; a new file never replaces one that appeared meanwhile. A file that has profiles but no `default` gets the entry added (and `stock` if absent) without losing the user's content or comments; if that cannot be done safely, warn, run stock and print the lines to add.
 
-A profile: optional `extends: NAME`, optional `default_mode`, optional `rules`. Rules are matched to the parent's by (role, arch); child settings override key by key; a key set to null removes the inherited setting; unmatched child rules are added. Chains are allowed. A missing parent or selected profile, or a loop, is a clear error before any power write. No profile name is special in the resolver: a profile with no settings writes nothing.
+A profile: optional `extends: NAME`, optional `default_mode`, optional `rules`. Rules are matched by (role, arch); child settings override key by key; null removes an inherited setting; unmatched child rules are added. Chains are allowed. A missing parent or selected profile, or a loop, is a clear error before any power write. No profile name is special.
 
-Selection: configs name no profile (shipped configs drop it) and get `default`; x-bigcherry.power.profile in a config or --set for one start still selects another. The start log shows the chain and the effective settings, e.g. default -> efficient -> stock.
+Selection: shipped configs name no profile and get `default`; x-bigcherry.power.profile or --set selects another.
 
-Unapproved cards: an apply profile whose only obstacle is a missing qualification receipt starts with NO power write and one warning naming the cards and the approval command. Every other guard is unchanged: probe ranges, gfx1100 voltage/clock pairing, lease, unresolved journal, readback and restore.
+Unapproved cards: an apply profile whose only obstacle is a missing qualification receipt starts with no power write and one warning naming the cards and the approval command.
 
-Approval: a bc-serve command (power approve [PROFILE]) that, under the GPU lease, applies, reads back and restores and so writes the receipts. It states that this does not show the settings are stable under load. It replaces the need to know the lab flags.
+Write guards: probe ranges, gfx1100 voltage/clock pairing, receipts, the work root's power owner lock, a host-wide claim on each written card, no compute process on it before the first write, unresolved journals of that work root, readback and restore. The release reads no platform GPU lease; scheduling the cards is the host's business.
 
-The repository's efficient settings become an example file that is not loaded; release content stays C++ and data. Python readers of the compiled-in file take a path or are removed (no shims). This host: write the machine file with stock, efficient and default extending efficient (owner's standing base), at adoption. bc-model lives in the container image: it must stop defaulting to efficient (request to the container owner after the release).
+Approval: `bc-serve power-approve CONFIG --work-root DIR --model-root DIR` applies, reads back and restores, leaving receipts; it says this does not show stability under load.
+
+The repository's efficient settings are an example file that is not loaded. Adoption: write the machine file with stock, efficient and default extending efficient; the platform launcher (in the container image) must stop defaulting to efficient.
 
 ## Code Samples & Guidance
 
@@ -53,7 +55,7 @@ Card-free tests: creation from nothing; existing content preserved; override, nu
 
 ## Effort & Risk
 
-A user-editable file controls voltage and clocks: the existing probe-range, pairing, receipt, readback and restore guards must stay. The cause of the 2026-11-30 hang is open; approval is not a stability statement.
+A user-editable file controls voltage and clocks, so the write guards must stay. Card claims and the idle check do not stop a job that starts later. The cause of the 2026-11-30 hang is open; approval is not a stability statement.
 
 ## Standards
 
@@ -76,3 +78,4 @@ No power profile data is compiled into bc-serve. A fresh work root gets the file
 - 2026-11-29T22:55:32.897096+00:00 (state-transition): State: pending → in_progress
 - 2026-11-29T23:18:00.548742+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T23:25:19.271209+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:13:12.622750+00:00 (updated-by): Updated: section:detailed_solution, section:effort_risk

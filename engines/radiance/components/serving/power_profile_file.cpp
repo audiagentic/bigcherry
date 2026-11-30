@@ -1,5 +1,6 @@
 #include "power_profile_file.h"
 
+#include <cerrno>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -49,7 +50,9 @@ bool no_content(const std::string& text) {
     return true;
 }
 
-// Atomic replacement of the file (through a link, of its target), refused when it changed since it was read.
+// Writes the file whole (through a link, to its target). A file that does not exist is created without replacing one
+// that appeared meanwhile; an existing one is replaced only if it still reads as it did. An editor saving in the instant
+// between that check and the rename is not detected.
 void replace_file(const fs::path& file, const std::string& expected, const std::string& next) {
     const fs::path target = fs::exists(file) ? fs::canonical(file) : fs::absolute(file);
     fs::create_directories(target.parent_path());
@@ -62,6 +65,15 @@ void replace_file(const fs::path& file, const std::string& expected, const std::
             throw std::runtime_error("cannot write " + staged.string());
     }
     std::error_code ignored;
+    if (!fs::exists(target)) {
+        const int linked = ::link(staged.c_str(), target.c_str());
+        const int error = errno;
+        fs::remove(staged, ignored);
+        if (linked != 0)
+            throw std::runtime_error(target.string() + (error == EEXIST ? " appeared while it was being created"
+                                                                        : " cannot be created"));
+        return;
+    }
     if (fs::exists(target))
         fs::permissions(staged, fs::status(target).permissions(), ignored);
     if (read_existing(target) != expected) {

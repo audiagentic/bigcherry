@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -152,10 +153,19 @@ class Hardware {
     v2::Status execute(const PowerCommand& command) {
         return callback::invoke_backend("power.hardware.execute", [&] { return do_execute(command); });
     }
+    // Exclusive claim on a card before this process changes it, held until the handle is dropped. It is per card and
+    // host wide, whatever work root the caller uses. `need_idle` also refuses a card that a compute process has open.
+    v2::Result<std::shared_ptr<void>> claim(const PciAddress& pci, bool need_idle) {
+        return callback::invoke_backend("power.hardware.claim", [&] { return do_claim(pci, need_idle); });
+    }
 
   private:
     virtual v2::Result<CardSnapshot> do_inspect(const PciAddress& pci) = 0;
     virtual v2::Status do_execute(const PowerCommand& command) = 0;
+    // A simulated card has no other users.
+    virtual v2::Result<std::shared_ptr<void>> do_claim(const PciAddress&, bool) {
+        return std::shared_ptr<void>{};
+    }
 };
 
 class LinuxHardware final : public Hardware {
@@ -165,6 +175,7 @@ class LinuxHardware final : public Hardware {
   private:
     v2::Result<CardSnapshot> do_inspect(const PciAddress& pci) override;
     v2::Status do_execute(const PowerCommand& command) override;
+    v2::Result<std::shared_ptr<void>> do_claim(const PciAddress& pci, bool need_idle) override;
     fs::path root_;
 };
 
@@ -339,6 +350,7 @@ class SessionPower {
                               const Predicate& owns_cards, const Predicate& children_exited);
     Journal journal_;
     Receipt receipt_;
+    std::vector<std::shared_ptr<void>> claims_;   // the cards this session changes, until it ends
     v2::Status persist();
     v2::Status persist_resolved();
     v2::Status abort_apply(v2::ConfigError failure, std::optional<PciAddress> pci);

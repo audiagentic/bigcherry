@@ -101,7 +101,7 @@ void usage() {
            "                 the score on a lab-profile plan measured afresh; the score fails unless every step committed\n"
             "  quality CONFIG --native-config YAML --model-root DIR --run-dir DIR\n"
             "                 --kld-record DIR --kld-corpus FILE   record a KL reference (DIR existing and empty)\n"
-           "  power-approve CONFIG --work-root DIR [--model-root DIR] [--profile-name NAME]\n"
+           "  power-approve CONFIG --work-root DIR --model-root DIR [--profile-name NAME]\n"
            "         Apply, read back and restore the config's power settings so a start may use them.\n"
            "  power-recover --run-dir DIR --work-root DIR --run-id ID --processes-exited\n"
            "         Recover an unresolved native power journal with the cards idle.\n"
@@ -175,6 +175,8 @@ int power_recover_command(int argc, char** argv) {
         return ss::alive_recorded(*record).empty() && idle();
     };
     const auto shared = shared_power_root(work_root);
+    if (fs::canonical(work_root) != shared)
+        throw std::runtime_error("power-recover: --work-root must be BC_WORK_ROOT");
     const auto lock = bc::serving::power::detail::lock_power_owner(shared);
     power::LinuxHardware hardware("/");
     const auto root = fs::canonical(work_root) / "power";
@@ -188,10 +190,6 @@ int power_recover_command(int argc, char** argv) {
                 throw std::runtime_error("another unresolved power journal blocks recovery: " + path.string());
     };
     check_pending(records);
-    if (root != shared / "power") {
-        power::DiskRecords current(shared / "power/journals", shared / "power/receipts");
-        check_pending(current);
-    }
     // Re-check the owner lock and KFD idleness at every recovery write.
     const auto error = power::recover(target, hardware, records,
                                       [&] { return static_cast<bool>(lock) && idle(); }, exited);
@@ -247,8 +245,14 @@ int power_approve_command(int argc, char** argv) {
     const fs::path self = fs::read_symlink("/proc/self/exe");
     bc::serving::set_engine_identity_store(shared);
     default_calibration_store(opts, shared);
+    if (const auto refusal = bc::serving::sdk_refusal(self, bc::serving::current_sdk_environment()))
+        throw std::runtime_error(*refusal);
     const auto prefix = bc::serving::installed_prefix(self);
     if (prefix) {
+        const auto sdk = bc::serving::recorded_sdk_root(self);
+        if (!sdk)
+            throw std::runtime_error("installed release refusal: SDK provenance is absent");
+        bc::serving::verify_installed_prefix(self, *sdk);
         if (!engine_binary.empty() && fs::canonical(engine_binary) != fs::canonical(*prefix / "bin/radiance"))
             throw std::runtime_error("installed release refusal: engine binary differs from verified prefix");
         engine_binary = *prefix / "bin/radiance";
@@ -291,14 +295,7 @@ int power_approve_command(int argc, char** argv) {
             cards.push_back({parsed_role.value(), pci.value()});
         }
     }
-    // A rule for a helper role this config does not have is not an error here: it selects no card.
-    v2::S10PowerProfile usable = profile;
-    std::erase_if(usable.rules, [&](const v2::S10PowerRule& rule) {
-        return rule.role != "engine" && rule.role != "helper*" &&
-               std::none_of(targets.begin(), targets.end(),
-                            [&](const v2::S10PowerTarget& t) { return t.role == rule.role; });
-    });
-    if (usable.rules.empty()) {
+    if (profile.rules.empty()) {
         std::cout << "power-approve: this profile has no settings; there is nothing to approve\n";
         return 0;
     }
@@ -312,7 +309,7 @@ int power_approve_command(int argc, char** argv) {
         const auto card = hardware.inspect(pci.value());
         return card ? power::probe_of(card.value()) : v2::S10DeviceProbe{};
     };
-    const auto plan = v2::resolve_s10_power(usable, v2::PowerMode::kApply, evidence, {}, targets);
+    const auto plan = v2::resolve_s10_power(profile, v2::PowerMode::kApply, evidence, {}, targets);
     if (!plan) {
         std::cerr << v2::render_human("power-approve", plan.error());
         return 1;

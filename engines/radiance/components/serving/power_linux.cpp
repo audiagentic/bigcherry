@@ -12,6 +12,7 @@
 #include <type_traits>
 
 #include <fcntl.h>
+#include <sys/file.h>
 #include <unistd.h>
 
 namespace bc::serving::power {
@@ -281,6 +282,56 @@ v2::Result<CardSnapshot> LinuxHardware::do_inspect(const PciAddress& pci) {
     }
     return snapshot;
 }
+v2::Result<std::shared_ptr<void>> LinuxHardware::do_claim(const PciAddress& pci, bool need_idle) {
+    if (!PciAddress::parse(pci.value))
+        return problem(Code::invalid_value, "power.device", "invalid PCI BDF");
+    // The lock is on the card's own sysfs directory: every user and work root on this host meets the same file.
+    const auto device = root_ / "sys/bus/pci/devices" / pci.value;
+    auto held = std::make_shared<detail::FileDescriptor>(::open(device.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC));
+    if (!*held || ::flock(held->get(), LOCK_EX | LOCK_NB) != 0)
+        return problem(Code::admission_refused, "power.card",
+                       pci.value + ": another bc-serve power session has this card, or it cannot be claimed");
+    if (need_idle) {
+        const auto unknown = [&](const std::string& what) {
+            return problem(Code::admission_refused, "power.card",
+                           pci.value + ": cannot tell whether the card is idle (" + what + ")");
+        };
+        // location_id is bus * 256 + device * 8 + function.
+        const unsigned long domain = std::stoul(pci.value.substr(0, 4), nullptr, 16);
+        const unsigned long location = std::stoul(pci.value.substr(5, 2), nullptr, 16) * 256 +
+                                       std::stoul(pci.value.substr(8, 2), nullptr, 16) * 8 +
+                                       std::stoul(pci.value.substr(11, 1), nullptr, 16);
+        const auto kfd = root_ / "sys/class/kfd/kfd";
+        std::string gpu_id;
+        std::error_code ec;
+        for (fs::directory_iterator node(kfd / "topology/nodes", ec), end; !ec && node != end; node.increment(ec)) {
+            std::istringstream properties(read_text(node->path() / "properties").value_or(""));
+            unsigned long node_domain = 0, node_location = 0;
+            std::string key;
+            for (unsigned long value = 0; properties >> key >> value;) {
+                if (key == "domain") node_domain = value;
+                if (key == "location_id") node_location = value;
+            }
+            if (node_location == location && node_domain == domain && location != 0)
+                gpu_id = trim(read_text(node->path() / "gpu_id").value_or(""));
+        }
+        if (ec || gpu_id.empty())
+            return unknown("no compute topology entry");
+        for (fs::directory_iterator process(kfd / "proc", ec), end; !ec && process != end; process.increment(ec)) {
+            std::error_code missing;
+            if (fs::exists(process->path() / ("vram_" + gpu_id), missing))
+                return problem(Code::admission_refused, "power.card",
+                               pci.value + ": process " + process->path().filename().string() +
+                                   " has the card open; power is changed only on an idle card");
+            if (missing)
+                return unknown("process list unreadable");
+        }
+        if (ec)
+            return unknown("process list unreadable");
+    }
+    return std::shared_ptr<void>(std::move(held));
+}
+
 v2::Status LinuxHardware::do_execute(const PowerCommand& command) {
     auto operation = render(command);
     if (!operation)

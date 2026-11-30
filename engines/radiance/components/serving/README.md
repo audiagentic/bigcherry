@@ -76,7 +76,7 @@ The qualification is the controller's own durable receipt (`<work-root>/power/re
 BDF when an earlier apply of exactly that setting on the same board (device and subsystem ids,
 the `board=` part of the receipt's `identity` string) read back exactly and restored exactly. The kernel and amdgpu
 versions in that string and the receipt's workload are evidence only: an upgrade does not undo a qualification.
-The first such apply is the lab run `bc-serve power-approve CONFIG` (or a lab start with `--allow-power-apply --qualify-power`); it waives only the receipt match,
+The first such apply is the lab run `bc-serve power-approve CONFIG --work-root DIR --model-root MODEL_DIR` (or a lab start with `--allow-power-apply --qualify-power`); it waives only the receipt match,
 never the probed range or the gfx1100 pairing rule). The capability probe is the transaction's own read of the card. The S10 output (the typed manifest) goes straight to the
 power transaction; power is admitted once, before any measuring child, and the final serving manifest must carry the same
 effective settings. Power is not part of the live-policy calibration key; a record keeps the
@@ -92,6 +92,11 @@ Both owners also use a nonblocking host-local exclusive lock at
 exit; platform prepare, apply, restore and recovery hold it for their
 durable mutation. A busy or unavailable lock refuses the operation.
 Do not remove or replace the lock file. The durable journal checks remain mandatory.
+Each card that will be written is also claimed with a lock on its own sysfs directory, so two power sessions on one
+host cannot change one card whatever their work roots, and a card that a compute (KFD) process has open, or whose use
+cannot be read, is refused before the first write. These checks see only `bc-serve` claims and compute processes at that
+moment: they do not stop a job that starts later, or see graphics-only use. Scheduling the cards is the host's business.
+An unresolved journal blocks only starts that use its own work root.
 Do not create per-arm work roots for physical writes. Legacy private or
 XDG journal directories require an operator inventory and recovery before
 adopting the shared root; a scan of the shared root does not prove they

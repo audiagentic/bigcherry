@@ -62,7 +62,7 @@ Shipped model configurations name no power profile, so they use `default` from `
   `efficient` profile into the file and set `default: {extends: efficient}`; `default: {extends: stock}` goes back.
 - **Approval.** A profile with `default_mode: apply` is applied at start and restored at stop. Cards without a
   qualification receipt for these settings do not fail the start: nothing is written to any card and one warning names
-  them. `bc-serve power-approve CONFIG --work-root DIR` applies the config's
+  them. `bc-serve power-approve CONFIG --work-root DIR --model-root MODEL_DIR` applies the config's
   settings, reads them back, restores them and writes the receipts (`--profile-name` approves another profile). The lab
   flags `--allow-power-apply --qualify-power` on a start also write them. A receipt shows that apply, readback and restore worked, not that the settings are stable
   under load.

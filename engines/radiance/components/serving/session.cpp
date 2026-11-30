@@ -4216,7 +4216,9 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     draft.s10.power_rules = selected_power_rules(report.power_profiles, m.spec.intent.power.profile);
     if (!expected_native)   // a start that came here from the named store has logged it
         log_power_profile(report);
-    draft.s10.power_apply = m.spec.plan.power.mode == v2::PowerMode::kApply;   // replay what the stored plan chose
+    // This start's own request. A stored plan that chose otherwise differs and is refused here; its measurement is
+    // then sealed again with this start's power plan.
+    draft.s10.power_apply = in.power.apply;
     draft.s10.power_evidence = given.power.evidence;
     draft.s10.power_evidence.site_overrides = report.power_site;
     draft.s10.now_unix_s = static_cast<int64_t>(std::time(nullptr));
