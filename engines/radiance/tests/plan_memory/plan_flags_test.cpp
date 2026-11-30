@@ -1,4 +1,4 @@
-// Card-free test of rad0011's plan mode and start-up check (core/bc_plan_check.cpp): --plan-memory FILE, the check armed
+// Card-free test of rad0011's plan mode and start-up check (components/serving/bc_plan_check.cpp): --plan-memory FILE, the check armed
 // with an expected plan and floor (from a measured manifest in the engine; from the admission vectors here), and the one
 // start-up line. The manifest-to-check path through main()'s real call order is manifest_main_order_test.cpp. Built and run by tools/tests/patch/test_radiance_patch_packages.py with the admission
 // vectors and a scratch directory as arguments. Prints "ok" on success.

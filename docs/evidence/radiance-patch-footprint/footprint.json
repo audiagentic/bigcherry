@@ -164,14 +164,14 @@
   },
   "totals": {
     "composed_patches": 42,
-    "edits": 691,
+    "edits": 689,
     "anchors": 659,
     "upstream_anchors": 624,
     "created_target_anchors": 35,
     "anchor_sites": 681,
-    "anchor_bytes": 84216,
-    "inserted_bytes": 623821,
-    "created_edits": 32,
+    "anchor_bytes": 84211,
+    "inserted_bytes": 609999,
+    "created_edits": 30,
     "upstream_files": 84
   },
   "patches": [
@@ -988,8 +988,8 @@
       "upstream_anchors": 14,
       "created_target_anchors": 0,
       "anchor_sites": 14,
-      "anchor_bytes": 576,
-      "inserted_bytes": 3489,
+      "anchor_bytes": 571,
+      "inserted_bytes": 3557,
       "created_edits": 0
     },
     {
@@ -1252,8 +1252,6 @@
         "radiance-vtp44-evidence"
       ],
       "files_touched": [
-        "core/bc_plan_check.cpp",
-        "core/bc_plan_check.h",
         "core/bc_plan_memory.cpp",
         "core/bc_plan_memory.h",
         "core/engine_bringup.cpp"
@@ -1262,19 +1260,17 @@
         "core/engine_bringup.cpp"
       ],
       "created_files": [
-        "core/bc_plan_check.cpp",
-        "core/bc_plan_check.h",
         "core/bc_plan_memory.cpp",
         "core/bc_plan_memory.h"
       ],
-      "edits": 11,
+      "edits": 9,
       "anchors": 7,
       "upstream_anchors": 7,
       "created_target_anchors": 0,
       "anchor_sites": 7,
       "anchor_bytes": 300,
-      "inserted_bytes": 30397,
-      "created_edits": 4
+      "inserted_bytes": 16507,
+      "created_edits": 2
     },
     {
       "patch": "rad0031_ts_timeline",
@@ -2195,7 +2191,7 @@
       ],
       "anchors": 8,
       "anchor_sites": 8,
-      "anchor_bytes": 319,
+      "anchor_bytes": 314,
       "inserted_bytes": 998,
       "patch_count": 1
     },
@@ -2482,7 +2478,7 @@
       "anchors": 1,
       "anchor_sites": 1,
       "anchor_bytes": 87,
-      "inserted_bytes": 1905,
+      "inserted_bytes": 1973,
       "patch_count": 1
     },
     {

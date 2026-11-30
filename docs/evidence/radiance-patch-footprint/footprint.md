@@ -2,7 +2,7 @@
 
 Upstream pin: `fe12b49a610b6b7f57f747a84369441a258fabe3`.
 
-42 composed patches; **659 anchor edits** (624 upstream, 35 on patch-created files; 681 expected match sites); 691 total edits, 32 in created files; 84 upstream files.
+42 composed patches; **659 anchor edits** (624 upstream, 35 on patch-created files; 681 expected match sites); 689 total edits, 30 in created files; 84 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -29,7 +29,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0018_vtp14_n2_tp_ownership` | 11 | 0 | 17 | 17 | 17 | 1520 | 14520 |
 | `rad0044_expert_route_record` | 7 | 0 | 16 | 16 | 16 | 1285 | 13897 |
 | `rad0019_vtp14_n2_tp_ownership_fp8` | 6 | 0 | 15 | 15 | 15 | 3555 | 11204 |
-| `rad0070_managed_native_entry` | 4 | 0 | 14 | 14 | 14 | 576 | 3489 |
+| `rad0070_managed_native_entry` | 4 | 0 | 14 | 14 | 14 | 571 | 3557 |
 | `rad0020_vtp14_tp3_pipelined_prefill` | 7 | 0 | 13 | 13 | 13 | 1003 | 4490 |
 | `rad0027_mixed_one_pipelined_prefill` | 4 | 0 | 12 | 12 | 12 | 3219 | 5580 |
 | `rad0046_retained_moe_rows` | 7 | 1 | 12 | 12 | 13 | 605 | 4271 |
@@ -38,7 +38,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0023_ar_timeline` | 1 | 0 | 7 | 7 | 7 | 1677 | 4552 |
 | `rad0017_vtp14_n3_shared_rendezvous` | 4 | 5 | 7 | 7 | 12 | 909 | 49227 |
 | `rad0028_rank_consistent_block_drafts` | 3 | 0 | 7 | 7 | 7 | 694 | 2570 |
-| `rad0011_plan_memory` | 1 | 4 | 7 | 7 | 11 | 300 | 30397 |
+| `rad0011_plan_memory` | 1 | 2 | 7 | 7 | 9 | 300 | 16507 |
 | `rad0031_ts_timeline` | 1 | 0 | 6 | 6 | 6 | 1982 | 5023 |
 | `rad0021_vtp14_weighted_twoshot_3rank` | 3 | 0 | 6 | 3 | 6 | 1703 | 3253 |
 | `rad0030_int8_pipelined_prefill` | 3 | 0 | 6 | 6 | 6 | 959 | 1418 |
@@ -97,7 +97,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/runtime/issue.cpp` | 2 | 2 | 167 | `rad0045_expert_route_replay`, `rad0055_step_phase_trace` |
 | `tests/arch_fakes.h` | 2 | 2 | 112 | `rad0002_moe_remote_handoff`, `rad0045_expert_route_replay` |
 | `tests/abi_layout_table.h` | 1 | 9 | 375 | `rad0048_abi44_kv_contract` |
-| `core/fleet/fleet.cpp` | 1 | 8 | 319 | `rad0070_managed_native_entry` |
+| `core/fleet/fleet.cpp` | 1 | 8 | 314 | `rad0070_managed_native_entry` |
 | `core/plugin/select.cpp` | 1 | 8 | 1516 | `rad0016_vtp14_rank_code_selection` |
 | `libr4d/r4d_ar_oneshot_Nrank_exact.hip` | 1 | 7 | 1677 | `rad0023_ar_timeline` |
 | `core/device/aql.cpp` | 1 | 5 | 775 | `rad0016_vtp14_rank_code_selection` |

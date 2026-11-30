@@ -24,6 +24,7 @@ include("${BC_SERVING_V2_CMAKE}")
 target_link_libraries(rad_core PUBLIC bc_serving_v2)
 get_filename_component(_bc_serving "${BC_SERVING_V2_CMAKE}" DIRECTORY)
 target_sources(rad_core PRIVATE "${_bc_serving}/bc_serving_engine.cpp" "${_bc_serving}/bc_serving_managed_bind.cpp")
+target_sources(rad_core PRIVATE "${_bc_serving}/bc_plan_check.cpp")
 target_include_directories(rad_core PUBLIC "${_bc_serving}")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/fleet/config.h")
   target_compile_definitions(rad_core PRIVATE BC_RAD_NATIVE_FLEET_CONFIG=1)
@@ -183,7 +184,7 @@ PATCHES = (
             ),
             Edit(
                 id="managed-engine-exit-ends-process",
-                anchor=r"^            front_\.detach\(m\.entry\.name, 0\);$",
+                anchor=r"^ {8,12}front_\.detach\(m\.entry\.name, 0\);$",
                 text=('            if (bc_serving_managed()) {   /* BigCherry rad0070: no demand-driven reload of a managed engine */\n'
                       '                bc_serving_managed_note_engine_exit();\n'
                       '                g_stop.store(true);\n'
@@ -191,7 +192,7 @@ PATCHES = (
                 mode="insert_before",
                 guard=r"bc_serving_managed_note_engine_exit\(\);",
                 expect_matches=1, max_span_lines=2,
-                rationale="Fleet::reap is where Fleet learns an engine ended (the other front_.detach, in unload, has different indentation); a failed model would be loaded again by the next demand, which a managed owner never allows.",
+                rationale="Fleet::reap is where Fleet learns an engine ended (the reap detach is nested at eight or twelve spaces, while unload is at four; both reviewed pins have one such match); a failed model would be loaded again by the next demand, which a managed owner never allows.",
             ),
             Edit(
                 id="managed-exit-status",

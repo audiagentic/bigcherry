@@ -51,6 +51,9 @@ Single authority per fact and policy, no new manifest or compatibility path, mea
 
 ## Notes
 
+2026-11-30 candidate slice: relocate engine-independent bc_plan_check.h/cpp from rad0011 generated files into owned serving, byte-identical, add one source-list entry within existing rad0070 CMake hook. Leave native-dependent bc_plan_memory wrapper in patch. 2 fewer created edits, 13,822 fewer inserted patch bytes; upstream anchors unchanged. rad0070 reap anchor accepts indentation on both reviewed pins, exact unique match; 4 managed entry mechanics tests now pass (old fixture had stale indentation). 8 plan memory mechanics + 8 component coupling tests pass; full composed tree differs only by CMake line and relocation, final native rewrite gate passes. No changes to admission, ledger or runtime behavior by design. Full compiled plan flags test and runtime qualification outstanding; no heavy build while R9700 lease held. No trace demotion.
+
 ## Change Log
 
 - 2026-11-30T04:23:22.692283+00:00 (created-by): Created by agent
+- 2026-11-30T05:55:44.824263+00:00 (updated-by): Updated: section:notes
