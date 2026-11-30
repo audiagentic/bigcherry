@@ -37,6 +37,9 @@ using namespace rad;
 
 namespace {
 constexpr int kBlock = 16;
+/* Copies a tick may plan, as the engine sizes it at the production config (TierExec::sizes: four staging batches,
+ * the batch clamped to its floor of 64 entries at the 27B entry size): 256. */
+constexpr int64_t kMaxCopy = 256;
 constexpr int32_t G = 1;
 
 std::vector<KVGroupInfo> groups() {
@@ -63,6 +66,8 @@ struct Result {
     int64_t steps = 0, reachable = 0, duplicates = 0;
     int64_t host_lost = 0, subtree = 0, to_host = 0, promoted = 0, flushed = 0, revoked = 0, broken = 0;
     int64_t held_back = 0, demoted = 0, demoted_by_trim = 0, evicted = 0, breach = 0, waits = 0;
+    int64_t breach_reserve = 0, breach_alloc = 0, breach_restore = 0;
+    int64_t breach_pending = 0, breach_refused = 0, breach_waiting = 0, cushion = 0, holes = 0;
     std::vector<double> evict_us;   /* each room-making call: PCBinding::evict and the reserve trim */
 };
 
@@ -179,9 +184,15 @@ public:
         ++r_.steps;
         r_.reachable += pc_.size() * kBlock;
         int64_t dup = 0;
-        for (int c = 0; c < convs_; ++c)
-            for (const BlockHash& h : chain(c))
-                if (pc_.indexed(h) && tiers_.droppable(h)) ++dup;
+        for (int c = 0; c < convs_; ++c) {
+            bool gone = false;
+            for (const BlockHash& h : chain(c)) {
+                const bool in = pc_.indexed(h);
+                if (in && tiers_.droppable(h)) ++dup;
+                if (in && gone) { ++r_.holes; break; }   /* indexed past a block that is not: a hole */
+                gone = gone || !in;
+            }
+        }
         r_.duplicates += dup;
     }
 
@@ -195,6 +206,13 @@ public:
         r_.demoted = tiers_.stats().dropped;
         r_.evicted = pc_.stats().evictions;
         r_.breach = pc_.stats().overlap_breach;
+        r_.breach_reserve = pc_.stats().breach_reserve;
+        r_.breach_alloc = pc_.stats().breach_alloc;
+        r_.breach_restore = pc_.stats().breach_restore;
+        r_.breach_pending = pc_.stats().breach_pending;
+        r_.breach_refused = pc_.stats().breach_refused;
+        r_.breach_waiting = pc_.stats().breach_waiting;
+        r_.cushion = pc_.cushion_target();
         return r_;
     }
 
@@ -221,7 +239,7 @@ private:
         bool landed = false;
         for (int round = 0; round < 64; ++round) {
             std::vector<TierJob> v;
-            plan(8, &v);
+            plan(kMaxCopy, &v);
             if (v.empty()) break;
             for (const TierJob& j : v) tiers_.report(j, true);
             r_.flushed += (int64_t)v.size();
@@ -261,7 +279,7 @@ private:
     /* What the engine does around a step: copies planned and landed, the capacity pass, the reserve trim. */
     void step() {
         std::vector<TierJob> v;
-        plan(32, &v);
+        plan(kMaxCopy, &v);
         for (const TierJob& j : v) tiers_.report(j, true);
         if (tiers_.starved()) {
             v.clear();
@@ -457,6 +475,12 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
                     (long long)r.revoked, (long long)r.held_back, (long long)r.subtree, (long long)r.breach,
                     (long long)r.waits, med, mx, r.broken ? "  INVARIANT BROKEN" : "");
         *bad += r.broken > 0;
+        if (v.owner)
+            std::printf("  %s breaches: reserve trim %lld, room for an allocation %lld, room for a restore %lld; front copy "
+                        "out %lld, refused %lld, not yet planned %lld; cushion %lld; holes %lld\n", v.name,
+                        (long long)r.breach_reserve, (long long)r.breach_alloc, (long long)r.breach_restore,
+                        (long long)r.breach_pending, (long long)r.breach_refused, (long long)r.breach_waiting,
+                        (long long)r.cushion, (long long)r.holes);
         if (!v.bounded)
             std::printf("  copy-all: %lld copies to host, %lld VRAM copies given up after (%lld of them by the reserve "
                         "trim), %lld entries lost\n", (long long)r.to_host, (long long)r.demoted,
