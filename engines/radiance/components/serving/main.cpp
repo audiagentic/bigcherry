@@ -9,6 +9,7 @@
 #include "plan_cache.h"
 #include "power_qualification.h"
 #include "power_io.h"
+#include "power_profile_file.h"
 #include "rank_demand.h"
 #include "sha256.h"
 #include "config_loader.h"
@@ -77,9 +78,9 @@ void usage() {
            "                     no power apply; at stop every step must have committed or the exit is nonzero\n"
            "         [--native-config YAML --model-root DIR]  select native YAML for a v3 named start\n"
            "         [--step-phase-trace]  opt-in per-rank HIP event trace in run-dir; changes timing\n"
-           "         pre-measure strict-v2 power admission, optional hardware write only with explicit opt-in "
-           "and verified\n"
-           "         owner GPU lease; own one session in the foreground: measured manifest (a named start "
+           "         pre-measure strict-v2 power admission, optional hardware write only with a profile that "
+           "applies or the explicit\n"
+           "         opt-in; own one session in the foreground: measured manifest (a named start "
            "reuses the last measured one of its config from the --work-root store, else measures), engine from it, /health, start canary, then serve until `stop`, a "
            "signal or a\n"
            "         child's exit; every child stopped and verified gone before it returns. Select the config "
@@ -100,18 +101,20 @@ void usage() {
            "                 the score on a lab-profile plan measured afresh; the score fails unless every step committed\n"
             "  quality CONFIG --native-config YAML --model-root DIR --run-dir DIR\n"
             "                 --kld-record DIR --kld-corpus FILE   record a KL reference (DIR existing and empty)\n"
+           "  power-approve CONFIG --work-root DIR --model-root DIR [--profile-name NAME]\n"
+           "         Apply, read back and restore the config's power settings so a start may use them.\n"
            "  power-recover --run-dir DIR --work-root DIR --run-id ID --processes-exited\n"
-           "         Recover an unresolved native power journal under a verified GPU lease.\n"
+           "         Recover an unresolved native power journal with the cards idle.\n"
            "  stop   --run-dir DIR       ask the owner to stop; 0 once every child has exited\n"
            "  status --run-dir DIR [--json]   the owner's record: state, config, port, manifest, processes\n";
 }
 
 // This is host-local owner fencing, not a manifest/engine setting.
-fs::path shared_power_root() {
+// Power journals, receipts and the owner lock live in one work root per host: BC_WORK_ROOT when the host sets it, else
+// the one given.
+fs::path shared_power_root(const fs::path& work_root) {
     const char* configured = std::getenv("BC_WORK_ROOT");
-    if (!configured || !*configured)
-        throw std::runtime_error("physical power mutation requires BC_WORK_ROOT");
-    const fs::path root(configured);
+    const fs::path root = configured && *configured ? fs::path(configured) : fs::absolute(work_root);
     if (!root.is_absolute() || !fs::is_directory(root))
         throw std::runtime_error("BC_WORK_ROOT must be an existing absolute directory");
     return fs::canonical(root);
@@ -141,8 +144,6 @@ int power_recover_command(int argc, char** argv) {
         run_id.empty() || run_id.size() > 128 ||
         run_id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos)
         throw std::runtime_error("power-recover requires --run-dir DIR --work-root DIR --run-id ID --processes-exited");
-    if (!ss::owner_has_gpu_lease())
-        throw std::runtime_error("power-recover requires a verified GPU lease");
     const auto idle = [] {
         // Missing/unreadable process inventory does not establish idleness.
         std::error_code ec;
@@ -173,7 +174,9 @@ int power_recover_command(int argc, char** argv) {
         }
         return ss::alive_recorded(*record).empty() && idle();
     };
-    const auto shared = shared_power_root();
+    const auto shared = shared_power_root(work_root);
+    if (fs::canonical(work_root) != shared)
+        throw std::runtime_error("power-recover: --work-root must be BC_WORK_ROOT");
     const auto lock = bc::serving::power::detail::lock_power_owner(shared);
     power::LinuxHardware hardware("/");
     const auto root = fs::canonical(work_root) / "power";
@@ -187,13 +190,9 @@ int power_recover_command(int argc, char** argv) {
                 throw std::runtime_error("another unresolved power journal blocks recovery: " + path.string());
     };
     check_pending(records);
-    if (root != shared / "power") {
-        power::DiskRecords current(shared / "power/journals", shared / "power/receipts");
-        check_pending(current);
-    }
-    // Re-check live lease and KFD idleness at every recovery write.
+    // Re-check the owner lock and KFD idleness at every recovery write.
     const auto error = power::recover(target, hardware, records,
-                                      [&] { return ss::owner_has_gpu_lease() && idle(); }, exited);
+                                      [&] { return static_cast<bool>(lock) && idle(); }, exited);
     if (error) {
         std::cerr << "power-recover refused or failed: " << error->path << ": " << error->message << '\n';
         return 1;
@@ -212,6 +211,128 @@ void default_calibration_store(bc::serving::Options& opts, const std::filesystem
         std::cerr << "bc-serve: WARNING " << found.refusal << "; serving without live policy\n";
 }
 
+// Approve a profile's settings for one config's cards: apply, read back and restore each, leaving the receipts a start
+// requires. It shows that the writes work and are undone, not that the settings are stable under load.
+int power_approve_command(int argc, char** argv) {
+    namespace ss = bc::serving::session;
+    namespace power = bc::serving::power;
+    namespace v2 = bc::serving::v2;
+    Options opts;
+    std::string name, profile_name;
+    fs::path work_root, engine_binary, native_config;
+    for (int i = 2; i < argc; ++i) {
+        const std::string arg = argv[i];
+        auto need = [&]() {
+            if (++i >= argc) throw std::runtime_error("power-approve: " + arg + " requires a value");
+            return std::string(argv[i]);
+        };
+        if (arg == "--help" || arg == "-h") { usage(); return 0; }
+        else if (arg == "--work-root") work_root = need();
+        else if (arg == "--model-root") opts.model_root = need();
+        else if (arg == "--configs") opts.configs.emplace_back(need());
+        else if (arg == "--native-config") native_config = need();
+        else if (arg == "--engine-binary") engine_binary = need();
+        else if (arg == "--sys-root") opts.sys_root = need();
+        else if (arg == "--profile-name") profile_name = need();
+        else if (!arg.empty() && arg.front() != '-' && name.empty()) name = arg;
+        else throw std::runtime_error("power-approve: unknown or repeated option " + arg);
+    }
+    if (name.empty() || work_root.empty())
+        throw std::runtime_error("power-approve requires CONFIG and --work-root DIR");
+    const auto shared = shared_power_root(work_root);
+    if (fs::canonical(work_root) != shared)
+        throw std::runtime_error("power-approve: --work-root must be BC_WORK_ROOT");
+    const fs::path self = fs::read_symlink("/proc/self/exe");
+    bc::serving::set_engine_identity_store(shared);
+    default_calibration_store(opts, shared);
+    if (const auto refusal = bc::serving::sdk_refusal(self, bc::serving::current_sdk_environment()))
+        throw std::runtime_error(*refusal);
+    const auto prefix = bc::serving::installed_prefix(self);
+    if (prefix) {
+        const auto sdk = bc::serving::recorded_sdk_root(self);
+        if (!sdk)
+            throw std::runtime_error("installed release refusal: SDK provenance is absent");
+        bc::serving::verify_installed_prefix(self, *sdk);
+        if (!engine_binary.empty() && fs::canonical(engine_binary) != fs::canonical(*prefix / "bin/radiance"))
+            throw std::runtime_error("installed release refusal: engine binary differs from verified prefix");
+        engine_binary = *prefix / "bin/radiance";
+        opts.sets.push_back("engine.radiance_home=" + Json((*prefix / "radiance_home").string()).dump());
+        if (opts.configs.empty() && native_config.empty() && !std::getenv("BIGCHERRY_CONFIGS"))
+            opts.configs.push_back(*prefix / "configs");
+    }
+    opts.sets.push_back("layout.name=" + Json(name).dump());
+    ss::Hooks hooks;
+    hooks.power_profiles_file = shared / "power-profiles.yaml";
+    hooks.power_profiles_writable = true;
+    if (std::ifstream site(shared / "power-site.yaml"); site)
+        hooks.power_site_yaml.assign(std::istreambuf_iterator<char>(site), std::istreambuf_iterator<char>());
+    ss::NativeConfigInspection inspected;
+    ss::attach_inspected_config(opts, name, native_config, self, engine_binary, hooks, {}, {}, nullptr, &inspected);
+    const auto profile = ss::selected_power_rules(
+        inspected.power_profiles, profile_name.empty() ? inspected.x_bigcherry.power_profile() : profile_name);
+    std::cout << "power-approve: " << ss::describe_power_profile(profile) << '\n';
+
+    const Json facts = bc::serving::detect(opts.sys_root);
+    bc::serving::Options described = opts;
+    described.run_dir = "run-dir";
+    const auto resolved = bc::serving::resolve(described, facts);
+    std::vector<v2::S10PowerTarget> targets;
+    std::vector<power::SelectedGpu> cards;
+    for (const char* group : {"engine_cards", "helper_cards"}) {
+        const bool engine = std::string(group) == "engine_cards";
+        size_t index = 0;
+        for (const Json& selected : resolved.values.at("layout").at(group)) {
+            const std::string bdf = selected.get<std::string>();
+            const std::string role = engine ? "engine" : "helper" + std::to_string(index++);
+            std::string arch;
+            for (const Json& device : facts.at("gpus"))
+                if (device.at("bdf") == bdf) arch = device.at("arch").get<std::string>();
+            const auto parsed_role = power::Role::parse(role);
+            const auto pci = power::PciAddress::parse(bdf);
+            if (arch.empty() || !parsed_role || !pci)
+                throw std::runtime_error("power-approve: selected card " + bdf + " was not detected");
+            targets.push_back({role, bdf, arch});
+            cards.push_back({parsed_role.value(), pci.value()});
+        }
+    }
+    if (profile.rules.empty()) {
+        std::cout << "power-approve: this profile has no settings; there is nothing to approve\n";
+        return 0;
+    }
+    power::LinuxHardware hardware(opts.sys_root);
+    v2::S10PowerEvidence evidence;
+    evidence.site_overrides = inspected.power_site;
+    evidence.qualify = true;
+    evidence.probe = [&hardware](const std::string& bdf) {
+        const auto pci = power::PciAddress::parse(bdf);
+        if (!pci) return v2::S10DeviceProbe{};
+        const auto card = hardware.inspect(pci.value());
+        return card ? power::probe_of(card.value()) : v2::S10DeviceProbe{};
+    };
+    const auto plan = v2::resolve_s10_power(profile, v2::PowerMode::kApply, evidence, {}, targets);
+    if (!plan) {
+        std::cerr << v2::render_human("power-approve", plan.error());
+        return 1;
+    }
+    const auto lock = power::detail::lock_power_owner(shared);
+    power::DiskRecords records(shared / "power/journals", shared / "power/receipts");
+    const auto pending = records.unresolved_journals();
+    if (!pending) throw std::runtime_error(pending.error().message);
+    if (!pending.value().empty())
+        throw std::runtime_error("an unresolved power journal blocks approval (see power-recover): " +
+                                 pending.value().front().string());
+    const std::string run_id = "approve-" + bc::serving::new_instance_id();
+    if (const auto error = ss::approve_power(plan.value(), cards, hardware, records,
+                                             [&lock] { return static_cast<bool>(lock); }, run_id, name)) {
+        std::cerr << "power-approve failed: " << error->path << ": " << error->message << "\nrun id " << run_id
+                  << "; if its journal is unresolved, run bc-serve power-recover\n";
+        return 1;
+    }
+    std::cout << "power-approve: applied, read back and restored; receipt " << run_id
+              << ". This does not show the settings are stable under load.\n";
+    return 0;
+}
+
 // RSC02: serve | start | stop | status
 int session_command(const std::string& cmd, int argc, char** argv) {
     namespace ss = bc::serving::session;
@@ -222,7 +343,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     if (cmd == "quality") quality.emplace();
     bool record_requested = false;
     fs::path calibration_records;
-    bool allow_power_apply = false, qualify_power = false, detached_owner = false;
+    bool allow_power_apply = false, qualify_power = false;
     bool strict_production_features = false;
     bool step_phase_trace = false;
     bool json = false;
@@ -290,8 +411,6 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         } else if (arg == "--allow-power-apply") {
             allow_power_apply = true;
             passed.push_back(arg);
-        } else if (arg == "--detached-owner" && cmd == "serve") {
-            detached_owner = true;   // set by `start` on the owner it detaches; not an operator option
         } else if (arg == "--qualify-power") {
             qualify_power = true;   // lab only: the apply that produces the receipt later applies are matched against
             passed.push_back(arg);
@@ -313,7 +432,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         throw std::runtime_error(cmd +
                                  ": --run-dir DIR is required (the session's lock, socket, record, logs)");
     if (qualify_power && !allow_power_apply)
-        throw std::runtime_error("--qualify-power is a lab apply: it needs --allow-power-apply (and a held gpu lease)");
+        throw std::runtime_error("--qualify-power is a lab apply: it needs --allow-power-apply");
     if (!lab_experiment_file.empty() && !quality && allow_power_apply)
         throw std::runtime_error("serve --lab-experiment is a stock-power lab run: it takes no --allow-power-apply");
     // Read and checked whole before any plan, so a bad schedule never costs a measurement.
@@ -474,7 +593,6 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     if (cmd == "start") {
         std::vector<std::string> child = {self.string(), "serve"};
         child.insert(child.end(), passed.begin(), passed.end());
-        child.push_back("--detached-owner");
         // --run-dir as an absolute path: the detached owner does not share this shell's directory assumptions
         for (size_t i = 0; i + 1 < child.size(); ++i)
             if (child[i] == "--run-dir")
@@ -495,7 +613,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     if (!native_config.empty())
         inputs.native_admission = ss::NativeAdmissionRequest{native_config, opts.model_root, {}};
     // Hardware and durable records live through the entire foreground owner.
-    // A real write needs BOTH an explicit opt-in and a live ancestor-bound lease.
+    // A real write needs a profile that applies (or the opt-in), a qualifying receipt and the work root's owner lock.
     bc::serving::power::LinuxHardware hardware(opts.sys_root);
     // Receipts outlive the run: a later start finds the earlier apply receipts that qualify a setting. Without a work
     // root (tests, one-off runs) they stay in the run directory and qualify nothing across runs.
@@ -510,6 +628,16 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         if (!pci) return bc::serving::v2::S10DeviceProbe{};
         const auto card = hardware.inspect(pci.value());
         return card ? bc::serving::power::probe_of(card.value()) : bc::serving::v2::S10DeviceProbe{};
+    };
+    // Said once per start, however many plans the start resolves.
+    inputs.power.evidence.unapproved = [warned = std::make_shared<bool>(false)](const std::vector<std::string>& cards) {
+        if (!std::exchange(*warned, true)) {
+            std::string list;
+            for (const auto& card : cards) list += (list.empty() ? "" : ", ") + card;
+            std::cerr << "bc-serve: WARNING the power profile is not applied and nothing is written to any card: no "
+                         "approval (qualification receipt) for these settings on " << list
+                      << ". To approve them run: bc-serve power-approve CONFIG --work-root DIR\n";
+        }
     };
     inputs.power.evidence.qualified_by = [&hardware, receipts_dir](const std::string& bdf,
                                                                    const bc::serving::v2::PowerSettings& settings) {
@@ -528,23 +656,20 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     // A refused stored measurement runs this start once more, so the session is made, not just built: each attempt has
     // its own power transaction and lock. Quality and lab runs reuse nothing.
     const bool retryable = !quality && !lab_serve;
-    const bool leased = ss::owner_has_gpu_lease();
     const auto make_session = [&]() -> ss::Session {
-    auto power = std::make_shared<ss::ManifestPower>(
-        hardware, records, sensor, [] { return ss::owner_has_gpu_lease(); }, config_name);
-    if (detached_owner)
-        power->set_detached();
     // Keep the fence until the native session owner and its transaction exit.
     auto power_lock = std::make_shared<bc::serving::power::detail::FileDescriptor>();
+    auto power = std::make_shared<ss::ManifestPower>(
+        hardware, records, sensor, [power_lock] { return static_cast<bool>(*power_lock); }, config_name);
     ss::Session session;
     session.power_hook.begin_manifest = [power, work_root, power_lock](const fs::path&, const bc::serving::v2::Manifest& plan, bc::serving::v2::PlanUse use) -> bc::serving::v2::Status {
         if (plan.spec.plan.power.mode == bc::serving::v2::PowerMode::kApply) {
             try {
-                const auto root = shared_power_root();
-                if (work_root.empty() || !fs::equivalent(root, work_root))
-                    throw std::runtime_error("physical apply requires --work-root matching BC_WORK_ROOT");
-                if (!ss::owner_has_gpu_lease())
-                    throw std::runtime_error("physical apply requires a verified GPU lease");
+                if (work_root.empty())
+                    throw std::runtime_error("applying power settings requires --work-root");
+                const auto root = shared_power_root(work_root);
+                if (!fs::equivalent(root, work_root))
+                    throw std::runtime_error("applying power settings requires --work-root matching BC_WORK_ROOT");
                 if (*power_lock)
                     throw std::runtime_error("duplicate native power admission");
                 *power_lock = bc::serving::power::detail::lock_power_owner(root);
@@ -585,10 +710,14 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.plan = [inputs, power_site_yaml](const fs::path& rd, const ss::Hooks& given) {
         ss::Hooks hooks = given;
         hooks.power_site_yaml = power_site_yaml;
+        if (!inputs.work_root.empty()) {
+            hooks.power_profiles_file = fs::absolute(inputs.work_root) / "power-profiles.yaml";
+            hooks.power_profiles_writable = true;
+        }
         return ss::plan_engine_only(inputs, rd, hooks);
     };
-    if (retryable)   // a start that held a GPU lease must still hold it
-        session.may_measure_again = [leased] { return !leased || ss::owner_has_gpu_lease(); };
+    if (retryable)
+        session.may_measure_again = [] { return true; };
     return session;
     };
     return ss::serve_measuring_again(make_session);
@@ -684,16 +813,24 @@ int explain_command(int argc, char** argv) {
     if (!native_config.empty() &&
         (opts.model_root.empty() || !fs::is_regular_file(native_config) || !fs::is_directory(opts.model_root)))
         throw std::runtime_error("explain: --native-config and --model-root must name an existing file and directory");
+    // explain reads the work root's power profiles and writes nothing.
+    ss::Hooks reading;
+    if (!work_root.empty())
+        reading.power_profiles_file = fs::absolute(work_root) / "power-profiles.yaml";
     // The config is its native YAML: read it, device-free, through the engine's parser before resolving.
     try {
-        ss::attach_inspected_config(opts, name, native_config, self, engine_binary, ss::Hooks{});
+        ss::attach_inspected_config(opts, name, native_config, self, engine_binary, reading);
     } catch (const ss::PlanFailed& error) {
         throw std::runtime_error(std::string("explain: ") + error.what());
     }
 const std::string cache_note = work_root.empty()
         ? "named-config store: off (no --work-root); every start measures"
         : "named-config store: " + work_root.string();
-    const auto resolved = bc::serving::resolve(opts, bc::serving::detect(opts.sys_root));
+    // A start puts live heat in its run directory; explain has none, so it shows that default under a stand-in one.
+    Options described = opts;
+    if (described.run_dir.empty())
+        described.run_dir = "run-dir";
+    const auto resolved = bc::serving::resolve(described, bc::serving::detect(opts.sys_root));
     if (!native_config.empty()) {
         ss::EnginePlanInputs preflight;
         preflight.options = opts;
@@ -711,7 +848,7 @@ const std::string cache_note = work_root.empty()
             ~Cleanup() { std::error_code ignored; fs::remove_all(path, ignored); }
         } cleanup{scratch};
         try {
-            const ss::EngineStart plan = ss::plan_engine_only(preflight, scratch, ss::Hooks{});
+            const ss::EngineStart plan = ss::plan_engine_only(preflight, scratch, reading);
             const Json& report = plan.native_preflight_receipt;
             if (json) {
                 std::cout << Json{{"result", "pass"}, {"config", name}, {"values", plan.native_preflight_values},
@@ -756,6 +893,8 @@ int main(int argc, char** argv) {
                 return explain_command(argc, argv);
             if (cmd == "power-recover")
                 return power_recover_command(argc, argv);
+            if (cmd == "power-approve")
+                return power_approve_command(argc, argv);
             if (cmd == "helper-exec")
                 return bc::serving::session::helper_exec_command(argc, argv);
             if (cmd == "serve" || cmd == "start" || cmd == "quality" || cmd == "stop" || cmd == "status")

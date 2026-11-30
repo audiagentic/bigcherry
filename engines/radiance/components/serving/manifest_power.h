@@ -21,12 +21,7 @@ struct PowerExecution {
 class ManifestPower final {
   public:
     ManifestPower(power::Hardware& hardware, power::Records& records, power::Sensor& sensor,
-                  power::SessionPower::Predicate lease, std::string workload = {});
-    // This owner was detached by `bc-serve start`. An applying plan is then refused before any write: the lease the
-    // owner runs under is held for a process that `start` leaves when it returns, so the stop could not restore.
-    void set_detached() noexcept {
-        detached_ = true;
-    }
+                  power::SessionPower::Predicate owner, std::string workload = {});
     // `plan` is the S10 output (a strictly read, typed manifest); its digest is a record in the receipt, not an input.
     v2::Status begin(const v2::Manifest& plan, v2::PlanUse use);
     v2::Status verify_serving(const std::filesystem::path& manifest);
@@ -41,8 +36,8 @@ class ManifestPower final {
     power::Hardware& hardware_;
     power::Records& records_;
     power::Sensor& sensor_;
-    power::SessionPower::Predicate lease_;
-    bool verified_exit_ = false, detached_ = false;
+    power::SessionPower::Predicate owner_;
+    bool verified_exit_ = false;
     std::string workload_;   // the config that ran; receipt evidence only
     std::unique_ptr<power::SessionPower> transaction_;
     std::optional<PowerExecution> execution_;
@@ -51,10 +46,11 @@ class ManifestPower final {
     std::vector<std::optional<power::Window>> floor_;
 };
 
-// Verify an actual agent-lease JSON record by expiry, instance and a live
-// ancestor PID. No parsing of 'agent-lease status' or inherited claim of a
-// held lease. The owner calls this only for an explicitly opted-in apply.
-bool owner_has_gpu_lease(const std::filesystem::path& leases = "/control/leases",
-                         const std::filesystem::path& proc = "/proc");
+// `bc-serve power-approve`: apply a resolved plan, read it back and restore the originals through the same transaction
+// a start uses, which leaves the receipts that approve these settings on these cards. No engine runs in between, so it
+// says nothing about stability under load. `cards` are in the plan's device order.
+v2::Status approve_power(const v2::PowerPlan& resolved, const std::vector<power::SelectedGpu>& cards,
+                         power::Hardware& hardware, power::Records& records, power::SessionPower::Predicate owner,
+                         const std::string& run_id, const std::string& workload);
 
 } // namespace bc::serving::session

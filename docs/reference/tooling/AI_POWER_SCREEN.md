@@ -18,7 +18,8 @@ independent. It uses its idea of a small repeated FP16 GEMM and load gaps,
 rather than the original app, dynamic ABI declarations or hardcoded card
 settings. No copied third-party code or assets.
 
-One canonical `engines/radiance/power-profiles.yaml` remains the named profile
+A power profile file in the format bc-serve reads (`<work-root>/power-profiles.yaml`;
+example `engines/radiance/examples/power-profiles.efficient.yaml`) is the named profile
 intent. The platform reads it through `hardware.power_profiles`; no new
 profile file format or duplicate resolver. PWR07/08 and the existing owner
 transaction remain responsible for consent, hardware changes and recovery.
@@ -61,7 +62,7 @@ ceiling using actual device facts, not the example tuner's settings.
 agent-lease acquire gpu --ttl 12m --est 5m --wait -- \
     env PYTHONPATH=tools python -m bigcherry gpu-ai-screen \
     --probe "$BC_WORK_ROOT/ai-power-screen/ai-probe" \
-    --profiles engines/radiance/power-profiles.yaml \
+    --profiles "$BC_WORK_ROOT/power-profiles.yaml" \
     --profile stock --stock-confirmed \
     --bdf "$GPU_BDF" --arch "$GPU_ARCH" --role "$GPU_ROLE" \
     --dtype fp16 --n 768 --seconds "$SCREEN_SECONDS" --pause-ms 0 2 \

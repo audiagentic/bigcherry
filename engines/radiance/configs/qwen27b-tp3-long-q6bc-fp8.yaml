@@ -40,7 +40,6 @@ models:
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
 x-bigcherry:
   schema: 1
-  power: {profile: efficient}
   description: "qwen27b-tp3-long-q6bc with an fp8 cache: the largest 27B pool, about 1.52 M tokens against 993 K"
   variant-of: "qwen27b-tp3-long-q6bc"
   differs: ["models.qwen27b.kv-cache-dtype"]

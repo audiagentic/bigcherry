@@ -2,20 +2,14 @@
 #include "manifest_writer.h"
 
 #include <algorithm>
-#include <charconv>
 #include <chrono>
 #include <cstdlib>
-#include <ctime>
 #include <fstream>
 #include <iterator>
-#include <limits>
 #include <set>
-#include <sstream>
-#include <string_view>
 #include <utility>
 
 #include <nlohmann/json.hpp>
-#include <unistd.h>
 
 namespace bc::serving::session {
 namespace {
@@ -69,117 +63,36 @@ bool same_policy(const power::PowerPlan& x, const power::PowerPlan& y) {
     }
     return true;
 }
-std::string file_text(const std::filesystem::path& path) {
-    std::ifstream in(path);
-    if (!in)
-        return {};
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-}
-std::optional<pid_t> parent_of(pid_t pid, const std::filesystem::path& proc) {
-    std::ifstream in(proc / std::to_string(pid) / "stat");
-    std::string line;
-    if (!std::getline(in, line))
-        return {};
-    const size_t end = line.rfind(") ");
-    if (end == std::string::npos)
-        return {};
-    std::istringstream rest(line.substr(end + 2));
-    char state = 0;
-    pid_t parent = 0;
-    if (!(rest >> state >> parent) || state == 'Z' || state == 'X')
-        return {};
-    return parent;
-}
-bool utc_instant(std::string_view input) {
-    // The lease timestamp must be a complete UTC RFC3339 instant. Never
-    // accept a numeric prefix followed by arbitrary text or a local offset.
-    if (input.size() < 20 || input[4] != '-' || input[7] != '-' || input[10] != 'T' || input[13] != ':' ||
-        input[16] != ':')
-        return false;
-    const auto number = [input](size_t begin, size_t width) -> std::optional<int> {
-        int value = 0;
-        const auto* first = input.data() + begin;
-        const auto parsed = std::from_chars(first, first + width, value);
-        if (parsed.ec != std::errc{} || parsed.ptr != first + width)
-            return std::nullopt;
-        return value;
-    };
-    const auto year = number(0, 4), month = number(5, 2), day = number(8, 2);
-    const auto hour = number(11, 2), minute = number(14, 2), second = number(17, 2);
-    if (!year || !month || !day || !hour || !minute || !second)
-        return false;
-    size_t zone = 19;
-    if (input[zone] == '.') {
-        ++zone;
-        const size_t start = zone;
-        while (zone < input.size() && input[zone] >= '0' && input[zone] <= '9')
-            ++zone;
-        if (zone == start)
-            return false;
-    }
-    if (input.substr(zone) != "Z" && input.substr(zone) != "+00:00")
-        return false;
-    if (*year < 2020 || *month < 1 || *month > 12 || *day < 1 || *day > 31 || *hour < 0 || *hour > 23 ||
-        *minute < 0 || *minute > 59 || *second < 0 || *second > 59)
-        return false;
-    std::tm utc{};
-    utc.tm_year = *year - 1900;
-    utc.tm_mon = *month - 1;
-    utc.tm_mday = *day;
-    utc.tm_hour = *hour;
-    utc.tm_min = *minute;
-    utc.tm_sec = *second;
-    const std::tm expected = utc;
-    // timegm normalizes impossible dates; reject those.
-    (void)::timegm(&utc);
-    return utc.tm_year == expected.tm_year && utc.tm_mon == expected.tm_mon &&
-           utc.tm_mday == expected.tm_mday && utc.tm_hour == expected.tm_hour &&
-           utc.tm_min == expected.tm_min && utc.tm_sec == expected.tm_sec;
-}
-
 } // namespace
 
-bool owner_has_gpu_lease(const std::filesystem::path& leases, const std::filesystem::path& proc) {
-    const auto bytes = file_text(leases / "gpu.json");
-    if (bytes.empty())
-        return false;
-    const auto data = nlohmann::json::parse(bytes, nullptr, false);
-    if (!data.is_object() || !data.contains("expires") || !data["expires"].is_string() ||
-        !data.contains("pids") || !data["pids"].is_array() || !utc_instant(data["expires"].get<std::string>()))
-        return false;
-    // An expired lease whose holder is still alive (agent-lease calls it overrun) is still held: agent-lease frees only a
-    // lease whose processes are gone, so no one else can take the cards. Requiring an unexpired lease here would refuse
-    // the restore of a model that outlived its ttl and leave the cards tuned.
-    const char* instance = std::getenv("AGENT_INSTANCE");
-    if (instance == nullptr || *instance == '\0' || !data.contains("instance") ||
-        !data["instance"].is_string() || data["instance"] != instance)
-        return false; // apply needs an explicit verified instance, not merely matching PIDs
-    std::set<pid_t> live;
-    for (const auto& pid : data["pids"]) {
-        if (!pid.is_number_integer() || pid.get<int64_t>() <= 1 ||
-            pid.get<int64_t>() > std::numeric_limits<pid_t>::max())
-            return false;
-        auto candidate = static_cast<pid_t>(pid.get<int64_t>());
-        if (parent_of(candidate, proc))
-            live.insert(candidate);
+v2::Status approve_power(const v2::PowerPlan& resolved, const std::vector<power::SelectedGpu>& cards,
+                         power::Hardware& hardware, power::Records& records, power::SessionPower::Predicate owner,
+                         const std::string& run_id, const std::string& workload) {
+    if (resolved.mode != v2::PowerMode::kApply || resolved.devices.size() != cards.size())
+        return refusal("approval needs an applying plan for exactly the selected cards");
+    const auto digest = power::Digest::parse(resolved.profile_digest);
+    if (!digest)
+        return digest.error();
+    power::PowerPlan plan;
+    plan.mode = power::Mode::apply;
+    plan.profile = resolved.profile;
+    plan.profile_digest = digest.value();
+    plan.manifest_digest = digest.value();   // no serving manifest: the receipt records the approved settings' digest
+    for (size_t i = 0; i < cards.size(); ++i) {
+        if (resolved.devices[i].bdf != cards[i].pci.value)
+            return refusal("approval card order differs from the resolved plan");
+        plan.devices.push_back({cards[i], power::tuning_of(resolved.devices[i].settings)});
     }
-    if (live.empty())
-        return false;
-    pid_t current = ::getpid();
-    for (size_t step = 0; step < 64U && current > 1; ++step) {
-        if (live.contains(current))
-            return true;
-        const auto parent = parent_of(current, proc);
-        if (!parent || *parent == current)
-            break;
-        current = *parent;
-    }
-    return false;
+    power::SessionPower transaction(plan, run_id, hardware, records, std::move(owner), [] { return true; });
+    transaction.set_workload(workload);
+    if (auto error = transaction.begin())
+        return error;
+    return transaction.finish();
 }
 
 ManifestPower::ManifestPower(power::Hardware& hardware, power::Records& records, power::Sensor& sensor,
-                             power::SessionPower::Predicate lease, std::string workload)
-    : hardware_(hardware), records_(records), sensor_(sensor), lease_(std::move(lease)),
+                             power::SessionPower::Predicate owner, std::string workload)
+    : hardware_(hardware), records_(records), sensor_(sensor), owner_(std::move(owner)),
       workload_(std::move(workload)) {}
 
 v2::Status ManifestPower::begin(const v2::Manifest& manifest, v2::PlanUse use) {
@@ -192,13 +105,8 @@ v2::Status ManifestPower::begin(const v2::Manifest& manifest, v2::PlanUse use) {
     const auto plan = power::bind(manifest, selected.value());
     if (!plan)
         return plan.error();
-    // Whether to apply was decided once, by the S10 plan (the profile's default_mode or --allow-power-apply); the lease,
+    // Whether to apply was decided once, by the S10 plan (the profile's default_mode or --allow-power-apply); the owner lock,
     // the probe ranges, the qualifying receipt and the readback still gate every write.
-    if (detached_ && plan.value().mode == power::Mode::apply)
-        return refusal("a plan that applies power settings cannot be served by `bc-serve start`: the detached owner "
-                       "leaves the gpu lease when start returns, so the stop could not restore the cards. Run the owner "
-                       "as the lease's command: agent-lease acquire gpu --ttl T --purpose P -- bc-serve serve CONFIG "
-                       "..., and end it with bc-serve stop");
     for (const auto& bdf : manifest.spec.processes.engine.device.gpus) {
         const auto pci = power::PciAddress::parse(bdf);
         if (!pci)
@@ -210,7 +118,7 @@ v2::Status ManifestPower::begin(const v2::Manifest& manifest, v2::PlanUse use) {
     // receipt. The authenticated instance id names the immutable origin only.
     execution_ = PowerExecution{"power-" + new_instance_id(), manifest.metadata.instance_id};
     transaction_ = std::make_unique<power::SessionPower>(plan.value(), execution_->run_id, hardware_, records_,
-                                                         lease_, [this] { return verified_exit_; });
+                                                         owner_, [this] { return verified_exit_; });
     transaction_->set_workload(workload_);
     return transaction_->begin();
 }

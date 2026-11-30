@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261129_232522_the-release-no-longer-depends_6279",
+  "files": [
+    "engines/radiance/components/serving/manifest_power.cpp",
+    "engines/radiance/components/serving/power_transaction.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "BREAKING: bc-serve no longer reads the dev container's GPU lease. Power writes are gated by the work root's power owner lock with the existing journals, receipts, range probes, readback and restore; start may serve an applying config; BC_WORK_ROOT is optional. Adds bc-serve power-approve.",
+  "timestamp-utc": "2026-11-29T23:25:22.538665Z",
+  "user-summary-candidate": "The release no longer depends on a platform GPU lease; power settings can be approved with bc-serve power-approve."
+}

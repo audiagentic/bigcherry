@@ -17,6 +17,7 @@
 #include "sha256.h"
 #include "stored_manifest.h"
 #include "stored_manifest_cache.h"
+#include "power_profile_file.h"
 #include "v2/document_bytes.h"
 #include "v2/s8_rules.h"
 #include "serving_codec.h"
@@ -2503,12 +2504,43 @@ ManifestRun run_to_completion(const std::vector<std::string>& argv, const Env& e
 }
 
 v2::S10PowerProfile selected_power_rules(const v2::PowerProfiles& loaded, const std::string& name) {
-    if (name == "stock") return {name, {}};
     const auto found = loaded.find(name);
-    if (found == loaded.end())
-        throw PlanFailed("native config admission: x-bigcherry.power.profile " + name +
-                         " is not a profile of engines/radiance/power-profiles.yaml");
+    if (found == loaded.end()) {
+        std::string known;
+        for (const auto& [other, ignored] : loaded)
+            known += (known.empty() ? "" : ", ") + other;
+        throw PlanFailed("native config admission: power profile " + name +
+                         " (x-bigcherry.power.profile, \"default\" when absent) is not in the power profile file; it has: " +
+                         known);
+    }
     return found->second;
+}
+
+static void log_power_profile(const NativeConfigInspection& inspected) {
+    std::cerr << "bc-serve: power profile "
+              << describe_power_profile(selected_power_rules(inspected.power_profiles, inspected.x_bigcherry.power_profile()))
+              << '\n';
+}
+
+// What of the selected profile a stored manifest's bytes reflect: a change re-seals the stored measurement.
+static std::string power_selection_inputs(const NativeConfigInspection& inspected) {
+    const std::string name = inspected.x_bigcherry.power_profile();
+    const auto profile = selected_power_rules(inspected.power_profiles, name);
+    const auto settings = [](const v2::PowerSettings& s) {
+        Json out = Json::object();
+        for (const auto& [key, value] : {std::pair<const char*, std::optional<int64_t>>{"sclk_max_mhz", s.sclk_max_mhz},
+                                         {"sclk_offset_mhz", s.sclk_offset_mhz}, {"vddgfx_offset_mv", s.vddgfx_offset_mv},
+                                         {"mclk_max_mhz", s.mclk_max_mhz}, {"power_cap_w", s.power_cap_w}})
+            if (value) out[key] = *value;
+        return out;
+    };
+    Json rules = Json::array(), site = Json::object();
+    for (const auto& rule : profile.rules)
+        rules.push_back({{"role", rule.role}, {"arch", rule.arch}, {"settings", settings(rule.settings)}});
+    for (const auto& [bdf, patch] : inspected.power_site)
+        site[bdf] = settings({patch.vddgfx_offset_mv, patch.sclk_max_mhz, patch.mclk_max_mhz, patch.sclk_offset_mhz,
+                              patch.power_cap_w});
+    return Json{{"profile", name}, {"apply", profile.apply_by_default}, {"rules", rules}, {"site", site}}.dump();
 }
 
 namespace {
@@ -2534,33 +2566,47 @@ NativeConfigInspection inspect_native_config(const fs::path& engine, const Nativ
     }
     NativeExecutionRoot::require_descriptor_matches(resolution_root_fd, snapshot.resolution_root());
 
-    // The profile file compiled into bc-serve goes to the same engine call on a second sealed descriptor: the engine's
-    // YAML parser is the only one, and its JSON comes back inside the report.
-    auto profiles = std::make_shared<PinnedManifest>(v2::embedded_power_profiles_yaml());
-    // This host's power-site.yaml, when there is one, goes the same way on a third descriptor.
+    // The power profile file goes to the same engine call on a second sealed descriptor: the engine's YAML parser is
+    // the only one, and its JSON comes back inside the report. This host's power-site.yaml, when there is one, goes the
+    // same way on a third.
     std::shared_ptr<PinnedManifest> site;
-    std::vector<std::string> argv = {absolute_engine.string(), "--bc-inspect-native-config",
-                                     std::to_string(input->descriptor()), "--bc-profile-fd",
-                                     std::to_string(profiles->descriptor())};
-    std::vector<int> extra = {profiles->descriptor()};
-    if (!hooks.power_site_yaml.empty()) {
+    if (!hooks.power_site_yaml.empty())
         site = std::make_shared<PinnedManifest>(hooks.power_site_yaml);
-        argv.insert(argv.end(), {"--bc-site-fd", std::to_string(site->descriptor())});
-        extra.push_back(site->descriptor());
-    }
-    const ManifestRun result = run_planning_child(argv, complete_environment, hooks, ChildKind::native_config_inspector,
-                                                  "native config inspector", input->descriptor(), resolution_root_fd,
-                                                  v2::kMaxDocumentBytes, extra);
-    NativeExecutionRoot::require_descriptor_matches(resolution_root_fd, snapshot.resolution_root());
-    if (result.exit != 0)
-        throw PlanFailed("native config inspector: matched Radiance rejected the admitted YAML snapshot: " +
-                         tail_text(result.err));
-    if (result.out.empty() || result.out.size() > v2::kMaxDocumentBytes)
-        throw PlanFailed("native config inspector: report is empty or exceeds the strict JSON limit");
-    const auto report = v2::parse_strict_json(result.out, "native config inspector report");
-    if (!report || !report.value().is_object())
-        throw PlanFailed("native config inspector: report failed strict protocol or snapshot identity validation");
-    return parse_native_config_report(report.value(), snapshot);
+    const auto inspect = [&](const std::string& profiles_yaml) -> Json {
+        auto profiles = std::make_shared<PinnedManifest>(profiles_yaml);
+        std::vector<std::string> argv = {absolute_engine.string(), "--bc-inspect-native-config",
+                                         std::to_string(input->descriptor()), "--bc-profile-fd",
+                                         std::to_string(profiles->descriptor())};
+        std::vector<int> extra = {profiles->descriptor()};
+        if (site) {
+            argv.insert(argv.end(), {"--bc-site-fd", std::to_string(site->descriptor())});
+            extra.push_back(site->descriptor());
+        }
+        if (::lseek(input->descriptor(), 0, SEEK_SET) < 0)
+            throw PlanFailed("native config inspector: cannot rewind the admitted YAML: " + errno_text());
+        const ManifestRun result = run_planning_child(argv, complete_environment, hooks,
+                                                      ChildKind::native_config_inspector, "native config inspector",
+                                                      input->descriptor(), resolution_root_fd, v2::kMaxDocumentBytes, extra);
+        NativeExecutionRoot::require_descriptor_matches(resolution_root_fd, snapshot.resolution_root());
+        if (result.exit != 0)
+            throw PlanFailed("native config inspector: matched Radiance rejected the admitted YAML snapshot: " +
+                             tail_text(result.err));
+        if (result.out.empty() || result.out.size() > v2::kMaxDocumentBytes)
+            throw PlanFailed("native config inspector: report is empty or exceeds the strict JSON limit");
+        const auto report = v2::parse_strict_json(result.out, "native config inspector report");
+        if (!report || !report.value().is_object())
+            throw PlanFailed("native config inspector: report failed strict protocol or snapshot identity validation");
+        return report.value();
+    };
+    const std::string profiles_yaml =
+        load_power_profiles(hooks.power_profiles_file, hooks.power_profiles_writable);
+    Json report = inspect(profiles_yaml);
+    if (report.contains("engine") && report.at("engine").is_object() && report.at("engine").contains("power_profiles"))
+        report["engine"]["power_profiles"] = with_default_power_profile(
+            hooks.power_profiles_file, hooks.power_profiles_writable, profiles_yaml,
+            report.at("engine").at("power_profiles"),
+            [&](const std::string& edited) { return inspect(edited).at("engine").at("power_profiles"); });
+    return parse_native_config_report(report, snapshot);
 }
 
 static NativeConfigInspection parse_native_config_report(const Json& doc,
@@ -2655,7 +2701,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
         if (!loaded)
             throw PlanFailed(v2::render_human("native config admission", loaded.error()));
         out.power_profiles = std::move(loaded.value());
-        // the selection must name a profile of the file (stock is built in)
+        // the selection must name a profile of the file
         (void)selected_power_rules(out.power_profiles, out.x_bigcherry.power_profile());
         auto site = v2::decode_power_site(engine_report.at("power_site"));
         if (!site)
@@ -2817,7 +2863,7 @@ InspectedConfig inspect_config_file(const fs::path& engine, const fs::path& yaml
 InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConfigSnapshot& snapshot,
                                         const std::string& name, const fs::path& yaml_path,
                                         const fs::path& radiance_home, const fs::path& sys_root, const Hooks& hooks,
-                                        const Env& runtime_overrides) {
+                                        const Env& runtime_overrides, NativeConfigInspection* report_out) {
     const fs::path home = fs::canonical(radiance_home);
     const auto launch = prepare_native_launch(snapshot.resolution_root(), home,
                                               {{"ROCR_VISIBLE_DEVICES", "-1"}, {"HIP_VISIBLE_DEVICES", "-1"}},
@@ -2833,6 +2879,8 @@ InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConf
     out.model = report.model;
     out.tp_wire = report.tp_wire;
     out.x = report.x_bigcherry;
+    if (report_out)
+        *report_out = report;
     return out;
 }
 
@@ -2853,7 +2901,8 @@ fs::path derive_build_runtime_home(const fs::path& self, const fs::path& engine_
 
 void attach_inspected_config(Options& options, const std::string& name, const fs::path& yaml, const fs::path& self,
                              const fs::path& engine_binary, const Hooks& hooks, const fs::path& resolution_root,
-                             const Env& runtime_overrides, const NativeConfigSnapshot* sealed) {
+                             const Env& runtime_overrides, const NativeConfigSnapshot* sealed,
+                             NativeConfigInspection* report) {
     if (options.inspected) return;
     fs::path file = yaml;
     if (file.empty()) file = config_yaml_for(name, options.configs);
@@ -2875,10 +2924,10 @@ void attach_inspected_config(Options& options, const std::string& name, const fs
         throw PlanFailed("config " + name + ": reading its YAML needs --model-root (its model paths resolve there)");
     // One read of the bytes serves both inspections when the caller sealed them already.
     options.inspected = sealed ? inspect_config_snapshot(engine, *sealed, name, file, home,
-                                                         options.sys_root, hooks, runtime_overrides)
+                                                         options.sys_root, hooks, runtime_overrides, report)
                                : inspect_config_snapshot(engine, NativeConfigSnapshot::read(file, root),
                                                          name, file, home, options.sys_root, hooks,
-                                                         runtime_overrides);
+                                                         runtime_overrides, report);
     // The runtime home is the machine's fact the inspection used: the resolver takes it as its own setting.
     if (!layered_string(options, "engine", "radiance_home"))
         options.sets.push_back("engine.radiance_home=" + Json(options.inspected->radiance_home.string()).dump());
@@ -3296,7 +3345,8 @@ static bool native_settings_match(const NativeEngineSettings& native, const v2::
            native.prefill_interleave == prefill;
 }
 
-std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const Resolved& resolved, const Json& facts,
+std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeConfigInspection& inspected,
+                                      const Resolved& resolved, const Json& facts,
                                       const fs::path& engine, const fs::path& helper, const fs::path& run_dir,
                                       const NativeConfigSnapshot* native = nullptr) {
     if (in.named_config.empty())
@@ -3322,7 +3372,7 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const Resolved
     // nothing is stored and every start measures.
     const std::string model_path = values.at("engine").at("model").get<std::string>();
     static_inputs.model_digest = model_stat_identity(model_path);
-    static_inputs.power_profile = in.options.inspected->x.power_profile();
+    static_inputs.power_profile = power_selection_inputs(inspected);
 
     static_inputs.ordered_devices = Json::array();
     for (const char* group : {"engine_cards", "helper_cards"}) {
@@ -3549,6 +3599,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     lap("runtime_identity");
     out.summary["native_scheduler"] = {{"snapshot_sha256", native_inspection.snapshot_sha256},
                                        {"parsed", native_inspection.receipt.at("engine").at("scheduler")}};
+    log_power_profile(native_inspection);
     const auto& settings = native_inspection.settings;
     out.native_profile_ops = settings.profile_ops;
     const Resolved native_resolved = resolve(in.options, facts, &settings);
@@ -3556,7 +3607,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     // replays nor stands in for the production plan.
     const auto cache = in.lab_experiment
         ? std::nullopt
-        : named_cache(in, native_resolved, facts, engine, helper_binary, run_dir, &snapshot);
+        : named_cache(in, native_inspection, native_resolved, facts, engine, helper_binary, run_dir, &snapshot);
     std::optional<CarriedMeasurement> carried;
     PlanReuse reuse;
     reuse.outcome = PlanReuseOutcome::absent;
@@ -3962,7 +4013,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("native v3 measured serving artifact changed the owner plan or frozen model/build identities");
         if (cache) {
             const auto current =
-                named_cache(in, resolve(in.options, after_facts, &settings), after_facts, engine, helper_binary,
+                named_cache(in, native_inspection, resolve(in.options, after_facts, &settings), after_facts, engine, helper_binary,
                                 run_dir, &snapshot);
             if (!current || current->key != cache->key)
                 throw PlanFailed("native v3 static inputs changed during measurement; refusing named cache publication");
@@ -4163,7 +4214,11 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
                            "replay: the config selects a different power profile than the stored manifest");
     draft.s10.power_profile = m.spec.intent.power.profile;
     draft.s10.power_rules = selected_power_rules(report.power_profiles, m.spec.intent.power.profile);
-    draft.s10.power_apply = m.spec.plan.power.mode == v2::PowerMode::kApply;   // replay what the stored plan chose
+    if (!expected_native)   // a start that came here from the named store has logged it
+        log_power_profile(report);
+    // This start's own request. A stored plan that chose otherwise differs and is refused here; its measurement is
+    // then sealed again with this start's power plan.
+    draft.s10.power_apply = in.power.apply;
     draft.s10.power_evidence = given.power.evidence;
     draft.s10.power_evidence.site_overrides = report.power_site;
     draft.s10.now_unix_s = static_cast<int64_t>(std::time(nullptr));
@@ -4177,7 +4232,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     evidence.model_identity = container_identity(m.spec.intent.model);
     evidence.fresh_facts = fresh;
     evidence.effective_spec = draft_manifest.document.at("spec");
-    attestation = named_cache(in, resolved, fresh, engine, helper_binary, stored.parent_path(),
+    attestation = named_cache(in, report, resolved, fresh, engine, helper_binary, stored.parent_path(),
                               &*native_snapshot);
     current_config = resolved;
     const Json& facts = evidence.fresh_facts;

@@ -30,7 +30,7 @@ def mock_native_protocol():
 def args(tmp_path, **kwargs):
     binary = tmp_path / "probe"
     binary.write_bytes(b"fixture")
-    base = Namespace(profiles=ROOT / "engines/radiance/power-profiles.yaml",
+    base = Namespace(profiles=ROOT / "engines/radiance/examples/power-profiles.efficient.yaml",
                      profile="stock", role="engine", arch="gfx1100", bdf=BDF,
                      stock_confirmed=True, reference=None, probe=binary,
                      dtype=["fp16"], n=768, matrix_shape=None, resident_mib=0, seconds=1, pause_ms=[0, 2],
@@ -115,7 +115,7 @@ def stock_reference(tmp_path):
 
 def test_stock_and_candidate_same_profile_recipe(tmp_path):
     ref = stock_reference(tmp_path)
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False, reference=ref)
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False, reference=ref)
     with patch.object(a.lease, "held_by_this_process", return_value=True), \
             patch.object(a, "snapshot", return_value=(TUNED, tmp_path)), \
             patch.object(a, "thermal_sensor", return_value=(tmp_path/"temp2_input", 85000)), \
@@ -129,7 +129,7 @@ def test_stock_and_candidate_same_profile_recipe(tmp_path):
 
 def test_different_algorithm_cannot_pass(tmp_path):
     ref = stock_reference(tmp_path)
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False, reference=ref)
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False, reference=ref)
     with patch.object(a.lease, "held_by_this_process", return_value=True), \
             patch.object(a, "snapshot", return_value=(TUNED, tmp_path)), \
             patch.object(a, "thermal_sensor", return_value=(tmp_path/"temp2_input", 85000)), \
@@ -150,7 +150,7 @@ def test_no_lease_no_probe(tmp_path):
 def test_invalid_or_null_reference_never_launches(tmp_path):
     ref = tmp_path/"stock.json"
     ref.write_text("null")
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False, reference=ref)
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False, reference=ref)
     with patch.object(a.lease, "held_by_this_process", return_value=True), \
             patch.object(a, "snapshot", return_value=(TUNED, tmp_path)), \
             patch.object(a, "run_case") as run:
@@ -281,7 +281,7 @@ def test_observed_current_is_not_factory_reference(tmp_path):
             patch.object(a, "snapshot", return_value=(TUNED,tmp_path)), \
             patch.object(a, "run_case") as run:
         with pytest.raises(a.ScreenError, match="stock screen"):
-            a.screen(args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False, reference=ref))
+            a.screen(args(tmp_path, profile="efficient", stock_confirmed=False, reference=ref))
     run.assert_not_called()
 
 
@@ -293,7 +293,7 @@ def test_apply_uses_existing_transaction_and_fences_restore(tmp_path, outcome, o
         doc = json.loads(ref.read_text())
         doc["request"].update(stock_confirmed=False, observe_current=True)
         ref.write_text(json.dumps(doc))
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False, reference=ref,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False, reference=ref,
               apply_profile=True, confirm_idle=True, observe_current=observed)
     (tmp_path/"temp2_input").write_text("50000")
     state = [STOCK]
@@ -355,7 +355,7 @@ def test_apply_uses_existing_transaction_and_fences_restore(tmp_path, outcome, o
 
 def test_apply_requires_stock_and_explicit_idle_confirmation(tmp_path):
     ref = stock_reference(tmp_path)
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref, apply_profile=True)
     with patch.object(a.lease,"held_by_this_process",return_value=True), \
             patch.object(a,"PowerTransaction") as tx:
@@ -393,7 +393,7 @@ def test_real_transaction_integration_on_fake_sysfs(tmp_path):
         assert ref["status"] == "pass"
     ref_path = tmp_path/"stock.json"
     a.screen_receipt("fixture-stock", ref).save(ref_path)
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref_path, apply_profile=True, confirm_idle=True)
     def checked_probe(*unused, **kw):
         readback, _ = native_snapshot(BDF, sysfs_root=root)
@@ -429,7 +429,7 @@ def test_invalid_stock_coverage_refuses_before_transaction(tmp_path):
     doc = json.loads(ref.read_text())
     doc["observations"]["ai_screen"]["cases"][0]["native"]["iterations"] = 0
     ref.write_text(json.dumps(doc))
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref, apply_profile=True, confirm_idle=True)
     with patch.object(a.lease,"held_by_this_process",return_value=True), \
             patch.object(a,"snapshot",return_value=(STOCK,tmp_path)), \
@@ -465,7 +465,7 @@ def test_cli_managed_capture_receipt_and_reference(tmp_path):
     bundle = harvest.harvest(ns.work_root, stock)
     assert bundle["diagnostic_only"]
     assert any(f["path"].endswith(ns.output.name) for f in bundle["files"])
-    candidate = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False)
+    candidate = args(tmp_path, profile="efficient", stock_confirmed=False)
     candidate.work_root = ns.work_root
     candidate.reference = ns.run_id
     with patch.object(a.lease, "held_by_this_process", return_value=True), \
@@ -514,7 +514,7 @@ def test_two_launch_batch_covers_all_corpora():
 def test_protocol_refusal_precedes_mutation(tmp_path, mock_native_protocol):
     ref = stock_reference(tmp_path)
     mock_native_protocol.side_effect = a.ScreenError("incompatible native probe protocol")
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref, apply_profile=True, confirm_idle=True)
     with patch.object(a.lease, "held_by_this_process", return_value=True), \
             patch.object(a, "PowerTransaction") as tx:
@@ -528,7 +528,7 @@ def test_old_screen_schema_cannot_be_reference(tmp_path):
     doc = json.loads(ref.read_text())
     doc["observations"]["ai_screen"]["schema_version"] = a.SCREEN_SCHEMA - 1
     ref.write_text(json.dumps(doc))
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref, apply_profile=True, confirm_idle=True)
     with patch.object(a.lease, "held_by_this_process", return_value=True), \
             patch.object(a, "snapshot", return_value=(STOCK, tmp_path)), \
@@ -609,7 +609,7 @@ def test_instruction_case_uses_existing_managed_capture_without_mutation(tmp_pat
 
 def test_instruction_apply_refused_before_transaction(tmp_path):
     ref = stock_reference(tmp_path)
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref, dtype=["alu"], apply_profile=True, confirm_idle=True)
     with patch.object(a, "PowerTransaction") as tx:
         with pytest.raises(a.ScreenError, match="observe-only"):
@@ -640,7 +640,7 @@ def test_matrix_geometry_padding_and_identity():
 
 def test_rectangular_recipe_refuses_application(tmp_path):
     ref = stock_reference(tmp_path)
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref, apply_profile=True, confirm_idle=True,
               matrix_shape=[15,19,7,18,11,21])
     with patch.object(a, "PowerTransaction") as tx:
@@ -703,7 +703,7 @@ def test_resident_requires_explicit_headroom_and_matrix():
 
 def test_resident_refuses_application(tmp_path):
     ref = stock_reference(tmp_path)
-    ns = args(tmp_path, profile="xtx-sclk2700-uv125", stock_confirmed=False,
+    ns = args(tmp_path, profile="efficient", stock_confirmed=False,
               reference=ref, apply_profile=True, confirm_idle=True,
               resident_mib=128, headroom_mib=512)
     with patch.object(a, "PowerTransaction") as tx:
@@ -837,7 +837,7 @@ def test_explicit_resident_research_uses_matched_transaction(tmp_path,outcome):
         ref_result["cases"][0]["native"]["resident_full_sweeps"]=0
     ref=tmp_path/"ref.json"
     a.screen_receipt("fixture-stock",ref_result).save(ref)
-    candidate=args(tmp_path,**opts,profile="xtx-sclk2700-uv125",reference=ref,
+    candidate=args(tmp_path,**opts,profile="efficient",reference=ref,
                    apply_profile=True,confirm_idle=True)
     state=[STOCK];events=[]
     class Tx:

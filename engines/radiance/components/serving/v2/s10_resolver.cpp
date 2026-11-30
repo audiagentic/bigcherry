@@ -61,9 +61,7 @@ json settings_json(const PowerSettings &s) {
 bool same_settings(const PowerSettings &a, const PowerSettings &b) {
   return settings_json(a) == settings_json(b);
 }
-struct Target {
-  std::string role, bdf, arch;
-};
+using Target = S10PowerTarget;
 Result<std::vector<Target>> targets(const Manifest &m) {
   std::map<std::string, std::string> arch;
   for (const auto &gpu : m.spec.facts.gpus)
@@ -95,19 +93,17 @@ Result<std::vector<Target>> targets(const Manifest &m) {
   }
   return out;
 }
-Result<PowerPlan> power(const Manifest &m, const S10Inputs &in,
-                       const std::vector<Target> &selected) {
-  const auto &name = m.spec.intent.power.profile;
+Result<PowerPlan> power(const std::string &name, const std::map<std::string, PowerPatch> &role_overrides,
+                       const S10Inputs &in, const std::vector<Target> &selected) {
   if (name != in.profile.name || name.empty())
     return fail(ConfigErrorCode::plan_mismatch, "spec.plan.power.profile",
                 "named power selection differs from intent");
-  if (name == "stock" && (!in.profile.rules.empty() ||
-                          in.mode != PowerMode::kObserve))
+  if (in.profile.rules.empty() && in.mode != PowerMode::kObserve)
     return fail(ConfigErrorCode::invalid_value, "spec.plan.power.mode",
-                "stock is an empty observe-only plan");
+                "a profile without settings is observe-only");
   std::set<std::string> roles;
   for (const auto &t : selected) roles.insert(t.role);
-  for (const auto &[role, patch_value] : m.spec.intent.power.role_overrides) {
+  for (const auto &[role, patch_value] : role_overrides) {
     if (!roles.count(role) || !populated(patch_value))
       return fail(ConfigErrorCode::invalid_value, "spec.intent.power.role_overrides",
                   "unknown role or empty override: " + role);
@@ -167,11 +163,12 @@ Result<PowerPlan> power(const Manifest &m, const S10Inputs &in,
   plan.profile = name;
   plan.mode = in.mode;
   plan.profile_digest = "sha256:" + bc::serving::sha256_hex(canonical);
+  std::vector<std::string> unapproved;
   for (auto &dev : devices) {
     const auto &target = *std::find_if(selected.begin(), selected.end(),
         [&](const Target &t) { return t.bdf == dev.bdf; });
-    auto it = m.spec.intent.power.role_overrides.find(dev.role);
-    if (it != m.spec.intent.power.role_overrides.end())
+    auto it = role_overrides.find(dev.role);
+    if (it != role_overrides.end())
       dev.settings = patch(dev.settings, it->second);
     if (const auto site = in.power.site_overrides.find(dev.bdf); site != in.power.site_overrides.end())
       dev.settings = patch(dev.settings, site->second);   // this host's per-BDF override wins
@@ -193,16 +190,6 @@ Result<PowerPlan> power(const Manifest &m, const S10Inputs &in,
       if (probe.bdf != dev.bdf || probe.driver != "amdgpu")
         return fail(ConfigErrorCode::calibration_invalid, "spec.plan.power.devices",
                     dev.bdf + ": no amdgpu power backend for this card");
-      bool qualified = in.power.qualify;
-      if (!qualified && in.power.qualified_by) {
-        const auto matched = in.power.qualified_by.invoke("s10.power.qualified_by", dev.bdf, dev.settings);
-        if (!matched) return matched.error();
-        qualified = matched.value().has_value();
-      }
-      if (!qualified)
-        return fail(ConfigErrorCode::calibration_invalid, "spec.plan.power.devices",
-                    dev.bdf + ": no verified apply, readback and restore receipt for these settings on this board "
-                              "and driver; qualify them with a lab apply (--allow-power-apply --qualify-power)");
       const auto values = settings_json(dev.settings);
       for (auto it = values.begin(); it != values.end(); ++it) {
         const auto ctl = probe.controls.find(it.key());
@@ -218,8 +205,24 @@ Result<PowerPlan> power(const Manifest &m, const S10Inputs &in,
           return fail(ConfigErrorCode::invalid_value, "spec.plan.power.devices",
                       dev.bdf + ": requested setting outside PWR07 probed range");
       }
+      bool qualified = in.power.qualify;
+      if (!qualified && in.power.qualified_by) {
+        const auto matched = in.power.qualified_by.invoke("s10.power.qualified_by", dev.bdf, dev.settings);
+        if (!matched) return matched.error();
+        qualified = matched.value().has_value();
+      }
+      if (!qualified)
+        unapproved.push_back(dev.role + " " + target.arch + " " + dev.bdf);
     }
     plan.devices.push_back(std::move(dev));
+  }
+  // No receipt for some card: the whole plan writes nothing (every other check above still refuses).
+  if (!unapproved.empty()) {
+    plan.mode = PowerMode::kObserve;
+    for (auto &dev : plan.devices) dev.settings = {};
+    if (in.power.unapproved) {
+      if (const auto told = in.power.unapproved.invoke("s10.power.unapproved", unapproved)) return *told;
+    }
   }
   return plan;
 }
@@ -290,9 +293,6 @@ Status validate_s10_power_plan(const Manifest &m) {
   if (plan.profile.empty() || plan.profile != m.spec.intent.power.profile)
     return fail(ConfigErrorCode::plan_mismatch, "spec.plan.power.profile",
                 "the plan's power profile differs from spec.intent.power.profile");
-  if (plan.profile == "stock" && plan.mode != PowerMode::kObserve)
-    return fail(ConfigErrorCode::invalid_value, "spec.plan.power.mode",
-                "stock is an empty observe-only plan");
   std::set<std::string> roles;
   for (const auto &t : selected.value()) roles.insert(t.role);
   for (const auto &[role, patch_value] : m.spec.intent.power.role_overrides)
@@ -320,6 +320,16 @@ Status validate_s10_power_plan(const Manifest &m) {
   return std::nullopt;
 }
 
+Result<PowerPlan> resolve_s10_power(const S10PowerProfile &profile, PowerMode mode, const S10PowerEvidence &evidence,
+                                    const std::map<std::string, PowerPatch> &role_overrides,
+                                    const std::vector<S10PowerTarget> &selected) {
+  S10Inputs in;
+  in.profile = profile;
+  in.mode = mode;
+  in.power = evidence;
+  return power(profile.name, role_overrides, in, selected);
+}
+
 Result<Manifest> resolve_s10(const Manifest &base, const S10Inputs &in) {
   if (base.api_version != kApiVersion ||
       base.metadata.contract_version != kContractVersion)
@@ -327,7 +337,7 @@ Result<Manifest> resolve_s10(const Manifest &base, const S10Inputs &in) {
                 "S10 only resolves the selected generated manifest edition");
   const auto selected = targets(base);
   if (!selected) return selected.error();
-  auto power_plan = power(base, in, selected.value());
+  auto power_plan = power(base.spec.intent.power.profile, base.spec.intent.power.role_overrides, in, selected.value());
   if (!power_plan) return power_plan.error();
   if (base.spec.plan.state != PlanState::kMeasured) {
     // The measuring start: nothing is measured yet, so no S8 ledger. The handoff keeps the resolver's values with their

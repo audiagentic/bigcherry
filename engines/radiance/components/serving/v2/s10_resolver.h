@@ -23,6 +23,7 @@ struct S10PowerProfile {
   std::string name;
   std::vector<S10PowerRule> rules; // authoritative named profile, no BDF literals
   bool apply_by_default = false;   // default_mode: apply: a start applies the rules without --allow-power-apply
+  std::vector<std::string> chain;  // this profile and every one it extends, in that order
 };
 struct S10ControlProbe {
   int64_t minimum = 0;
@@ -38,12 +39,15 @@ struct S10DeviceProbe {
 // What apply needs beyond the profile. `probe` is the transaction's own capability read of a selected BDF
 // (power_qualification.h probe_of); `qualified_by` names the receipt that qualifies exactly these settings on that
 // board, if any. `qualify` is the lab-only qualifying apply: it waives the receipt match and nothing else (probe range,
-// the gfx1100 pairing rule and the lease still apply). `site_overrides` are this host's per-BDF settings.
+// the gfx1100 pairing rule and the owner lock still apply). `site_overrides` are this host's per-BDF settings.
 struct S10PowerEvidence {
   std::map<std::string, PowerPatch> site_overrides;
   callback::Guarded<S10DeviceProbe(const std::string &bdf)> probe;
   callback::Guarded<std::optional<std::string>(const std::string &bdf, const PowerSettings &)> qualified_by;
   bool qualify = false;
+  // Told when a plan that would apply is made observe-only because these cards ("role arch BDF") have no
+  // qualifying receipt for their settings.
+  callback::Guarded<void(const std::vector<std::string> &cards)> unapproved;
 };
 struct S10PolicyPreflight {
   LivePolicyRequested requested = LivePolicyRequested::kNotApplicable;
@@ -65,6 +69,16 @@ struct S10Inputs {
   S10PolicyPreflight preflight;
   int64_t now_unix_s = 0;
 };
+
+// One card a power profile is resolved for: its role in selection order, address and architecture.
+struct S10PowerTarget {
+  std::string role, bdf, arch;
+};
+// The power section alone, with every check a manifest's gets (rules, site overrides, the gfx1100 pairing, the probed
+// ranges and the receipts). resolve_s10 and `bc-serve power-approve` both use it.
+Result<PowerPlan> resolve_s10_power(const S10PowerProfile &profile, PowerMode mode, const S10PowerEvidence &evidence,
+                                    const std::map<std::string, PowerPatch> &role_overrides,
+                                    const std::vector<S10PowerTarget> &selected);
 
 // Produces an immutable v2 manifest from a fully populated typed v2 base.
 // S8 owns resource arithmetic/admission. S5/S11 own the *out-of-band*

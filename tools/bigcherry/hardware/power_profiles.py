@@ -1,10 +1,13 @@
 """PWR08: card-free named power profile data, with canonical content digests.
 
 A named profile is operator intent. Rules are architecture and role filters,
-never PCI locators. A profile whose default_mode is apply is applied by the
-native owner at model start (stock always observes); the write still needs a
-qualifying per-BDF receipt, the lease and the shared transaction owner. A
-profile load never probes a GPU.
+never PCI locators. A profile may extend another: its rules override the
+parent's of the same (role, arch) setting by setting, null removing one. A
+profile whose default_mode is apply is applied by the native owner at model
+start (one without settings writes nothing); the write still needs a qualifying
+per-BDF receipt, the lease and the shared transaction owner. A profile load
+never probes a GPU. The caller names the file (a work root's
+power-profiles.yaml); the owner reads it through the engine's YAML parser.
 
 The v2 wire digest is over the JCS-compatible, integer-only resolved
 {"name": name, "roles": ...} shape AFTER device calibration and BEFORE intent
@@ -124,61 +127,82 @@ def load_profiles(path: Path) -> dict[str, Profile]:
     if (not isinstance(source, dict) or set(source) != {"schema", "profiles"} or source["schema"] != 1 or
             not isinstance(source["profiles"], dict)):
         raise ProfileError("expected exactly schema: 1 and a profiles mapping")
-    result = {}
+    authored = {}
     for name, raw in source["profiles"].items():
         if not _NAME.fullmatch(name) or not isinstance(raw, dict):
             raise ProfileError(f"invalid named power profile {name!r}")
-        if extra := set(raw) - {"default_mode", "rules"}:
+        if extra := set(raw) - {"extends", "default_mode", "rules"}:
             raise ProfileError(f"{name}: unknown keys {sorted(extra)}")
-        mode = raw.get("default_mode", "observe")
-        if mode not in ("observe", "apply"):
+        if "extends" in raw and not isinstance(raw["extends"], str):
+            raise ProfileError(f"{name}: extends must be a profile name")
+        if "default_mode" in raw and raw["default_mode"] not in ("observe", "apply"):
             raise ProfileError(f"{name}: default_mode must be observe or apply")
         entries = raw.get("rules", [])
         if not isinstance(entries, list):
             raise ProfileError(f"{name}: rules must be a list")
-        rules = []
         for i, entry in enumerate(entries):
-            if not isinstance(entry, dict) or set(entry) != {
+            if not isinstance(entry, dict) or not {"role", "arch", "settings"} <= set(entry) <= {
                 "role",
                 "arch",
                 "evidence",
                 "settings",
             }:
                 raise ProfileError(
-                    f"{name} rule {i}: expected role, arch, evidence, settings"
+                    f"{name} rule {i}: expected role, arch, settings and optionally evidence"
                 )
-            role, arch, evidence = entry["role"], entry["arch"], entry["evidence"]
+            role, arch, settings = entry["role"], entry["arch"], entry["settings"]
             if not isinstance(role, str) or not _ROLE.fullmatch(role):
                 raise ProfileError(f"{name} rule {i}: invalid role")
             if not isinstance(arch, str) or not _ARCH.fullmatch(arch):
                 raise ProfileError(f"{name} rule {i}: invalid architecture")
-            if (
-                not isinstance(evidence, str)
-                or not evidence
-                or evidence.startswith("/")
-            ):
-                raise ProfileError(
-                    f"{name} rule {i}: missing or host-specific evidence"
-                )
-            settings = validate_settings(entry["settings"], empty_ok=False)
-            rules.append(Rule(role, arch, settings, evidence))
-        projection = {
-            "name": name,
-            "default_mode": mode,
-            "rules": [
-                {
-                    "role": r.role,
-                    "arch": r.arch,
-                    "settings": r.settings,
-                    "evidence": r.evidence,
-                }
-                for r in rules
-            ],
-        }
-        result[name] = Profile(name, mode, tuple(rules), _digest(projection))
-    if "stock" not in result or result["stock"].rules or result["stock"].default_mode != "observe":
-        raise ProfileError("stock must exist, observe and have no settings rules")
-    return result
+            if "evidence" in entry:
+                evidence = entry["evidence"]
+                if not isinstance(evidence, str) or not evidence or evidence.startswith("/"):
+                    raise ProfileError(f"{name} rule {i}: missing or host-specific evidence")
+            if not isinstance(settings, dict) or not settings or set(settings) - _CONTROLS:
+                raise ProfileError(f"{name} rule {i}: expected known power settings")
+        authored[name] = raw
+    return {name: _resolve(authored, name) for name in authored}
+
+
+def _resolve(authored: dict, name: str) -> Profile:
+    chain = [name]
+    while "extends" in authored[chain[-1]]:
+        parent = authored[chain[-1]]["extends"]
+        if parent in chain:
+            raise ProfileError(f"{name}: extends loop: {' -> '.join([*chain, parent])}")
+        if parent not in authored:
+            raise ProfileError(f"{chain[-1]}: extends unknown profile {parent!r}")
+        chain.append(parent)
+    mode = "observe"
+    merged: dict[tuple[str, str], tuple[dict, str]] = {}
+    for layer in reversed(chain):
+        mode = authored[layer].get("default_mode", mode)
+        for entry in authored[layer].get("rules", []):
+            key = (entry["role"], entry["arch"])
+            if key not in merged and "evidence" not in entry:
+                raise ProfileError(f"{layer}: a rule that overrides none needs evidence")
+            settings, evidence = merged.get(key, ({}, ""))
+            settings = dict(settings)
+            for control, value in entry["settings"].items():
+                if value is not None:
+                    settings[control] = value
+                elif settings.pop(control, None) is None:
+                    raise ProfileError(f"{layer}: null removes nothing: no inherited {control} for {key[0]} {key[1]}")
+            merged[key] = (settings, entry.get("evidence", evidence))
+    rules = tuple(
+        Rule(role, arch, validate_settings(settings, empty_ok=False), evidence)
+        for (role, arch), (settings, evidence) in merged.items()
+        if settings
+    )
+    projection = {
+        "name": name,
+        "default_mode": mode,
+        "rules": [
+            {"role": r.role, "arch": r.arch, "settings": r.settings, "evidence": r.evidence} for r in rules
+        ],
+    }
+    return Profile(name, mode, rules, _digest(projection))
 
 
 def get_profile(profiles: dict[str, Profile], name: str) -> Profile:

@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261129_231754_power-profiles-are-now-editabl_7939",
+  "files": [
+    "engines/radiance/components/serving/power_profile_file.cpp",
+    "engines/radiance/components/serving/v2/s10_inputs.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/examples/power-profiles.efficient.yaml",
+    "tools/bigcherry/hardware/power_profiles.py",
+    "engines/radiance/configs/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "BREAKING: power profiles are read at run time from <work-root>/power-profiles.yaml (nothing compiled in) with extends and per-setting overrides; configs that name no profile use `default`; the file is created with stock and default when missing; an apply profile without qualification receipts starts without writing and warns. Shipped configs no longer name a profile; the efficient settings move to an example file. A host that wants efficient adds it to its file.",
+  "timestamp-utc": "2026-11-29T23:17:54.818852Z",
+  "user-summary-candidate": "Power profiles are now editable YAML in the work root with a default profile; unapproved cards no longer fail a start."
+}

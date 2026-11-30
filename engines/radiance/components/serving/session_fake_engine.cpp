@@ -214,8 +214,9 @@ int main(int argc, char** argv) {
         if (const char* configured = std::getenv("TEST_NATIVE_INSPECT_SCHEDULER"))
             scheduler.update(json::parse(configured));
         // The fake has no YAML parser: the profile document the real engine would convert comes from the test (default:
-        // the stock-only file), and the profile descriptor must be a readable sealed memfd as a real call gets.
-        json power_profiles = {{"schema", 1}, {"profiles", {{"stock", {{"default_mode", "observe"}}}}}};
+        // the new file), and the profile descriptor must be a readable sealed memfd as a real call gets.
+        json power_profiles = {{"schema", 1}, {"profiles", {{"stock", {{"default_mode", "observe"}}},
+                                                           {"default", {{"extends", "stock"}}}}}};
         json power_site = nullptr;   // the site file's JSON also comes from the test; its descriptor must still be sealed
         for (int at = 4; at < argc; at += 2) {
             const int descriptor = std::atoi(argv[at]);

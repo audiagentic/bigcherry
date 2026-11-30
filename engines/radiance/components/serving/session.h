@@ -204,6 +204,10 @@ struct Hooks {
     Callback<v2::Status(const std::filesystem::path&, const v2::Manifest&, v2::PlanUse)> admit_power;
     // This host's power-site.yaml text for the native config inspector ("" = the host has none).
     std::string power_site_yaml;
+    // The work root's power-profiles.yaml ("" = no work root: only the stock profile). A serving start creates it, or
+    // adds its missing `default`; anything else (explain) only reads.
+    std::filesystem::path power_profiles_file;
+    bool power_profiles_writable = false;
     // One owner-recorded bound for verified measuring-helper teardown AND counter release.
     std::chrono::milliseconds helper_stop_timeout{std::chrono::seconds(60)};
 };
@@ -380,7 +384,8 @@ InspectedConfig inspect_config_snapshot(const std::filesystem::path& engine, con
                                         const std::string& name, const std::filesystem::path& yaml_path,
                                         const std::filesystem::path& radiance_home,
                                         const std::filesystem::path& sys_root, const Hooks& hooks,
-                                        const Env& runtime_overrides = {});
+                                        const Env& runtime_overrides = {},
+                                        NativeConfigInspection* report = nullptr);
 
 // A build-tree start's runtime home, derived from its engine: <build>/bin/radiance gives <build>/radiance_home, which must
 // hold this very bc-serve (<home>/bin/bc-serve), so a start never mixes builds. Refused when the home is missing or this
@@ -394,7 +399,8 @@ std::filesystem::path derive_build_runtime_home(const std::filesystem::path& sel
 void attach_inspected_config(Options& options, const std::string& name, const std::filesystem::path& yaml,
                              const std::filesystem::path& self, const std::filesystem::path& engine_binary,
                              const Hooks& hooks, const std::filesystem::path& resolution_root = {},
-                             const Env& runtime_overrides = {}, const NativeConfigSnapshot* sealed = nullptr);
+                             const Env& runtime_overrides = {}, const NativeConfigSnapshot* sealed = nullptr,
+                             NativeConfigInspection* report = nullptr);
 
 NativeConfigInspection inspect_and_reconcile_native_config(
     const std::filesystem::path& engine, const NativeConfigSnapshot& snapshot,

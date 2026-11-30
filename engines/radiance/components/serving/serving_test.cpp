@@ -18,6 +18,7 @@
 #include "serving.h"
 #include "lab_experiment.h"
 #include "session.h"
+#include "power_profile_file.h"
 #include "sha256.h"
 #include "serving_codec.h"
 #include "stored_manifest_cache.h"
@@ -1394,6 +1395,13 @@ void quality_lab_experiment_file(Fixture& t) {
 // admitted, its engine's device visibility from the resolver's rank order, a cache miss measured by the engine
 // (--plan-memory against the unmeasured manifest) and stored with the engine's reported start-up memory, and a
 // derived host pool measured once more.
+// Every plan also names its power profile on stderr; these checks count the plan-reuse lines.
+std::string without_power_line(std::string text) {
+    const size_t at = text.find("bc-serve: power profile default -> stock; no settings");
+    assert(at != std::string::npos);
+    return text.erase(at, text.find('\n', at) + 1 - at);
+}
+
 void session_engine_plan(Fixture& t) {
     namespace ss = bc::serving::session;
     const fs::path configs = fs::path(BC_CONFIGS_DIR);
@@ -1804,7 +1812,7 @@ void session_engine_plan(Fixture& t) {
             return ss::plan_engine_only(gated, gated_run, stored_hooks);
         }();
         // The reuse is named once on stderr and recorded with the planning phase durations.
-        const std::string hit_line = hit_err.str();
+        const std::string hit_line = without_power_line(hit_err.str());
         assert(hit_line.find("bc-serve: stored plan reused") == 0 &&
                std::count(hit_line.begin(), hit_line.end(), '\n') == 1);
         assert(hit.plan_reuse.at("outcome") == "hit" && hit.phase_ms.contains("yaml_inspect") &&
@@ -1884,7 +1892,7 @@ void session_engine_plan(Fixture& t) {
                 return ss::plan_engine_only(rebuilt, unusable_run, admission_hooks);
             }();
             // A miss that measures again says why, in one line.
-            const std::string miss_line = miss_err.str();
+            const std::string miss_line = without_power_line(miss_err.str());
             assert(measured_again.plan_reuse.at("outcome") == "carried_plan_unusable" &&
                    miss_line.find("bc-serve: no stored plan reused (stored plan unusable: ") == 0 &&
                    std::count(miss_line.begin(), miss_line.end(), '\n') == 1);
@@ -1919,7 +1927,7 @@ void session_engine_plan(Fixture& t) {
                 struct Restore { std::streambuf* b; ~Restore() { std::cerr.rdbuf(b); } } restore{carry_before};
                 return ss::plan_engine_only(second, second_run, admission_hooks);
             }();
-            const std::string carry_line = carry_err.str();
+            const std::string carry_line = without_power_line(carry_err.str());
             assert(carry_line.find("bc-serve: stored plan carried") == 0 && carry_line.find("not replayable") == std::string::npos &&
                    carry_line.find("measuring") == std::string::npos &&
                    std::count(carry_line.begin(), carry_line.end(), '\n') == 1);
@@ -2730,7 +2738,14 @@ void helper_vram_owner_graph(Fixture& t) {
             x["power"] = {{"profile", "capped"}};
             env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = x.dump();
             env["TEST_NATIVE_INSPECT_POWER_PROFILES"] = Json{{"schema", 1}, {"profiles",
-                {{"stock", {{"default_mode", "observe"}}}, {"capped", {{"default_mode", "observe"}}}}}}.dump();
+                {{"stock", {{"default_mode", "observe"}}}, {"capped", {{"default_mode", "observe"}, {"rules", [] {
+                    Json rules = Json::array();
+                    for (const char* role : {"engine", "helper*"})
+                        for (const char* arch : {"gfx1030", "gfx1100", "gfx1201"})
+                            rules.push_back({{"role", role}, {"arch", arch}, {"evidence", "test"},
+                                             {"settings", {{"power_cap_w", 200}}}});
+                    return rules;
+                }()}}}}}}.dump();
             Json devices = Json::object();
             for (const auto& gpu : t.facts.at("gpus"))
                 devices[gpu.at("bdf").get<std::string>()] = {{"settings", {{"power_cap_w", 200}}}, {"evidence", "test"}};
@@ -2855,11 +2870,70 @@ void card_selection(Fixture& t) {
 }
 
 
+// RSC22: the work root's file is created when missing, and an edit of a user's file only ever adds lines.
+void power_profile_file_handling() {
+    namespace fs = std::filesystem;
+    namespace ss = bc::serving::session;
+    char pattern[] = "/tmp/bc-power-file-XXXXXX";
+    assert(::mkdtemp(pattern));
+    const fs::path root = pattern, file = root / "work" / "power-profiles.yaml";
+    const auto read = [](const fs::path& path) {
+        std::ifstream in(path);
+        return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    };
+    // No work root: the new file's text, nothing written. Read-only (explain): the same, nothing created.
+    const std::string fresh = ss::load_power_profiles({}, true);
+    assert(fresh.find("  default: {extends: stock}\n") != std::string::npos);
+    assert(ss::load_power_profiles(file, false) == fresh && !fs::exists(file));
+    // A serving start creates it, once.
+    assert(ss::load_power_profiles(file, true) == fresh && read(file) == fresh);
+    assert(ss::load_power_profiles(file, true) == fresh && read(file) == fresh);
+    // A comment-only file keeps its comments.
+    { std::ofstream(file) << "# mine\n"; }
+    assert(ss::load_power_profiles(file, true) == "# mine\n" + fresh && read(file) == "# mine\n" + fresh);
+
+    // Content without `default`: two lines are added under profiles:, every other byte stays.
+    const std::string own = "# keep me\nschema: 1\nprofiles:\n    quiet: {default_mode: observe}  # and me\n";
+    const Json converted = {{"schema", 1}, {"profiles", {{"quiet", {{"default_mode", "observe"}}}}}};
+    Json with_default = converted;
+    with_default["profiles"]["default"] = {{"extends", "stock"}};
+    with_default["profiles"]["stock"] = {{"default_mode", "observe"}};
+    { std::ofstream(file) << own; }
+    assert(ss::with_default_power_profile(file, false, own, converted,
+                                          [&](const std::string&) -> Json { assert(false); return {}; }) == with_default);
+    assert(read(file) == own);
+    assert(ss::with_default_power_profile(file, true, own, converted,
+                                          [&](const std::string&) { return with_default; }) == with_default);
+    assert(read(file) == "# keep me\nschema: 1\nprofiles:\n    default: {extends: stock}\n"
+                         "    stock: {default_mode: observe}\n    quiet: {default_mode: observe}  # and me\n");
+
+    // An edit the engine would read differently, a flow mapping, or a file changed meanwhile: the file is left alone
+    // and `default` writes nothing.
+    Json safe = with_default;
+    safe["profiles"]["default"] = Json::object();
+    { std::ofstream(file) << own; }
+    assert(ss::with_default_power_profile(file, true, own, converted,
+                                          [&](const std::string&) { return converted; }) == safe && read(file) == own);
+    const std::string flow = "schema: 1\nprofiles: {quiet: {default_mode: observe}}\n";
+    { std::ofstream(file) << flow; }
+    assert(ss::with_default_power_profile(file, true, flow, converted,
+                                          [&](const std::string&) { return with_default; }) == safe && read(file) == flow);
+    { std::ofstream(file) << own << "# edited meanwhile\n"; }
+    assert(ss::with_default_power_profile(file, true, own, converted,
+                                          [&](const std::string&) { return with_default; }) == safe);
+    assert(read(file) == own + "# edited meanwhile\n");
+    // A file that already has `default` is returned as read.
+    assert(ss::with_default_power_profile(file, true, own, with_default,
+                                          [&](const std::string&) -> Json { assert(false); return {}; }) == with_default);
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+}
+
 // PWR08 S2: x-bigcherry.power.profile selects a profile of the one profile file; the file's JSON is decoded strictly.
 void power_profile_selection() {
     namespace v2 = bc::serving::v2;
     Json section = {{"schema", 1}, {"description", "d"}, {"ranks", Json::array({{{"arch", "gfx1100"}, {"count", 1}}})}};
-    assert(bc::serving::decode_x_bigcherry(section).power_profile() == "stock");
+    assert(bc::serving::decode_x_bigcherry(section).power_profile() == "default");
     section["power"] = {{"profile", "efficient"}};
     assert(bc::serving::decode_x_bigcherry(section).power_profile() == "efficient");
     section["power"] = {{"profile", "efficient"}, {"mode", "apply"}};
@@ -2886,27 +2960,64 @@ void power_profile_selection() {
     assert(v2::decode_power_profiles(applies).value().at("cap").apply_by_default);
     Json other_mode = good; other_mode["profiles"]["cap"]["default_mode"] = "always";
     refused(other_mode, "default_mode");
-    Json stock_applies = good; stock_applies["profiles"]["stock"]["default_mode"] = "apply";
-    refused(stock_applies, "stock");
-    Json stock_rules = good;
-    stock_rules["profiles"]["stock"]["rules"] = good.at("profiles").at("cap").at("rules");
-    refused(stock_rules, "stock");
     Json bad_role = good; bad_role["profiles"]["cap"]["rules"][0]["role"] = "gpu0";
     refused(bad_role, "role");
     Json host_evidence = good; host_evidence["profiles"]["cap"]["rules"][0]["evidence"] = "/abs/run.txt";
     refused(host_evidence, "evidence");
     Json float_setting = good; float_setting["profiles"]["cap"]["rules"][0]["settings"]["power_cap_w"] = 200.5;
     refused(float_setting, "power_cap_w");
+    // no name is special: a file without stock, or a stock with settings, is a file like any other
     Json no_stock = good; no_stock["profiles"].erase("stock");
-    refused(no_stock, "stock");
-    // the selection names a profile of the file, or stock; anything else is refused naming the file
+    assert(v2::decode_power_profiles(no_stock));
+    // extends: the child overrides setting by setting, null removes, a new rule is added, chains resolve base first
+    const Json chain = Json::parse(R"({"schema": 1, "profiles": {
+        "base": {"default_mode": "apply", "rules": [
+            {"role": "engine", "arch": "gfx1201", "evidence": "docs/x.md",
+             "settings": {"sclk_offset_mhz": -300, "power_cap_w": 210}},
+            {"role": "helper*", "arch": "gfx1100", "evidence": "docs/x.md", "settings": {"vddgfx_offset_mv": -125}}]},
+        "mid": {"extends": "base", "rules": [
+            {"role": "engine", "arch": "gfx1201", "settings": {"power_cap_w": 200}},
+            {"role": "engine", "arch": "gfx1100", "evidence": "docs/y.md", "settings": {"sclk_max_mhz": 2700}}]},
+        "leaf": {"extends": "mid", "default_mode": "observe", "rules": [
+            {"role": "engine", "arch": "gfx1201", "settings": {"power_cap_w": null}},
+            {"role": "helper*", "arch": "gfx1100", "settings": {"vddgfx_offset_mv": null}}]},
+        "default": {"extends": "mid"}}})");
+    const auto resolved = v2::decode_power_profiles(chain);
+    assert(resolved);
+    const auto& mid = resolved.value().at("mid");
+    const auto& leaf = resolved.value().at("leaf");
+    assert(mid.apply_by_default && !leaf.apply_by_default && resolved.value().at("default").apply_by_default);
+    assert(mid.rules.size() == 3 && mid.rules[0].settings.power_cap_w == 200 &&
+           mid.rules[0].settings.sclk_offset_mhz == -300 && mid.rules[0].evidence == "docs/x.md" &&
+           mid.rules[2].settings.sclk_max_mhz == 2700);
+    assert(leaf.rules.size() == 2 && !leaf.rules[0].settings.power_cap_w && leaf.rules[0].settings.sclk_offset_mhz == -300 &&
+           leaf.rules[1].arch == "gfx1100" && leaf.rules[1].role == "engine");   // the emptied helper rule is gone
+    assert((leaf.chain == std::vector<std::string>{"leaf", "mid", "base"}));
+    assert(bc::serving::session::describe_power_profile(resolved.value().at("default")).rfind("default -> mid -> base (apply); ", 0) == 0);
+    const auto inherit_refused = [&](const char* profiles, const char* why) {
+        const auto r = v2::decode_power_profiles(Json{{"schema", 1}, {"profiles", Json::parse(profiles)}});
+        assert(!r && r.error().message.find(why) != std::string::npos);
+    };
+    inherit_refused(R"({"a": {"extends": "b"}})", "no profile is named b");
+    inherit_refused(R"({"a": {"extends": "b"}, "b": {"extends": "a"}})", "extends loop: a -> b -> a");
+    inherit_refused(R"({"a": {"extends": "a"}})", "extends loop");
+    inherit_refused(R"({"b": {}, "a": {"extends": "b", "rules": [{"role": "engine", "arch": "gfx1201",
+                     "settings": {"power_cap_w": 1}}]}})", "needs evidence");
+    inherit_refused(R"({"a": {"rules": [{"role": "engine", "arch": "gfx1201", "evidence": "d",
+                     "settings": {"power_cap_w": null}}]}})", "null removes nothing");
+    inherit_refused(R"({"b": {"rules": [{"role": "engine", "arch": "gfx1100", "evidence": "d",
+                     "settings": {"sclk_max_mhz": 2700}}]}, "a": {"extends": "b", "rules": [{"role": "engine",
+                     "arch": "gfx1100", "settings": {"sclk_offset_mhz": -1}}]}})", "set the inherited one to null");
+    // the selection names a profile of the file; anything else, stock included, is refused naming what there is
     namespace ss = bc::serving::session;
-    assert(ss::selected_power_rules(loaded.value(), "stock").rules.empty());
     assert(ss::selected_power_rules(loaded.value(), "cap").rules.size() == 1);
-    try { (void)ss::selected_power_rules(loaded.value(), "nope"); assert(false && "an unknown profile was accepted"); }
-    catch (const ss::PlanFailed& e) { assert(std::string(e.what()).find("power-profiles.yaml") != std::string::npos); }
-    // the compiled-in file is the shipped one: its stock profile exists (the engine decodes the rest in CI's inspector)
-    assert(v2::embedded_power_profiles_yaml().find("stock:") != std::string::npos);
+    const auto without_stock = v2::decode_power_profiles(no_stock);
+    for (const auto& [from, name] : {std::pair<const v2::PowerProfiles*, const char*>{&loaded.value(), "nope"},
+                                     {&without_stock.value(), "stock"}}) {
+        try { (void)ss::selected_power_rules(*from, name); assert(false && "an unknown profile was accepted"); }
+        catch (const ss::PlanFailed& e) { assert(std::string(e.what()).find("it has: cap") != std::string::npos ||
+                                                 std::string(e.what()).find("it has: cap, stock") != std::string::npos); }
+    }
 
     // this host's site file: per-BDF settings only, closed keys, a lower-case BDF, evidence required
     const Json site = {{"schema", 1},
@@ -3021,6 +3132,7 @@ int main(int argc, char** argv) {
         unknown_keys(t);
         card_selection(t);
         power_profile_selection();
+        power_profile_file_handling();
         type_range_required(t);
         precedence_and_caps(t);
         provenance_hash_and_parity(t);

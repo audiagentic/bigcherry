@@ -65,34 +65,35 @@ cannot launch a measuring child. The owner reaps all registered child
 process groups before calling `SessionPower::finish()`; every returned power
 or receipt error surfaces as a failed session, never a clean stop.
 
-The power profile is the config's `x-bigcherry.power.profile` (a profile of `engines/radiance/power-profiles.yaml`, compiled
-into bc-serve and read through the engine's YAML parser; `stock` when absent). A profile whose `default_mode` is `apply`
-is applied at start; one that observes applies only with the opt-in `--allow-power-apply`; `stock` never writes. The
-S10 plan makes that decision once. Every write requires a qualification plus an ancestor-and-instance-bound GPU lease (an
-overrun lease, expired but with its holder alive, is still held: agent-lease frees only a lease whose holder is gone, so a
-model that outlives its ttl still restores at stop).
+The power profile is the config's `x-bigcherry.power.profile`, `default` when absent, a profile of
+`<work-root>/power-profiles.yaml` (read at run time through the engine's YAML parser; nothing is compiled in; creation,
+`extends` and approval are described in `configs/README.md`, "Power profile"). A profile whose `default_mode` is `apply`
+is applied at start; one that observes applies only with the opt-in `--allow-power-apply`; a profile without settings
+never writes, whatever its name. An apply that lacks only qualification receipts becomes observe with no settings and one
+warning. The S10 plan makes that decision once. Every write requires a qualification and the work root's power owner lock (below). Scheduling who may use the cards is
+the host platform's business: bc-serve reads no lease or scheduler record.
 The qualification is the controller's own durable receipt (`<work-root>/power/receipts`): a setting is accepted for a
 BDF when an earlier apply of exactly that setting on the same board (device and subsystem ids,
 the `board=` part of the receipt's `identity` string) read back exactly and restored exactly. The kernel and amdgpu
 versions in that string and the receipt's workload are evidence only: an upgrade does not undo a qualification.
-The first such apply is the lab run `--allow-power-apply --qualify-power` (same lease; it waives only the receipt match,
+The first such apply is the lab run `bc-serve power-approve CONFIG --work-root DIR --model-root MODEL_DIR` (or a lab start with `--allow-power-apply --qualify-power`); it waives only the receipt match,
 never the probed range or the gfx1100 pairing rule). The capability probe is the transaction's own read of the card. The S10 output (the typed manifest) goes straight to the
 power transaction; power is admitted once, before any measuring child, and the final serving manifest must carry the same
 effective settings. Power is not part of the live-policy calibration key; a record keeps the
 profile name, or `name@digest` of the applied per-BDF settings, in `measured_under` as provenance.
 This host's per-BDF settings come from `<work-root>/power-site.yaml` (`schema: 1`, `devices: {BDF: {settings, evidence}}`,
 read through the engine's YAML parser) and replace the profile's settings for that card only.
-New physical applies require the shared host work root: set the existing
-`BC_WORK_ROOT` and pass the same directory as `--work-root`. Native
+New physical applies require one shared work root per host, passed as `--work-root`; where the host sets
+`BC_WORK_ROOT` it must be the same directory. Native
 `power/journals` and platform `flashnext/power/journals` each inspect the
 other owner's durable journal envelope before admitting a new apply.
 Both owners also use a nonblocking host-local exclusive lock at
 `<work-root>/power/owner.lock`. The native session holds it until owner
 exit; platform prepare, apply, restore and recovery hold it for their
 durable mutation. A busy or unavailable lock refuses the operation.
-Do not remove or replace the lock file. The GPU lease and durable
-journal checks remain mandatory; the file lock only fences concurrent
-owners inside the same lease.
+Do not remove or replace the lock file. The durable journal checks remain mandatory.
+Run one power-changing server on a host, and do not share its cards with another GPU job while it runs: the lock is
+per work root and nothing checks other users of a card. Scheduling the cards is the host's business.
 Do not create per-arm work roots for physical writes. Legacy private or
 XDG journal directories require an operator inventory and recovery before
 adopting the shared root; a scan of the shared root does not prove they
@@ -105,9 +106,8 @@ directory, the work root that owned its journal, and its journal run ID:
 bc-serve power-recover --run-dir DIR --work-root DIR --run-id ID --processes-exited
 ```
 
-Use the existing exclusive GPU lease. The operator identifies the original
-session; the command verifies owner and child-group exit, fresh KFD
-idleness, lease, journal/receipt binding and exact restoration. It keeps
+The operator identifies the original session; the command takes the power owner lock and verifies owner and
+child-group exit, fresh KFD idleness, journal/receipt binding and exact restoration. It keeps
 prior failure events and marks recovery as non-qualifying. Do not use a
 recovered receipt as a qualification or apply any new candidate until the
 old unresolved journal is reconciled.
@@ -298,7 +298,7 @@ reuse radiance's existing nlohmann/json v3.12.0.
 `bc-serve explain CONFIG --configs engines/radiance/configs --site SITE --model-root ROOT [--set key=value] [--json]`
 inspects the effective RSC12 named configuration using the **same native
 detector, config loader and resolver** as `serve/start CONFIG`. It starts no
-children, does not measure a plan and requires no GPU lease. In text mode it
+children and does not measure a plan. In text mode it
 prints engine/helper counts and each provenance record; JSON includes
 `config`, `values`, `provenance`, `hash` and the resolved template
 `manifest`. An unknown config, unknown option, extra positional argument or
@@ -319,10 +319,7 @@ cases without requiring any GPU, permission failure or fake planner.
 
 A foreground owner can start an RSC12 config with `bc-serve serve CONFIG --run-dir DIR
 --configs engines/radiance/configs` or `BIGCHERRY_CONFIGS` set to the config file/directory.
-`bc-serve start CONFIG` detaches the **same** owner. That owner cannot serve a plan that applies power settings: its
-gpu lease is held for a process it leaves when `start` returns, so the stop could not restore the cards, and it refuses
-before any write. Run an applying config in the foreground as the lease's command (`agent-lease acquire gpu ... --
-bc-serve serve CONFIG ...`) and end it with `bc-serve stop`. A named start reuses a
+`bc-serve start CONFIG` detaches the **same** owner, which restores power settings when it stops. A named start reuses a
 stored startup measurement when the work root (`--work-root`) holds one for the
 same **reuse key**; otherwise it measures, writes a strict manifest and stores
 it in `<work-root>/cache/named-configs/`: an index per key, and beside it the
@@ -364,7 +361,7 @@ plan's stable memory facts exactly; rank demand and helper resident memory are
 not compared there), the owner removes the entry, stops every child, restores
 power, records `restarting`, and runs the start once more, which measures. That
 happens at most once, and not at all if a child's exit or the power restore is
-unverified, a stop was asked for or the GPU lease the start held is gone. The
+unverified or a stop was asked for. The
 run directory's lock and control socket stay held between the two, so a `stop`
 sent in the gap is answered and prevents the second attempt. When the engine
 fails on a stored or carried plan in any other way, a host-room refusal (the
@@ -379,7 +376,7 @@ A named start replays a stored manifest only after the static, live and power ch
 A missing attestation or config source, changed input, changed build/model/
 selected device, invalid digest, stale calibration or insufficient current
 RAM/cgroup/memlock/pin/per-card VRAM stops that replay before any GPU child; a named start then carries the measurement (above). The owner
-still performs the authenticated power/lease admission, durable process
+still performs the authenticated power admission, durable process
 record, start health/canary, runtime guards, verified shutdown and power
 restore. The session record is per start; it is **not** the manifest or the
 cache index. The original bytes are checked again immediately before

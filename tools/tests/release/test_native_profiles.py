@@ -63,10 +63,11 @@ class NativeProfileTests(unittest.TestCase):
             with self.subTest(name=name):
                 section = load(name)["x-bigcherry"]
                 self.assertEqual(section["schema"], 1)
-                self.assertEqual(section["power"], {"profile": "efficient"})
+                # Shipped configs name no power profile: the host's `default` applies.
+                self.assertNotIn("power", section)
                 self.assertTrue(section["description"] and section["ranks"])
                 self.assertLessEqual(set(section), {"schema", "description", "variant-of", "differs", "ranks", "helpers",
-                                                    "service", "memory", "handoff", "helper", "kernels", "power"})
+                                                    "service", "memory", "handoff", "helper", "kernels"})
                 tp = next(iter(load(name)["models"].values()))["tp"]
                 self.assertEqual(sum(r["count"] for r in section["ranks"]), tp)
                 self.assertEqual("variant-of" in section, "differs" in section)

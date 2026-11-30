@@ -14,16 +14,17 @@ namespace bc::serving::v2 {
 struct WriterInputs {
   nlohmann::json p1_record;           // bc_serve_v2_measured_inputs; null for the measuring start's manifest
   nlohmann::json calibration_records; // array of P2 store records (calibration_store.py); may be empty
-  std::string power_profile;          // the named profile (x-bigcherry.power.profile); "stock" observes
-  S10PowerProfile power_rules;        // that profile's rules from the loaded profile file; empty for stock
+  std::string power_profile;          // the named profile (x-bigcherry.power.profile, "default" when absent)
+  S10PowerProfile power_rules;        // that profile, resolved from the loaded profile file; same name
   bool power_apply = false;           // --allow-power-apply: a non-stock profile applies even when its default_mode observes
   S10PowerEvidence power_evidence;    // site overrides, the capability probe and the receipt qualification
   int64_t now_unix_s = 0;
 };
 
-// The named power profiles of the one profile file (engines/radiance/power-profiles.yaml), as the engine's YAML parser
-// converted them to JSON: exactly {schema: 1, profiles: {NAME: {default_mode, rules}}}, strictly decoded. Every profile
-// observes by default; stock exists and has no rules.
+// The named power profiles of the work root's power-profiles.yaml, as the engine's YAML parser converted it to JSON:
+// {schema: 1, profiles: {NAME: {extends, default_mode, rules}}}, strictly decoded, each resolved through the profiles
+// it extends. A child's rule overrides its parent's of the same (role, arch) setting by setting, null removing one.
+// No name is special; a missing parent or a loop is refused.
 using PowerProfiles = std::map<std::string, S10PowerProfile>;
 Result<PowerProfiles> decode_power_profiles(const nlohmann::json &document);
 // This host's power-site.yaml as the engine's YAML parser converted it: null (no file) or exactly
@@ -31,9 +32,6 @@ Result<PowerProfiles> decode_power_profiles(const nlohmann::json &document);
 // they are a request like any other, still subject to the probe range, the pairing rule and qualification.
 using PowerSite = std::map<std::string, PowerPatch>;
 Result<PowerSite> decode_power_site(const nlohmann::json &document);
-// The profile file compiled into bc-serve (the text the engine converts).
-const std::string &embedded_power_profiles_yaml();
-
 // `draft` is the decoded manifest with its owner map; `resolved` is what it was resolved from.
 Result<S10Inputs> s10_inputs(const Manifest &draft, const bc::serving::Resolved &resolved,
                              const WriterInputs &in);

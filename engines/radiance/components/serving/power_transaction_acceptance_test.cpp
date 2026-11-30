@@ -617,8 +617,8 @@ void binding_and_preflight() {
     expect(hardware.issued.empty(), "a zero original cap made no writes");
     capped.cap = original_cap;
     capped.min_cap = 200000000;
-    SessionPower no_lease(plan, "unleased", hardware, records, [] { return false; }, [] { return true; });
-    assert_error(no_lease.begin(), ConfigErrorCode::admission_refused, "lease");
+    SessionPower no_lock(plan, "unleased", hardware, records, [] { return false; }, [] { return true; });
+    assert_error(no_lock.begin(), ConfigErrorCode::admission_refused, "lock");
     expect(hardware.issued.empty(), "unleased start made no writes");
 }
 bool originals_preserved(const SimulatedHardware& hardware, const Json& fixture) {
@@ -919,7 +919,7 @@ void failures_and_recovery() {
         lease = false;
         assert_error(bc::serving::power::recover(
                          pending, hardware, records, [&] { return lease; }, [&] { return children; }),
-                     ConfigErrorCode::admission_refused, "lease");
+                     ConfigErrorCode::admission_refused, "lock");
         lease = true;
         records.journals.front()
             .devices.front()
@@ -971,11 +971,11 @@ void python_refusal_and_recovery_parity() {
     const auto plan = make_plan(fixture);
     for (const auto& refusal : python.at("refusals")) {
         const auto kind = refusal.at("kind").get<std::string>();
-        std::string category = "unresolved";
+        std::string category = "unresolved", native = "unresolved";
         if (kind == "lease")
-            category = "lease";
+            category = "lease", native = "lock";
         else if (kind == "range")
-            category = "outside";
+            category = native = "outside";
         expect(refusal.at("writes") == 0 &&
                    refusal.at("reason").get<std::string>().find(category) != std::string::npos,
                "Python real-transaction refusal oracle category " + kind);
@@ -991,7 +991,7 @@ void python_refusal_and_recovery_parity() {
         }
         SessionPower session(
             plan, "typed-refusal", hardware, records, [kind] { return kind != "lease"; }, [] { return true; });
-        assert_error(session.begin(), ConfigErrorCode::admission_refused, category);
+        assert_error(session.begin(), ConfigErrorCode::admission_refused, native);
         expect(hardware.issued.empty(), "same Python refusal category implies zero C++ writes");
     }
 

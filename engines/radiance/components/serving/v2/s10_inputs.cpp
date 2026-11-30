@@ -77,17 +77,30 @@ Result<S8Calibration> parse_calibration_record(const json &r) {
   return c;
 }
 
-const std::string &embedded_power_profiles_yaml() {
-  static const std::string text =
-#include "power_profiles_seed.inc"
-      ;
-  return text;
-}
+namespace {
+
+// A profile as the file writes it. A setting present with no value (null) removes the inherited one.
+struct AuthoredRule {
+  std::string role, arch, evidence, at;
+  std::map<std::string, std::optional<int64_t>> settings;
+};
+struct AuthoredProfile {
+  std::optional<std::string> extends;
+  std::optional<bool> apply;
+  std::vector<AuthoredRule> rules;
+};
+
+const std::pair<const char *, std::optional<int64_t> PowerSettings::*> kPowerControls[] = {
+    {"vddgfx_offset_mv", &PowerSettings::vddgfx_offset_mv}, {"sclk_max_mhz", &PowerSettings::sclk_max_mhz},
+    {"mclk_max_mhz", &PowerSettings::mclk_max_mhz},         {"sclk_offset_mhz", &PowerSettings::sclk_offset_mhz},
+    {"power_cap_w", &PowerSettings::power_cap_w}};
+
+} // namespace
 
 Result<PowerProfiles> decode_power_profiles(const json &doc) {
   const auto bad = [](std::string path, std::string why) {
     return make_error(ConfigErrorCode::invalid_value, std::move(path), std::move(why),
-                      "fix engines/radiance/power-profiles.yaml");
+                      "fix the work root's power-profiles.yaml");
   };
   const auto closed = [&](const json &o, const std::string &path, std::initializer_list<const char *> keys) -> Status {
     if (!o.is_object()) return bad(path, "expected a mapping");
@@ -97,61 +110,120 @@ Result<PowerProfiles> decode_power_profiles(const json &doc) {
     return std::nullopt;
   };
   if (auto e = closed(doc, "power-profiles", {"schema", "profiles"})) return *e;
-  if (!doc.contains("schema") || doc.at("schema") != 1 || !doc.contains("profiles"))
+  if (!doc.contains("schema") || doc.at("schema") != 1 || !doc.contains("profiles") || !doc.at("profiles").is_object())
     return bad("power-profiles", "expected schema: 1 and a profiles mapping");
   static const std::regex name_form("^[a-z][a-z0-9_-]{0,31}$"), arch_form("^gfx[0-9a-f]+$"),
       role_form("^(engine|helper\\*|helper[0-9]+)$");
-  PowerProfiles out;
+  std::map<std::string, AuthoredProfile> authored;
   for (auto p = doc.at("profiles").begin(); p != doc.at("profiles").end(); ++p) {
     const std::string at = "profiles." + p.key();
     if (!std::regex_match(p.key(), name_form)) return bad(at, "invalid profile name");
-    if (auto e = closed(p.value(), at, {"default_mode", "rules"})) return *e;
-    const json mode = p.value().contains("default_mode") ? p.value().at("default_mode") : json("observe");
-    if (mode != "observe" && mode != "apply") return bad(at + ".default_mode", "observe or apply");
-    S10PowerProfile profile;
-    profile.name = p.key();
-    profile.apply_by_default = mode == "apply";
+    if (auto e = closed(p.value(), at, {"extends", "default_mode", "rules"})) return *e;
+    AuthoredProfile profile;
+    if (p.value().contains("extends")) {
+      if (!p.value().at("extends").is_string()) return bad(at + ".extends", "expected a profile name");
+      profile.extends = p.value().at("extends").get<std::string>();
+    }
+    if (p.value().contains("default_mode")) {
+      const json &mode = p.value().at("default_mode");
+      if (mode != "observe" && mode != "apply") return bad(at + ".default_mode", "observe or apply");
+      profile.apply = mode == "apply";
+    }
     if (p.value().contains("rules")) {
       const json &rules = p.value().at("rules");
       if (!rules.is_array()) return bad(at + ".rules", "expected a list");
       for (std::size_t i = 0; i < rules.size(); ++i) {
         const std::string rat = at + ".rules[" + std::to_string(i) + "]";
         if (auto e = closed(rules[i], rat, {"role", "arch", "evidence", "settings"})) return *e;
-        for (const char *key : {"role", "arch", "evidence", "settings"})
+        for (const char *key : {"role", "arch", "settings"})
           if (!rules[i].contains(key)) return bad(rat, std::string("needs ") + key);
-        S10PowerRule rule;
+        AuthoredRule rule;
+        rule.at = rat;
         if (!rules[i].at("role").is_string() || !std::regex_match(rules[i].at("role").get<std::string>(), role_form))
           return bad(rat + ".role", "engine, helperN or helper*");
         if (!rules[i].at("arch").is_string() || !std::regex_match(rules[i].at("arch").get<std::string>(), arch_form))
           return bad(rat + ".arch", "a gfx architecture");
-        if (!rules[i].at("evidence").is_string() || rules[i].at("evidence").get<std::string>().empty() ||
-            rules[i].at("evidence").get<std::string>().rfind("/", 0) == 0)
-          return bad(rat + ".evidence", "missing or host-specific evidence");
+        if (rules[i].contains("evidence")) {
+          if (!rules[i].at("evidence").is_string() || rules[i].at("evidence").get<std::string>().empty() ||
+              rules[i].at("evidence").get<std::string>().rfind("/", 0) == 0)
+            return bad(rat + ".evidence", "missing or host-specific evidence");
+          rule.evidence = rules[i].at("evidence").get<std::string>();
+        }
         rule.role = rules[i].at("role").get<std::string>();
         rule.arch = rules[i].at("arch").get<std::string>();
-        rule.evidence = rules[i].at("evidence").get<std::string>();
         const json &settings = rules[i].at("settings");
         if (auto e = closed(settings, rat + ".settings",
                             {"vddgfx_offset_mv", "sclk_max_mhz", "mclk_max_mhz", "sclk_offset_mhz", "power_cap_w"}))
           return *e;
         if (settings.empty()) return bad(rat + ".settings", "a rule needs at least one setting");
-        for (auto s = settings.begin(); s != settings.end(); ++s)
-          if (!s.value().is_number_integer()) return bad(rat + ".settings." + s.key(), "expected an integer");
-        const auto optional = [&](const char *key) -> std::optional<int64_t> {
-          return settings.contains(key) ? std::optional<int64_t>(settings.at(key).get<int64_t>()) : std::nullopt;
-        };
-        rule.settings.vddgfx_offset_mv = optional("vddgfx_offset_mv");
-        rule.settings.sclk_max_mhz = optional("sclk_max_mhz");
-        rule.settings.mclk_max_mhz = optional("mclk_max_mhz");
-        rule.settings.sclk_offset_mhz = optional("sclk_offset_mhz");
-        rule.settings.power_cap_w = optional("power_cap_w");
+        for (auto s = settings.begin(); s != settings.end(); ++s) {
+          if (!s.value().is_null() && !s.value().is_number_integer())
+            return bad(rat + ".settings." + s.key(), "expected an integer, or null to remove the inherited one");
+          rule.settings[s.key()] =
+              s.value().is_null() ? std::nullopt : std::optional<int64_t>(s.value().get<int64_t>());
+        }
         profile.rules.push_back(std::move(rule));
       }
     }
-    out.emplace(p.key(), std::move(profile));
+    authored.emplace(p.key(), std::move(profile));
   }
-  if (!out.count("stock") || !out.at("stock").rules.empty() || out.at("stock").apply_by_default)
-    return bad("profiles.stock", "stock must exist, observe and have no settings rules");
+
+  PowerProfiles out;
+  for (const auto &entry : authored) {
+    // The chain from this profile to its base, then applied base first.
+    std::vector<std::string> chain{entry.first};
+    for (const AuthoredProfile *at = &entry.second; at->extends;) {
+      const std::string &parent = *at->extends;
+      const std::string where = "profiles." + chain.back() + ".extends";
+      if (std::find(chain.begin(), chain.end(), parent) != chain.end()) {
+        std::string loop;
+        for (const auto &name : chain) loop += name + " -> ";
+        return bad(where, "extends loop: " + loop + parent);
+      }
+      const auto found = authored.find(parent);
+      if (found == authored.end()) return bad(where, "no profile is named " + parent);
+      chain.push_back(parent);
+      at = &found->second;
+    }
+    S10PowerProfile profile;
+    profile.name = entry.first;
+    profile.chain = chain;
+    for (auto name = chain.rbegin(); name != chain.rend(); ++name) {
+      const AuthoredProfile &layer = authored.at(*name);
+      if (layer.apply) profile.apply_by_default = *layer.apply;
+      for (const AuthoredRule &change : layer.rules) {
+        auto rule = std::find_if(profile.rules.begin(), profile.rules.end(), [&](const S10PowerRule &r) {
+          return r.role == change.role && r.arch == change.arch;
+        });
+        if (rule == profile.rules.end()) {
+          if (change.evidence.empty()) return bad(change.at, "a rule that overrides none needs evidence");
+          profile.rules.push_back({change.role, change.arch, {}, change.evidence});
+          rule = std::prev(profile.rules.end());
+        } else if (!change.evidence.empty()) {
+          rule->evidence = change.evidence;
+        }
+        for (const auto &[key, value] : change.settings)
+          for (const auto &[control, member] : kPowerControls)
+            if (key == control) {
+              if (!value && !(rule->settings.*member))
+                return bad(change.at + ".settings." + key, "null removes nothing: no inherited " + key +
+                                                               " for " + change.role + " " + change.arch);
+              rule->settings.*member = value;
+            }
+      }
+      profile.rules.erase(std::remove_if(profile.rules.begin(), profile.rules.end(),
+                                         [](const S10PowerRule &r) {
+                                           return std::all_of(std::begin(kPowerControls), std::end(kPowerControls),
+                                                              [&](const auto &c) { return !(r.settings.*c.second); });
+                                         }),
+                          profile.rules.end());
+    }
+    for (const S10PowerRule &rule : profile.rules)
+      if (rule.settings.sclk_max_mhz && rule.settings.sclk_offset_mhz)
+        return bad("profiles." + entry.first,
+                   rule.role + " " + rule.arch + " has both sclk_max_mhz and sclk_offset_mhz: set the inherited one to null");
+    out.emplace(entry.first, std::move(profile));
+  }
   return out;
 }
 
@@ -204,18 +276,14 @@ Result<PowerSite> decode_power_site(const json &doc) {
 Result<S10Inputs> s10_inputs(const Manifest &m, const bc::serving::Resolved &r, const WriterInputs &w) {
   S10Inputs in;
   in.now_unix_s = w.now_unix_s;
-  in.profile.name = w.power_profile;
-  // stock is built in and writes nothing; any other name must come from the loaded profile file with its rules.
-  if (w.power_profile != "stock") {
-    if (w.power_rules.name != w.power_profile)
-      return fail("spec.intent.power.profile",
-                  "power profile " + w.power_profile + " is not in engines/radiance/power-profiles.yaml");
-    in.profile = w.power_rules;
-  }
-  // A named profile applies when its default_mode is apply or the operator asked to (--allow-power-apply), and observes
-  // otherwise; stock never writes. Applying still needs the probe, a qualifying receipt, the lease and the shared owner.
-  in.mode = (w.power_apply || in.profile.apply_by_default) && w.power_profile != "stock" ? PowerMode::kApply
-                                                                                          : PowerMode::kObserve;
+  if (w.power_rules.name != w.power_profile)
+    return fail("spec.intent.power.profile", "power profile " + w.power_profile + " was not loaded from a profile file");
+  in.profile = w.power_rules;
+  // A profile applies when its default_mode is apply or the operator asked to (--allow-power-apply), and observes
+  // otherwise; one without settings writes nothing. Applying still needs the probe, a qualifying receipt, the owner lock
+  // and the shared owner.
+  in.mode = (w.power_apply || in.profile.apply_by_default) && !in.profile.rules.empty() ? PowerMode::kApply
+                                                                                        : PowerMode::kObserve;
   in.power = w.power_evidence;
   for (const auto &[bdf, settings] : in.power.site_overrides)
     if (std::none_of(m.spec.facts.gpus.begin(), m.spec.facts.gpus.end(), [&](const GpuFact &g) { return g.bdf == bdf; }))

@@ -85,6 +85,8 @@ struct PowerPlan {
     std::vector<DevicePolicy> devices;
 };
 
+// Resolved profile settings as the controls a transaction writes.
+Tuning tuning_of(const v2::PowerSettings& settings);
 // This function accepts a *typed* strict-reader-validated v2 manifest, not a
 // duck-typed JSON dictionary. A different role, order or BDF refuses.
 v2::Result<PowerPlan> bind(const v2::Manifest& verified, std::span<const SelectedGpu> selected);
@@ -310,7 +312,7 @@ class SessionPower {
     // No friend or direct access to the underlying callable exists.
     using Predicate = callback::Guarded<bool()>;
     SessionPower(PowerPlan plan, std::string run_id, Hardware& hardware, Records& records,
-                 Predicate owns_gpu_lease, Predicate children_exited);
+                 Predicate owns_cards, Predicate children_exited);
 
     void set_workload(std::string name) {
         receipt_.workload = std::move(name);
@@ -329,12 +331,12 @@ class SessionPower {
     PowerPlan plan_;
     Hardware& hardware_;
     Records& records_;
-    Predicate lease_, children_exited_;
+    Predicate owner_, children_exited_;
     // The sole invocation point for all externally supplied predicates.
     // False means admission refusal; exceptions become typed IO failures.
     static v2::Status checked(const Predicate& predicate, std::string_view path, std::string_view refused);
     friend v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& records,
-                              const Predicate& owns_gpu_lease, const Predicate& children_exited);
+                              const Predicate& owns_cards, const Predicate& children_exited);
     Journal journal_;
     Receipt receipt_;
     v2::Status persist();
@@ -346,10 +348,10 @@ class SessionPower {
     void record(EventKind kind, std::optional<PciAddress> pci = {}, std::string reason = {});
 };
 
-// Manual crash recovery: independent verified lease and all-child exit, all
+// Manual crash recovery: the owner lock with idle cards, and all-child exit, all
 // selected originals re-probed and range-checked before any restore write.
 v2::Status recover(const fs::path& journal, Hardware& hardware, Records& records,
-                   const SessionPower::Predicate& owns_gpu_lease,
+                   const SessionPower::Predicate& owns_cards,
                    const SessionPower::Predicate& children_exited);
 
 // Diagnostic path, not a device controller. No thresholds for inferred GFXOFF.
