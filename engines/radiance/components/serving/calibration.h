@@ -9,7 +9,7 @@
 namespace bc::serving {
 
 /* The calibration store (RSC01 "calibration cache", RSC03): parameters of the resource plan's derivation rules, each
- * fitted to named measurements. Seeds are compiled in from calibration.toml; a cache file RHP12 writes is layered on
+ * fitted to named measurements. Seeds are read at run time from the release's data/calibration.yaml; a cache file RHP12 writes is layered on
  * top. Lookup picks the most specific matching entry (each of model, layout, objective it names counts one), the cache
  * winning at equal specificity; two entries of one source at the same specificity are an error. A missing entry is an
  * error: there is no built-in default. */
@@ -29,9 +29,9 @@ struct Calibrated {
 
 class Calibration {
 public:
-    // `seed_toml` is calibration.toml's text; `cache` an optional refit file in the same format.
-    static Calibration load(const std::string& seed_toml, const std::filesystem::path& cache = {});
-    // The compiled-in seeds plus `cache`.
+    // `seed` is calibration.yaml (the release's data file); `cache` an optional refit file (TOML, written by the engine).
+    static Calibration load(const nlohmann::json& seed, const std::filesystem::path& cache = {});
+    // The release's seeds (data/calibration.yaml) plus `cache`.
     static Calibration standard(const std::filesystem::path& cache = {});
     // The selected entry, or nothing when none matches (a parameter an objective does not use, e.g. no KV backing floor
     // for throughput). Ambiguous entries are an error.
@@ -47,7 +47,7 @@ private:
         nlohmann::json match, value;
     };
     std::vector<Entry> entries_;
-    static void parse(const std::string& text, const std::string& where, const std::string& source,
+    static void parse(const nlohmann::json& root, const std::string& where, const std::string& source,
                       std::vector<Entry>& into);
 };
 

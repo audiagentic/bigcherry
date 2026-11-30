@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261130_034743_calibration-seeds-ship-as-a-ya_3467",
+  "files": [
+    "engines/radiance/calibration.yaml",
+    "engines/radiance/components/serving/calibration.cpp",
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/release_archive.cpp",
+    "tools/bigcherry/release/runtime_assets.py"
+  ],
+  "plan-item-ids": [
+    "RSC23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The calibration seeds move from a compiled-in TOML file to the release data file data/calibration.yaml, read at run time with the engine's YAML library; the refit cache stays TOML because the engine writes it.",
+  "timestamp-utc": "2026-11-30T03:47:43.467331Z",
+  "user-summary-candidate": "Calibration seeds ship as a YAML file read at run time instead of being built into bc-serve."
+}
