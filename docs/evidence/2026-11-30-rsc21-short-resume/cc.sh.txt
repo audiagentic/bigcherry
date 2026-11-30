@@ -1,0 +1,25 @@
+#!/bin/bash
+cd <dev-root>/tmp/bigcherry/rsc21-resume || exit 1
+export ROCM_PATH=<system-lib> HIP_PATH=<system-lib> LD_LIBRARY_PATH=<system-lib>:<system-lib> PATH=<system-lib>:$PATH PYTHONDONTWRITEBYTECODE=1
+T=$PWD; o=$T/cc/out; B=<work-root>/installed-radiance/releases/bc-radiance-2030.12.4; BS=$B/radiance_home/bin/bc-serve; url=http://127.0.0.1:18413
+echo "build=$B start $(date -u +%FT%TZ)"
+"$BS" serve qwen27b-tp3-long-q8 --configs $B/configs --native-config $T/cc.yaml --model-root <models-root> --engine-binary $B/bin/radiance --run-dir $o/run >$o/serve.log 2>&1 &
+sp=$!; echo $sp > $o/serve.pid; state=down
+for _ in $(seq 1 600); do
+  kill -0 $sp 2>/dev/null || break
+  "$BS" status --run-dir $o/run --json >$o/status.json 2>/dev/null
+  grep -q '"state": *"running"' $o/status.json 2>/dev/null && { state=running; break; }
+  sleep 2
+done
+echo "state=$state"; rc=1
+if [ $state = running ]; then
+  model=$(curl -s -m 30 $url/v1/models | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])')
+  echo "model=$model"
+  curl -s -m 30 $url/diagnostics > $o/diagnostics.start.json
+  NODE_DIR=$NODE_DIR ./cc-client.sh $url "$model" $o; rc=$?; echo "client=$rc"
+  curl -s -m 30 $url/diagnostics > $o/diagnostics.json
+fi
+"$BS" stop --run-dir $o/run >$o/stop.log 2>&1; echo "stop=$?"
+wait $sp; s=$?; echo "serve=$s end $(date -u +%FT%TZ)"
+[ $s = 0 ] || exit $s
+exit $rc

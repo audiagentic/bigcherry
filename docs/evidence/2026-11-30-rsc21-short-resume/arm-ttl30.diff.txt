@@ -1,0 +1,13 @@
+4c4
+<   port: 36080
+---
+>   port: 18413
+11c11,12
+<     max-model-len: 262144
+---
+>     max-model-len: 32768
+>     prefix-cache-ttl: 30
+45c46
+<   power: {profile: efficient}
+---
+>   power: {profile: stock}
