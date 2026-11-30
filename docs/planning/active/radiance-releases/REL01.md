@@ -17,26 +17,30 @@ priority: P0
 
 The tracker for the release being worked on (owner 2026-11-30). It names the release, the features and plans we are trying to complete in it, and their status. A new upstream Radiance release changes nothing here by itself: work continues on this release until the owner chooses to bump. At that point a new tracker is created for the new release, every incomplete line the owner wants is moved into it with a reason (anything dropped is recorded too), and this one is closed. Linked items keep their own acceptance criteria.
 
-**Release:** Radiance 2.3.0. Latest BigCherry build: bc-radiance-2030.12.4 (installed, Gate E passed, record in #1895). Newest upstream tag seen: v2.4.1, not being worked on yet.
+**Release:** Radiance 2.3.0. Latest BigCherry build: bc-radiance-2031.1.0 (installed). Newest upstream tag seen: v2.4.1, not being worked on yet.
 
 Status 2026-11-30.
 
 | Feature or goal | Plan | Needed before bump | Status |
 |---|---|---|---|
-| Medium-prompt concurrent prefill and decode batching | VTP59 | yes | quality gate passed on both layouts; closing in #1894; uncovered cases moved to VTP63 |
-| Long growing conversations (prod TP3 27B q8) | RSC21 | yes | operator notes merged (#1890); short-timer expiry and RAM resume simulation running; real Claude Code session open |
-| Power transaction safety and recovery | PWR15 | yes | zero original cap refusal merged (#1889); refusing a start while a recovery is unfinished follows RSC22; part (a) moved to PWR17 |
-| Flash-Next efficient parity baseline, comparison for the bump | ENG09 | yes | run done; evidence PR #1893 queued |
-| Fresh-install start: external power profiles, default, power-approve, no platform lease in bc-serve | RSC22 | owner-requested for this release | builds, serving tests 40/40; not merged; real GPU start, host power file and platform launcher change open |
-| Built-in settings (card types, calibration seeds, helper profile) moved to YAML files | RSC23 | yes (owner 2026-11-30) | not started |
+| Medium-prompt concurrent prefill and decode batching | VTP59 | yes | quality gate passed on both layouts; closed in #1894; uncovered cases moved to VTP63 |
+| Long growing conversations (prod TP3 27B q8) | RSC21 | yes | operator notes merged (#1890); short-timer expiry and RAM resume simulation done; Claude Code accepted at max effort, 256K context and a 100K thinking budget once the reasoning-effort map was added (#1910); a finished multi-turn max-effort session was not run (each turn thinks for minutes); done in effect |
+| Power transaction safety and recovery | PWR15 | yes | zero original cap refusal merged (#1889); PWR15(b), refusing a start while a recovery is unfinished, in progress (bigcherry-2); part (a) moved to PWR17 |
+| Flash-Next efficient parity baseline, comparison for the bump | ENG09 | yes | done; evidence merged (#1893) |
+| Fresh-install start: external power profiles, default, power-approve, no platform lease in bc-serve | RSC22 | owner-requested for this release | merged (#1896); a real start from the installed release applied the host default profile (efficient) and restored it at stop; the container's bc-model change is the container owner's |
+| Built-in settings (card types, calibration seeds, helper profile) moved to YAML files | RSC23 | yes (owner 2026-11-30) | card types done (#1905: read at run time with rapidyaml from the release's data/archs.yaml); calibration seeds, helper settings and per-card power settings (power-site.yaml into power-profiles.yaml) open |
 | Automatic config creation (`bc-serve init`) for Flash-Next and Qwen 27B | RSC24 | yes (owner 2026-11-30) | not started; download and tuning help are later work |
 | Configurable timers | RSC25 | yes (owner 2026-11-30) | not started |
-| RAM offload on mixed cards (gfx1100 + gfx1201 first; RDNA2 deferred) | RSC26 | yes (owner 2026-11-30) | experimental fix only; data check not built; hang cause open; first hang round approved |
+| RAM offload on mixed cards (gfx1100 + gfx1201 first; RDNA2 deferred) | RSC26 | yes (owner 2026-11-30) | experimental fix only; data check not built; hang cause open (first approved hang round ran once and failed; a kernel-argument diagnostic, rad0077, is built); restore from RAM seen working |
 | First-run calibration | RSC27 | yes (owner 2026-11-30) | in-session code merged, not wired to a normal start |
 
 **Not required for this release** (carried unless the owner pulls one in): PWR17 power observations on ordinary starts; VTP63; RSC28 RAM offload with RDNA2 (moved to the next bump by the owner, 2026-11-30); RHP16 apart from first-run calibration; model download and tuning help from RSC24.
 
 Other pending plan items are backlog, not part of this release.
+
+**Known release-number error:** a breaking-change marker on #1896 raised the Radiance line to 2031 while the pin is 2.3.0 (2030). 2031.0.0, 2031.0.1 and 2031.1.0 exist and cannot be unpublished. The manifest and the release-line checks accept the 2031 major only while the pin is below it (`release_line.ACCEPTED_OVERRUN_MAJORS`). Delete that entry in the pin-bump PR that takes the pin to 2.4.x (2040), and add a test that fails while a listed major is not above the pin. Pull request titles with `!` or a BREAKING CHANGE line are now refused.
+
+**Release install note:** a release that adds a new class of shipped file (data/archs.yaml in 2031.1.0) is refused by the previous release's bc-release, which does not know the member. Install it with the bc-release inside the new archive (Gate E does).
 
 ## Steps
 
@@ -79,3 +83,4 @@ No line of this release is unaccounted for when the pin moves.
 - 2026-11-29T23:40:34.909507+00:00 (created-by): Created by agent
 - 2026-11-29T23:40:49.206771+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-11-29T23:51:33.827584+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-11-30T03:23:50.675100+00:00 (updated-by): Updated: section:description
