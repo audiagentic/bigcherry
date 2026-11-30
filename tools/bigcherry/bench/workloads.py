@@ -282,10 +282,10 @@ def _run_kind(cfg: dict, url: str, repo_root: Path) -> tuple[dict, dict]:
 
 def execute(workload_id: str, url: str, repo_root: Path, cfg: dict,
             sample_seconds: float | None = None) -> tuple[dict, dict]:
-    """Run the workload. Every kind but `power` (which samples per phase itself) also gets board power sampled every
-    `sample_seconds` (the catalog's `power_sample_seconds`) for its whole run: per-card medians, every sample, and the
-    run's average total board watts, recorded as the `run_board_watts` metric."""
-    interval = sample_seconds if sample_seconds is not None else cfg.get("power_sample_seconds")
+    """Run the workload. Off by default: with `sample_seconds` (workload run --power-sample-seconds), every kind but `power`
+    (which samples per phase itself) also gets board power sampled at that interval for its whole run: per-card
+    medians, every sample and the total, recorded as the `run_board_watts` metric."""
+    interval = sample_seconds
     if cfg["kind"] == "power" or not interval:
         return _run_kind(cfg, url, repo_root)
     samples: list[dict] = []

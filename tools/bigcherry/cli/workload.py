@@ -31,7 +31,7 @@ def cmd_workload(args: argparse.Namespace) -> int:
         # Verify the native owner's SHA-sealed start receipt before the first request.
         host_start = workloads.host_facts.read_owner_start(Path(info["manifest"]).parent)
         before = workloads.host_facts.power_state()
-        metrics, details = workloads.execute(args.id, args.url, args.repo_root, cfg)
+        metrics, details = workloads.execute(args.id, args.url, args.repo_root, cfg, args.power_sample_seconds)
         after = workloads.host_facts.power_state()
         details["power_state_changed_during_run"] = before != after
         details["runner_commit"] = workloads.git_head(args.repo_root)
@@ -78,4 +78,6 @@ def register(sub) -> None:
                      help="source checkout for document slices and runner commit")
     run.add_argument("--work-root", type=Path, default=resolve_work_root())
     run.add_argument("--runs-root", type=Path, default=workloads.DEFAULT_RUNS)
+    run.add_argument("--power-sample-seconds", type=float, default=None,
+                     help="also sample every card's board watts at this interval for the whole run (off by default)")
     run.set_defaults(func=cmd_workload)

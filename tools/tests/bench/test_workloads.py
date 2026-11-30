@@ -17,13 +17,10 @@ class WorkloadsTest(unittest.TestCase):
             "prefill-doc-44k", "cold-27k-ttft", "decode-1stream",
             "decode-6stream", "pwr-phases",
         })
-        # Watt sampling added to every run (version 2); pwr-phases keeps its own per-phase sampling.
-        self.assertEqual({k: v["version"] for k, v in entries.items()}, {
-            "prefill-doc-44k": 2, "cold-27k-ttft": 2, "decode-1stream": 2, "decode-6stream": 2, "pwr-phases": 1})
-        self.assertTrue(all(v["power_sample_seconds"] == 1 for k, v in entries.items() if k != "pwr-phases"))
+        self.assertTrue(all(v["version"] == 1 for v in entries.values()))
 
-    def test_every_run_records_board_watts(self):
-        cfg = {"kind": "stream", "power_sample_seconds": 0.01}
+    def test_board_watts_only_when_asked(self):
+        cfg = {"kind": "stream"}
         readings = iter([{"0000:03:00.0": 200.0, "0000:09:00.0": 150.0}] * 1000)
 
         def slow_run(*_):
@@ -32,14 +29,13 @@ class WorkloadsTest(unittest.TestCase):
             return {"decode_tps": {"median": 30.0, "unit": "tok/s"}}, {}
         with patch.object(w, "_run_kind", side_effect=slow_run), \
                 patch.object(w.host_facts, "board_watts", side_effect=lambda: next(readings)):
-            metrics, detail = w.execute("decode-1stream", "http://example", Path("."), cfg)
+            metrics, detail = w.execute("decode-1stream", "http://example", Path("."), cfg, 0.01)
         watts = metrics["run_board_watts"]
         self.assertEqual(watts["median"], {"0000:03:00.0": 200.0, "0000:09:00.0": 150.0})
         self.assertEqual(watts["total_median"], 350.0)
         self.assertGreater(len(watts["per_rep"]), 2)
         self.assertEqual(detail["power_sample_seconds"], 0.01)
         self.assertIsNone(w._metric_phase("run_board_watts"), "structured: kept in the record, not a phase metric")
-        cfg["power_sample_seconds"] = 0
         with patch.object(w, "_run_kind", side_effect=slow_run):
             self.assertNotIn("run_board_watts", w.execute("decode-1stream", "http://example", Path("."), cfg)[0])
 
