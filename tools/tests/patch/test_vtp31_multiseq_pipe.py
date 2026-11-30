@@ -5,6 +5,8 @@ with that tag is reachable (RADIANCE_SRC, or the workspace's vendor/radiance), a
 """
 from __future__ import annotations
 
+import re
+import subprocess
 import sys
 import tomllib
 import unittest
@@ -14,7 +16,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all
-from _vtp_promotion_support import assert_promoted_recipe, serving_chain_to, load_patch_files, patched_pinned_source
+from _vtp_promotion_support import CANDIDATE_COMMIT, assert_promoted_recipe, serving_chain_to, load_patch_files, patched_pinned_source
 from test_vtp14_n1_rank_code_selection import radiance_checkout
 
 PATCHES = REPO / "engines/radiance/patches"
@@ -27,6 +29,12 @@ def load(pkg: Path):
 
 def chain():
     return serving_chain_to(PKG.name)
+
+
+def batch_size(ctx: str) -> int:
+    """The RadBatch size ctx.cpp asserts; its pass key must be reviewed when this changes."""
+    (size,) = re.findall(r"sizeof\(RadBatch\) == (\d+),", ctx)
+    return int(size)
 
 
 class MultiseqPipeTests(unittest.TestCase):
@@ -64,7 +72,13 @@ class MultiseqPipeTests(unittest.TestCase):
             gdn = (root / "arch/common/rad_block_gdn_q.h").read_text()
             self.assertEqual(gdn.count("BC_VTP31_MSP_GDN_CLOSE"), 1)
             ctx = (root / "core/runtime/ctx.cpp").read_text()
-            self.assertIn("sizeof(RadBatch) == 512", ctx)
+            # the patch grows RadBatch by its one trailing host pointer, whatever size the pin states
+            upstream = subprocess.check_output(
+                ["git", "-C", str(checkout), "show", f"{CANDIDATE_COMMIT}:core/runtime/ctx.cpp"], text=True)
+            self.assertEqual(batch_size(ctx), batch_size(upstream) + 8)
+            abi = (root / "abi/rad_runtime.h").read_text()
+            self.assertRegex(abi, r"const int32_t\* cu_seqlens_h;\n\} RadBatch;")
+            self.assertIn("B.cu_seqlens_h = s.h_cu;", (root / "core/sched/batch.cpp").read_text())
             self.assertIn("mix(cu_key);", ctx)
             self.assertIn("uint64_t cu_key = 0;", ctx)
             again = apply_all(load(PKG), root)
