@@ -1,5 +1,12 @@
 # Changelog
 
+## [2031.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.3.0...bc-radiance-2031.3.1) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** efficient caps the XTX at 2500 MHz, from a 27B power matrix ([#1960](https://github.com/audiagentic/bigcherry/issues/1960)) ([111daf0](https://github.com/audiagentic/bigcherry/commit/111daf024f2141b56aa2b506c97f4cdd9c8b7d02))
+
 ## [2031.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.2...bc-radiance-2031.3.0) (2026-11-30)
 
 
