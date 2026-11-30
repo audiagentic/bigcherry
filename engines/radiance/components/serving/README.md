@@ -34,6 +34,19 @@ bc-serve start CONFIG --native-config fleet.yaml --model-root MODEL_DIR --run-di
 
 It reads the YAML bytes and resolution root from the admitted manifest.
 
+## Data files: card types, calibration seeds, helper settings
+
+The release ships three YAML files under `data/` that bc-serve reads at run time with the engine's YAML library (rapidyaml):
+`archs.yaml` (card types: kernel plugin, weight formats, roles, reserve), `calibration.yaml` (the seeds of the resource
+plan's derivation rules, each with its evidence) and `helper_profile.yaml` (the helper settings written into the manifest).
+Nothing of them is compiled in. A host that needs different values puts a file of the same name in its work root
+(`--work-root`): it replaces the shipped file as a whole, and bc-serve says so on stderr. Calibration refits written by the
+engine stay in the calibration cache (TOML), layered over the seeds.
+
+Seeds fitted on one machine name the shipped config they were measured on (`match: {layout: flashnext-4gpu, ...}`), so
+they apply only to that config: a config created for other hardware (another name) never picks them up, and a parameter
+without a matching seed is an error rather than a silent guess.
+
 ## RSC02 managed native entry (rad0070): how the owner starts every engine
 
 The owner starts the stock `radiance --config FILE` and adds `--bc-admission-fd FD`: one sealed, strict JSON document
