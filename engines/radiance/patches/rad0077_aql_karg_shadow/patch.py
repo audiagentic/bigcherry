@@ -158,6 +158,27 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           '            }\n'
           '        }\n',
           "BC_RSC26_KARG_SHADOW_REPORT", "after the pointer-shaped argument lines of the fault report"),
+    _edit("karg-shadow-where",
+          "    const uint64_t now = mono_ns();\n"
+          "    for (auto f = g_freed.rbegin(); f != g_freed.rend(); ++f)\n"
+          "        if (a >= f->base && a < f->base + (uintptr_t)f->bytes)\n"
+          "            return fmt(\"inside FREED %s, freed %.1f s ago\", rec_str(*f, a).c_str(),\n"
+          "                       (double)(now - f->freed_ns) * 1e-9);\n"
+          "    if (const std::string paged = dev_fault_where((const void*)a); !paged.empty()) return \"in \" + paged;\n",
+          "    /* BC_RSC26_KARG_SHADOW_WHERE: a live pageable range (an engine's allocation of 2 MiB or more) is answered before\n"
+          "     * freed history: the freed pinned range it may sit over is an address that was reused, not a dead buffer. */\n"
+          "    const std::string paged = dev_fault_where((const void*)a);\n"
+          "    const uint64_t now = mono_ns();\n"
+          "    for (auto f = g_freed.rbegin(); f != g_freed.rend(); ++f)\n"
+          "        if (a >= f->base && a < f->base + (uintptr_t)f->bytes) {\n"
+          "            if (!paged.empty())\n"
+          "                return fmt(\"in LIVE %s; the address was also in %s, freed %.1f s ago (its address reused)\", paged.c_str(),\n"
+          "                           rec_str(*f, a).c_str(), (double)(now - f->freed_ns) * 1e-9);\n"
+          "            return fmt(\"inside FREED %s, freed %.1f s ago\", rec_str(*f, a).c_str(),\n"
+          "                       (double)(now - f->freed_ns) * 1e-9);\n"
+          "        }\n"
+          "    if (!paged.empty()) return \"in \" + paged;\n",
+          "BC_RSC26_KARG_SHADOW_WHERE", "where_is: live pageable ownership before freed history"),
     _edit("karg-shadow-setter",
           "int aql_force_host_kargs(void) {\n",
           "int aql_set_karg_shadow(int on) {   /* BC_RSC26_KARG_SHADOW_SETTER */\n"
