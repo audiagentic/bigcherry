@@ -57,7 +57,7 @@ FORBIDDEN = (
     (re.compile(r"\b(hooks\.(wait|started|ended|selected_segment)|s_\.plan|in\.runner)\s*\("),
      "direct injected member invocation"),
     (re.compile(r"\b(?<!::)(do_inspect|do_execute|do_save|do_load|do_contains|do_measure|do_journal_path|"
-                r"do_unresolved_journals|do_reconcile_recovery)\s*\("),
+                r"do_unresolved_journals|do_reconcile_recovery|do_settle)\s*\("),
      "direct raw virtual invocation"),
 )
 # These virtual operations are private to the base classes and inaccessible
@@ -66,6 +66,7 @@ KNOWN_VIRTUAL = {
     "virtual ~Hardware() = default;",
     "virtual v2::Result<CardSnapshot> do_inspect(const PciAddress& pci) = 0;",
     "virtual v2::Status do_execute(const PowerCommand& command) = 0;",
+    "virtual v2::Status do_settle();",
     "virtual ~Records() = default;",
     "virtual v2::Status do_save(const Journal&) = 0;",
     "virtual v2::Status do_save(const Receipt&) = 0;",
@@ -80,6 +81,7 @@ KNOWN_VIRTUAL = {
 ALLOWED_RAW_ADAPTER = {
     'return callback::invoke_backend("power.hardware.inspect", [&] { return do_inspect(pci); });',
     'return callback::invoke_backend("power.hardware.execute", [&] { return do_execute(command); });',
+    'return callback::invoke_backend("power.hardware.settle", [&] { return do_settle(); });',
     'return callback::invoke_backend("power.records.save_journal", [&] { return do_save(journal); });',
     'return callback::invoke_backend("power.records.save_receipt", [&] { return do_save(receipt); });',
     'return callback::invoke_backend("power.records.unresolved", [&] { return do_unresolved_journals(); });',
