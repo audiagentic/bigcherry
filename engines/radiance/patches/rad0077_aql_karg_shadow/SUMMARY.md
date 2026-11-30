@@ -21,3 +21,15 @@ report compares the slot the card reads with that copy and prints each word that
 
 Off by default and costs nothing then (one empty-vector test per launch). On: one memcpy of the launch's arguments (under
 1 KiB) per launch and `queue packets x 1 KiB` of host memory per queue.
+
+## Outcome
+
+Built in the `tier-karg-shadow` experiment with rad0076; the option parser test and the option inventory pass in a card-free
+host build. Not run on cards: no fault has been produced with it yet.
+
+## Detail
+
+- `core/config.cpp`, `core/rad_core.h`, `tests/config_test.cpp`: the `--aql-karg-shadow on|off` option.
+- `core/engine_bringup.cpp`, `core/device/device.h`, `core/device/aql.cpp`: the setting reaches the device layer before any
+  queue exists (builds with HIP only); a queue keeps a host copy of each slot's arguments; the fault report compares it with
+  the slot the card reads, and answers a live pageable range before freed history. See README.md.
