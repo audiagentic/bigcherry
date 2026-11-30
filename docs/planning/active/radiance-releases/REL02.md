@@ -97,6 +97,8 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 
 2026-11-30 card-free follow-up: main 2e9f76bc9 reconciled. Quality preflight now passes actual native YAML/settings/env for every arm; 92/92 acceptance/capture tests pass. Reference inventory: Qwen27B sparse rum06 four digests exactly match prior IQ8R/IQ6R baseline; FlashNext full reference small file hashes match committed provenance, large logp hash deferred to avoid measurement interference. See HOST-PREFLIGHT.md. Required native admission/capture still blocks formal acceptance; no release claim.
 
+2026-11-30 19:49 follow-up: reconciled main 888ca1e33 (nine commits including PWR18 power qualification receipt removal, safe restore retry, R9700 efficient -100mV, native lab arms, releases 2031.3.0/platform 2.4.0 and rad0077 diagnostic corrections). 140/140 targeted offline tests pass, zero skips. Latest rad0077 spare reuse anchor narrowed to unique chain counter reset, preserving native 2.4.1 ride.handle reset and all corrected diagnostic behavior; all 50 catalog packages, 34 stock and 36 tier-karg-shadow composition checks pass. Canonical stock linux-radiance lane request resolves; actual build not yet run. Main contract/serving changes require regenerated contract and linked tests, no reuse of old serving object proof.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -134,3 +136,4 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 - 2026-11-30T07:11:30.956327+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:23:32.907588+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:32:33.277570+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T08:53:31.682133+00:00 (updated-by): Updated: section:notes
