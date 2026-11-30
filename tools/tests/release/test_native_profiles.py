@@ -21,7 +21,8 @@ def load(name: str) -> dict:
 
 
 def paths(document: dict) -> dict:
-    """Every leaf of a config as {yaml path: value}; description, variant-of and differs are provenance, not settings."""
+    """Every leaf of a config as {yaml path: value}; description, variant-of, differs and recommended (bc-serve init's
+    choice) are provenance, not settings."""
     leaves: dict = {}
 
     def walk(node, prefix):
@@ -33,7 +34,7 @@ def paths(document: dict) -> dict:
 
     walk({k: v for k, v in document.items() if k != "x-bigcherry"}, "")
     walk({k: v for k, v in document["x-bigcherry"].items()
-          if k not in ("description", "variant-of", "differs")}, "x-bigcherry")
+          if k not in ("description", "variant-of", "differs", "recommended")}, "x-bigcherry")
     return leaves
 
 
@@ -66,7 +67,7 @@ class NativeProfileTests(unittest.TestCase):
                 # Shipped configs name no power profile: the host's `default` applies.
                 self.assertNotIn("power", section)
                 self.assertTrue(section["description"] and section["ranks"])
-                self.assertLessEqual(set(section), {"schema", "description", "variant-of", "differs", "ranks", "helpers",
+                self.assertLessEqual(set(section), {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers",
                                                     "service", "memory", "handoff", "helper", "kernels"})
                 tp = next(iter(load(name)["models"].values()))["tp"]
                 self.assertEqual(sum(r["count"] for r in section["ranks"]), tp)
