@@ -102,6 +102,7 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 Canonical stock lane built successfully from de7ef0c41; docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. Build plan 59d589aefa780c39b807a91aaaaae262, exact source/binary attested. 6 components, ABI47 across 73 DSOs, 94/94 linked component tests, 21/21 matched native explain, CPU smoke clean with no GPU logs, plan flags fixture passed. First failed build recovered on retry without code changes; missing source restored by exact tree ID. FlashNext full reference and corpus hashes match. Formal composition syntax, native engine-only linked tests, MEN17 acceptance integration, hardware and installed Gate E, owner carry remain.
 
 Main ff130fceb reconciled incl #1964 helper YAML. Refreshed canonical plan 28aeaa6e8e845bbf1d1e0c3864be9cc9; same engine SHA, ABI 73/73, component tests 94/94, native CTests 6/6, YAML explain 21/21 and CPU smoke pass. Build-side 108-member payload digest bound to existing bump state; verified on actual candidate. See docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. Native execution receipt/quality/performance and installed gates remain.
+2026-11-30 carried from REL01 by owner direction (complete the easy 2.3 work, push the rest): RSC24 gate B (bc-serve init: pick the shipped config the detected cards satisfy, write an editable copy, refuse with the reason; steps in RSC24), RSC24 gate C (configurable bc-serve timers), RSC27 (first-run calibration wired to a normal start), RSC26 step 4 (whether the host KV tier ships on by default, host-tier size derived from host memory). Also carried: RSC28 (RDNA2 RAM offload), and at the 2.4 pin bump delete release_line.ACCEPTED_OVERRUN_MAJORS (2031) with a test that fails while a listed major is not above the pin.
 
 ## Change Log
 
@@ -143,3 +144,4 @@ Main ff130fceb reconciled incl #1964 helper YAML. Refreshed canonical plan 28aea
 - 2026-11-30T08:53:31.682133+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T09:32:54.657213+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:08:55.523477+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:21:48.626228+00:00 (updated-by): Updated: section:notes

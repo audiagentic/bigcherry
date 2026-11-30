@@ -1,5 +1,19 @@
 # Changelog
 
+## [2031.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.6.0...bc-radiance-2031.7.0) (2026-11-30)
+
+
+### New and changed
+
+* **radiance:** rad0081 kv-tier-verify checks host-tier entries before a restore ([#1973](https://github.com/audiagentic/bigcherry/issues/1973)) ([f2a4ecd](https://github.com/audiagentic/bigcherry/commit/f2a4ecddfaa7eb7e83beb786fbe58c36989f1990))
+
+## [2031.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.5.0...bc-radiance-2031.6.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** a host's work root can override the release's data files; docs ([#1970](https://github.com/audiagentic/bigcherry/issues/1970)) ([23172c1](https://github.com/audiagentic/bigcherry/commit/23172c16dbc09835d912f2a2e5845b70f406cfe1))
+
 ## [2031.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.4.0...bc-radiance-2031.5.0) (2026-11-30)
 
 
