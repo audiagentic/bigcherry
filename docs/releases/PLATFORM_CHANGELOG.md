@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.1.0...bc-platform-2.1.1) (2026-11-30)
+
+
+### Fixes
+
+* **serving:** an unresolved power journal does not block a start that writes nothing ([#1927](https://github.com/audiagentic/bigcherry/issues/1927)) ([2c3a12a](https://github.com/audiagentic/bigcherry/commit/2c3a12ad9c81c7077654a8583ef62c4f55464c5f))
+* **serving:** wait for a faulted card's controls to read back before refusing a power restore ([#1935](https://github.com/audiagentic/bigcherry/issues/1935)) ([315c8c6](https://github.com/audiagentic/bigcherry/commit/315c8c6eb635a4c818e04582371fcb5a531f8705))
+
 ## [2.1.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.0.1...bc-platform-2.1.0) (2026-11-30)
 
 
