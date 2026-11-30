@@ -911,6 +911,22 @@ void failures_and_recovery() {
         SessionPower restarted(
             plan, "next", hardware, records, [&] { return lease; }, [&] { return children; });
         assert_error(restarted.begin(), ConfigErrorCode::admission_refused, "unresolved power journal");
+        {
+            // A start that writes nothing is admitted beside the unresolved journal and leaves it untouched.
+            PowerPlan watching = plan;
+            watching.mode = Mode::observe;
+            for (auto& d : watching.devices)
+                d.tuning = Tuning{};
+            const auto writes = hardware.issued.size();
+            const auto journals = records.journals.size();
+            SessionPower observer(
+                watching, "observer", hardware, records, [&] { return lease; }, [&] { return children; });
+            expect(!observer.begin(), "an observe-only start beside an unresolved journal must be admitted");
+            expect(!observer.finish(), "an observe-only session finishes without a restore");
+            expect(hardware.issued.size() == writes, "an observe-only start issues no writes");
+            expect(records.journals.size() == journals && bc::serving::power::unresolved(records.journals.back().stage),
+                   "the unresolved journal is left untouched by an observe-only start");
+        }
         const auto pending = records.journal_path("killed");
         assert_error(bc::serving::power::recover(
                          pending, hardware, records, [&] { return lease; }, [&] { return children; }),

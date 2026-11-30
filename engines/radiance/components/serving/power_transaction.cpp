@@ -533,7 +533,13 @@ v2::Status SessionPower::begin() {
     auto unresolved_records = records_.unresolved_journals();
     if (!unresolved_records)
         return unresolved_records.error();
-    if (!unresolved_records.value().empty())
+    // An unresolved journal blocks a start that would write (the cards may not be in their original state). A start
+    // that writes nothing -- observe mode, or no tuned control -- is admitted: it records its observation, never
+    // touches the journal and leaves it for power-recover.
+    const bool writes = plan_.mode == Mode::apply &&
+                        std::any_of(plan_.devices.begin(), plan_.devices.end(),
+                                    [](const auto& d) { return d.tuning.changes_hardware(); });
+    if (!unresolved_records.value().empty() && writes)
         return unsafe("power.journal", "unresolved power journal must be recovered first");
     if (auto err = preflight())
         return err;

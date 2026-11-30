@@ -73,6 +73,8 @@ Absorb PWR07/PWR04: explicit unsupported requests refuse before writes; optional
 
 2026-11-27 PRs 1701 and 1704 merged with full CI success. Physical platform 210W efficient memory and burst brackets passed through merged reciprocal admission/lock, exact all-device originals. Published bc-radiance-2020.23.1 tag source 83196d12 predates both owner fixes; do not equate it with updated native owner. Release deployment and physical native admission/restore remain open.
 
+- 2026-11-30 (b) done: SessionPower::begin (power_transaction.cpp) refused every start while a power journal was unresolved, including one that writes nothing. A start that writes nothing (observe mode, or apply mode with no tuned control) is now admitted: it records its observation, never touches the journal and leaves it to power-recover; a start that would write is refused as before. No lease check, per-card claim or multi-instance guard added (the one-server rule stays documented, not enforced). New acceptance case (an observe-only start beside a killed session's unresolved journal: admitted, no writes issued, journal unchanged, finish without restore) fails with the change disabled and passes with it; bc_power_transaction_test and all 41 serving ctests pass in a card-free build. Not done under PWR15: reciprocal native/platform admission and hardware qualification, as before; (a) is PWR17.
+
 ## Change Log
 
 - 2026-11-26T05:48:37.575642+00:00 (created-by): Created by agent
@@ -93,3 +95,4 @@ Absorb PWR07/PWR04: explicit unsupported requests refuse before writes; optional
 - RV4694
 - 2026-11-27T00:41:22.690717+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T02:53:57.206402+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:36:26.575178+00:00 (updated-by): Updated: section:notes
