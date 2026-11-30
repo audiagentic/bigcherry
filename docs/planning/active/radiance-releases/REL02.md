@@ -93,6 +93,8 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 
 2026-11-30 card-free preflight: docs/evidence/2026-11-30-rel02-patch-reduction/HOST-PREFLIGHT.md. 164/164 tests, no skips; 21 profile static checks, host CMake configure and generated contract fingerprint pass; 12 focused C++ syntax checks pass (both capability variants included). Corrected stale retained-KV fixture hashes against original reviewed 2.4.1 port; no kernel edits. Actual MEN17 declaration preflight refuses both legacy entries; independent references and production-admitted capture remain blockers. Full linked tests, canonical build, GPU and installed gates outstanding.
 
+2026-11-30 reconciled main 27458c1c5 (board watt sampling, platform 2.3.0, sealed power settle backend). RCS30 candidate retirement 20c27fd74 removes ngram-helper from active build/CI/contract with eight archived source files byte-identical to candidate, six remaining components. 169/169 targeted offline tests and compiled contract_check passed; no dedicated GPU qualification for inactive helper. Preserve actual installed inventory and old release rollback in existing Gate E; original historical raw runs/driver unavailable and documented, RCS30 closure conditional. Retain bc-gfx12; RCS29 owns future provider adoption. Earlier note retaining helper superseded by this candidate change.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -128,3 +130,4 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 - 2026-11-30T06:13:54.049184+00:00 (updated-by): Updated: section:notes, section:acceptance_criteria
 - 2026-11-30T06:15:49.459661+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:11:30.956327+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:23:32.907588+00:00 (updated-by): Updated: section:notes

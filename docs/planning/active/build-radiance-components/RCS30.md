@@ -51,6 +51,9 @@ No broken registered consumers or silent loss; history and restoration documente
 
 ## Notes
 
+2026-11-30 candidate 20c27fd74 archives ngram-helper; eight source files verified byte-identical against pre-retirement candidate, historical settings/allowance, evidence and re-entry recorded in tools/lab/radiance/archive/ngram-helper/RETIREMENT.md. Seven->six active components, two DSO outputs removed; CI and contract consumer migrated. 169/169 offline tests, zero skips, compiled contract_check passes exact candidate defaults/fingerprint. Retain bc-gfx12; future actual-provider/parity assessment belongs to RCS29. Original historical raw runs/driver not recovered, not deleted; owner preservation gap and canonical build/install inventory remain before closure. No extra dedicated GPU campaign.
+
 ## Change Log
 
 - 2026-11-30T04:23:09.091030+00:00 (created-by): Created by agent
+- 2026-11-30T07:23:12.302963+00:00 (updated-by): Updated: section:notes

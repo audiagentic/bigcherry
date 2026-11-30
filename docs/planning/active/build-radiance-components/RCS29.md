@@ -53,9 +53,12 @@ Native rows adopted only with independent correctness and no regression; actual 
 
 Owner direction 2026-11-30: do not replace working owned kernels just to remove duplication. Lower priority than RUM16 engine patch contraction; revisit only measured maintenance or performance benefit (not a requirement to migrate every family). libr3 native rewrite coupling remains distinct; independent ABI/compile qualification retained. See RUM16 source review.
 
+RCS30 disposition: retain bc-gfx12 in 2.4.1 baseline; own any later native provider replacement/retirement here, based on actual winning rows and measured equivalence, not YAML grep. No new plan or independent pre-bump GPU requirement.
+
 ## Change Log
 
 - 2026-11-30T04:22:54.499538+00:00 (created-by): Created by agent
 - 2026-11-30T05:41:19.243556+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:42:39.910511+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:44:48.645589+00:00 (updated-by): Updated: priority='P2'
+- 2026-11-30T07:23:17.187077+00:00 (updated-by): Updated: section:notes
