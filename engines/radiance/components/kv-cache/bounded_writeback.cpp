@@ -76,13 +76,19 @@ public:
         std::vector<Candidate> rest;
         Candidate c;
         int64_t taken = 0;
-        /* Asks for no more candidates than could be taken: the walk is the mechanism's work. */
-        while (taken + (int64_t)rest.size() < q.entries_needed && q.resident && q.resident->next(&c)) {
+        /* The walk is the mechanism's work, so it is bounded by the demand: no more candidates than could be taken,
+         * and, where only clean ones can go, no more unclean ones passed over than were needed. The shortfall becomes
+         * the next copy plan's demand, which copies exactly those entries. */
+        int64_t passed = 0;
+        while (taken + (int64_t)rest.size() < q.entries_needed && passed < q.entries_needed && q.resident &&
+               q.resident->next(&c)) {
             if (c.clean) {
                 plan.take.push_back({ c.id, ReclaimAction::Demote });
                 ++taken;
             } else if (q.may_evict) {
                 rest.push_back(c);
+            } else {
+                ++passed;
             }
         }
         if (!q.may_evict) return;

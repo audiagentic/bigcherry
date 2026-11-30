@@ -688,6 +688,81 @@ void bounded_writeback() {
     }
 }
 
+void review_fixes() {
+    const std::vector<BlockHash> a = Cache::keys(0, 4);
+    g_case = "a held host-only descendant keeps its ancestor";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        x.copy_to_host();
+        CHECK(x.pc.trim(2) == 2);                      /* a[3] and a[2] are host-only now */
+        x.pc.hold(7, Cache::prompt(0, 4), {});         /* a waiting request holds a[0..2], a[2] off the card */
+        x.pc.release(7);                               /* ... and still: */
+        x.pc.hold(8, Cache::prompt(0, 4), {});
+        script(x.tiers)->reclaim = evict_at(1);
+        CHECK(x.pc.evict_lru(1) == 0);
+        CHECK(x.pc.stats().evict_blocked == 1 && x.pc.indexed(a[2]));
+        x.pc.release(8);
+        CHECK(x.pc.evict_lru(1) == 1);                 /* a[1] in VRAM; a[2], a[3] go with it from the host */
+        CHECK(!x.pc.indexed(a[2]) && !x.pc.indexed(a[3]) && x.pc.indexed(a[0]));
+        invariants(x);
+    }
+    g_case = "a failed rebind leaves the index with its subtree";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        x.copy_to_host();
+        CHECK(x.pc.trim(8) == 4);
+        std::vector<TierJob> jobs(4);
+        for (size_t i = 0; i < 4; ++i) CHECK(x.tiers.plan_promote(a[i], &jobs[i]));
+        std::vector<int32_t> ids;
+        CHECK(x.kv.reserve_blocks(1, 4, &ids) == 4);
+        const int64_t free_before = x.kv.free_blocks(1) + 4;
+        for (size_t i = 0; i < 4; ++i) {
+            jobs[i].started = true;
+            jobs[i].blocks = { ids[i] };
+            x.tiers.report(jobs[i], true, rad_mono_ns());
+        }
+        for (size_t i = 0; i < 4; ++i) {
+            /* The second's rebind fails (a shape the cache refuses): as the engine does, its reservation goes
+             * back and the entry is abandoned. */
+            const int rb = x.pc.rebind(a[i], i == 1 ? std::vector<int32_t>{} : jobs[i].blocks);
+            if (rb != RAD_OK) {
+                CHECK(i == 1);
+                x.kv.release_block(1, ids[i]);
+                x.pc.abandon(a[i]);
+            }
+        }
+        CHECK(x.pc.settle() == 3);
+        CHECK(x.pc.size() == 1 && x.pc.resident() == 1);
+        CHECK(x.kv.free_blocks(1) == free_before - 1); /* a[2], a[3] rebound, then released once by the cache */
+        invariants(x);
+    }
+    g_case = "a write-back's source blocks are kept until it reports";
+    for (const bool by_clear : { false, true }) {
+        Cache x(true);
+        x.publish(0, 4);
+        std::vector<TierJob> out;
+        copy_all(x.tiers);
+        x.tiers.plan_writeback(1, &out);               /* a[0]'s copy is out */
+        CHECK(out.size() == 1 && out[0].key == a[0]);
+        const int64_t free0 = x.kv.free_blocks(1);
+        if (by_clear) {
+            x.pc.clear();
+        } else {
+            script(x.tiers)->reclaim = evict_at(0);    /* the root: the whole chain goes */
+            CHECK(x.pc.evict_lru(4) == 4);
+        }
+        CHECK(x.pc.size() == 0);
+        CHECK(x.kv.free_blocks(1) == free0 + 3);       /* a[0]'s block is still read by the copy */
+        CHECK(x.pc.quarantined() == 1);
+        x.tiers.report(out[0], true);                  /* the copy reports (every rank): now it goes back */
+        CHECK(x.kv.free_blocks(1) == free0 + 4);
+        CHECK(x.pc.quarantined() == 0);
+        owners_of(x.tiers, {});
+    }
+}
+
 void reclaim_decisions() {
     const auto kBad = static_cast<kvc::ReclaimAction>(7);
     g_case = "no action that loses or demotes without leave";
@@ -805,6 +880,7 @@ int main() {
     reclaim_decisions();
     closure();
     bounded_writeback();
+    review_fixes();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

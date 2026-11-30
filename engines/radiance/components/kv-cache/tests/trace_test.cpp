@@ -11,7 +11,11 @@
  * seam makes to what the tier does here: a key forgotten and published again while it waited got two copy jobs.
  * Slice 2 recorded them again for prefix closure, the one intended change: removing an entry for good removes its
  * subtree, and a drop the tiers make is settled after the reports and rebinds. The fixtures before it are kept in
- * golden-pre-closure. Record from a later tree only where a change of behaviour is intended.
+ * golden-pre-closure. They were recorded once more for two fixes from the closure's review, and for nothing else
+ * (each was switched off in turn to show it): GPU blocks a pending write-back still reads are kept until it reports
+ * (quarantine: the pool counts differ while a copy is out, every workload), and a descendant held by a waiting
+ * request protects its ancestor from eviction wherever it is held (two workloads). Record from a later tree only
+ * where a change of behaviour is intended.
  *
  * After every op the invariants (invariants.h) are checked; any violation fails the test.
  *
