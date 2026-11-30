@@ -1,9 +1,9 @@
 # Tuning Radiance Engine
 
-## Next actions (reconciled 2026-11-10)
+## Next actions (reconciled 2026-11-30)
 
-1. ENG01: per-op attribution without profile_ops start OOM.
-2. ENG03: matched multistream stage-time decomposition after ENG01.
+1. ENG01: one critical-path attribution campaign (absorbs ENG03/VTP54), matched unprofiled controls, valid engine/helper clocks.
+2. VTP55: only measured helper launch-chain opportunities; RAD10 remains independent correctness.
 3. ENG02: MTP depth/acceptance on current pin; share FMTP07 run.
 4. ENG04: KV format/capacity/quality for 262K concurrent and 1M single-session.
 
