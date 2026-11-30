@@ -5,7 +5,7 @@ schema = 1
 name = "bc-iqr"
 engine = "radiance"
 targets = ["gfx1100", "gfx1201"]
-built-against = "3b13fd32663ef52252a7f0be255523480aa22ffe"
+built-against = "v2.4.1"
 outputs = ["kernels/libbciqr.so"]
 
 [build]
