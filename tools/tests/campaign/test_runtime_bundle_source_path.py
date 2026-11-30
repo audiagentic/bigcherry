@@ -83,7 +83,7 @@ class BuildRuntimeTests(unittest.TestCase):
                         if other.root == Path(src):
                             for output in other.outputs:
                                 target = (tree / "radiance_home" / output
-                                          if output.startswith("kernels/") or other_name == "ngram-helper"
+                                          if output.startswith("kernels/")
                                           else tree / output)
                                 target.parent.mkdir(parents=True, exist_ok=True)
                                 target.write_text("x", encoding="utf-8")
@@ -101,7 +101,7 @@ class BuildRuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root, build = Path(tmp) / "src", Path(tmp) / "build"
             declared = components.load_all(paths.REPO_ROOT, "radiance")
-            name, comp = "ngram-helper", declared["ngram-helper"]
+            name, comp = "moe-remote", declared["moe-remote"]
             platform = campaign_config.Platform(name="p", targets=(), options=(), stack="s", sdk=None, sdk_root=None)
 
             def runner(cmd: list[str], cwd: Path) -> None:
@@ -112,9 +112,8 @@ class BuildRuntimeTests(unittest.TestCase):
                         target = tree / "radiance_home" / output
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text("current")
-                    # Old ngram CMake emitted this unqualified basename before
-                    # copying it. It must not be selected over the real output.
-                    (tree / "libr3_ngram_helper.so").write_text("old")
+                    # An unqualified stale basename must not override the real output.
+                    (tree / Path(comp.outputs[1]).name).write_text("old")
                     if ambiguous:
                         target = tree / comp.outputs[0]
                         target.parent.mkdir(parents=True, exist_ok=True)

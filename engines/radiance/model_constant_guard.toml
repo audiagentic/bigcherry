@@ -182,13 +182,6 @@ category = "B"
 reason = "self-test fixture at Flash-Next's shape"
 
 [[allow]]
-path = "engines/radiance/components/ngram-helper/r3_ngram_host.cpp"
-anchor = "RAD_CEQ(\"n_embd\", 160),"
-category = "C"
-reason = "n-gram kernel registration requires an exact embedding width (audit MC-020..021)"
-owner = "RCS12"
-
-[[allow]]
 path = "engines/radiance/components/serving/golden/gen_golden_main.cpp"
 anchor = "const std::string model = scratch + \"/owners.rad\", heat = scratch + \"/owners.hot-first\";"
 category = "B"

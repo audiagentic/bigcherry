@@ -43,7 +43,6 @@ Components are BigCherry-owned additions built alongside Radiance.
 | [libr2](../../../../engines/radiance/components/libr2/README.md) | RDNA2 expert computation and quantisation |
 | [libr3](../../../../engines/radiance/components/libr3/README.md) | RDNA3 matrix, attention and reduction kernels |
 | [moe-remote](../../../../engines/radiance/components/moe-remote/README.md) | Runs selected experts on helper GPUs |
-| [ngram-helper](../../../../engines/radiance/components/ngram-helper/README.md) | Optional n-gram work on a spare GPU; off by default |
 | [serving](../../../../engines/radiance/components/serving/README.md) | Serving configuration validation and manifests |
 
 Individual component settings have their own qualification states. The historical v1.17 MTP replay override is archived; Radiance 2.2 owns
@@ -94,3 +93,4 @@ and RX 6900 XT). Both arms used the same prompts, seed, topology,
 The [paired RUM09 gate](../../../evidence/radiance-latest-bump/RUM09-GATE-D.md)
 used two launches per arm in November 2026. These are BigCherry
 cross-version measurem
+Retired n-gram GPU gather: [archived source, experiment and re-entry notes](../../../../tools/lab/radiance/archive/ngram-helper/RETIREMENT.md). Native n-gram placement remains supported.

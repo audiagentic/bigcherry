@@ -1,0 +1,6 @@
+[[allow]]
+path = "engines/radiance/components/ngram-helper/r3_ngram_host.cpp"
+anchor = "RAD_CEQ(\"n_embd\", 160),"
+category = "C"
+reason = "n-gram kernel registration requires an exact embedding width (audit MC-020..021)"
+owner = "RCS12"

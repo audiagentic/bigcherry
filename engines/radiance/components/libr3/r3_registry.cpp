@@ -1,4 +1,4 @@
-// libr3 kernel table: upstream gfx11 rows. The n-gram gather is its own plugin, libr3ngram (components/ngram-helper). The remote-MoE mailbox rows live in
+// libr3 kernel table: upstream gfx11 rows. The shelved n-gram gather is archived under tools/lab/radiance/archive/ngram-helper. The remote-MoE mailbox rows live in
 // their own plugin, libr3moe (worker/moe_mailbox_plugin.cpp).
 #include "rad_abi.h"
 

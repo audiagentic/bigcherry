@@ -30,7 +30,7 @@ class RuntimeAssetsTests(unittest.TestCase):
         config_dir = self.root / "engines/radiance/configs"
         config_dir.mkdir(parents=True)
         engine_dir = self.root / "engines/radiance"
-        component_names = ("bc-gfx12", "libr2", "libr3", "moe-remote", "ngram-helper", "serving")
+        component_names = ("bc-gfx12", "bc-iqr", "libr2", "libr3", "moe-remote", "serving")
         (engine_dir / "engine.toml").write_text(
             'upstream = "https://codeberg.org/StillDeadcode/radiance"\n'
             '[components]\n' +
@@ -130,7 +130,7 @@ class RuntimeAssetsTests(unittest.TestCase):
         self.assertEqual(identity["pinned_version"], "1.17.0")
         self.assertEqual(identity["components"], {
             name: "v1.17.0" for name in
-            ("bc-gfx12", "libr2", "libr3", "moe-remote", "ngram-helper", "serving")
+            ("bc-gfx12", "bc-iqr", "libr2", "libr3", "moe-remote", "serving")
         })
         self.assertEqual(asset["built_from"], identity)
 
@@ -269,7 +269,7 @@ class RuntimeAssetsTests(unittest.TestCase):
     def test_scoped_manifest_excludes_tool_test_platform_and_build_files(self):
         import tarfile
         include = {
-            "radiance_home/helpers/libr3_ngram_helper.so": b"ngram",
+            "radiance_home/helpers/libexample_helper.so": b"helper",
             "radiance_home/vectors/qwen4exp-control-vector.gguf": b"vector",
             "runtime-prefix/lib/librad.so": b"shared library",
         }

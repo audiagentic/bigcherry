@@ -1,5 +1,5 @@
 # Build image for the radiance CI job (.github/workflows/radiance-build.yml): everything the pinned radiance, libr3,
-# moe-remote, ngram-helper and bc-gfx12 builds need, preinstalled so a run does not apt-get on every start.
+# moe-remote and bc-gfx12 builds need, preinstalled so a run does not apt-get on every start.
 #
 # Slim on purpose: the builds use only the HIP compiler (rocm-llvm via hipcc), the HIP runtime (amdhip64, found by
 # find_library) and the header-only rocWMMA -- no ROCm math libraries -- so this takes the rocm-hip-runtime-dev

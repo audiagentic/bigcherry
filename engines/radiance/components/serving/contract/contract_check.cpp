@@ -56,8 +56,7 @@ int main() {
     }
     int failures = 0;
     // a default is never copied in by hand: each must equal the value of the place it names (spec section 7)
-    const std::vector<std::string> components = {src + "/../moe-remote/component.toml", src + "/../libr3/component.toml",
-                                                 src + "/../ngram-helper/component.toml"};
+    const std::vector<std::string> components = {src + "/../moe-remote/component.toml", src + "/../libr3/component.toml"};
     if (!bc::contract::verify_defaults(r, BC_CONTRACT_RADIANCE_SRC, components, &why)) {
         std::printf("FAIL: a default diverges from its source: %s\n", why.c_str());
         ++failures;
