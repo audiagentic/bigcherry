@@ -1015,9 +1015,19 @@ void measured_plan_cache(Fixture& t) {
         assert(recorded.values.at("engine").at("kv_cache_method") == "copy-all");
         assert(recorded.provenance.at("engine.kv_cache_method").at("origin") == "native");
         assert(sv::plan_key(sv::plan_key_inputs(recorded.values, t.facts, id, eid, "")) != std::string());
-        stated.kv_cache_method.clear();
         opts.sets = {"engine.kv_cache_method=\"copy-all\""};
-        assert(!tresolve(opts, t.facts, &stated).values.at("engine").contains("kv_cache_method"));
+        for (const char* authored : {"copy-all", ""}) {   // beside the YAML's own, and with the YAML silent
+            stated.kv_cache_method = authored;
+            bool refused = false;
+            try {
+                tresolve(opts, t.facts, &stated);
+            } catch (const std::runtime_error& e) {
+                refused = std::string(e.what()).find("models.<id>.kv-cache-method") != std::string::npos;
+            }
+            assert(refused);
+        }
+        stated.kv_cache_method.clear();
+        assert(!tresolve(t.standard(), t.facts, &stated).values.at("engine").contains("kv_cache_method"));
     }
     // Store, then lookup; a miss is nothing; a tampered entry is an error.
     const auto dir = t.root / "plan-cache";

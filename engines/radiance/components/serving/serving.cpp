@@ -1309,12 +1309,13 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         native_value("engine.num_speculative_tokens", native->speculative_tokens.value());
         native_value("engine.rope_scaling", native->rope_scaling);
         native_value("engine.prefix_resume", native->prefix_resume);
-        // The YAML is the one source, and the engine's parser the one list of names: a value from anywhere else would
-        // be recorded and never reach the engine.
-        if (values.at("engine").contains("kv_cache_method")) {
-            values.at("engine").erase("kv_cache_method");
-            provenance.erase("engine.kv_cache_method");
-        }
+        // The YAML is the one source, and the engine's parser the one list of names: a value from anywhere else
+        // would never reach the engine.
+        if (provenance.contains("engine.kv_cache_method"))
+            throw std::runtime_error(
+                "engine.kv_cache_method: set by " +
+                provenance.at("engine.kv_cache_method").at("origin").get<std::string>() +
+                ", which the engine never reads; state kv-cache-method in the native YAML (models.<id>.kv-cache-method)");
         if (!native->kv_cache_method.empty()) native_value("engine.kv_cache_method", native->kv_cache_method);
         if (native->prefix_cache) {
             values.at("engine").erase("no_prefix_cache");

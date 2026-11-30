@@ -418,10 +418,24 @@ struct Cache {
         pc.set_tiers(&tiers);
         tiers.set_drop_sink([this](const BlockHash& h) { pc.drop_offdevice(h); });
     }
-    /* One conversation of `blocks` entries, published and over. */
-    void publish(int family, int blocks) {
+    static std::vector<int32_t> prompt(int family, int blocks) {
         std::vector<int32_t> tokens;
         for (int i = 0; i < blocks * kBlock; ++i) tokens.push_back(1000 * (family + 1) + i);
+        return tokens;
+    }
+    static std::vector<BlockHash> keys(int family, int blocks) {
+        const std::vector<int32_t> tokens = prompt(family, blocks);
+        std::vector<BlockHash> v;
+        BlockHash parent;
+        for (int b = 0; b < blocks; ++b) {
+            parent = chain_block_hash(parent, tokens.data() + b * kBlock, kBlock, nullptr, 0, b * kBlock);
+            v.push_back(parent);
+        }
+        return v;
+    }
+    /* One conversation of `blocks` entries, published and over. */
+    void publish(int family, int blocks) {
+        const std::vector<int32_t> tokens = prompt(family, blocks);
         const uint64_t id = next_id++;
         CHECK(kv.add_sequence(id) == RAD_OK);
         CHECK(kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
@@ -494,26 +508,54 @@ void reclaim_decisions() {
         CHECK(x.pc.size() == 1 && x.pc.stats().evictions == 3);
         CacheMethodTestAccess::owners(x.tiers, {});
     }
-    g_case = "the loan's method declines or throws";
-    for (const bool throws : { false, true }) {
+    g_case = "clean when offered, not when applied";
+    {
+        Cache x(true);
+        x.publish(0, 3);
+        x.copy_to_host();
+        script(x.tiers)->reclaim = [&x](const auto& q, auto& p) {
+            for (const auto& c : drain(q.resident)) {
+                CHECK(c.clean);
+                p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+            }
+            for (const BlockHash& h : Cache::keys(0, 3)) x.tiers.forget(h);
+        };
+        CHECK(x.pc.trim(8) == 0);
+        CHECK(x.pc.resident() == 3 && x.pc.stats().drops == 0);
+    }
+    /* The loan's method asks for no candidate, one, one that it takes, all of them, or throws: every entry it
+     * left is offered again once a sequence frees blocks. */
+    enum Loan { AsksNone, AsksOne, TakesOne, DeclinesAll, Throws };
+    static const char* kLoan[] = { "the loan's method asks for nothing", "the loan's method stops after one",
+                                   "the loan's method takes one and stops", "the loan's method declines them all",
+                                   "the loan's method throws" };
+    for (const Loan how : { AsksNone, AsksOne, TakesOne, DeclinesAll, Throws }) {
+        g_case = kLoan[how];
         Cache x(true);
         x.publish(0, 4);
         x.copy_to_host();
-        Scripted* s = script(x.tiers);
-        s->reclaim = [throws](const auto& q, auto&) {
+        script(x.tiers)->reclaim = [how](const auto& q, auto& p) {
+            kvc::Candidate c;
+            if (how == AsksNone) return;
+            if (how == AsksOne || how == TakesOne) {
+                CHECK(q.resident->next(&c));
+                if (how == TakesOne) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+                return;
+            }
             drain(q.resident);
-            if (throws) throw std::runtime_error("scripted");
+            if (how == Throws) throw std::runtime_error("scripted");
         };
+        const int64_t taken = how == TakesOne ? 1 : 0;
         bool threw = false;
         try {
-            CHECK(x.pc.drop_clean(0) == 0);
+            CHECK(x.pc.drop_clean(0) == taken);
         } catch (const std::runtime_error&) {
             threw = true;
         }
-        CHECK(threw == throws && x.pc.resident() == 4);
+        CHECK(threw == (how == Throws) && x.pc.resident() == 4 - taken);
         copy_all(x.tiers);
         x.publish(1, 1);                   /* a sequence frees blocks: the loan asks again */
-        CHECK(x.pc.drop_clean(0) == 4);
+        CHECK(x.pc.drop_clean(0) == 4 - taken);
         CacheMethodTestAccess::owners(x.tiers, {});
     }
     g_case = "no host tier";

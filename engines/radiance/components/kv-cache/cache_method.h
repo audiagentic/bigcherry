@@ -2,7 +2,16 @@
  *
  * The engine's tier is the mechanism: it owns every record, host slot, transfer and index and enforces what is safe. A
  * method sees read-only views through cursors the mechanism owns, and answers with decisions the mechanism checks. It
- * gets no pointer to the arena, the transfer engine, the KV manager or a stream. */
+ * gets no pointer to the arena, the transfer engine, the KV manager or a stream.
+ *
+ * Calls. A method may keep state without locks: the engine makes every plan_writeback and plan_reclaim call on a
+ * method instance from its step thread, one at a time, never one inside another. It must not rely on a lock for
+ * more than that, because the calls do not hold the same ones: a copy plan holds the scheduler's lock and the tier's
+ * mutex, a victim plan (victim_limit) the tier's mutex alone, and a reclaim plan the scheduler's lock, the tier's
+ * mutex being taken and let go inside the cursor and again as decisions are applied. A method calls nothing in the
+ * engine but the request's cursors, keeps no cursor or id past the call, and does not take a decision as done: the
+ * mechanism may refuse it, so what happened is what later requests show. name() is also read from the server's
+ * threads: it returns a constant and touches no state a plan changes. */
 #pragma once
 
 #include <cstdint>
