@@ -19,7 +19,13 @@ Owner 2026-11-30: first-run calibration is part of the 2.3 release (REL01). Spli
 
 ## Steps
 
-
+bigcherry-2, after RSC26 (1)-(3):
+1. Read the merged in-session code (#1375, #1381, #1384) and write down what a normal start lacks: WriteRequest.auto_calibrate and Session::calibration_ingest_store are never set.
+2. A normal start with no matching record in <work-root>/live-policy-calibration.toml sets them: collection runs from live traffic, the record is written atomically into the work-root store when complete, and the next start uses it. A start never waits for it or is refused for lack of it; status says collecting / stored / in use.
+3. Completion comes from the collector's own criteria (no hand-picked thresholds); a start that stops before completion keeps nothing partial.
+4. Card-free tests with the fake engine: no record -> collecting; completed -> stored; next start -> in use; malformed store -> refused with the reason, start continues without it.
+5. On cards: from an empty work root, start Flash-Next, send ordinary requests until the record is stored, restart, confirm it is used; one short lease.
+The 2026-11-19 stored record stays for this host.
 
 ## Detailed Solution & Technical Design
 
@@ -57,3 +63,4 @@ From an empty work root, ordinary use produces a stored record without a calibra
 
 - 2026-11-29T23:54:43.908416+00:00 (created-by): Created by agent
 - 2026-11-29T23:55:01.011177+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-11-30T10:19:39.769039+00:00 (updated-by): Updated: section:steps

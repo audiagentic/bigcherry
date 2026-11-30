@@ -21,7 +21,17 @@ Owner question 2026-11-30: on a brand-new machine, detect the GPUs and RAM and b
 
 ## Steps
 
+Gate A (data files): done when #1970 merges. Card types #1905, calibration seeds #1932, helper settings #1964 read at run time from data/*.yaml; per-card power is a devices section of power-profiles.yaml (#1966); host overrides of the data files and docs (#1970). Close gate A then.
 
+Gate B (bc-serve init), lead, about one day:
+1. `bc-serve init MODEL --work-root DIR --model-root DIR [--name NAME]`: read the model with the engine's own inspection (architecture, size, quantisation), detect the cards (bc-serve --detect facts: arch, VRAM, links) and RAM.
+2. Pick from the release's shipped configs those whose model family matches and whose ranks and helpers (arch and count from x-bigcherry.ranks/helpers) the detected cards satisfy; prefer the one using most of the cards, then the longest context. Shipped configs name card types, not card numbers, so nothing host-specific is copied; cards: and the model path are written for this host.
+3. Write the choice to <work-root>/configs/NAME.yaml as an ordinary editable native YAML with a header naming the template, the detected cards and what to edit; memory sizes stay derived at start. Refuse with the reason (which cards it found, which layouts need what) when nothing fits; list the candidates with --list.
+4. Card-free tests with fixture facts: 3-card XTX+R9700 picks the TP3 27B config; 2 XTX picks qwen27b-2xtx; one R9700 picks flashnext-r9700; an unsupported set is refused with the reason; the written YAML passes `bc-serve explain`.
+5. On cards: from an empty work root, init then start Flash-Next and the 27B, one canary each, stop. Short GPU lease.
+Later (not 2.3): configs for card sets no shipped config covers (derive TP and helper roles), model download, tuning help.
+
+Gate C (timers): bigcherry-2 after RSC26/RSC27, as written below.
 
 ## Detailed Solution & Technical Design
 
@@ -81,3 +91,4 @@ Gate C (former RSC25; independent REL01 requirement): inventory session Timing h
 - 2026-11-30T05:26:05.174661+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:26:13.256454+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:27:28.686139+00:00 (updated-by): Updated: section:description
+- 2026-11-30T10:19:28.777527+00:00 (updated-by): Updated: section:steps
