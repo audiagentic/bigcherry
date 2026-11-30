@@ -120,6 +120,8 @@ Canonical rebuild f3b75ae7e258f3a0c75870e20060a40f includes b95ac61c0 retained q
 
 Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 93/93 component tests; final candidate IQ8R and IQ6R each score all 8240 positions, byte-identical row files to independently captured installed 2020.24.1, clean stop. Evidence final-canonical-qwen-quality.json; FlashNext four-GPU independent reference passes corrected owner but installed owner cannot complete identical helper-backed scoring. ABBA installed-release comparison in MEN24. Formal qualified native acceptance and package/install/rollback remain outstanding; do not promote diagnostic records.
 
+2026-11-30 RV4801: RAD08 owns shared numerical capture/validation and sensitivity; MEN17 independently owns immutable reference, exact candidate and release verdict. Same-run references are diagnostic, never a qualified release gate; missing required rows/roles/identity nonpass. Use MRC08 and existing MEN29 storage work, no new schema here.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -161,3 +163,5 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 - 2026-11-27T22:54:29.822389+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T23:06:16.525942+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T23:15:34.084422+00:00 (updated-by): Updated: section:notes
+- RV4801
+- 2026-11-30T01:02:55.256060+00:00 (updated-by): Updated: section:notes

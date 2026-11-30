@@ -7,22 +7,23 @@ created-at: '2026-10-14T22:16:29.378987+00:00'
 breadth: ''
 skill: basic
 created-by: agent
-priority: P2
-work: S
+priority: P1
+work: M
 ---
 
-# KLD tool reports the reference metric set: median, P99, P99.9, top-1, text-only split
+# Radiance numerical quality: native evidence, role-aware metrics and reference sensitivity
 
 ## Description
 
-Our KLD runs report a mean only, against the two-XTX run of the same container. The model's published quality is reported as mean, median, P99, P99.9 KL and top-1 agreement, over all tokens and over text+assistant turns. Report the same so layout drift is comparable to quantisation loss.
+Single owner for shared Radiance numerical quality methodology, including RAD39. Native KLD JSON ingestion and aggregate metric reporting already exist; complete the missing strict validation, row/role joins and sensitivity analysis. Reuse existing capture and native scoring, not a second scorer or results store. Applicable to actual dense and MoE paths, including KV, wire and placement; individual feature owners retain their own thresholds and acceptance. Diagnostic comparisons cannot replace independent release acceptance.
 
 ## Steps
 
-1. Consume the existing Radiance `--kld-out` JSON and retain the reported mean, median, p99, p99.9, top-1, and per-corpus breakdown; do not rebuild the native KLD producer.
-2. Use an explicitly role-labeled chat corpus to compute the requested text+assistant subset, with token/source counts and clear handling of missing labels.
-3. Reanalyse the available helper-layout logits or run the minimum attributable capture needed if they are unavailable; compare the full metric set to the named reference/pin with no invented pass.
-4. Link the run identity and measured full/reference/split table to RAD07's Flash-Next model page.
+1. Audit current native KLD JSON/rows and reference manifest against the exact pin; reuse engine_quality.py and quality_capture.py. Validate finite values, positive PPL, valid counts/top1, metric ordering and matching identity; missing or malformed required evidence is nonpass.
+2. Join reference doc row0/score_from and tokenizer-aligned role spans to native rows (KL, candidate/reference NLL, top1). Aggregate all, per source and text+assistant over actual selected rows; no averaging percentiles, guessing roles from source names or prompt export.
+3. On a frozen independent reference and corpus, repeat identical control; measure >=6 predeclared known-valid arithmetic-only perturbations, never a proposed lossy or unqualified path. Report existing fixed gate separately from control sensitivity; estimate paired uncertainty by document/block, report sample support and held-out checks.
+4. Re-score attributable archived RAD23 arms and representative current helper/dense evidence only as needed; poison negative must fail.
+5. Publish via RAD07 and existing capture/records; MEN17 owns release, MEN05 cross-engine, MRC08/MEN29 existing storage work.
 
 ## Detailed Solution & Technical Design
 
@@ -38,7 +39,7 @@ Our KLD runs report a mean only, against the two-XTX run of the same container. 
 
 ## Validation
 
-Synthetic fixture unit tests for JSON read, quantile/top-1 extraction, role-source grouping and missing-label behavior; one source-linked helper-layout replay or measured run with full overall/text+assistant metrics.
+Card-free existing parser/campaign fixtures plus native-row, role-mask and invalid identity/value mutation tests; independently reproduce native aggregate from raw rows within declared precision and report positions/doc counts. Distinguish identical-run repeatability from valid arithmetic sensitivity and sampling uncertainty. Use existing VTP44 11-doc analysis as precedent, not as a new helper pass. Real attributable helper replay or minimum current capture; fixed verdict plus sensitivity and poisoned negative. No new broad sweep or storage framework.
 
 ## Effort & Risk
 
@@ -50,10 +51,7 @@ Synthetic fixture unit tests for JSON read, quantile/top-1 extraction, role-sour
 
 ## Acceptance Criteria
 
-1. The maintained KLD analysis reads the native JSON record and reports mean, median, p99, p99.9 and top-1, both overall and for explicitly labeled text+assistant tokens.
-2. Fixture tests verify role counts, label filtering, expected quantiles and missing-role handling; no silently invented text+assistant split.
-3. An identifiable reference and helper-layout real-data reanalysis reports the full metrics with source, pin, layout, token counts, pass/fail or noncomparability.
-4. The Flash-Next model page under RAD07 records and links those results; the old MEN11 helper ROWS throughput A/B is not substituted for quality acceptance.
+Native overall JSON, source and row counts reconcile; malformed/nonfinite, missing/duplicate rows, mismatched reference/tokenizer/corpus or invalid labels refuse required qualification. Explicitly labelled role subset metrics and counts from actual scored rows; missing labels => noncomparable. Fixture tests for quantiles, NLL-derived PPL, top1, score_from alignment, bad identities and negative controls. Named helper-layout replay/capture and BF16/F32/F16 valid controls, >=6 predeclared arithmetic perturbations, identical repeat, document/block paired CIs, held-out robustness and poisoned helper failure. Record historical RAD23 re-score where inputs suffice or explain missing data. Keep existing fixed six limits and RHP22 FAIL; proposed absolute bounds are diagnostic until separate owner approval, no post-hoc outlier exclusion or candidate-defined tolerance. Publish exact run/reference identity, metrics and verdict under RAD07; independent MEN17 reference and release gates unchanged.
 
 ## Notes
 
@@ -64,6 +62,8 @@ Synthetic fixture unit tests for JSON read, quantile/top-1 extraction, role-sour
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "SUPERSEDED by #249; keep RAD39 for interpretation" was NOT applied; this item stays open. Why: PR #249 delivered mean, median, p99, p99.9 and top-1 reporting, but RAD08.md:44 still lists JSON input, chat-role-tagged text+assistant split and re-recorded helper metrics as missing. docs/archive/radiance/LAB_HISTORY.md:58-60 independently says the text+assistant column still needs per-token output. Complete role-split KLD and helper-layout reanalysis before retiring RAD08.
 
 CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome belongs here, consuming existing Radiance/native KLD producers and role-tagged evidence. RAD07 publishes the results. KLD acceptance remains unproven until the named replay.
+
+2026-11-30 RV4794: RAD39 superseded here. Native 2.3 core/kld.cpp exports .rows in reference order and reference doc row0/score_from; by_source groups documents, not token roles. quality_capture.py already parses native JSON; token_kld is test-only and finite/domain validation incomplete. Reuse existing code and 11-document VTP44 evidence; no new KLD producer. Existing helper gate limits remain 0.02 mean, 0.01 median, 0.2 p99, 0.5 p99.9, 1 point top1, 0.05 PPL-ratio increase. RHP22 deterministic +0.234 p99 FAIL and RAD46 tail gate retained. MEN29 branch owns typed storage; do not edit it. No new hardware evidence or threshold approval.
 
 ## Change Log
 
@@ -80,3 +80,10 @@ CONSOLIDATION 2026-11-22: MEN11's 'KLD through the harness' remaining outcome be
 
 - RV4470
 - 2026-11-22T09:19:34.133445+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- RV4794
+- 2026-11-30T01:00:55.517765+00:00 (updated-by): Updated: section:title, section:description
+- 2026-11-30T01:01:03.161760+00:00 (updated-by): Updated: section:steps
+- 2026-11-30T01:01:10.558501+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T01:01:18.320250+00:00 (updated-by): Updated: section:validation
+- 2026-11-30T01:01:57.796876+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:05:59.516192+00:00 (updated-by): Updated: section:steps, priority='P1', work='M'
