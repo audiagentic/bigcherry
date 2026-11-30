@@ -2,7 +2,7 @@
 id: MEN20
 order: 20
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-18T13:04:07.928445+00:00'
 breadth: ''
 skill: intermediate
@@ -73,6 +73,8 @@ CONSOLIDATION 2026-11-22: owns MEN11's pending component lifecycle/promotion and
 
 2026-11-25 serving/configuration closure sweep: docs/design/radiance-serve-config-review-20261125.md. bench/workloads.py _manifest_for_server reads hardcoded flashnext PID and --manifest from cmdline; after S18 this breaks provenance. Replace with actual existing owner status/control socket and run-dir receipt, verify PID/start time and bound endpoint/current generation. Explicit evidence path read-only; no newest record or second registry. Ad hoc unknown provenance may be reported but cannot pass candidate acceptance. Migrate all workload/benchmark callers with MEN21 and RSC11; test stale PID, two owners, wrong port, stop during measure.
 
+2026-11-30 RV4877: superseded by RCS08, with missing component-evidence runner, single-setting actual A/B, activation, staging, explicit promotion and all negative/real acceptance transferred. Existing promotion verifier reused; earlier reopening reason not ignored. MEN14 owns shared actual native provenance and wrapper retirement. No implementation pass.
+
 ## Change Log
 
 - 2026-10-18T13:04:07.928445+00:00 (created-by): Created by agent
@@ -87,3 +89,6 @@ CONSOLIDATION 2026-11-22: owns MEN11's pending component lifecycle/promotion and
 - 2026-11-22T09:19:09.398060+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
 - RV4666
 - 2026-11-25T03:30:47.320533+00:00 (updated-by): Updated: section:notes
+- RV4877
+- 2026-11-30T04:38:36.833645+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:41:06.845593+00:00 (state-transition): State: pending → superseded

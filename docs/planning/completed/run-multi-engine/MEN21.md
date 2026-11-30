@@ -2,7 +2,7 @@
 id: MEN21
 order: 21
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-18T13:04:12.460753+00:00'
 breadth: ''
 skill: intermediate
@@ -67,6 +67,8 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 
 2026-11-25 serving/configuration closure sweep: docs/design/radiance-serve-config-review-20261125.md. Existing lab migration owns shell/Python parity, power, helper sweeps/profilers/replay callers. Classify executable launch vs evidence readers vs unrelated tuning manifests; remove active manifest launch and --power-profile serving override, use existing arm_yaml for one intended change incl port/power, keep exact same build and owner session provenance. No duplicate runner, legacy shim or new launch record. Gate E/MEN17 exact candidate checks use actual owner receipt.
 
+2026-11-30 RV4878: superseded by MEN14, with managed capture/replay/report/scorer verbs, exact build lane, real bitwise sweep, offline tests, native profiling and explicit script retirement all transferred. Legacy manifest provenance migrated under same owner with RCS08 consuming evidence. No claim commands exist or old wrappers retired.
+
 ## Change Log
 
 - 2026-10-18T13:04:12.460753+00:00 (created-by): Created by agent
@@ -79,3 +81,6 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 
 - RV4667
 - 2026-11-25T03:31:19.402177+00:00 (updated-by): Updated: section:notes
+- RV4878
+- 2026-11-30T04:38:44.194772+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:41:14.782583+00:00 (state-transition): State: pending → superseded

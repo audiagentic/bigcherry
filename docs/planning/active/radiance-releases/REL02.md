@@ -75,6 +75,8 @@ Stage 0: RCS30 (bounded screen) and RV4854 triage; preserve REL01 requirements u
 ### Early reduction decision gate
 Prefer source-proven removal or trivial native seam adoption only if fewer edits/compile targets than porting and no new runtime/provider/format change. RCS30 ngram-helper already shelved, but still registered and serving contract_check.cpp consumes its manifest; only archive with consumer and install inventory migration. bc-gfx12 no explicit YAML selection is not proof of inactivity; defer active-path equivalence testing. Preserve native 2.4 dead sweep/history_end/band/park changes in port, avoid parallel local logic. Keep all mixed-card, custom KV, helper and weighted-head contracts; no ABI redesign solely to remove a number. RCS29 native provider migration, RSC29 policy changes and RUM16 large patch reductions after baseline. If early screen discovers difficult consumer or safety risk, stop, retain and record reason. Reuse old qualified release as rollback; after baseline compare each changed family against exact 2.4 build rather than mix bump regressions with optimization regressions.
 
+2026-11-30 tooling ownership reconciliation: MEN24 now owns the former MEN15/16 canonical lane and real CPU smoke gates. The native-first 2.4 stage order, retained extensions, independent MEN17 acceptance and RCS29/30, RSC29, RUM16 later reductions are unchanged. Use the same mandatory phase receipts, not a new pre-bump gate.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -101,3 +103,4 @@ Prefer source-proven removal or trivial native seam adoption only if fewer edits
 - 2026-11-30T04:25:15.309744+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:25:23.029345+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:26:15.172689+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:43:31.442218+00:00 (updated-by): Updated: section:notes
