@@ -47,7 +47,7 @@ work: L
 
 ## Acceptance Criteria
 
-
+2026-11-30 Transferred XDP12 mandatory preflight before any resumed conversion: retain historical #1718 toolchain and 1170.26.0 profile, resolve current exact release/pin/recipe/build manifest and calibration from data; no source release literal. Current profile unverified until card-free checks. Inventory-resolved gfx1100 pair/gfx1201 role, lease separate, refuse mismatch, record ordinals. Runtime-resolve WORK/ROOT/SOURCE/ORIGINAL/PINNED/RELEASE, migrate dependents and fixture patch targets, no module-scope env reads in lab toolchain. Recompute all 18 original BF16 shard SHAs without trusting receipt, sample-check RADGRAM2 content against source Hessians, header/size and negative fixture. Add card-free lab tests to normal CI; host-data skips explicit, lab host tests required. Reconcile XDP11 resumption/current identity and evidence 289 vs 292 stems, 22.53GiB estimate vs diagnostics. Archive XDP12 workstreams A-F binding; no GPU or full conversion while dormant; rad0062 actual qualification after preflight.
 
 ## Notes
 
@@ -169,3 +169,4 @@ The exact managed-release gfx1100 libr3.so passes a repeatable offline IQR contr
 - 2026-11-30T00:05:52.413729+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:25:36.006148+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:27:30.669202+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:14:11.192484+00:00 (updated-by): Updated: section:acceptance_criteria

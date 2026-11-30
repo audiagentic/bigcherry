@@ -163,7 +163,6 @@ Result<PowerPlan> power(const std::string &name, const std::map<std::string, Pow
   plan.profile = name;
   plan.mode = in.mode;
   plan.profile_digest = "sha256:" + bc::serving::sha256_hex(canonical);
-  std::vector<std::string> unapproved;
   for (auto &dev : devices) {
     const auto &target = *std::find_if(selected.begin(), selected.end(),
         [&](const Target &t) { return t.bdf == dev.bdf; });
@@ -205,24 +204,8 @@ Result<PowerPlan> power(const std::string &name, const std::map<std::string, Pow
           return fail(ConfigErrorCode::invalid_value, "spec.plan.power.devices",
                       dev.bdf + ": requested setting outside PWR07 probed range");
       }
-      bool qualified = in.power.qualify;
-      if (!qualified && in.power.qualified_by) {
-        const auto matched = in.power.qualified_by.invoke("s10.power.qualified_by", dev.bdf, dev.settings);
-        if (!matched) return matched.error();
-        qualified = matched.value().has_value();
-      }
-      if (!qualified)
-        unapproved.push_back(dev.role + " " + target.arch + " " + dev.bdf);
     }
     plan.devices.push_back(std::move(dev));
-  }
-  // No receipt for some card: the whole plan writes nothing (every other check above still refuses).
-  if (!unapproved.empty()) {
-    plan.mode = PowerMode::kObserve;
-    for (auto &dev : plan.devices) dev.settings = {};
-    if (in.power.unapproved) {
-      if (const auto told = in.power.unapproved.invoke("s10.power.unapproved", unapproved)) return *told;
-    }
   }
   return plan;
 }

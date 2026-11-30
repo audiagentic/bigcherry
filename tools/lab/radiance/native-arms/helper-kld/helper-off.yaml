@@ -13,13 +13,15 @@ models:
     checkpoint-interval: 4096
     placement: expert_tiered
     kv-cache-dtype: fp8
+    # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
+    # a 400, so both reach the template's top level.
+    reasoning-effort-map: high=xhigh,max=xhigh
     ngram-placement: disk
     num-speculative-tokens: 0
     prefix-resume: nearest
     rope-scaling: none
 x-bigcherry:
   schema: 1
-  power: {profile: efficient}
   description: "Flash-Next on the R9700 alone: no helpers, the experts tiered to host memory"
   ranks:
     - {arch: "gfx1201", count: 1}

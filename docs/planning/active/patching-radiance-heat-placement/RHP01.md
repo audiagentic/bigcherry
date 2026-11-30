@@ -72,6 +72,8 @@ MEASURED 2026-11-04 (production layout flashnext-4gpu: R9700 engine, two 7900 XT
 
 2026-11-30 RV4820: RHP03 coverage telemetry transfers here; RHP11 owns coherent generation/snapshot, RHP16 decision state. Preserve live collector and matched-domain parity.
 
+2026-11-30 RV4861: absorbs VTP45 step5. rad0043_expert_stats_protected remains diagnostic-only (recipe rad0043-diagnostic; v1.17 receipt 1,998,240 counted selections). Revalidate exact current protected-expert counts and tensor labels used by expert-profile before lightweight promotion through MEN17; remove obsolete RADIANCE_DEBUG_ROUTING hooks only after native route record parity and RCS12 env guard tests. No second collector, no diagnostic-to-production pass assumed.
+
 ## Staged plan (GPT analysis 2026-11-13)
 
 The diagnostics already exist: managed `rad0010_routing_evidence` (`patch.py`, `bc_moe_remote_evidence.h`) reports issued/produced/completed/credited/overwritten/pending, weighted pass counts, source step and phase, oldest-uncredited age in steps, delay p50/p95, ring high-water and stale/duplicate/order/overflow anomalies. Do not add a second counter, a stream wait, an unbounded queue or a new package. Keep the 32-bank ring and HeatEngine unchanged unless measured loss says otherwise.
@@ -195,3 +197,4 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - RV4820
 - 2026-11-30T01:58:22.365342+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:00:23.255047+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:50:35.467978+00:00 (updated-by): Updated: section:notes

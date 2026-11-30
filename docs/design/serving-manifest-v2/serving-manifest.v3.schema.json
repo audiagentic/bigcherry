@@ -1826,7 +1826,7 @@
               ],
               "properties": {
                 "mode": {
-                  "description": "Observe never writes; apply requires qualified settings.",
+                  "description": "Observe never writes; apply requires settings inside the probed ranges.",
                   "enum": [
                     "observe",
                     "apply"

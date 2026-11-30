@@ -31,7 +31,7 @@ def cmd_workload(args: argparse.Namespace) -> int:
         # Verify the native owner's SHA-sealed start receipt before the first request.
         host_start = workloads.host_facts.read_owner_start(Path(info["manifest"]).parent)
         before = workloads.host_facts.power_state()
-        metrics, details = workloads.execute(args.id, args.url, args.repo_root, cfg)
+        metrics, details = workloads.execute(args.id, args.url, args.repo_root, cfg, args.power_sample_seconds)
         after = workloads.host_facts.power_state()
         details["power_state_changed_during_run"] = before != after
         details["runner_commit"] = workloads.git_head(args.repo_root)
@@ -54,7 +54,10 @@ def cmd_workload(args: argparse.Namespace) -> int:
         (run / "record.sha256").write_text(digest + "\n")
         print(f"{args.id}@{cfg['version']} {row['row_id']} -> {run}")
         for name, metric in metrics.items():
-            if name != "board_watts":
+            if name == "run_board_watts":
+                cards = ", ".join(f"{bdf} {w:.0f}" for bdf, w in metric["median"].items())
+                print(f"  board watts (median over the run): {metric['total_median']:.0f} W total ({cards})")
+            elif name != "board_watts":
                 print(f"  {name}: {metric['median']:.3f} {metric['unit']}")
         print(f"run-record v1: {digest}")
         return 0
@@ -75,4 +78,6 @@ def register(sub) -> None:
                      help="source checkout for document slices and runner commit")
     run.add_argument("--work-root", type=Path, default=resolve_work_root())
     run.add_argument("--runs-root", type=Path, default=workloads.DEFAULT_RUNS)
+    run.add_argument("--power-sample-seconds", type=float, default=None,
+                     help="also sample every card's board watts at this interval for the whole run (off by default)")
     run.set_defaults(func=cmd_workload)

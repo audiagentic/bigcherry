@@ -1,6 +1,8 @@
 #include "power_transaction.h"
 
 #include <algorithm>
+#include <cerrno>
+#include <thread>
 #include <array>
 #include <exception>
 #include <limits>
@@ -121,8 +123,63 @@ v2::Result<CardSnapshot> probe(Hardware& hardware, const PciAddress& pci) {
     return hardware.inspect(pci);
 }
 
+// Whether a control the card reported before the transaction reads back empty now: a card the driver is resetting after a GPU
+// fault answers its sysfs controls with EBUSY for a while, which is not a changed control kind.
+bool lost_reading(const SavedDevice& saved, const CardSnapshot& now) {
+    for (size_t index = 0; index < control_count; ++index)
+        if (saved.before.controls[index].current && !now.controls[index].current)
+            return true;
+    return false;
+}
+
+constexpr int kSettleTries = 20; // 20 waits of 500 ms: about ten seconds for a reset to finish
+
+// original_can_restore on a fresh read, read again while the only fault is a control the card has stopped reporting.
+Status restorable_after_settle(Hardware& hardware, const SavedDevice& saved) {
+    for (int attempt = 0;; ++attempt) {
+        auto live = probe(hardware, saved.policy.device.pci);
+        if (!live)
+            return live.error();
+        auto failure = original_can_restore(saved, live.value());
+        if (!failure || !lost_reading(saved, live.value()) || attempt + 1 >= kSettleTries)
+            return failure;
+        if (auto err = hardware.settle())
+            return err;
+    }
+}
+
 Status issue(Hardware& hardware, const PowerCommand& command) {
     return hardware.execute(command);
+}
+
+// The firmware can refuse an OverDrive commit for a moment (EINVAL or EBUSY while the card changes state, seen at
+// engine stop on gfx1100) although the staged values are valid. A restore program holds only the originals, so it is
+// sent again whole after a wait. A refused value write, or any other failure, is final.
+bool commit_refused(const PowerCommand& command, const Status& failure) {
+    return failure && std::holds_alternative<OverdriveCommit>(command.value) && failure->os_error &&
+           (*failure->os_error == EINVAL || *failure->os_error == EBUSY);
+}
+
+template <class Gate> Status send_restore(Hardware& hardware, const SavedDevice& saved, Gate gate) {
+    auto program = commands_for(saved.policy, saved.before, true);
+    if (!program)
+        return program.error();
+    for (int attempt = 0;; ++attempt) {
+        Status failure;
+        bool retry = false;
+        for (const auto& cmd : program.value()) {
+            if ((failure = gate()))
+                break;
+            if ((failure = issue(hardware, cmd))) {
+                retry = commit_refused(cmd, failure);
+                break;
+            }
+        }
+        if (!retry || attempt + 1 >= kSettleTries)
+            return failure;
+        if (auto err = hardware.settle())
+            return err;
+    }
 }
 
 v2::Result<Journal> validate_recovery(Journal record, Hardware& hardware) {
@@ -145,16 +202,18 @@ v2::Result<Journal> validate_recovery(Journal record, Hardware& hardware) {
     for (const auto& saved : record.devices) {
         if (!touched.contains(saved.policy.device.pci.value))
             continue;
-        auto live = probe(hardware, saved.policy.device.pci);
-        if (!live)
-            return live.error();
-        if (auto failure = original_can_restore(saved, live.value()))
+        if (auto failure = restorable_after_settle(hardware, saved))
             return *failure;
     }
     return record;
 }
 
 } // namespace
+
+v2::Status Hardware::do_settle() {
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    return std::nullopt;
+}
 
 v2::Result<PciAddress> PciAddress::parse(std::string_view text) {
     if (text.size() != 12 || text[4] != ':' || text[7] != ':' || text[10] != '.' || text[11] < '0' ||
@@ -533,7 +592,13 @@ v2::Status SessionPower::begin() {
     auto unresolved_records = records_.unresolved_journals();
     if (!unresolved_records)
         return unresolved_records.error();
-    if (!unresolved_records.value().empty())
+    // An unresolved journal blocks a start that would write (the cards may not be in their original state). A start
+    // that writes nothing -- observe mode, or no tuned control -- is admitted: it records its observation, never
+    // touches the journal and leaves it for power-recover.
+    const bool writes = plan_.mode == Mode::apply &&
+                        std::any_of(plan_.devices.begin(), plan_.devices.end(),
+                                    [](const auto& d) { return d.tuning.changes_hardware(); });
+    if (!unresolved_records.value().empty() && writes)
         return unsafe("power.journal", "unresolved power journal must be recovered first");
     if (auto err = preflight())
         return err;
@@ -648,29 +713,14 @@ v2::Status SessionPower::restore_touched(bool rollback) {
     for (const auto* saved : reverse) {
         if (auto failure = checked(owner_, "power.owner", "power owner lock not held during restoration"))
             return failure;
-        auto current = probe(hardware_, saved->policy.device.pci);
-        if (!current)
-            return current.error();
-        if (auto err = original_can_restore(*saved, current.value()))
+        if (auto err = restorable_after_settle(hardware_, *saved))
             return err;
     }
     v2::Status first_error;
     for (const auto* saved : reverse) {
-        v2::Status problem;
-        auto program = commands_for(saved->policy, saved->before, true);
-        if (!program)
-            problem = program.error();
-        else
-            for (const auto& cmd : program.value()) {
-                if (auto failure = checked(owner_, "power.owner", "power owner lock lost during restore")) {
-                    problem = failure;
-                    break;
-                }
-                if (auto err = issue(hardware_, cmd)) {
-                    problem = err;
-                    break;
-                }
-            }
+        v2::Status problem = send_restore(hardware_, *saved, [&] {
+            return checked(owner_, "power.owner", "power owner lock lost during restore");
+        });
         if (!problem) {
             auto now = probe(hardware_, saved->policy.device.pci);
             if (!now)
@@ -757,7 +807,7 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
     if (!allowed)
         return allowed.error();
     Journal record = std::move(allowed.value());
-    record.events.push_back({EventKind::recovery, {}, "explicit recovery; not a qualification"});
+    record.events.push_back({EventKind::recovery, {}, "explicit recovery"});
     v2::Status failure;
     Observation stopping{Moment::stop, ObservationState::restored, "", {}};
     for (auto it = record.touched.rbegin(); it != record.touched.rend(); ++it) {
@@ -765,22 +815,9 @@ v2::Status recover(const fs::path& journal_path, Hardware& hardware, Records& re
                                         [&](const SavedDevice& d) { return d.policy.device.pci == *it; });
         if (found == record.devices.end())
             return state_error("invalid recovery touched list");
-        v2::Status problem;
-        auto program = commands_for(found->policy, found->before, true);
-        if (!program)
-            problem = program.error();
-        else
-            for (const auto& cmd : program.value()) {
-                if (auto gate_failure =
-                        SessionPower::checked(owner, "power.recovery", "recovery is no longer allowed")) {
-                    problem = gate_failure;
-                    break;
-                }
-                if (auto err = issue(hardware, cmd)) {
-                    problem = err;
-                    break;
-                }
-            }
+        v2::Status problem = send_restore(hardware, *found, [&] {
+            return SessionPower::checked(owner, "power.recovery", "recovery is no longer allowed");
+        });
         if (!problem) {
             auto now = probe(hardware, found->policy.device.pci);
             if (!now) {

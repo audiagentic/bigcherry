@@ -1,6 +1,6 @@
 #pragma once
 // RSC11 S10: inactive, card-free v2 resolver. No production v1 path links it.
-// The device probe and the receipt qualification are injected; this code never
+// The device probe is injected; this code never
 // queries sysfs or writes a device. S13 will supply the trusted producers.
 #include "v2/s8_rules.h"
 
@@ -37,17 +37,11 @@ struct S10DeviceProbe {
   std::map<std::string, S10ControlProbe> controls;
 };
 // What apply needs beyond the profile. `probe` is the transaction's own capability read of a selected BDF
-// (power_qualification.h probe_of); `qualified_by` names the receipt that qualifies exactly these settings on that
-// board, if any. `qualify` is the lab-only qualifying apply: it waives the receipt match and nothing else (probe range,
-// the gfx1100 pairing rule and the owner lock still apply). `site_overrides` are this host's per-BDF settings.
+// (power_qualification.h probe_of); every applied setting must lie inside its probed range. `site_overrides` are this
+// host's per-BDF settings.
 struct S10PowerEvidence {
   std::map<std::string, PowerPatch> site_overrides;
   callback::Guarded<S10DeviceProbe(const std::string &bdf)> probe;
-  callback::Guarded<std::optional<std::string>(const std::string &bdf, const PowerSettings &)> qualified_by;
-  bool qualify = false;
-  // Told when a plan that would apply is made observe-only because these cards ("role arch BDF") have no
-  // qualifying receipt for their settings.
-  callback::Guarded<void(const std::vector<std::string> &cards)> unapproved;
 };
 struct S10PolicyPreflight {
   LivePolicyRequested requested = LivePolicyRequested::kNotApplicable;
@@ -75,7 +69,7 @@ struct S10PowerTarget {
   std::string role, bdf, arch;
 };
 // The power section alone, with every check a manifest's gets (rules, site overrides, the gfx1100 pairing, the probed
-// ranges and the receipts). resolve_s10 and `bc-serve power-approve` both use it.
+// ranges). resolve_s10 uses it.
 Result<PowerPlan> resolve_s10_power(const S10PowerProfile &profile, PowerMode mode, const S10PowerEvidence &evidence,
                                     const std::map<std::string, PowerPatch> &role_overrides,
                                     const std::vector<S10PowerTarget> &selected);

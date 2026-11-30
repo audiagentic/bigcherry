@@ -1,0 +1,56 @@
+---
+id: RCS30
+order: 0
+plan: build-radiance-components
+state: pending
+created-at: '2026-11-30T04:23:09.091030+00:00'
+breadth: ''
+skill: ''
+created-by: agent
+work: M
+priority: P1
+---
+
+# Remove shelved or redundant optional extension build obligations
+
+## Description
+
+REL02 bounded early reduction screen: ngram-helper already owner-shelved; bc-gfx12 not explicitly named in current YAML. Verify real consumers, not merely grep configs. Archive source and evidence, preserve re-entry.
+
+## Steps
+
+1. Trace engine.toml, build/release outputs, serving contract generator/check, model guard, installed/default plugin discovery and experiments. ngram-helper is still a contract_check.cpp input. 2. If no required consumer, archive ngram-helper and migrate all live references atomically; native ngram-placement ram/disk is preferred, not equivalent spare-GPU execution. 3. For bc-gfx12 check actual loaded and winning rows incl implicit defaults; retain validated FP8 small-M capability unless native parity or explicit retirement. 4. If not cheap or safe before baseline, defer the candidate to first follow-on.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+components/{ngram-helper,bc-gfx12,serving/contract}, engine.toml, model_constant_guard.toml, serving-settings inventory, release fixtures.
+
+## Validation
+
+Build and install inventory, contract generation, component discovery, default and explicit kernels, old rollback. For active bc-gfx12 path compare actual row, independent quality and matched decode step time.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+No broken registered consumers or silent loss; history and restoration documented. Count actual component/build obligations removed. Early release only takes proven no-runtime-risk deletion; larger replacement after baseline.
+
+## Notes
+
+## Change Log
+
+- 2026-11-30T04:23:09.091030+00:00 (created-by): Created by agent

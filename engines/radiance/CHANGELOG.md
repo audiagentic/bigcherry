@@ -1,5 +1,42 @@
 # Changelog
 
+## [2031.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.2...bc-radiance-2031.3.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** drop power qualification receipts (PWR18) ([#1955](https://github.com/audiagentic/bigcherry/issues/1955)) ([16d50b0](https://github.com/audiagentic/bigcherry/commit/16d50b074b02529e8d5f6e9ff03608656e5f0f77))
+
+## [2031.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.1...bc-radiance-2031.2.2) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** the R9700 efficient setting is -100 mV; evidence of the -125 mV hang; plan PWR18 ([#1953](https://github.com/audiagentic/bigcherry/issues/1953)) ([c869aa3](https://github.com/audiagentic/bigcherry/commit/c869aa37183eb46c5e3406d5ab68ba4996ae61dc))
+* **serving:** resend a power restore whose OverDrive commit the firmware refuses for a moment ([#1952](https://github.com/audiagentic/bigcherry/issues/1952)) ([0ed2df0](https://github.com/audiagentic/bigcherry/commit/0ed2df0c59701fd14cf22463eee84a471190ece9))
+
+## [2031.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.0...bc-radiance-2031.2.1) (2026-11-30)
+
+
+### Fixes
+
+* **serving:** route the power settle wait through the sealed backend interface ([#1948](https://github.com/audiagentic/bigcherry/issues/1948)) ([27458c1](https://github.com/audiagentic/bigcherry/commit/27458c1c5df0de2e40b171a48c1e2c2605d74457))
+
+## [2031.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.1.1...bc-radiance-2031.2.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** calibration seeds read at run time from the release's data/calibration.yaml ([#1932](https://github.com/audiagentic/bigcherry/issues/1932)) ([715b667](https://github.com/audiagentic/bigcherry/commit/715b66728a8739c2555178a9466311883b51b0ac))
+
+## [2031.1.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.1.0...bc-radiance-2031.1.1) (2026-11-30)
+
+
+### Fixes
+
+* **serving:** an unresolved power journal does not block a start that writes nothing ([#1927](https://github.com/audiagentic/bigcherry/issues/1927)) ([2c3a12a](https://github.com/audiagentic/bigcherry/commit/2c3a12ad9c81c7077654a8583ef62c4f55464c5f))
+* **serving:** wait for a faulted card's controls to read back before refusing a power restore ([#1935](https://github.com/audiagentic/bigcherry/issues/1935)) ([315c8c6](https://github.com/audiagentic/bigcherry/commit/315c8c6eb635a4c818e04582371fcb5a531f8705))
+
 ## [2031.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.0.1...bc-radiance-2031.1.0) (2026-11-30)
 
 

@@ -106,6 +106,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 2026-11-30 owner-approved format scope: RAD13 is deprecated because old Qwen block-FP8 expert compute is refused by upstream; do not qualify or extend it as a supported worker backend. MEN24 owns source/capability retirement after reachability audit; retain generic model-derived format admission/refusal, native INT8 activation U4 codebook/E4M3 scales, BF16 protected experts and supported helper topology. Any future native model variant requires its own real graph/provider and quality proof. Historical FP8 timings remain evidence.
 
+2026-11-30 RV4862: RAD49 fused gather and per-layer consumer/combine selection residual transfers here. rad0002 lines645-675 already selects fused inject+gather/HC vs unfused add+AR via geometry max_spec and gather_taken, uniform across ranks; reuse, never drop/double reduction. Only change if current ENG01/RHP09 link/phase cost shows gain; derive per-layer consumer with existing RHP16 observation, VTP55 ticket/lifetime and RCS27 oracle, explicit unsupported and H/R tests. RAD22/RAD51 deferred, no resurrected CPU-driven engine scheduling.
+
 ## Current evidence reconciliation (2026-11-10)
 
 The old future-tense KLD/test notes were written before later runs. The 2G tail is the conservative named default; the 14G+CPU-combine flashnext-4gpu layout exists. RAD46 v1.17.0 4G/14G p99.9 gate failures supersede the earlier pass for current quality decisions. RHP10 closed the long-context tail matrix. See the linked status matrix; do not rerun it.
@@ -594,3 +596,4 @@ the R9700's 16-20 W idle (ASPM, root). Stage A of hot placement is in place reco
 - 2026-11-30T00:05:35.821552+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:25:23.459120+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:27:17.497939+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:51:05.826707+00:00 (updated-by): Updated: section:notes

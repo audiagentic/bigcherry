@@ -3,7 +3,7 @@
 ## Current owners (2026-11-30)
 
 - RHP01: routing evidence and coverage telemetry.
-- RHP09: measured topology and costs.
+- RHP09: measured topology and costs, derived defaults and calibration reuse (absorbs RCS10); RSC27 ordinary first-start live-traffic gate remains independent.
 - RHP11: live epoch/slot migration, snapshot recovery and layout eligibility; owner hold retained.
 - RHP12: independent baseline, quality and migration latency gates.
 - RHP15: media encoder admission defect.
@@ -23,7 +23,7 @@ Live swap, not restart. Calibration default-on with opt-out. **Stage 1 first**, 
 
 Every resource budget and tunable is part of dynamic topology execution: derived from the discovered environment (RAM,
 VRAM, cards, links) and the chosen layout, and re-derived when either changes, through the same discovery/calibration
-path as kernel and helper tuning (stage 2: RHP09 + RCS10) and, at runtime, existing native admission; RHP13 cross-tier expansion is deferred.
+path as kernel and helper tuning (stage 2: RHP09 (absorbs RCS10)) and, at runtime, existing native admission; RHP13 cross-tier expansion is deferred.
 A literal budget in a launcher or layout is a defect to remove. Found the hard way: the engine's pinned host pool was a
 hand-picked 22,528 MiB (an XTX helper VRAM figure reused in #392) after the helpers came to own 24,571 of 24,576 experts;
 it pinned ~16 GiB it never used while the host ran out of RAM, so no host KV tier was possible, finished sessions held
@@ -36,8 +36,8 @@ VRAM, the KV cache's expert loan collapsed and prefill halved on a long-running 
 | host KV tier (off) | engine `--prefix-cache-mib` | host RAM left after fixed consumers, by policy (RHP13) |
 | n-gram table in RAM (47.7 GiB) | launcher `NGRAM` | RAM budget against the drafter's measured value |
 | checkpoint slots (5.9 GiB) | engine auto | sessions x context inside the RAM budget |
-| chunk 2,048, checkpoint interval 4,096 | launcher | model chunk geometry + calibrated prefill cost (RCS10) |
-| small lane 8, GEMV large rows 32, max rows 4,096 | launcher | sessions x (1 + draft depth) and calibrated crossovers (RCS10) |
+| chunk 2,048, checkpoint interval 4,096 | launcher | model chunk geometry + calibrated prefill cost (RHP09) |
+| small lane 8, GEMV large rows 32, max rows 4,096 | launcher | sessions x (1 + draft depth) and calibrated crossovers (RHP09) |
 | sessions 8, context 262,144 | launcher | serving profile, checked against the memory budget |
 | speculative tokens 3, heat record period 60 s | launcher | calibration / policy |
 

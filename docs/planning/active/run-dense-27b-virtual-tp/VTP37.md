@@ -64,6 +64,10 @@ Transferred VTP48: conditional shim-free packed INT8 dot small-M candidate; exac
 
 Transferred VTP50: commit reachable shim-site table joined to actual row/provider, arch, resource and exposed phase; record remaining site reason (no reach, no gain or failed identity), no blanket conversion. Reuse shared native fragment/accumulator layout and order-preserving add; integer exact M1..64, float order-preserving bytes first, non-order-preserving only independent reordering KLD. Include reachable INT8/INT4/2-bit, W4/W5/W8/BF16 and LoRA, attention, emulated FP8 and MoE/one-off sites where applicable; IQR family VTP57. Per-family VGPR/spill, cold/warm and three-seed untraced decode/prefill ABBA, acceptance and temp-0 text, no additive gains across unrelated sessions. Retain failed direct fragments 432/576, rejected wave-per-tile, no measurable half-wave swap/lookahead benefit. Native provider reuse only.
 
+2026-11-30 Transferred VTP52: current per-pass-type and per-rank launch/gap census (dense and reachable shared Flash-Next); traced 2.85ms outside segments is inflated, not serving bound. Untraced graph replay or isolated A/B, rank candidates by exposed gap/count, never cross collective or reorder arithmetic; byte identity, cold replay, temp0 text and acceptance unchanged, paired step gain above seed spread or explicit no-go. No duplicate tracer; ENG01/VTP60 evidence.
+
+2026-11-30 Transferred VTP62 performance: existing VTP51 NO-GO receipts, four-sequence and 8MiB out-projection prefetch limits each derived from runtime or explicitly justified by measured data (cache quotient insufficient), no reproducible slowdown in same-day mirrored pairs. Before any adoption close independent RAD08 six-stream draft-off output discrepancy; no repeat failed rad0075 candidate or implied current production reach.
+
 ## Notes
 
 Consolidated 2026-11-13. Carries RAD48's open work (superseded into this item) and XDP08-A (int8 weight-scale staging). Related: VTP36 (TP3 performance generally, MXFP4 2048-token gap), RAD47 (gfx1100 MXFP4 row selection, implemented), VTP32 (split solver). Patched source used for the assumptions: the current build's source tree (rad0016-rad0029 applied). Implementation and validation of the assumptions: handed to a Fable 5.2 agent (2026-11-13).
@@ -141,7 +145,7 @@ Historical original scope before 2026-11-30 consolidation (not execution instruc
 
 3a. **gfx1100 int8 rows at 17-32 rows (2026-11-14).** `kbench-1/xtx.md`: `gemm_i8a8_nt_m16` is flat to M=9 (12288 x 5120: 91 us, ~691 GB/s) and costs 162 us at M=18 and 144 us at M=32; the R9700's row is flat to M=32 (105-108 us). Six and eight streams at depth 3 issue 24 and 32 rows, and the XTX ranks set the decode pace. Sweep every M from 10 to 32 at the TP3 per-rank shapes; if the band holds, a row that reads the weight once for up to 32 rows in libr3, gfx1201 untouched. ABBA at 4/6/8 streams with decode-only tok/s; KLD against BF16; stress. Expected decode-only +9% to +22% at 6-8 streams.
 
-
+2026-11-30 RV4862: RAD49 residual HC mixing matrix INT8 recipe/provider investigation belongs to shared native family census. Audit actual current model HC format and reached provider/recipe; consider format change only if supported and measured exposed gain with independent MEN05 quality, immutable artifact and MEN17 admission; otherwise explicit no-reach/no-go. No mandatory stale FP8 trunk or HC conversion. RAD43 owns actual integer expert kernels.
 
 ## Results (2026-11-13)
 
@@ -374,3 +378,6 @@ Evidence: `docs/evidence/2026-11-23-27b-decode-gemm-efficiency/README.md` sectio
 - 2026-11-30T03:04:25.892899+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T03:04:33.106129+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:08:11.311789+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:50:58.055759+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:13:40.505929+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T04:13:55.460051+00:00 (updated-by): Updated: section:acceptance_criteria

@@ -28,9 +28,9 @@ Status 2026-11-30.
 | Power transaction safety and recovery | PWR15 | yes | zero original cap refusal merged (#1889); PWR15(b), refusing a start while a recovery is unfinished, in progress (bigcherry-2); part (a) moved to PWR17 |
 | Flash-Next efficient parity baseline, comparison for the bump | ENG09 | yes | done; evidence merged (#1893) |
 | Fresh-install start: external power profiles, default, power-approve, no platform lease in bc-serve | RSC22 | owner-requested for this release | merged (#1896); a real start from the installed release applied the host default profile (efficient) and restored it at stop; the container's bc-model change is the container owner's |
-| Built-in settings (card types, calibration seeds, helper profile) moved to YAML files | RSC23 | yes (owner 2026-11-30) | card types done (#1905: read at run time with rapidyaml from the release's data/archs.yaml); calibration seeds, helper settings and per-card power settings (power-site.yaml into power-profiles.yaml) open |
-| Automatic config creation (`bc-serve init`) for Flash-Next and Qwen 27B | RSC24 | yes (owner 2026-11-30) | not started; download and tuning help are later work |
-| Configurable timers | RSC25 | yes (owner 2026-11-30) | not started |
+| Built-in settings (card types, calibration seeds, helper profile) moved to YAML files | RSC24 gate A (former RSC23) | yes (owner 2026-11-30) | card types done (#1905: read at run time with rapidyaml from the release's data/archs.yaml); calibration seeds now runtime YAML in #1932 (data/calibration.yaml); helper settings and per-card power settings (power-site.yaml into power-profiles.yaml) open; installed fresh-machine gate not yet qualified |
+| Automatic config creation (`bc-serve init`) for Flash-Next and Qwen 27B | RSC24 gate B | yes (owner 2026-11-30) | not started; download and tuning help are later work |
+| Configurable timers | RSC24 gate C (former RSC25) | yes (owner 2026-11-30) | not started |
 | RAM offload on mixed cards (gfx1100 + gfx1201 first; RDNA2 deferred) | RSC26 | yes (owner 2026-11-30) | experimental fix only; data check not built; hang cause open (first approved hang round ran once and failed; a kernel-argument diagnostic, rad0077, is built); restore from RAM seen working |
 | First-run calibration | RSC27 | yes (owner 2026-11-30) | in-session code merged, not wired to a normal start |
 
@@ -76,7 +76,7 @@ No line of this release is unaccounted for when the pin moves.
 
 ## Notes
 
-
+2026-11-30: former VTP63 uncovered concurrency cells now VTP60 serving stage, still expressly not required for this release. Shared campaign plan in NEXT_EXECUTION_ROADMAP.md reduces repeat runs but does not change any required gate.
 
 ## Change Log
 
@@ -84,3 +84,5 @@ No line of this release is unaccounted for when the pin moves.
 - 2026-11-29T23:40:49.206771+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-11-29T23:51:33.827584+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-11-30T03:23:50.675100+00:00 (updated-by): Updated: section:description
+- 2026-11-30T05:27:01.398205+00:00 (updated-by): Updated: section:description
+- 2026-11-30T06:05:10.632187+00:00 (updated-by): Updated: section:notes

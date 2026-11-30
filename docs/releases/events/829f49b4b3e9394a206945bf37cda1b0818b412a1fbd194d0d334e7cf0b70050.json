@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261130_033626_a-server-start-that-only-obser_1142",
+  "files": [
+    "engines/radiance/components/serving/power_transaction.cpp",
+    "engines/radiance/components/serving/power_transaction_acceptance_test.cpp",
+    "docs/planning/active/run-power-efficiency/PWR15.md"
+  ],
+  "plan-item-ids": [
+    "PWR15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "An unresolved power journal no longer blocks a start that writes nothing (observe mode, or no tuned control): it is admitted, records its observation and leaves the journal for power-recover. A start that would write is still refused. New acceptance case; serving ctests 41/41.",
+  "timestamp-utc": "2026-11-30T03:36:26.635603Z",
+  "user-summary-candidate": "A server start that only observes power can now run even when an earlier power run left an unfinished record; starts that would change power settings are still refused until it is recovered."
+}
