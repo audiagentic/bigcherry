@@ -77,6 +77,8 @@ Prefer source-proven removal or trivial native seam adoption only if fewer edits
 
 2026-11-30 tooling ownership reconciliation: MEN24 now owns the former MEN15/16 canonical lane and real CPU smoke gates. The native-first 2.4 stage order, retained extensions, independent MEN17 acceptance and RCS29/30, RSC29, RUM16 later reductions are unchanged. Use the same mandatory phase receipts, not a new pre-bump gate.
 
+2026-11-30: RSC23/25 superseded into RSC24 gates A/C; gate B remains init. REL01 retains all three required rows. No carry, waiver or new bump prerequisite. RSC27 and post-bump RSC29 unchanged; RHP09/RHP16 absorb RCS10 as recorded in #1941.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -104,3 +106,4 @@ Prefer source-proven removal or trivial native seam adoption only if fewer edits
 - 2026-11-30T04:25:23.029345+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:26:15.172689+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:43:31.442218+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:27:08.319156+00:00 (updated-by): Updated: section:notes
