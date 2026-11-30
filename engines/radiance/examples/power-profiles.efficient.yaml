@@ -26,11 +26,11 @@ profiles:
       - role: engine
         arch: gfx1201
         evidence: docs/reference/power-tuning-evidence-2026-11.md
-        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -125, power_cap_w: 210}
+        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -100, power_cap_w: 210}
       - role: "helper*"
         arch: gfx1201
         evidence: docs/reference/power-tuning-evidence-2026-11.md
-        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -125, power_cap_w: 210}
+        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -100, power_cap_w: 210}
   default: {extends: efficient}
   # A tweak of an inherited profile: no power cap on the R9700 engine rank, everything else as efficient.
   # efficient-uncapped:
