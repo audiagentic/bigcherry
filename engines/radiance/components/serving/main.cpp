@@ -316,6 +316,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     run_dir = fs::absolute(run_dir);
     // The engine identity is stored under the work root: a start of an unchanged runtime does not hash it again.
     if (!work_root.empty()) bc::serving::set_engine_identity_store(fs::absolute(work_root));
+    if (!work_root.empty()) bc::serving::set_host_data_dir(fs::absolute(work_root));   // this host's data file overrides
     if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
     if (cmd == "stop") {
         const auto reply = ss::control(run_dir, "stop", std::chrono::minutes(10));
@@ -646,6 +647,7 @@ int explain_command(int argc, char** argv) {
     namespace ss = bc::serving::session;
     const fs::path self = fs::read_symlink("/proc/self/exe");
     if (!work_root.empty()) bc::serving::set_engine_identity_store(fs::absolute(work_root));
+    if (!work_root.empty()) bc::serving::set_host_data_dir(fs::absolute(work_root));   // this host's data file overrides
     default_calibration_store(opts, work_root);
     if (const auto prefix = bc::serving::installed_prefix(self)) {
         // An installed bundle binds its own runtime home and engine, as a start does.
