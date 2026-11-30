@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261130_044833_two-experimental-fixes-so-ram_1892",
+  "files": [
+    "engines/radiance/patches/rad0078_sessions_fresh/patch.py",
+    "engines/radiance/patches/rad0079_tier_rebind_lost/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Two experiment-only patches for mixed-card RAM offload (tier-offload experiment with rad0076): rad0078 makes a reused GET /sessions answer carry its age and lets ?fresh=1 read the engine now (the front kept a silent 5 s copy); rad0079 makes a restore whose prefix-cache rebind fails answer Cut and counts it as moved.rebind_lost. Both look like upstream defects.",
+  "timestamp-utc": "2026-11-30T04:48:33.713469Z",
+  "user-summary-candidate": "Two experimental fixes so RAM-offload counters can be trusted: the sessions view says how old it is, and a restore that could not be used is no longer reported as whole."
+}
