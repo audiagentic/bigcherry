@@ -67,7 +67,8 @@ struct Result {
     int64_t host_lost = 0, subtree = 0, to_host = 0, promoted = 0, flushed = 0, revoked = 0, broken = 0;
     int64_t held_back = 0, demoted = 0, demoted_by_trim = 0, evicted = 0, breach = 0, waits = 0;
     int64_t breach_reserve = 0, breach_alloc = 0, breach_restore = 0;
-    int64_t breach_pending = 0, breach_refused = 0, breach_waiting = 0, cushion = 0, holes = 0;
+    int64_t breach_pending = 0, breach_refused = 0, breach_waiting = 0, cushion = 0, holes = 0, samples = 0;
+    int64_t partial = 0, admit_refused = 0, admit_replaced = 0, ghost_hits = 0;
     std::vector<double> evict_us;   /* each room-making call: PCBinding::evict and the reserve trim */
 };
 
@@ -79,6 +80,8 @@ struct Variant {
     const char* name;
     bool bounded = true, eject = false, fill = false, excl = false, step = false, half = false, freq = false,
          reenter = false, noreserve = false, owner = false;
+    int reserve_k = 0;   /* owner: minimum overlap = k x the scheduler's reserve (0: one step + restore demand) */
+    bool stable = false, gate = false;   /* owner: reuse-aware admission with stable ties, or copy-all's value gate */
 };
 const Variant kCopyAll{ "copy-all", false }, kBounded{ "bounded" };
 const Variant kEject{ "b:eject-only", true, true }, kNoReenter{ "b:no-reenter", true, false, false, false, false, false,
@@ -95,11 +98,17 @@ const Variant kFixedExclFreq{ "b:fix+excl+fq", true, false, false, true, true, f
  * eviction order, exclusive restores and hits, eviction from the front only. */
 const Variant kOwner{ "owner", true, false, true, true, true, false, false, false, false, true };
 const Variant kOwnerFreq{ "owner+freq", true, false, true, true, true, false, true, false, false, true };
+const Variant kOwnerR1{ "owner:1xres", true, false, true, true, true, false, false, false, false, true, 1 };
+const Variant kOwnerR2{ "owner:2xres", true, false, true, true, true, false, false, false, false, true, 2 };
+const Variant kOwnerStable{ "owner+stable", true, false, true, true, true, false, true, false, false, true, 0, true };
+const Variant kOwnerGate{ "owner+gate", true, false, true, true, true, false, false, false, false, true, 0, false, true };
 
 class Carousel {
 public:
-    Carousel(const Variant& variant, int gpu, int host, int convs, int each)
-        : method_(variant.bounded ? "bounded-writeback" : "copy-all"), convs_(convs), each_(each) {
+    Carousel(const Variant& variant, int gpu, int host, int convs, int each, int64_t step_tokens = 2048,
+             int64_t max_copy = kMaxCopy, std::vector<int> lens = {}, int sample = 1, int concurrent = 1)
+        : method_(variant.bounded ? "bounded-writeback" : "copy-all"), convs_(convs), each_(each),
+          max_copy_(max_copy), lens_(std::move(lens)), sample_(sample), concurrent_(concurrent) {
         cfg_.vram_weights_mib = 1;
         cfg_.gpu_headroom_mib = 1;
         cfg_.host_pool_mib = 0;
@@ -107,6 +116,7 @@ public:
         cfg_.checkpoint_interval = 64;
         cfg_.checkpoint_slots = 0;
         cfg_.prefix_cache = true;
+        cfg_.max_tok = step_tokens;
         const int64_t block_bytes = 2 * 2 * 2 * 8 * 2 * kBlock;   /* layers x k,v x heads x dim x bf16 x tokens */
         cfg_.vram_kv_mib = ((int64_t)gpu * block_bytes + (1 << 20) - 1) >> 20;
         ok_ = pools_.configure(cfg_, 0, &rad_malloc_allocator(), &rad_malloc_allocator()) >= 0 &&
@@ -122,6 +132,9 @@ public:
         if (variant.owner)
             CacheMethodTestAccess::set(tiers_, bc::kv_cache::make_bounded_writeback({ true, true, true }));
         CacheMethodTestAccess::owner(pc_, variant.owner);
+        CacheMethodTestAccess::overlap_reserve(pc_, variant.reserve_k);
+        CacheMethodTestAccess::stable(pc_, variant.stable);
+        CacheMethodTestAccess::gate(pc_, variant.gate);
         CacheMethodTestAccess::replica_gap(pc_, variant.reenter);
         CacheMethodTestAccess::cushion_reserve(pc_, !variant.noreserve);
         CacheMethodTestAccess::fill_lru(pc_, variant.fill);
@@ -160,16 +173,28 @@ public:
         bool done = kv_.add_sequence(id) == RAD_OK;
         if (done && hit.n_attn_tokens > 0 && kv_.adopt(id, G, found[0], hit.n_attn_tokens) != RAD_OK) done = false;
         if (done) {
+            /* As the scheduler does: room for what the request is short of, until it fits or nothing more can go. */
             int st = kv_.ensure(id, (int64_t)t.size());
-            for (int tries = 0; st == RAD_E_FULL && tries < 16; ++tries) {
+            while (st == RAD_E_FULL) {
+                const int64_t want = ((int64_t)t.size() + kBlock - 1) / kBlock -
+                                     (int64_t)kv_.block_table(id, G).size() - kv_.free_blocks(G);
                 const auto t0 = std::chrono::steady_clock::now();
-            (void)binding_->evict(8);
-            r_.evict_us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
+                const int64_t got = binding_->evict(std::max<int64_t>(8, want));
+                r_.evict_us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
                 st = kv_.ensure(id, (int64_t)t.size());
+                if (got <= 0) break;
             }
             done = st == RAD_OK && pc_.insert(id, t, {}, { kv_.block_table(id, G) }, (int64_t)t.size()) == RAD_OK;
         }
-        if (kv_.has_sequence(id)) kv_.free_sequence(id);
+        /* With `concurrent_` sequences, a request keeps its blocks while the next ones run (the pool they share). */
+        if (kv_.has_sequence(id)) {
+            if (done && concurrent_ > 1) live_.push_back(id);
+            else kv_.free_sequence(id);
+        }
+        while ((int)live_.size() >= concurrent_ && !live_.empty()) {
+            kv_.free_sequence(live_.front());
+            live_.erase(live_.begin());
+        }
         if (s.visit && counted && !done) ++r_.failed;
         if (s.visit && counted && done) {
             ++r_.returns;
@@ -178,13 +203,22 @@ public:
             if (hit.n_attn_tokens >= s.prev * kBlock) ++r_.whole;   /* the entire previous history */
         }
         step();
+        ++r_.steps;
+        r_.reachable += pc_.size() * kBlock;
+        /* The whole-cache checks every `sample_` requests (every one at the small sizes). */
+        if (++reqs_ % sample_ != 0) return;
+        check();
+    }
+
+    void check() {
         const InvariantReport rep = CacheMethodTestAccess::check(tiers_, pc_, {});
         r_.broken += rep.clean() ? 0 : 1;
         if (!rep.clean() && r_.broken == 1) std::fprintf(stderr, "%s: %s\n", method_, rep.first.c_str());
-        ++r_.steps;
-        r_.reachable += pc_.size() * kBlock;
+        ++r_.samples;
         int64_t dup = 0;
         for (int c = 0; c < convs_; ++c) {
+            const std::vector<BlockHash>& ch = chain(c);
+            if (!ch.empty() && pc_.indexed(ch.front()) && !pc_.indexed(ch.back())) ++r_.partial;
             bool gone = false;
             for (const BlockHash& h : chain(c)) {
                 const bool in = pc_.indexed(h);
@@ -213,21 +247,28 @@ public:
         r_.breach_refused = pc_.stats().breach_refused;
         r_.breach_waiting = pc_.stats().breach_waiting;
         r_.cushion = pc_.cushion_target();
+        r_.admit_refused = pc_.stats().admit_refused;
+        r_.admit_replaced = pc_.stats().admit_replaced;
+        r_.ghost_hits = pc_.stats().ghost_hits;
         return r_;
     }
 
 private:
-    std::vector<BlockHash> chain(int c) {
+    /* The conversation's chain as far as it has grown (lens_), or its fixed length. */
+    const std::vector<BlockHash>& chain(int c) {
         if ((int)chains_.size() <= c) chains_.resize((size_t)c + 1);
-        if (chains_[(size_t)c].empty()) {
-            const std::vector<int32_t> t = prompt({ true, c, each_, 0 });
+        const int n = lens_.empty() ? each_ : lens_[(size_t)c];
+        std::vector<BlockHash>& ch = chains_[(size_t)c];
+        if ((int)ch.size() < n) {
+            const std::vector<int32_t> t = prompt({ true, c, n, 0 });
+            ch.clear();
             BlockHash p;
-            for (int b = 0; b < each_; ++b) {
+            for (int b = 0; b < n; ++b) {
                 p = chain_block_hash(p, t.data() + b * kBlock, kBlock, nullptr, 0, b * kBlock);
-                chains_[(size_t)c].push_back(p);
+                ch.push_back(p);
             }
         }
-        return chains_[(size_t)c];
+        return ch;
     }
 
     void plan(int64_t n, std::vector<TierJob>* out) {
@@ -239,7 +280,7 @@ private:
         bool landed = false;
         for (int round = 0; round < 64; ++round) {
             std::vector<TierJob> v;
-            plan(kMaxCopy, &v);
+            plan(max_copy_, &v);
             if (v.empty()) break;
             for (const TierJob& j : v) tiers_.report(j, true);
             r_.flushed += (int64_t)v.size();
@@ -279,7 +320,7 @@ private:
     /* What the engine does around a step: copies planned and landed, the capacity pass, the reserve trim. */
     void step() {
         std::vector<TierJob> v;
-        plan(kMaxCopy, &v);
+        plan(max_copy_, &v);
         for (const TierJob& j : v) tiers_.report(j, true);
         if (tiers_.starved()) {
             v.clear();
@@ -299,6 +340,12 @@ private:
 
     const char* method_;
     int convs_, each_;
+    int64_t max_copy_;
+    std::vector<int> lens_;
+    int sample_;
+    int concurrent_;
+    std::vector<uint64_t> live_;
+    int64_t reqs_ = 0;
     bool ok_ = false;
     Config cfg_;
     Pools pools_;
@@ -488,7 +535,101 @@ void compare(int gpu, int host, int convs, int each, int cycles, int* bad, const
     }
 }
 
+/* Production geometry, engines/radiance/configs/qwen27b-tp3-long-q8.yaml: about 942K tokens of KV (58,880 entries; the
+ * scheduler keeps a quarter free), max-model-len 262,144, 8 sequences, a 2,048-token step, 256 copies a tick; a host
+ * tier of 131,072 entries (auto: every session at full context, ~98 GiB) or a smaller 65,536 / 32,768. Conversations
+ * of 2k / 4k / 8k / 16k entries (32K-262K tokens), growing by a 1K-token turn a visit; competitors of 1K-16K tokens;
+ * 8 sequences hold their blocks at once; as many conversations as make the working set 1.5x and 3x host + VRAM.
+ * Every size is divided by `scale`, so the ratios stay the same. */
+void production(int scale, int* bad, bool argc_stable = false, int only_host = 0, double only_ws = 0,
+                const char* only_pattern = nullptr) {
+    const int gpu = 58880 / scale, usable = gpu - gpu / 4;
+    const int64_t step = std::max<int64_t>(kBlock, 2048 / scale), max_copy = std::max<int64_t>(1, 256 / scale);
+    const int sizes[] = { 2048 / scale, 4096 / scale, 8192 / scale, 16384 / scale };
+    const int grow = std::max(1, 64 / scale), cmin = std::max(1, 64 / scale), cmax = std::max(2, 1024 / scale);
+    const int mean = (sizes[0] + sizes[1] + sizes[2] + sizes[3]) / 4, cycles = 4;
+    std::printf("production geometry / %d: gpu %d entries (%d usable), step %lld tokens, %lld copies a tick, 8 sequences, "
+                "conversations %d/%d/%d/%d entries +%d a visit, competitors %d-%d entries, %d cycles\n", scale, gpu,
+                usable, (long long)step, (long long)max_copy, sizes[0], sizes[1], sizes[2], sizes[3], grow, cmin, cmax,
+                cycles);
+    const std::vector<Variant> set = argc_stable ? std::vector<Variant>{ kCopyAll, kOwner, kOwnerStable, kOwnerGate }
+                                                 : std::vector<Variant>{ kCopyAll, kBounded, kOwner, kOwnerFreq, kOwnerR1,
+                                                                         kOwnerR2 };
+    for (const int host_full : { 131072, 65536, 32768 })
+        for (const double ws : { 1.5, 3.0 })
+            for (const char* pattern : { "carousel", "zipf", "hot" }) {
+                if (only_host && host_full != only_host) continue;
+                if (only_ws > 0 && ws != only_ws) continue;
+                if (only_pattern && std::strcmp(pattern, only_pattern) != 0) continue;
+                const int host = host_full / scale;
+                const int convs = (int)((ws * (host + gpu) + mean - 1) / mean);
+                Random rng{ 0x2545f4914f6cdd1dull };
+                const std::vector<int> back = returns_of(pattern, convs, (cycles - 1) * convs, 0);
+                std::vector<int> length((size_t)convs, 0);
+                std::vector<Step> schedule;
+                for (int i = 0; i < cycles * convs; ++i) {
+                    const int c = i < convs ? i : back[(size_t)(i - convs)];
+                    const int prev = length[(size_t)c];
+                    length[(size_t)c] = prev == 0 ? sizes[c % 4] : prev + grow;
+                    schedule.push_back({ true, c, length[(size_t)c], prev });
+                    schedule.push_back({ false, i, rng.between(cmin, cmax), 0 });
+                }
+                int64_t ws_entries = 0;
+                for (int c = 0; c < convs; ++c) ws_entries += length[(size_t)c];
+                std::printf("\nhost %d entries, working set %lld entries in %d conversations (%.1fx host+gpu), "
+                            "returns %s\n", host, (long long)ws_entries, convs, (double)ws_entries / (host + gpu),
+                            pattern);
+                std::printf("%-12s %10s %10s %9s %6s %8s %7s %8s %6s %6s %16s %8s %7s\n", "", "reused", "fresh", "whole",
+                            "failed", "to_host", "back", "hostlost", "waits", "breach", "evict us med/max", "dup", "wall s");
+                for (const bool belady : { false, true }) {
+                    const auto t0 = std::chrono::steady_clock::now();
+                    const Oracle o = oracle(schedule, convs, 0, usable, host, belady);
+                    std::printf("%-12s %10lld %10lld %4lld/%-4lld %6s %8s %7s %8lld %6s %6s %16s %8s %7.1f\n",
+                                belady ? "oracle:bel" : "oracle:lru", (long long)o.reused, (long long)o.fresh,
+                                (long long)o.whole, (long long)o.returns, "-", "-", "-", (long long)o.lost, "-", "-", "-",
+                                "-", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+                }
+                const int sample = std::max<int>(1, (int)schedule.size() / 40);
+                for (const Variant& v : set) {
+                    const auto t0 = std::chrono::steady_clock::now();
+                    Carousel c(v, gpu, host, convs, sizes[3], step, max_copy, length, sample, 8);
+                    if (!c.ok()) {
+                        std::fprintf(stderr, "%s: setup failed\n", v.name);
+                        ++*bad;
+                        return;
+                    }
+                    for (size_t i = 0; i < schedule.size(); ++i) c.run(schedule[i], i >= (size_t)(2 * convs));
+                    c.check();
+                    const Result r = c.result();
+                    std::vector<double> ev = r.evict_us;
+                    std::sort(ev.begin(), ev.end());
+                    std::printf("%-12s %10lld %10lld %4lld/%-4lld %6lld %8lld %7lld %8lld %6lld %6lld %7.1f/%-8.1f %8lld %7.1f%s\n",
+                                v.name, (long long)r.reused, (long long)r.fresh, (long long)r.whole,
+                                (long long)r.returns, (long long)r.failed, (long long)r.to_host, (long long)r.promoted,
+                                (long long)r.host_lost, (long long)r.waits, (long long)r.breach,
+                                ev.empty() ? 0.0 : ev[ev.size() / 2], ev.empty() ? 0.0 : ev.back(),
+                                (long long)(r.samples ? r.duplicates / r.samples : 0),
+                                std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(),
+                                r.broken ? "  INVARIANT BROKEN" : "");
+                    if (v.stable || v.gate || !v.bounded)
+                        std::printf("  %s: conversations kept only partially (avg per sample) %.1f; admissions refused %lld, "
+                                    "replaced %lld, ghost hits %lld\n", v.name,
+                                    r.samples ? (double)r.partial / r.samples : 0.0, (long long)r.admit_refused,
+                                    (long long)r.admit_replaced, (long long)r.ghost_hits);
+                    std::fflush(stdout);
+                    *bad += r.broken > 0;
+                }
+            }
+}
+
 int main(int argc, char** argv) {
+    if (argc > 1 && std::strcmp(argv[1], "production") == 0) {
+        int bad = 0;
+        /* production SCALE [base|stable [HOST WS PATTERN]]: the grid, or one cell of it */
+        production(argc > 2 ? std::atoi(argv[2]) : 1, &bad, argc > 3 && std::strcmp(argv[3], "stable") == 0,
+                   argc > 4 ? std::atoi(argv[4]) : 0, argc > 5 ? std::atof(argv[5]) : 0, argc > 6 ? argv[6] : nullptr);
+        return bad ? 1 : 0;
+    }
     int bad = 0;
     const std::vector<Variant> base = { kCopyAll, kBounded, kEject, kNoReenter, kNoReserve };
     const std::vector<Variant> fill = { kCopyAll, kBounded, kFill, kFillExcl };

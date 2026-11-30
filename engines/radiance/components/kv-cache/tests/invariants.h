@@ -54,6 +54,9 @@ struct CacheMethodTestAccess {
     static void cushion_half(PrefixCache& c, bool on) { c.cushion_half_ = on; }
     static void freq(PrefixCache& c, bool on) { c.freq_ = on; }
     static void owner(PrefixCache& c, bool on) { c.owner_ = on; }
+    static void overlap_reserve(PrefixCache& c, int k) { c.overlap_reserve_k_ = k; }
+    static void stable(PrefixCache& c, bool on) { c.stable_ = on; }
+    static void gate(PrefixCache& c, bool on) { c.gate_ = on; }
 
     static std::string hex(const BlockHash& h) {
         char s[40];

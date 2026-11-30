@@ -1,0 +1,217 @@
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     863376    0/114       -        -       -    65780      -      -                -        -     0.0
+oracle:bel       525696     337680   23/114       -        -       -    32924      -      -                -        -     0.0
+copy-all         280624     582752   12/114       0    19200   17539     1992    188      0   473.6/1581.3        409     0.7
+  copy-all: conversations kept only partially (avg per sample) 31.0; admissions refused 0, replaced 0, ghost hits 0
+bounded          125776     737600    0/114       0    65618    7861    56821     67      0   404.5/237650.6      232     8.4
+owner             87088     776288    0/114       0    72858    5443    56363    137    165    35.1/136529.9        1     7.2
+owner+freq        87088     776288    0/114       0    72858    5443    56363    137    165    37.7/135242.5        1     7.3
+owner:1xres      125520     737856    0/114       0    73335    7845    56075     67     74    10.8/162974.1        2     7.6
+owner:2xres      127264     736112    0/114       0    73360    7954    56136     67     74    10.5/231342.3        2     7.9
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       473216     274768   83/114       -        -       -    28992      -      -                -        -     0.0
+oracle:bel       674880      73104  104/114       -        -       -    16388      -      -                -        -     0.0
+copy-all         435200     312784   60/114       0    17141   14821     1864    117      0  1085.6/3344.3        412     1.1
+  copy-all: conversations kept only partially (avg per sample) 28.4; admissions refused 0, replaced 0, ghost hits 0
+bounded          444960     303024   55/114       0    39802   14307    29510     40      0   499.4/243429.3      734     6.2
+owner            442112     305872   61/114       0    50086   12008    25446     95    101    13.3/191283.0        1     5.4
+owner+freq       443472     304512   61/114       0    50086   12093    25356     95    101    13.9/182620.1        1     5.4
+owner:1xres      495648     252336   63/114       0    49890   15206    25764     49     52    13.8/259041.1        2     5.4
+owner:2xres      496096     251888   63/114       0    49912   15256    25767     49     50    14.3/266516.2        3     5.6
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       694176     134448   97/114       -        -       -    20222      -      -                -        -     0.0
+oracle:bel       820416       8208  114/114       -        -       -    12332      -      -                -        -     0.0
+copy-all         589600     239024   70/114       0    15397   14250     1959    114      0   991.6/2875.5        466     1.0
+  copy-all: conversations kept only partially (avg per sample) 23.0; admissions refused 0, replaced 0, ghost hits 0
+bounded          698544     130080   89/114       0    30569   13512    20895     28      0   328.0/195365.6      926     3.7
+owner            667456     161168   88/114       0    36379    7437    17767     71     76     7.6/180952.8        1     3.4
+owner+freq       667456     161168   88/114       0    36379    7437    17767     71     76     7.2/183522.9        1     3.3
+owner:1xres      688352     140272   88/114       0    36974    9333    17876     37     41     8.2/198700.3        2     3.4
+owner:2xres      689184     139440   88/114       0    37002    9414    17879     37     40     8.1/203826.2        2     3.4
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0    1732488    0/225       -        -       -   142860      -      -                -        -     0.0
+oracle:bel       525696    1206792   23/225       -        -       -   110004      -      -                -        -     0.0
+copy-all         233440    1499048    9/225       0    22830   14590     4312    494      0   559.9/3025.9        163     1.3
+  copy-all: conversations kept only partially (avg per sample) 62.5; admissions refused 0, replaced 0, ghost hits 0
+bounded               0    1732488    0/225       0   150044       0   141852    144      0   475.6/207164.4        5    19.3
+owner                 0    1732488    0/225       0   149663       0   139367    547    547     9.7/157105.2        0    18.4
+owner+freq            0    1732488    0/225       0   149663       0   139367    547    547     8.0/141733.8        0    13.0
+owner:1xres           0    1732488    0/225       0   150749       0   142557    138    138     6.4/76913.8         0     7.6
+owner:2xres           0    1732488    0/225       0   149776       0   141584    137    136     4.9/54551.2         0     6.0
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       926592     627080  148/225       -        -       -    73772      -      -                -        -     0.0
+oracle:bel      1353472     200200  200/225       -        -       -    47092      -      -                -        -     0.0
+copy-all         630896     922776   75/225       0    28394   19318     4216    343      0  1206.4/3423.8        290     2.1
+  copy-all: conversations kept only partially (avg per sample) 56.3; admissions refused 0, replaced 0, ghost hits 0
+bounded          852992     700680  100/225       0    87575   30466    74431     87      0   414.2/192185.5      633    10.1
+owner            816048     737624  102/225       0   109531   21602    70497    241    257     8.2/175377.2        0     7.6
+owner+freq       840256     713416  101/225       0   109515   23143    69787    242    254     8.8/186867.8        0     8.1
+owner:1xres      891232     662440  106/225       0   109973   26295    70808    114    120     9.1/180869.6        0     8.0
+owner:2xres      884496     669176  104/225       0   110174   26074    70822    115    122     8.7/186831.9        0     8.3
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru      1436784     384472  173/225       -        -       -    58609      -      -                -        -     0.0
+oracle:bel      1699712     121544  214/225       -        -       -    42176      -      -                -        -     0.0
+copy-all        1030896     790360   88/225       0    28941   38858     4341    288      0   526.0/2382.8        503     1.0
+  copy-all: conversations kept only partially (avg per sample) 50.1; admissions refused 0, replaced 0, ghost hits 0
+bounded         1282064     539192   99/225       0    84241   52812    65686     86      0   279.7/174195.7     1169     7.0
+owner           1236032     585224  116/225       0   121923   43332    57767    260    268     4.7/141794.5        0     6.0
+owner+freq      1251344     569912  111/225       0   121935   44406    56994    261    274     5.3/145532.7        0     5.9
+owner:1xres     1314608     506648  119/225       0   123774   49749    58047    146    151     6.9/139991.3        0     5.9
+owner:2xres     1315504     505752  119/225       0   123812   49865    58056    145    146     7.0/149331.9        0     5.9
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     569304    0/75        -        -       -    43891      -      -                -        -     0.0
+oracle:bel       329088     240216   15/75        -        -       -    23323      -      -                -        -     0.0
+copy-all         134848     434456    2/75        0    11327    8428     1328    135      0   343.4/1262.7        299     0.3
+  copy-all: conversations kept only partially (avg per sample) 20.0; admissions refused 0, replaced 0, ghost hits 0
+bounded           68272     501032    0/75        0    41934    4267    35846     59      0   439.8/32942.6       171     1.9
+owner             67824     501480    0/75        0    45350    4239    28955     93    106    37.9/33968.0         0     1.4
+owner+freq        67824     501480    0/75        0    45350    4239    28955     93    106    37.6/53356.5         0     2.3
+owner:1xres       89456     479848    0/75        0    47019    5591    32253     56     63     6.8/35973.6         0     1.6
+owner:2xres       89344     479960    0/75        0    47055    5584    32288     56     63     7.1/35178.3         1     1.6
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       270448     146024   54/75        -        -       -    17436      -      -                -        -     0.0
+oracle:bel       378304      38168   67/75        -        -       -    10695      -      -                -        -     0.0
+copy-all         205104     211368   39/75        0    10692    5224     1344     70      0   819.0/2192.9        269     0.5
+  copy-all: conversations kept only partially (avg per sample) 17.0; admissions refused 0, replaced 0, ghost hits 0
+bounded          222816     193656   41/75        0    22786    4514    16149     30      0   551.2/98480.4       450     2.4
+owner            251712     164760   46/75        0    26650    5637    12128     50     55     9.7/101836.8        0     1.7
+owner+freq       251712     164760   46/75        0    26650    5637    12128     50     55     9.8/174365.4        0     2.6
+owner:1xres      255296     161176   41/75        0    27616    5935    14989     33     37     9.0/111168.1        0     2.4
+owner:2xres      256128     160344   41/75        0    27645    5995    15010     33     37     8.3/102692.8        1     2.2
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       476928      93464   63/75        -        -       -    14151      -      -                -        -     0.0
+oracle:bel       564992       5400   75/75        -        -       -     8647      -      -                -        -     0.0
+copy-all         407120     163272   52/75        0     7823    6201     1266     72      0   267.5/923.2         376     0.2
+  copy-all: conversations kept only partially (avg per sample) 16.3; admissions refused 0, replaced 0, ghost hits 0
+bounded          468688     101704   59/75        0    18600    7281    12518     23      0   258.9/26731.2       675     0.7
+owner            471296      99096   60/75        0    18787    2076     9400     37     40     5.4/30841.0         0     0.5
+owner+freq       471296      99096   60/75        0    19101    2076     9714     38     41     5.3/48993.3         0     0.7
+owner:1xres      473776      96616   60/75        0    19765    2715    10585     21     25     5.0/27297.9         0     0.6
+owner:2xres      474144      96248   60/75        0    19767    2733    10581     21     25     5.6/36927.2         1     0.6
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0    1132056    0/147       -        -       -    93470      -      -                -        -     0.0
+oracle:bel       329088     802968   15/147       -        -       -    72902      -      -                -        -     0.0
+copy-all         104624    1027432    5/147       0    13142    6539     2864    328      0   405.8/1834.8        133     0.6
+  copy-all: conversations kept only partially (avg per sample) 40.5; admissions refused 0, replaced 0, ghost hits 0
+bounded               0    1132056    0/147       0    95425       0    85308    118      0   473.2/44661.6         5     4.6
+owner              2672    1129384    0/147       0    90945     167    62521    269    275    23.4/53880.1         0     2.8
+owner+freq         2672    1129384    0/147       0    90945     167    62521    269    275    24.7/65374.1         0     4.1
+owner:1xres           0    1132056    0/147       0    95372       0    81242    111    111     7.1/41351.0         0     3.6
+owner:2xres           0    1132056    0/147       0    95385       0    81242    111    111     6.9/36979.7         0     3.4
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       508864     537176   82/147       -        -       -    56290      -      -                -        -     0.0
+oracle:bel       815936     230104  116/147       -        -       -    37098      -      -                -        -     0.0
+copy-all         374928     671112   58/147       0    14655    4803     2693    241      0   352.7/1541.9        122     0.5
+  copy-all: conversations kept only partially (avg per sample) 31.1; admissions refused 0, replaced 0, ghost hits 0
+bounded          445616     600424   62/147       0    61622    8265    50087     82      0   403.2/62770.1       263     2.7
+owner            478576     567464   61/147       0    67307    8618    40494    154    164     7.3/44306.2         0     2.0
+owner+freq       460016     586024   58/147       0    67021    7757    39623    148    161     6.9/70983.0         0     2.8
+owner:1xres      500384     545656   64/147       0    67882    9393    46932     82     92     5.7/39612.6         0     2.4
+owner:2xres      500384     545656   64/147       0    67928    9425    46932     82     91     5.1/42781.4         1     2.3
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       878464     278680  108/147       -        -       -    40134      -      -                -        -     0.0
+oracle:bel      1057600      99544  135/147       -        -       -    28938      -      -                -        -     0.0
+copy-all         746448     410696   76/147       0    15533   19588     2864    174      0   313.6/1244.2        515     0.4
+  copy-all: conversations kept only partially (avg per sample) 23.6; admissions refused 0, replaced 0, ghost hits 0
+bounded          808976     348168   83/147       0    47822   16395    39258     63      0   336.7/42912.5       516     2.0
+owner            803264     353880   82/147       0    55636    9752    30522    136    145     6.3/33393.7         0     1.4
+owner+freq       811792     345352   84/147       0    55806   10335    29953    136    147     5.8/67769.3         1     1.9
+owner:1xres      831136     326008   84/147       0    58074   11897    36353     70     74     5.5/40061.1         0     1.7
+owner:2xres      831136     326008   84/147       0    58088   11897    36353     70     73     5.4/41988.5         0     1.8
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     394416    0/54        -        -       -    30462      -      -                -        -     0.0
+oracle:bel       230784     163632   11/54        -        -       -    16038      -      -                -        -     0.0
+copy-all          58432     335984    1/54        0     7310    3652      955     98      0   289.0/926.9         176     0.2
+  copy-all: conversations kept only partially (avg per sample) 13.8; admissions refused 0, replaced 0, ghost hits 0
+bounded           38144     356272    0/54        0    23982    2384    15814     46      0   472.3/12624.2       137     0.6
+owner             46016     348400    0/54        0    25858    2876    11802     66     78    18.9/11679.2         1     0.4
+owner+freq        46016     348400    0/54        0    25858    2876    11802     66     78    19.4/21868.9         1     0.6
+owner:1xres       50208     344208    0/54        0    26412    3138    13876     47     54     5.6/13067.3         1     0.5
+owner:2xres       50176     344240    0/54        0    26420    3136    13880     47     54     5.7/11507.6         2     0.5
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       182848     147120   36/54        -        -       -    15006      -      -                -        -     0.0
+oracle:bel       291904      38064   46/54        -        -       -     8190      -      -                -        -     0.0
+copy-all         167904     162064   29/54        0     6109    3589      960     63      0   698.2/1908.5        214     0.4
+  copy-all: conversations kept only partially (avg per sample) 10.6; admissions refused 0, replaced 0, ghost hits 0
+bounded          189872     140096   29/54        0    14153    5217     8082     28      0   429.2/23884.2       482     0.6
+owner            207248     122720   32/54        0    14347    2345     7063     43     54     7.8/24089.0         1     0.6
+owner+freq       207248     122720   32/54        0    14347    2345     7063     43     54     7.4/42777.9         1     0.9
+owner:1xres      207536     122432   33/54        0    16515    2726     9396     27     34     6.3/24239.7         1     0.7
+owner:2xres      207472     122496   33/54        0    16517    2723     9397     27     34     5.9/24691.0         2     0.7
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       260864      61296   46/54        -        -       -     9642      -      -                -        -     0.0
+oracle:bel       318272       3888   54/54        -        -       -     6054      -      -                -        -     0.0
+copy-all         260112      62048   46/54        0     3820     167      952    106      0   241.7/1023.9         21     0.2
+  copy-all: conversations kept only partially (avg per sample) 11.9; admissions refused 0, replaced 0, ghost hits 0
+bounded          264912      57248   46/54        0    10022     377     6614     15      0   225.5/10626.2       130     0.3
+owner            262464      59696   46/54        0     9506     224     6598     41     44     3.9/9963.1          1     0.3
+owner+freq       262464      59696   46/54        0     9506     224     6598     41     44     4.2/18790.3         1     0.4
+owner:1xres      263200      58960   46/54        0    10030     270     6666     15     17     3.7/10476.8         1     0.3
+owner:2xres      263232      58928   46/54        0    10037     272     6665     15     17     3.2/10179.8         2     0.3
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru            0     844128    0/108       -        -       -    70119      -      -                -        -     0.0
+oracle:bel       230784     613344   11/108       -        -       -    55695      -      -                -        -     0.0
+copy-all          41856     802272    2/108       0     7831    2616     2104    248      0   326.0/1321.7         72     0.4
+  copy-all: conversations kept only partially (avg per sample) 29.2; admissions refused 0, replaced 0, ghost hits 0
+bounded               0     844128    0/108       0    64406       0    45152    110      0   613.8/28629.9         4     1.6
+owner               160     843968    0/108       0    57651      10    34636    195    196    25.4/30611.2         1     0.8
+owner+freq          160     843968    0/108       0    57651      10    34636    195    196    24.9/19923.4         1     1.2
+owner:1xres         240     843888    0/108       0    64602      15    41511    104    104     5.5/12740.3         2     1.1
+owner:2xres         240     843888    0/108       0    64607      15    41511    104    104     5.1/12452.7         2     1.1
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       267392     458784   51/108       -        -       -    46035      -      -                -        -     0.0
+oracle:bel       526592     199584   83/108       -        -       -    29835      -      -                -        -     0.0
+copy-all         241536     484640   39/108       0     6926    1425     2096    212      0   279.8/1891.2         53     0.3
+  copy-all: conversations kept only partially (avg per sample) 17.7; admissions refused 0, replaced 0, ghost hits 0
+bounded          283680     442496   48/108       0    37937    3163    30236     78      0   357.4/13639.9       184     1.0
+owner            290640     435536   49/108       0    37629    1694    24994    126    140    11.6/27286.7         1     1.4
+owner+freq       295776     430400   49/108       0    37426    2015    24758    122    137    10.3/50755.8         1     2.5
+owner:1xres      304144     422032   47/108       0    42295    3351    28385     72     77     6.1/26578.6         2     1.9
+owner:2xres      304144     422032   47/108       0    42300    3351    28385     72     77     5.9/26897.1         2     1.8
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns hot
+                 reused      fresh     whole failed  to_host    back hostlost  waits breach evict us med/max      dup  wall s
+oracle:lru       555200     231008   76/108       -        -       -    31799      -      -                -        -     0.0
+oracle:bel       695168      91040   98/108       -        -       -    23051      -      -                -        -     0.0
+copy-all         493200     293008   65/108       0     9043    7530     2128    139      0   260.3/1054.9        264     0.3
+  copy-all: conversations kept only partially (avg per sample) 15.7; admissions refused 0, replaced 0, ghost hits 0
+bounded          532416     253792   67/108       0    29776    5849    21234     55      0   283.5/11773.2       382     0.7
+owner            526016     260192   67/108       0    30737    1972    19117     98    106     4.5/10670.4         1     0.6
+owner+freq       524560     261648   67/108       0    30695    1880    18259     98    105     4.7/18332.7         1     0.8
+owner:1xres      538432     247776   66/108       0    34031    3476    20894     53     56     3.8/11411.4         2     0.6
+owner:2xres      546400     239808   67/108       0    34256    3971    20086     52     58     3.8/11020.8         2     0.6
