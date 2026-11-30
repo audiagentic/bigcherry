@@ -97,7 +97,7 @@ const std::vector<Field>& schema_fields() {
         add("memory.host_kv_policy", "string", "fixed",
             "RSC26: fixed: memory.host_kv_mib as given. auto: bc-serve sizes it from the measured plan and the host's room",
             "policy", "startup-only", 0, 0, {"fixed", "auto"});
-        add("memory.kv_tier_verify", "string", "sample",
+        add("memory.kv_tier_verify", "string", "off",
             "RSC26: the engine's check of what the host KV tier gives back (--kv-tier-verify); used when the tier is on",
             "policy", "startup-only", 0, 0, {"off", "sample", "all"});
         add("memory.host_reserve_mib", "integer", nullptr,
