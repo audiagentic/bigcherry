@@ -2,7 +2,7 @@
 id: MEN26
 order: 0
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-11-03T00:02:59.199386+00:00'
 breadth: ''
 skill: intermediate
@@ -73,6 +73,8 @@ PROGRESS 2026-11-03, step 1 done (run men26-kld; config kld.json, kld-isolate.js
 
 BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes keep the full history): RAD17: Transfer rad0008 current-pin qualification to MEN26 while retaining rad0007 as a documented default-off negative experiment.
 
+2026-11-30 RV4808: superseded by MEN17 production acceptance; rad0002 is validated in serving-core, recipe promotion removes other sets, rad0005/9 archived. rad0002/8 promotion records remain historical pins, not current proof. Current-patch exact verification, release/lab composition and matched one-stream identity transfer to MEN17; native adoption/media capability to MEN24, tail failure RAD46, setting evidence MEN20. No obsolete manifest/FFmpeg gate revival or historical KLD as current pass.
+
 ## Change Log
 
 - 2026-11-03T00:02:59.199386+00:00 (created-by): Created by agent
@@ -89,3 +91,9 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 - chg_20261103_043749_lab-builds-now-use-the-product_3642
 - 2026-11-03T04:37:54.009723+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-04T04:11:52.530832+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4808
+- 2026-11-30T01:36:52.742418+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:40:00.868832+00:00 (state-transition): State: pending → superseded

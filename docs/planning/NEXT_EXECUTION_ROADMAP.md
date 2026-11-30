@@ -6,7 +6,7 @@ This is an ordered selection of authoritative existing plan items, not a second 
 
 ## 0. Close the platform loop (short, not another redesign)
 
-**Order:** MEN16 → MEN15 → MEN17/MEN26 → RSP01/BU01/BU03. WSL08 independently before detached operation; WSL07/BRC02 for task cleanup; RCD10/11/12 only for actual durable campaign needs.
+**Order:** MEN16 → MEN15 → MEN17 (absorbs MEN26) → RSP01/BU01/BU03. WSL08 independently before detached operation; WSL07/BRC02 for task cleanup; RCD10/11/12 only for actual durable campaign needs.
 
 - #1574 merged as cf10a2415; generated-input and output-path fixes delivered. RCS19/20/22/23/24/25 closed; latest bc-iqr owns gather, vocabulary head and GEMM, release 2020.17.0. Do not repeat the migration or split remaining libraries indiscriminately. The old cold/shipped IQR discrepancy is dispositioned in BU03 and #1610 restored release cache use. The latest shared 1,015 resource records match; retain evidence, not a new unconditional cold-build requirement.
 - Pin-bump already runs composition gates (#1584) and owned-origin drift (#1606). MEN16: identify actual duplicated full build in ComponentGate.build and lane compile; run one tested canonical lane, retain cheap preflight and affected-unit checks only where they prove something different. Bind MEN15's tiny CPU smoke to that binary/home, no extra release build. MEN17: bind acceptance to actual candidate, baseline, device order and runtime members. Existing tools/bigcherry/core/results.py requires distinct run IDs; 2020.17.0 parity evidence shows two launches of one measure share a run ID, preventing the normal comparison. Fix producer's existing per-launch ID allocation (see core/workspace.py and campaign/planner.py), not a weaker comparator or another receipt/hash scheme. Test two launches card-free. RSP01 final installed Python-free archive must contain the actual native cutover, not just a successful old canary; close existing BU items on measured evidence. Never double-build purely to meet a plan.
@@ -75,7 +75,7 @@ This is an ordered selection of authoritative existing plan items, not a second 
 
 ## Deferred and conditional
 
-- MEN24/MEN10: actual next approved upstream pin, not a prereq; compare source drift, adopted native features and owned overlay origins; remove only redundant qualified local enhancements.
+- MEN24 (absorbs MEN10 bump scope): actual next approved upstream pin, not a prereq; compare source drift, adopted native features and owned overlay origins; remove only redundant qualified local enhancements.
 - RCS01/05 deferred; RCS08, broad libr splitting and new overlays only concrete measured build/maintenance need. Already-delivered ownership remains; no blanket refactor.
 - WSL01/02/03/09, BRC01/02, BRL01: existing owners, preserve results and use normal cleanup; do only observed blocking work. No second jobs/workspace/ledger system.
 - llama.cpp QFP/FMTP/PGC/THA/MET/PNRO/PRBE, ROCm/Vulkan provider expansion, speculative W4A4/GTT/BAR techniques: separate backend/research lane, not Radiance dependencies. Select only explicit workload/business need and real native evidence. No forced rewrite of older manifest-named plans; update affected owners as touched.

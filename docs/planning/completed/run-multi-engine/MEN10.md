@@ -2,7 +2,7 @@
 id: MEN10
 order: 0
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-14T22:16:07.786755+00:00'
 breadth: ''
 skill: advanced
@@ -88,6 +88,8 @@ BACKLOG TRIAGE 2026-11-04 (SUPERSEDED; revalidated against main 6eb31a708, verdi
 
 REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) rejected the closure recorded above, which had been based on a lighter check. It stays open. Why: tools/bigcherry/engine_adapters/radiance_bump.py:219-227 has component ABI checks and :270-283 native rewrite-drift checks, and cli/engine_scope.py:31-53 scopes core pin commands per engine. However MEN10.md:35-55 requires migrating every caller with no default shim: cli/engine_scope.py:61-74 still treats all unlisted commands as llama.cpp-only and tools/bigcherry/patch/validation_campaign.py:128,1438 still hard-codes llama.cpp contexts; scope completion is unproven.
 
+2026-11-30 RV4807: superseded into MEN24 (engine-aware bump/ABI/rewrite drift, docs/skills and actual fire-test) and MEN14 (generic CLI/paths/jobs/audit/literal guard and engine-specific scope). Core pin commands and real bumps delivered; no claim every generic caller migrated. MEN17 remains independent release acceptance.
+
 ## Ledger-events
 
 - chg_20261014_233548_radiance-builds-that-apply-pat_7437
@@ -114,3 +116,9 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 - 2026-11-04T03:46:44.239777+00:00 (state-transition): State: pending → superseded
 - 2026-11-04T04:44:36.679776+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:44:44.213053+00:00 (state-transition): State: superseded → pending
+
+## Reviews
+
+- RV4807
+- 2026-11-30T01:36:45.245037+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:39:53.342633+00:00 (state-transition): State: pending → superseded

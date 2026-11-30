@@ -2,7 +2,7 @@
 id: MEN03
 order: 3
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-08T20:36:14.144983+00:00'
 breadth: ''
 skill: intermediate
@@ -68,6 +68,10 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 
 CONSOLIDATION 2026-11-22 OWNER-REFERENCES: MEN02's first Radiance 27B R9700 working-lane/API comparison is now an acceptance gate in active MEN01. MEN02 is superseded as duplicate introductory ownership, not completed. MEN03 still owns the independent cross-engine lab adapter/script migration and any explicitly retained vLLM reference decision.
 
+2026-11-30 RV4803: superseded by MEN14; native adapters delivered, missing real dual-engine schema and reference/Flash-Next migration, fake lifecycle and retained-container decision explicitly transferred. MEN01 owns current inventory; MEN05 owns comparability. No claim of missing dev fire-test pass.
+
+2026-11-30 RV4803: superseded by MEN14; native adapters delivered, missing real dual-engine schema and reference/Flash-Next migration, fake lifecycle and retained-container decision explicitly transferred. MEN01 owns current inventory; MEN05 owns comparability. No claim of missing dev fire-test pass.
+
 ## Change Log
 
 - 2026-10-08T20:36:14.144983+00:00 (created-by): Created by agent
@@ -86,3 +90,7 @@ CONSOLIDATION 2026-11-22 OWNER-REFERENCES: MEN02's first Radiance 27B R9700 work
 
 - RV4533
 - 2026-11-22T11:19:16.730593+00:00 (updated-by): Updated: section:notes
+- RV4803
+- 2026-11-30T01:36:07.949759+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:36:14.835725+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:39:23.050157+00:00 (state-transition): State: pending → superseded
