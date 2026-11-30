@@ -161,3 +161,165 @@ hot host 2048 30x48          copy-all         111360        2.2      +0.00      
 hot host 2048 30x48          bounded          112528        1.7      +0.51      0.315     0.461     0.923
 hot host 2048 30x48          b:eject-only     111952        2.0      +0.26      0.227     0.368     0.736
 hot host 2048 30x48          b:no-reenter     112576        1.7      +0.54      0.325     0.467     0.934
+
+carousel+grow host 512 16x64 oracle:lru            0       39.7     -12.04      0.439     0.439     0.878
+carousel+grow host 512 16x64 copy-all          27360       27.7      +0.00      0.137     0.237     0.473
+carousel+grow host 512 16x64 bounded            8224       36.1      -8.42      0.413     0.443     0.886
+carousel+grow host 512 16x64 b:eject-only       8080       36.1      -8.48      0.408     0.437     0.875
+carousel+grow host 512 16x64 b:no-reenter       8000       36.2      -8.52      0.424     0.453     0.906
+
+carousel+grow host 512 22x64 oracle:lru            0       54.6      -8.57      0.613     0.613     1.227
+carousel+grow host 512 22x64 copy-all          19472       46.0      +0.00      0.162     0.233     0.467
+carousel+grow host 512 22x64 bounded               0       54.6      -8.57      0.614     0.614     1.227
+carousel+grow host 512 22x64 b:eject-only          0       54.6      -8.57      0.608     0.608     1.216
+carousel+grow host 512 22x64 b:no-reenter          0       54.6      -8.57      0.615     0.615     1.231
+
+carousel+grow host 512 30x48 oracle:lru            0       57.5      -5.70      0.675     0.675     1.349
+carousel+grow host 512 30x48 copy-all          12960       51.8      +0.00      0.195     0.242     0.484
+carousel+grow host 512 30x48 bounded               0       57.5      -5.70      0.671     0.671     1.342
+carousel+grow host 512 30x48 b:eject-only          0       57.5      -5.70      0.671     0.671     1.341
+carousel+grow host 512 30x48 b:no-reenter          0       57.5      -5.70      0.671     0.671     1.342
+
+carousel+grow host 1024 16x64 oracle:lru        87040        1.4      +2.98      0.439     0.757     1.513
+carousel+grow host 1024 16x64 copy-all          80256        4.4      +0.00      0.143     0.435     0.870
+carousel+grow host 1024 16x64 bounded           70448        8.7      -4.32      0.239     0.497     0.993
+carousel+grow host 1024 16x64 b:eject-only      67472       10.0      -5.62      0.202     0.448     0.897
+carousel+grow host 1024 16x64 b:no-reenter      72928        7.6      -3.22      0.295     0.561     1.122
+
+carousel+grow host 1024 22x64 oracle:lru            0       54.6     -28.04      0.613     0.613     1.227
+carousel+grow host 1024 22x64 copy-all          63728       26.6      +0.00      0.194     0.427     0.854
+carousel+grow host 1024 22x64 bounded           45296       34.7      -8.11      0.455     0.621     1.242
+carousel+grow host 1024 22x64 b:eject-only      44752       34.9      -8.35      0.453     0.617     1.233
+carousel+grow host 1024 22x64 b:no-reenter      43248       35.6      -9.01      0.501     0.659     1.317
+
+carousel+grow host 1024 30x48 oracle:lru            0       57.5     -23.55      0.675     0.675     1.349
+carousel+grow host 1024 30x48 copy-all          53520       34.0      +0.00      0.238     0.433     0.867
+carousel+grow host 1024 30x48 bounded           32992       43.0      -9.03      0.591     0.712     1.424
+carousel+grow host 1024 30x48 b:eject-only      33600       42.8      -8.76      0.556     0.678     1.356
+carousel+grow host 1024 30x48 b:no-reenter      34208       42.5      -8.50      0.644     0.769     1.537
+
+carousel+grow host 2048 16x64 oracle:lru        87040        1.4      +0.00      0.439     0.757     1.513
+carousel+grow host 2048 16x64 copy-all          87040        1.4      +0.00      0.142     0.460     0.919
+carousel+grow host 2048 16x64 bounded           87040        1.4      +0.00      0.185     0.502     1.005
+carousel+grow host 2048 16x64 b:eject-only      87040        1.4      +0.00      0.139     0.457     0.914
+carousel+grow host 2048 16x64 b:no-reenter      87040        1.4      +0.00      0.183     0.500     1.001
+
+carousel+grow host 2048 22x64 oracle:lru       119680        1.9      +0.00      0.613     1.050     2.101
+carousel+grow host 2048 22x64 copy-all         119680        1.9      +0.00      0.197     0.634     1.268
+carousel+grow host 2048 22x64 bounded          119680        1.9      +0.00      0.345     0.782     1.563
+carousel+grow host 2048 22x64 b:eject-only     119632        2.0      -0.02      0.196     0.632     1.264
+carousel+grow host 2048 22x64 b:no-reenter     119680        1.9      +0.00      0.345     0.782     1.564
+
+carousel+grow host 2048 30x48 oracle:lru       124800        2.6      +0.67      0.675     1.130     2.260
+carousel+grow host 2048 30x48 copy-all         123280        3.3      +0.00      0.243     0.693     1.386
+carousel+grow host 2048 30x48 bounded          124304        2.9      +0.45      0.473     0.926     1.853
+carousel+grow host 2048 30x48 b:eject-only     122144        3.8      -0.50      0.244     0.690     1.380
+carousel+grow host 2048 30x48 b:no-reenter     123824        3.1      +0.24      0.526     0.978     1.955
+
+zipf+grow host 512 16x64     oracle:lru        75936       11.2      +2.15      0.301     0.400     0.799
+zipf+grow host 512 16x64     copy-all          71040       13.3      +0.00      0.141     0.269     0.538
+zipf+grow host 512 16x64     bounded           73136       12.4      +0.92      0.231     0.318     0.636
+zipf+grow host 512 16x64     b:eject-only      74000       12.0      +1.30      0.215     0.306     0.613
+zipf+grow host 512 16x64     b:no-reenter      74528       11.8      +1.53      0.265     0.367     0.734
+
+zipf+grow host 512 22x64     oracle:lru        89536       22.0      +6.55      0.479     0.614     1.229
+zipf+grow host 512 22x64     copy-all          74656       28.6      +0.00      0.199     0.346     0.692
+zipf+grow host 512 22x64     bounded           88096       22.7      +5.91      0.375     0.491     0.982
+zipf+grow host 512 22x64     b:eject-only      87216       23.0      +5.53      0.361     0.481     0.962
+zipf+grow host 512 22x64     b:no-reenter      89696       22.0      +6.62      0.423     0.546     1.091
+
+zipf+grow host 512 30x48     oracle:lru       108896       21.7      +7.11      0.523     0.669     1.338
+zipf+grow host 512 30x48     copy-all          92736       28.8      +0.00      0.242     0.434     0.868
+zipf+grow host 512 30x48     bounded          109168       21.5      +7.23      0.395     0.549     1.098
+zipf+grow host 512 30x48     b:eject-only     107792       22.1      +6.62      0.388     0.546     1.091
+zipf+grow host 512 30x48     b:no-reenter     109984       21.2      +7.59      0.452     0.591     1.183
+
+zipf+grow host 1024 16x64    oracle:lru        89056        5.4      +0.75      0.301     0.448     0.895
+zipf+grow host 1024 16x64    copy-all          87344        6.1      +0.00      0.142     0.374     0.747
+zipf+grow host 1024 16x64    bounded           91040        4.5      +1.63      0.213     0.365     0.731
+zipf+grow host 1024 16x64    b:eject-only      89488        5.2      +0.94      0.166     0.315     0.631
+zipf+grow host 1024 16x64    b:no-reenter      91344        4.4      +1.76      0.236     0.391     0.782
+
+zipf+grow host 1024 22x64    oracle:lru       110624       12.7      +4.09      0.479     0.691     1.383
+zipf+grow host 1024 22x64    copy-all         101328       16.8      +0.00      0.210     0.477     0.954
+zipf+grow host 1024 22x64    bounded          112400       12.0      +4.87      0.332     0.554     1.109
+zipf+grow host 1024 22x64    b:eject-only     110960       12.6      +4.24      0.280     0.498     0.995
+zipf+grow host 1024 22x64    b:no-reenter     112768       11.8      +5.03      0.369     0.589     1.179
+
+zipf+grow host 1024 30x48    oracle:lru       123712       15.1      +5.93      0.523     0.723     1.446
+zipf+grow host 1024 30x48    copy-all         110240       21.1      +0.00      0.253     0.538     1.076
+zipf+grow host 1024 30x48    bounded          126144       14.1      +7.00      0.436     0.653     1.306
+zipf+grow host 1024 30x48    b:eject-only     124880       14.6      +6.44      0.333     0.542     1.085
+zipf+grow host 1024 30x48    b:no-reenter     126128       14.1      +6.99      0.455     0.664     1.329
+
+zipf+grow host 2048 16x64    oracle:lru        98112        1.4      +0.00      0.301     0.481     0.961
+zipf+grow host 2048 16x64    copy-all          98112        1.4      +0.00      0.142     0.322     0.644
+zipf+grow host 2048 16x64    bounded           98112        1.4      +0.00      0.162     0.343     0.686
+zipf+grow host 2048 16x64    b:eject-only      98096        1.4      -0.01      0.137     0.318     0.636
+zipf+grow host 2048 16x64    b:no-reenter      98112        1.4      +0.00      0.163     0.343     0.686
+
+zipf+grow host 2048 22x64    oracle:lru       133152        2.8      +1.35      0.479     0.774     1.547
+zipf+grow host 2048 22x64    copy-all         130080        4.2      +0.00      0.202     0.510     1.019
+zipf+grow host 2048 22x64    bounded          133024        2.9      +1.30      0.295     0.590     1.181
+zipf+grow host 2048 22x64    b:eject-only     132752        3.0      +1.18      0.201     0.495     0.989
+zipf+grow host 2048 22x64    b:no-reenter     133168        2.8      +1.36      0.303     0.594     1.188
+
+zipf+grow host 2048 30x48    oracle:lru       145888        5.4      +2.42      0.523     0.804     1.608
+zipf+grow host 2048 30x48    copy-all         140384        7.8      +0.00      0.252     0.603     1.206
+zipf+grow host 2048 30x48    bounded          145648        5.5      +2.32      0.396     0.679     1.358
+zipf+grow host 2048 30x48    b:eject-only     144416        6.0      +1.77      0.265     0.543     1.086
+zipf+grow host 2048 30x48    b:no-reenter     145888        5.4      +2.42      0.417     0.701     1.402
+
+hot+grow host 512 16x64      oracle:lru        96352        6.0      +1.51      0.203     0.246     0.493
+hot+grow host 512 16x64      copy-all          92928        7.5      +0.00      0.125     0.346     0.692
+hot+grow host 512 16x64      bounded           96256        6.0      +1.46      0.190     0.240     0.480
+hot+grow host 512 16x64      b:eject-only      96160        6.0      +1.42      0.168     0.221     0.442
+hot+grow host 512 16x64      b:no-reenter      96304        6.0      +1.49      0.200     0.245     0.490
+
+hot+grow host 512 22x64      oracle:lru       129472        9.7      +4.04      0.394     0.547     1.094
+hot+grow host 512 22x64      copy-all         120288       13.7      +0.00      0.170     0.465     0.930
+hot+grow host 512 22x64      bounded          125776       11.3      +2.41      0.297     0.451     0.901
+hot+grow host 512 22x64      b:eject-only     126416       11.0      +2.70      0.269     0.431     0.862
+hot+grow host 512 22x64      b:no-reenter     125632       11.4      +2.35      0.341     0.483     0.967
+
+hot+grow host 512 30x48      oracle:lru       138224       11.6      +4.20      0.496     0.699     1.398
+hot+grow host 512 30x48      copy-all         128672       15.8      +0.00      0.220     0.529     1.058
+hot+grow host 512 30x48      bounded          136272       12.4      +3.34      0.354     0.568     1.135
+hot+grow host 512 30x48      b:eject-only     134976       13.0      +2.77      0.314     0.527     1.055
+hot+grow host 512 30x48      b:no-reenter     136960       12.1      +3.65      0.402     0.599     1.198
+
+hot+grow host 1024 16x64     oracle:lru       101568        3.7      +1.15      0.203     0.266     0.531
+hot+grow host 1024 16x64     copy-all          98960        4.8      +0.00      0.139     0.375     0.750
+hot+grow host 1024 16x64     bounded          102720        3.2      +1.65      0.183     0.262     0.524
+hot+grow host 1024 16x64     b:eject-only     101968        3.5      +1.32      0.152     0.229     0.457
+hot+grow host 1024 16x64     b:no-reenter     102080        3.4      +1.37      0.195     0.266     0.532
+
+hot+grow host 1024 22x64     oracle:lru       133024        8.1      +2.65      0.394     0.560     1.120
+hot+grow host 1024 22x64     copy-all         127008       10.7      +0.00      0.192     0.529     1.058
+hot+grow host 1024 22x64     bounded          136512        6.6      +4.18      0.292     0.486     0.971
+hot+grow host 1024 22x64     b:eject-only     135792        6.9      +3.86      0.237     0.427     0.854
+hot+grow host 1024 22x64     b:no-reenter     136144        6.7      +4.02      0.315     0.507     1.013
+
+hot+grow host 1024 30x48     oracle:lru       143840        9.1      +4.72      0.496     0.720     1.439
+hot+grow host 1024 30x48     copy-all         133120       13.8      +0.00      0.241     0.584     1.168
+hot+grow host 1024 30x48     bounded          145280        8.5      +5.35      0.400     0.630     1.259
+hot+grow host 1024 30x48     b:eject-only     144848        8.6      +5.16      0.287     0.520     1.041
+hot+grow host 1024 30x48     b:no-reenter     145424        8.4      +5.41      0.416     0.641     1.281
+
+hot+grow host 2048 16x64     oracle:lru       106688        1.4      +0.00      0.203     0.284     0.568
+hot+grow host 2048 16x64     copy-all         106688        1.4      +0.00      0.142     0.224     0.448
+hot+grow host 2048 16x64     bounded          106688        1.4      +0.00      0.154     0.239     0.477
+hot+grow host 2048 16x64     b:eject-only     106640        1.4      -0.02      0.138     0.222     0.444
+hot+grow host 2048 16x64     b:no-reenter     106688        1.4      +0.00      0.150     0.233     0.465
+
+hot+grow host 2048 22x64     oracle:lru       147040        1.9      +0.90      0.394     0.611     1.222
+hot+grow host 2048 22x64     copy-all         144992        2.8      +0.00      0.197     0.411     0.823
+hot+grow host 2048 22x64     bounded          146016        2.4      +0.45      0.264     0.481     0.962
+hot+grow host 2048 22x64     b:eject-only     145584        2.6      +0.26      0.202     0.414     0.828
+hot+grow host 2048 22x64     b:no-reenter     146160        2.3      +0.51      0.267     0.480     0.959
+
+hot+grow host 2048 30x48     oracle:lru       156192        3.7      +0.95      0.496     0.765     1.529
+hot+grow host 2048 30x48     copy-all         154032        4.6      +0.00      0.243     0.551     1.102
+hot+grow host 2048 30x48     bounded          154784        4.3      +0.33      0.368     0.628     1.257
+hot+grow host 2048 30x48     b:eject-only     154112        4.6      +0.04      0.253     0.518     1.036
+hot+grow host 2048 30x48     b:no-reenter     154880        4.2      +0.37      0.386     0.644     1.289

@@ -48,6 +48,8 @@ struct CacheMethodTestAccess {
     /* The carousel's diagnostic switches (prefix.h). */
     static void cushion_reserve(PrefixCache& c, bool on) { c.cushion_reserve_ = on; }
     static void replica_gap(PrefixCache& c, bool on) { c.replica_gap_ = on; }
+    static void cushion_step(PrefixCache& c, bool on) { c.cushion_step_ = on; }
+    static void exclusive(IdleTiers& t, bool on) { t.exclusive_ = on; }
 
     static std::string hex(const BlockHash& h) {
         char s[40];
