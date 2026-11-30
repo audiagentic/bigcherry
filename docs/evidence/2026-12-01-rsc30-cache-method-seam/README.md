@@ -28,3 +28,21 @@ and returns.
 
 An unknown name is refused (`--kv-cache-method takes copy-all, not 'nope'`); a production build, without the seam,
 refuses the key as unknown and starts unchanged when it is not set.
+
+## Lock check after the review hardening (2026-12-01, head bdc7e668d)
+
+After the reviews, every call to a cache method is made under the scheduler lock, including the victim plan (before,
+it held only the tier mutex while a cancel on a server thread could ask the method for a reclaim plan). Checked on
+three cards with the tier-offload build at `bdc7e668d`, an 8 GiB host tier and `kv-tier-verify: sample`:
+
+- Four fills, then four rounds beside normal load of: a disconnect in prefill, two in decode, four stop-string
+  requests. 12 requests ended `finish=abort`; every other request returned; a short request after each round answered
+  in 0.15-0.16 s.
+- Host drops (the victim plan ran): 5,089 after the fills, 27,588 after the cancel rounds, 28,356 at the end.
+- `failures` 0, `rebind_lost` 0, `verify_checked` 708 / `verify_failed` 0. Restore of 60,416 tokens (3,777 entries
+  promoted) with the same reply ids; 2.86 s against 2.26 s from VRAM (not a benefit measurement). `bc-serve stop`
+  exited 0, and the engine log has no error lines.
+- Not shown: how many cancels reached a reclaim plan on a server thread, or a forced overlap with a victim plan. The
+  check shows the locked path running under cancel load without deadlock or stall.
+
+Client log: `lock-check-client.log.txt`. Run folder: `<dev-root>/tmp/bigcherry/rsc30/gpu/out/lock1`.
