@@ -132,7 +132,7 @@ class RadianceSourceClassesTests(unittest.TestCase):
         diag = recipes.sources["radiance-diag"]
         prod = recipes.sources["radiance"]
         self.assertTrue(set(prod.patch_sets) <= set(diag.patch_sets))
-        self.assertEqual(set(diag.patch_sets) - set(prod.patch_sets), {"moe-remote-diag"})
+        self.assertEqual(set(diag.patch_sets) - set(prod.patch_sets), {"moe-remote-diag", "ar-timeline", "step-phase-trace"})
         self.assertIn(("CMAKE_CXX_FLAGS", "-DBC_MOE_REMOTE_DIAG"), recipes.builds["moe-diag"].options)
 
 

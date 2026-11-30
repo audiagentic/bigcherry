@@ -21,6 +21,9 @@ models:
     # against bf16, first token at 256K about 11% sooner, decode ms/step level, 35% fewer pool tokens
     # (docs/evidence/2026-11-29-kv-bf16i8-standard).
     kv-cache-dtype: bf16_i8
+    # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
+    # a 400, so both reach the template's top level.
+    reasoning-effort-map: high=xhigh,max=xhigh
     ngram-placement: disk
     num-speculative-tokens: 3
     prefix-resume: nearest
@@ -31,7 +34,6 @@ models:
     pipelined-prefill-min-rows: 256
 x-bigcherry:
   schema: 1
-  power: {profile: efficient}
   description: "Qwen3.8-27B IQ8R, two RDNA3 engine ranks with host-memory wht6 all-reduce"
   ranks:
     - {arch: "gfx1100", count: 2}

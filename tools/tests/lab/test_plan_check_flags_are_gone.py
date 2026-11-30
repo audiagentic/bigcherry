@@ -38,11 +38,12 @@ class PlanCheckFlagsAreGoneTests(unittest.TestCase):
     def test_the_engine_checks_the_plan_its_manifest_carries(self) -> None:
         component = (REPO / "engines/radiance/components/serving/bc_serving_engine.cpp").read_text(encoding="utf-8")
         admission = (REPO / "engines/radiance/components/serving/v2/engine_admission.cpp").read_text(encoding="utf-8")
-        rad0011 = (REPO / "engines/radiance/patches/rad0011_plan_memory/patch.py").read_text(encoding="utf-8")
-        # The owned component admits the manifest and publishes its measured plan; rad0011 checks the engine's plan against it.
+        check = (REPO / "engines/radiance/components/serving/bc_plan_check.cpp").read_text(encoding="utf-8")
+        # The owned component admits the manifest and publishes its measured plan; the owned plan check (which rad0011
+        # wires in) compares the engine's plan against it.
         self.assertIn("bool bc_serving_expected_plan(", component)
         self.assertRegex(admission, r"v2::engine_view\(m\)")
-        self.assertIn("bc_serving_expected_plan(&expected)", rad0011)
+        self.assertIn("bc_serving_expected_plan(&expected)", check)
 
     def test_the_guard_can_fail(self) -> None:
         self.assertTrue(any(name in "bc-serve --plan-store --plan-file F" for name in RETIRED))
