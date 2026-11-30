@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0078_sessions_fresh"
+order = 78
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC26"]
+requires = []
+conflicts = []
+tags = ["kv-cache"]
