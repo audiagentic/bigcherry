@@ -2,7 +2,7 @@
 id: RSC21
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-11-29T07:14:52.223655+00:00'
 breadth: ''
 skill: ''
@@ -98,6 +98,8 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 
 - 2026-11-30 13:33-13:37 AEDT redo of the Claude Code session on installed 2031.0.0, default (efficient) power applied, a scratch config with reasoning-effort-map high=xhigh,max=xhigh, client at --effort max, CLAUDE_CODE_MAX_CONTEXT_TOKENS=262144, MAX_THINKING_TOKENS=100000, output 64000: the request was accepted (no 400) and the first turn streamed about 4,800 events in 3.6 minutes without a reply, then was stopped by hand (the user asked for a shorter check; max-effort turns think for minutes). So acceptance at the highest effort through the real client is confirmed; a finished multi-turn session at that effort was not run, and cache reuse across turns is as measured in the first session. A full-length turn can be run later if wanted: one turn, short prompt, a turn limit.
 
+- 2026-11-30 closed for 2.3 (lead; owner asked to finish the outstanding 2.3 work quickly). Done: growing session to 520K with every turn reusing its history, draft-window and expiry findings, recall, operator notes, short-timer resume, real Claude Code client at max effort and 256K accepted (reasoning-effort map). Carried, not 2.3: the per-token cost profile (step 5), tuning, and the host-tier contention and on/off impact, which belong to RSC26 (RAM offload). No 524288 or draft-window config change ships without the owner accepting it. The hang seen with the tier on was the R9700 -125 mV undervolt (docs/evidence/2026-11-30-r9700-undervolt-hang), not the tier.
+
 ## Change Log
 
 - 2026-11-29T07:14:52.223655+00:00 (created-by): Created by agent
@@ -110,3 +112,5 @@ Every ordinary turn of the scenario reuses its history (no unexplained full re-p
 - 2026-11-30T00:45:56.859531+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T02:28:19.346223+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:00:26.261674+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:08:00.997124+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:08:09.662662+00:00 (state-transition): State: in_progress → completed
