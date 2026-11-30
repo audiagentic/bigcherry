@@ -4,7 +4,7 @@
 version = 2
 engine = "radiance"
 # Radiance 2.4.1 candidate: upstream ABI46, fe12b49a610b6b7f57f747a84369441a258fabe3; composed ABI47 pending qualification.
-pinned = "fe12b49a610b6b7f57f747a84369441a258fabe3"
+pinned = "v2.4.1"
 pinned-version = "2.4.1"
 
 # Validated serving patches, including the production remote-MoE hand-off.

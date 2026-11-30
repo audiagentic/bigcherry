@@ -7,7 +7,7 @@ name = "libr3"
 engine = "radiance"
 targets = ["gfx1100"]
 # rewrite rules target the libr4d source of the revision named by built-against and reject unmatched revisions.
-built-against = "fe12b49a610b6b7f57f747a84369441a258fabe3"
+built-against = "v2.4.1"
 outputs = ["kernels/libr3.so"]
 
 # How the build lane builds it: CMake against the engine installed from the lane's own build (CMAKE_PREFIX_PATH) and
