@@ -79,6 +79,8 @@ Prefer source-proven removal or trivial native seam adoption only if fewer edits
 
 2026-11-30: RSC23/25 superseded into RSC24 gates A/C; gate B remains init. REL01 retains all three required rows. No carry, waiver or new bump prerequisite. RSC27 and post-bump RSC29 unchanged; RHP09/RHP16 absorb RCS10 as recorded in #1941.
 
+RUM16 source review review: prioritize actual upstream engine patch seams over duplicate independent kernel implementations. Bump branch faf56052f has first bounded reduction (35 stock patches, 659 union anchors; 17 targeted tests and full composed-source diff passed); syntax/build/runtime not qualified. Latest main 2c00f7c95 includes RSC26 rad0078/79 and #1932 calibration data changes, must reconcile before release. RUM16/RSC29 own detailed follow-on; no broader reduction blocks baseline. Evidence docs/evidence/2026-11-30-rel02-patch-reduction/README.md.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -107,3 +109,5 @@ Prefer source-proven removal or trivial native seam adoption only if fewer edits
 - 2026-11-30T04:26:15.172689+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:43:31.442218+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:27:08.319156+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:41:26.959290+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:43:27.772391+00:00 (updated-by): Updated: section:notes

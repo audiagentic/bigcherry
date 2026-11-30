@@ -8,7 +8,7 @@ breadth: ''
 skill: ''
 created-by: agent
 work: L
-priority: P2
+priority: P1
 ---
 
 # Contract retained patches to missing native seams after baseline bump
@@ -19,11 +19,11 @@ REL02 preflight RV4854 records native overlap; finish larger reductions after fi
 
 ## Steps
 
-1. Derive package/anchor/dependency inventory from actual recipe and upstream source, compare old and candidate call sites. 2. Focus on rad0016 band winner, rad0020/25–30 pipeline, rad0022 tuning carrier, rad0036 admission, rad0048–54 KV format seams and diagnostics. 3. Use native history-end snapshot, dead sweep, tier failure reporting, park restore and preemption timing; remove only redundant local logic. 4. Archive equivalent packages or narrow edits; coordinate VTP/RSC26/28 owners, no repeated domain qualification.
+1. Freeze exact qualified REL02 candidate and reconcile latest main; resolve stock, diagnostic, all catalog and experiments, regenerate footprint. Carry first candidate slice (rad0022 include, rad0023 diagnostic-only, empty groups) only after its required compile/runtime gates. 2. After baseline: screen rad0055 diagnostic separation with explicit capability refusal, rad0016 native RowFilter/fixed-point reuse and rad0022 narrow tuning carrier; retain if counterexample. 3. Contract KV layout0/retained descriptor seams rad0048–54; coordinate rad0025 ABI dependency; preserve supported formats, exact bytes and capability. 4. Contract rad0020/25/26/27/30 around native prefill; keep TP3, mixed and INT8 delta; rad0036 governor separately. 5. rad0011 only in RSC29 measured-plan slice; preserve rad0070 and RSC26/28 boundaries. 6. For each slice use existing parity gates, archive source/evidence and measure true upstream footprint.
 
 ## Detailed Solution & Technical Design
 
-
+RV4895 and docs/evidence/2026-11-30-rel02-patch-reduction/README.md are the implementation-level audit, including native code references, counterexamples, exact KV bytes, patch closure, consumer trace, ordering and validation per slice. Owned kernels are not a target in this plan; actual upstream hook reduction matters, not merging package IDs.
 
 ## Code Samples & Guidance
 
@@ -35,11 +35,11 @@ engines/radiance/patches, recipes.toml, upstream abi/core/libr4d; existing parit
 
 ## Validation
 
-Source counterexample first; same-pin isolated native vs retained contract tests, exact ABI/row/chain, scheduler error and cache bytes, independent quality and affected performance.
+Use docs/evidence/2026-11-30-rel02-patch-reduction/README.md per-slice proofs and existing parity guide. Same-pin native-vs-retained comparison, full composed-source diff, all recipe/experiment closures, rebase/guard/lint and idempotence, rewrite/syntax/compile, actual ABI/row/chain and native owner contract tests, independent correctness/quality and affected performance; no skip passes. Count stock AND union upstream anchors/files and patch-created bytes, not package count alone. Installed Gate E and rollback to matched qualified bundle.
 
 ## Effort & Risk
 
-
+High coupling: rad0048–54 (219 anchors) depends on rad0025 ABI; schedule one ABI change at a time. rad0011 is admission and refit, not just logging. Diagnostic-only moves save stock obligations but not total maintenance. Stop a reduction when native counterexample or inconclusive performance appears; retain existing implementation. No numerical savings target without measured result.
 
 ## Standards
 
@@ -51,6 +51,14 @@ Each reduction has native successor/remaining delta and exact evidence, archive 
 
 ## Notes
 
+Owner direction 2026-11-30: prioritize engine patch obligations over independently owned kernel duplication. No additional whole-package retirement proved. REL02 baseline remains first; source-only findings do not qualify the branch.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
+
+## Reviews
+
+- RV4895
+- 2026-11-30T05:41:03.521210+00:00 (updated-by): Updated: priority='P1', section:steps, section:detailed_solution, section:notes
+- 2026-11-30T05:44:31.706518+00:00 (updated-by): Updated: section:validation, section:effort_risk
