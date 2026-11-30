@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261130_160212_bump-documentation-updated-wit_8092",
+  "files": [
+    ".claude/skills/bump-radiance/SKILL.md",
+    "docs/reference/build/PIN_BUMP.md"
+  ],
+  "plan-item-ids": [
+    "REL03"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Bump-radiance skill gains the bump order, the pin-bump-before-merge rule, the full card-free suite, the hardware regression set and parity rules, GPU tooling rules and the pin-release steps; PIN_BUMP.md records the reasons from the 2.4 bump. REL03 tracks the two tool gaps.",
+  "timestamp-utc": "2026-11-30T16:02:12.357482Z",
+  "user-summary-candidate": "Bump documentation updated with the lessons from the Radiance 2.4.1 bump."
+}
