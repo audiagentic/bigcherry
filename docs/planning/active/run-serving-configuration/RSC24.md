@@ -75,6 +75,8 @@ Gate C (former RSC25; independent REL01 requirement): inventory session Timing h
 
 2026-11-30 RV4894 controlling scope: absorbs RSC23 and RSC25 into independently tracked gates A external data, B init, C timers. Runtime card types and calibration seed YAML delivered (#1905/#1932), helper profile and per-card power migration outstanding; no new installed qualification or pass. REL01 three separate rows retain requirement and status. RSC29 post-bump reductions separate; RSC27 first-run collection remains independent. Execution order A/B/C can proceed independently using existing native parser and owner; no new planner.
 
+2026-11-30 gate A done for 2.3: card types, calibration seeds and helper settings are release data files read at run time (#1905, #1932, #1964), per-card power is a devices section of power-profiles.yaml (#1966), and a work root can override each data file (#1970, shipped in bc-radiance-2031.6.0). Gates B (bc-serve init) and C (timers) move to REL02 by owner direction; this item stays open for them.
+
 ## Change Log
 
 - 2026-11-29T22:54:45.752141+00:00 (created-by): Created by agent
@@ -92,3 +94,4 @@ Gate C (former RSC25; independent REL01 requirement): inventory session Timing h
 - 2026-11-30T05:26:13.256454+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:27:28.686139+00:00 (updated-by): Updated: section:description
 - 2026-11-30T10:19:28.777527+00:00 (updated-by): Updated: section:steps
+- 2026-11-30T10:32:54.717685+00:00 (updated-by): Updated: section:notes
