@@ -12,7 +12,9 @@
 #include "sched/mem_iface.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
+#include <new>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -42,6 +44,16 @@ void owners_of(const IdleTiers& t, const std::vector<TierJob>& out) {
     if (!r.clean()) std::fprintf(stderr, "  %s\n", r.first.c_str());
 }
 }  // namespace rad
+
+/* Allocation failure, injected: with g_fail_after at n, the n-th allocation from then on fails, once. */
+static long g_fail_after = -1;
+void* operator new(std::size_t n) {
+    if (g_fail_after >= 0 && g_fail_after-- == 0) throw std::bad_alloc();
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
 
 using namespace rad;
 
@@ -719,6 +731,105 @@ void review_fixes() {
         CHECK(x.pc.quarantined() == 0);
         owners_of(x.tiers, {});
     }
+
+    g_case = "an entry removed twice while one copy is out gives back both sets of blocks";
+    {
+        Cache x(true);
+        const int64_t free0 = x.kv.free_blocks(1);
+        std::vector<TierJob> out;
+        x.publish(0, 4);
+        copy_all(x.tiers);
+        x.tiers.plan_writeback(1, &out);               /* a[0]'s copy is out */
+        script(x.tiers)->reclaim = evict_at(0);
+        CHECK(x.pc.evict_lru(4) == 4);
+        x.publish(0, 4);                               /* published again, in other blocks */
+        CHECK(x.pc.evict_lru(4) == 4);                 /* and removed again, the copy still out */
+        x.tiers.report(out[0], true);
+        CHECK(x.kv.free_blocks(1) == free0);
+        CHECK(x.pc.quarantined() == 0);
+        owners_of(x.tiers, {});
+    }
+    g_case = "a removal that runs out of memory leaves the entry whole or gone";
+    for (const int how : { 0 /* eviction */, 1 /* clear */, 2 /* a drop being settled */ }) {
+        long failed = 0;
+        const int failures_before = g_failed;
+        for (long n = 0; n < 200; ++n) {
+            Cache x(true);
+            const int64_t free0 = x.kv.free_blocks(1);
+            const std::vector<int32_t> t = Cache::prompt(0, 4);
+            const uint64_t id = x.next_id++;           /* under a name: the session view goes with the chain */
+            CHECK(x.kv.add_sequence(id) == RAD_OK && x.kv.ensure(id, (int64_t)t.size()) == RAD_OK);
+            x.pc.insert(id, t, {}, { x.kv.block_table(id, 1) }, (int64_t)t.size(), "chat");
+            x.kv.free_sequence(id);
+            std::vector<TierJob> out;
+            copy_all(x.tiers);
+            x.tiers.plan_writeback(2, &out);           /* a[0] and a[1] are being read */
+            script(x.tiers)->reclaim = evict_at(0);
+            if (how == 2) x.pc.abandon(a[0]);
+            bool threw = false;
+            g_fail_after = n;
+            try {
+                if (how == 0) (void)x.pc.evict_lru(4);
+                else if (how == 1) x.pc.clear();
+                else (void)x.pc.settle();
+            } catch (const std::bad_alloc&) {
+                threw = true;
+            }
+            g_fail_after = -1;
+            if (!threw) break;
+            ++failed;
+            CHECK(x.pc.resident() == x.pc.size());     /* nothing half taken */
+            /* A second try takes everything, and once the copies report no block is missing. */
+            x.pc.clear();
+            for (const TierJob& j : out) x.tiers.report(j, true);
+            CHECK(x.pc.size() == 0 && x.pc.resident() == 0);
+            CHECK(x.kv.free_blocks(1) == free0 && x.pc.quarantined() == 0);
+            if (g_failed != failures_before) break;    /* one report is enough */
+        }
+        CHECK(how == 2 || failed > 0);                 /* settling may need no memory at all */
+    }
+    g_case = "a drop the tiers make is recorded without allocating";
+    {
+        Cache x(true);
+        const std::vector<int32_t> t = Cache::prompt(0, 4);
+        const uint64_t id = x.next_id++;
+        CHECK(x.kv.add_sequence(id) == RAD_OK && x.kv.ensure(id, (int64_t)t.size()) == RAD_OK);
+        x.pc.insert(id, t, {}, { x.kv.block_table(id, 1) }, (int64_t)t.size(), "chat");
+        x.kv.free_sequence(id);
+        x.copy_to_host();
+        CHECK(x.pc.trim(8) == 4);
+        TierJob j;
+        CHECK(x.tiers.plan_promote(a[0], &j));
+        j.started = true;                              /* a promotion that fails part way drops the entry */
+        bool threw = false;
+        g_fail_after = 0;
+        try {
+            x.tiers.report(j, false, rad_mono_ns());
+        } catch (const std::bad_alloc&) {
+            threw = true;
+        }
+        g_fail_after = -1;
+        CHECK(!threw && x.pc.unsettled() == 1);
+        CHECK(x.pc.settle() == 4 && x.pc.size() == 0);
+        invariants(x);
+    }
+    g_case = "a release keeps a held entry that is only on the host";
+    {
+        Cache x(true);
+        const std::vector<int32_t> t = Cache::prompt(0, 4);
+        const uint64_t id = x.next_id++;
+        CHECK(x.kv.add_sequence(id) == RAD_OK && x.kv.ensure(id, (int64_t)t.size()) == RAD_OK);
+        x.pc.insert(id, t, {}, { x.kv.block_table(id, 1) }, (int64_t)t.size(), "held-chat");
+        x.kv.free_sequence(id);
+        x.copy_to_host();
+        CHECK(x.pc.trim(2) == 2);                      /* a[3] and a[2] are host-only */
+        x.pc.hold(8, t, {});                           /* a waiting request holds a[0..2] */
+        SessionRelease r;
+        CHECK(x.pc.release_session("held-chat", 0, 0, &r) == RAD_OK);
+        CHECK(r.kept_live == 1 && x.pc.indexed(a[2]) && !x.pc.indexed(a[3]));
+        x.pc.release(8);
+        invariants(x);
+    }
 }
 
 /* ------------------------------------------------------------------ the overlap method */
@@ -848,6 +959,18 @@ void overlap_method() {
         CHECK(v.size() == 1 && !x.pc.indexed(l[3]) && x.pc.indexed(l[2]));   /* the end of the chain left first */
         CHECK(x.tick().size() == 1 && !x.pc.indexed(l[2]));
         CHECK(!x.pc.writeback_waiting() && x.tiers.host_only_entries() == 2);
+    }
+    g_case = "admission keeps an entry a waiting request holds";
+    {
+        Overlap x(4, 2);
+        fill(x);                                       /* A has the permanent part */
+        x.publish(1, 2);
+        x.tick();
+        x.pc.hold(8, Cache::prompt(1, 3), {});         /* a waiting request holds B */
+        CHECK(x.pc.trim(8) == 2);
+        CHECK(x.pc.indexed(b[0]) && x.pc.indexed(b[1]));
+        x.pc.release(8);
+        invariants(x);
     }
     g_case = "what an exclusive method may not ask for";
     {

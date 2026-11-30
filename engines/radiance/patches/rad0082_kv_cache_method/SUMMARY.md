@@ -31,6 +31,8 @@ Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from
   host drop, a failed promotion or rebind) removes its subtree, settled outside the tier's lock. Write-back sources stay
   allocated until the copy reports; snapshots in use outlive their removed entry and never come back. The trace
   fixtures were recorded again for it; the earlier ones are kept in `tests/golden-pre-closure`.
+  Three were recorded again after a fix: blocks kept for a copy of an entry removed twice while it was out are now all
+  returned when it reports.
 - `overlap`: the cache keeps the count of copied entries at the front of the eviction list, orders host-only entries by
   when they left VRAM, drops a copy when its entry is used again or restored, and keeps the reuse counts admission uses.
   `/sessions` also reports copy batches, their time and bytes, and how often the front entry had its copy.

@@ -38,13 +38,17 @@ left host entries that no lookup could reach (5,319 such states over the ten rec
 index a tree (parent and child links from the chained hashes at publication), and removing an entry for good removes
 its subtree. A drop the tiers make is recorded under their lock and settled under the scheduler's lock, after a capacity
 pass's reports and after a restore's rebinds, so a descendant a restore brought back is released once, by the cache; a
-failed rebind leaves the same way. An eviction is refused while anything in the subtree it would remove is held by a
+failed rebind leaves the same way. An eviction is refused while a descendant it would take along is held by a
 waiting request, read by a live sequence, spared by the restore asking for room, or holds a snapshot a pass reads or
-writes; a protected entry marks its ancestral path for the rest of the reclaim, so repeated questions cost nothing. A
+writes; a protected entry marks its ancestral path for the rest of the reclaim, so repeated questions cost nothing. The
+entry evicted is itself never one a sequence reads or the restore spares; one only held may still go, as before closure
+(a hold keeps an entry from the expert loan's drop of clean entries, not from a trim or an eviction). A
 snapshot in use when its entry goes is dead: out of lookup's reach at once, never valid again (a later publication of
 the key does not revive it), retired when the step ends. GPU blocks a write-back still reads stay allocated until the
-copy reports on every rank. `release_session` keeps a protected entry's ancestral path and counts every removed entry's
-bytes; `clear()` takes each entry the same way.
+copy reports on every rank. `release_session` keeps a protected entry's ancestral path, and a held entry even when it
+is only on the host, and counts every removed entry's bytes; `clear()` takes each entry the same way. A removal
+allocates what it needs before it changes anything, so running out of memory leaves an entry whole or gone; a drop the
+tiers make is recorded without allocating, in room kept for it when the entry was published.
 
 ### Interface
 
@@ -123,7 +127,8 @@ are ordered by when they left VRAM.
 
 **Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
 earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays and the one
-leaving is removed, with its subtree.
+leaving is removed, with its subtree. An entry leaving VRAM that a waiting request holds, or that has a protected
+descendant, stays whatever its count.
 
 **Reuse count.** One per cache record, counted when a request publishes an entry the index already has. A lookup does
 not count: the scheduler also looks up to price a preemption and retries admissions, so lookups are not requests. A key

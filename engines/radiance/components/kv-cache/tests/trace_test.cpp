@@ -519,7 +519,7 @@ int main(int argc, char** argv) {
         }
     }
     std::printf("\ninvariants:");
-    for (const char* k : {"slots", "jobs", "index", "front", "closure"}) {
+    for (const char* k : {"slots", "jobs", "index", "front", "closure", "quarantine"}) {
         std::printf(" %s=%lld", k, (long long)broken[k]);
         if (broken[k] > 0) ++bad;
     }

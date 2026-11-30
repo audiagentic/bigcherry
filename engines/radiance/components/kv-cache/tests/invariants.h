@@ -6,6 +6,7 @@
  *   slots       every host slot has one owner: a record's own slot or an outstanding write-back job's
  *   jobs        one outstanding job per record, and a record is pending exactly while it has one
  *   index       the cache and the tier agree: an entry out of VRAM has a host record, a host-only record has an entry
+ *   quarantine  GPU blocks are kept back only for a key whose copy is still out
  *   front       an exclusive method: the clean front is a prefix of the eviction list, each of its entries has its
  *               copy, it is counted right and the cursor is the first entry after it
  *   closure     the union of VRAM and host entries is prefix-closed: every entry's parent is indexed too, the
@@ -117,6 +118,8 @@ struct CacheMethodTestAccess {
         for (const auto& [key, rec] : t.recs_)
             if (rec.tier == KVTier::Host && !rec.doomed && !c.map_.count(key))
                 r.add("index", "host record no lookup can find, " + hex(key));
+        for (const auto& [key, kept] : c.quarantine_)
+            if (!kept.empty() && !t.copy_out(key)) r.add("quarantine", "blocks kept with no copy out, " + hex(key));
         if (c.unsettled()) r.add("closure", std::to_string(c.unsettled()) + " drops not settled");
         for (const auto& [key, e] : c.map_) {
             if (e.parent.valid()) {

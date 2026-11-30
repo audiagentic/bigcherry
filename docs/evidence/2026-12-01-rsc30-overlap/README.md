@@ -38,7 +38,7 @@ Sums over the 18 cells:
   `overlap`'s (reserve size) are. A conversation's newest turn has never been come back to; with the permanent part full
   it ties with an older entry that has not either, and on a tie the older one stays. Admission by reuse count so turns
   some whole returns into returns short by their last turns. It does not explain every partial return (42, 29 and 70
-  of those missed over half the history).
+  of those missed over half the history). The admission rule is left as it is.
 - Which size reuses most depends on the cell. With the two smaller hosts the smaller sizes reuse more on strict carousel,
   more than twice as much at host 32,768, and mostly on zipf. At host 131,072 the step size reuses less than the reserve
   on hot-set, zipf and 3x carousel, and the copy-batch size less on four of those five cells. The smaller sizes leave
