@@ -95,6 +95,8 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 
 2026-11-30 reconciled main 27458c1c5 (board watt sampling, platform 2.3.0, sealed power settle backend). RCS30 candidate retirement 20c27fd74 removes ngram-helper from active build/CI/contract with eight archived source files byte-identical to candidate, six remaining components. 169/169 targeted offline tests and compiled contract_check passed; no dedicated GPU qualification for inactive helper. Preserve actual installed inventory and old release rollback in existing Gate E; original historical raw runs/driver unavailable and documented, RCS30 closure conditional. Retain bc-gfx12; RCS29 owns future provider adoption. Earlier note retaining helper superseded by this candidate change.
 
+2026-11-30 card-free follow-up: main 2e9f76bc9 reconciled. Quality preflight now passes actual native YAML/settings/env for every arm; 92/92 acceptance/capture tests pass. Reference inventory: Qwen27B sparse rum06 four digests exactly match prior IQ8R/IQ6R baseline; FlashNext full reference small file hashes match committed provenance, large logp hash deferred to avoid measurement interference. See HOST-PREFLIGHT.md. Required native admission/capture still blocks formal acceptance; no release claim.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -131,3 +133,4 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 - 2026-11-30T06:15:49.459661+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:11:30.956327+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:23:32.907588+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:32:33.277570+00:00 (updated-by): Updated: section:notes

@@ -134,6 +134,8 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 
 REL02 candidate card-free preflight docs/evidence/2026-11-30-rel02-patch-reduction/HOST-PREFLIGHT.md: validate_qualified_entries refuses helper-ab (runtime override and diagnostic/unverified evidence), helper-kld (candidate-recorded reference, absent independent reference metadata, diagnostic/unverified evidence); no 27B quality entry yet. Repair declarations and prove compatible stored references before scheduling any GPU acceptance. Do not relax refusals or reuse a same-run reference.
 
+Native acceptance design gap confirmed: RadianceAdapter.parses_execution_attestation=False; benchmark refuses required evidence and only supports native YAML for quality. Corrected actual-arm preflight, 92 tests pass. Use existing native session/strict manifest/start receipts (radiance_lab_records._session_context, workloads.py and run_records); bind exact candidate/model/layout and clean terminal owner receipt. Quality reference inventory in REL02 HOST-PREFLIGHT.md; do not relabel legacy diagnostics or claim stored reference fully validated. Existing qualified gate unchanged.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -184,3 +186,4 @@ REL02 candidate card-free preflight docs/evidence/2026-11-30-rel02-patch-reducti
 - 2026-11-30T05:57:33.991925+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:05:33.550580+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:11:35.966372+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:32:38.155652+00:00 (updated-by): Updated: section:notes

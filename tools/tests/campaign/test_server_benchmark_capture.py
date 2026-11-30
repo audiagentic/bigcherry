@@ -326,6 +326,34 @@ class ServerComparisonCaptureTests(unittest.TestCase):
         self.assertEqual(gated, {"arm1", "arm2", "arm3"}, "every non-control arm is judged against the control")
         self.assertTrue(summary["quality"]["passed"])
 
+    def test_quality_preflight_validates_all_native_arms(self):
+        from bigcherry.engine_adapters import _ADAPTERS
+        from bigcherry.engine_adapters.radiance import RadianceAdapter
+        arms = self.layout_arms("l", "xtx")
+        self.write_layout_config(arms)
+        config = json.loads(self.config.read_text())
+        config["quality"]["args"] = []
+        self.config.write_text(json.dumps(config))
+        adapter = self.layout_adapter({})
+        checked = []
+
+        def check(kind, arm, env, run_dir, binary, model, quality):
+            self.assertEqual(arm["serving"], arms[len(checked)]["serving"])
+            self.assertEqual(run_dir, Path("."))
+            checked.append(arm["name"])
+            if len(checked) == 2:
+                raise ValueError("second native arm refused")
+            with patch("bigcherry.engine_adapters.radiance._host"), patch.dict(
+                    "os.environ", {"BC_MODEL_ROOT": str(self.root)}):
+                return RadianceAdapter.quality_command(adapter, kind, arm, env, run_dir, binary, model, quality)
+
+        adapter.quality_command = check
+        with self.patches_for_preflight(), patch.dict(_ADAPTERS, {"radiance": adapter}), self.assertRaisesRegex(
+                ValueError, "second native arm refused"):
+            benchmark.run_server_comparison_capture(self.config, self.output, rounds=2, seed=0, settle_seconds=0)
+        self.assertEqual(checked, ["arm0", "arm1"])
+        self.assertFalse(self.output.exists())
+
     def test_a_layout_arm_is_refused_because_its_planner_is_gone(self):
         arms = self.layout_arms("l", "xtx")
         arms[0]["serving"] = {"layout": "l", "set": {}}

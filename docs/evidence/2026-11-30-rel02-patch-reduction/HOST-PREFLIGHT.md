@@ -23,3 +23,18 @@ Focused syntax-only (GCC C++20) on actual composed headers and generated codec: 
 2. MEN17/RCS27: resolve qualified acceptance declarations and independent references before measurement. Card-free validate_qualified_entries refused helper-ab (candidate runtime environment override; diagnostic/unverified evidence) and helper-kld (candidate-recorded reference, missing independent metadata, diagnostic/unverified evidence). Refusal is correct. No declared 27B quality entry yet. Reuse earlier references only after exact model/corpus/tokenizer/layout/provenance validation.
 3. Combine representative dense IQ8R TP2/TP3, IQ6R/IQ4R weighted-head, Flash-Next IQ4R/HCBF16 mixed/helper paths within existing REL02/MEN17 matrix. Per loaded model combine quality, prefill/decode, concurrency, cache and lifecycle observations when equivalent. No blanket kernel sweep or experimental tier promotion. Missing evidence remains refusal.
 4. Installed Gate E using matched archive and installer, verified runtime files, power restoration and rollback; then qualify/publish 2041.x. No release stage completed by this preflight.
+
+## Acceptance follow-up
+
+Main 2e9f76bc9 reconciled (2031.2.1 release metadata only). Native quality preflight in campaign/benchmark.py had fabricated a first arm without serving YAML, settings or environment; the real Radiance adapter refuses it. Preflight now validates every actual prepared arm before output or capture. 92/92 acceptance, quality capture and server benchmark tests pass, no skips. New regression exercises the actual native quality command and refuses an invalid second arm before output creation.
+
+The legacy acceptance declarations cannot be made qualified by changing their labels: RadianceAdapter.parses_execution_attestation is false; required execution evidence is rejected before capture; native YAML arms are quality-only and lack required attestation. MEN17 must consume actual native-owner session/manifest/start receipts and existing workload/run-record producers, not weaken observe/refusal or revive env-based helper setup. Quality scoring requires independent reference binding and successful terminal owner receipt; performance additionally requires admitted workload capture. No new harness or second store.
+
+### Independent reference inventory (read-only)
+
+- Qwen27B: work-root reference `references/kld/qwen27b-bf16-corpus4-rum06/reference`. All four files (kld.json, top.bin, rows.f32, tokens.i32) match every reference digest in the prior 2.3 baseline-qwen-quality.json, for both IQ8R and IQ6R. Format radiance-kld-top-1, top=64, 8240 rows, vocabulary 248320, corpus_fnv1a64 66bc5f8a27eda3e6. Candidate core/kld.cpp retains support for this sparse format. Same-reference comparison is possible; not full-vocabulary KL.
+- Qwen27B full reference `references/kld/qwen27b-bf16-corpus4-2020.8.5/reference` is a different reference, same tokens and corpus; do not compare its numbers to the sparse baseline. Full logp size 4092313600 bytes.
+- FlashNext `references/kld/flashnext-tp2xtx-1170.34.0/reference`: the four small files match the 2026-11-22 committed reference.sha256. Same corpus and row count, full logp size 4092313600 bytes. Full logp SHA not reread while another agent measures; require hash match before use.
+- Exact candidate model/tokenizer/layout and workload compatibility plus admissible prior metric/noise baselines remain to verify. No new reference capture is necessary solely because a pin moved, but no reference or quality acceptance is promoted by this inventory.
+
+RCS30 remains open until actual candidate build/install inventory and the historical raw-log preservation disposition are verified. No owner carry decisions inferred from static tests.
