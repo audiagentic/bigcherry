@@ -1,0 +1,283 @@
+/* carousel.cpp -- the retention comparison the cache methods are judged on, card-free (RSC30).
+ *
+ *   bc_kv_cache_carousel [gpu-entries host-entries conversations entries-each cycles]
+ *
+ * A fixed set of conversations is visited in a fixed order, cycle after cycle, each visit its whole history plus a
+ * short new turn, with a fresh competitor prompt between visits. The working set is larger than the host tier alone
+ * and fits VRAM and host together only without duplicates, which is where a method that keeps host memory for
+ * capacity should reuse more. Every request goes the engine's way: restore through PCBinding::restore_plan, the
+ * promotions reported and rebound, the drops settled, a lookup, room made through PCBinding::evict, the publish,
+ * then the step's tier work (copies planned and landed, the capacity pass, the scheduler's reserve trim).
+ *
+ * The schedule is generated before the run and is the same for every method; no fault is injected, so both methods
+ * see the same requests. Per method it reports reused tokens on returning visits, fresh prefill tokens, visits that
+ * reused their whole history, distinct reachable tokens and duplicate host entries (both averaged over the steps),
+ * host entries given up with no other copy, entries removed with an ancestor, copies to host and back, and the copies
+ * a request had to wait for (the flush). The invariants (invariants.h) are checked after every request. */
+#include "invariants.h"
+#include "mem/kv.h"
+#include "mem/kvtier.h"
+#include "mem/pools.h"
+#include "mem/prefix.h"
+#include "rad_internal.h"
+#include "sched/mem_iface.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+using namespace rad;
+
+namespace {
+constexpr int kBlock = 16;
+constexpr int32_t G = 1;
+
+std::vector<KVGroupInfo> groups() {
+    KVGroupInfo k;
+    k.name = "full";
+    k.decl.kind = RAD_KV_FULL;
+    k.decl.dtype = RAD_BF16;
+    k.decl.n_head_kv = 2;
+    k.decl.head_dim = 8;
+    k.block_size = kBlock;
+    k.layers = { 0, 1 };
+    return { KVGroupInfo{}, k };
+}
+
+struct Step {
+    bool visit;            /* a returning conversation, or a competitor */
+    int conv;              /* which conversation, or the competitor's id */
+    int entries;           /* the competitor's length */
+};
+
+struct Result {
+    int64_t returns = 0, reused = 0, fresh = 0, whole = 0;
+    int64_t steps = 0, reachable = 0, duplicates = 0;
+    int64_t host_lost = 0, subtree = 0, to_host = 0, promoted = 0, flushed = 0, revoked = 0, broken = 0;
+};
+
+class Carousel {
+public:
+    Carousel(const char* method, int gpu, int host, int convs, int each)
+        : method_(method), convs_(convs), each_(each) {
+        cfg_.vram_weights_mib = 1;
+        cfg_.gpu_headroom_mib = 1;
+        cfg_.host_pool_mib = 0;
+        cfg_.max_seqs = 16;
+        cfg_.checkpoint_interval = 64;
+        cfg_.checkpoint_slots = 0;
+        cfg_.prefix_cache = true;
+        const int64_t block_bytes = 2 * 2 * 2 * 8 * 2 * kBlock;   /* layers x k,v x heads x dim x bf16 x tokens */
+        cfg_.vram_kv_mib = ((int64_t)gpu * block_bytes + (1 << 20) - 1) >> 20;
+        ok_ = pools_.configure(cfg_, 0, &rad_malloc_allocator(), &rad_malloc_allocator()) >= 0 &&
+              kv_.configure(groups(), cfg_, pools_.kv()) >= 0 &&
+              pc_.configure(cfg_, &kv_, cfg_.checkpoint_interval) >= 0;
+        IdleTiers::Config c;
+        c.host_cap_bytes = (int64_t)host * 1024;
+        c.entry_bytes = 1024;
+        c.block_tokens = kBlock;
+        c.method = method;
+        ok_ = ok_ && tiers_.configure(c) >= 0 && tiers_.host_on();
+        pc_.set_tiers(&tiers_);
+        tiers_.set_drop_sink([this](const BlockHash& h) { pc_.drop_offdevice(h); });
+        binding_ = std::make_unique<PCBinding<PrefixCache>>(&pc_);
+        binding_->flush_fn = [this]() { return flush(); };
+    }
+    bool ok() const { return ok_; }
+    int64_t pool_blocks() { return kv_.total_blocks(G); }
+
+    std::vector<int32_t> prompt(const Step& s) const {
+        std::vector<int32_t> t;
+        if (s.visit) {
+            for (int i = 0; i < each_ * kBlock; ++i) t.push_back(100000 * (s.conv + 1) + i);
+            for (int i = 0; i < kBlock / 2; ++i) t.push_back(7 + i);   /* the new turn, not a whole block */
+        } else {
+            for (int i = 0; i < s.entries * kBlock; ++i) t.push_back(50000000 + 100000 * s.conv + i);
+        }
+        return t;
+    }
+
+    void run(const Step& s, bool counted) {
+        const std::vector<int32_t> t = prompt(s);
+        restore(t);
+        std::vector<std::vector<int32_t>> found;
+        const CacheHit hit = pc_.lookup(t, {}, &found);
+        const uint64_t id = next_id_++;
+        if (kv_.add_sequence(id) != RAD_OK) return;
+        if (hit.n_attn_tokens > 0 && kv_.adopt(id, G, found[0], hit.n_attn_tokens) != RAD_OK) {
+            kv_.free_sequence(id);
+            return;
+        }
+        int st = kv_.ensure(id, (int64_t)t.size());
+        for (int tries = 0; st == RAD_E_FULL && tries < 16; ++tries) {
+            (void)binding_->evict(8);
+            st = kv_.ensure(id, (int64_t)t.size());
+        }
+        if (st == RAD_OK) pc_.insert(id, t, {}, { kv_.block_table(id, G) }, (int64_t)t.size());
+        kv_.free_sequence(id);
+        if (s.visit && counted) {
+            ++r_.returns;
+            r_.reused += hit.n_attn_tokens;
+            r_.fresh += (int64_t)t.size() - hit.n_attn_tokens;
+            if (hit.n_attn_tokens >= (each_ - 1) * kBlock) ++r_.whole;
+        }
+        step();
+        const InvariantReport rep = CacheMethodTestAccess::check(tiers_, pc_, {});
+        r_.broken += rep.clean() ? 0 : 1;
+        if (!rep.clean() && r_.broken == 1) std::fprintf(stderr, "%s: %s\n", method_, rep.first.c_str());
+        ++r_.steps;
+        r_.reachable += pc_.size() * kBlock;
+        int64_t dup = 0;
+        for (int c = 0; c < convs_; ++c)
+            for (const BlockHash& h : chain(c))
+                if (pc_.indexed(h) && tiers_.droppable(h)) ++dup;
+        r_.duplicates += dup;
+    }
+
+    Result result() {
+        r_.host_lost = tiers_.stats().host_drops;
+        r_.subtree = pc_.stats().subtree;
+        r_.to_host = tiers_.stats().to_host;
+        r_.promoted = tiers_.stats().promoted;
+        r_.revoked = tiers_.stats().revoked;
+        return r_;
+    }
+
+private:
+    std::vector<BlockHash> chain(int c) {
+        if ((int)chains_.size() <= c) chains_.resize((size_t)c + 1);
+        if (chains_[(size_t)c].empty()) {
+            const std::vector<int32_t> t = prompt({ true, c, 0 });
+            BlockHash p;
+            for (int b = 0; b < each_; ++b) {
+                p = chain_block_hash(p, t.data() + b * kBlock, kBlock, nullptr, 0, b * kBlock);
+                chains_[(size_t)c].push_back(p);
+            }
+        }
+        return chains_[(size_t)c];
+    }
+
+    void plan(int64_t n, std::vector<TierJob>* out) {
+        if (tiers_.bounded()) pc_.plan_copies(n, out);
+        else tiers_.plan_writeback(n, out);
+    }
+    /* The engine's bounded flush (Engine::flush_copies): land every copy waiting, batch by batch. */
+    bool flush() {
+        bool landed = false;
+        for (int round = 0; round < 64; ++round) {
+            std::vector<TierJob> v;
+            plan(8, &v);
+            if (v.empty()) break;
+            for (const TierJob& j : v) tiers_.report(j, true);
+            r_.flushed += (int64_t)v.size();
+            landed = true;
+        }
+        return landed;
+    }
+    void restore(const std::vector<int32_t>& t) {
+        Request q;
+        q.id = next_id_;
+        q.prompt = t;
+        RestoreResult res{};
+        const std::vector<BlockHash> want = binding_->restore_plan(q, 0, false, &res);
+        std::vector<TierJob> jobs;
+        for (const BlockHash& h : want) {
+            TierJob j;
+            if (!tiers_.plan_promote(h, &j)) break;
+            jobs.push_back(std::move(j));
+        }
+        std::vector<int32_t> ids;
+        const int64_t m = kv_.reserve_blocks(G, (int64_t)jobs.size(), &ids);
+        for (size_t i = 0; i < jobs.size(); ++i) {
+            TierJob& j = jobs[i];
+            j.started = (int64_t)i < m;
+            j.blocks.clear();
+            if (j.started) j.blocks.push_back(ids[i]);
+            tiers_.report(j, j.started, rad_mono_ns());
+            if (!j.started) continue;
+            if (pc_.rebind(j.key, j.blocks) != RAD_OK) {
+                kv_.release_block(G, j.blocks[0]);
+                pc_.abandon(j.key);
+            }
+        }
+        pc_.settle();
+    }
+    /* What the engine does around a step: copies planned and landed, the capacity pass, the reserve trim. */
+    void step() {
+        std::vector<TierJob> v;
+        plan(32, &v);
+        for (const TierJob& j : v) tiers_.report(j, true);
+        if (tiers_.starved()) {
+            v.clear();
+            tiers_.plan(8, &v);
+            for (const TierJob& j : v) tiers_.report(j, true);
+            pc_.settle();
+        }
+        const int64_t total = kv_.total_blocks(G), reserve = total / 4;
+        pc_.note_reserve(G, reserve);
+        const int64_t short_by = reserve - (total - kv_.held_blocks(G));
+        if (short_by > 0) (void)pc_.trim(short_by);
+    }
+
+    const char* method_;
+    int convs_, each_;
+    bool ok_ = false;
+    Config cfg_;
+    Pools pools_;
+    KVManager kv_;
+    PrefixCache pc_;
+    IdleTiers tiers_;
+    std::unique_ptr<PCBinding<PrefixCache>> binding_;
+    std::vector<std::vector<BlockHash>> chains_;
+    uint64_t next_id_ = 1;
+    Result r_;
+};
+
+struct Random {
+    uint64_t x;
+    uint64_t next() { x ^= x << 13; x ^= x >> 7; x ^= x << 17; return x; }
+    int between(int lo, int hi) { return lo + (int)(next() % (uint64_t)(hi - lo + 1)); }
+};
+}  // namespace
+
+int main(int argc, char** argv) {
+    const int gpu = argc > 1 ? std::atoi(argv[1]) : 512, host = argc > 2 ? std::atoi(argv[2]) : 1024;
+    const int convs = argc > 3 ? std::atoi(argv[3]) : 22, each = argc > 4 ? std::atoi(argv[4]) : 64;
+    const int cycles = argc > 5 ? std::atoi(argv[5]) : 6;
+    /* The schedule, once: every conversation in a fixed order each cycle, a competitor of 4-24 entries after each. */
+    Random rng{ 0x2545f4914f6cdd1dull };
+    std::vector<Step> schedule;
+    for (int cy = 0; cy < cycles; ++cy)
+        for (int c = 0; c < convs; ++c) {
+            schedule.push_back({ true, c, 0 });
+            schedule.push_back({ false, cy * convs + c, rng.between(4, 24) });
+        }
+    std::printf("gpu %d entries, host %d, working set %d (%d x %d), %d cycles, %zu requests\n", gpu, host,
+                convs * each, convs, each, cycles, schedule.size());
+    std::printf("%-18s %10s %10s %8s %11s %9s %9s %8s %8s %8s %8s %7s %6s\n", "method", "reused", "fresh", "whole",
+                "reachable", "dup", "hostlost", "subtree", "to_host", "back", "flushed", "revoke", "broken");
+    int bad = 0;
+    for (const char* method : { "copy-all", "bounded-writeback" }) {
+        Carousel c(method, gpu, host, convs, each);
+        if (!c.ok()) {
+            std::fprintf(stderr, "%s: setup failed\n", method);
+            return 2;
+        }
+        for (size_t i = 0; i < schedule.size(); ++i)
+            c.run(schedule[i], i >= (size_t)(2 * convs));   /* the first cycle only fills */
+        const Result r = c.result();
+        std::printf("%-18s %10lld %10lld %3lld/%-4lld %11lld %9lld %9lld %8lld %8lld %8lld %8lld %7lld %6lld\n", method,
+                    (long long)r.reused, (long long)r.fresh, (long long)r.whole, (long long)r.returns,
+                    (long long)(r.reachable / r.steps), (long long)(r.duplicates / r.steps), (long long)r.host_lost,
+                    (long long)r.subtree, (long long)r.to_host, (long long)r.promoted, (long long)r.flushed,
+                    (long long)r.revoked, (long long)r.broken);
+        bad += r.broken > 0;
+    }
+    std::printf("columns: reused/fresh prompt tokens over returning visits; whole = visits that reused all but the last "
+                "block of their history; reachable = tokens indexed, dup = entries in VRAM and host, both averaged per "
+                "request; hostlost = host entries given up (host_drops); subtree = entries removed with an ancestor; "
+                "to_host/back = entries copied out and restored; flushed = copies a request waited for\n");
+    return bad ? 1 : 0;
+}

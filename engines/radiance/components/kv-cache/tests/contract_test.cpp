@@ -582,8 +582,9 @@ void bounded_writeback() {
         x.publish(1, 4);
         CHECK(x.plan_and_land(8).empty());
         CHECK(x.tiers.stats().revoked == 0 && x.tiers.stats().host_drops == 0);
-        CHECK(!x.tiers.dirty());
-        CHECK(x.plan_and_land(8).empty() && !x.tiers.dirty());   /* nothing changed: nothing planned */
+        const uint64_t gen = x.tiers.change_gen();
+        CHECK(x.plan_and_land(8).empty() && x.tiers.change_gen() == gen);   /* nothing changed: nothing planned */
+        CHECK(x.plan_and_land(8).empty() && x.tiers.change_gen() == gen);
         invariants(x);
     }
     g_case = "bounded: what must leave VRAM takes a replica's slot when the host is full";
@@ -612,8 +613,10 @@ void bounded_writeback() {
         CHECK(x.plan_and_land(8).size() == 2);
         CHECK(x.pc.trim(2) == 2);                      /* f0 is host-only now, and older */
         x.publish(1, 2);
+        x.pc.begin_demand(kvc::ReclaimReason::Allocation);   /* as PCBinding::evict does */
         CHECK(x.pc.trim(1) == 0);
         CHECK(keyed(x.plan_and_land(8), { f1[1] }));
+        x.pc.end_demand();
         CHECK(x.tiers.stats().leaf_drops == 1);
         CHECK(!x.pc.indexed(f0[1]) && x.pc.indexed(f0[0]));   /* the leaf went, its parent stayed */
         invariants(x);
@@ -624,10 +627,13 @@ void bounded_writeback() {
         x.publish(1, 2);                               /* older */
         x.publish(0, 2);                               /* newer: its copies take the host */
         CHECK(keyed(x.plan_and_land(8), { f0[0], f0[1] }));
+        x.pc.begin_demand(kvc::ReclaimReason::Allocation);
         CHECK(x.pc.trim(3) == 2);                      /* f0 demoted; f1 short by one */
         CHECK(x.plan_and_land(8).empty());             /* the only leaf is worth more: refused */
         CHECK(x.tiers.no_copy_coming(f1[1]));
         CHECK(!x.tiers.no_copy_coming(f1[0]));         /* outside the demand: still waiting, not refused */
+        x.pc.end_demand();
+        CHECK(!x.tiers.no_copy_coming(f1[1]));         /* the demand it was refused for has ended */
         SessionRelease out;
         CHECK(x.pc.release_session(std::string(), 2, 0, &out) == RAD_OK);   /* f0 goes: two free slots */
         CHECK(!x.tiers.no_copy_coming(f1[1]));         /* the refusal is outdated: not a straggler any more */
@@ -682,9 +688,51 @@ void bounded_writeback() {
         } catch (const std::runtime_error&) {
             threw = true;
         }
-        CHECK(threw && v.empty() && x.tiers.dirty());
+        CHECK(threw && v.empty());
         CHECK(x.tiers.stats().revoked == 1);
         invariants(x);
+    }
+}
+
+void review2_fixes() {
+    const std::vector<BlockHash> f0 = Cache::keys(0, 2), f1 = Cache::keys(1, 2);
+    g_case = "bounded: a refusal the facts do not support only defers";
+    {
+        Cache x(true, 4, "bounded-writeback");
+        x.publish(0, 2);                               /* free slots, nothing copied */
+        Scripted* s = script(x.tiers);
+        s->style = kvc::WritebackStyle::Bounded;
+        s->writeback = [](const kvc::WritebackRequest& q, kvc::WritebackPlan& p) {
+            for (const auto& c : drain(q.speculative)) p.refuse.push_back(c.id);
+        };
+        std::vector<TierJob> v;
+        x.pc.plan_copies(8, &v);
+        CHECK(v.empty());
+        CHECK(!x.tiers.no_copy_coming(f0[0]) && !x.tiers.no_copy_coming(f0[1]));   /* deferred: no straggler */
+        invariants(x);
+    }
+    g_case = "bounded: a restore's demand destroys no host-only data";
+    {
+        Cache x(true, 2, "bounded-writeback");
+        x.publish(0, 2);
+        CHECK(x.plan_and_land(8).size() == 2);
+        CHECK(x.pc.trim(2) == 2);                      /* f0 host-only, older: a leaf worth less */
+        x.publish(1, 2);
+        x.pc.begin_demand(kvc::ReclaimReason::Restore);
+        CHECK(x.pc.trim_for(Cache::prompt(9, 4), {}, 1) == 0);   /* room for another chain: f1 is short */
+        CHECK(x.plan_and_land(8).empty());
+        CHECK(x.tiers.stats().leaf_drops == 0 && x.pc.indexed(f0[1]));
+        x.pc.end_demand();
+        invariants(x);
+    }
+    g_case = "bounded: a hit is a change a plan depends on";
+    {
+        Cache x(true, 4, "bounded-writeback");
+        x.publish(0, 2);
+        CHECK(x.plan_and_land(8).size() == 2);
+        const uint64_t gen = x.tiers.change_gen();
+        x.pc.lookup(Cache::prompt(0, 2), {});
+        CHECK(x.tiers.change_gen() != gen);
     }
 }
 
@@ -881,6 +929,7 @@ int main() {
     closure();
     bounded_writeback();
     review_fixes();
+    review2_fixes();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -11,6 +11,9 @@
  * something hangs from. The method keeps no state between calls. */
 #include "cache_method.h"
 
+#include <algorithm>
+#include <limits>
+
 namespace bc::kv_cache {
 namespace {
 
@@ -73,33 +76,35 @@ public:
     }
 
     void plan_reclaim(const ReclaimRequest& q, ReclaimPlan& plan) override {
-        std::vector<Candidate> rest;
+        /* Clean first across the whole frontier the walk is allowed: every clean candidate is demoted before anything
+         * is lost. The walk is bounded by the demand: it stops once enough are demoted, or once it has passed over
+         * twice as many unclean candidates as were needed (the most it could be asked to evict, and a choice among
+         * them). The shortfall of a demote-only request becomes the next copy plan's demand. */
+        const int64_t need = q.entries_needed;
+        const int64_t pass = need > INT64_MAX / 2 ? need : 2 * need;
+        std::vector<Candidate> unclean;
         Candidate c;
         int64_t taken = 0;
-        /* The walk is the mechanism's work, so it is bounded by the demand: no more candidates than could be taken,
-         * and, where only clean ones can go, no more unclean ones passed over than were needed. The shortfall becomes
-         * the next copy plan's demand, which copies exactly those entries. */
-        int64_t passed = 0;
-        while (taken + (int64_t)rest.size() < q.entries_needed && passed < q.entries_needed && q.resident &&
-               q.resident->next(&c)) {
+        while (taken < need && (int64_t)unclean.size() < pass && q.resident && q.resident->next(&c)) {
             if (c.clean) {
                 plan.take.push_back({ c.id, ReclaimAction::Demote });
                 ++taken;
-            } else if (q.may_evict) {
-                rest.push_back(c);
             } else {
-                ++passed;
+                unclean.push_back(c);
             }
         }
-        if (!q.may_evict) return;
-        /* Leaves first, then the rest, each in the order they came. */
-        for (const bool leaves : { true, false })
-            for (const Candidate& r : rest) {
-                if (taken >= q.entries_needed) return;
-                if (r.leaf != leaves) continue;
-                plan.take.push_back({ r.id, ReclaimAction::Evict });
-                ++taken;
-            }
+        if (!q.may_evict || taken >= need) return;
+        /* What is lost: leaves first, in the order they leave VRAM; then entries something hangs from, deepest first,
+         * since an eviction takes its subtree with it. */
+        std::stable_sort(unclean.begin(), unclean.end(), [](const Candidate& a, const Candidate& b) {
+            if (a.leaf != b.leaf) return a.leaf;
+            return !a.leaf && a.value.depth > b.value.depth;
+        });
+        for (const Candidate& r : unclean) {
+            if (taken >= need) return;
+            plan.take.push_back({ r.id, ReclaimAction::Evict });
+            ++taken;
+        }
     }
 };
 

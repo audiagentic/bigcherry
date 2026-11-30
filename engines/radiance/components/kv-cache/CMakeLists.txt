@@ -7,6 +7,9 @@ target_include_directories(rad_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 if(RAD_BUILD_TESTS)
   # The tier's behaviour against the recorded traces, and what it refuses a method that answers wrongly; the engine's
   # tests/CMakeLists.txt registers both.
+  # The retention comparison the cache methods are judged on (a report, run by hand; it fails on an invariant).
+  add_executable(bc_kv_cache_carousel "${CMAKE_CURRENT_LIST_DIR}/tests/carousel.cpp")
+  target_link_libraries(bc_kv_cache_carousel PRIVATE rad_core)
   # Step-thread CPU cost at about a million entries (not a test: run by hand, see the file).
   add_executable(bc_kv_cache_cost_bench "${CMAKE_CURRENT_LIST_DIR}/tests/cost_bench.cpp")
   target_link_libraries(bc_kv_cache_cost_bench PRIVATE rad_core)
