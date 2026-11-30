@@ -114,6 +114,8 @@ Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020
 
 - 2026-11-30 findings from the stopped 2.4.0 attempt, recorded before the 2.3 closing. Fixed: the pull now removes the previous composition's created files (#1888). Unchanged on purpose: patch tests that fail against the pristine new revision are listed and the bump finishes (163d792b7), so read that list before accepting a bump. Open for the next bump: (1) rad0048's old-ABI loader case returns without testing when RADTEST_ABI44_PLUGIN is unset and counts as passed; it should say SKIP, and the port needs a case that refuses a plugin of the immediately previous ABI. Not changed on 2.3 because editing the validated patch invalidates its stored evidence and it is rewritten by the port anyway. (2) Upstream has released v2.4.1; the 2.4.0 work is on hold in local branches node/bump-radiance-240 (fixtures and a rad0048 fix) and node/bump-radiance-240-pinbump (the stopped run) and would need re-checking against the newer tag.
 
+2026-11-30 owner-approved format retirement: supersedes earlier legacy-format acceptance. Retire RAD13/RAD36/RAD47/XDP10 and RAD38 scope as recorded in their archived plans. At the next approved pin inspect exact encoding planes and actual graph/worker/drafter row reachability across every current YAML, including q4bc/q6/q6bc/q8 and both Flash-Next containers. Archive exclusive legacy Qwen block-FP8 expert backend, MXFP4/M2XFP4/ParoQuant trunk code, unreachable E4M3-activation rows and legacy packed fp8_v4/k6_v4 support only after proving no supported consumer; audit rad0019, rad0053 and archs.toml capability advertisements. Preserve plain MXFP4 DFlash2 if reached, E4M3 row/tensor codes and scales, FP8 KV, mixed BF16/INT8 KV and native INT8/IQR. Upstream 2.4.0 ERNIE native FP8/MXFP4 exceptions are not Qwen support; inspect approved target (2.4.1 not locally verified). Keep previous source/patches/receipts and rollback; exact provider/refusal, quality, draft acceptance, capacity and topology gates via RCS27/MEN17. No runtime code removal in this planning change. Do not recreate obsolete providers or add new framework. Historical MXFP4 compile-time target is no longer required unless a retained consumer justifies it.
+
 ## Change Log
 
 - 2026-10-21T00:30:00+00:00 (created-by): Created by agent
@@ -143,3 +145,9 @@ Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020
 - 2026-11-27T23:01:45.598946+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T23:13:03.679997+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T23:22:05.027703+00:00 (updated-by): Updated: section:notes
+- RV4758
+- 2026-11-30T00:01:34.475559+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:04:02.206340+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:06:07.331064+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:24:20.332969+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:26:14.464404+00:00 (updated-by): Updated: section:notes

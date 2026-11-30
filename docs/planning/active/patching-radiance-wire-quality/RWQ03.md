@@ -72,7 +72,14 @@ Depends RWQ01 and preferably RWQ02; can start exact-vs-WHT6 family isolation bef
 
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "MERGE into RWQ02/RWQ05" was NOT applied; this item stays open. Why: docs/planning/active/patching-radiance-wire-quality/RWQ03.md:16-32,58-64 requires immutable per-site/layer/phase selection, policy-hash rank agreement, and one correct collective route per operation. docs/planning/active/patching-radiance-wire-quality/RWQ02.md:19-29,65-68 is WHT8 codec/kernel work and explicitly says independent wire=8 per-site selection needs RWQ03; RWQ05 is hardware A/B, not a graph policy implementation owner. Active items that reference this one: RWQ01, RWQ02, RWQ04, RWQ05. Keep RWQ03 as the separate rank-consistent graph policy/operation-tag implementation; feed qualified variants to RWQ05.
 
+2026-11-30 owner-approved controlling format scope: Derive current op/layer/phase policy map from selected native graph and actual issue; historical ar_rmsnorm_quant_fp8 example is not a required positive path if retired. Preserve rank policy agreement, exact default and quality gates; no new FP8 trunk dispatch.
+
 ## Change Log
 
 - 2026-10-15T00:00:00+00:00 (created-by): Initial plan; unimplemented GPU work remains pending.
 - 2026-11-04T04:25:37.195399+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4785
+- 2026-11-30T00:20:06.125562+00:00 (updated-by): Updated: section:notes

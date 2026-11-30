@@ -68,6 +68,8 @@ GATEWAY REVIEW 2026-11-10: (1) worker_heat.h:125-149 treats the LAST helper as t
 
 2026-11-29: back to pending behind RHP16; not complete. Remaining: the per-card and per-layout support matrix with receipts, legal transition stress, and quality/no-regression per layout; unsupported cells stay off.
 
+2026-11-30 owner-approved controlling format scope: Retire positive placement qualification for old Qwen fp8_e4m3_block expert format. Retain generic format/arch/budget eligibility and fail-closed destination tests, current native U4 codebook/E4M3 scale and protected BF16 constraints, real per-layout forced moves, exact ownership, quality and regression gates. MEN24 archives exclusive backend only after actual reach audit; no gfx1030 FP8 capability implied.
+
 ## Status 2026-11-19
 
 Verified live swapping on hardware, native path: flashnext-4gpu (gfx1201 engine, gfx1100 heads, gfx1030 tail), policy on, 14 committed placement transactions in one run (14.6 GB moved, no aborts) and a 2-launch parity run (PR #1179). Not yet verified: the other layouts and card types in the matrix (flashnext-2xtx-rdna2-tail, flashnext-tp2xtx-r9700, TP engine-resident placement); dense TP3 has no live policy. The start path blockers that hid the policy on a production start are fixed (#1174, #1176, #1177), so a per-layout forced-move run is now the remaining work; use the native `--calibration-run` and a calibration record per layout (key v2, #1169).
@@ -210,3 +212,5 @@ pending marker is progress-stale but must not be changed to done.
 - 2026-11-25T18:51:40.761035+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:07.388411+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:46.168927+00:00 (state-transition): State: in_progress → pending
+- RV4782
+- 2026-11-30T00:19:42.656610+00:00 (updated-by): Updated: section:notes

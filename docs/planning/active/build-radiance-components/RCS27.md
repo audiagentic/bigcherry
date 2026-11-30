@@ -113,6 +113,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 
 2026-11-29 vocabulary head padding: each 128-row tile block now returns before decoding when none of its rows' ids is in the rank's share (decided on the device from the ids; no stored count, no suffix assumption). Against 2030.6.0's libbciqr on gfx1100 and gfx1201: 44 hashes equal, selftest 0/0, unpadded heads within 2% (XTX) and 0.4% (R9700); our three-rank head 12-21% (XTX) and 15-23% (R9700) faster per rank, the slowest rank at M 1 14% and 15%. Cost on unpadded heads by --perfvocab: at most 0.8% at K 5120, 0.5-0.6 us on a 1792-row K 512 head (which put two built-in cases just over the harness's 4% line on the R9700). Evidence: docs/evidence/2026-11-29-iqr-vocab-padding-skip.
 
+2026-11-30 owner-approved scope: derive required families from current model/provider/geometry and actual execution. Remove positive qualification obligation for retired block-FP8/MXFP4 trunk, M2XFP4/ParoQuant and fp8_v4/k6_v4 once MEN24 proves no approved consumer. Keep explicit refusal tests, plain MXFP4 DFlash2 if reached, native INT8/IQR including group256/run512, U2/U4 drafter, E4M3 HC/MTP/ngram/scale storage, protected BF16 experts, retained FP8 and mixed KV page/fused-store/refusal gates. No retirement by filename. Reconcile on approved target; 2.4.1 not locally verified.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -131,3 +133,11 @@ No replay: the family's kernel code is identical to the release, and there is no
 - 2026-11-28T15:17:04.940789+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T16:06:46.946274+00:00 (updated-by): Updated: section:notes
 - 2026-11-28T17:47:30.481789+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4762
+- 2026-11-30T00:02:42.608818+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:05:19.502344+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:25:10.859600+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:27:04.819925+00:00 (updated-by): Updated: section:notes
