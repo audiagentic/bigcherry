@@ -38,6 +38,7 @@ repo-inputs = ["engines/radiance/archs.yaml",
     "engines/radiance/components/kv-cache/CMakeLists.txt",
     "engines/radiance/components/kv-cache/cache_method.h",
     "engines/radiance/components/kv-cache/copy_all.cpp",
+    "engines/radiance/components/kv-cache/overlap.cpp",
     "engines/radiance/components/kv-cache/registry.cpp"]
 rocm-paths = { RAD_HIPCC = "bin/hipcc", CMAKE_HIP_COMPILER = "lib/llvm/bin/clang++", RAD_HIP_RUNTIME = "lib/libamdhip64.so", RAD_HSA_RUNTIME = "lib/libhsa-runtime64.so" }
 

@@ -8,8 +8,9 @@
 The host KV tier's policy becomes a swappable cache method. What to copy to host memory, which host-only entries make
 room, and which entries leave VRAM are decisions of a method in BigCherry's component
 `engines/radiance/components/kv-cache`; the engine keeps one copy of the mechanism (records, slots, transfers,
-completion) and checks every decision. `--kv-cache-method` picks the method; the only one, `copy-all`, is the
-behaviour the tier had. An unknown name is refused, and `/sessions` reports the name as `cache_method`.
+completion) and checks every decision. `--kv-cache-method` picks the method: `copy-all` (the default) is the behaviour
+the tier had; `overlap` keeps each entry once, in VRAM or on the host, apart from the entries next to leave VRAM. An
+unknown name is refused, and `/sessions` reports the name as `cache_method`.
 
 ## Outcome
 
@@ -30,6 +31,9 @@ Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from
   host drop, a failed promotion or rebind) removes its subtree, settled outside the tier's lock. Write-back sources stay
   allocated until the copy reports; snapshots in use outlive their removed entry and never come back. The trace
   fixtures were recorded again for it; the earlier ones are kept in `tests/golden-pre-closure`.
+- `overlap`: the cache keeps the count of copied entries at the front of the eviction list, orders host-only entries by
+  when they left VRAM, drops a copy when its entry is used again or restored, and keeps the reuse counts admission uses.
+  `/sessions` also reports copy batches, their time and bytes, and how often the front entry had its copy.
 - The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
 - Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are
   promoted together.
