@@ -8,7 +8,7 @@ breadth: ''
 skill: ''
 created-by: agent
 work: L
-priority: P2
+priority: P1
 ---
 
 # Radiance 2.3.0 to 2.4.x release: native reuse, patch reduction and qualification
@@ -19,7 +19,7 @@ Owner-controlled next release; preparation does not move the pin or start REL02 
 
 ## Steps
 
-1. Stage 0, pre-bump: freeze target/current identities and re-triage main; classify each active package/provider as retain, small safe reduction, follow-on or owner decision. Reuse draft port selectively. RCS30 performs bounded unused-extension screen; native equivalence obvious by inspection plus contract check only. No large replacement or exhaustive new performance matrix. Reconcile REL01 with owner before closing/moving pin. 2. Stage 1, working candidate: minimum ABI/rebase and extension fixes (all seven components unless safely archived), exact recipe composition, affected host/device checks; canonical build once, CPU smoke, YAML explain, representative dense and helper start/generation/stop. Preserve known provider order, supported features and rollback. 3. Stage 2, release: exact candidate independent quality/performance, required affected paths, installed Gate E; correct release line and publish. Do not label runnable candidate qualified until required evidence passes. 4. Stage 3, follow-on: RCS30 residual cleanup, RCS29 native provider migration, RSC29 serving/helper duplication reduction, RUM16 broader patch contraction; incremental qualified releases, existing owner plans continue separately.
+1. Freeze exact v2.4.1 and reconcile main. REL01 retains RSC24 A and RSC26 steps 2-3; close only on their evidence. #1974 explicitly carries B/C, RSC27, RSC26 step 4 and RSC28. 2. Refresh canonical lane for #1970 serving overrides, reuse unchanged engine source/syntax evidence, rerun affected linked tests, explain, CPU, payload and installer. 3. MEN17 binds actual owner receipts and effective inputs, independent reference and baseline before hardware. 4. Implement carried RSC24 B/C and RSC27 in existing owner; RSC26 step 4/RSC28 retain safety gates. Establish tier-off baseline; no experimental promotion without qualified proof and owner decision. Combine final hardware/installed checks with carried work where equivalent. Publish only qualified exact candidate. 5. RCS29/RSC29 and further RUM16 work follow after baseline.
 
 ## Detailed Solution & Technical Design
 
@@ -104,6 +104,10 @@ Canonical stock lane built successfully from de7ef0c41; docs/evidence/2026-11-30
 Main ff130fceb reconciled incl #1964 helper YAML. Refreshed canonical plan 28aeaa6e8e845bbf1d1e0c3864be9cc9; same engine SHA, ABI 73/73, component tests 94/94, native CTests 6/6, YAML explain 21/21 and CPU smoke pass. Build-side 108-member payload digest bound to existing bump state; verified on actual candidate. See docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. Native execution receipt/quality/performance and installed gates remain.
 2026-11-30 carried from REL01 by owner direction (complete the easy 2.3 work, push the rest): RSC24 gate B (bc-serve init: pick the shipped config the detected cards satisfy, write an editable copy, refuse with the reason; steps in RSC24), RSC24 gate C (configurable bc-serve timers), RSC27 (first-run calibration wired to a normal start), RSC26 step 4 (whether the host KV tier ships on by default, host-tier size derived from host memory). Also carried: RSC28 (RDNA2 RAM offload), and at the 2.4 pin bump delete release_line.ACCEPTED_OVERRUN_MAJORS (2031) with a test that fails while a listed major is not above the pin.
 
+RV4903: #1974 supersedes unapproved-carry wording; retained 2.3 tier tests and carried requirements not waived. 520 syntax passes, 108-member archive and rollback passed for e8da9db38; #1970 requires serving refresh not re-port. Reconciled main 4bc41ec5a. See FINAL-PREMERGE-REVIEW.md in existing evidence directory.
+
+RSC24 direct plan mutation was blocked by the remote command policy during this review; its earlier REL01-only wording is superseded by #1974 and the controlling REL01/REL02 steps. RSC24 individual acceptance criteria are retained. New rad0081 experiment docs/GUIDE anchor fails; RSC26 records the narrow reconciliation. No stock impact. RV4903 findings recorded in owner plans and FINAL-PREMERGE-REVIEW.md; implementation outstanding is not a review pass.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -145,3 +149,6 @@ Main ff130fceb reconciled incl #1964 helper YAML. Refreshed canonical plan 28aea
 - 2026-11-30T09:32:54.657213+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:08:55.523477+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:21:48.626228+00:00 (updated-by): Updated: section:notes
+- RV4903
+- 2026-11-30T10:38:55.763983+00:00 (updated-by): Updated: priority='P1', section:steps, section:notes
+- 2026-11-30T10:43:32.951852+00:00 (updated-by): Updated: section:notes

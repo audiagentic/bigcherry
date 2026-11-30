@@ -61,6 +61,8 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 
 2026-11-30 KV runtime contraction: rad0050 declaration and layer-byte hooks no longer match/copy surrounding native declaration/push or native row/dtype arithmetic. Generic owned packed_kv_model_supported/group_supported/block_bytes names from first definition remove nine rename-only edits from rad0053 (five on upstream targets, four on patch-created files). Intermediate B16-only prefix: all 83 files identical after normalizing only the three helper names, replay idempotent; full stock composed tree byte-identical to feb78e833. 15 targeted offline tests, all 50 catalog entries, five sources and three tier experiment rebase checks, patch-lint, native rewrite and footprint passed. Union 660->651 anchors, upstream-target anchors 625->620, patch-created target anchors 35->31; anchor bytes 84031->83559. No change to packed formats, admission, ABI or kernels. Full rad0050 CMake host fixture and runtime qualification remain outstanding; no heavy build/GPU while other agent measures.
 
+RV4903: bounded bump contraction complete as implementation: 36->34 production patches, 46 stock anchors removed; actual canonical build and 520 syntax checks pass, no rewrite drift. Source-equivalent edits retain exact native and owned paths. Stock trace refusal tested, diagnostic activation evidence remains separate; use RCS27/MEN17 final affected proof. Stop further patch work for baseline. Broader native reuse stays this existing follow-on scope after release; don't close prematurely.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -74,3 +76,4 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 - 2026-11-30T06:32:21.996701+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:35:46.023803+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:42:26.756302+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:39:56.873829+00:00 (updated-by): Updated: section:notes

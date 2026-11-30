@@ -57,6 +57,10 @@ Per supported card combination: restored data verified equal, tier disabled with
 
 - 2026-11-30 plan to finish for 2.3 (lead, owner asked to complete the plans): the hang was the R9700 -125 mV undervolt (docs/evidence/2026-11-30-r9700-undervolt-hang), not the tier; the counter lag was the front's 5 s /sessions cache; host-restored tokens are counted per request (#1959). Remaining, bigcherry-2: (1) restore verify option, a native key, default off, comparing restored blocks with the staged bytes, card-free tests; (2) GPU, about 30 min: the failing load (decode beside long prefills) with the tier on at the new efficient, twice, must run clean; (3) GPU: same-build tier on/off on the growing-conversation return (the 2.3 s vs 24.8 s case) with the verify option on, recording restores, failures and reply equality; (4) decide with the owner whether the tier ships on by default for the 27B config, with the host-tier size derived from host memory (no literal). rad0076 then moves from experiment to the production set, or stays experimental with the reason. Done when (1)-(4) are recorded.
 
+RV4903: #1974 keeps latest steps 2-3 in REL01, carries only step 4 default/derived host-tier capacity to REL02. rad0080 counts host-restored tokens, rad0081 is experimental and its checksum checks host bytes, NOT restored GPU pool bytes; sum is not exact byte equality. Do not claim end-to-end integrity from it. Require matching reply, explicit restored data proof, measured benefit, failure/refusal and cleanup. Two approved efficient failing-load runs, then same-build on/off returning conversation; stop on fault, no further reproduction without owner. Stock host-kv-mib=0 until promotion decision. RDNA2 belongs RSC28, not this gate.
+
+Actual 2.4.1 rebase after #1973: rad0081_tier_verify fails only docs/GUIDE.md tier-verify-GUIDE-1 (expected one anchor, zero). 51/52 catalogue, 38/39 tier-offload, 34/34 stock clean. Narrow documentation anchor reconciliation and rerun full experiment before any tier test. No stock impact.
+
 ## Change Log
 
 - 2026-11-29T23:35:27.767892+00:00 (created-by): Created by agent
@@ -65,3 +69,5 @@ Per supported card combination: restored data verified equal, tier disabled with
 - 2026-11-29T23:57:53.470452+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:23:55.872765+00:00 (updated-by): Updated: section:title, section:description
 - 2026-11-30T10:19:34.419045+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:41:06.864255+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:42:24.732331+00:00 (updated-by): Updated: section:notes

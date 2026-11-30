@@ -131,6 +131,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 
 2026-11-30: apply shared campaign roadmap. Source-proven unaffected unit/row can reuse exact independent oracle; changed dependency, layout, ABI, provider or reference invalidates dependent proof. No blanket GPU sweep, no auto-pass for unsupported or missing row. Preserve actual issue and separate integrated release receipt.
 
+RV4903: stock composition 520/520 host/device syntax, exact ABI47 and 6 native linked CTests passed (prior host build), not numerical or activation proof. Reuse existing graph/issue/unit harness; map each shipped layout to observed provider/row/shape/phase/rank and independent oracle. Prior validated reference and actual scope govern minimal replay; no blanket sweep or duplicate engine load. rad0080/81 experimental and not in stock, tier safety belongs RSC26/28.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -168,3 +170,4 @@ No replay: the family's kernel code is identical to the release, and there is no
 - 2026-11-30T05:57:02.420473+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:57:10.817241+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:05:41.593815+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:41:22.871708+00:00 (updated-by): Updated: section:notes

@@ -124,6 +124,8 @@ Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020
 
 2026-11-30 RV4881: MEN15/16 superseded here, both phase gates remain independent. Existing canonical callback and exact-path record commit in pin_bump.py:2330-2388/2453; 130 workflow tests, final 2.3 bundle 69cccadc518f5282d312b0d84a08bc01, binary 846835ee, 71 ABI45 DSOs, 93 component tests, final-cpu-smoke.json six equal completions in 1.943s, fixture SHA and no GPU. Supersedes MEN15 note requesting repeat on that exact bundle, not future-candidate proof. Final qualification explicitly lacks formal phase receipts. Preserve REL02 native-first working build early and RCS29/30, RSC29, RUM16 optional later reductions; no new bump prerequisite. MEN17 acceptance unchanged.
 
+RV4903: 51 catalogue, stock34 and tier38 rebase clean; exact stock composition 520 host/device syntax passes (gfx1100/1201) no skips/drift; canonical lane 598044ad0234b4d759d2fbb556ff44d9, 73 ABI, 94 linked tests, 21 native explain, CPU smoke, 108 archive members and isolated rollback pass. #1970 only serving compile input change; reuse unchanged source syntax proof, re-resolve canonical identity and rerun affected linked gates. No need to re-run whole earlier build for unchanged source. Formal bump receipts, phase/cache timings and second qualified bump still needed; not close on manual checks.
+
 ## Change Log
 
 - 2026-10-21T00:30:00+00:00 (created-by): Created by agent
@@ -165,3 +167,4 @@ Final corrected canonical f3b75ae7e258f3a0c75870e20060a40f versus installed 2020
 - 2026-11-30T04:37:57.286480+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:38:05.279697+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:38:12.965418+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:39:41.321051+00:00 (updated-by): Updated: section:notes

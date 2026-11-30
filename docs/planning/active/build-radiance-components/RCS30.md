@@ -55,8 +55,11 @@ No broken registered consumers or silent loss; history and restoration documente
 
 Canonical 2.4.1 candidate confirms all six retained components build, retired ngram-helper outputs absent from actual runtime, ABI and component CTests pass. See docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. Installed Gate E/rollback and owner acknowledgment of missing historical raw runs remain closure conditions.
 
+RV4903: actual candidate archive packed/restored, isolated bc-release upgrade from published 2031.5.0 to local 2041.0.0 and rollback verified, no ngram helper outputs; 108 members. Scope of retirement and rollback now evidenced on e8da9db38. #1970 requires refreshed final inventory. Eight original files preserved; historical missing raw driver/logs remain documented, owner disposition not inferred. bc-gfx12 retained and RCS29 owns future parity. No dedicated GPU run for disabled helper.
+
 ## Change Log
 
 - 2026-11-30T04:23:09.091030+00:00 (created-by): Created by agent
 - 2026-11-30T07:23:12.302963+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T09:32:59.543197+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:39:49.268282+00:00 (updated-by): Updated: section:notes

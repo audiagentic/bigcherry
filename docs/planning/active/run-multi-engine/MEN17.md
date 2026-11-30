@@ -138,6 +138,10 @@ Native acceptance design gap confirmed: RadianceAdapter.parses_execution_attesta
 
 Implemented candidate payload digest in existing canonical lane outcome/state; reuse runtime_files and digest; check before and after acceptance, refuse old unsealed state. 243 regression tests and five focal tests pass; actual refreshed payload verified. See docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. This closes build-side member identity, not native execution/provider admission. No legacy diagnostic promotion.
 
+RV4903 follow-up: release payload seal works on actual 108 members, but #1970 permits work-root/data overrides beyond archive; native run must bind effective archs/calibration/helper profile, power YAML, native config and model/actual selected providers. Reuse _session_context (radiance_lab_records), workloads._release_identity and existing owner/feature-state/start receipts. Extend actual native run dispatch in existing accept executor, require clean terminal owner receipt even for quality-only; required execution evidence currently refused at benchmark.py:975/1073/1083. Do not set adapter flag alone or relabel diagnostics. Verify model/tokenizer/corpus/layout/reference/metric/noise and effective inputs; refuse missing, mismatched or failed receipt. Keep existing MEN23 lane and real helper gates.
+
+Host override location correction: #1970 main.cpp calls set_host_data_dir(absolute(work_root)), so effective override is <work-root>/<name>.yaml, not <work-root>/data. Bind actual data_file_path resolution and bytes, including absent override vs shipped fallback.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -190,3 +194,5 @@ Implemented candidate payload digest in existing canonical lane outcome/state; r
 - 2026-11-30T07:11:35.966372+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:32:38.155652+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:09:00.692969+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:39:33.131572+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:42:29.708777+00:00 (updated-by): Updated: section:notes
