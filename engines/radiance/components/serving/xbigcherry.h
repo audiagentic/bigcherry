@@ -26,6 +26,8 @@ struct XHelperGroup {
 struct XBigcherry {
     std::string description;
     std::optional<std::string> variant_of;
+    // The config `bc-serve init` prefers for its model among those using the same number of cards.
+    bool recommended = false;
     std::vector<std::string> differs;
     std::vector<XRank> ranks;
     std::vector<XHelperGroup> helpers;

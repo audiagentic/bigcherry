@@ -46,6 +46,7 @@ models:
 x-bigcherry:
   schema: 1
   description: "qwen27b-tp3-q8 at 262,144 tokens a session with the prefill governor: about 942 K tokens of cache"
+  recommended: true
   variant-of: "qwen27b-tp3-q8"
   differs: ["models.qwen27b.max-model-len", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
   ranks:

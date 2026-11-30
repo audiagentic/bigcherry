@@ -96,7 +96,7 @@ XBigcherry decode_x_bigcherry(const Json& source) {
     if (source.is_null()) refuse("(section)", "is required: a serving config file carries an x-bigcherry section");
     require_object(source, "x-bigcherry");
     closed(source, "x-bigcherry",
-           {"schema", "description", "variant-of", "differs", "ranks", "helpers", "power", "service", "memory",
+           {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers", "power", "service", "memory",
             "handoff", "helper", "kernels"});
     for (const char* required : {"schema", "description", "ranks"})
         if (!source.contains(required)) refuse(std::string("x-bigcherry.") + required, "is required");
@@ -105,6 +105,10 @@ XBigcherry decode_x_bigcherry(const Json& source) {
     XBigcherry out;
     out.description = name(source.at("description"), "x-bigcherry.description");
     if (source.contains("variant-of")) out.variant_of = name(source.at("variant-of"), "x-bigcherry.variant-of");
+    if (source.contains("recommended")) {
+        if (!source.at("recommended").is_boolean()) refuse("x-bigcherry.recommended", "must be true or false");
+        out.recommended = source.at("recommended").get<bool>();
+    }
     if (source.contains("differs")) {
         const Json& list = source.at("differs");
         if (!out.variant_of) refuse("x-bigcherry.differs", "needs variant-of");
