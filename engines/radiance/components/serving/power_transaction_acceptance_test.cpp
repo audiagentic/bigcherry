@@ -972,8 +972,8 @@ void python_refusal_and_recovery_parity() {
     for (const auto& refusal : python.at("refusals")) {
         const auto kind = refusal.at("kind").get<std::string>();
         std::string category = "unresolved";
-        if (kind == "lock")
-            category = "lock";
+        if (kind == "lease")
+            category = "lease";
         else if (kind == "range")
             category = "outside";
         expect(refusal.at("writes") == 0 &&
