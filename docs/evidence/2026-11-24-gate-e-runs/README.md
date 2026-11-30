@@ -66,6 +66,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2031.3.0 | c2908a9e | 198 s | 21 s | Power qualification receipts removed (a profile setting within range applies directly); power restore resends a refused OverDrive commit; calibration seeds read from data/calibration.yaml. 2031.2.1 and 2031.2.2 were not gated separately (superseded). Gate starts are at stock power |
 | 2031.4.0 | 8aff0c5d | 275 s | 24 s | Helper settings read from data/helper_profile.yaml. A card-free build ran beside the gate, so its start time is high |
 | 2031.5.0 | 6452508c | 204 s | 22 s | Per-card power settings are a devices section of power-profiles.yaml; power-site.yaml is no longer read |
+| 2031.6.0 | d85c3ea3 | 183 s | 21 s | A work root can override the release's data files. 2031.7.0 has the same archive id (its change is an experiment-only patch) and is recorded here |
 
 ## How to read this, and when Gate E need not be run again
 
