@@ -4,7 +4,7 @@ schema = 1
 name = "bc-gfx12"
 engine = "radiance"
 targets = ["gfx1201"]
-built-against = "v2.4.1"
+built-against = "fe12b49a610b6b7f57f747a84369441a258fabe3"
 outputs = ["kernels/libbcgfx12.so"]
 
 [build]

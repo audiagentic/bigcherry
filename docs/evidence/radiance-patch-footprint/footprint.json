@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "engine": "radiance",
-  "upstream_pin": "3b13fd32663ef52252a7f0be255523480aa22ffe",
-  "upstream_version": "2.3.0",
+  "upstream_pin": "fe12b49a610b6b7f57f747a84369441a258fabe3",
+  "upstream_version": "2.4.1",
   "method": "Lexical FilePatch/Edit definitions for the union of exact declared source compositions. Anchors count non-create Edit entries; anchor_sites sum expect_matches (potential matches, not probed). anchor_bytes count raw regex UTF-8 bytes, inserted_bytes count Edit.text UTF-8 bytes (replacement body, not net diff). Created-file edits have no upstream anchor; non-create edits on patch-created files remain anchors, but not upstream anchors. Does not prove anchor applicability or semantics at the pin.",
   "compositions": {
     "radiance": [
@@ -167,13 +167,13 @@
   },
   "totals": {
     "composed_patches": 42,
-    "edits": 688,
-    "anchors": 656,
-    "upstream_anchors": 621,
+    "edits": 692,
+    "anchors": 660,
+    "upstream_anchors": 625,
     "created_target_anchors": 35,
-    "anchor_sites": 679,
-    "anchor_bytes": 81957,
-    "inserted_bytes": 612470,
+    "anchor_sites": 682,
+    "anchor_bytes": 84246,
+    "inserted_bytes": 623906,
     "created_edits": 32,
     "upstream_files": 84
   },
@@ -228,8 +228,8 @@
       "upstream_anchors": 35,
       "created_target_anchors": 23,
       "anchor_sites": 69,
-      "anchor_bytes": 5825,
-      "inserted_bytes": 27765,
+      "anchor_bytes": 6281,
+      "inserted_bytes": 28064,
       "created_edits": 0
     },
     {
@@ -280,8 +280,8 @@
       "upstream_anchors": 42,
       "created_target_anchors": 3,
       "anchor_sites": 52,
-      "anchor_bytes": 3478,
-      "inserted_bytes": 86984,
+      "anchor_bytes": 3944,
+      "inserted_bytes": 96807,
       "created_edits": 3
     },
     {
@@ -437,8 +437,8 @@
       "upstream_anchors": 36,
       "created_target_anchors": 0,
       "anchor_sites": 36,
-      "anchor_bytes": 3080,
-      "inserted_bytes": 27756,
+      "anchor_bytes": 3102,
+      "inserted_bytes": 27790,
       "created_edits": 0
     },
     {
@@ -557,8 +557,8 @@
       "upstream_anchors": 28,
       "created_target_anchors": 0,
       "anchor_sites": 28,
-      "anchor_bytes": 1669,
-      "inserted_bytes": 8948,
+      "anchor_bytes": 1805,
+      "inserted_bytes": 9303,
       "created_edits": 1
     },
     {
@@ -605,6 +605,45 @@
       "anchor_bytes": 1500,
       "inserted_bytes": 16621,
       "created_edits": 0
+    },
+    {
+      "patch": "rad0049_qwen4exp_e4m3_kv",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
+        "libr4d/bc_kv_rows.h",
+        "libr4d/r4d_attn_paged_gqa8.hip",
+        "libr4d/r4d_plugin.h",
+        "libr4d/r4d_qk_norm_rope_gate.hip",
+        "libr4d/r4d_rows.cpp",
+        "libr4d/r4d_selftest.cpp",
+        "tests/arch_test.cpp"
+      ],
+      "upstream_files": [
+        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
+        "libr4d/r4d_attn_paged_gqa8.hip",
+        "libr4d/r4d_plugin.h",
+        "libr4d/r4d_qk_norm_rope_gate.hip",
+        "libr4d/r4d_rows.cpp",
+        "libr4d/r4d_selftest.cpp",
+        "tests/arch_test.cpp"
+      ],
+      "created_files": [
+        "libr4d/bc_kv_rows.h"
+      ],
+      "edits": 24,
+      "anchors": 23,
+      "upstream_anchors": 23,
+      "created_target_anchors": 0,
+      "anchor_sites": 25,
+      "anchor_bytes": 2166,
+      "inserted_bytes": 16136,
+      "created_edits": 1
     },
     {
       "patch": "rad0052_b16_kv_geometries",
@@ -677,48 +716,9 @@
       "upstream_anchors": 21,
       "created_target_anchors": 0,
       "anchor_sites": 21,
-      "anchor_bytes": 3767,
-      "inserted_bytes": 8728,
+      "anchor_bytes": 3792,
+      "inserted_bytes": 8748,
       "created_edits": 0
-    },
-    {
-      "patch": "rad0049_qwen4exp_e4m3_kv",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
-        "libr4d/bc_kv_rows.h",
-        "libr4d/r4d_attn_paged_gqa8.hip",
-        "libr4d/r4d_plugin.h",
-        "libr4d/r4d_qk_norm_rope_gate.hip",
-        "libr4d/r4d_rows.cpp",
-        "libr4d/r4d_selftest.cpp",
-        "tests/arch_test.cpp"
-      ],
-      "upstream_files": [
-        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
-        "libr4d/r4d_attn_paged_gqa8.hip",
-        "libr4d/r4d_plugin.h",
-        "libr4d/r4d_qk_norm_rope_gate.hip",
-        "libr4d/r4d_rows.cpp",
-        "libr4d/r4d_selftest.cpp",
-        "tests/arch_test.cpp"
-      ],
-      "created_files": [
-        "libr4d/bc_kv_rows.h"
-      ],
-      "edits": 22,
-      "anchors": 21,
-      "upstream_anchors": 21,
-      "created_target_anchors": 0,
-      "anchor_sites": 23,
-      "anchor_bytes": 1984,
-      "inserted_bytes": 15986,
-      "created_edits": 1
     },
     {
       "patch": "rad0042_kv_b16_selftest",
@@ -737,13 +737,13 @@
       "created_files": [
         "tests/bc_kv_layout_diagnostic_test.c"
       ],
-      "edits": 21,
-      "anchors": 20,
-      "upstream_anchors": 20,
+      "edits": 22,
+      "anchors": 21,
+      "upstream_anchors": 21,
       "created_target_anchors": 0,
       "anchor_sites": 23,
-      "anchor_bytes": 2698,
-      "inserted_bytes": 10853,
+      "anchor_bytes": 3094,
+      "inserted_bytes": 11061,
       "created_edits": 1
     },
     {
@@ -812,6 +812,49 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0050_b16_kv_runtime_contract",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/build/rad_builder.cpp",
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/kvstream/bringup.cpp",
+        "core/mem/kv.cpp",
+        "core/mem/packed_kv.h",
+        "core/runtime/kvbind.cpp",
+        "tests/CMakeLists.txt",
+        "tests/bc_b16_kv_runtime_test.cpp",
+        "tests/config_test.cpp"
+      ],
+      "upstream_files": [
+        "core/build/rad_builder.cpp",
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/kvstream/bringup.cpp",
+        "core/mem/kv.cpp",
+        "core/runtime/kvbind.cpp",
+        "tests/CMakeLists.txt",
+        "tests/config_test.cpp"
+      ],
+      "created_files": [
+        "core/mem/packed_kv.h",
+        "tests/bc_b16_kv_runtime_test.cpp"
+      ],
+      "edits": 19,
+      "anchors": 17,
+      "upstream_anchors": 17,
+      "created_target_anchors": 0,
+      "anchor_sites": 17,
+      "anchor_bytes": 3454,
+      "inserted_bytes": 13568,
+      "created_edits": 2
+    },
+    {
       "patch": "rad0018_vtp14_n2_tp_ownership",
       "sources": [
         "radiance",
@@ -851,50 +894,9 @@
       "upstream_anchors": 17,
       "created_target_anchors": 0,
       "anchor_sites": 17,
-      "anchor_bytes": 1518,
-      "inserted_bytes": 14514,
+      "anchor_bytes": 1520,
+      "inserted_bytes": 14520,
       "created_edits": 0
-    },
-    {
-      "patch": "rad0050_b16_kv_runtime_contract",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "core/build/rad_builder.cpp",
-        "core/config.cpp",
-        "core/engine_bringup.cpp",
-        "core/kvstream/bringup.cpp",
-        "core/mem/kv.cpp",
-        "core/mem/packed_kv.h",
-        "core/runtime/kvbind.cpp",
-        "tests/CMakeLists.txt",
-        "tests/bc_b16_kv_runtime_test.cpp"
-      ],
-      "upstream_files": [
-        "core/build/rad_builder.cpp",
-        "core/config.cpp",
-        "core/engine_bringup.cpp",
-        "core/kvstream/bringup.cpp",
-        "core/mem/kv.cpp",
-        "core/runtime/kvbind.cpp",
-        "tests/CMakeLists.txt"
-      ],
-      "created_files": [
-        "core/mem/packed_kv.h",
-        "tests/bc_b16_kv_runtime_test.cpp"
-      ],
-      "edits": 18,
-      "anchors": 16,
-      "upstream_anchors": 16,
-      "created_target_anchors": 0,
-      "anchor_sites": 16,
-      "anchor_bytes": 2787,
-      "inserted_bytes": 13000,
-      "created_edits": 2
     },
     {
       "patch": "rad0044_expert_route_record",
@@ -989,8 +991,8 @@
       "upstream_anchors": 14,
       "created_target_anchors": 0,
       "anchor_sites": 14,
-      "anchor_bytes": 572,
-      "inserted_bytes": 3473,
+      "anchor_bytes": 576,
+      "inserted_bytes": 3489,
       "created_edits": 0
     },
     {
@@ -1025,8 +1027,8 @@
       "upstream_anchors": 13,
       "created_target_anchors": 0,
       "anchor_sites": 13,
-      "anchor_bytes": 982,
-      "inserted_bytes": 4474,
+      "anchor_bytes": 1003,
+      "inserted_bytes": 4490,
       "created_edits": 0
     },
     {
@@ -1415,8 +1417,8 @@
       "upstream_anchors": 4,
       "created_target_anchors": 0,
       "anchor_sites": 4,
-      "anchor_bytes": 779,
-      "inserted_bytes": 4409,
+      "anchor_bytes": 691,
+      "inserted_bytes": 4350,
       "created_edits": 0
     },
     {
@@ -1635,8 +1637,8 @@
       ],
       "anchors": 34,
       "anchor_sites": 34,
-      "anchor_bytes": 2609,
-      "inserted_bytes": 23090,
+      "anchor_bytes": 2683,
+      "inserted_bytes": 23031,
       "patch_count": 14
     },
     {
@@ -1656,8 +1658,8 @@
       ],
       "anchors": 43,
       "anchor_sites": 43,
-      "anchor_bytes": 5574,
-      "inserted_bytes": 14624,
+      "anchor_bytes": 5595,
+      "inserted_bytes": 14640,
       "patch_count": 11
     },
     {
@@ -1676,8 +1678,8 @@
       ],
       "anchors": 34,
       "anchor_sites": 34,
-      "anchor_bytes": 4183,
-      "inserted_bytes": 10963,
+      "anchor_bytes": 4638,
+      "inserted_bytes": 11274,
       "patch_count": 10
     },
     {
@@ -1690,14 +1692,15 @@
         "rad0036_prefill_governor",
         "rad0044_expert_route_record",
         "rad0045_expert_route_replay",
+        "rad0050_b16_kv_runtime_contract",
         "rad0053_v4_kv_layouts",
         "rad0054_attn_prefill_fp8"
       ],
-      "anchors": 12,
-      "anchor_sites": 12,
-      "anchor_bytes": 1831,
-      "inserted_bytes": 2955,
-      "patch_count": 9
+      "anchors": 13,
+      "anchor_sites": 13,
+      "anchor_bytes": 1907,
+      "inserted_bytes": 3019,
+      "patch_count": 10
     },
     {
       "path": "core/rad_core.h",
@@ -1847,6 +1850,20 @@
       "patch_count": 4
     },
     {
+      "path": "libr4d/r4d_attn_paged_gqa8.hip",
+      "patch_ids": [
+        "rad0049_qwen4exp_e4m3_kv",
+        "rad0051_b16_kv_kernels",
+        "rad0052_b16_kv_geometries",
+        "rad0053_v4_kv_layouts"
+      ],
+      "anchors": 18,
+      "anchor_sites": 25,
+      "anchor_bytes": 2143,
+      "inserted_bytes": 2845,
+      "patch_count": 4
+    },
+    {
       "path": "core/runtime/ctx.h",
       "patch_ids": [
         "rad0002_moe_remote_handoff",
@@ -1861,20 +1878,6 @@
       "patch_count": 4
     },
     {
-      "path": "libr4d/r4d_attn_paged_gqa8.hip",
-      "patch_ids": [
-        "rad0049_qwen4exp_e4m3_kv",
-        "rad0051_b16_kv_kernels",
-        "rad0052_b16_kv_geometries",
-        "rad0053_v4_kv_layouts"
-      ],
-      "anchors": 16,
-      "anchor_sites": 23,
-      "anchor_bytes": 1673,
-      "inserted_bytes": 2434,
-      "patch_count": 4
-    },
-    {
       "path": "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
       "patch_ids": [
         "rad0049_qwen4exp_e4m3_kv",
@@ -1884,8 +1887,8 @@
       ],
       "anchors": 13,
       "anchor_sites": 13,
-      "anchor_bytes": 1002,
-      "inserted_bytes": 2197,
+      "anchor_bytes": 1006,
+      "inserted_bytes": 2201,
       "patch_count": 4
     },
     {
@@ -1939,8 +1942,8 @@
       ],
       "anchors": 22,
       "anchor_sites": 24,
-      "anchor_bytes": 1509,
-      "inserted_bytes": 8642,
+      "anchor_bytes": 1683,
+      "inserted_bytes": 8777,
       "patch_count": 3
     },
     {
@@ -1952,8 +1955,8 @@
       ],
       "anchors": 16,
       "anchor_sites": 16,
-      "anchor_bytes": 1314,
-      "inserted_bytes": 3449,
+      "anchor_bytes": 1336,
+      "inserted_bytes": 3483,
       "patch_count": 3
     },
     {
@@ -2004,8 +2007,8 @@
       ],
       "anchors": 7,
       "anchor_sites": 7,
-      "anchor_bytes": 537,
-      "inserted_bytes": 3969,
+      "anchor_bytes": 673,
+      "inserted_bytes": 4074,
       "patch_count": 3
     },
     {
@@ -2017,8 +2020,8 @@
       ],
       "anchors": 6,
       "anchor_sites": 6,
-      "anchor_bytes": 253,
-      "inserted_bytes": 543,
+      "anchor_bytes": 255,
+      "inserted_bytes": 545,
       "patch_count": 3
     },
     {
@@ -2066,10 +2069,10 @@
         "rad0042_kv_b16_selftest",
         "rad0049_qwen4exp_e4m3_kv"
       ],
-      "anchors": 23,
+      "anchors": 24,
       "anchor_sites": 26,
-      "anchor_bytes": 3037,
-      "inserted_bytes": 9484,
+      "anchor_bytes": 3433,
+      "inserted_bytes": 9692,
       "patch_count": 2
     },
     {
@@ -2152,8 +2155,8 @@
       ],
       "anchors": 2,
       "anchor_sites": 2,
-      "anchor_bytes": 129,
-      "inserted_bytes": 805,
+      "anchor_bytes": 154,
+      "inserted_bytes": 825,
       "patch_count": 2
     },
     {
@@ -2188,7 +2191,7 @@
       "anchors": 9,
       "anchor_sites": 9,
       "anchor_bytes": 375,
-      "inserted_bytes": 758,
+      "inserted_bytes": 874,
       "patch_count": 1
     },
     {
@@ -2198,8 +2201,8 @@
       ],
       "anchors": 8,
       "anchor_sites": 8,
-      "anchor_bytes": 315,
-      "inserted_bytes": 982,
+      "anchor_bytes": 319,
+      "inserted_bytes": 998,
       "patch_count": 1
     },
     {

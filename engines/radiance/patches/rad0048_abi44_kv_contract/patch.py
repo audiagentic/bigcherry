@@ -117,7 +117,9 @@ int main(void) {
     const RadKVGroupDecl group = {0};
     const RadArchProbe probe = {0};
     const int64_t hd = 256;
-    CHECK(RAD_ABI_VERSION == 45u);
+    CHECK(RAD_ABI_VERSION == 47u);
+    CHECK(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_I4R, hd) == 260);
+    CHECK(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_I6R, hd) == 388);
     CHECK(!ctx.tp_ownership && ctx.pipelined_prefill == 0 && ctx.pipelined_prefill_min_rows == 0);
     CHECK(ctx.kv_layout == RAD_KVQ_NONE && ctx.attn_prefill_fp8 == 0);
     CHECK(group.kv_layout == RAD_KVQ_NONE && probe.kv_layout_ok == 0);

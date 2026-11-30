@@ -47,7 +47,7 @@ Reuse MEN24/MEN17, RCS26/27, existing pin-bump, unit_harness and fast gates; no 
 
 ## Acceptance Criteria
 
-Before bump: exact target, current footprint and a disposition for every active package/provider family (retain for baseline is valid; uncertain retirement moves to follow-on), owner-approved REL01 carry list. Initial release: one runnable canonical candidate, retained capabilities and correct ABI, complete required quality/performance and installed Gate E, release-line 2040.x with 2031 exception removed/tested. No dependency on completing RCS29, RSC29, RUM16 or residual RCS30. Early retirement only proven safe and cheaper than carrying; archive source/evidence. Follow-on plans have independent acceptance, rollback and before/after footprint; completion of REL02 baseline does not mark them done. Keep pending until authorized; record actual release and separate follow-on state.
+Before bump: exact target, current footprint and a disposition for every active package/provider family (retain for baseline is valid; uncertain retirement moves to follow-on), owner-approved REL01 carry list. Initial release: one runnable canonical candidate, retained capabilities and correct ABI, complete required quality/performance and installed Gate E, release-line 2041.x for v2.4.1 with 2031 exception removed/tested. No dependency on completing RCS29, RSC29, RUM16 or residual RCS30. Early retirement only proven safe and cheaper than carrying; archive source/evidence. Follow-on plans have independent acceptance, rollback and before/after footprint; completion of REL02 baseline does not mark them done. Keep pending until authorized; record actual release and separate follow-on state.
 
 ## Notes
 
@@ -75,6 +75,10 @@ Stage 0: RCS30 (bounded screen) and RV4854 triage; preserve REL01 requirements u
 ### Early reduction decision gate
 Prefer source-proven removal or trivial native seam adoption only if fewer edits/compile targets than porting and no new runtime/provider/format change. RCS30 ngram-helper already shelved, but still registered and serving contract_check.cpp consumes its manifest; only archive with consumer and install inventory migration. bc-gfx12 no explicit YAML selection is not proof of inactivity; defer active-path equivalence testing. Preserve native 2.4 dead sweep/history_end/band/park changes in port, avoid parallel local logic. Keep all mixed-card, custom KV, helper and weighted-head contracts; no ABI redesign solely to remove a number. RCS29 native provider migration, RSC29 policy changes and RUM16 large patch reductions after baseline. If early screen discovers difficult consumer or safety risk, stop, retain and record reason. Reuse old qualified release as rollback; after baseline compare each changed family against exact 2.4 build rather than mix bump regressions with optimization regressions.
 
+Isolated candidate chatgpt/rel02-240-kickstart (RV4875): main base 6a441e669; prior port cherry-picked, exact fe12b49a pin and marker; five recipe checks and 48/48 catalogue pass prior to fixture amendment; 30/30 targeted host tests with no skips, ABI47 fingerprint bbce6b36fc5ff0d. Native KV size fixtures updated, 2031 exception removed. No release promotion, GPU runs or full build. Retain REL01 gates. Next: composition syntax and canonical build, then CPU/serving smoke and hardware qualification.
+
+RV4875: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 targeted host tests passed, ABI47 fingerprint bbce6b36fc5ff0d. Release major 2041. No release promotion, full build or GPU runs. Retain REL01 gates.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -101,3 +105,7 @@ Prefer source-proven removal or trivial native seam adoption only if fewer edits
 - 2026-11-30T04:25:15.309744+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:25:23.029345+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:26:15.172689+00:00 (updated-by): Updated: section:notes
+- RV4875
+- 2026-11-30T04:43:14.020770+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-11-30T04:43:32.201024+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:44:06.034436+00:00 (updated-by): Updated (no visible changes)

@@ -157,6 +157,12 @@ class ReleaseLineTests(unittest.TestCase):
         self.assertIn("release-please-config.json", added)
 
     # the repository itself
+    def test_overrun_exceptions_are_strictly_ahead_of_the_pin(self):
+        for package, major in release_line.ACCEPTED_OVERRUN_MAJORS.items():
+            with self.subTest(package=package):
+                engine = package.removeprefix("engines/")
+                self.assertGreater(major, release_line.pin_major(_REPO, engine))
+
     def test_this_repository_declares_its_release_line(self):
         self.assertEqual(release_line.check_repository(_REPO), [])
 

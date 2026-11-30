@@ -1,4 +1,4 @@
-"""Exact-source replay and always-on checks for the local ABI45 header patch."""
+"""Exact-source replay and always-on checks for the local ABI47 header patch."""
 from __future__ import annotations
 
 import re
@@ -52,7 +52,7 @@ def compile_release_probe(cc: str, root: Path, source: Path) -> Path:
     return executable
 
 
-class Abi45ContractTests(unittest.TestCase):
+class Abi47ContractTests(unittest.TestCase):
     def test_promoted_package_dependency_and_recipe_membership(self):
         closure = patchset.expand_composition("radiance", (PACKAGE,), directory=PATCHES)
         resolved = patchset.resolve_exact("radiance", closure.expanded, directory=PATCHES)
@@ -62,10 +62,10 @@ class Abi45ContractTests(unittest.TestCase):
         self.assertLess(ordered.index(BATCH), ordered.index(PACKAGE))
         assert_promoted_recipe(self, PACKAGE)
 
-    def test_frozen_abi44_prefix_extends_once_and_release_fixture_runs(self):
+    def test_frozen_abi46_prefix_extends_once_and_release_fixture_runs(self):
         checkout = radiance_checkout()
         if checkout is None:
-            self.skipTest("set RADIANCE_SRC to a checkout with the frozen ABI44 commit")
+            self.skipTest("set RADIANCE_SRC to a checkout with the frozen ABI46 commit")
         cc = shutil.which("cc")
         if cc is None:
             self.skipTest("a C compiler is required for the header fixture")
@@ -75,7 +75,7 @@ class Abi45ContractTests(unittest.TestCase):
             fingerprint_probe.write_text(FINGERPRINT_PROBE, encoding="utf-8")
             executable = compile_release_probe(cc, root, fingerprint_probe)
             version, previous_hash = subprocess.check_output([executable], text=True).split()
-            self.assertEqual(version, "44")
+            self.assertEqual(version, "46")
 
             patches = load_patch_files(PACKAGE)
             first = apply_all(patches, root)
@@ -91,7 +91,7 @@ class Abi45ContractTests(unittest.TestCase):
             self.assertEqual(snapshot, {patch.path: (root / patch.path).read_bytes() for patch in patches})
 
             abi_header = (root / "abi/rad_abi.h").read_text()
-            self.assertEqual(re.findall(r"^#define RAD_ABI_VERSION (\d+u)$", abi_header, re.M), ["45u"])
+            self.assertEqual(re.findall(r"^#define RAD_ABI_VERSION (\d+u)$", abi_header, re.M), ["47u"])
             fingerprint_rows = (root / "abi/rad_abi_layout_rows.h").read_text().splitlines()
             for struct, fields in ABI_FIELDS.items():
                 rows = [row for row in fingerprint_rows if row.startswith(f"ABI_FIELD({struct}, ")]
@@ -102,8 +102,8 @@ class Abi45ContractTests(unittest.TestCase):
 
             executable = compile_release_probe(cc, root, fingerprint_probe)
             version, current_hash = subprocess.check_output([executable], text=True).split()
-            self.assertEqual(version, "45")
-            self.assertEqual(current_hash, "6c431f97e8b670d4")
+            self.assertEqual(version, "47")
+            self.assertEqual(current_hash, "bbce6b36fc5ff0d")
             self.assertNotEqual(current_hash, previous_hash)
 
             fixture = root / "tests/bc_kv_layout_contract_test.c"
