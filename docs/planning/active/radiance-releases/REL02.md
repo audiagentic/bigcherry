@@ -83,6 +83,8 @@ RUM16 source review review: prioritize actual upstream engine patch seams over d
 
 2026-11-30: RCS27 includes former RCS26 offline affected selection; former VTP63 is VTP60 serving stage, same carry status. MEN24/MEN17 exact candidate gate and working-build-first sequence unchanged. Use shared Radiance campaign roadmap and existing exact evidence receipts, no blanket GPU rerun or new prerequisite.
 
+2026-11-30 carried from REL01 by owner direction (complete the easy 2.3 work, push the rest): RSC24 gate B (bc-serve init: pick the shipped config the detected cards satisfy, write an editable copy, refuse with the reason; steps in RSC24), RSC24 gate C (configurable bc-serve timers), RSC27 (first-run calibration wired to a normal start), RSC26 step 4 (whether the host KV tier ships on by default, host-tier size derived from host memory). Also carried: RSC28 (RDNA2 RAM offload), and at the 2.4 pin bump delete release_line.ACCEPTED_OVERRUN_MAJORS (2031) with a test that fails while a listed major is not above the pin.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -114,3 +116,4 @@ RUM16 source review review: prioritize actual upstream engine patch seams over d
 - 2026-11-30T05:41:26.959290+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:43:27.772391+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:05:18.521902+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:21:48.626228+00:00 (updated-by): Updated: section:notes

@@ -78,6 +78,8 @@ No line of this release is unaccounted for when the pin moves.
 
 2026-11-30: former VTP63 uncovered concurrency cells now VTP60 serving stage, still expressly not required for this release. Shared campaign plan in NEXT_EXECUTION_ROADMAP.md reduces repeat runs but does not change any required gate.
 
+2026-11-30 owner: complete what is easy in 2.3 and push the rest to REL02. Kept in 2.3: RSC24 gate A (data files; done with #1970), RSC26 steps 2-3 (tier-on clean under the failing load at the new efficient, and the same-build on/off on the growing-conversation return, with kv-tier-verify), the tier staying off by default unless the owner decides otherwise. Moved to REL02 (reason: larger work, not needed for a clean 2.3 serving release): RSC24 gate B (bc-serve init) and gate C (configurable timers), RSC27 (first-run calibration), and RSC26 step 4 (tier on by default). Already done for 2.3: VTP59, RSC21, PWR15, ENG09, RSC22, PWR18, the R9700 undervolt fix (-100 mV) and the XTX 2500 MHz efficient profile from the 27B power matrix.
+
 ## Change Log
 
 - 2026-11-29T23:40:34.909507+00:00 (created-by): Created by agent
@@ -86,3 +88,4 @@ No line of this release is unaccounted for when the pin moves.
 - 2026-11-30T03:23:50.675100+00:00 (updated-by): Updated: section:description
 - 2026-11-30T05:27:01.398205+00:00 (updated-by): Updated: section:description
 - 2026-11-30T06:05:10.632187+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:21:42.887539+00:00 (updated-by): Updated: section:notes
