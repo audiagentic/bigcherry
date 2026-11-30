@@ -2,7 +2,7 @@
 id: PWR01
 order: 0
 plan: run-power-efficiency
-state: pending
+state: superseded
 created-at: '2026-10-27T02:15:39.545328+00:00'
 breadth: ''
 skill: intermediate
@@ -73,6 +73,8 @@ CONSOLIDATION 2026-11-22 POWER-BASELINE: PWR05's unique acceptance is retained u
 
 2026-11-27 read-only CPU capability preflight: Intel package energy domains absent in the execution environment; existing probe reports unsupported/no_energy_counters. RAPL energy and range files not exposed. Require host-side readable package counters or equivalent synchronized instrumentation before claiming system energy acceptance. No host configuration change. GPU held by unrelated serving workload.
 
+2026-11-30 RV4897: superseded by existing owner. PWR16 owns full per-BDF/CPU/wall phase-energy and idle diagnostic acceptance in the same stock/efficient/stock campaign. Missing CPU sensors remain explicit nonpass, PWR12/15/17 independent.
+
 ## Change Log
 
 - 2026-10-27T02:15:39.545328+00:00 (created-by): Created by agent
@@ -88,3 +90,6 @@ CONSOLIDATION 2026-11-22 POWER-BASELINE: PWR05's unique acceptance is retained u
 - RV4683
 - 2026-11-26T23:13:06.718785+00:00 (updated-by): Updated: section:notes, section:steps, section:acceptance_criteria
 - 2026-11-27T00:36:03.069944+00:00 (updated-by): Updated: section:notes
+- RV4897
+- 2026-11-30T05:58:06.105095+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:00:35.269982+00:00 (state-transition): State: pending → superseded

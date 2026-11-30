@@ -2,7 +2,7 @@
 id: RCS26
 order: 0
 plan: build-radiance-components
-state: pending
+state: superseded
 created-at: '2026-11-26T01:36:23.064898+00:00'
 breadth: ''
 skill: advanced
@@ -64,6 +64,8 @@ RV4754: use existing affected owner/row/family metadata for necessary baseline s
 
 2026-11-30 RV4823: compiler dependency scope and model/owner inventory already delivered; retain actual 130/124 build evidence and fail-closed closure. No second taxonomy, compiler scanner or build path. RCS27 absorbs RCS28 qualification integration; VTP60 independently owns scheduler screens.
 
+2026-11-30 RV4899: superseded by existing owner. RCS27 owns independent offline affected-scope/lexical/compose/pin integration gate; no loss of compiler closure, exclusion, stale/unknown refusal or runtime scope requirements.
+
 ## Change Log
 
 - 2026-11-26T01:36:23.064898+00:00 (created-by): Created by agent
@@ -76,3 +78,6 @@ RV4754: use existing affected owner/row/family metadata for necessary baseline s
 
 - RV4823
 - 2026-11-30T02:30:50.732011+00:00 (updated-by): Updated: section:title, section:steps, section:notes
+- RV4899
+- 2026-11-30T05:58:21.146879+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:00:50.853619+00:00 (state-transition): State: pending → superseded

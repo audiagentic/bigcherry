@@ -81,6 +81,8 @@ Prefer source-proven removal or trivial native seam adoption only if fewer edits
 
 RUM16 source review review: prioritize actual upstream engine patch seams over duplicate independent kernel implementations. Bump branch faf56052f has first bounded reduction (35 stock patches, 659 union anchors; 17 targeted tests and full composed-source diff passed); syntax/build/runtime not qualified. Latest main 2c00f7c95 includes RSC26 rad0078/79 and #1932 calibration data changes, must reconcile before release. RUM16/RSC29 own detailed follow-on; no broader reduction blocks baseline. Evidence docs/evidence/2026-11-30-rel02-patch-reduction/README.md.
 
+2026-11-30: RCS27 includes former RCS26 offline affected selection; former VTP63 is VTP60 serving stage, same carry status. MEN24/MEN17 exact candidate gate and working-build-first sequence unchanged. Use shared Radiance campaign roadmap and existing exact evidence receipts, no blanket GPU rerun or new prerequisite.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -111,3 +113,4 @@ RUM16 source review review: prioritize actual upstream engine patch seams over d
 - 2026-11-30T05:27:08.319156+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:41:26.959290+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:43:27.772391+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:05:18.521902+00:00 (updated-by): Updated: section:notes

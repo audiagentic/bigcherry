@@ -69,6 +69,8 @@ Transferred MEN21: one managed Radiance capture/replay/report/balance workflow. 
 
 Transferred MEN20/21 shared native provenance: bench/workloads.py:158 still resolves flashnext/pids/engine and --manifest; replace only Radiance lookup with existing actual owner status/control endpoint and run-dir receipt, bind PID/start time/endpoint/current generation, candidate binary/source/model, resolved settings and power. Explicit historical evidence reader stays read-only; no newest-record fallback, no second registry or legacy launch shim. Unknown provenance cannot qualify; stale PID, two owners, wrong port, stop during measurement and one intended YAML arm change (including port/power) tests. Preserve exact same build and common evidence schema. RCS08 consumes this for setting A/B and MEN17 exact release gate; keep named caller and wrapper migration obligations.
 
+Transferred MEN18: existing bigcherry remote run/status/wait/list, no second executor or native supervisor; run tools/tests/cli/test_remote_run.py offline fake-host preflight/teardown/stalled/failed cases. In first already-authorized real Radiance helper-ab campaign, launch named task using remote run with exact ref, clean configured campaign tree/shared work root, owner/lease and idle checks; await via remote wait, persist ID/ref/config/host/log/terminal status and stall diagnostics. Link real receipt and offline result; no extra GPU launch just to prove remote wrapper. If remote path not authorized or receipt absent, gate remains outstanding.
+
 ## Notes
 
 Owner, 2026-10-15: consolidate and clean up, be process focused, follow the automated llama.cpp build/patch/test/validate/promote workflow. Performance work (RAD06 pipelining, 27B GEMM/AR) resumes on top of this.
@@ -104,7 +106,7 @@ Consolidates MEN03/04/06/08 and generic CLI portions of MEN10. Native adapters, 
 4. Inventory surviving lab scripts with TOOL_DISPOSITION; prove replacements, retain justified diagnostics. Consume MEN20/21 commands.
 5. Reuse exact MEN24/MEN17 patch-to-release receipts; exercise only missing contract.
 
-
+2026-11-30: implement shared Radiance qualification execution view in NEXT_EXECUTION_ROADMAP.md through existing run planning and receipts; before GPU work enumerate missing/invalidated cells, compatible prior receipts and independent repeats, launch/time budget and stop conditions. Report planned/actual GPU launches and avoided duplicates; reuse one run across owners only on matching identity and metric; do not introduce another orchestrator.
 
 ## Change Log
 
@@ -137,3 +139,5 @@ Consolidates MEN03/04/06/08 and generic CLI portions of MEN10. Native adapters, 
 - 2026-11-30T04:41:37.679074+00:00 (updated-by): Updated: section:description
 - 2026-11-30T04:41:46.068601+00:00 (updated-by): Updated: section:steps
 - 2026-11-30T04:42:26.051070+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:57:26.638652+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T06:05:26.446719+00:00 (updated-by): Updated: section:notes

@@ -55,6 +55,8 @@ Current acceptance scope: 2026-11-27: absorb PWR02/PWR10. After PWR15/PWR12, qua
 
 Final owner-selected scope: use only stock and efficient at the specified 210 W settings. Working numeric thresholds in latest note, strict correctness and restoration. Preserve historical 300 W comparison without further runs.
 
+Transferred PWR01 (independent measurement gate within existing stock/efficient/closing-stock campaign): synchronize per-BDF GPU W samples, CPU package energy and wall meter if available with unloaded/HIP-resident/loaded idle/post-request idle, cold-to-boost, single-stream decode, long/doc prefill (42K) and 8-session phases as applicable. Same build/driver/BDF/effective controls, warmed envelope and cooling, output/token counts, throughput, TTFT and dispersion, actual clocks/hotspot/memory/health. Integrate W*dt and RAPL wrap; report GPU-only, CPU+GPU and wall J/token separately, no double count or cross-date mixed phases. All inventory cards including unused observation-only 6900, after warmup/60s, per-thread CPU, explain >15W GPU or >2% CPU consumer with queue/ASPM evidence; PWR06 owns any driver mitigation, no unauthorized host writes. Publish per-phase/model page evidence. CPU counters absent in earlier environment; require accessible synchronized counters or equivalent before CPU+GPU acceptance, not silently substitute GPU-only. Retain stock/efficient only, PWR12 independent arithmetic/memory/thermal screen and PWR15 transaction/recovery before promotion.
+
 ## Notes
 
 2026-11-26: R9700 read-only probe shows OD_SCLK_OFFSET (signed -500..1000 MHz, current 0), voltage -200..0 mV current 0, MCLK1259, cap300 W range210..330. Independent BF16/FP32 768 square hipBLASLt baseline passes in captures 20261126T080808Z-gpu-ai-screen-21022b43708e and 20261126T080906Z-gpu-ai-screen-e326d84ca65f. Mixed settings request refused before writes in 20261126T080920Z-gpu-ai-screen-1e457e9a4260: no platform shader-offset transaction backend. Native resolver also refuses offsets; both restore models assume absolute shader ceiling for voltage. All four original snapshots matched. PWR16 owns backend work. Cap-only 270/240/210 W sweep queued behind release acceptance; no new cap result yet.
@@ -81,6 +83,8 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 
 2026-11-29: back to pending until PWR15 and the delayed PWR12 allow it; not complete. Remaining: repeated dense and MoE campaign with exact restore, health, numerical and energy gates; the earlier 210 W comparison ended in a restore-journal failure.
 
+2026-11-30 RV4897: PWR01 superseded here; whole-system measurement already explicitly bound to PWR16, not another launch matrix. Prior four-card idle result historical (5-6W each XTX, 6W tail, 20W R9700, 1.1% CPU). Existing ENG09 efficient-parity receipts may satisfy compatible throughput cells, not energy/stability/restore on their own. Preserve PWR17 ordinary-start source/status observation independent and PWR12 platform screen; no new profile or power writes.
+
 ## Change Log
 
 - 2026-11-26T08:12:38.552070+00:00 (created-by): Created by agent
@@ -103,3 +107,5 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 - 2026-11-27T03:14:05.940167+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:02.515358+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:41.364092+00:00 (state-transition): State: in_progress → pending
+- 2026-11-30T05:56:07.523366+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T05:56:15.447963+00:00 (updated-by): Updated: section:notes

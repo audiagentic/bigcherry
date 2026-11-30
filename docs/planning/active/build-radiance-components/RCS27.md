@@ -11,7 +11,7 @@ priority: P1
 work: M
 ---
 
-# Affected kernel qualification, native oracles and exact evidence reuse
+# Canonical affected-kernel selection, qualification and exact evidence reuse
 
 ## Description
 
@@ -64,6 +64,10 @@ Use unit_harness.py --model-graph with actual baseline and candidate saved /grap
 Transferred RCS28: bind actual per-rank issue/provider/geometry/phase/role, composed source/build and kernel digests, exact reference/oracle, workload, layout, physical BDF, resolved power and controls to existing native plan/campaign/qualification receipts. Declared graph, missing/failed hashes, stale/failed reference, skipped/unconverged replay, resource-only or timing-only pass are nonpass. Prove exact reuse and invalidation for mismatched source, provider, geometry, device, power, workload, controls or reference. Reuse existing platform records and authorized power transaction, stock-candidate-stock restore with PWR15; PWR12 independent arithmetic/stability and PWR16 production quality/energy remain mandatory where applicable. Historical PWR08/10/02 requirements retained through current owners. Diagnostic/inconclusive/rejected/eligible recommendation only, never automatic activation. MRC08 owns portable export; MEN17 independent release acceptance.
 
 Transferred VTP60 native kernel scope: use rad-tune for declared variants, rad-kbench for independent correctness/replay where available, rad-info and actual rank-aware graph/issue for scope; validate equivalent coverage before retiring wrappers. Exact native KV format/TP ownership/pipeline/geometry must match serving, reuse shared format resolver; rad0071 is experimental branch, not approved or in recipe. Retain supported FP8/mixed formats and refusal, do not revive retired packed formats without MEN24 actual reach proof. Missing tool capability or execution permission remains explicit nonpass; use independent existing oracle if native timer has none. No tuning-cache promotion on wrong graph. VTP60 retains scheduler/phase correlation, VTP63 actual concurrency cells, ENG04/06 format quality and capacity.
+
+Transferred RCS26 offline selection gate before any discrete GPU work: reuse r3_groups.cmake/tsv, patch registry, component targets and origins, configure actual membership and exclusions, compiler dep log via unit_harness.py plan --deps-build. Build group, qualification family and runtime row remain distinct. Complete lexical literal suffix expansion from owner/target metadata, nested namespaces/macros/raw strings/attributes/conditional and ordinary helper exceptions. Wire existing affected scope into pin-triage, compose_check and pin-bump automatically, cover shared headers, new/removed/unrecorded path widens, stale/partial inventory refuses; no unsupported scope silently passes. Synthetic added/excluded/overlay units and actual lint/compose/selected-build tests. Preserve 130/124 real build evidence, 1/6/118 unit closures, one source per dimension, no new catalogue or full build. Source-proven unaffected scope only narrows selected tests; ABI/reference/provider changes still invalidate dependent runtime evidence. MEN24/17 phase and release acceptance unchanged.
+
+Transferred MEN01 per-card inventory: use current installed build, source pin/license/NOTICE and actual role/provider/architecture/format/ABI coverage for each of four physical cards, including unsupported roles and actual issued rows, source-built health evidence via MEN17/MEN24. Reuse existing bigcherry inventory and LAYOUTS/model docs, not 1.3 assumptions. Current supported IQ8R/IQR Qwen 27B and native drafter; old MXFP4/block-FP8 control retired by owner. No synthetic claim of supported gfx1030 engine role. ENG01 owns paired 24K attribution and API baseline; MEN05 numerical comparison independent.
 
 ## Notes
 
@@ -123,6 +127,10 @@ No replay: the family's kernel code is identical to the release, and there is no
 
 2026-11-30 RV4861: absorbs VTP45 steps2/3: only if actual new supported geometry, generate selftest instantiation from current layout/geometry catalogue, check real built plugin coverage (negative dropped row), reduce allowlist; historical 608 kernels/21 packed cases not current proof. For current supported shapes declaration refusal names full layout/head_dim/gqa/block/operation/arch tuple, negative unsupported block/fused operation. Reuse RCS26 provider inventory and RCS12 guard; no retired packed positive sweep.
 
+2026-11-30 RV4899/RV4900: RCS26 absorbed as independent first offline scope stage; MEN01 actual provider/card inventory transferred here. Existing unit harness and exact receipt joins only. Historical compiler closure evidence 130 units/124 objects is not automatic gate integration proof; lexical exceptions and wiring still open. RCS29/30 and RUM16 use this same selection and validation, not duplicate testing; REL02 baseline ordering unchanged.
+
+2026-11-30: apply shared campaign roadmap. Source-proven unaffected unit/row can reuse exact independent oracle; changed dependency, layout, ABI, provider or reference invalidates dependent proof. No blanket GPU sweep, no auto-pass for unsupported or missing row. Preserve actual issue and separate integrated release receipt.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -155,3 +163,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 - 2026-11-30T02:31:13.875301+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:31:21.818749+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:50:20.251818+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:56:46.668993+00:00 (updated-by): Updated: section:title
+- 2026-11-30T05:56:54.549272+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T05:57:02.420473+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T05:57:10.817241+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:05:41.593815+00:00 (updated-by): Updated: section:notes

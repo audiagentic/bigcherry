@@ -53,6 +53,8 @@ Transferred ENG03: matched 1/2/4/6/8-stream same-prompt runs, exact effective se
 
 2026-11-30 RAD21 deferred until current exposed helper wait plus captured C1 cost model and C2 standalone independent bulk-slot probe prove gain; do not infer concurrency from metadata ring. Keep existing single-chunk path. RWQ01/05 deferred until current actual multi-rank transport costs justify new codec; no mandatory Flash-Next TP2 requalification.
 
+Transferred MEN01/MEN02 independent acceptance: current supported IQ8R/IQR Qwen 27B native DFlash2 on actual R9700, current pin/build/model/quant/KV/context, native /completion and llama-compatible API identical prompt/tokenizer/sampling/reference client; TTFT/prefill/decode, variation and hashes/logits or explicit noncomparability; compare historical reference only when matched. Reuse existing same-condition 24K prefill kernel census and reference census if valid, otherwise capture missing Radiance 24K rocprofv3 attribution in same dense campaign with separate unprofiled control. Explain which kernel family and architecture causes measured prefill difference, not aggregate or old container speed. RCS27 current per-card actual coverage, MEN17 health/install and MEN05 independent quality. No new llama.cpp run or scope change without separate authorization; if matched reference missing, keep comparison noncomparable, not pass.
+
 ## Notes
 
 Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-profile-policy-on.
@@ -78,3 +80,4 @@ Source: gateway prior-work audit 2026-11-10; my first attempts: runs/engine-prof
 - 2026-11-30T02:48:17.310418+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:50:43.257856+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:14:35.071455+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T05:57:18.467413+00:00 (updated-by): Updated: section:acceptance_criteria
