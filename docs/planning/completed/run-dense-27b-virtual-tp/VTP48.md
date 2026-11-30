@@ -2,7 +2,7 @@
 id: VTP48
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-23T20:42:25.061342+00:00'
 breadth: ''
 skill: advanced
@@ -71,6 +71,8 @@ Ceiling basis (2026-11-24): the 0.5 ms at one stream is a compute-feasibility mo
 
 **2026-11-24 ACCEPT-WORK (exploratory).** No regression is expected from adding a row for M <= 8 that is selected only where the replay shows it faster; a hypothesis until the scratch replay exists. The earlier 'likely NO-GO above M 5' stays a prediction, not a gate.
 
+2026-11-30 RV4838: superseded by VTP37; exact packed-dot small-M candidate, six shapes, M>=6 crossover and >=10% isolated plus 1/4-stream gain, byte and spill gates transferred. Not measured; retain hypothesis/no-go, no retired VTP47 dependency.
+
 ## Change Log
 
 - 2026-11-23T20:42:25.061342+00:00 (created-by): Created by agent
@@ -83,3 +85,9 @@ Ceiling basis (2026-11-24): the 0.5 ms at one stream is a compute-feasibility mo
 - 2026-11-23T21:15:08.429046+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-11-23T22:51:40.135239+00:00 (updated-by): Updated: section:notes
 - 2026-11-23T23:21:26.385098+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4838
+- 2026-11-30T03:05:19.458271+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:07:25.394545+00:00 (state-transition): State: pending → superseded
