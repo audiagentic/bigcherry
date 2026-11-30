@@ -72,7 +72,9 @@ BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description
           "    log_rank_tags(cfg_.tp > 1);\n",
           "    log_rank_tags(cfg_.tp > 1);\n"
           "    /* BC_RSC26_KARG_SHADOW_APPLY: before the first queue exists, so every queue gets its shadow. */\n"
-          "    (void)aql_set_karg_shadow(cfg_.aql_karg_shadow ? 1 : 0);\n",
+          "#if defined(RAD_HAVE_HIP) && RAD_HAVE_HIP\n"
+          "    (void)aql_set_karg_shadow(cfg_.aql_karg_shadow ? 1 : 0);\n"
+          "#endif\n",
           "BC_RSC26_KARG_SHADOW_APPLY", "the one place bring-up starts the device layer"),
 ))
 
