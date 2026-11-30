@@ -660,6 +660,9 @@ int explain_command(int argc, char** argv) {
                         [](const std::string& s) { return s.starts_with("engine.radiance_home="); }))
             throw std::runtime_error("installed release refusal: runtime home is bound to verified prefix");
         opts.sets.push_back("engine.radiance_home=" + Json((*prefix / "radiance_home").string()).dump());
+        // As a start does: NAME.yaml of --configs, else BIGCHERRY_CONFIGS, else the verified bundle's configs/.
+        const char* env = std::getenv("BIGCHERRY_CONFIGS");
+        if (opts.configs.empty() && (!env || !*env)) opts.configs.push_back(*prefix / "configs");
     }
     if (!native_config.empty() &&
         (opts.model_root.empty() || !fs::is_regular_file(native_config) || !fs::is_directory(opts.model_root)))
