@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 from typing import Any, Iterator
 
-from ..core import engines
+from ..core import engines, paths
 
 SCHEMA = 1
 DIRECTIONS = ("higher-better", "lower-better")
@@ -252,6 +252,7 @@ class CandidateRuntime:
     build_plan_id: str
     binary_sha256: str
     upstream_revision: str
+    payload_sha256: str = ""
 
     def verify(self, layout: engines.EngineLayout) -> Path:
         from ..build.builds import binary_hash
@@ -275,6 +276,16 @@ class CandidateRuntime:
             if attestation is None:
                 raise ValueError("candidate source attestation missing")
             _verify_source(source, attestation)
+            if layout.name == engines.RADIANCE:
+                from ..release.runtime_assets import BundleError, candidate_payload_sha256
+                if not self.payload_sha256:
+                    raise ValueError("candidate runtime payload digest missing; repeat canonical lane verification")
+                try:
+                    actual = candidate_payload_sha256(self.build_dir, paths.REPO_ROOT)
+                except (OSError, BundleError) as exc:
+                    raise ValueError(f"candidate runtime payload invalid: {exc}") from exc
+                if actual != self.payload_sha256:
+                    raise ValueError("candidate runtime payload SHA-256 mismatch")
         except (OSError, KeyError, TypeError, ValueError, StopIteration, CampaignBuildError) as exc:
             raise AcceptanceError(f"candidate runtime verification failed: {exc}") from exc
         return binary
@@ -429,12 +440,15 @@ def accept(
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
+    if candidate is not None:
+        candidate.verify(layout)
     passed = all(r.passed for r in results)
     evidence = output / EVIDENCE_NAME
     evidence.write_text(json.dumps({
         "schema": SCHEMA, "engine": layout.name, "started": started, "passed": passed,
         "entries": [r.document() for r in results],
         **({"candidate": {"build_plan_id": candidate.build_plan_id, "binary_sha256": candidate.binary_sha256,
-                          "upstream_revision": candidate.upstream_revision}} if candidate else {}),
+                          "upstream_revision": candidate.upstream_revision,
+                          "payload_sha256": candidate.payload_sha256}} if candidate else {}),
     }, indent=2) + "\n", encoding="utf-8")
     return passed, results, evidence

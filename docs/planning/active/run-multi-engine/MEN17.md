@@ -136,6 +136,8 @@ REL02 candidate card-free preflight docs/evidence/2026-11-30-rel02-patch-reducti
 
 Native acceptance design gap confirmed: RadianceAdapter.parses_execution_attestation=False; benchmark refuses required evidence and only supports native YAML for quality. Corrected actual-arm preflight, 92 tests pass. Use existing native session/strict manifest/start receipts (radiance_lab_records._session_context, workloads.py and run_records); bind exact candidate/model/layout and clean terminal owner receipt. Quality reference inventory in REL02 HOST-PREFLIGHT.md; do not relabel legacy diagnostics or claim stored reference fully validated. Existing qualified gate unchanged.
 
+Implemented candidate payload digest in existing canonical lane outcome/state; reuse runtime_files and digest; check before and after acceptance, refuse old unsealed state. 243 regression tests and five focal tests pass; actual refreshed payload verified. See docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. This closes build-side member identity, not native execution/provider admission. No legacy diagnostic promotion.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -187,3 +189,4 @@ Native acceptance design gap confirmed: RadianceAdapter.parses_execution_attesta
 - 2026-11-30T06:05:33.550580+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:11:35.966372+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T07:32:38.155652+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:09:00.692969+00:00 (updated-by): Updated: section:notes

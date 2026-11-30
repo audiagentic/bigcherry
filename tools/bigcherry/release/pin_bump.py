@@ -149,6 +149,7 @@ class PinBumpState:
     lane_build_plan_id: str = ""
     lane_build_dir: str = ""
     lane_build_binary_sha256: str = ""
+    lane_build_payload_sha256: str = ""
     #: MEN16: the explicit --cpu-smoke-build override, saved so a resume reuses it and a different one is refused.
     cpu_smoke_build_override: str = ""
     evidence_gate: dict[str, Any] = field(default_factory=dict)
@@ -195,6 +196,7 @@ class PinBumpState:
                 "build_plan_id": self.lane_build_plan_id,
                 "build_dir": self.lane_build_dir,
                 "binary_sha256": self.lane_build_binary_sha256,
+                "payload_sha256": self.lane_build_payload_sha256,
             }
             d["cpu_smoke"] = {"status": self.cpu_smoke_status, "build_override": self.cpu_smoke_build_override}
             d["accept"] = {"status": self.accept_status}
@@ -295,6 +297,7 @@ class PinBumpState:
             lane_build_plan_id=str(lane_build_state.get("build_plan_id", "")),
             lane_build_dir=str(lane_build_state.get("build_dir", "")),
             lane_build_binary_sha256=str(lane_build_state.get("binary_sha256", "")),
+            lane_build_payload_sha256=str(lane_build_state.get("payload_sha256", "")),
             evidence_gate=data.get("evidence_gate", {}),
         )
 
@@ -1293,6 +1296,7 @@ class LaneBuildOutcome:
     build_plan_id: str
     build_dir: Path
     binary_sha256: str
+    payload_sha256: str = ""
 
 
 class LaneBuildError(Exception):
@@ -1330,10 +1334,19 @@ def execute_lane_build(*, engine: str, lane: str, run_id: str) -> LaneBuildOutco
     (result,) = results.values()
     if isinstance(result, Exception):
         raise LaneBuildError("build", f"{type(result).__name__}: {result}")
+    directory = build_directory(context, result.source_slice_id, result.build_plan)
+    payload = ""
+    if engine == engines.RADIANCE:
+        from .runtime_assets import BundleError, candidate_payload_sha256
+        try:
+            payload = candidate_payload_sha256(directory, context.project_root)
+        except (OSError, BundleError) as exc:
+            raise LaneBuildError("build", f"cannot seal candidate runtime: {exc}") from exc
     return LaneBuildOutcome(
         build_plan_id=result.build_plan_id,
-        build_dir=build_directory(context, result.source_slice_id, result.build_plan),
+        build_dir=directory,
         binary_sha256=result.binary_ref.content_hash,
+        payload_sha256=payload,
     )
 
 
@@ -1489,7 +1502,8 @@ def run_phase_accept(*, engine: str, out_dir: Path, target_ref: str, vendor_root
         candidate = None
         if state is not None and state.lane_build_status == "passed":
             candidate = acceptance.CandidateRuntime(Path(state.lane_build_dir), state.lane_build_plan_id,
-                                                    state.lane_build_binary_sha256, state.to_sha)
+                                                    state.lane_build_binary_sha256, state.to_sha,
+                                                    state.lane_build_payload_sha256)
         passed, results, evidence = acceptance.accept(_paths.REPO_ROOT, layout, None, out_dir,
                                                       candidate=candidate)
     except (acceptance.AcceptanceError, _engines.EngineError, FileExistsError) as exc:
@@ -1658,6 +1672,7 @@ def _rewind_compile_if_tree_changed(
     state.lane_build_plan_id = ""
     state.lane_build_dir = ""
     state.lane_build_binary_sha256 = ""
+    state.lane_build_payload_sha256 = ""
     state.cpu_smoke_status = ""
     state.accept_status = ""
     return True
@@ -2330,6 +2345,7 @@ def _run_phases(
                     state.lane_build_plan_id = canonical_outcome.build_plan_id
                     state.lane_build_dir = str(canonical_outcome.build_dir)
                     state.lane_build_binary_sha256 = canonical_outcome.binary_sha256
+                    state.lane_build_payload_sha256 = canonical_outcome.payload_sha256
             state.compile_platform = platform_name or ""
             state.compile_tree_oid = compile_tree_oid
             state.advance(report_dir, "compile", "evidence")
@@ -2369,7 +2385,7 @@ def _run_phases(
                                           "the canonical build checked during compile is missing or changed",
                                           recommended_actions=["restore the checked build or start a fresh bump"])
                     outcome = LaneBuildOutcome(state.lane_build_plan_id, Path(state.lane_build_dir),
-                                               state.lane_build_binary_sha256)
+                                               state.lane_build_binary_sha256, state.lane_build_payload_sha256)
                 else:
                     outcome = run_phase_lane_build(
                         engine=engine, lane=lane, run_id=f"pin-bump-{state.run_id[:12]}", target_ref=target_ref)
@@ -2378,6 +2394,7 @@ def _run_phases(
                 state.lane_build_plan_id = outcome.build_plan_id
                 state.lane_build_dir = str(outcome.build_dir)
                 state.lane_build_binary_sha256 = outcome.binary_sha256
+                state.lane_build_payload_sha256 = outcome.payload_sha256
                 _record_release_note(
                     vendor_root,
                     f"pin-bump lane build: {lane} build_plan_id={outcome.build_plan_id} "

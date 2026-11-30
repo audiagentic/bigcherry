@@ -348,12 +348,18 @@ class CandidateRuntimeTests(unittest.TestCase):
             (root / "bigcherry-build-metadata-radiance.json").write_text(json.dumps(
                 {"build_plan_id": "plan", "binary_hash": digest, "source_slice_id": "slice"}))
             (root / "CMakeCache.txt").write_text(f"CMAKE_HOME_DIRECTORY:INTERNAL={root}/source\n")
-            c = acc.CandidateRuntime(root, "plan", digest, "rev")
-            with mock.patch("bigcherry.campaign.workers._source_attestation", return_value=object()) as source, mock.patch("bigcherry.campaign.workers._verify_source"):
+            c = acc.CandidateRuntime(root, "plan", digest, "rev", "a" * 64)
+            with mock.patch("bigcherry.campaign.workers._source_attestation", return_value=object()) as source, mock.patch("bigcherry.campaign.workers._verify_source"), mock.patch(
+                    "bigcherry.release.runtime_assets.candidate_payload_sha256", return_value="a" * 64) as payload:
                 self.assertEqual(c.verify(layout), binary)
                 source.assert_called_once_with(root / "source", upstream_revision="rev", source_slice_id="slice")
                 with self.assertRaisesRegex(acc.AcceptanceError, "plan ID mismatch"):
                     acc.CandidateRuntime(root, "wrong", digest, "rev").verify(layout)
+                with self.assertRaisesRegex(acc.AcceptanceError, "payload digest missing"):
+                    acc.CandidateRuntime(root, "plan", digest, "rev").verify(layout)
+                payload.return_value = "b" * 64
+                with self.assertRaisesRegex(acc.AcceptanceError, "payload SHA-256 mismatch"):
+                    c.verify(layout)
                 binary.write_bytes(b"changed")
                 with self.assertRaisesRegex(acc.AcceptanceError, "binary SHA-256 mismatch"):
                     c.verify(layout)

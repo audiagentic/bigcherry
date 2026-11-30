@@ -27,3 +27,13 @@ FlashNext full logp.f16 SHA-256 a6e1faf4d7f491edaaebede95b58fed5987802ec31c7e971
 Raw task receipts under work/rel02-canonical-de7ef0c41: outcome.json, retry.log, component-gates.json, component-gates-retry.log, explain/summary.json and cpu-smoke/cpu-smoke.json. Keep exact build and source identities above for reuse; do not substitute a different binary. Canonical lane build and declared component gates pass; separate composition syntax phase, native engine-only linked test fixtures, MEN17 acceptance integration, measured quality/performance, installed Gate E and REL01 carry decision remain outstanding. No release promotion.
 
 Subsequent main reconciliation: 3d5e21e35 (release metadata, documentation, XTX power-profile example 2500 MHz and tests only). No engine/patch/component build inputs changed since de7ef0c41. Reconciled branch power-profile and release-line pytest suite: 36/36 passed. The actual built commit remains de7ef0c41; do not infer a new release artifact from a documentation/config example merge.
+
+## Refreshed helper YAML candidate
+
+Main ff130fceb (platform 2.5.0 and #1964 runtime helper_profile.yaml) reconciled at 9ff66de64. Canonical lane passed with same source slice, pin and toolchain; new plan 28aeaa6e8e845bbf1d1e0c3864be9cc9, engine SHA-256 unchanged. 73 ABI/layout checks, 94 component CTests (5/48/41), 21 native YAML explain and CPU smoke pass on refreshed build.
+
+Separate HIP OFF / FFmpeg OFF / O0 native test build: bc_b16_kv_runtime_test, bc_kv_layout_contract_test, bc_rank_devices_test, bc_shared_slot_test, bc_native_fleet_config_test, bc_native_managed_test. Initial 5/6 due to omitted radtest_over fixture; built that test-only target, reran 6/6. No production change or GPU workload.
+
+MEN17: reuse release runtime_files/digest, seal unstripped payload in LaneBuildOutcome and bump state; require digest before/after acceptance. Missing or changed digest refuses. 243/243 regression tests, five focal tests pass after persistence assertion. Actual refreshed 108-member payload sealed and independently verified after host gates: b2e6904277cc6138c40bbb0b2b183d5da36f75d65e42ba3a89227ecf078844f9. Not an installed archive digest or proof of loaded runtime selection. Native execution receipt integration and measured acceptance remain open. Legacy declarations still refused.
+
+Raw receipts: work/rel02-helper-yaml/{build.log,outcome.json,component-gates.log,json,native-host.log,native-host-retry.log,final-host.log,explain/summary.json,cpu-smoke/cpu-smoke.json,sealed-outcome.json,identity-tests.log}. No new kernel changes.

@@ -165,6 +165,24 @@ class RuntimeAssetsTests(unittest.TestCase):
             assets.restore(archive, checksum, asset, self.root,
                            self.path / "other-work", self.sdk)
 
+    def test_candidate_payload_binds_plugins_owner_data_and_membership(self):
+        seal = lambda: assets.candidate_payload_sha256(self.build, self.root)
+        before = seal()
+        for path in (self.build / "radiance_home/kernels/libr3moe.so",
+                     self.build / "radiance_home/bin/bc-serve",
+                     self.build / "radiance_home/helpers/r3_moe_worker",
+                     self.root / "engines/radiance/helper_profile.yaml"):
+            original = path.read_bytes()
+            path.write_bytes(original + b"\nchanged")
+            self.assertNotEqual(seal(), before)
+            path.write_bytes(original)
+            self.assertEqual(seal(), before)
+        added = self.build / "radiance_home/kernels/extra.so"
+        added.write_bytes(b"new member")
+        self.assertNotEqual(seal(), before)
+        added.unlink()
+        self.assertEqual(seal(), before)
+
     def test_benchmark_catalogs_are_not_runtime_members(self):
         # Both files are present in the build fixture, but never ship.
         for name in ("radiance_home/kernels.rkb", "radiance_home/kernels_moe.rkb"):
