@@ -2,7 +2,7 @@
 
 Upstream pin: `fe12b49a610b6b7f57f747a84369441a258fabe3`.
 
-42 composed patches; **659 anchor edits** (624 upstream, 35 on patch-created files; 681 expected match sites); 689 total edits, 30 in created files; 84 upstream files.
+42 composed patches; **660 anchor edits** (625 upstream, 35 on patch-created files; 682 expected match sites); 690 total edits, 30 in created files; 84 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -15,8 +15,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0002_moe_remote_handoff` | 10 | 5 | 40 | 40 | 45 | 2279 | 52854 |
 | `rad0016_vtp14_rank_code_selection` | 11 | 5 | 38 | 38 | 43 | 5760 | 52292 |
 | `rad0045_expert_route_replay` | 15 | 0 | 36 | 36 | 36 | 3102 | 27790 |
+| `rad0055_step_phase_trace` | 5 | 0 | 30 | 30 | 30 | 4777 | 15278 |
 | `rad0036_prefill_governor` | 11 | 1 | 29 | 29 | 30 | 8060 | 38014 |
-| `rad0055_step_phase_trace` | 4 | 0 | 29 | 29 | 29 | 4694 | 15135 |
 | `rad0048_abi44_kv_contract` | 9 | 1 | 28 | 28 | 29 | 1805 | 9303 |
 | `rad0054_attn_prefill_fp8` | 11 | 0 | 25 | 24 | 25 | 1500 | 16621 |
 | `rad0049_qwen4exp_e4m3_kv` | 7 | 1 | 23 | 23 | 24 | 2166 | 16136 |
@@ -94,6 +94,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `libr4d/r4d_model_bf16.hip` | 2 | 5 | 212 | `rad0051_b16_kv_kernels`, `rad0053_v4_kv_layouts` |
 | `arch/common/rad_block_mlp_q.h` | 2 | 4 | 618 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0030_int8_pipelined_prefill` |
 | `abi/rad_runtime.h` | 2 | 2 | 154 | `rad0025_multiseq_pipelined_prefill`, `rad0045_expert_route_replay` |
+| `core/CMakeLists.txt` | 2 | 2 | 170 | `rad0055_step_phase_trace`, `rad0070_managed_native_entry` |
 | `core/runtime/issue.cpp` | 2 | 2 | 167 | `rad0045_expert_route_replay`, `rad0055_step_phase_trace` |
 | `tests/arch_fakes.h` | 2 | 2 | 112 | `rad0002_moe_remote_handoff`, `rad0045_expert_route_replay` |
 | `tests/abi_layout_table.h` | 1 | 9 | 375 | `rad0048_abi44_kv_contract` |
@@ -123,7 +124,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `arch/common/rad_block_attn_gated.h` | 1 | 1 | 25 | `rad0018_vtp14_n2_tp_ownership` |
 | `arch/common/rad_block_gdn.h` | 1 | 1 | 27 | `rad0018_vtp14_n2_tp_ownership` |
 | `arch/common/rad_block_mlp.h` | 1 | 1 | 33 | `rad0018_vtp14_n2_tp_ownership` |
-| `core/CMakeLists.txt` | 1 | 1 | 87 | `rad0070_managed_native_entry` |
 | `core/build/rad_build.h` | 1 | 1 | 50 | `rad0016_vtp14_rank_code_selection` |
 | `core/kvstream/bringup.cpp` | 1 | 1 | 64 | `rad0050_b16_kv_runtime_contract` |
 | `core/mem/vram_budget.h` | 1 | 1 | 189 | `rad0029_rank_own_split` |
@@ -146,8 +146,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 35 |
+| `radiance` | 34 |
 | `radiance-diag` | 37 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 36 |
-| `radiance-vtp44-evidence` | 39 |
+| `radiance-routing-evidence` | 35 |
+| `radiance-vtp44-evidence` | 38 |

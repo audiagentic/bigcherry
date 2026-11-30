@@ -112,6 +112,12 @@ int main() {
         check(take(good, {}, true, "{\"kind\":\"other\"}") == 2, "a foreign document");
         check(take(good, {"--bc-heat-launch-nonce", std::string(32, 'a')}) == 2, "a heat nonce for a measuring start");
         check(take(good, {"--bc-step-phase-dir", "relative"}) == 2, "a relative step-phase dir");
+        if (!bc_serving_step_phase_supported())
+            check(bc_serving_managed_last_refusal().find("requires the radiance-diag source") != std::string::npos,
+                  "stock engine silently accepted a trace request");
+        else
+            check(bc_serving_managed_last_refusal().find("safe absolute directory") != std::string::npos,
+                  "diagnostic engine failed the wrong phase path check");
         check(take(good, {"--bc-heat-launch-nonce", "x", "--bc-heat-launch-nonce", "y"}) == 2, "a repeated flag");
         // Accepted document, then the bind matrix (each refusal leaves the process unmanaged).
         check(take(good) == 0, "a good admission was refused");

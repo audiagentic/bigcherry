@@ -21,6 +21,8 @@
 namespace rad::fleet { struct FleetConfig; }
 namespace bc::serving { struct EngineAdmission; }
 
+/* Compiled engine capability, independent of configuration and admission. */
+bool bc_serving_step_phase_supported();
 /* 0: nothing to do, or done. Otherwise the exit code (2), after one message on stderr. */
 int bc_serving_managed_take_flag(int* argc, char*** argv);
 int bc_serving_managed_bind(rad::fleet::FleetConfig* fleet);

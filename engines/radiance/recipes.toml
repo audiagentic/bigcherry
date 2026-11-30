@@ -41,7 +41,6 @@ patches = [
   "rad0052_b16_kv_geometries",
   "rad0053_v4_kv_layouts",
   "rad0054_attn_prefill_fp8",
-  "rad0055_step_phase_trace",
   "rad0064_owned_weighted_head",
   "rad0074_session_beyond_pool",
   "rad0073_growth_error_status",
@@ -64,6 +63,11 @@ required-state = "diagnostic"
 # Validated collective timeline is a diagnostic capability, not a stock build obligation.
 [patch-set.ar-timeline]
 patches = ["rad0023_ar_timeline"]
+required-state = "validated"
+
+# Detailed HIP event timing is selected only by radiance-diag.
+[patch-set.step-phase-trace]
+patches = ["rad0055_step_phase_trace"]
 required-state = "validated"
 
 # VTP44 evidence tools are selected only by radiance-vtp44-evidence.
@@ -103,9 +107,9 @@ patch-sets = ["serving-core"]
 
 [source.radiance-diag]
 class = "diagnostic"
-description = "The pinned upstream source with the production patch sets plus remote-MoE diagnostics (rad0004) and one-shot collective timeline (rad0023); build it with build.moe-diag."
+description = "The pinned upstream source with the production patch sets plus remote-MoE diagnostics (rad0004), one-shot collective timeline (rad0023) and step-phase trace (rad0055); build it with build.moe-diag."
 overlay = false
-patch-sets = ["serving-core", "moe-remote-diag", "ar-timeline"]
+patch-sets = ["serving-core", "moe-remote-diag", "ar-timeline", "step-phase-trace"]
 
 [source.radiance-routing-evidence]
 class = "diagnostic"

@@ -34,6 +34,14 @@ std::string g_heat_launch_nonce;
 std::string g_step_phase_dir; // owner-only serving diagnostic; never part of the plan
 }  // namespace
 
+bool bc_serving_step_phase_supported() {
+#ifdef BC_STEP_PHASE_TRACE
+    return true;
+#else
+    return false;
+#endif
+}
+
 extern "C" const char* bc_serving_step_phase_dir() {
     return g_step_phase_dir.empty() ? nullptr : g_step_phase_dir.c_str();
 }

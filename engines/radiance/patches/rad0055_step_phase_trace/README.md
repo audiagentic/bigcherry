@@ -7,6 +7,8 @@ Scope: Per-rank, per-op decode timing for a native serving start, selected by `-
 
 ## Summary
 
+For the 2.4.1 candidate, this patch is selected only by the existing radiance-diag source. The matched engine advertises its compiled capability through native inspection; stock or older engines without the capability refuse trace requests before measuring, and the engine independently refuses the private trace flag. Use the diagnostic bundle for capture; runtime requalification is pending.
+
 The serving owner passes an authenticated run-directory path to the engine only when `--step-phase-trace` is given on a
 native `serve` or `start`. The engine then brackets recorded device stretches, live passes and KV copy/wait intervals
 with HIP events and writes one JSONL file per rank.

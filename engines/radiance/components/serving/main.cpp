@@ -78,7 +78,7 @@ void usage() {
            "                     for quality) while serving, on a lab-profile plan measured afresh and never stored, with\n"
            "                     no power apply; at stop every step must have committed or the exit is nonzero\n"
            "         [--native-config YAML --model-root DIR]  select native YAML for a v3 named start\n"
-           "         [--step-phase-trace]  opt-in per-rank HIP event trace in run-dir; changes timing\n"
+           "         [--step-phase-trace]  per-rank HIP event trace (radiance-diag only); changes timing\n"
            "         pre-measure strict-v2 power admission, optional hardware write only with a profile that "
            "applies or the explicit\n"
            "         opt-in; own one session in the foreground: measured manifest (a named start "
@@ -605,6 +605,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     inputs.named_config = config_name;
     inputs.work_root = work_root;
     inputs.quality_score = quality.has_value();
+    inputs.step_phase_trace = step_phase_trace;
     const bool lab_serve = lab_experiment.has_value() && !quality;
     inputs.lab_experiment = std::move(lab_experiment);
     inputs.calibration_records_file = std::move(calibration_records);

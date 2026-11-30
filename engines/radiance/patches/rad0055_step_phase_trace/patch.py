@@ -469,4 +469,12 @@ ISSUE_CPP = FilePatch(path="core/runtime/issue.cpp", language="none",
 """, "BC_RUM09_HAZ_ISSUE_LANE"),
 ))
 
-PATCHES = (CTX_H, CTX_CPP, ISSUE_CPP, STAGE_CPP)
+# A capability of the actual composed engine, not a runtime/build-profile claim.
+CORE_CMAKE = FilePatch(path="core/CMakeLists.txt", language="none",
+    description="Advertise compiled step-phase instrumentation to the managed entry", edits=(
+    rep("phase-capability", 'target_compile_definitions(rad_core PUBLIC RAD_VERSION="${PROJECT_VERSION}")',
+        'target_compile_definitions(rad_core PUBLIC RAD_VERSION="${PROJECT_VERSION}")\n'
+        'target_compile_definitions(rad_core PRIVATE BC_STEP_PHASE_TRACE=1)',
+        "target_compile_definitions(rad_core PRIVATE BC_STEP_PHASE_TRACE=1)"),
+))
+PATCHES = (CTX_H, CTX_CPP, ISSUE_CPP, STAGE_CPP, CORE_CMAKE)

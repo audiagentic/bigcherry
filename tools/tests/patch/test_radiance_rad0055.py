@@ -10,18 +10,23 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _vtp_promotion_support import assert_promoted_recipe, load_patch_files
+from _vtp_promotion_support import load_patch_files
 
 PACKAGE = "rad0055_step_phase_trace"
 PATCH_DIR = REPO / "engines/radiance/patches" / PACKAGE
 
 
 class StepPhaseTraceTests(unittest.TestCase):
-    def test_package_is_in_the_production_set_behind_the_serving_manifest(self):
+    def test_package_is_only_in_the_diagnostic_source(self):
         meta = tomllib.loads((PATCH_DIR / "patch.toml").read_text())
         self.assertEqual(meta["requires"], ["rad0070_managed_native_entry"])
         self.assertEqual(meta["plan-ids"], ["RUM09"])
-        assert_promoted_recipe(self, PACKAGE)
+        from bigcherry.patch.compose_check import production_ids
+        recipes = tomllib.loads((REPO / "engines/radiance/recipes.toml").read_text())
+        for source in recipes["source"]:
+            self.assertEqual(PACKAGE in production_ids("radiance", source), source == "radiance-diag")
+        edits = {e.id: e.text for f in load_patch_files(PACKAGE) for e in f.edits}
+        self.assertIn("target_compile_definitions(rad_core PRIVATE BC_STEP_PHASE_TRACE=1)", edits["phase-capability"])
 
     def test_the_trace_has_no_environment_input_and_one_owner_path(self):
         text = (PATCH_DIR / "patch.py").read_text()
