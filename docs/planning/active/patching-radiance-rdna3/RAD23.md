@@ -104,6 +104,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 2026-11-26 roadmap reconciliation at 165d6f724: RCS14 residual real role/topology hardware acceptance absorbed jointly with RCS12: existing v26 counts and tests are delivered; no protocol migration. Preserve representative TP1 two-helper and TP2 one-helper exact output and speed/KLD proof; TP3+remote only if admitted separate helper capacity and actual supported workload, otherwise explicit refusal. No arbitrary support for all counts; RCS12 checks generic shape/geometry and typed limits.
 
+2026-11-30 owner-approved format scope: RAD13 is deprecated because old Qwen block-FP8 expert compute is refused by upstream; do not qualify or extend it as a supported worker backend. MEN24 owns source/capability retirement after reachability audit; retain generic model-derived format admission/refusal, native INT8 activation U4 codebook/E4M3 scales, BF16 protected experts and supported helper topology. Any future native model variant requires its own real graph/provider and quality proof. Historical FP8 timings remain evidence.
+
 ## Current evidence reconciliation (2026-11-10)
 
 The old future-tense KLD/test notes were written before later runs. The 2G tail is the conservative named default; the 14G+CPU-combine flashnext-4gpu layout exists. RAD46 v1.17.0 4G/14G p99.9 gate failures supersede the earlier pass for current quality decisions. RHP10 closed the long-context tail matrix. See the linked status matrix; do not rerun it.
@@ -587,3 +589,8 @@ the R9700's 16-20 W idle (ASPM, root). Stage A of hot placement is in place reco
 - RV4241
 - 2026-11-20T02:30:52.024772+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-11-25T19:01:54.016721+00:00 (updated-by): Updated: section:notes
+- RV4763
+- 2026-11-30T00:02:59.109003+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:05:35.821552+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:25:23.459120+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:27:17.497939+00:00 (updated-by): Updated: section:notes

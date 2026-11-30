@@ -2,7 +2,7 @@
 id: RAD36
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-29T05:25:15.204887+00:00'
 breadth: ''
 skill: advanced
@@ -72,6 +72,8 @@ BACKLOG TRIAGE 2026-11-04 (CLOSE; revalidated against main 6eb31a708, verdict CO
 
 REOPENED 2026-11-04 (owner decision): Qwen3.8-27B is a live target, so this item is not obsolete. The triage closed it only because it is outside the Flash-Next four-card queue; that is a priority question, not a reason to close. It stays pending at its own priority and is not part of the core-first order (hot placement, RAD46).
 
+Owner-approved supersession 2026-11-30: measured bottleneck was retired MXFP4 target verification, not exclusively the drafter. Historical PR #451 and results remain. VTP37/VTP57 own native INT8/IQR small-M verification; MEN24/RCS27 retain reachable plain MXFP4 drafter. Old 100 tok/s target retired, not passed. See RV4773.
+
 ## Change Log
 
 - 2026-10-29T05:25:15.204887+00:00 (created-by): Created by agent
@@ -84,3 +86,9 @@ REOPENED 2026-11-04 (owner decision): Qwen3.8-27B is a live target, so this item
 - 2026-11-04T04:10:05.317193+00:00 (state-transition): State: pending → deprecated
 - 2026-11-04T05:03:36.282723+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T05:03:42.318908+00:00 (state-transition): State: deprecated → pending
+
+## Reviews
+
+- RV4773
+- 2026-11-30T00:10:28.330608+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:15:39.997712+00:00 (state-transition): State: pending → superseded

@@ -79,6 +79,8 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 
 CONSOLIDATION 2026-11-22 PHASE-5: receive MEN02. MEN01 is the engine introduction and hardware inventory owner; MEN02's first R9700 27B working lane is the model-level baseline slice of that same engine-introduction task, not another serve/build subsystem. Original acceptance still applies; the transferred gate is unfinished. Source is superseded for duplicate planning ownership, not completed on implementation, benchmark or live-hardware criteria. Where Vulkan is involved, implementation remains paused by owner directive.
 
+2026-11-30 owner-approved controlling format scope: Retire mandatory first-working-lane legacy MXFP4 checkpoint and block-FP8 drafter control, not comparative API/hardware acceptance. Use supported current IQ8R/IQR Qwen 27B with actual native drafter, exact current pin and R9700/provider inventory; old-format results are historical only. Preserve matching tokenizer/sampling, TTFT/prefill/decode and independent quality evidence.
+
 ## Change Log
 
 - 2026-10-08T20:36:00.311928+00:00 (created-by): Created by agent
@@ -98,3 +100,5 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive MEN02. MEN01 is the engine introductio
 
 - RV4529
 - 2026-11-22T11:08:40.451923+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- RV4781
+- 2026-11-30T00:19:35.138968+00:00 (updated-by): Updated: section:notes

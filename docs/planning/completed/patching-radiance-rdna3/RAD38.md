@@ -2,7 +2,7 @@
 id: RAD38
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-31T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -57,6 +57,14 @@ Large: engine kernels and two plugins on an upstream-pinned tree, re-done at eve
 
 **2026-11-14.** On gfx1100 every 8-bit KV plane is converted in software on each read (`r3_compat.h` `r3_e4m3_to_f32`); the dense 27B fp8 cache decodes at 39.4 ms a step at 60k against 32.6 ms for bf16. Step 1's K-only / V-only comparison should record speed per plane on gfx1100 as well as quality, and `k16_v8` should be costed after RAD53.
 
+Owner-approved supersession 2026-11-30: VTP43/ENG06 delivered mixed K16/V8 (bf16_fp8 and bf16_i8). ENG04 inherits outstanding long-context Flash-Next BF16-reference quality, precision attribution and capacity; retain FP8 KV at eight sessions. Not a claim of original 500K/1M acceptance. See RV4776.
+
 ## Change Log
 
 - 2026-11-14T06:59:42.927826+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4776
+- 2026-11-30T00:10:53.594779+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:16:01.667748+00:00 (state-transition): State: pending → superseded

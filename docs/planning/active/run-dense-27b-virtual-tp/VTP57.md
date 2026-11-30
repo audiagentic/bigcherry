@@ -64,8 +64,18 @@ Medium. Risk is occupancy and re-read traffic when slicing; the form-and-arch ru
 
 2026-11-26 roadmap reconciliation at 165d6f724: Narrow to remaining head NT3/NT4 private bytes, padding/row-class cost and actual per-weight decode bottleneck; shipped head, native fragments and chained wide forms in bc-iqr. Use docs/evidence/2026-11-25-iqr-deep-ship and overlay verification. No reimplementation of already gated 44 symbols or archive candidates; byte identity/resource/replay and actual serving only where changed. Keep acceptance explanation of residual IQ8R gap.
 
+2026-11-30 format rebaseline: RAD36/RAD47 historical small-M/row-crossover findings are reusable methodology for actual IQR target verification and vocabulary rows only. Do not reproduce obsolete MXFP4 target model timings; preserve independent output, resource and serving gates and qualify any changed reachable drafter path separately.
+
 ## Change Log
 
 - 2026-11-24T04:47:19.958194+00:00 (created-by): Created by agent
 - 2026-11-24T04:47:38.589362+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-11-25T19:02:10.841773+00:00 (updated-by): Updated: section:notes, section:title
+
+## Reviews
+
+- RV4760
+- 2026-11-30T00:02:09.027888+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:04:45.382787+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:24:46.010917+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:26:40.143910+00:00 (updated-by): Updated: section:notes

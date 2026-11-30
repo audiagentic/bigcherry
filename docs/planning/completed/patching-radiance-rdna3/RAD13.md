@@ -2,7 +2,7 @@
 id: RAD13
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: deprecated
 created-at: '2026-10-19T12:23:26.909976+00:00'
 breadth: ''
 skill: advanced
@@ -61,6 +61,8 @@ Unverified by the review: an existing compatible FP16 grouped-GEMM plugin regist
 
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "MERGE into RCS05/RCS09 model-general backend" was NOT applied; this item stays open. Why: PR #330 implemented FP8 block-scaled worker execution (engines/radiance/components/moe-remote/moe_backend.h:20,105-109), but RAD13.md:64-74 still records two-stream/prefill performance and FP8 KL-floor qualification gaps. RCS05.md:18-39 and RCS09.md:18-41 only cover backend modularity and shape; RAD14.md:18-39 covers kernel geometry but is itself being merged into RCS10, which does not explicitly own the distinct quality and end-to-end FP8 model gate. Active items that reference this one: BCOP327, BCOP328, BCOP329, BCOP330, BCOP331, BCOP332, BCOP337, BCOP338, BCOP339, PRBE18. Keep the remaining FP8 model-level performance and numerical-quality qualification open until a lasting owner is specified.
 
+Owner-approved retirement 2026-11-30. Upstream retired Qwen block FP8 compute; PR #330 and unresolved performance/KL findings remain historical. RAD23 owns native expert admission and MEN24 owns source retirement with reachability proof. See RV4772 for full rationale.
+
 ## Change Log
 
 - 2026-10-19T12:23:26.909976+00:00 (created-by): Created by agent
@@ -77,3 +79,9 @@ Built on radiance 1.8.0's own `moe_gemm_fp8a8` row and the plain quantisers; the
 - Tooling added: `fastbuild.sh` (incremental worker and plugin rebuild in an existing lane build: seconds instead of 25 minutes), capture version 3 with `capture_upgrade.py`, `R3_MOE_WORKER_LAYERS`, the KL, bisect, shadow and mask-only configs under tools/lab/radiance/qwen35b-*.
 - Open: FP8 decode GEMV (RAD14), the 2-stream and prefill/first-token cost, the engine's MTP acceptance collapse, KL floor calibration against a higher-precision reference, R9700-vs-worker per-route comparison to confirm the accumulation hypothesis.
 - 2026-11-04T04:23:50.587962+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4772
+- 2026-11-30T00:10:09.226765+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:15:30.961443+00:00 (state-transition): State: pending → deprecated
