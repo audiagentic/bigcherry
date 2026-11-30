@@ -51,6 +51,9 @@ Single authority per fact and policy, no new manifest or compatibility path, mea
 
 ## Notes
 
+2026-11-30: RSC24 A/B/C now own former RSC23/24/25 external runtime data, init and timers. All remain independent current-release gates; no overlap with post-2.4 source reduction. RSC27 normal-start collection remains separate.
+
 ## Change Log
 
 - 2026-11-30T04:23:22.692283+00:00 (created-by): Created by agent
+- 2026-11-30T05:27:16.108301+00:00 (updated-by): Updated: section:notes

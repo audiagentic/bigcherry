@@ -2,7 +2,7 @@
 id: RSC25
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-11-29T23:31:10.241231+00:00'
 breadth: ''
 skill: ''
@@ -51,9 +51,15 @@ Every operator-relevant time limit can be set in YAML, appears in explain with i
 
 ## Notes
 
-
+2026-11-30 RV4893 superseded by RSC24 gate C. Full timer inventory, typed YAML, explain source and short card-free acceptance retained; required REL01 unchanged. No timer implementation or pass.
 
 ## Change Log
 
 - 2026-11-29T23:31:10.241231+00:00 (created-by): Created by agent
 - 2026-11-29T23:31:20.536690+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria
+
+## Reviews
+
+- RV4893
+- 2026-11-30T05:26:28.784585+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:28:51.831139+00:00 (state-transition): State: pending → superseded
