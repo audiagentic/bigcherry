@@ -218,7 +218,7 @@ int main(int argc, char** argv) {
         using bc::serving::EngineAdmission;
         // A member added to EngineAdmission changes this size: extend the wire (engine_admission_to_json/from_json) and
         // this test's expectations before updating it.
-        static_assert(sizeof(EngineAdmission) == 408, "EngineAdmission changed: extend the wire and this test");
+        static_assert(sizeof(EngineAdmission) == 440, "EngineAdmission changed: extend the wire and this test");
         const auto serving = bc::serving::engine_admission_from_manifest(measured, false);
         check(serving.ok() && serving.value().expected && !serving.value().measuring && !serving.value().bdfs.empty(),
               "no serving admission from a measured manifest");
@@ -227,6 +227,13 @@ int main(int argc, char** argv) {
         if (back.ok() && bc::serving::engine_admission_to_json(back.value()) != wire) std::cerr << wire.dump(1) << "\n" << bc::serving::engine_admission_to_json(back.value()).dump(1) << "\n";
         if (!back.ok()) std::cerr << v3::render_human("admission", back.error());
         check(back.ok() && bc::serving::engine_admission_to_json(back.value()) == wire, "the admission wire lost or invented a member");
+        {   // RSC26: the tier's verify setting crosses the wire; anything but a known value is refused
+            Json checked = wire; checked["host"]["kv_tier_verify"] = "sample";
+            const auto taken = bc::serving::engine_admission_from_json(checked);
+            check(taken.ok() && taken.value().kv_tier_verify == "sample", "the wire dropped kv_tier_verify");
+            checked["host"]["kv_tier_verify"] = "some";
+            check(!bc::serving::engine_admission_from_json(checked).ok(), "an unknown kv_tier_verify was admitted");
+        }
         {   // a KL run: its files, no plan to admit; record and score each have one shape
             const auto record = bc::serving::engine_admission_from_manifest(
                 measured, false, EngineAdmission::Quality{true, "/ref", "/corpus", ""});

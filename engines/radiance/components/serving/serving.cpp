@@ -94,6 +94,12 @@ const std::vector<Field>& schema_fields() {
         add("memory.host_kv_mib", "integer", 12288,
             "launcher HOST_KV_MIB=12288 measured interim; derive RSC03", "derived",
             "startup-only", 0, UINT32_MAX);
+        add("memory.host_kv_policy", "string", "fixed",
+            "RSC26: fixed: memory.host_kv_mib as given. auto: bc-serve sizes it from the measured plan and the host's room",
+            "policy", "startup-only", 0, 0, {"fixed", "auto"});
+        add("memory.kv_tier_verify", "string", "sample",
+            "RSC26: the engine's check of what the host KV tier gives back (--kv-tier-verify); used when the tier is on",
+            "policy", "startup-only", 0, 0, {"off", "sample", "all"});
         add("memory.host_reserve_mib", "integer", nullptr,
             "calibrated: max(calibration.host_reserve.floor_mib, ceil(calibration.host_reserve.total_fraction_ppm x "
             "MemTotal / 10^6)); a site hard_floors entry may only raise it", "derived", "startup-only",
@@ -1260,6 +1266,15 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             Json::array({"memory.helper_budgets_mib"}));
     }
 
+
+    // RSC26: auto has no number until a plan is measured. The measuring start gets a 1 MiB tier, so that its plan
+    // reserves the tier's VRAM staging, which does not grow with the tier's size; the writer then sets the size. A
+    // number set elsewhere (the layout, the site, --set) stands.
+    if (value_at(values, "memory.host_kv_policy") == "auto" &&
+        provenance.at("memory.host_kv_mib").at("origin") == "schema-default")
+        put(values, provenance, *field_for("memory.host_kv_mib"), kHostKvProbeMib, "derived",
+            "memory.host_kv_policy = auto, before a plan is measured: the measuring start's tier",
+            Json::array({"memory.host_kv_policy"}));
 
     const auto native_value = [&](const char* key, const Json& value) {
         Field field = *field_for(key);

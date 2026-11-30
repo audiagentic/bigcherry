@@ -302,6 +302,16 @@ int main(int argc, char** argv) {
             check(key_for(with_pin, "pin-c.yaml") == key_for(with_pin, "pin-d.yaml"),
                   "the same YAML bytes gave different native plan keys");
         }
+        {   // RSC26: a plan measured with a host tier reserved its VRAM staging, one without did not; neither serves
+            // the other. The tier's size is not in the key: it is derived from the plan.
+            const auto key_with = [&](uint64_t tier_vram_mib) {
+                Json changed = inputs.resolved.values;
+                changed["engine"]["prefix_cache_mib"] = tier_vram_mib;
+                return sv::plan_key_inputs(changed, facts, model_identity, engine_identity, "", &*inputs.native_config);
+            };
+            check(key_with(0) != key_with(4096) && key_with(4096) == key_with(8192),
+                  "the plan key does not separate a measurement with a host tier from one without");
+        }
         const fs::path cache_dir = temporary.path / "plan-cache";
         const sv::OwnerMeasurementEvidence owner{"v3-writer-attempt", sv::sha256_hex(measuring.text)};
         const auto stored = sv::plan_cache_store_owned(cache_dir, native_key, native_plan, rank_demand,

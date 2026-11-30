@@ -1,4 +1,5 @@
 #include "v2/p1_measurement.h"
+#include "admission.h"
 
 #include <algorithm>
 #include <limits>
@@ -49,7 +50,7 @@ Result<Json> publish_p1_measurement(const P1Native& m) {
     return fail("engine_plan.kv_one_session", "engine KV bytes of one full context required");
   // One session's KV is its pages plus fixed per-sequence state, so it need not
   // divide by the context; rounding up never undersizes retained KV.
-  const int64_t kv_per_token = (p.kv_one_session.bytes - 1) / m.context_target_tokens + 1;
+  const int64_t kv_per_token = host_kv_bytes_per_token(p, m.context_target_tokens);
   if (!positive(kv_per_token) || !count(m.unowned_expert_bytes) ||
       !count(m.resident_other_bytes) || !count(m.host_reserve_bytes) ||
       !positive(m.mem_available_bytes) || !positive(m.cgroup_headroom_bytes) ||

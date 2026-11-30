@@ -89,6 +89,12 @@ void reply(int fd, int status, const std::string& body) {
 }
 } // namespace
 
+// A figure of the fake plan that a case moves (the tier's VRAM pool, the checkpoints it wants), else `otherwise`.
+static int64_t fake_env(const char* name, int64_t otherwise) {
+    const char* given = std::getenv(name);
+    return given ? std::atoll(given) : otherwise;
+}
+
 int main(int argc, char** argv) {
     using nlohmann::json;
     using Clock = std::chrono::steady_clock;
@@ -569,11 +575,11 @@ int main(int argc, char** argv) {
         json plan_doc = {
             {"plan_version", 1}, {"producer", "radiance --plan-memory (rad0011)"},
             {"host", json::array()},
-            {"checkpoints", {{"slot_bytes", 1048576}, {"floor_slots", 8}, {"want_slots", 72},
+            {"checkpoints", {{"slot_bytes", 1048576}, {"floor_slots", 8}, {"want_slots", fake_env("TEST_FAKE_WANT_SLOTS", 72)},
                               {"from", "engine plan (fake measurement)"}}},
             {"kv_one_session", {{"bytes", std::max<int64_t>(4096, m.value("max_context", int64_t{4096}))},
                                   {"from", "engine plan (fake measurement)"}}},
-            {"host_kv_tier", {{"slot_bytes", 262144}, {"block_tokens", 16}, {"pool_tokens", 4096},
+            {"host_kv_tier", {{"slot_bytes", 262144}, {"block_tokens", 16}, {"pool_tokens", fake_env("TEST_FAKE_TIER_POOL_TOKENS", 4096)},
                                 {"from", "engine plan (fake measurement)"}}},
             {"vram", {{"claimable", 10}, {"statics", 1}, {"elastic", 9}, {"experts", 0}, {"kv", 9},
                        {"stage", 0}, {"kv_resolved", 9}, {"expert_floor", 0}, {"kv_ceiling", 9},

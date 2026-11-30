@@ -8,7 +8,7 @@ namespace bc::serving {
 namespace {
 
 using Json = nlohmann::json;
-enum class Kind { text, integer, boolean, integers, scalar };
+enum class Kind { text, integer, integer_or_auto, boolean, integers, scalar };
 
 [[noreturn]] void refuse(const std::string& path, const std::string& what) {
     throw std::invalid_argument("x-bigcherry: " + path + " " + what);
@@ -18,7 +18,8 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
     static const std::map<std::string, std::map<std::string, Kind>> table = {
         {"power", {{"profile", Kind::text}}},
         {"service", {{"objective", Kind::text}, {"quality", Kind::text}, {"retention", Kind::text}}},
-        {"memory", {{"host-pool-mib", Kind::integer}, {"host-kv-mib", Kind::integer},
+        {"memory", {{"host-pool-mib", Kind::integer}, {"host-kv-mib", Kind::integer_or_auto},
+                    {"kv-tier-verify", Kind::text},
                     {"host-reserve-mib", Kind::integer}, {"tail-budget-mib", Kind::integer},
                     {"helper-budgets-mib", Kind::integers}}},
         {"handoff", {{"heat", Kind::text}, {"histogram", Kind::text}, {"histogram-period-s", Kind::integer},
@@ -68,6 +69,10 @@ Json section(const Json& source, const std::string& key) {
         switch (sections().at(key).at(field)) {
             case Kind::text: name(value, at); break;
             case Kind::integer: whole(value, at, 0); break;
+            case Kind::integer_or_auto:
+                if (!value.is_string()) whole(value, at, 0);
+                else if (value != "auto") refuse(at, "must be an integer of at least 0, or auto");
+                break;
             case Kind::boolean:
                 if (!value.is_boolean()) refuse(at, "must be true or false (quote nothing, coerce nothing)");
                 break;

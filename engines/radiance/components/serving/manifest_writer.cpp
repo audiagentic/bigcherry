@@ -1,4 +1,5 @@
 #include "manifest_writer.h"
+#include "admission.h"
 #include "data_files.h"
 
 #include "calibration.h"
@@ -139,58 +140,99 @@ Json calibration_entries(const Resolved& r, const fs::path& cache) {
     return out;
 }
 
-/* spec.resources.host: the values the launcher runs with, and the checkpoint slots the RSC03 host ledger plans for
- * them (measured consumers and checkpoint store from the plan, the calibrated share and host KV tier target). */
-Json resources_of(const ManifestInputs& in, const Json& calibration) {
-    const Json& mem = in.resolved.values.at("memory");
-    Json host = {{"pool_mib", mem.at("host_pool_mib")}, {"kv_mib", mem.at("host_kv_mib")}, {"reserve_mib", mem.at("host_reserve_mib")}};
-    if (!in.measured) return host;   // no plan, no consumers to ledger: the checkpoint slots follow from the measured plan
-    auto cal = [&](const char* key) -> const Json* {
-        for (const Json& e : calibration)
-            if (e.at("key") == key) return &e.at("value");
-        return nullptr;
-    };
+const Json* calibrated(const Json& calibration, const char* key) {
+    for (const Json& e : calibration)
+        if (e.at("key") == key) return &e.at("value");
+    return nullptr;
+}
+
+/* What the RSC03 host ledger plans from: the measured consumers and checkpoint store, the host pool the launcher runs
+ * with, and the calibrated margin and checkpoint share. The tier's own fields are the caller's. */
+LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, const Json& calibration) {
+    const Json& mem = r.values.at("memory");
     LedgerInputs li;
-    li.host_facts = in.resolved.facts.at("host");
+    li.host_facts = r.facts.at("host");
     li.reserve_mib = mem.at("host_reserve_mib");
-    for (const v2::PlanHostConsumer& c : in.measured->plan.plan.host)
+    for (const v2::PlanHostConsumer& c : measured.plan.host)
         li.consumers.push_back({c.name, static_cast<uint64_t>(c.bytes), residence_of(c.residence), c.from, c.remedy});
     // What the engine allocates and its neighbours hold besides the plan's own consumers (RSC08 S3: before this the ledger
     // planned slots the host could not hold, and the engine stopped at start): the host pool the launcher runs with (pinned;
     // the plan echoes it and the check demands it equal), and the host memory the helpers and the engine itself held in the
     // measuring start that produced the plan (pageable, measured: stored with the cache entry; MemAvailable above is read now).
     constexpr uint64_t kMiB = 1048576;
-    const bool has_helpers = !in.resolved.manifest.at("process_helpers").empty();
-    if ((has_helpers && in.measured->plan.resident.helpers_mib == 0) || in.measured->plan.resident.engine_mib == 0)
+    const bool has_helpers = !r.manifest.at("process_helpers").empty();
+    if ((has_helpers && measured.resident.helpers_mib == 0) || measured.resident.engine_mib == 0)
         fail("the measured plan has no resident host memory of the helpers and the engine: measure it again");
     // The manifest pool is per rank; Radiance 2.1's CLI takes its aggregate, while the launch adapter preserves this value after parsing.
     // Account for the physical pool once per engine rank before power/helper startup.
-    const uint64_t ranks = in.resolved.values.at("engine").at("tp").get<uint64_t>();
+    const uint64_t ranks = r.values.at("engine").at("tp").get<uint64_t>();
     li.consumers.push_back({"host_pool", ranks * mem.at("host_pool_mib").get<uint64_t>() * kMiB, Residence::pinned,
                             "resources.host.pool_mib x engine.tp (the launcher's pool; the engine pins it once per rank at start)",
                             "lower memory.host_pool_mib"});
-    li.consumers.push_back({"helpers", in.measured->plan.resident.helpers_mib * kMiB, Residence::pageable,
+    li.consumers.push_back({"helpers", measured.resident.helpers_mib * kMiB, Residence::pageable,
                             "measured in the measuring start: the helpers' resident anonymous and shared memory", ""});
-    li.consumers.push_back({"engine_start", in.measured->plan.resident.engine_mib * kMiB, Residence::pageable,
+    li.consumers.push_back({"engine_start", measured.resident.engine_mib * kMiB, Residence::pageable,
                             "measured in the measuring start: what the engine's start-up took from MemAvailable before plan() ran", ""});
     // Memory left unplanned for what the host loses between this write and the engine's own check (calibrated; counted as a
     // pageable consumer so it comes out of every limit the ledger checks).
-    if (const Json* margin = cal("host_ledger_margin.mib"))
+    if (const Json* margin = calibrated(calibration, "host_ledger_margin.mib"))
         li.consumers.push_back({"drift_margin", margin->get<uint64_t>() * kMiB, Residence::pageable,
                                 "calibration.host_ledger_margin.mib: what the host loses between the manifest write and the engine's check", ""});
-    li.checkpoints = {static_cast<uint64_t>(in.measured->plan.plan.checkpoints.slot_bytes), static_cast<uint64_t>(in.measured->plan.plan.checkpoints.floor_slots),
-                      static_cast<uint64_t>(in.measured->plan.plan.checkpoints.want_slots), in.measured->plan.plan.checkpoints.from, "want", "plan"};
-    if (const Json* share = cal("checkpoint_share")) {
+    li.checkpoints = {static_cast<uint64_t>(measured.plan.checkpoints.slot_bytes), static_cast<uint64_t>(measured.plan.checkpoints.floor_slots),
+                      static_cast<uint64_t>(measured.plan.checkpoints.want_slots), measured.plan.checkpoints.from, "want", "plan"};
+    if (const Json* share = calibrated(calibration, "checkpoint_share")) {
         li.checkpoints.share = share->get<std::string>();
         li.checkpoints.share_from = "calibration.checkpoint_share";
     }
-    li.retention_keep = in.resolved.values.at("service").at("retention") == "keep";
+    li.retention_keep = r.values.at("service").at("retention") == "keep";
+    return li;
+}
+
+/* The host KV tier's retention target in tokens: what `tier_mib` holds, at most every session at full context. */
+int64_t retention_tokens(const CachedPlan& measured, int64_t tier_mib, int64_t context, int64_t sessions) {
+    const int64_t per_token = v2::host_kv_bytes_per_token(measured.plan, context);
+    if (per_token <= 0) throw std::runtime_error("the measured plan has no KV bytes per token");
+    return std::min<int64_t>(tier_mib * 1048576 / per_token, context * sessions);
+}
+
+/* memory.host_kv_policy = auto: the tier's size (ledger.h, host_kv_auto). The room is what the ledger leaves with the
+ * checkpoint store at its want. */
+HostKvSize auto_host_kv(const Resolved& r, const CachedPlan& measured, const Json& calibration) {
+    LedgerInputs li = ledger_inputs_of(r, measured, calibration);
+    if (!li.retention_keep) return {0, "off: service.retention = discard keeps no finished session"};
+    li.checkpoints.share = "want";
+    li.checkpoints.share_from = "memory.host_kv_policy = auto";
+    const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
+    HostKvSize size = host_kv_auto({static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
+                         static_cast<uint64_t>(tier.pool_tokens),
+                         r.values.at("service").at("max_sessions").get<uint64_t>(),
+                         r.values.at("service").at("max_context").get<uint64_t>()},
+                        host_ledger(li).host_kv_mib);
+    if (size.mib) {
+        // As S8 will derive it from the retention target, so the manifest carries this very number.
+        const int64_t context = r.values.at("service").at("max_context"), sessions = r.values.at("service").at("max_sessions");
+        const int64_t bytes = v2::host_kv_bytes_per_token(measured.plan, context) *
+                              retention_tokens(measured, static_cast<int64_t>(size.mib), context, sessions);
+        size.mib = static_cast<uint64_t>((bytes + 1048575) / 1048576);
+    }
+    return size;
+}
+
+/* spec.resources.host: the values the launcher runs with, and the checkpoint slots the RSC03 host ledger plans for
+ * them (measured consumers and checkpoint store from the plan, the calibrated share and host KV tier target). */
+Json resources_of(const ManifestInputs& in, const Json& calibration) {
+    const Json& mem = in.resolved.values.at("memory");
+    Json host = {{"pool_mib", mem.at("host_pool_mib")}, {"kv_mib", mem.at("host_kv_mib")}, {"reserve_mib", mem.at("host_reserve_mib")}};
+    // The engine checks the host copy of what it restores; with no tier there is nothing to check.
+    if (mem.at("host_kv_mib").get<uint64_t>() > 0) host["kv_tier_verify"] = mem.at("kv_tier_verify");
+    if (!in.measured) return host;   // no plan, no consumers to ledger: the checkpoint slots follow from the measured plan
+    LedgerInputs li = ledger_inputs_of(in.resolved, in.measured->plan, calibration);
     li.min_tier_bytes = static_cast<uint64_t>(in.measured->plan.plan.kv_one_session.bytes);
     // One value for the host KV tier: the manifest's resources.host.kv_mib is what the launcher runs with, so the ledger
     // plans for exactly that. A calibration target that disagrees would make the ledger plan for a tier the run does not
     // get; refuse it rather than pick one.
     const uint64_t kv_mib = mem.at("host_kv_mib").get<uint64_t>();
-    if (const Json* target = cal("host_kv_tier.target_mib"))
+    if (const Json* target = calibrated(calibration, "host_kv_tier.target_mib"))
         if (target->get<uint64_t>() != kv_mib)
             fail("resources.host.kv_mib (" + std::to_string(kv_mib) + ") differs from calibration host_kv_tier.target_mib (" +
                  std::to_string(target->get<uint64_t>()) + "): the memory plan would not match the run");
@@ -658,6 +700,30 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         outcome.plan_key = plan_key(key_inputs);
         return outcome;
     }
+    if (r.values.at("memory").at("host_kv_policy") == "auto" &&
+        r.provenance.at("memory.host_kv_mib").at("origin") == "derived") {
+        // RSC26: auto is sized here, from the measured plan and the room the host has now, before P1: one number
+        // reaches the retention target, the manifest and the engine's admission. (A number set by --set, such as the
+        // owner's 0 after an off decision, is not derived and stands.)
+        const HostKvSize size = auto_host_kv(r, *plan, calibration_entries(r, opts.calibration_cache));
+        const std::string line = "host KV tier (auto): " + std::to_string(size.mib) + " MiB, " + size.why;
+        if (!size.mib) {
+            // The cached plan reserved the tier's VRAM staging; an engine without a tier does not, so it is measured
+            // again without one.
+            outcome.kind = NativeWriterOutcome::Kind::host_kv_off;
+            outcome.notes = "bc-serve: " + line + "; measuring without a host tier\n";
+            return outcome;
+        }
+        opts.sets.push_back("memory.host_kv_mib=" + std::to_string(size.mib));
+        r = resolve(opts, facts, &request.settings);
+        r.provenance["memory.host_kv_mib"] =
+            Json{{"origin", "derived"}, {"source", line}, {"lifecycle", "startup-only"}};
+        r.manifest["provenance"] = r.provenance;
+        r.hash = sha256_hex(r.manifest.dump());
+        in.resolved = r;
+        outcome.host_kv_sized = true;
+        outcome.notes += line + "\n";
+    }
     if (request.settings.ngram_placement == "auto") {
         const auto selected = v.at("layout").at("engine_cards").get<std::vector<std::string>>();
         const auto ranks = decode_engine_rank_demand(plan->rank_demand, selected, "native n-gram placement receipt");
@@ -680,14 +746,12 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         throw std::runtime_error("the measured plan cache entry is not owned by the expected measuring attempt");
     {
         // P1: measure now, at every manifest written: the cached plan and per-rank demand, the owner map, and the
-        // host's live room. The retention target is the host KV tier the launcher runs with, over the measured KV
-        // density (one full session's KV over its context), at most every session at full context.
-        const int64_t ctx = v.at("service").at("max_context").get<int64_t>();
-        const int64_t sessions = v.at("service").at("max_sessions").get<int64_t>();
-        const int64_t per_token = (plan->plan.kv_one_session.bytes - 1) / std::max<int64_t>(1, ctx) + 1;
-        if (per_token <= 0) throw std::runtime_error("the measured plan has no KV per token");
+        // host's live room. The retention target is the host KV tier the launcher runs with, over the tier's measured
+        // bytes per token, at most every session at full context.
         const int64_t retention =
-            std::min<int64_t>(v.at("memory").at("host_kv_mib").get<int64_t>() * 1048576 / per_token, ctx * sessions);
+            retention_tokens(*plan, v.at("memory").at("host_kv_mib").get<int64_t>(),
+                             v.at("service").at("max_context").get<int64_t>(),
+                             v.at("service").at("max_sessions").get<int64_t>());
         const bool helpers = !r.manifest.at("process_helpers").empty();
         const Json sources = {
             {"engine_plan", plan->plan_json},

@@ -690,6 +690,14 @@
                   "description": "Host KV tier, MiB (`--prefix-cache-mib`).",
                   "$ref": "#/$defs/uint"
                 },
+                "kv_tier_verify": {
+                  "description": "What the engine checks of what the host KV tier gives back (`--kv-tier-verify`, managed patch rad0081): the host copy's sum on restore, of no entry, a sample or every one. bc-serve writes it exactly when `kv_mib` is not 0.",
+                  "enum": [
+                    "off",
+                    "sample",
+                    "all"
+                  ]
+                },
                 "reserve_mib": {
                   "description": "Host memory held back for the system, MiB (`--host-headroom-mib`).",
                   "$ref": "#/$defs/positive",

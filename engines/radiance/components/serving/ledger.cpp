@@ -174,4 +174,33 @@ Ledger host_ledger(const LedgerInputs& in) {
     return out;
 }
 
+HostKvSize host_kv_auto(const HostKvDemand& d, uint64_t room_mib) {
+    if (!d.slot_bytes || !d.block_tokens)
+        return {0, "the prefix cache indexes no paged KV group, so there is nothing a host tier could hold"};
+    constexpr uint64_t kMax = std::numeric_limits<uint64_t>::max();
+    // MiB, rounded up, of the slots `tokens` need; saturates instead of wrapping.
+    const auto mib_of = [&](unsigned __int128 slots) -> uint64_t {
+        const unsigned __int128 limit = static_cast<unsigned __int128>(kMax) * kMiB;
+        if (slots > limit / d.slot_bytes) return kMax;
+        return static_cast<uint64_t>((slots * d.slot_bytes + kMiB - 1) / kMiB);
+    };
+    const auto slots_of = [&](uint64_t tokens) -> uint64_t {
+        return tokens / d.block_tokens + (tokens % d.block_tokens ? 1 : 0);
+    };
+    // A slot holds one session's block: sessions do not share the partly filled last one.
+    const uint64_t working_set = mib_of(static_cast<unsigned __int128>(d.max_sessions) * slots_of(d.max_context));
+    const uint64_t pool_and_one =
+        mib_of(static_cast<unsigned __int128>(slots_of(d.pool_tokens)) + slots_of(d.max_context));
+    const uint64_t size = std::min(working_set, room_mib);
+    const std::string sizes = "working set " + std::to_string(working_set) + " MiB (" +
+                              std::to_string(d.max_sessions) + " sessions x " + std::to_string(d.max_context) +
+                              " tokens), host room " + std::to_string(room_mib) +
+                              " MiB after consumers and the checkpoint store, the VRAM pool plus one session " +
+                              std::to_string(pool_and_one) + " MiB";
+    if (size < pool_and_one)
+        return {0, "off: " + std::to_string(size) +
+                       " MiB would not hold what the VRAM pool holds and one full-length session more; " + sizes};
+    return {size, (size == working_set ? "the whole working set; " : "all the host room; ") + sizes};
+}
+
 }  // namespace bc::serving

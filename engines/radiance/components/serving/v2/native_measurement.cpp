@@ -1,4 +1,5 @@
 #include "v2/native_measurement.h"
+#include "admission.h"
 
 #include <algorithm>
 #include <limits>
@@ -73,7 +74,7 @@ Result<NativeMeasurementOutput> produce_native_measurement(const NativeMeasureme
     return fail("engine_plan.kv_one_session", "native per-session KV measurement missing");
   // KV bytes per token are the native full-session measurement over the target
   // context, rounded up: the session's fixed per-sequence state need not divide.
-  const int64_t kv_unit = (plan.kv_one_session.bytes - 1) / in.scope.context_target_tokens + 1;
+  const int64_t kv_unit = host_kv_bytes_per_token(plan, in.scope.context_target_tokens);
   if (!positive(kv_unit) ||
       (in.scope.kv_bytes_per_token != 0 && in.scope.kv_bytes_per_token != kv_unit))
     return fail("scope.kv_bytes_per_token",

@@ -1208,6 +1208,16 @@ ref = "uint"
 doc = "Host KV tier, MiB (`--prefix-cache-mib`)."
 
 [[field]]
+path = "/spec/resources/host/kv_tier_verify"
+radiance_option = "--kv-tier-verify"
+radiance_config = "Config.kv_tier_verify"
+optional = true
+kind = "enum"
+values = ["off", "sample", "all"]
+cpp_type = "KvTierVerify"
+doc = "What the engine checks of what the host KV tier gives back (`--kv-tier-verify`, managed patch rad0081): the host copy's sum on restore, of no entry, a sample or every one. bc-serve writes it exactly when `kv_mib` is not 0."
+
+[[field]]
 path = "/spec/resources/host/reserve_mib"
 radiance_option = "--host-headroom-mib"
 radiance_config = "Config.host_headroom_mib"

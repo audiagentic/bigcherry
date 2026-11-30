@@ -356,6 +356,9 @@ Json plan_key_inputs(const Json& values, const Json& facts, const std::string& m
             {"helper_budgets_mib", values.contains("memory") && values.at("memory").contains("helper_budgets_mib")
                                        ? values.at("memory").at("helper_budgets_mib") : Json::array()},
             {"engine_args", engine_args},
+            // The tier's size is not part of the plan (kNonPlanEngineKeys), but whether there is one is: its VRAM
+            // staging comes out of the budget the plan records.
+            {"host_kv_tier_staged", values.at("engine").value("prefix_cache_mib", uint64_t{0}) > 0},
             {"engine", engine}};
     if (native_config) {
         Json devices = Json::array();

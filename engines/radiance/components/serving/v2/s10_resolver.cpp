@@ -352,7 +352,9 @@ Result<Manifest> resolve_s10(const Manifest &base, const S10Inputs &in) {
   Manifest out = base;
   out.spec.plan.power = std::move(power_plan.value());
   out.spec.plan.resource_inputs = s8.resource_inputs;
+  const auto kv_tier_verify = out.spec.resources.host.kv_tier_verify;  // policy, not a measured resource
   out.spec.resources.host = s8.host;
+  if (s8.host.kv_mib > 0) out.spec.resources.host.kv_tier_verify = kv_tier_verify;
   // Keep unrelated qualified calibration keys; replace only the S8 keys.
   // No second handoff/margin policy or duplicate calibration entry is emitted.
   for (const auto &entry : s8.calibration_entries) {

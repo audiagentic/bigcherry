@@ -3420,6 +3420,7 @@ struct CarriedMeasurement {
     Json plan_json, rank_demand;
     HostResident resident;
     int64_t host_pool_mib = 0;
+    bool host_kv_staged = false;  // measured with a host KV tier, whose VRAM staging its budget reserved
     std::string attempt, engine_identity, manifest;
     fs::path histogram; // where the stored manifest records live heat ("" = it does not)
     fs::path runtime_home; // the runtime home the stored manifest embeds (where the measuring build lived)
@@ -3461,7 +3462,9 @@ static CarriedLoad load_carried_measurement(const fs::path& stored) {
         const fs::path histogram = m.spec.handoff && m.spec.handoff->telemetry.histogram_file
                                        ? fs::path(*m.spec.handoff->telemetry.histogram_file) : fs::path{};
         return {CarriedMeasurement{cached->plan_json, cached->rank_demand, cached->resident,
-                                   m.spec.resources.host.pool_mib, bound.native_measurement->attempt_id,
+                                   m.spec.resources.host.pool_mib,
+                                   recorded.at("key_inputs").at("host_kv_tier_staged").get<bool>(),
+                                   bound.native_measurement->attempt_id,
                                    m.spec.plan.engine_memory->engine_identity, stored.string(), histogram,
                                    m.spec.processes.engine.runtime.radiance_home},
                 {}};
@@ -3729,6 +3732,11 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             const Resolved carried_resolved = resolve(round_options, detect(round_options.sys_root), &settings);
             check_plan_for_configuration(carried_resolved.values,
                                          decode_engine_plan(carried->plan_json, "carried plan"));
+            if (carried->host_kv_staged !=
+                (carried_resolved.values.at("engine").at("prefix_cache_mib").get<uint64_t>() > 0))
+                throw std::runtime_error("the carried plan was measured " +
+                                         std::string(carried->host_kv_staged ? "with" : "without") +
+                                         " a host KV tier");
             (void)decode_engine_rank_demand(carried->rank_demand, selected_bdfs, "carried rank demand");
             measured_pools.insert(carried->host_pool_mib);
         } catch (const std::exception& unusable) {
@@ -3739,6 +3747,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             round_options = in.options;
         }
     }
+    // memory.host_kv_policy = auto sized the tier to nothing: every later round of this start measures without one.
+    std::vector<std::string> kv_off_sets;
     // Power is admitted once per start, whatever happens to a carried plan.
     bool power_asked = false, power_admitted = false;
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
@@ -3753,6 +3763,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             engine_identity(engine, frozen_runtime_home), "budgets: default", &snapshot);
         Json static_key = frozen_key;
         static_key["engine"]["host_pool_mib"] = initial_pool;
+        static_key["host_kv_tier_staged"] = initial_key.at("host_kv_tier_staged");  // an auto-off round drops it
         if (static_key != initial_key)
             throw PlanFailed("native v3 static plan inputs changed before measurement: " + key_differences(initial_key, static_key));
 
@@ -3934,11 +3945,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         } catch (const std::exception& error) {
             throw PlanFailed(std::string("native v3 measured writer refused its owner receipt: ") + error.what());
         }
-        if (finished.kind == NativeWriterOutcome::Kind::host_pool_change) {
-            const int64_t pool = finished.derived_pool_mib;
-            std::cerr << finished.notes;
-            if (round == kMaxHostPoolChanges || !measured_pools.insert(pool).second)
-                throw PlanFailed("native v3 host pool did not converge (last " + std::to_string(pool) + " MiB)");
+        // A round's helpers must have retired their transport before the same start measures again.
+        const auto require_retired_transport = [&] {
             if (!handoff.empty()) {
                 const int fd = ::shm_open(handoff.c_str(), O_RDONLY | O_CLOEXEC, 0);
                 if (fd >= 0) {
@@ -3948,7 +3956,26 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 if (errno != ENOENT)
                     throw PlanFailed("native v3 cannot verify measuring transport retirement: " + errno_text());
             }
+        };
+        if (finished.kind == NativeWriterOutcome::Kind::host_kv_off) {
+            std::cerr << finished.notes;
+            if (!kv_off_sets.empty())
+                throw PlanFailed("native v3 host KV tier did not stay off");
+            require_retired_transport();
+            kv_off_sets = {"memory.host_kv_mib=0"};
+            carried.reset();  // a carried plan reserved the tier's staging
+            round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
+            --round;  // not a host-pool change
+            continue;
+        }
+        if (finished.kind == NativeWriterOutcome::Kind::host_pool_change) {
+            const int64_t pool = finished.derived_pool_mib;
+            std::cerr << finished.notes;
+            if (round == kMaxHostPoolChanges || !measured_pools.insert(pool).second)
+                throw PlanFailed("native v3 host pool did not converge (last " + std::to_string(pool) + " MiB)");
+            require_retired_transport();
             round_options.sets = in.options.sets;
+            round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
             round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(pool));
             std::cerr << "plan: native v3 measured inputs need a " << pool
                       << " MiB host pool; measuring with it\n";
@@ -3978,9 +4005,13 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         // The measuring manifest's host KV tier is a capacity ceiling,
         // not the final number of retained-token bytes. S8 derives that
         // smaller, exact tier from the owned engine KV measurement. The
-        // reserve and pool are unchanged; an increased tier still refuses.
+        // reserve and pool are unchanged; an increased tier still refuses. An
+        // auto tier is sized after the measuring run (which held only the
+        // probe), so its ceiling is the ledger room S8 has just checked it in.
         if (!in.quality_score) {
-            if (const auto refusal = v2::require_measured_host_tiers(draft_host, final_host))
+            auto ceiling = draft_host;
+            if (finished.host_kv_sized) ceiling.kv_mib = final_host.kv_mib;
+            if (const auto refusal = v2::require_measured_host_tiers(ceiling, final_host))
                 throw PlanFailed("native v3 measured host tiers changed: " + refusal->path + ": " +
                                  refusal->message);
         }
@@ -4075,6 +4106,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                   << "); this start measures, the stored entry stays until that replaces it\n";
         carried.reset();
         round_options = in.options;
+        kv_off_sets.clear();
         measured_pools = {initial_pool};
         round = -1;
     }

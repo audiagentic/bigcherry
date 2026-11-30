@@ -778,6 +778,45 @@ void host_ledger_plan() {
     rejects(bad, "arch: unknown member");
 }
 
+// RSC26: `memory.host_kv_policy = auto`. Round figures, not a model's.
+void host_kv_auto_rule() {
+    using bc::serving::host_kv_auto;
+    using bc::serving::HostKvDemand;
+    constexpr uint64_t MiB = 1048576;
+    // slot 1 MiB covering 16 tokens; pool 1600 tokens = 100 slots; context 320 = 20 slots; 8 sessions = 160 slots.
+    const HostKvDemand d{MiB, 16, 1600, 8, 320};
+    auto s = host_kv_auto(d, 100000);
+    assert(s.mib == 160 && s.why.starts_with("the whole working set"));
+    s = host_kv_auto(d, 130);  // host room caps it, still above pool + one session (120)
+    assert(s.mib == 130 && s.why.starts_with("all the host room"));
+    s = host_kv_auto(d, 120);  // exactly the pool and one session
+    assert(s.mib == 120);
+    s = host_kv_auto(d, 119);
+    assert(s.mib == 0 && s.why.starts_with("off: 119 MiB") && s.why.find("one session 120 MiB") != std::string::npos);
+    s = host_kv_auto(d, 0);
+    assert(s.mib == 0);
+    // A working set the VRAM pool already holds (but for less than one session) needs no tier, whatever the room.
+    HostKvDemand small = d;
+    small.max_sessions = 5;  // 100 slots, under 120
+    assert(host_kv_auto(small, 100000).mib == 0);
+    // Partly filled blocks round up per session, not over the sum.
+    HostKvDemand odd = d;
+    odd.max_context = 321;  // 21 slots
+    assert(host_kv_auto(odd, 100000).mib == 8 * 21);
+    // Bytes round up to MiB.
+    HostKvDemand bytes = d;
+    bytes.slot_bytes = MiB + 1;
+    assert(host_kv_auto(bytes, 100000).mib == 161);
+    // Nothing indexed.
+    for (const HostKvDemand& none : {HostKvDemand{0, 16, 1600, 8, 320}, HostKvDemand{MiB, 0, 1600, 8, 320}})
+        assert(host_kv_auto(none, 100000).mib == 0);
+    // Bounds saturate: no wrap to a small size.
+    constexpr uint64_t kMax = std::numeric_limits<uint64_t>::max();
+    const auto huge = host_kv_auto({kMax, 1, 1, kMax, kMax}, 1000);
+    assert(huge.mib == 0 && huge.why.starts_with("off:"));
+    assert(host_kv_auto({1, 1, 1, kMax, kMax}, 1000).mib == 0);
+}
+
 void measured_plan_cache(Fixture& t) {
     namespace sv = bc::serving;
     // Container identity: the metadata tables, not the payload.
@@ -3149,6 +3188,7 @@ int main(int argc, char** argv) {
         calibration_store(t);
         host_reserve(t);
         host_ledger_plan();
+        host_kv_auto_rule();
         measured_plan_cache(t);
         serve_has_no_lab_options();
         quality_lab_experiment_file(t);
