@@ -59,6 +59,8 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 
 2026-11-30 KV native sizing seam: rad0048 anchors the packed-format table at the following RadArchProbe declaration comment rather than copying the entire native rad_kv_row_elems implementation. Layout0 continues to call native sizing. Complete stock composed source tree is byte-identical to 41505d3f4; native rewrite gate passes. Three focused tests pass (including compiled ABI/row fixture and reapplication after upstream sizing-body modification). Union anchor bytes 84294->84031, inserted bytes 610142->609942; count unchanged. No ABI/layout/capability or kernel change.
 
+2026-11-30 KV runtime contraction: rad0050 declaration and layer-byte hooks no longer match/copy surrounding native declaration/push or native row/dtype arithmetic. Generic owned packed_kv_model_supported/group_supported/block_bytes names from first definition remove nine rename-only edits from rad0053 (five on upstream targets, four on patch-created files). Intermediate B16-only prefix: all 83 files identical after normalizing only the three helper names, replay idempotent; full stock composed tree byte-identical to feb78e833. 15 targeted offline tests, all 50 catalog entries, five sources and three tier experiment rebase checks, patch-lint, native rewrite and footprint passed. Union 660->651 anchors, upstream-target anchors 625->620, patch-created target anchors 35->31; anchor bytes 84031->83559. No change to packed formats, admission, ABI or kernels. Full rad0050 CMake host fixture and runtime qualification remain outstanding; no heavy build/GPU while other agent measures.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -71,3 +73,4 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 - 2026-11-30T06:13:04.882803+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:32:21.996701+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:35:46.023803+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:42:26.756302+00:00 (updated-by): Updated: section:notes

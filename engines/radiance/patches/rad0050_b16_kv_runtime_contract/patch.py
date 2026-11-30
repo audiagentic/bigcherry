@@ -56,19 +56,19 @@ inline void set_build_kv_format(const char* name, RadBuildCtx* out) {
                   : !std::strcmp(name, "fp8") ? RAD_F8E4M3 : RAD_BF16;
 }
 
-inline bool b16_kv_model_supported(RadKVLayout layout, const RadArchProbe& probe) {
+inline bool packed_kv_model_supported(RadKVLayout layout, const RadArchProbe& probe) {
     return b16_kv_layout(layout) && (probe.kv_layout_ok & (1u << layout)) != 0;
 }
 
-inline bool b16_kv_group_supported(const RadKVGroupDecl& d) {
+inline bool packed_kv_group_supported(const RadKVGroupDecl& d) {
     return b16_kv_layout(d.kv_layout) && d.kind == RAD_KV_FULL &&
            d.head_dim == 256 && d.n_head_kv > 0 && d.dtype == RAD_U8;
 }
 
 /* A paged group's block covers all bound layers. Validate before multiplying so invalid
  * or overflowing declarations cannot produce a usable pool plan. */
-inline int64_t b16_kv_block_bytes(const RadKVGroupDecl& d, int64_t page, int64_t layers) {
-    if (!b16_kv_group_supported(d) || (page != 4 && page != 16) || layers <= 0) return 0;
+inline int64_t packed_kv_block_bytes(const RadKVGroupDecl& d, int64_t page, int64_t layers) {
+    if (!packed_kv_group_supported(d) || (page != 4 && page != 16) || layers <= 0) return 0;
     const int64_t per_head = page * rad_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);
     if (per_head <= 0 || d.n_head_kv > INT64_MAX / per_head) return 0;
     const int64_t per_layer = per_head * d.n_head_kv;
@@ -104,7 +104,7 @@ _PACKED_ADMISSION = '''    const int probe = rad_tools_probe(plugins_, meta_, &a
                                       cfg_.image_gen_max_refs);
     const RadKVLayout layout = configured_b16_kv_layout(cfg_.kv_cache_dtype.c_str());
     if (layout != RAD_KVQ_NONE) {
-        if (probe < 0 || !b16_kv_model_supported(layout, arch_probe_)) {
+        if (probe < 0 || !packed_kv_model_supported(layout, arch_probe_)) {
             RAD_ERR("--kv-cache-dtype %s: the '%s' plugin does not serve this packed cache "
                     "for this model", cfg_.kv_cache_dtype.c_str(), plugins_.arch_plugin.c_str());
             return RAD_E_UNSUPPORTED;
@@ -118,13 +118,8 @@ _PACKED_ADMISSION = '''    const int probe = rad_tools_probe(plugins_, meta_, &a
     }
     if (cfg_.kv_resident > 0 && arch_probe_.kv_stream_ok == 0) {'''
 
-_DECL = '''    KVGroupInfo g;
-    g.name = n;
-    g.decl = *d;
-    prog_.kv_groups.push_back(std::move(g));'''
-_DECL_PACKED = '''    KVGroupInfo g;
-    g.name = n;
-    g.decl = *d;
+_DECL = '    g.decl = *d;'
+_DECL_PACKED = '''    g.decl = *d;
     /* Only the trunk attention group inherits the deployment selection. Auxiliary groups,
      * including the sparse index and recurrent state, keep their own layouts. The declaring
      * plugin still owns the physical dtype and the matching store and reader. */
@@ -133,23 +128,23 @@ _DECL_PACKED = '''    KVGroupInfo g;
             return err(RAD_E_INVAL, "kv group '%s': layout differs from deployment", name);
         g.decl.kv_layout = prog_.ctx.kv_layout;
     }
-    if (g.decl.kv_layout != RAD_KVQ_NONE && !b16_kv_group_supported(g.decl))
+    if (g.decl.kv_layout != RAD_KVQ_NONE && !packed_kv_group_supported(g.decl))
         return err(RAD_E_UNSUPPORTED, "kv group '%s': packed B16 needs a full H256 RAD_U8 cache",
-                   name);
-    prog_.kv_groups.push_back(std::move(g));'''
+                   name);'''
 
-_LAYER_BYTES = '''    const int64_t nh = gi.decl.n_head_kv > 0 ? gi.decl.n_head_kv : 1;
-    return rad_dtype_bytes(gi.decl.dtype,
-                           bs * nh * rad_kv_row_elems(gi.decl.dtype, gi.decl.head_dim));'''
-_LAYER_BYTES_PACKED = '''    if (gi.decl.kv_layout != RAD_KVQ_NONE)
-        return b16_kv_block_bytes(gi.decl, bs, 1);
-''' + _LAYER_BYTES
+# Insert after the native positive block-size check; do not match or copy
+# the native row/dtype calculation below it.
+_LAYER_BYTES = '''    const int64_t bs = kv_block_size(g);
+    if (bs <= 0) return 0;'''
+_LAYER_BYTES_PACKED = _LAYER_BYTES + '''
+    if (gi.decl.kv_layout != RAD_KVQ_NONE)
+        return packed_kv_block_bytes(gi.decl, bs, 1);'''
 
 _PLAN_BYTES = '''                gi.bytes_per_block =
                     rad_dtype_bytes(d.dtype, gi.block_size * elem_n_head *
                                              rad_kv_row_elems(d.dtype, d.head_dim)) * n_bound;'''
 _PLAN_BYTES_PACKED = '''                if (d.kv_layout != RAD_KVQ_NONE) {
-                    gi.bytes_per_block = b16_kv_block_bytes(d, gi.block_size, n_bound);
+                    gi.bytes_per_block = packed_kv_block_bytes(d, gi.block_size, n_bound);
                     if (gi.bytes_per_block == 0)
                         err(RAD_E_UNSUPPORTED,
                             "kv group '%s': unsupported packed B16 page geometry (block %lld)",
@@ -163,7 +158,7 @@ _FALLBACK = '''            p.bytes_per_block = g.bytes_per_block > 0
                 : p.block_size * g.decl.n_head_kv * rad_kv_row_elems(g.decl.dtype, g.decl.head_dim) *
                   elt * p.n_layers;'''
 _FALLBACK_PACKED = '''            if (g.decl.kv_layout != RAD_KVQ_NONE) {
-                p.bytes_per_block = b16_kv_block_bytes(g.decl, p.block_size, p.n_layers);
+                p.bytes_per_block = packed_kv_block_bytes(g.decl, p.block_size, p.n_layers);
                 if (g.bytes_per_block > 0 && g.bytes_per_block != p.bytes_per_block) {
                     RAD_ERR("KV group '%s': packed B16 page bytes disagree with its declaration",
                             p.name.c_str());
@@ -261,11 +256,11 @@ TEST(config_to_resident_page) {
         CHECK_EQ(uint32_t(ctx.kv_dtype), f.dtype);
         if (f.layout != RAD_KVQ_NONE) {
             RadArchProbe probe{};
-            CHECK(!b16_kv_model_supported(f.layout, probe));
+            CHECK(!packed_kv_model_supported(f.layout, probe));
             probe.kv_layout_ok = 1u << f.layout;
-            CHECK(b16_kv_model_supported(f.layout, probe));
+            CHECK(packed_kv_model_supported(f.layout, probe));
             const RadKVLayout other = f.layout == RAD_KVQ_B16F8 ? RAD_KVQ_B16I8 : RAD_KVQ_B16F8;
-            CHECK(!b16_kv_model_supported(other, probe));
+            CHECK(!packed_kv_model_supported(other, probe));
         }
 
         Builder b(reg, meta, ctx);
@@ -383,25 +378,25 @@ PATCHES = (
                  '#include "mem/vram_budget.h"\n#include "mem/packed_kv.h"\n', '#include "mem/packed_kv.h"\n'),
         _replace("b16-build-ctx", _BUILD_DTYPE,
                  '    set_build_kv_format(cfg_.kv_cache_dtype.c_str(), &bc);'),
-        _replace("b16-model-admission", _STREAM_PROBE, _PACKED_ADMISSION, "re:(?:b16_kv_model_supported|packed_kv_model_supported)\\(layout, arch_probe_\\)"),
+        _replace("b16-model-admission", _STREAM_PROBE, _PACKED_ADMISSION, "re:packed_kv_model_supported\\(layout, arch_probe_\\)"),
     )),
     FilePatch(path="core/build/rad_builder.cpp", language="none", edits=(
         _replace("b16-builder-helper", '#include "kvstream/bringup.h"\n',
                  '#include "kvstream/bringup.h"\n#include "mem/packed_kv.h"\n'),
-        _replace("b16-declare-group", _DECL, _DECL_PACKED, "re:(?:b16_kv_group_supported|packed_kv_group_supported)\\(g\\.decl\\)"),
-        _replace("b16-layer-sizing", _LAYER_BYTES, _LAYER_BYTES_PACKED, "re:(?:b16_kv_block_bytes|packed_kv_block_bytes)\\(gi\\.decl, bs, 1\\)"),
-        _replace("b16-planner-sizing", _PLAN_BYTES, _PLAN_BYTES_PACKED, "re:(?:b16_kv_block_bytes|packed_kv_block_bytes)\\(d, gi\\.block_size, n_bound\\)"),
+        _replace("b16-declare-group", _DECL, _DECL_PACKED, "re:packed_kv_group_supported\\(g\\.decl\\)"),
+        _replace("b16-layer-sizing", _LAYER_BYTES, _LAYER_BYTES_PACKED, "re:packed_kv_block_bytes\\(gi\\.decl, bs, 1\\)"),
+        _replace("b16-planner-sizing", _PLAN_BYTES, _PLAN_BYTES_PACKED, "re:packed_kv_block_bytes\\(d, gi\\.block_size, n_bound\\)"),
     )),
     FilePatch(path="core/mem/kv.cpp", language="none", edits=(
         _replace("b16-kv-manager-helper", '#include "mem/kv.h"\n',
                  '#include "mem/kv.h"\n#include "mem/packed_kv.h"\n'),
         _replace("b16-preallocation-geometry", '        const int64_t elt = rad_dtype_bytes(g.decl.dtype, 1);',
-                 '''        if (g.decl.kv_layout != RAD_KVQ_NONE && !b16_kv_group_supported(g.decl)) {
+                 '''        if (g.decl.kv_layout != RAD_KVQ_NONE && !packed_kv_group_supported(g.decl)) {
             RAD_ERR("KV group '%s': packed B16 needs a full H256 RAD_U8 cache", p.name.c_str());
             return RAD_E_UNSUPPORTED;
         }
-        const int64_t elt = rad_dtype_bytes(g.decl.dtype, 1);''', "re:(?:b16_kv_group_supported|packed_kv_group_supported)\\(g\\.decl\\)"),
-        _replace("b16-allocation-fallback", _FALLBACK, _FALLBACK_PACKED, "re:(?:b16_kv_block_bytes|packed_kv_block_bytes)\\(g\\.decl, p\\.block_size, p\\.n_layers\\)"),
+        const int64_t elt = rad_dtype_bytes(g.decl.dtype, 1);''', "re:packed_kv_group_supported\\(g\\.decl\\)"),
+        _replace("b16-allocation-fallback", _FALLBACK, _FALLBACK_PACKED, "re:packed_kv_block_bytes\\(g\\.decl, p\\.block_size, p\\.n_layers\\)"),
     )),
     FilePatch(path="core/runtime/kvbind.cpp", language="none", edits=(
         _replace("b16-bind-row", '            b.shape[3] = rad_kv_row_elems(d.dtype, d.head_dim);',

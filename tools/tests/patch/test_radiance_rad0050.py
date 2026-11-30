@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+from dataclasses import replace
 import os
 import shutil
 import subprocess
@@ -34,6 +35,33 @@ class B16RuntimeContractTests(unittest.TestCase):
     def test_promoted_dependency(self):
         self.assertEqual(candidate_modules()[-2:], [ABI44, PACKAGE])
         assert_promoted_recipe(self, ABI44, "rad0049_qwen4exp_e4m3_kv", PACKAGE)
+
+    def test_native_declaration_and_row_calculation_are_not_replaced(self):
+        checkout = radiance_checkout()
+        if checkout is None:
+            self.skipTest("set RADIANCE_SRC to the reviewed checkout")
+        from _vtp_promotion_support import seed_pinned_paths
+        builder = next(f for f in load_patch_files(PACKAGE) if f.path == "core/build/rad_builder.cpp")
+        focal = replace(builder, edits=tuple(e for e in builder.edits
+                        if e.id in {"b16-declare-group", "b16-layer-sizing"}))
+        self.assertEqual(len(focal.edits), 2)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            seed_pinned_paths(checkout, root, [focal], CANDIDATE_COMMIT)
+            path = root / builder.path
+            source = path.read_text()
+            changes = ("    g.name = n;", "    const int64_t nh = gi.decl.n_head_kv")
+            for fragment in changes:
+                self.assertEqual(source.count(fragment), 1)
+                source = source.replace(fragment, "    /* native implementation evolved */\n" + fragment)
+            path.write_text(source)
+            result = apply_all([focal], root)
+            self.assertTrue(all(x.ok for x in result), result)
+            composed = path.read_text()
+            self.assertEqual(composed.count("/* native implementation evolved */"), 2)
+            self.assertIn("return packed_kv_block_bytes(gi.decl, bs, 1);", composed)
+            self.assertTrue(all(x.ok for x in apply_all([focal], root)))
+            self.assertEqual(path.read_text(), composed)
 
     def test_exact_candidate_replay_and_cpu_runtime_fixture(self):
         checkout = radiance_checkout()

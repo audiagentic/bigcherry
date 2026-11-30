@@ -161,13 +161,13 @@
   },
   "totals": {
     "composed_patches": 42,
-    "edits": 690,
-    "anchors": 660,
-    "upstream_anchors": 625,
-    "created_target_anchors": 35,
-    "anchor_sites": 682,
-    "anchor_bytes": 84031,
-    "inserted_bytes": 609942,
+    "edits": 681,
+    "anchors": 651,
+    "upstream_anchors": 620,
+    "created_target_anchors": 31,
+    "anchor_sites": 669,
+    "anchor_bytes": 83559,
+    "inserted_bytes": 609555,
     "created_edits": 30,
     "upstream_files": 84
   },
@@ -217,13 +217,13 @@
         "tests/config_test.cpp"
       ],
       "created_files": [],
-      "edits": 58,
-      "anchors": 58,
-      "upstream_anchors": 35,
-      "created_target_anchors": 23,
-      "anchor_sites": 69,
-      "anchor_bytes": 6281,
-      "inserted_bytes": 28064,
+      "edits": 49,
+      "anchors": 49,
+      "upstream_anchors": 30,
+      "created_target_anchors": 19,
+      "anchor_sites": 56,
+      "anchor_bytes": 6095,
+      "inserted_bytes": 27851,
       "created_edits": 0
     },
     {
@@ -843,8 +843,8 @@
       "upstream_anchors": 17,
       "created_target_anchors": 0,
       "anchor_sites": 17,
-      "anchor_bytes": 3454,
-      "inserted_bytes": 13568,
+      "anchor_bytes": 3168,
+      "inserted_bytes": 13394,
       "created_edits": 2
     },
     {
@@ -1621,10 +1621,10 @@
         "rad0054_attn_prefill_fp8",
         "rad0074_session_beyond_pool"
       ],
-      "anchors": 33,
-      "anchor_sites": 33,
-      "anchor_bytes": 2653,
-      "inserted_bytes": 22946,
+      "anchors": 32,
+      "anchor_sites": 32,
+      "anchor_bytes": 2631,
+      "inserted_bytes": 22924,
       "patch_count": 14
     },
     {
@@ -1972,19 +1972,6 @@
       "patch_count": 3
     },
     {
-      "path": "core/build/rad_builder.cpp",
-      "patch_ids": [
-        "rad0016_vtp14_rank_code_selection",
-        "rad0050_b16_kv_runtime_contract",
-        "rad0053_v4_kv_layouts"
-      ],
-      "anchors": 9,
-      "anchor_sites": 11,
-      "anchor_bytes": 1137,
-      "inserted_bytes": 2304,
-      "patch_count": 3
-    },
-    {
       "path": "abi/rad_builder.h",
       "patch_ids": [
         "rad0018_vtp14_n2_tp_ownership",
@@ -1995,6 +1982,19 @@
       "anchor_sites": 7,
       "anchor_bytes": 410,
       "inserted_bytes": 3874,
+      "patch_count": 3
+    },
+    {
+      "path": "core/build/rad_builder.cpp",
+      "patch_ids": [
+        "rad0016_vtp14_rank_code_selection",
+        "rad0050_b16_kv_runtime_contract",
+        "rad0053_v4_kv_layouts"
+      ],
+      "anchors": 7,
+      "anchor_sites": 8,
+      "anchor_bytes": 811,
+      "inserted_bytes": 2054,
       "patch_count": 3
     },
     {
@@ -2098,18 +2098,6 @@
       "patch_count": 2
     },
     {
-      "path": "core/mem/kv.cpp",
-      "patch_ids": [
-        "rad0050_b16_kv_runtime_contract",
-        "rad0053_v4_kv_layouts"
-      ],
-      "anchors": 6,
-      "anchor_sites": 7,
-      "anchor_bytes": 477,
-      "inserted_bytes": 1099,
-      "patch_count": 2
-    },
-    {
       "path": "libr4d/r4d_model_bf16.hip",
       "patch_ids": [
         "rad0051_b16_kv_kernels",
@@ -2131,6 +2119,18 @@
       "anchor_sites": 4,
       "anchor_bytes": 618,
       "inserted_bytes": 818,
+      "patch_count": 2
+    },
+    {
+      "path": "core/mem/kv.cpp",
+      "patch_ids": [
+        "rad0050_b16_kv_runtime_contract",
+        "rad0053_v4_kv_layouts"
+      ],
+      "anchors": 4,
+      "anchor_sites": 5,
+      "anchor_bytes": 437,
+      "inserted_bytes": 1059,
       "patch_count": 2
     },
     {
