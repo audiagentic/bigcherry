@@ -1,0 +1,1562 @@
+{
+ "A-ttl0": {
+  "args": {
+   "mode": "expiry",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "90",
+   "expect": "reuse",
+   "competitors": "3",
+   "competitor_tokens": "12000",
+   "expect_restore": "False",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "turn1-cold",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.966
+   },
+   {
+    "label": "turn2-no-pause",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.56
+   },
+   {
+    "label": "after-90s-expect-reuse",
+    "prompt": 21153,
+    "cached": 18624,
+    "wall_s": 1.775
+   }
+  ],
+  "states": [],
+  "verdict": null
+ },
+ "A-ttl30": {
+  "args": {
+   "mode": "expiry",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "3",
+   "competitor_tokens": "12000",
+   "expect_restore": "False",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "turn1-cold",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.751
+   },
+   {
+    "label": "turn2-no-pause",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.488
+   },
+   {
+    "label": "after-10s-expect-reuse",
+    "prompt": 21153,
+    "cached": 18624,
+    "wall_s": 1.759
+   },
+   {
+    "label": "after-60s-expect-recompute",
+    "prompt": 23484,
+    "cached": 0,
+    "wall_s": 10.317
+   }
+  ],
+  "states": [],
+  "verdict": null
+ },
+ "B-installed": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "50000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "2",
+   "competitor_tokens": "100000",
+   "expect_restore": "False",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 56719,
+    "cached": 0,
+    "wall_s": 24.568
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 58952,
+    "cached": 56704,
+    "wall_s": 1.761
+   },
+   {
+    "label": "turn1",
+    "prompt": 56719,
+    "cached": 0,
+    "wall_s": 24.302
+   },
+   {
+    "label": "other-1",
+    "prompt": 95614,
+    "cached": 0,
+    "wall_s": 43.663
+   },
+   {
+    "label": "other-2",
+    "prompt": 93117,
+    "cached": 0,
+    "wall_s": 41.904
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 58952,
+    "cached": 0,
+    "wall_s": 24.818
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 0,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 2196504576,
+     "host_cap_bytes": 10041163776
+    },
+    "pool": {
+     "tokens_used": 56784,
+     "tokens_total": 114464,
+     "unshared_tokens": 0,
+     "bytes_used": 833040384,
+     "bytes_total": 2407342080
+    }
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 0,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 3608543232,
+     "host_cap_bytes": 10041163776
+    },
+    "pool": {
+     "tokens_used": 111024,
+     "tokens_total": 114464,
+     "unshared_tokens": 17840,
+     "bytes_used": 1513426944,
+     "bytes_total": 2407342080
+    }
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 0,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 3294756864,
+     "host_cap_bytes": 10041163776
+    },
+    "pool": {
+     "tokens_used": 111232,
+     "tokens_total": 114464,
+     "unshared_tokens": 52208,
+     "bytes_used": 1516036096,
+     "bytes_total": 2407342080
+    }
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 0,
+   "promoted": 0,
+   "baseline_cached": 56704,
+   "return_cached": 0,
+   "reused": false,
+   "same_reply_ids": false
+  }
+ },
+ "B-lane": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "50000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "2",
+   "competitor_tokens": "100000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 56719,
+    "cached": 0,
+    "wall_s": 24.058
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 58952,
+    "cached": 56704,
+    "wall_s": 1.884
+   },
+   {
+    "label": "turn1",
+    "prompt": 56719,
+    "cached": 0,
+    "wall_s": 24.051
+   },
+   {
+    "label": "other-1",
+    "prompt": 95614,
+    "cached": 0,
+    "wall_s": 44.147
+   },
+   {
+    "label": "other-2",
+    "prompt": 93117,
+    "cached": 0,
+    "wall_s": 44.345
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 58952,
+    "cached": 56704,
+    "wall_s": 2.365
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 3693,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 2196504576,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 56784,
+     "tokens_total": 114464,
+     "unshared_tokens": 0,
+     "bytes_used": 833040384,
+     "bytes_total": 2407342080
+    },
+    "sessions": [
+     {
+      "on_device": 3548,
+      "on_host": 0,
+      "moving": false,
+      "resume_tokens": 56704
+     }
+    ]
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 13220,
+     "dropped": 9527,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 17424433152,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 93168,
+     "tokens_total": 114464,
+     "unshared_tokens": 93168,
+     "bytes_used": 1168699392,
+     "bytes_total": 2407342080
+    },
+    "sessions": [
+     {
+      "on_device": 5823,
+      "on_host": 0,
+      "moving": true,
+      "resume_tokens": 93056
+     },
+     {
+      "on_device": 0,
+      "on_host": 5979,
+      "moving": false,
+      "resume_tokens": 95552
+     },
+     {
+      "on_device": 0,
+      "on_host": 3548,
+      "moving": false,
+      "resume_tokens": 56704
+     }
+    ]
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 13220,
+     "dropped": 9527,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 17424433152,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 93168,
+     "tokens_total": 114464,
+     "unshared_tokens": 93168,
+     "bytes_used": 1168699392,
+     "bytes_total": 2407342080
+    },
+    "sessions": [
+     {
+      "on_device": 5823,
+      "on_host": 0,
+      "moving": true,
+      "resume_tokens": 93056
+     },
+     {
+      "on_device": 0,
+      "on_host": 5979,
+      "moving": false,
+      "resume_tokens": 95552
+     },
+     {
+      "on_device": 0,
+      "on_host": 3548,
+      "moving": false,
+      "resume_tokens": 56704
+     }
+    ]
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 0,
+   "promoted": 0,
+   "baseline_cached": 56704,
+   "return_cached": 56704,
+   "reused": true,
+   "same_reply_ids": true
+  }
+ },
+ "B-lane-10others-host-overflow": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "10",
+   "competitor_tokens": "24000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 7.05
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.6
+   },
+   {
+    "label": "turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 7.099
+   },
+   {
+    "label": "other-1",
+    "prompt": 29709,
+    "cached": 0,
+    "wall_s": 13.396
+   },
+   {
+    "label": "other-2",
+    "prompt": 24847,
+    "cached": 0,
+    "wall_s": 10.987
+   },
+   {
+    "label": "other-3",
+    "prompt": 23181,
+    "cached": 0,
+    "wall_s": 10.534
+   },
+   {
+    "label": "other-4",
+    "prompt": 26683,
+    "cached": 0,
+    "wall_s": 11.862
+   },
+   {
+    "label": "other-5",
+    "prompt": 24924,
+    "cached": 0,
+    "wall_s": 10.718
+   },
+   {
+    "label": "other-6",
+    "prompt": 25816,
+    "cached": 0,
+    "wall_s": 11.08
+   },
+   {
+    "label": "other-7",
+    "prompt": 27526,
+    "cached": 0,
+    "wall_s": 11.122
+   },
+   {
+    "label": "other-8",
+    "prompt": 24689,
+    "cached": 0,
+    "wall_s": 11.031
+   },
+   {
+    "label": "other-9",
+    "prompt": 24648,
+    "cached": 0,
+    "wall_s": 10.934
+   },
+   {
+    "label": "other-10",
+    "prompt": 24972,
+    "cached": 0,
+    "wall_s": 10.948
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 18660,
+    "cached": 0,
+    "wall_s": 8.139
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 1031,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 833093632,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 16480,
+     "tokens_total": 116304,
+     "unshared_tokens": 16480,
+     "bytes_used": 206725120,
+     "bytes_total": 2430423040
+    }
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 16593,
+     "dropped": 11675,
+     "promoted": 0,
+     "host_drops": 532,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 19332038656,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 87216,
+     "tokens_total": 116304,
+     "unshared_tokens": 87216,
+     "bytes_used": 1094037504,
+     "bytes_total": 2430423040
+    }
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 18157,
+     "dropped": 13343,
+     "promoted": 498,
+     "host_drops": 2096,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 1,
+     "restore_ms": 0.563522,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 18969624576,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 79248,
+     "tokens_total": 116304,
+     "unshared_tokens": 79248,
+     "bytes_used": 994086912,
+     "bytes_total": 2430423040
+    }
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 1,
+   "promoted": 498,
+   "baseline_cached": 16384,
+   "return_cached": 0,
+   "reused": false,
+   "same_reply_ids": true
+  }
+ },
+ "B-lane-12others-stayed-in-vram": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "12",
+   "competitor_tokens": "24000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.97
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.605
+   },
+   {
+    "label": "turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.95
+   },
+   {
+    "label": "other-1",
+    "prompt": 29709,
+    "cached": 0,
+    "wall_s": 12.388
+   },
+   {
+    "label": "other-2",
+    "prompt": 24847,
+    "cached": 0,
+    "wall_s": 10.532
+   },
+   {
+    "label": "other-3",
+    "prompt": 23181,
+    "cached": 0,
+    "wall_s": 10.045
+   },
+   {
+    "label": "other-4",
+    "prompt": 26683,
+    "cached": 0,
+    "wall_s": 11.673
+   },
+   {
+    "label": "other-5",
+    "prompt": 24924,
+    "cached": 0,
+    "wall_s": 10.947
+   },
+   {
+    "label": "other-6",
+    "prompt": 25816,
+    "cached": 0,
+    "wall_s": 11.193
+   },
+   {
+    "label": "other-7",
+    "prompt": 27526,
+    "cached": 0,
+    "wall_s": 11.106
+   },
+   {
+    "label": "other-8",
+    "prompt": 24689,
+    "cached": 0,
+    "wall_s": 10.32
+   },
+   {
+    "label": "other-9",
+    "prompt": 24648,
+    "cached": 0,
+    "wall_s": 10.182
+   },
+   {
+    "label": "other-10",
+    "prompt": 24972,
+    "cached": 0,
+    "wall_s": 10.424
+   },
+   {
+    "label": "other-11",
+    "prompt": 25542,
+    "cached": 0,
+    "wall_s": 10.506
+   },
+   {
+    "label": "other-12",
+    "prompt": 50190,
+    "cached": 0,
+    "wall_s": 20.942
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.728
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 1031,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 627572736,
+     "host_cap_bytes": 27635220480
+    },
+    "pool": {
+     "tokens_used": 16496,
+     "tokens_total": 115552,
+     "unshared_tokens": 0,
+     "bytes_used": 327667712,
+     "bytes_total": 2420989952
+    }
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 19757,
+     "dropped": 16451,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 24025071616,
+     "host_cap_bytes": 27635220480
+    },
+    "pool": {
+     "tokens_used": 86640,
+     "tokens_total": 115552,
+     "unshared_tokens": 86640,
+     "bytes_used": 1086812160,
+     "bytes_total": 2420989952
+    }
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 19757,
+     "dropped": 16451,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 24025071616,
+     "host_cap_bytes": 27635220480
+    },
+    "pool": {
+     "tokens_used": 86640,
+     "tokens_total": 115552,
+     "unshared_tokens": 86640,
+     "bytes_used": 1086812160,
+     "bytes_total": 2420989952
+    }
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 0,
+   "promoted": 0,
+   "baseline_cached": 16384,
+   "return_cached": 16384,
+   "reused": true,
+   "same_reply_ids": true
+  }
+ },
+ "B-lane-2large-small-convo-stayed": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "2",
+   "competitor_tokens": "104000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.736
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.535
+   },
+   {
+    "label": "turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.552
+   },
+   {
+    "label": "other-1",
+    "prompt": 99861,
+    "cached": 0,
+    "wall_s": 45.778
+   },
+   {
+    "label": "other-2",
+    "prompt": 97650,
+    "cached": 0,
+    "wall_s": 46.724
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.908
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 1174,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 627572736,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 16496,
+     "tokens_total": 114464,
+     "unshared_tokens": 0,
+     "bytes_used": 327667712,
+     "bytes_total": 2407342080
+    }
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 8449,
+     "dropped": 7275,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 14361346048,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 97712,
+     "tokens_total": 114464,
+     "unshared_tokens": 97712,
+     "bytes_used": 1225699328,
+     "bytes_total": 2407342080
+    }
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 8449,
+     "dropped": 7275,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 14361346048,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 97712,
+     "tokens_total": 114464,
+     "unshared_tokens": 97712,
+     "bytes_used": 1225699328,
+     "bytes_total": 2407342080
+    }
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 0,
+   "promoted": 0,
+   "baseline_cached": 16384,
+   "return_cached": 16384,
+   "reused": true,
+   "same_reply_ids": true
+  }
+ },
+ "B-lane-50k-no-counter": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "50000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "2",
+   "competitor_tokens": "100000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 56719,
+    "cached": 0,
+    "wall_s": 24.184
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 58952,
+    "cached": 56704,
+    "wall_s": 1.872
+   },
+   {
+    "label": "turn1",
+    "prompt": 56719,
+    "cached": 0,
+    "wall_s": 24.514
+   },
+   {
+    "label": "other-1",
+    "prompt": 95614,
+    "cached": 0,
+    "wall_s": 43.538
+   },
+   {
+    "label": "other-2",
+    "prompt": 93117,
+    "cached": 0,
+    "wall_s": 42.576
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 58952,
+    "cached": 56704,
+    "wall_s": 2.36
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 3693,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 2402025472,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 56768,
+     "tokens_total": 114464,
+     "unshared_tokens": 56768,
+     "bytes_used": 712097792,
+     "bytes_total": 2407342080
+    }
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 13220,
+     "dropped": 9527,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 17424433152,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 93168,
+     "tokens_total": 114464,
+     "unshared_tokens": 93168,
+     "bytes_used": 1168699392,
+     "bytes_total": 2407342080
+    }
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 13220,
+     "dropped": 9527,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 17424433152,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 93168,
+     "tokens_total": 114464,
+     "unshared_tokens": 93168,
+     "bytes_used": 1168699392,
+     "bytes_total": 2407342080
+    }
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 0,
+   "promoted": 0,
+   "baseline_cached": 56704,
+   "return_cached": 56704,
+   "reused": true,
+   "same_reply_ids": true
+  }
+ },
+ "B-lane-6others-no-push": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "6",
+   "competitor_tokens": "24000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 7.094
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.615
+   },
+   {
+    "label": "turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 7.043
+   },
+   {
+    "label": "other-1",
+    "prompt": 29709,
+    "cached": 0,
+    "wall_s": 13.386
+   },
+   {
+    "label": "other-2",
+    "prompt": 24847,
+    "cached": 0,
+    "wall_s": 11.019
+   },
+   {
+    "label": "other-3",
+    "prompt": 23181,
+    "cached": 0,
+    "wall_s": 10.258
+   },
+   {
+    "label": "other-4",
+    "prompt": 26683,
+    "cached": 0,
+    "wall_s": 11.603
+   },
+   {
+    "label": "other-5",
+    "prompt": 24924,
+    "cached": 0,
+    "wall_s": 11.219
+   },
+   {
+    "label": "other-6",
+    "prompt": 25816,
+    "cached": 0,
+    "wall_s": 11.458
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.728
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 1031,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 833093632,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 16480,
+     "tokens_total": 116304,
+     "unshared_tokens": 16480,
+     "bytes_used": 206725120,
+     "bytes_total": 2430423040
+    }
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 10161,
+     "dropped": 5296,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 14281637888,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 87216,
+     "tokens_total": 116304,
+     "unshared_tokens": 87216,
+     "bytes_used": 1094037504,
+     "bytes_total": 2430423040
+    }
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 10161,
+     "dropped": 5296,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 14281637888,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 87216,
+     "tokens_total": 116304,
+     "unshared_tokens": 87216,
+     "bytes_used": 1094037504,
+     "bytes_total": 2430423040
+    }
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 0,
+   "promoted": 0,
+   "baseline_cached": 16384,
+   "return_cached": 16384,
+   "reused": true,
+   "same_reply_ids": true
+  }
+ },
+ "B-lane-8others-stayed-in-vram": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "8",
+   "competitor_tokens": "24000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.673
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.544
+   },
+   {
+    "label": "turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.928
+   },
+   {
+    "label": "other-1",
+    "prompt": 29709,
+    "cached": 0,
+    "wall_s": 13.091
+   },
+   {
+    "label": "other-2",
+    "prompt": 24847,
+    "cached": 0,
+    "wall_s": 11.005
+   },
+   {
+    "label": "other-3",
+    "prompt": 23181,
+    "cached": 0,
+    "wall_s": 10.184
+   },
+   {
+    "label": "other-4",
+    "prompt": 26683,
+    "cached": 0,
+    "wall_s": 11.409
+   },
+   {
+    "label": "other-5",
+    "prompt": 24924,
+    "cached": 0,
+    "wall_s": 10.694
+   },
+   {
+    "label": "other-6",
+    "prompt": 25816,
+    "cached": 0,
+    "wall_s": 11.048
+   },
+   {
+    "label": "other-7",
+    "prompt": 27526,
+    "cached": 0,
+    "wall_s": 11.768
+   },
+   {
+    "label": "other-8",
+    "prompt": 24689,
+    "cached": 0,
+    "wall_s": 10.678
+   },
+   {
+    "label": "turn2-after-others",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.708
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 1031,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 627572736,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 16496,
+     "tokens_total": 116304,
+     "unshared_tokens": 0,
+     "bytes_used": 327667712,
+     "bytes_total": 2430423040
+    }
+   },
+   {
+    "label": "before-return",
+    "moved": {
+     "to_host": 13502,
+     "dropped": 8567,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 17120739328,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 87216,
+     "tokens_total": 116304,
+     "unshared_tokens": 87216,
+     "bytes_used": 1094037504,
+     "bytes_total": 2430423040
+    }
+   },
+   {
+    "label": "after-return",
+    "moved": {
+     "to_host": 13502,
+     "dropped": 8567,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 17120739328,
+     "host_cap_bytes": 19803406336
+    },
+    "pool": {
+     "tokens_used": 87216,
+     "tokens_total": 116304,
+     "unshared_tokens": 87216,
+     "bytes_used": 1094037504,
+     "bytes_total": 2430423040
+    }
+   }
+  ],
+  "verdict": {
+   "label": "push-verdict",
+   "restores": 0,
+   "promoted": 0,
+   "baseline_cached": 16384,
+   "return_cached": 16384,
+   "reused": true,
+   "same_reply_ids": true
+  }
+ },
+ "B-lane-oversize-prompt-400": {
+  "args": {
+   "mode": "push",
+   "base_tokens": "12000",
+   "turn_tokens": "2000",
+   "reply_tokens": "64",
+   "pauses": "10,60",
+   "expect": "reuse,recompute",
+   "competitors": "2",
+   "competitor_tokens": "106000",
+   "expect_restore": "True",
+   "timeout": "180"
+  },
+  "turns": [
+   {
+    "label": "baseline-turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.591
+   },
+   {
+    "label": "baseline-turn2-from-vram",
+    "prompt": 18660,
+    "cached": 16384,
+    "wall_s": 1.535
+   },
+   {
+    "label": "turn1",
+    "prompt": 16427,
+    "cached": 0,
+    "wall_s": 6.848
+   }
+  ],
+  "states": [
+   {
+    "label": "after-turn1",
+    "moved": {
+     "to_host": 1031,
+     "dropped": 0,
+     "promoted": 0,
+     "host_drops": 0,
+     "held_back": 0,
+     "restore_cuts": 0,
+     "failures": 0
+    },
+    "stall": {
+     "restores": 0,
+     "restore_ms": 0.0,
+     "flushes": 0,
+     "flush_ms": 0.0
+    },
+    "occupancy": {
+     "host_bytes": 627572736,
+     "host_cap_bytes": 35810967552
+    },
+    "pool": {
+     "tokens_used": 16496,
+     "tokens_total": 114464,
+     "unshared_tokens": 0,
+     "bytes_used": 327667712,
+     "bytes_total": 2407342080
+    }
+   }
+  ],
+  "verdict": null
+ }
+}

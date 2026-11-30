@@ -1,0 +1,7 @@
+#!/bin/bash
+# B: push out of the VRAM pool and resume. LANE = the rad0076 experiment lane (2.3 source); INST = installed release.
+cd <dev-root>/tmp/bigcherry/rsc21-resume || exit 1
+LANE=<work-root>/builds/<lane-build>
+INST=<work-root>/installed-radiance/releases/bc-radiance-2030.12.4
+./resume.sh B-lane push.yaml $LANE push --base-tokens 50000 --competitors 2 --competitor-tokens 100000 --expect-restore || exit $?
+./resume.sh B-installed push.yaml $INST push --base-tokens 50000 --competitors 2 --competitor-tokens 100000 || exit $?

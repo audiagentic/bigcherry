@@ -1,0 +1,31 @@
+#!/bin/bash
+# cc-client.sh URL MODEL OUT: a real Claude Code client, one turn at a time, in an isolated home and config directory.
+url=$1 model=$2 out=$3
+C=<dev-root>/tmp/bigcherry/rsc21-resume/cc
+cd $C/src || exit 1
+turn() { # label, pause before in seconds, prompt
+  local label=$1 pause=$2 q=$3 cont=()
+  [ $label != t01 ] && cont=(--continue)
+  sleep $pause
+  curl -s -m 30 $url/metrics > $out/$label.metrics.before.txt
+  local t0=$(date +%s.%N)
+  env -i PATH="$NODE_DIR:<npm-bin>:/usr/bin:/bin" HOME=$C/home CLAUDE_CONFIG_DIR=$C/config \
+    ANTHROPIC_BASE_URL=$url ANTHROPIC_API_KEY=dummy-local ANTHROPIC_MODEL=$model ANTHROPIC_SMALL_FAST_MODEL=$model \
+    ANTHROPIC_DEFAULT_HAIKU_MODEL=$model ANTHROPIC_DEFAULT_SONNET_MODEL=$model ANTHROPIC_DEFAULT_OPUS_MODEL=$model \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 DISABLE_TELEMETRY=1 CLAUDE_CODE_MAX_OUTPUT_TOKENS=4096 \
+    timeout 420 claude -p "$q" "${cont[@]}" --output-format stream-json --verbose --strict-mcp-config \
+    --effort medium --tools Read,Grep,Glob --allowedTools Read,Grep,Glob \
+    </dev/null > $out/$label.stream.jsonl 2> $out/$label.err
+  local rc=$?
+  echo "$label pause=$pause rc=$rc start=$t0 end=$(date +%s.%N)"
+  curl -s -m 30 $url/metrics > $out/$label.metrics.after.txt
+  curl -s -m 30 $url/sessions > $out/$label.sessions.json
+  return $rc
+}
+turn t01 0 "Read resources.cpp in this directory and explain in a short paragraph what the calculate function does." || exit 1
+turn t02 0 "Which inputs make calculate refuse or reject a request? List them briefly." || exit 1
+turn t03 0 "Read the first 300 lines of serving.cpp and say what kinds of settings it declares." || exit 1
+turn t04 0 "Use Grep to find where host_kv_mib is used in these files, and summarize each use in one line." || exit 1
+turn t05 90 "After that break: which of those uses decides the value the engine is started with? Answer in a few sentences." || exit 1
+turn t06 0 "Read lines 1 to 250 of power_transaction.cpp and describe how a failed apply is rolled back." || exit 1
+turn t07 0 "In two sentences, what was the very first thing I asked you in this conversation?" || exit 1
