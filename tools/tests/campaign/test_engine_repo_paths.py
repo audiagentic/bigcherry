@@ -16,7 +16,8 @@ class EngineRepoPathsTests(unittest.TestCase):
     def test_radiance_declares_the_shared_library_cmake(self) -> None:
         layout = engines.load(paths.REPO_ROOT, "radiance")
         self.assertEqual(dict(layout.repo_paths),
-                         {"BC_SERVING_V2_CMAKE": "engines/radiance/components/serving/bc_serving_v2.cmake"})
+                         {"BC_SERVING_V2_CMAKE": "engines/radiance/components/serving/bc_serving_v2.cmake",
+                          "BC_KV_CACHE_CMAKE": "engines/radiance/components/kv-cache/CMakeLists.txt"})
         options = layout.repo_path_options(paths.REPO_ROOT)
         self.assertTrue(Path(options["BC_SERVING_V2_CMAKE"]).is_absolute())
         self.assertTrue(Path(options["BC_SERVING_V2_CMAKE"]).is_file())

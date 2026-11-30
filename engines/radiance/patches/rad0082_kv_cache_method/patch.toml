@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0082_kv_cache_method"
+order = 82
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC30"]
+requires = ["rad0070_managed_native_entry", "rad0079_tier_rebind_lost", "rad0080_tier_host_tokens", "rad0081_tier_verify"]
+conflicts = []
+tags = ["kv-cache"]

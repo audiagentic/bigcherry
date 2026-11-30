@@ -1,0 +1,116 @@
+/* cache_method.h -- what a host KV tier cache method decides (docs/design/radiance-kv-cache-methods.md).
+ *
+ * The engine's tier is the mechanism: it owns every record, host slot, transfer and index and enforces what is safe. A
+ * method sees read-only views through cursors the mechanism owns, and answers with decisions the mechanism checks. It
+ * gets no pointer to the arena, the transfer engine, the KV manager or a stream. */
+#pragma once
+
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace bc::kv_cache {
+
+/* An entry's worth: when it was last used, and its block's index in its conversation. */
+struct EntryValue {
+    uint64_t used_ns = 0;
+    int64_t depth = 0;
+};
+
+/* Older is worth less; of two used at the same moment (a chain has one clock) the deeper one is. */
+inline bool worth_less(const EntryValue& a, const EntryValue& b) {
+    return a.used_ns != b.used_ns ? a.used_ns < b.used_ns : a.depth > b.depth;
+}
+
+/* One candidate. `id` is the mechanism's handle, good for this request only: a decision names it, and the mechanism
+ * refuses one for an id the request's cursor did not yield. */
+struct Candidate {
+    uint32_t id = 0;
+    EntryValue value;
+    /* Its host copy has landed: giving up its VRAM copy loses nothing. */
+    bool clean = false;
+};
+
+/* A lazy walk over one of the mechanism's ordered indexes. It yields only eligible entries; whatever the walk has to
+ * record about the ones it passes over is the mechanism's. */
+class Candidates {
+public:
+    virtual bool next(Candidate* out) = 0;
+
+protected:
+    ~Candidates() = default;
+};
+
+/* ------------------------------------------------------------------ write-back */
+
+/* One of two questions, the other's limit 0: what to copy now, or what to drop from a full host. */
+struct WritebackRequest {
+    int64_t batch_limit = 0;      /* copies to decide on */
+    int64_t host_free_slots = 0;
+    int64_t victim_limit = 0;     /* host entries to drop for the copies refused for room */
+    /* Entries waiting for a copy, in publication order. One yielded and not decided on waits its turn again. */
+    Candidates* waiting = nullptr;
+    /* Host-only entries that may be removed, least valuable first. */
+    Candidates* host_only = nullptr;
+    /* The copies the last plan refused for room, most valuable first (victim_limit). */
+    const std::vector<EntryValue>* wanting_room = nullptr;
+};
+
+struct WritebackPlan {
+    std::vector<uint32_t> copy;     /* waiting ids, at most host_free_slots */
+    std::vector<uint32_t> retry;    /* waiting ids: no slot now; keep waiting and make room */
+    std::vector<uint32_t> hold;     /* waiting ids: no slot and no room worth making; no copy until used again */
+    std::vector<uint32_t> victims;  /* host_only ids to drop */
+    void clear() { copy.clear(); retry.clear(); hold.clear(); victims.clear(); }
+};
+
+/* ------------------------------------------------------------------ reclaim */
+
+enum class ReclaimReason { Allocation, Restore, Loan };
+
+/* ReclaimRequest::entries_needed with no count: the loan takes every candidate its may_evict allows. */
+inline constexpr int64_t kEveryEligibleEntry = std::numeric_limits<int64_t>::max();
+
+struct ReclaimRequest {
+    ReclaimReason reason = ReclaimReason::Allocation;
+    /* The mechanism's: whether this request may lose an entry's only copy. */
+    bool may_evict = false;
+    int64_t entries_needed = 0;
+    /* Entries resident in VRAM that nothing running holds, in the order they leave it. */
+    Candidates* resident = nullptr;
+};
+
+enum class ReclaimAction { Demote, /* clean: the host copy stays, the VRAM copy goes */
+                           Evict   /* gone for good */ };
+struct ReclaimDecision {
+    uint32_t id = 0;
+    ReclaimAction action = ReclaimAction::Demote;
+};
+struct ReclaimPlan {
+    std::vector<ReclaimDecision> take;  /* applied in this order */
+    void clear() { take.clear(); }
+};
+
+class CacheMethod {
+public:
+    virtual ~CacheMethod() = default;
+    virtual std::string_view name() const = 0;
+    virtual void plan_writeback(const WritebackRequest& request, WritebackPlan& plan) = 0;
+    virtual void plan_reclaim(const ReclaimRequest& request, ReclaimPlan& plan) = 0;
+};
+
+/* The compiled methods. An empty name is the default one. */
+inline constexpr std::string_view kDefaultCacheMethod = "copy-all";
+const std::vector<std::string_view>& cache_method_names();
+bool is_cache_method(std::string_view name);
+/* Null for a name that is not registered. */
+std::unique_ptr<CacheMethod> make_cache_method(std::string_view name);
+/* "copy-all, ...", for the message that refuses an unknown name. */
+std::string cache_method_list();
+
+std::unique_ptr<CacheMethod> make_copy_all();
+
+}  // namespace bc::kv_cache
