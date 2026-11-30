@@ -152,10 +152,14 @@ class Hardware {
     v2::Status execute(const PowerCommand& command) {
         return callback::invoke_backend("power.hardware.execute", [&] { return do_execute(command); });
     }
+    // A card whose controls read back empty for a while (sysfs answering EBUSY while the driver resets it after a GPU fault)
+    // is read again after this wait.
+    void settle() { do_settle(); }
 
   private:
     virtual v2::Result<CardSnapshot> do_inspect(const PciAddress& pci) = 0;
     virtual v2::Status do_execute(const PowerCommand& command) = 0;
+    virtual void do_settle();
 };
 
 class LinuxHardware final : public Hardware {

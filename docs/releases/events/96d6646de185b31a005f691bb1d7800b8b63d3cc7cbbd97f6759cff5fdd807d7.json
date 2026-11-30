@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261130_041432_after-a-gpu-fault-stopping-th_3840",
+  "files": [
+    "engines/radiance/components/serving/power_transaction.cpp",
+    "engines/radiance/components/serving/power_transaction.h",
+    "engines/radiance/components/serving/power_transaction_acceptance_test.cpp"
+  ],
+  "plan-item-ids": [
+    "PWR15",
+    "RSC26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Power restore and recovery wait (500 ms steps, up to about 10 s) while a card's controls read back empty after a GPU fault, instead of refusing at once and leaving the journal unresolved; other faults are refused as before.",
+  "timestamp-utc": "2026-11-30T04:14:32.423372Z",
+  "user-summary-candidate": "After a GPU fault, stopping the server now waits a few seconds for the card to answer again before restoring its power settings, instead of leaving them for a manual recovery."
+}

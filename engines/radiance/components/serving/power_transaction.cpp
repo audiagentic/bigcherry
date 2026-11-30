@@ -1,6 +1,7 @@
 #include "power_transaction.h"
 
 #include <algorithm>
+#include <thread>
 #include <array>
 #include <exception>
 #include <limits>
@@ -121,6 +122,30 @@ v2::Result<CardSnapshot> probe(Hardware& hardware, const PciAddress& pci) {
     return hardware.inspect(pci);
 }
 
+// Whether a control the card reported before the transaction reads back empty now: a card the driver is resetting after a GPU
+// fault answers its sysfs controls with EBUSY for a while, which is not a changed control kind.
+bool lost_reading(const SavedDevice& saved, const CardSnapshot& now) {
+    for (size_t index = 0; index < control_count; ++index)
+        if (saved.before.controls[index].current && !now.controls[index].current)
+            return true;
+    return false;
+}
+
+constexpr int kSettleTries = 20; // 20 waits of 500 ms: about ten seconds for a reset to finish
+
+// original_can_restore on a fresh read, read again while the only fault is a control the card has stopped reporting.
+Status restorable_after_settle(Hardware& hardware, const SavedDevice& saved) {
+    for (int attempt = 0;; ++attempt) {
+        auto live = probe(hardware, saved.policy.device.pci);
+        if (!live)
+            return live.error();
+        auto failure = original_can_restore(saved, live.value());
+        if (!failure || !lost_reading(saved, live.value()) || attempt + 1 >= kSettleTries)
+            return failure;
+        hardware.settle();
+    }
+}
+
 Status issue(Hardware& hardware, const PowerCommand& command) {
     return hardware.execute(command);
 }
@@ -145,16 +170,17 @@ v2::Result<Journal> validate_recovery(Journal record, Hardware& hardware) {
     for (const auto& saved : record.devices) {
         if (!touched.contains(saved.policy.device.pci.value))
             continue;
-        auto live = probe(hardware, saved.policy.device.pci);
-        if (!live)
-            return live.error();
-        if (auto failure = original_can_restore(saved, live.value()))
+        if (auto failure = restorable_after_settle(hardware, saved))
             return *failure;
     }
     return record;
 }
 
 } // namespace
+
+void Hardware::do_settle() {
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+}
 
 v2::Result<PciAddress> PciAddress::parse(std::string_view text) {
     if (text.size() != 12 || text[4] != ':' || text[7] != ':' || text[10] != '.' || text[11] < '0' ||
@@ -654,10 +680,7 @@ v2::Status SessionPower::restore_touched(bool rollback) {
     for (const auto* saved : reverse) {
         if (auto failure = checked(owner_, "power.owner", "power owner lock not held during restoration"))
             return failure;
-        auto current = probe(hardware_, saved->policy.device.pci);
-        if (!current)
-            return current.error();
-        if (auto err = original_can_restore(*saved, current.value()))
+        if (auto err = restorable_after_settle(hardware_, *saved))
             return err;
     }
     v2::Status first_error;
