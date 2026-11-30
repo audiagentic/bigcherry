@@ -130,7 +130,7 @@ PIN_BLOBS = {
         "core/CMakeLists.txt": ("28155e5", "fd1635c"),
         "core/main.cpp": ("12feef0", "fc18ddd"),
         "tests/CMakeLists.txt": ("d60af91", "473da55"),
-        "core/fleet/fleet.cpp": ("da9fcfc", "ababf03"),
+        "core/fleet/fleet.cpp": ("da9fcfc", "4164513"),
     },
 }
 
