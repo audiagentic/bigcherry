@@ -86,6 +86,18 @@ class Synthetic(unittest.TestCase):
         self.config()
         self.assertEqual(self.problems(), [])
 
+    def test_archived_lab_code_is_excluded_but_live_lab_code_is_scanned(self):
+        lab = self.root / "tools/lab/radiance"
+        archived = lab / "archive/ngram-helper"
+        archived.mkdir(parents=True)
+        (archived / "host.cpp").write_text("int x = 640;\n")
+        self.config()
+        cfg = self.root / guard.CONFIG
+        cfg.write_text(cfg.read_text().replace('roots = ["engines/radiance/components"]', 'roots = ["engines/radiance/components", "tools/lab/radiance"]'))
+        self.assertEqual(self.problems(), [])
+        (lab / "live.cpp").write_text("int x = 640;\n")
+        self.assertEqual(len(self.problems()), 1)
+
     def test_a_stale_entry_fails(self):
         self.source("a.h", "int x = 1;\n")
         self.config(entry("engines/radiance/components/c/a.h", "kW = 2560", "B"))

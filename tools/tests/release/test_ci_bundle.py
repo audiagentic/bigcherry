@@ -56,7 +56,7 @@ class CiBundleTests(unittest.TestCase):
             (self.root / "engines/radiance" / name).write_text("schema: 1\n")
         # Minimal production-schema build identity for the synthetic repository.
         engine_dir = self.root / "engines/radiance"
-        components = ("bc-gfx12", "libr2", "libr3", "moe-remote", "ngram-helper", "serving")
+        components = ("bc-gfx12", "bc-iqr", "libr2", "libr3", "moe-remote", "serving")
         (engine_dir / "engine.toml").write_text(
             'upstream = "https://codeberg.org/StillDeadcode/radiance"\n'
             '[components]\n' +

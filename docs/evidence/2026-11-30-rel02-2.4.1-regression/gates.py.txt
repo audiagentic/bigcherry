@@ -1,0 +1,22 @@
+"""Component gates (build reuse, plugin ABI, component tests) on an existing canonical lane build.
+python gates.py SOURCE_DIR BUILD_DIR OUT_JSON   (run from the repo with PYTHONPATH=tools)"""
+import json, sys
+from pathlib import Path
+from bigcherry.core.context import ProjectContext
+from bigcherry.engine_adapters.radiance_bump import compile_checks
+src, build, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+checks = compile_checks(ProjectContext.resolve(engine="radiance"), src, out.parent / "gate-work", platform_name="linux-radiance",
+                        canonical_build=lambda: build)
+res = {}
+for c in checks:
+    if c.id.startswith("composition-"):
+        continue
+    fn = next(v for v in vars(c).values() if callable(v)) if not hasattr(c, "run") else c.run
+    try:
+        failures = fn()
+    except Exception as e:  # report, do not hide
+        failures = [f"{type(e).__name__}: {e}"]
+    res[c.id] = failures
+    print(c.id, "PASS" if not failures else f"FAIL {len(failures)}: {failures[:3]}", flush=True)
+out.write_text(json.dumps(res, indent=1))
+sys.exit(1 if any(res.values()) else 0)

@@ -1117,10 +1117,16 @@ def run_server_comparison_capture(
                            "release_bundle": release_build},
         }
     if quality is not None:
-        first = prepared[names[0]]
-        if adapter_.quality_command("score", {"name": names[0], "model": first["model"], "settings": {}}, {},
-                                    Path("."), first["binary"], first["model"], quality) is None:
-            raise ValueError(f"{engine} has no quality measurement mode; remove the quality block")
+        # Validate the real native YAML/settings for every arm, before any
+        # capture or reference recording. A synthetic first arm loses the
+        # native serving block and cannot represent Radiance's quality mode.
+        for name in names:
+            arm = prepared[name]
+            arm_dict = {"name": name, "model": arm["model"], "settings": dict(arm["settings"]),
+                        "serving": arm.get("serving")}
+            if adapter_.quality_command("score", arm_dict, arm["env"],
+                                        Path("."), arm["binary"], arm["model"], quality) is None:
+                raise ValueError(f"{engine} has no quality measurement mode; remove the quality block")
     if "stock" in names and "native" in names and not any(prepared[n]["provenance"]["release_bundle"] for n in names):
         validate_build_parity(prepared["stock"]["binary"].parent.parent / "CMakeCache.txt",
                               prepared["native"]["binary"].parent.parent / "CMakeCache.txt")

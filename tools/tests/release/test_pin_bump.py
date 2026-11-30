@@ -1839,7 +1839,7 @@ class LaneBuildPhaseTests(unittest.TestCase):
         original_lane = self._fake_lane
         def build(**kwargs):
             original_lane(**kwargs)
-            return pin_bump.LaneBuildOutcome("plan-123", build_dir, hashlib.sha256(binary.read_bytes()).hexdigest())
+            return pin_bump.LaneBuildOutcome("plan-123", build_dir, hashlib.sha256(binary.read_bytes()).hexdigest(), "a" * 64)
         self._fake_lane = build
         def compile(**kwargs):
             self.assertEqual(kwargs["canonical_build"](), build_dir)
@@ -1851,6 +1851,8 @@ class LaneBuildPhaseTests(unittest.TestCase):
         self.assertEqual(len(self.lane_calls), 1)
         self.assertEqual(self.cpu_mock.call_args.kwargs["build_dir"], build_dir)
         self.assertEqual(result.state.lane_build_status, "passed")
+        self.assertEqual(result.state.lane_build_payload_sha256, "a" * 64)
+        self.assertEqual(pin_bump.PinBumpState.load(self.report_dir).lane_build_payload_sha256, "a" * 64)
 
     def test_phase_order_puts_lane_build_between_compile_and_cpu_smoke(self):
         phases = pin_bump.PHASES

@@ -8,3 +8,4 @@ means a new tool. Each row is one archived directory, moved whole.
 | directory | archived | reason | successor | evidence |
 |---|---|---|---|---|
 | `rsc02_s15/` (`rsc02_s15_ab.py`, `rsc02_s15_projection.py`, `test_rsc02_s15_projection.py`) | 2026-11-20 | RSC02 S15 compared the native owner with the retired Bash launcher (`--legacy-runner`); that launcher no longer exists, so the A/B can no longer be run. Kept as the record of how the native/legacy equivalence was tested. | the native owner's own card-free tests (`bc_session_stored_test`) and the run-record comparison (`bigcherry results compare`) | `docs/reference/engines/radiance/RSC02_S15_ACCEPTANCE.md`, `docs/planning/active/run-serving-configuration/RSC02.md` |
+| `ngram-helper/` | 2026-11-30 | RCS30 shelved spare-GPU embedding gather; hard-disabled since RSC12 | native ngram-placement (not equivalent spare-GPU compute) | [source, limitations and re-entry](ngram-helper/RETIREMENT.md) |

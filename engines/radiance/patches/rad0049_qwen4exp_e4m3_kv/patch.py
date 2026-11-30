@@ -263,10 +263,13 @@ _GEOM = "    Geom& g = m.g;\n\n    /* Qwen4-Exp's norms"
 _PROBE = "static int probe(const RadModelMeta* meta, RadArchProbe* out) {\n    if (!meta || !out) return RAD_E_INVAL;\n"
 _BYTE_LAUNCH_ANCHOR = "#define G8_I8_ENTRIES(TAG, ROWB, XOPT)"
 _BYTE_LAUNCH_END = """G8_I8_ENTRIES(i8, 516, O_KVI8)
-#undef G8_I8_ENTRIES
+"""
+_ROTATED_ENTRIES = """G8_I8_ENTRIES(i4r, 260, O_KVI4R)
+G8_I8_ENTRIES(i6r, 388, O_KVI6R)
 """
 _FUSED_ENUM = """enum { QK_KV_NONE = 0, QK_KV_BF16 = 2, QK_KV_STREAMED_BF16 = 6, QK_KV_I8 = 7,
-       QK_KV_STREAMED_I8 = 8 };
+       QK_KV_STREAMED_I8 = 8, QK_KV_I4R = 9, QK_KV_STREAMED_I4R = 10, QK_KV_I6R = 11,
+       QK_KV_STREAMED_I6R = 12 };
 """
 
 
@@ -373,8 +376,11 @@ PATCHES = (
               "G8_BYTE_ENTRIES(i8, 516, O_KVI8)\n"
               "#if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 12 || R4D_ATTN_GQA == 6)\n"
               "G8_BYTE_ENTRIES(fp8, 512, 0)\n"
-              "#endif\n"
-              "#undef G8_BYTE_ENTRIES\n", "G8_BYTE_ENTRIES(fp8, 512, 0"),
+              "#endif\n", "G8_BYTE_ENTRIES(fp8, 512, 0"),
+        _edit("q4-e4m3-rotated-wrappers", _ROTATED_ENTRIES,
+              _ROTATED_ENTRIES.replace("G8_I8_ENTRIES", "G8_BYTE_ENTRIES"), "G8_BYTE_ENTRIES(i4r, 260"),
+        _edit("q4-e4m3-byte-launch-undef", "#undef G8_I8_ENTRIES\n", "#undef G8_BYTE_ENTRIES\n",
+              "#undef G8_BYTE_ENTRIES"),
     )),
     FilePatch(path="libr4d/r4d_plugin.h", language="none", edits=(
         _edit("q4-e4m3-wrapper-declarations", "int     r4d_rad_attn_prefill_h256_gqa12_i8",
@@ -386,14 +392,15 @@ PATCHES = (
               "float k_inv, v_inv;", mode="insert_after"),
         _edit("q4-e4m3-fused-types", _FUSED_ENUM,
               "enum { QK_KV_NONE = 0, QK_KV_FP8 = 1, QK_KV_BF16 = 2, QK_KV_STREAMED_FP8 = 5,\n"
-              "       QK_KV_STREAMED_BF16 = 6, QK_KV_I8 = 7, QK_KV_STREAMED_I8 = 8 };\n",
+              "       QK_KV_STREAMED_BF16 = 6, QK_KV_I8 = 7, QK_KV_STREAMED_I8 = 8, QK_KV_I4R = 9,\n"
+              "       QK_KV_STREAMED_I4R = 10, QK_KV_I6R = 11, QK_KV_STREAMED_I6R = 12 };\n",
               "QK_KV_STREAMED_FP8 = 5"),
         _edit("q4-e4m3-fused-byte-encoding", "  } else if constexpr (KV != QK_KV_NONE) {\n",
               _FP8_WRITE_BYTES, "KV == QK_KV_FP8 || KV == QK_KV_STREAMED_FP8", mode="insert_before"),
-        _edit("q4-e4m3-fused-validate-tensor", "      (kv->dtype != RAD_I8 && kv->dtype != RAD_BF16))\n",
-              "      (kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_F8E4M3))\n",
-              "kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_F8E4M3"),
-        _edit("q4-e4m3-fused-resident-launch", "  if (!streamed)\n    return i8 ? qk_body<QK_KV_I8>",
+        _edit("q4-e4m3-fused-validate-tensor", "       kv->dtype != RAD_I6R))\n",
+              "       kv->dtype != RAD_I6R && kv->dtype != RAD_F8E4M3))\n",
+              "kv->dtype != RAD_I6R && kv->dtype != RAD_F8E4M3"),
+        _edit("q4-e4m3-fused-resident-launch", "  if (!streamed)\n    return i4r ? qk_body<QK_KV_I4R>",
               """  const bool fp8 = kv->dtype == RAD_F8E4M3;
   if (fp8) {
     const double ks = r4d_getf(args, "k_scale", 1.0);
@@ -404,10 +411,10 @@ PATCHES = (
     if (!streamed) return qk_body<QK_KV_FP8>(args, stream, kvs);
   }
   if (!streamed)
-    return i8 ? qk_body<QK_KV_I8>""", "if (!streamed) return qk_body<QK_KV_FP8>"),
-        _edit("q4-e4m3-fused-byte-pitch", " * rowe * (i8 ? 1 : 2);",
-              " * rowe * ((i8 || fp8) ? 1 : 2);", "rowe * ((i8 || fp8) ? 1 : 2);"),
-        _edit("q4-e4m3-fused-stream-launch", "  return i8 ? qk_body<QK_KV_STREAMED_I8>",
+    return i4r ? qk_body<QK_KV_I4R>""", "if (!streamed) return qk_body<QK_KV_FP8>"),
+        _edit("q4-e4m3-fused-byte-pitch", " * rowe * ((i8 || i4r || i6r) ? 1 : 2);",
+              " * rowe * ((i8 || i4r || i6r || fp8) ? 1 : 2);", "rowe * ((i8 || i4r || i6r || fp8) ? 1 : 2);"),
+        _edit("q4-e4m3-fused-stream-launch", "  return i4r ? qk_body<QK_KV_STREAMED_I4R>",
               "  if (fp8) return qk_body<QK_KV_STREAMED_FP8>(args, stream, kvs);\n",
               "if (fp8) return qk_body<QK_KV_STREAMED_FP8>", mode="insert_before"),
     )),

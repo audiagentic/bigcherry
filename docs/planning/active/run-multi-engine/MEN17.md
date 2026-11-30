@@ -132,6 +132,18 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 
 2026-11-30: shared campaign roadmap controls execution efficiency, not acceptance. Preserve each exact candidate release gate, mark reused vs missing/invalidated/failed/diagnostic/owner-approved dropped, independent references and repetitions; no automatic promotion from source/compile or historical baseline. Record distinct run IDs, actual launch counts and receipt links.
 
+REL02 candidate card-free preflight docs/evidence/2026-11-30-rel02-patch-reduction/HOST-PREFLIGHT.md: validate_qualified_entries refuses helper-ab (runtime override and diagnostic/unverified evidence), helper-kld (candidate-recorded reference, absent independent reference metadata, diagnostic/unverified evidence); no 27B quality entry yet. Repair declarations and prove compatible stored references before scheduling any GPU acceptance. Do not relax refusals or reuse a same-run reference.
+
+Native acceptance design gap confirmed: RadianceAdapter.parses_execution_attestation=False; benchmark refuses required evidence and only supports native YAML for quality. Corrected actual-arm preflight, 92 tests pass. Use existing native session/strict manifest/start receipts (radiance_lab_records._session_context, workloads.py and run_records); bind exact candidate/model/layout and clean terminal owner receipt. Quality reference inventory in REL02 HOST-PREFLIGHT.md; do not relabel legacy diagnostics or claim stored reference fully validated. Existing qualified gate unchanged.
+
+Implemented candidate payload digest in existing canonical lane outcome/state; reuse runtime_files and digest; check before and after acceptance, refuse old unsealed state. 243 regression tests and five focal tests pass; actual refreshed payload verified. See docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. This closes build-side member identity, not native execution/provider admission. No legacy diagnostic promotion.
+
+RV4903 follow-up: release payload seal works on actual 108 members, but #1970 permits work-root/data overrides beyond archive; native run must bind effective archs/calibration/helper profile, power YAML, native config and model/actual selected providers. Reuse _session_context (radiance_lab_records), workloads._release_identity and existing owner/feature-state/start receipts. Extend actual native run dispatch in existing accept executor, require clean terminal owner receipt even for quality-only; required execution evidence currently refused at benchmark.py:975/1073/1083. Do not set adapter flag alone or relabel diagnostics. Verify model/tokenizer/corpus/layout/reference/metric/noise and effective inputs; refuse missing, mismatched or failed receipt. Keep existing MEN23 lane and real helper gates.
+
+Host override location correction: #1970 main.cpp calls set_host_data_dir(absolute(work_root)), so effective override is <work-root>/<name>.yaml, not <work-root>/data. Bind actual data_file_path resolution and bytes, including absent override vs shipped fallback.
+
+Native quality terminal receipt guard implemented in QualityCommand/quality_capture; real owner command names session directory, score/record require stopped/no errors, verified child exits, matching completion event and output/reference; scores check positions and sidecar length. Receipt path/digest retained. 94 targeted tests pass. Not yet actual provider/manifest/admitted execution proof; legacy qualified refusals unchanged.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -181,3 +193,9 @@ Exact corrected canonical build f3b75ae7e258f3a0c75870e20060a40f: 71/71 ABI45, 9
 - 2026-11-30T04:14:50.590143+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:57:33.991925+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:05:33.550580+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:11:35.966372+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:32:38.155652+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:09:00.692969+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:39:33.131572+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:42:29.708777+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:57:05.960561+00:00 (updated-by): Updated: section:notes

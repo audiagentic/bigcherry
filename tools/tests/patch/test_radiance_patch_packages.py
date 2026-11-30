@@ -127,10 +127,10 @@ PIN_BLOBS = {
         "arch/common/rad_block_moe_q.h": ("cb1c572", "c35941e"),
     },
     RAD0070: {
-        "core/CMakeLists.txt": ("28155e5", "952a0b8"),
+        "core/CMakeLists.txt": ("28155e5", "fd1635c"),
         "core/main.cpp": ("12feef0", "fc18ddd"),
         "tests/CMakeLists.txt": ("d60af91", "473da55"),
-        "core/fleet/fleet.cpp": ("da9fcfc", "ababf03"),
+        "core/fleet/fleet.cpp": ("da9fcfc", "4164513"),
     },
 }
 
@@ -876,6 +876,7 @@ class TestManagedNativeEntryPatch(unittest.TestCase):
             self.assertLess(cmake.index("target_link_libraries(rad_core PUBLIC rad_abi"), guard)
             self.assertIn("message(FATAL_ERROR", cmake[guard:guard + 400])
             self.assertIn('"${_bc_serving}/bc_serving_engine.cpp" "${_bc_serving}/bc_serving_managed_bind.cpp"', cmake)
+            self.assertEqual(cmake.count('target_sources(rad_core PRIVATE "${_bc_serving}/bc_plan_check.cpp")'), 1)
             self.assertIn('target_include_directories(rad_core PUBLIC "${_bc_serving}")', cmake)
             self.assertLess(guard, cmake.index('include("${BC_SERVING_V2_CMAKE}")'))
             self.assertLess(cmake.index('include("${BC_SERVING_V2_CMAKE}")'),
@@ -928,8 +929,7 @@ class TestPlanMemoryPatch(unittest.TestCase):
         self.assertEqual({p.path for p in patches if not p.create},
                          {"core/engine_bringup.cpp"})
         self.assertEqual({p.path for p in patches if p.create},
-                         {"core/bc_plan_memory.h", "core/bc_plan_memory.cpp", "core/bc_plan_check.h",
-                          "core/bc_plan_check.cpp"})
+                         {"core/bc_plan_memory.h", "core/bc_plan_memory.cpp"})
         temp, root = self._applied()
         try:
             entry = (SERVING_COMPONENT / "bc_serving_engine.cpp").read_text()
@@ -977,7 +977,7 @@ class TestPlanMemoryPatch(unittest.TestCase):
         try:
             source = (root / "core/engine_bringup.cpp").read_text()
             plan = (root / "core/bc_plan_memory.cpp").read_text()
-            flags = (root / "core/bc_plan_check.cpp").read_text()
+            flags = (self.SERVING / "bc_plan_check.cpp").read_text()
             assert source.index("bc_plan_memory_note(cfg_, facts, vb,") < source.index("vram_budget_rank_split(")
             assert source.index("vram_budget_rank_split(") < source.index(
                 "if (ri == 0) {") < source.index("r->pools.configure(")
@@ -1081,7 +1081,7 @@ class TestPlanMemoryPatch(unittest.TestCase):
         self.assertLess(reader, flags)
 
     def test_plan_flags_compiled_and_run(self):
-        """Compile the patch's own bc_plan_check.cpp with the shared v1 sources, under radiance's own warning flags
+        """Compile the owned serving bc_plan_check.cpp with the shared v1 sources, under radiance's own warning flags
         (-Wall -Wextra, C++20) plus -Werror, and run its card-free test: the flags, the expected plan read, the one
         start-up line and its refusals."""
         compiler = shutil.which("g++") or shutil.which("c++")
@@ -1098,7 +1098,7 @@ class TestPlanMemoryPatch(unittest.TestCase):
             flags = ["-std=c++20", "-O0", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-missing-field-initializers",
                      "-Werror", f"-I{root / 'core'}", f"-I{root / 'abi'}", f"-I{self.SERVING}", f"-I{self.SERVING / 'v2'}",
                      f"-I{codec}", f"-I{include}"]
-            sources = [root / "core" / "bc_plan_check.cpp", SERVING_COMPONENT / "bc_serving_engine.cpp",
+            sources = [self.SERVING / "bc_plan_check.cpp", SERVING_COMPONENT / "bc_serving_engine.cpp",
                        REPO / "engines" / "radiance" / "tests" / "plan_memory" / "plan_flags_test.cpp",
                        *manifest_library_sources(),
                        codec / "serving_codec.cpp", self.SERVING / "jcs.cpp", self.SERVING / "sha256.cpp"]

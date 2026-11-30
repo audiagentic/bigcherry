@@ -75,7 +75,8 @@ class RadianceAdapter(EngineAdapter):
             argv += ["--kld-ref", str(quality["reference_dir"]), "--kld-out", str(result)]
         return QualityCommand(
             argv=tuple(argv), env=dict(env), log_path=run_dir / f"{arm['name']}.{kind}.log", result_path=result,
-            timeout_s=float(quality.get("timeout_s", KLD_TIMEOUT_S)))
+            timeout_s=float(quality.get("timeout_s", KLD_TIMEOUT_S)),
+            owner_run_dir=run_dir / f"{arm['name']}.owner")
 
     def cpu_smoke(self, context: ProjectContext, build_dir: Path, model_root: Path) -> CpuSmokeSpec | None:
         """radiance on its CPU kernel plugins only: ``--kernels libavx,libref`` (libavx is the CPU host backend, libref

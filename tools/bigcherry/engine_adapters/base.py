@@ -63,6 +63,7 @@ class QualityCommand:
     log_path: Path
     result_path: Path | None            # the JSON document the run writes; None for a reference recording
     timeout_s: float
+    owner_run_dir: Path | None = None  # native owner terminal receipt, when applicable
 
 
 @dataclass(frozen=True)

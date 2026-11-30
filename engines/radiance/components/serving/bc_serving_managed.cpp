@@ -92,6 +92,8 @@ int bc_serving_managed_take_flag(int* argc, char*** argv) {
                 return refuse("--bc-heat-launch-nonce requires a serving start with an authenticated histogram publisher");
         }
         if (phase) {
+            if (!bc_serving_step_phase_supported())
+                return refuse("step-phase trace requires the radiance-diag source (rad0055)");
             namespace fs = std::filesystem;
             if (admission.value().measuring || !fs::path(*phase).is_absolute() || !fs::is_directory(*phase) ||
                 fs::is_symlink(fs::symlink_status(*phase)))

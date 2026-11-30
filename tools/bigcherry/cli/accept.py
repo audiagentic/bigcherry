@@ -25,7 +25,8 @@ def cmd_accept(args: Namespace) -> int:
             if state.lane_build_status != "passed" or not state.lane_build_lane.startswith(layout.name + ":"):
                 raise acceptance.AcceptanceError("candidate state does not identify a passed engine lane")
             candidate = acceptance.CandidateRuntime(Path(state.lane_build_dir), state.lane_build_plan_id,
-                                                    state.lane_build_binary_sha256, state.to_sha)
+                                                    state.lane_build_binary_sha256, state.to_sha,
+                                                    state.lane_build_payload_sha256)
         passed, results, evidence = acceptance.accept(paths.REPO_ROOT, layout, args.only, Path(args.output),
                                                       candidate=candidate)
     except (acceptance.AcceptanceError, engines.EngineError, FileExistsError) as exc:

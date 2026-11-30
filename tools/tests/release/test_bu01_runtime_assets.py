@@ -30,7 +30,7 @@ class RuntimeAssetsTests(unittest.TestCase):
         config_dir = self.root / "engines/radiance/configs"
         config_dir.mkdir(parents=True)
         engine_dir = self.root / "engines/radiance"
-        component_names = ("bc-gfx12", "libr2", "libr3", "moe-remote", "ngram-helper", "serving")
+        component_names = ("bc-gfx12", "bc-iqr", "libr2", "libr3", "moe-remote", "serving")
         (engine_dir / "engine.toml").write_text(
             'upstream = "https://codeberg.org/StillDeadcode/radiance"\n'
             '[components]\n' +
@@ -130,7 +130,7 @@ class RuntimeAssetsTests(unittest.TestCase):
         self.assertEqual(identity["pinned_version"], "1.17.0")
         self.assertEqual(identity["components"], {
             name: "v1.17.0" for name in
-            ("bc-gfx12", "libr2", "libr3", "moe-remote", "ngram-helper", "serving")
+            ("bc-gfx12", "bc-iqr", "libr2", "libr3", "moe-remote", "serving")
         })
         self.assertEqual(asset["built_from"], identity)
 
@@ -164,6 +164,24 @@ class RuntimeAssetsTests(unittest.TestCase):
         with self.assertRaisesRegex(assets.BundleError, "source_binary_sha256"):
             assets.restore(archive, checksum, asset, self.root,
                            self.path / "other-work", self.sdk)
+
+    def test_candidate_payload_binds_plugins_owner_data_and_membership(self):
+        seal = lambda: assets.candidate_payload_sha256(self.build, self.root)
+        before = seal()
+        for path in (self.build / "radiance_home/kernels/libr3moe.so",
+                     self.build / "radiance_home/bin/bc-serve",
+                     self.build / "radiance_home/helpers/r3_moe_worker",
+                     self.root / "engines/radiance/helper_profile.yaml"):
+            original = path.read_bytes()
+            path.write_bytes(original + b"\nchanged")
+            self.assertNotEqual(seal(), before)
+            path.write_bytes(original)
+            self.assertEqual(seal(), before)
+        added = self.build / "radiance_home/kernels/extra.so"
+        added.write_bytes(b"new member")
+        self.assertNotEqual(seal(), before)
+        added.unlink()
+        self.assertEqual(seal(), before)
 
     def test_benchmark_catalogs_are_not_runtime_members(self):
         # Both files are present in the build fixture, but never ship.
@@ -269,7 +287,7 @@ class RuntimeAssetsTests(unittest.TestCase):
     def test_scoped_manifest_excludes_tool_test_platform_and_build_files(self):
         import tarfile
         include = {
-            "radiance_home/helpers/libr3_ngram_helper.so": b"ngram",
+            "radiance_home/helpers/libexample_helper.so": b"helper",
             "radiance_home/vectors/qwen4exp-control-vector.gguf": b"vector",
             "runtime-prefix/lib/librad.so": b"shared library",
         }

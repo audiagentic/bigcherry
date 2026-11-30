@@ -1,0 +1,20 @@
+{
+  "change-class": "release",
+  "event-id": "chg_20261130_044227_prepared-the-radiance-241-bu_2753",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components",
+    "engines/radiance/patches",
+    "tools/bigcherry/release/release_line.py",
+    "tools/tests/patch/test_radiance_rad0048.py",
+    "tools/tests/release/test_release_line.py",
+    "docs/evidence/radiance-patch-footprint"
+  ],
+  "plan-item-ids": [
+    "REL02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Isolated 2.4.1 candidate: reuse 2.4.0 port, align seven ABI46 upstream declarations, declare exact SHA with transition marker, composed ABI47, update ABI and native I4R/I6R row-size tests, remove 2031 release-line exception. All five source recipes and 48 registered patches applied before fixture-only amendment. 30 exact-source host tests passed. No lane build or GPU qualification; not eligible for release.",
+  "timestamp-utc": "2026-11-30T04:42:27.561465Z",
+  "user-summary-candidate": "Prepared the Radiance 2.4.1 bump candidate and verified patch composition and targeted host ABI/KV tests. Runtime qualification remains open."
+}

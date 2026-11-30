@@ -80,6 +80,7 @@ No line of this release is unaccounted for when the pin moves.
 
 2026-11-30 owner: complete what is easy in 2.3 and push the rest to REL02. Kept in 2.3: RSC24 gate A (data files; done with #1970), RSC26 steps 2-3 (tier-on clean under the failing load at the new efficient, and the same-build on/off on the growing-conversation return, with kv-tier-verify), the tier staying off by default unless the owner decides otherwise. Moved to REL02 (reason: larger work, not needed for a clean 2.3 serving release): RSC24 gate B (bc-serve init) and gate C (configurable timers), RSC27 (first-run calibration), and RSC26 step 4 (tier on by default). Already done for 2.3: VTP59, RSC21, PWR15, ENG09, RSC22, PWR18, the R9700 undervolt fix (-100 mV) and the XTX 2500 MHz efficient profile from the 27B power matrix.
 
+Review RV4903: current published line 2031.7.0; RSC21/PWR15/PWR18 completed #1969, data gate A implementation #1970 owner treats done. #1974 explicitly carries RSC24 B/C, RSC27 and tier default decision to REL02; RSC28 already carried. Retain RSC26 steps 2-3 on 2.3: twice clean efficient failing-load runs, matched on/off growing conversation with verify, correct metrics and replies. Gate E #1975 for 2031.4/5 is prior evidence, not proof tier-on. Close tracker after retained gates recorded; no implicit carry/drop.
 2026-11-30 REL01 closed (lead; owner: complete 2.3). Every line is completed or moved with a reason. Completed: VTP59, RSC21, PWR15, ENG09, RSC22, PWR18, RSC24 gate A (data files, per-card power, host overrides; shipped in bc-radiance-2031.6.0/2031.7.0), RSC26 for 2.3: the GPU hang was the R9700 -125 mV undervolt (efficient now R9700 -100 mV, XTX 2500 MHz; docs/evidence/2026-11-30-r9700-undervolt-hang and -27b-power-matrix); with the tier on, the formerly failing load ran clean twice for 600 s at the new efficient with kv-tier-verify all; a pushed-out 57K conversation returned in 3.37 s from host memory (verify_checked 10,632, verify_failed 0, reply equal to the VRAM resume) against 26.76 s recomputed with the tier off (PR #1979). Moved to REL02: RSC24 gates B and C, RSC27, RSC26 step 4 (tier on by default; off in 2.3), RSC28. Installed and gated: bc-radiance-2031.7.0.
 
 ## Change Log
@@ -91,5 +92,6 @@ No line of this release is unaccounted for when the pin moves.
 - 2026-11-30T05:27:01.398205+00:00 (updated-by): Updated: section:description
 - 2026-11-30T06:05:10.632187+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:21:42.887539+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:39:25.508881+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T11:14:06.889072+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T11:14:11.908810+00:00 (state-transition): State: pending → completed

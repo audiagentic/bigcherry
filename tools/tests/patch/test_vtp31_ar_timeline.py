@@ -13,7 +13,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _vtp_promotion_support import assert_promoted_recipe, load_patch_files, patched_pinned_source
+from _vtp_promotion_support import load_patch_files, seed_pinned_paths, CANDIDATE_COMMIT
 from test_vtp14_n1_rank_code_selection import radiance_checkout
 
 PKG = REPO / "engines/radiance/patches/rad0023_ar_timeline"
@@ -25,13 +25,14 @@ def load():
 
 class ArTimelineTests(unittest.TestCase):
     def test_metadata_and_recipe(self):
-        assert_promoted_recipe(self, PKG.name)
         with (PKG / "patch.toml").open("rb") as f:
             meta = tomllib.load(f)
         with (REPO / "engines/radiance/recipes.toml").open("rb") as f:
             recipe = tomllib.load(f)
         self.assertEqual((meta["order"], meta["state"], meta["kind"]), (23, "validated", "diagnostic"))
-        self.assertIn("rad0023_ar_timeline", recipe["patch-set"]["serving-core"]["patches"])
+        from bigcherry.patch.compose_check import production_ids
+        for name, source in recipe["source"].items():
+            self.assertEqual(PKG.name in production_ids("radiance", name), name == "radiance-diag")
 
     def test_inert_without_the_variable(self):
         edits = {e.id: e.text for f in load() for e in f.edits}
@@ -47,8 +48,16 @@ class ArTimelineTests(unittest.TestCase):
         checkout = radiance_checkout()
         if checkout is None:
             self.skipTest("no pinned radiance checkout; set RADIANCE_SRC")
-        with patched_pinned_source(checkout, PKG.name) as root:
-            self.assertTrue(root.is_dir())
+        from tempfile import TemporaryDirectory
+        from bigcherry.patcher import apply_all
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = load()
+            seed_pinned_paths(checkout, root, files, CANDIDATE_COMMIT)
+            self.assertTrue(all(r.ok for r in apply_all(files, root)))
+            before = (root / files[0].path).read_bytes()
+            self.assertTrue(all(r.ok for r in apply_all(files, root)))
+            self.assertEqual(before, (root / files[0].path).read_bytes())
 
 
 if __name__ == "__main__":

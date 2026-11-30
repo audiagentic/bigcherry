@@ -36,7 +36,7 @@ See below.
 
 ## What it does
 
-`core/bc_plan_memory.{h,cpp}` and `core/bc_plan_check.{h,cpp}` (created by the patch) hold the logic. Upstream files gain
+`core/bc_plan_memory.{h,cpp}` (created by the patch) retains native plan integration. The engine-independent `bc_plan_check.{h,cpp}` lives in components/serving and rad0070 links its implementation once into rad_core. The flags, checks and wire contract are unchanged. Upstream files gain
 only thin calls: `core/main.cpp` one include and one call that takes `--plan-memory` off the command line **after** rad0070's
 manifest reader has run (the reader decides measuring or serving from that flag and hands it on) and arms the check from the
 manifest's plan; `core/engine_bringup.cpp` one include, one call at the end of `plan()`'s VRAM split that

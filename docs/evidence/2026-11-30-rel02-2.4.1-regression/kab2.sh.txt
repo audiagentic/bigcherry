@@ -1,0 +1,16 @@
+#!/bin/bash
+# kbench_ab A/B/A on the R9700 (gpu lease: Radiance device 2 = R9700; its backend ignores ROCR_VISIBLE_DEVICES), prefill op families, the shipped generic fixture.
+D=<dev-root>/tmp/bigcherry/rel02/kab; WT=<checkout>
+NEW=<work-root>/builds/d63324372ee4746a3f51c8795350292f/2c830c4732a3e45e74c331685e023a86
+OLDB=<work-root>/builds/46e65caa8a84d6adb80c133902634779/c7d0e8ac0f4a0a60d353d99bc4ef494d
+export LD_LIBRARY_PATH=/opt/ffmpeg6/lib:/opt/rocm-7.2.4/lib PATH=/opt/rocm-7.2.4/bin:$PATH
+OPS="--op gdn --op gemm_nt --op attn --op qk_norm_rope_gate --op moe"
+cd $WT || exit 1
+for FX in $NEW/radiance_home/kernels.rkb $OLDB/radiance_home/kernels.rkb; do
+  out=$D/results-$(basename $(dirname $(dirname $FX)))
+  echo "fixture $FX -> $out $(date -u +%T)"
+  PYTHONPATH=tools timeout 1500 python3 tools/lab/radiance/kbench_ab.py run --sides $D/sides.json --fixture $FX \
+    --out $out --device 2 $OPS --seed 23 --max-cases 4 --bench-flush 256 --timeout-s 300 --repeat-a
+  rc=$?; echo "kbench exit $rc $(date -u +%T)"; cat $out/progress.log 2>/dev/null
+  grep -q $'\ta\t' $out/progress.log 2>/dev/null; [ $rc = 0 ] && break
+done

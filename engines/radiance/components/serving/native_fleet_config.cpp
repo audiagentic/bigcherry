@@ -1,5 +1,6 @@
 #define _GNU_SOURCE 1
 #include "native_fleet_config.h"
+#include "bc_serving_managed.h"
 
 #include "fleet/fleet.h"
 #include "v2/document_bytes.h"
@@ -214,6 +215,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
             {"snapshot", {{"sha256", managed.snapshot().sha256()},
                            {"resolution_root", managed.snapshot().resolution_root()}}},
             {"engine", {{"abi_version", RAD_ABI_VERSION},
+                         {"step_phase_trace", bc_serving_step_phase_supported()},
                          {"model", cfg.model},
                          {"radiance_home", cfg.radiance_home},
                          {"kernels", cfg.kernel_hierarchy},

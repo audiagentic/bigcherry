@@ -259,6 +259,7 @@ int main() {
     check(report.at("protocol") == "bigcherry.native-fleet-inspect/v3" &&
               report.at("snapshot").at("sha256") == inspected_field.at("sha256") &&
               report.at("snapshot").at("resolution_root") == execution_root.string() &&
+              report.at("engine").at("step_phase_trace").is_boolean() &&
               report.at("engine").at("listener").at("port") == 8123 &&
               report.at("engine").at("cards") == Json::array({2, 0}) &&
               report.at("engine").at("model") == "tiny.rad" &&

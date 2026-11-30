@@ -3,7 +3,7 @@
 // (core/rad_core.h Config initialisers and the component files' [setting.R3_*] defaults) and a divergence fails.
 // Regenerate after editing the registry:
 //   bc_contract_gen engines/radiance/components/serving/contract/serving.toml <out dir> \\
-//       <radiance source tree> engines/radiance/components/{moe-remote,libr3,ngram-helper}/component.toml
+//       <radiance source tree> engines/radiance/components/{moe-remote,libr3}/component.toml
 // then copy <out dir>/contract.fingerprint to generated/v3/contract.fingerprint and <out dir>/serving-v3.schema.json to
 // docs/design/serving-manifest-v2/serving-manifest.v3.schema.json.
 // bc_contract_check (CI) fails when a committed copy differs from what this writes.

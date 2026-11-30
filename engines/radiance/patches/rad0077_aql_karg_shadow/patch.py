@@ -217,9 +217,7 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           "    if (!paged.empty()) return \"in \" + paged;\n",
           "BC_RSC26_KARG_SHADOW_WHERE", "where_is: live pageable ownership before freed history"),
     _edit("karg-shadow-reuse",
-          '            r->peer_inflight = false;\n'
           '            *reinterpret_cast<volatile uint64_t*>(r->chain_ctr) = 0;\n',
-          '            r->peer_inflight = false;\n'
           '            *reinterpret_cast<volatile uint64_t*>(r->chain_ctr) = 0;\n'
           '            {   /* BC_RSC26_KARG_SHADOW_REUSE: a spare queue follows the setting as it is now, not as it was when made */\n'
           '                const bool want = g_karg_shadow.load(std::memory_order_acquire);\n'

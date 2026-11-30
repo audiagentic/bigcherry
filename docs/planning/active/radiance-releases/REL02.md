@@ -8,7 +8,7 @@ breadth: ''
 skill: ''
 created-by: agent
 work: L
-priority: P2
+priority: P1
 ---
 
 # Radiance 2.3.0 to 2.4.x release: native reuse, patch reduction and qualification
@@ -19,7 +19,7 @@ Owner-controlled next release; preparation does not move the pin or start REL02 
 
 ## Steps
 
-1. Stage 0, pre-bump: freeze target/current identities and re-triage main; classify each active package/provider as retain, small safe reduction, follow-on or owner decision. Reuse draft port selectively. RCS30 performs bounded unused-extension screen; native equivalence obvious by inspection plus contract check only. No large replacement or exhaustive new performance matrix. Reconcile REL01 with owner before closing/moving pin. 2. Stage 1, working candidate: minimum ABI/rebase and extension fixes (all seven components unless safely archived), exact recipe composition, affected host/device checks; canonical build once, CPU smoke, YAML explain, representative dense and helper start/generation/stop. Preserve known provider order, supported features and rollback. 3. Stage 2, release: exact candidate independent quality/performance, required affected paths, installed Gate E; correct release line and publish. Do not label runnable candidate qualified until required evidence passes. 4. Stage 3, follow-on: RCS30 residual cleanup, RCS29 native provider migration, RSC29 serving/helper duplication reduction, RUM16 broader patch contraction; incremental qualified releases, existing owner plans continue separately.
+1. Freeze exact v2.4.1 and reconcile main. REL01 retains RSC24 A and RSC26 steps 2-3; close only on their evidence. #1974 explicitly carries B/C, RSC27, RSC26 step 4 and RSC28. 2. Refresh canonical lane for #1970 serving overrides, reuse unchanged engine source/syntax evidence, rerun affected linked tests, explain, CPU, payload and installer. 3. MEN17 binds actual owner receipts and effective inputs, independent reference and baseline before hardware. 4. Implement carried RSC24 B/C and RSC27 in existing owner; RSC26 step 4/RSC28 retain safety gates. Establish tier-off baseline; no experimental promotion without qualified proof and owner decision. Combine final hardware/installed checks with carried work where equivalent. Publish only qualified exact candidate. 5. RCS29/RSC29 and further RUM16 work follow after baseline.
 
 ## Detailed Solution & Technical Design
 
@@ -47,7 +47,7 @@ Reuse MEN24/MEN17, RCS26/27, existing pin-bump, unit_harness and fast gates; no 
 
 ## Acceptance Criteria
 
-Before bump: exact target, current footprint and a disposition for every active package/provider family (retain for baseline is valid; uncertain retirement moves to follow-on), owner-approved REL01 carry list. Initial release: one runnable canonical candidate, retained capabilities and correct ABI, complete required quality/performance and installed Gate E, release-line 2040.x with 2031 exception removed/tested. No dependency on completing RCS29, RSC29, RUM16 or residual RCS30. Early retirement only proven safe and cheaper than carrying; archive source/evidence. Follow-on plans have independent acceptance, rollback and before/after footprint; completion of REL02 baseline does not mark them done. Keep pending until authorized; record actual release and separate follow-on state.
+Before bump: exact target, current footprint and a disposition for every active package/provider family (retain for baseline is valid; uncertain retirement moves to follow-on), owner-approved REL01 carry list. Initial release: one runnable canonical candidate, retained capabilities and correct ABI, complete required quality/performance and installed Gate E, release-line 2041.x for v2.4.1 with 2031 exception removed/tested. No dependency on completing RCS29, RSC29, RUM16 or residual RCS30. Early retirement only proven safe and cheaper than carrying; archive source/evidence. Follow-on plans have independent acceptance, rollback and before/after footprint; completion of REL02 baseline does not mark them done. Keep pending until authorized; record actual release and separate follow-on state.
 
 ## Notes
 
@@ -83,7 +83,32 @@ RUM16 source review review: prioritize actual upstream engine patch seams over d
 
 2026-11-30: RCS27 includes former RCS26 offline affected selection; former VTP63 is VTP60 serving stage, same carry status. MEN24/MEN17 exact candidate gate and working-build-first sequence unchanged. Use shared Radiance campaign roadmap and existing exact evidence receipts, no blanket GPU rerun or new prerequisite.
 
+Isolated candidate chatgpt/rel02-240-kickstart (RV4902): main base 6a441e669; prior port cherry-picked, exact fe12b49a pin and marker; five recipe checks and 48/48 catalogue pass prior to fixture amendment; 30/30 targeted host tests with no skips, ABI47 fingerprint bbce6b36fc5ff0d. Native KV size fixtures updated, 2031 exception removed. No release promotion, GPU runs or full build. Retain REL01 gates. Next: composition syntax and canonical build, then CPU/serving smoke and hardware qualification.
+
+RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 targeted host tests passed, ABI47 fingerprint bbce6b36fc5ff0d. Release major 2041. No release promotion, full build or GPU runs. Retain REL01 gates.
+
+2026-11-30 continuation, candidate 6e25aadaf: run_phase_drift passed component coupling, native rewrites and owned origins against private fe12b49a checkout. Exact production tree materialized; gate1 passed; all four Radiance adapter audit checks passed, including 36 applied, 16 unselected, none partial; ABI47 and seven source components present. Syntax started while GPU lease free; RSC26 measurement acquired lease and jobs daemon lost tracking/output, so stopped only our verified syntax process; child exited. Syntax result unverified, do not count as PASS. No heavy lane build during measurement. RCS30 ngram-helper also touches CI matrix, runtime-asset fixtures and contract inputs; retain for baseline, defer to separate coordinated cleanup. Next run syntax with durable report, canonical lane and component tests when measurement permits; no shared vendor changes.
+
+2026-11-30 card-free reconciliation of main ff7582651 into candidate 5efd8f6ea: current calibration YAML and qualification consolidation plus RSC26 rad0078/79 imported; experimental only. Three plan conflicts resolved using latest main design plus branch evidence. Review RV4902 preserves previous branch review (ID collided with MEN15 on main). Exact fe12b49a remains pinned. 50/50 catalog rebase clean; 5/5 source and 3/3 experiment compositions clean, structured reports in work/rel02-reconcile-rebase. Full stock composed tree identical to pre-merge candidate; rewrite and footprint gates pass, 34 card-free recipe/coupling/release-line/managed-entry tests pass. Source-only; no build/GPU or runtime safety claim. Full canonical build remains outstanding.
+
+2026-11-30 card-free preflight: docs/evidence/2026-11-30-rel02-patch-reduction/HOST-PREFLIGHT.md. 164/164 tests, no skips; 21 profile static checks, host CMake configure and generated contract fingerprint pass; 12 focused C++ syntax checks pass (both capability variants included). Corrected stale retained-KV fixture hashes against original reviewed 2.4.1 port; no kernel edits. Actual MEN17 declaration preflight refuses both legacy entries; independent references and production-admitted capture remain blockers. Full linked tests, canonical build, GPU and installed gates outstanding.
+
+2026-11-30 reconciled main 27458c1c5 (board watt sampling, platform 2.3.0, sealed power settle backend). RCS30 candidate retirement 20c27fd74 removes ngram-helper from active build/CI/contract with eight archived source files byte-identical to candidate, six remaining components. 169/169 targeted offline tests and compiled contract_check passed; no dedicated GPU qualification for inactive helper. Preserve actual installed inventory and old release rollback in existing Gate E; original historical raw runs/driver unavailable and documented, RCS30 closure conditional. Retain bc-gfx12; RCS29 owns future provider adoption. Earlier note retaining helper superseded by this candidate change.
+
+2026-11-30 card-free follow-up: main 2e9f76bc9 reconciled. Quality preflight now passes actual native YAML/settings/env for every arm; 92/92 acceptance/capture tests pass. Reference inventory: Qwen27B sparse rum06 four digests exactly match prior IQ8R/IQ6R baseline; FlashNext full reference small file hashes match committed provenance, large logp hash deferred to avoid measurement interference. See HOST-PREFLIGHT.md. Required native admission/capture still blocks formal acceptance; no release claim.
+
+2026-11-30 19:49 follow-up: reconciled main 888ca1e33 (nine commits including PWR18 power qualification receipt removal, safe restore retry, R9700 efficient -100mV, native lab arms, releases 2031.3.0/platform 2.4.0 and rad0077 diagnostic corrections). 140/140 targeted offline tests pass, zero skips. Latest rad0077 spare reuse anchor narrowed to unique chain counter reset, preserving native 2.4.1 ride.handle reset and all corrected diagnostic behavior; all 50 catalog packages, 34 stock and 36 tier-karg-shadow composition checks pass. Canonical stock linux-radiance lane request resolves; actual build not yet run. Main contract/serving changes require regenerated contract and linked tests, no reuse of old serving object proof.
+
+Canonical stock lane built successfully from de7ef0c41; docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. Build plan 59d589aefa780c39b807a91aaaaae262, exact source/binary attested. 6 components, ABI47 across 73 DSOs, 94/94 linked component tests, 21/21 matched native explain, CPU smoke clean with no GPU logs, plan flags fixture passed. First failed build recovered on retry without code changes; missing source restored by exact tree ID. FlashNext full reference and corpus hashes match. Formal composition syntax, native engine-only linked tests, MEN17 acceptance integration, hardware and installed Gate E, owner carry remain.
+
+Main ff130fceb reconciled incl #1964 helper YAML. Refreshed canonical plan 28aeaa6e8e845bbf1d1e0c3864be9cc9; same engine SHA, ABI 73/73, component tests 94/94, native CTests 6/6, YAML explain 21/21 and CPU smoke pass. Build-side 108-member payload digest bound to existing bump state; verified on actual candidate. See docs/evidence/2026-11-30-rel02-patch-reduction/CANONICAL-BUILD.md. Native execution receipt/quality/performance and installed gates remain.
 2026-11-30 carried from REL01 by owner direction (complete the easy 2.3 work, push the rest): RSC24 gate B (bc-serve init: pick the shipped config the detected cards satisfy, write an editable copy, refuse with the reason; steps in RSC24), RSC24 gate C (configurable bc-serve timers), RSC27 (first-run calibration wired to a normal start), RSC26 step 4 (whether the host KV tier ships on by default, host-tier size derived from host memory). Also carried: RSC28 (RDNA2 RAM offload), and at the 2.4 pin bump delete release_line.ACCEPTED_OVERRUN_MAJORS (2031) with a test that fails while a listed major is not above the pin.
+
+RV4903: #1974 supersedes unapproved-carry wording; retained 2.3 tier tests and carried requirements not waived. 520 syntax passes, 108-member archive and rollback passed for e8da9db38; #1970 requires serving refresh not re-port. Reconciled main 4bc41ec5a. See FINAL-PREMERGE-REVIEW.md in existing evidence directory.
+
+RSC24 direct plan mutation was blocked by the remote command policy during this review; its earlier REL01-only wording is superseded by #1974 and the controlling REL01/REL02 steps. RSC24 individual acceptance criteria are retained. New rad0081 experiment docs/GUIDE anchor fails; RSC26 records the narrow reconciliation. No stock impact. RV4903 findings recorded in owner plans and FINAL-PREMERGE-REVIEW.md; implementation outstanding is not a review pass.
+
+Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad0081 GUIDE hunk ported to 2.4.1 configuration table; 52/52 catalogue, 34/34 stock, 39/39 tier-offload rebase pass. No code change to the experiment. Native quality captures now require clean durable owner completion, all child exits, matching output/row count and sidecar, save receipt digest. 94/94 focused regression tests. Full native admission and effective runtime input binding remain open. 2.3 GPU lease held by RSC26 owner; no heavy build or device run.
 
 ## Change Log
 
@@ -116,4 +141,17 @@ RUM16 source review review: prioritize actual upstream engine patch seams over d
 - 2026-11-30T05:41:26.959290+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:43:27.772391+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:05:18.521902+00:00 (updated-by): Updated: section:notes
+- RV4902
+- 2026-11-30T06:13:54.049184+00:00 (updated-by): Updated: section:notes, section:acceptance_criteria
+- 2026-11-30T06:15:49.459661+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:11:30.956327+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:23:32.907588+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:32:33.277570+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T08:53:31.682133+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T09:32:54.657213+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:08:55.523477+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:21:48.626228+00:00 (updated-by): Updated: section:notes
+- RV4903
+- 2026-11-30T10:38:55.763983+00:00 (updated-by): Updated: priority='P1', section:steps, section:notes
+- 2026-11-30T10:43:32.951852+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:57:01.097234+00:00 (updated-by): Updated: section:notes

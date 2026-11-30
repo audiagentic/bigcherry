@@ -44,18 +44,6 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
               'return b16_kv_layout(d.kv_layout) &&',
               'return rad_kvq_desc(d.kv_layout) &&',
         ),
-        _edit('generic-model-supported',
-              'b16_kv_model_supported',
-              'packed_kv_model_supported',
-        ),
-        _edit('generic-group-supported',
-              'b16_kv_group_supported',
-              'packed_kv_group_supported',
-              mode='replace_all', count=2),
-        _edit('generic-block-bytes',
-              'b16_kv_block_bytes',
-              'packed_kv_block_bytes',
-        ),
     )),
     FilePatch(path='core/config.cpp', language="none", edits=(
         _edit('restore-v4-cli',
@@ -72,12 +60,12 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
               'rad_kvq_from_name(v) == RAD_KVQ_NONE',
         ),
         _edit('list-cli-cache-names',
-              'bf16 (default) | i8 | fp8 | bf16_fp8 | bf16_i8 -- ',
-              'bf16 (default) | i8 | fp8 | fp8_v4 | k6_v4 | bf16_fp8 | bf16_i8 -- ',
+              'bf16 (default) | i8 | i6r | i4r | fp8 | bf16_fp8 | bf16_i8 --',
+              'bf16 (default) | i8 | i6r | i4r | fp8 | fp8_v4 | k6_v4 | bf16_fp8 | bf16_i8 --',
         ),
         _edit('list-invalid-cache-formats',
-              'takes bf16, i8, fp8, bf16_fp8 or bf16_i8',
-              'takes bf16, i8, fp8, fp8_v4, k6_v4, bf16_fp8 or bf16_i8',
+              'takes bf16, i8, i6r, i4r, fp8, bf16_fp8 or bf16_i8',
+              'takes bf16, i8, i6r, i4r, fp8, fp8_v4, k6_v4, bf16_fp8 or bf16_i8',
         ),
     )),
     FilePatch(path='core/engine_bringup.cpp', language="none", edits=(
@@ -85,44 +73,20 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
               'configured_b16_kv_layout',
               'rad_kvq_from_name',
         ),
-        _edit('use-packed-kv-model-supported',
-              'b16_kv_model_supported',
-              'packed_kv_model_supported',
-        ),
     )),
     FilePatch(path='core/build/rad_builder.cpp', language="none", edits=(
-        _edit('use-packed-kv-group-supported',
-              'b16_kv_group_supported',
-              'packed_kv_group_supported',
-        ),
-        _edit('use-packed-kv-block-bytes',
-              'b16_kv_block_bytes',
-              'packed_kv_block_bytes',
-              mode='replace_all', count=2),
         _edit('use-packed-kv',
               'packed B16',
               'packed KV',
               mode='replace_all', count=2),
     )),
     FilePatch(path='core/mem/kv.cpp', language="none", edits=(
-        _edit('use-packed-kv-group-supported',
-              'b16_kv_group_supported',
-              'packed_kv_group_supported',
-        ),
-        _edit('use-packed-kv-block-bytes',
-              'b16_kv_block_bytes',
-              'packed_kv_block_bytes',
-        ),
         _edit('use-packed-kv',
               'packed B16',
               'packed KV',
               mode='replace_all', count=2),
     )),
     FilePatch(path='tests/bc_b16_kv_runtime_test.cpp', language="none", edits=(
-        _edit('use-packed-kv-model-supported',
-              'b16_kv_model_supported',
-              'packed_kv_model_supported',
-              mode='replace_all', count=3),
         _edit('v4-runtime-format-fixture',
               '        {"bf16_i8", RAD_KVQ_B16I8, RAD_U8, 784, 6272},',
               """        {"bf16_i8", RAD_KVQ_B16I8, RAD_U8, 784, 6272},
@@ -197,26 +161,28 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
         ),
         _edit('descriptor-row-bytes',
               """    constexpr int ROWB  = KB ? HEAD_DIM / 16 * R4dKvBytes<Layout>::row16
-                        : I8 ? 2 * HEAD_DIM + 4
+                        : I8 ? 2 * HEAD_DIM + 4 : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 + 4
                         : K6 ? HEAD_DIM * 22 / 16 : V4 ? HEAD_DIM * 25 / 16 : 2 * HEAD_DIM;
 """,
               """    using Format = R4dKvBytes<Layout>;
     constexpr int ROWB = Layout != RAD_KVQ_NONE ? HEAD_DIM / 16 * Format::row16
-                       : I8 ? 2 * HEAD_DIM + 4
+                       : I8 ? 2 * HEAD_DIM + 4 : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 + 4
                        : K6 ? HEAD_DIM * 22 / 16 : V4 ? HEAD_DIM * 25 / 16 : 2 * HEAD_DIM;
 """,
         ),
         _edit('descriptor-v4-offsets',
-              """    constexpr int VOFF  = I8 ? HEAD_DIM : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
-    constexpr int VSOFF = I8 ? 2 * HEAD_DIM + 2 : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
-    constexpr int KSOFF = I8 ? 2 * HEAD_DIM : HEAD_DIM * 5 / 4;
+              """    constexpr int VOFF  = I8 ? HEAD_DIM : I4R ? HEAD_DIM / 2 : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
+    constexpr int KSOFF = I8 ? 2 * HEAD_DIM : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 : HEAD_DIM * 5 / 4;
+    constexpr int VSOFF = I8 ? 2 * HEAD_DIM + 2 : I4R ? KSOFF + 2
+                        : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
 """,
               """    constexpr int VOFF = PackedV4 ? HEAD_DIM / 16 * Format::value16
-                       : I8 ? HEAD_DIM : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
-    constexpr int VSOFF = PackedV4 ? HEAD_DIM / 16 * Format::value_scale16
-                        : I8 ? 2 * HEAD_DIM + 2 : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
+                       : I8 ? HEAD_DIM : I4R ? HEAD_DIM / 2 : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
     constexpr int KSOFF = PackedV4 ? HEAD_DIM / 16 * Format::key_scale16
-                        : I8 ? 2 * HEAD_DIM : HEAD_DIM * 5 / 4;
+                        : I8 ? 2 * HEAD_DIM : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 : HEAD_DIM * 5 / 4;
+    constexpr int VSOFF = PackedV4 ? HEAD_DIM / 16 * Format::value_scale16
+                        : I8 ? 2 * HEAD_DIM + 2 : I4R ? KSOFF + 2
+                        : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
 """,
         ),
     )),
@@ -234,26 +200,28 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
         ),
         _edit('descriptor-row-bytes',
               """    constexpr int ROWB  = KB ? HEAD_DIM / 16 * R4dKvBytes<Layout>::row16
-                        : I8 ? 2 * HEAD_DIM + 4
+                        : I8 ? 2 * HEAD_DIM + 4 : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 + 4
                         : K6 ? HEAD_DIM * 22 / 16 : V4 ? HEAD_DIM * 25 / 16 : 2 * HEAD_DIM;
 """,
               """    using Format = R4dKvBytes<Layout>;
     constexpr int ROWB = Layout != RAD_KVQ_NONE ? HEAD_DIM / 16 * Format::row16
-                       : I8 ? 2 * HEAD_DIM + 4
+                       : I8 ? 2 * HEAD_DIM + 4 : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 + 4
                        : K6 ? HEAD_DIM * 22 / 16 : V4 ? HEAD_DIM * 25 / 16 : 2 * HEAD_DIM;
 """,
         ),
         _edit('descriptor-v4-offsets',
-              """    constexpr int VOFF  = I8 ? HEAD_DIM : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
-    constexpr int VSOFF = I8 ? 2 * HEAD_DIM + 2 : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
-    constexpr int KSOFF = I8 ? 2 * HEAD_DIM : HEAD_DIM * 5 / 4;
+              """    constexpr int VOFF  = I8 ? HEAD_DIM : I4R ? HEAD_DIM / 2 : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
+    constexpr int KSOFF = I8 ? 2 * HEAD_DIM : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 : HEAD_DIM * 5 / 4;
+    constexpr int VSOFF = I8 ? 2 * HEAD_DIM + 2 : I4R ? KSOFF + 2
+                        : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
 """,
               """    constexpr int VOFF = PackedV4 ? HEAD_DIM / 16 * Format::value16
-                       : I8 ? HEAD_DIM : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
-    constexpr int VSOFF = PackedV4 ? HEAD_DIM / 16 * Format::value_scale16
-                        : I8 ? 2 * HEAD_DIM + 2 : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
+                       : I8 ? HEAD_DIM : I4R ? HEAD_DIM / 2 : K6 ? HEAD_DIM * 3 / 4 : HEAD_DIM;
     constexpr int KSOFF = PackedV4 ? HEAD_DIM / 16 * Format::key_scale16
-                        : I8 ? 2 * HEAD_DIM : HEAD_DIM * 5 / 4;
+                        : I8 ? 2 * HEAD_DIM : I4R ? HEAD_DIM * (R6 ? 6 : 4) / 4 : HEAD_DIM * 5 / 4;
+    constexpr int VSOFF = PackedV4 ? HEAD_DIM / 16 * Format::value_scale16
+                        : I8 ? 2 * HEAD_DIM + 2 : I4R ? KSOFF + 2
+                        : K6 ? HEAD_DIM * 21 / 16 : HEAD_DIM * 3 / 2;
 """,
         ),
     )),
@@ -707,11 +675,11 @@ BC_B16_QSA_ROWS(K6V4, k6v4, "int6 K, int4 V with FP16 scales")
     )),
     FilePatch(path='tests/config_test.cpp', language="none", edits=(
         _edit('describe-cache-format-test',
-              'TEST(the_kv_cache_dtype_is_one_of_three_names)',
+              'TEST(the_kv_cache_dtype_is_one_of_five_names)',
               'TEST(the_kv_cache_dtype_uses_canonical_names)',
         ),
         _edit('update-retired-format-expectation',
-              """    /* Three values only: an "auto" resolving to bf16 would be a second name for the default, and
+              """    /* Five values only: an "auto" resolving to bf16 would be a second name for the default, and
      * each value should be unambiguous in a log. The packed caches are refused by name, with the
      * cache that serves in their place. */
     CHECK_EQ(parse({ "--kv-cache-dtype", "auto" }, &c), RAD_E_INVAL);

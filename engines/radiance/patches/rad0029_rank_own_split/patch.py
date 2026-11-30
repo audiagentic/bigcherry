@@ -25,9 +25,6 @@ _ANCHOR = """                RAD_INFO("card %d uses %lld MiB of room above its o
                          ranks_[i]->device, (long long)add);
             }
         }
-    }
-
-    for (size_t ri = 0; ri < ranks_.size(); ++ri) {
 """
 
 _TEXT = """                RAD_INFO("card %d uses %lld MiB of room above its own headroom for resident experts",
@@ -90,9 +87,6 @@ _TEXT = """                RAD_INFO("card %d uses %lld MiB of room above its own
                 if (own) kv_planned_tokens_ = T_own;
             }
         }
-    }
-
-    for (size_t ri = 0; ri < ranks_.size(); ++ri) {
 """
 
 BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description="VTP33 every rank its own split",
@@ -105,7 +99,7 @@ BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description
         guard=re.escape("BC_VTP33_OWN_SPLIT"),
         expect_matches=1,
         max_span_lines=_ANCHOR.count("\n") + 1,
-        rationale="long-anchor: the insertion closes the cheaper-rank loop and its block, so the anchor spans both closing braces and the next loop header. VTP33: the rank that sets the common token count uses its own card's memory",
+        rationale="VTP33: the rank that sets the common token count uses its own card's memory. Right after the named-card headroom block, before the steps that size host pools and prefill rings from the final weights pools",
     ),
 ))
 

@@ -2603,8 +2603,8 @@ NativeConfigInspection inspect_native_config(const fs::path& engine, const Nativ
 
 static NativeConfigInspection parse_native_config_report(const Json& doc,
                                                          const NativeConfigSnapshot& snapshot) {
-    const auto exact_keys = [](const Json& object, std::initializer_list<const char*> keys) {
-        if (!object.is_object() || object.size() != keys.size())
+    const auto exact_keys = [](const Json& object, std::initializer_list<const char*> keys, const char* optional = nullptr) {
+        if (!object.is_object() || object.size() != keys.size() + (optional && object.contains(optional) ? 1 : 0))
             return false;
         return std::all_of(keys.begin(), keys.end(), [&](const char* key) { return object.contains(key); });
     };
@@ -2629,7 +2629,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     const Json& listener = engine_report.value("listener", Json::object());
     if (!exact_keys(engine_report, {"abi_version", "model", "radiance_home", "kernels",
                                     "listener", "tp", "tp_wire", "cards", "rank_devices",
-                                    "max_context", "max_sequences", "tuning", "x_bigcherry", "power_profiles", "scheduler", "settings"}) ||
+                                    "max_context", "max_sequences", "tuning", "x_bigcherry", "power_profiles", "scheduler", "settings"}, "step_phase_trace") ||
         !integer_field(engine_report, "abi_version") || !string_field(engine_report, "model") ||
         !string_field(engine_report, "radiance_home") ||
         !engine_report.contains("kernels") || !engine_report.at("kernels").is_array() ||
@@ -2642,6 +2642,11 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
         throw PlanFailed("native config inspector: report omitted typed engine admission fields");
 
     NativeConfigInspection out;
+    if (engine_report.contains("step_phase_trace")) {
+        if (!engine_report.at("step_phase_trace").is_boolean())
+            throw PlanFailed("native config inspector: invalid step_phase_trace capability");
+        out.step_phase_trace = engine_report.at("step_phase_trace").get<bool>();
+    }
     const int64_t abi = engine_report.at("abi_version").get<int64_t>();
     const int64_t tp = engine_report.at("tp").get<int64_t>();
     const int64_t port = listener.at("port").get<int64_t>();
@@ -3578,6 +3583,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         engine, snapshot, frozen_runtime_home, v.at("engine").at("model").get<std::string>(),
         launch.environment, selected_bdfs, v.at("engine").at("tp").get<int>(), hooks, launch.root.descriptor());
     lap("yaml_inspect");
+    if (in.step_phase_trace && !native_inspection.step_phase_trace)
+        throw PlanFailed("step-phase trace requires the radiance-diag source (rad0055)");
     if (in.native_preflight) {
         // Same inspection and reconcile as a start (above); nothing past it runs: no cache reuse, writer, power
         // admission, engine or helper child, so no GPU is touched.
@@ -4177,6 +4184,8 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
             throw PlanFailed("replay: ordered native rank visibility changed during admission");
     const auto report = expected_native ? expected_native->inspection : inspect_native_config(
         engine, *native_snapshot, native_launch->environment, hooks, native_launch->root.descriptor());
+    if (in.step_phase_trace && !report.step_phase_trace)
+        throw PlanFailed("step-phase trace requires the radiance-diag source (rad0055)");
     reconcile_native_config(report, *native_snapshot, native_runtime_home, e.at("model").get<std::string>(),
                             bdfs, e.at("tp").get<int>());
     if (!native_settings_match(report.settings, m.spec))

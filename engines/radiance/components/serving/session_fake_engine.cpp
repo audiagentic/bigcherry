@@ -229,6 +229,7 @@ int main(int argc, char** argv) {
                        {"snapshot", {{"sha256", reported_digest},
                                      {"resolution_root", cwd}}},
                        {"engine", {{"abi_version", RAD_ABI_VERSION},
+                                    {"step_phase_trace", false},
                                     {"model", reported_model},
                                     {"radiance_home", reported_home},
                                     {"kernels", kernels},
@@ -246,6 +247,10 @@ int main(int argc, char** argv) {
                                     {"max_sequences", configured_integer("TEST_NATIVE_INSPECT_MAX_SEQUENCES", 1)},
                                     {"scheduler", scheduler},
                                     {"settings", native_settings}}}};
+        if (const char* trace = std::getenv("TEST_NATIVE_INSPECT_PHASE_TRACE")) {
+            if (std::strcmp(trace, "missing") == 0) report["engine"].erase("step_phase_trace");
+            else report["engine"]["step_phase_trace"] = json::parse(trace);
+        }
         if (mode && std::strcmp(mode, "cards") == 0) report["engine"]["cards"] = json::array({"0"});
         std::cout << report.dump() << '\n';
         return 0;

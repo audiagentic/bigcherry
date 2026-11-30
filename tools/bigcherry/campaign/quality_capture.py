@@ -153,6 +153,39 @@ def _run(command: QualityCommand) -> dict[str, Any]:
     return record
 
 
+def _owner_completion(command: QualityCommand, reference: Path) -> dict:
+    import hashlib
+
+    path = command.owner_run_dir / "session.json"
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("missing native quality owner receipt")
+    raw = path.read_bytes()
+    doc = json.loads(raw)
+    if doc["schema_version"] != 1 or doc["state"] != "stopped" or doc["errors"] != []:
+        raise ValueError("native quality session did not stop cleanly")
+    procs = doc["processes"]
+    if not any(p["role"] == "engine" for p in procs) or not all(p["exited"] is True for p in procs):
+        raise ValueError("native quality children not verified exited")
+    events = doc["events"]
+    kind = "quality_recorded" if command.result_path is None else "quality_completed"
+    matches = [e for e in events if e["kind"] == kind]
+    if len(matches) != 1 or events[-1]["kind"] != "stopped":
+        raise ValueError("native quality completion event missing or ambiguous")
+    event = matches[0]
+    expected = command.result_path or reference
+    if event["output" if command.result_path else "reference"] != str(expected.resolve()):
+        raise ValueError("native quality completion path mismatch")
+    if command.result_path is not None:
+        if expected.is_symlink():
+            raise ValueError("unsafe native quality output")
+        positions = json.loads(expected.read_text())["all"]["positions"]
+        rows = Path(str(expected) + ".rows")
+        if (type(positions) is not int or positions <= 0 or event["positions"] != positions
+                or rows.is_symlink() or not rows.is_file() or rows.stat().st_size != positions * 16):
+            raise ValueError("native quality row count or sidecar mismatch")
+    return {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest(), "event": event}
+
+
 def run_quality_capture(
     *, adapter: EngineAdapter, quality: dict[str, Any], prepared: dict[str, Any], names: list[str],
     output: Path, reference_env: dict[str, str],
@@ -177,7 +210,12 @@ def run_quality_capture(
             quality)
         recorded = _run(command)
         section["recorded_reference"] = recorded
-        if recorded.get("returncode") != 0:
+        if recorded.get("returncode") == 0 and command.owner_run_dir is not None:
+            try:
+                recorded["owner_receipt"] = _owner_completion(command, Path(quality["reference_dir"]))
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+                recorded["error"] = f"native quality receipt invalid: {exc}"
+        if recorded.get("returncode") != 0 or recorded.get("error"):
             section["error"] = "reference recording failed"
             return section, cells
 
@@ -204,12 +242,14 @@ def run_quality_capture(
             entry.setdefault("error", f"quality run exited {entry['returncode']}")
         if "error" not in entry:
             try:
+                if command.owner_run_dir is not None:
+                    entry["owner_receipt"] = _owner_completion(command, Path(quality["reference_dir"]))
                 document = json.loads(command.result_path.read_text(encoding="utf-8"))
                 results[name] = parse_radiance_kld_json(document)
                 entry["result"] = dataclasses.asdict(results[name])
                 entry["all"] = document["all"]
                 entry["by_source"] = document.get("by_source")
-            except (OSError, ValueError, QualityParseError) as exc:
+            except (OSError, ValueError, KeyError, TypeError, IndexError, QualityParseError) as exc:
                 entry["error"] = f"no usable KL result: {exc}"
         cells.append({"mode": name, "returncode": 0 if "error" not in entry else 1,
                       "server_log": str(command.log_path), "sidecars": entry["sidecars"]})

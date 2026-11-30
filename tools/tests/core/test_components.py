@@ -96,6 +96,13 @@ class Libr3ComponentTests(unittest.TestCase):
             path.write_text(text.replace('R3_ATTN_NATIVE = "1"', 'R3_AR_WIRE4 = "1"'), encoding="utf-8")
             self.assertEqual(dict(config.load(path).runtime_profiles["x"].environment), {"R3_AR_WIRE4": "1"})
 
+    def test_archived_ngram_is_not_built_or_selectable(self):
+        declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)
+        self.assertNotIn("ngram-helper", declared)
+        outputs = {output for component in declared.values() for output in component.outputs}
+        self.assertTrue({"kernels/libr3ngram.so", "helpers/libr3_ngram_helper.so"}.isdisjoint(outputs))
+        self.assertTrue(components.check_environment(declared, {"R3_NGRAM_DEV": "2"}, production=True))
+
     def test_llamacpp_declares_no_components(self):
         self.assertEqual(components.load_all(paths.REPO_ROOT, engines.LLAMACPP), {})
 

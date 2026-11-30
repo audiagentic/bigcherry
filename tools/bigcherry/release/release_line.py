@@ -30,11 +30,9 @@ _CONFIG = "release-please-config.json"
 _MANIFEST = ".release-please-manifest.json"
 
 
-# A release major already published past its pin's. Radiance's line went to 2031.0.0 and 2031.0.1 while the pin was 2.3.0
-# (2030): the first four digits must be the pinned Radiance version, so this is a mistake that cannot be unpublished, and the
-# releases until the next pin bump continue on that line. Only this major is accepted, so any other major still fails the
-# check. It stops mattering when a pin bump brings the pin's major to or past it (2.4.x is 2040); the entry is then deleted.
-ACCEPTED_OVERRUN_MAJORS = {"engines/radiance": 2031}
+# Exceptional published majors must remain strictly ahead of the current pin.
+# Radiance 2031 was retired when moving to 2.4.1.
+ACCEPTED_OVERRUN_MAJORS: dict[str, int] = {}
 
 
 class ReleaseLineError(RuntimeError):

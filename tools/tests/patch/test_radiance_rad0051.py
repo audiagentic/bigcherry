@@ -62,8 +62,8 @@ class Qwen4expB16Tests(unittest.TestCase):
     def test_kernel_source_identity_and_single_upstream_hook(self):
         files = {fp.path: fp for fp in load_patch_files(PACKAGE)}
         for name, sha in (
-            ("prefill", "4900193650a7c8574cc9bdba29234d6f1a116f3506621c9081b2327c82ad60f5"),
-            ("decode", "f8f828045f40141c43eb7515865ce16a69fd1cfd4afb112bb63d22c8ab5f764b"),
+            ("prefill", "3f1f764df3d4500fa5264d0e431f348c1f4ca14f078101dced6b5ee31f15372c"),
+            ("decode", "8f30220d8cea6b931bb2502d8c08077ab11188584b3fa28c0190013e5020675c"),
         ):
             upstream = files[f"libr4d/r4d_attn_{name}_h256_gqa6.hip"]
             owned = files[f"libr4d/bc_b16_{name}_impl.h"]

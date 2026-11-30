@@ -166,7 +166,8 @@ _FUSED = r"""  } else if constexpr (r4d_b16_layout(Layout)) {
 _FUSED_DTYPE = """  const char* kvd = r4d_gets(args, "kv_dtype");
   const uint32_t want = kvd ? rad_dtype_parse(kvd) : (uint32_t)RAD_DT_INVALID;
   if (v->dtype != RAD_BF16 || sm->dtype != RAD_I32 || kv->dtype != want ||
-      (kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_F8E4M3))
+      (kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_I4R &&
+       kv->dtype != RAD_I6R && kv->dtype != RAD_F8E4M3))
     return R4D_NO(RAD_E_DTYPE);
 """
 
@@ -202,11 +203,12 @@ PATCHES = (
   if (b16 && streamed) return R4D_NO(RAD_E_UNSUPPORTED);
   const uint32_t want = b16 ? (uint32_t)RAD_U8 : rad_dtype_parse(kvd);
   if (v->dtype != RAD_BF16 || sm->dtype != RAD_I32 || kv->dtype != want ||
-      (!b16 && kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_F8E4M3))
+      (!b16 && kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_I4R &&
+       kv->dtype != RAD_I6R && kv->dtype != RAD_F8E4M3))
     return R4D_NO(RAD_E_DTYPE);
 """, "const RadKVLayout layout = rad_kvq_from_name(kvd);"),
         _replace("b16-fold-shape",
-                 "  const long long rowe = i8 ? 2 * hd + 4 : 2 * hd;       /* a token's row in a head, in elements */",
+                 "  const long long rowe = i8 ? 2 * hd + 4 : i4r ? hd + 4 : i6r ? hd * 3 / 2 + 4 : 2 * hd;",
                  """  if (b16 && (hd != 256 || (bs != 4 && bs != 16))) return R4D_NO(RAD_E_SHAPE);
   const long long rowe = rad_kv_group_row_elems(layout, kv->dtype, hd);""", "rad_kv_group_row_elems(layout, kv->dtype, hd)"),
         _before("b16-fold-launch", "  const bool fp8 = kv->dtype == RAD_F8E4M3;\n",
@@ -229,9 +231,9 @@ def _verified_owned_source(filename: str, digest: str) -> str:
 
 
 _B16_PREFILL_IMPL = _verified_owned_source(
-    "bc_b16_prefill_impl.h", "4900193650a7c8574cc9bdba29234d6f1a116f3506621c9081b2327c82ad60f5")
+    "bc_b16_prefill_impl.h", "3f1f764df3d4500fa5264d0e431f348c1f4ca14f078101dced6b5ee31f15372c")
 _B16_DECODE_IMPL = _verified_owned_source(
-    "bc_b16_decode_impl.h", "f8f828045f40141c43eb7515865ce16a69fd1cfd4afb112bb63d22c8ab5f764b")
+    "bc_b16_decode_impl.h", "8f30220d8cea6b931bb2502d8c08077ab11188584b3fa28c0190013e5020675c")
 
 
 def _owned_kernel(path: str, edit_id: str, contents: str) -> FilePatch:
@@ -279,6 +281,13 @@ _G8_MACRO = """G8_BYTE_ENTRIES(i8, 516, O_KVI8)
 #if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 12 || R4D_ATTN_GQA == 6)
 G8_BYTE_ENTRIES(fp8, 512, 0)
 #endif
+/* The rotated int4 and int6 caches (kv-cache-dtype i4r, i6r): a token's row 256 + 4 = 260 bytes and
+ * 384 + 4 = 388. Only at the 4-token page, Qwen3.8-Flash-Next's (gqa 6 at four ranks, 12 at one or
+ * two). */
+#if G8_BLOCK_SIZE == 4
+G8_BYTE_ENTRIES(i4r, 260, O_KVI4R)
+G8_BYTE_ENTRIES(i6r, 388, O_KVI6R)
+#endif
 #undef G8_BYTE_ENTRIES
 """
 
@@ -315,6 +324,13 @@ PATCHES += (
                  """G8_BYTE_ENTRIES(i8, 516, O_KVI8, RAD_KVQ_NONE)
 #if G8_BLOCK_SIZE == 4 && (R4D_ATTN_GQA == 12 || R4D_ATTN_GQA == 6)
 G8_BYTE_ENTRIES(fp8, 512, 0, RAD_KVQ_NONE)
+#endif
+/* The rotated int4 and int6 caches (kv-cache-dtype i4r, i6r): a token's row 256 + 4 = 260 bytes and
+ * 384 + 4 = 388. Only at the 4-token page, Qwen3.8-Flash-Next's (gqa 6 at four ranks, 12 at one or
+ * two). */
+#if G8_BLOCK_SIZE == 4
+G8_BYTE_ENTRIES(i4r, 260, O_KVI4R, RAD_KVQ_NONE)
+G8_BYTE_ENTRIES(i6r, 388, O_KVI6R, RAD_KVQ_NONE)
 #endif
 #if G8_BLOCK_SIZE == 4 && R4D_ATTN_GQA == 12
 G8_BYTE_ENTRIES(b16f8, (16 * R4dKvBytes<RAD_KVQ_B16F8>::row16), 0, RAD_KVQ_B16F8)
@@ -445,8 +461,8 @@ PATCHES += (
     FilePatch(path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp", language="none", edits=(
         _before("b16-arch-q4-validate", "    /* Qwen4-Exp's norms", _Q4_B16_VALIDATE,
                 "ctx->kv_layout != RAD_KVQ_NONE"),
-        _replace("b16-arch-q4-layout", "        fd.dtype     = rad_kv_cache_dtype(ctx, RAD_BF16);\n",
-                 "        fd.dtype     = rad_kv_cache_dtype(ctx, RAD_BF16);\n"
+        _replace("b16-arch-q4-layout", "        fd.dtype     = rad_kv_cache_dtype_i4r(ctx, RAD_BF16);\n",
+                 "        fd.dtype     = rad_kv_cache_dtype_i4r(ctx, RAD_BF16);\n"
                  "        fd.kv_layout = ctx->kv_layout;\n"),
         _replace("b16-arch-q4-reader-spelling", "        g.kv_dtype = rad_dtype_name(fd.dtype);",
                  "        const RadKVLayoutDesc* packed = rad_kvq_desc(fd.kv_layout);\n"

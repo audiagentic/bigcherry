@@ -340,6 +340,7 @@ struct NativeConfigInspection {
     std::string snapshot_sha256;
     std::filesystem::path resolution_root;
     std::uint32_t abi_version = 0;
+    bool step_phase_trace = false; // absent in older inspector reports: never assume support
     std::string model;
     std::string radiance_home;
     std::string listener_host;
@@ -441,6 +442,7 @@ struct EnginePlanInputs {
     // admitted YAML exactly as a serve start does, then stop before the writer, the power admission and every
     // engine or helper child. It needs native_admission and takes no GPU.
     bool native_preflight = false;
+    bool step_phase_trace = false; // refuse unsupported requests before measuring or power admission
     bool quality_score = false; // this owner must be the admitted runtime home's executable
     // `quality` or foreground `serve` only: the forced placement schedule (`--lab-experiment FILE`). The manifest is then a
     // lab-profile one carrying it, measured afresh and never stored under the named config.

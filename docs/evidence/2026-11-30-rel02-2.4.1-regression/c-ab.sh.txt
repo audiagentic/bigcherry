@@ -1,0 +1,29 @@
+#!/bin/bash
+# 27B workloads, 2031.7.0 (old) and the REL02 build (new) interleaved old new old new, efficient (host default).
+. <dev-root>/tmp/bigcherry/rel02/env.sh
+launch() {  # TAG BUILD CONFIGS
+  local tag=$1 B=$2 C=$3 o=$D/c-ab/$1; mkdir -p $o
+  sed 's/^  port: *[0-9]*/  port: 18413/' $C/qwen27b-tp3-long-q8.yaml > $o/arm.yaml
+  echo "$tag start $(date -u +%FT%TZ) build=$B"
+  $B/radiance_home/bin/bc-serve serve qwen27b-tp3-long-q8 --configs $C --native-config $o/arm.yaml --model-root <models-root> --work-root $MWR --allow-power-apply --engine-binary $B/bin/radiance --run-dir $o/run > $o/serve.log 2>&1 &
+  local sp=$! state=down
+  for _ in $(seq 1 300); do
+    kill -0 $sp 2>/dev/null || break
+    $B/radiance_home/bin/bc-serve status --run-dir $o/run --json > $o/status.json 2>/dev/null
+    grep -q '"state": *"running"' $o/status.json && { state=running; break; }; sleep 2
+  done
+  echo "$tag state=$state"
+  local rc=0
+  if [ $state = running ]; then
+    local m=$(ls $o/run/manifest-native-*.json | grep -v -e replay -e s8 | head -1)
+    for w in ${WORKLOADS:-decode-1stream decode-6stream prefill-doc-44k cold-27k-ttft}; do
+      (cd $WT && BC_WORK_ROOT=<work-root> PYTHONPATH=tools timeout 1500 python -m bigcherry workload run $w --url http://127.0.0.1:18413 --manifest $m --work-root <work-root>) > $o/$w.log 2>&1
+      r=$?; echo "$tag $w exit $r $(grep -iE 'row_id|sha256|record' $o/$w.log | tail -1 | cut -c1-120)"; [ $r = 0 ] || rc=$r
+    done
+  else rc=3; fi
+  $B/radiance_home/bin/bc-serve stop --run-dir $o/run > $o/stop.log 2>&1; echo "$tag stop=$?"
+  wait $sp; echo "$tag serve=$? end $(date -u +%FT%TZ)"
+  return $rc
+}
+for t in ${LAUNCHES:-old-1 new-1 old-2 new-2}; do case $t in old*) launch $t $OLD $OLDCFG;; new*) launch $t $NEW $NEWCFG;; esac; done
+echo AB-DONE

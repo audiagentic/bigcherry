@@ -459,6 +459,16 @@ def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] =
     return files
 
 
+def candidate_payload_sha256(build: Path, root: Path) -> str:
+    """Seal the unstripped canonical build and its shipped inputs, using the release inventory.
+
+    This is a build-side identity, not the installed (stripped) archive digest.
+    """
+    files = runtime_files(build, root, native_profiles=NATIVE_RELEASE_PROFILES)
+    members = {name: digest(path) for name, path in sorted(files.items())}
+    return hashlib.sha256(json.dumps(members, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def split_elf_debug(files: dict[str, Path], scratch: Path
                     ) -> tuple[dict[str, Path], dict[str, Path]]:
     """Split each shipped host ELF without touching the recorded build inputs.

@@ -9,7 +9,7 @@ inventory snapshot or a semantic acceptance certificate. Read
 ## Resolve the current selection
 
 - `engines/radiance/engine.toml` lists the six owned components:
-  `serving`, `moe-remote`, `libr3`, `libr2`, `ngram-helper`,
+  `serving`, `moe-remote`, `libr3`, `libr2`, `bc-iqr`,
   `bc-gfx12`. Each `component.toml` declares `built-against`,
   `[coupling]` source paths, header/ABI, flag/env literals, and (where
   relevant) helper wire identities. The parser and gate in

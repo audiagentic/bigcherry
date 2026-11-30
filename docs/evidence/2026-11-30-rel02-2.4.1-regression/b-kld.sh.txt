@@ -1,0 +1,9 @@
+#!/bin/bash
+. <dev-root>/tmp/bigcherry/rel02/env.sh
+REF=<work-root>/references/kld/qwen27b-bf16-corpus4-2020.8.5/reference
+for arm in old new; do
+  if [ $arm = old ]; then B=$OLD; C=$OLDCFG; else B=$NEW; C=$NEWCFG; fi
+  o=$D/b-kld/$arm; mkdir -p $o
+  timeout 1200 $B/radiance_home/bin/bc-serve quality qwen27b-tp3-q8 --configs $C --native-config $C/qwen27b-tp3-q8.yaml --model-root <models-root> --work-root $MWR --allow-power-apply --engine-binary $B/bin/radiance --run-dir $o/run --kld-ref $REF --kld-out $o/kld.json > $o/quality.log 2>&1
+  rc=$?; echo "$arm quality exit $rc utc=$(date -u +%FT%TZ)"; [ $rc = 0 ] || exit $rc
+done

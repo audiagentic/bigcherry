@@ -21,29 +21,30 @@ static RadKVLayout selftest_packed_kv(int kvq) {
     switch (kvq) {
         case 1: return RAD_KVQ_V4;
         case 2: return RAD_KVQ_K6V4;
-        case 4: return RAD_KVQ_B16F8;
-        case 5: return RAD_KVQ_B16I8;
+        case 6: return RAD_KVQ_B16F8;
+        case 7: return RAD_KVQ_B16I8;
         default: return RAD_KVQ_NONE;
     }
 }
 
 static uint32_t selftest_kv_dtype(int kvq, bool byte_cache) {
     if (selftest_packed_kv(kvq) != RAD_KVQ_NONE) return RAD_U8;
-    return kvq == 3 ? RAD_I8 : byte_cache ? RAD_F8E4M3 : RAD_BF16;
+    return kvq == 5 ? RAD_I6R : kvq == 4 ? RAD_I4R : kvq == 3 ? RAD_I8
+         : byte_cache ? RAD_F8E4M3 : RAD_BF16;
 }
 
 static int64_t kvq_row_bytes(int64_t head_dim, int kvq);
 
 """
 
-_B16_FILL = r"""        if (kvq == 4 || kvq == 5) {
+_B16_FILL = r"""        if (kvq == 6 || kvq == 7) {
             for (int64_t d = 0; d < head_dim; ++d) {
                 const uint16_t key = st_rand_bf16((uint32_t)(r0 + d));
                 std::memcpy(row + 2 * d, &key, sizeof(key));
                 uint8_t& value = row[2 * head_dim + d];
-                if (kvq == 5 && value == 0x80) value = 0x81;
+                if (kvq == 7 && value == 0x80) value = 0x81;
             }
-            if (kvq == 5) {
+            if (kvq == 7) {
                 const int group = rad_kvq_desc(RAD_KVQ_B16I8)->scale_group;
                 for (int64_t g = 0; g < head_dim / group; ++g) {
                     const _Float16 scale = (_Float16)(0.0078125f * (1 + (st_rand_e4m3(r0 + g + 5) & 15)));
@@ -139,27 +140,29 @@ _NUMERIC = r"""    bf16_i8_rows_case(pl);
                 attn_numeric_case(pl, d6.c_str(), 256, 6, rows, kv, 0, 1000, 4);
         }
     }
-    for (int kvq : {1, 2, 4, 5})
+    for (int kvq : {1, 2, 6, 7})
         for (int rows : {3, 24}) {
             attn_gq_fold_case(pl, rows, false, false, kvq);
-            if (kvq == 4 || kvq == 5)
+            if (kvq == 6 || kvq == 7)
                 attn_gq_fold_case(pl, rows, false, false, kvq, false, true);
         }
 """
 
 _DTYPE = "const uint32_t kvdt = kvq == 3 ? RAD_I8 : kv_is_fp8 ? RAD_F8E4M3 : RAD_BF16;"
+_DTYPE_ROTATED = """const uint32_t kvdt = kvq == 5 ? RAD_I6R : kvq == 4 ? RAD_I4R : kvq == 3 ? RAD_I8
+                        : kv_is_fp8 ? RAD_F8E4M3 : RAD_BF16;"""
 
 PATCHES = (
     FilePatch(path="libr4d/r4d_selftest.cpp", language="none", description="2.2 Flash-Next packed KV cases", edits=(
         _edit("host-packed-layout", "/* Inline paged-attention oracle: a port of ref_attn_paged", _LAYOUTS,
               "static RadKVLayout selftest_packed_kv(", mode="insert_before"),
-        _edit("oracle-row-size", """    const int64_t so = kvq == 3 ? 2 * head_dim + 4
+        _edit("oracle-row-size", """    const int64_t so = kvq >= 4 ? rad_kvr_row_bytes(head_dim, rbits) : kvq == 3 ? 2 * head_dim + 4
                      : kvq == 2 ? 22 * head_dim / 16 : v4 ? 25 * head_dim / 16 : 2 * head_dim;""",
               "    const int64_t so = kvq_row_bytes(head_dim, kvq);",
               "const int64_t so = kvq_row_bytes(head_dim, kvq);"),
         _edit("oracle-bf16-key", "    const auto kslot = [&](int64_t blk, int64_t slot, int64_t d) {\n",
               """    const auto kslot = [&](int64_t blk, int64_t slot, int64_t d) {
-        if (kvq == 4 || kvq == 5) {
+        if (kvq == 6 || kvq == 7) {
             const uint8_t* row = kv + blk * sb + kh * sh + slot * so;
             uint16_t key;
             std::memcpy(&key, row + 2 * d, sizeof(key));
@@ -168,26 +171,31 @@ PATCHES = (
 """, "std::memcpy(&key, row + 2 * d, sizeof(key));"),
         _edit("oracle-b16-value", "    const auto vslot = [&](int64_t blk, int64_t slot, int64_t d) {\n",
               """    const auto vslot = [&](int64_t blk, int64_t slot, int64_t d) {
-        if (kvq == 4 || kvq == 5) {
+        if (kvq == 6 || kvq == 7) {
             const uint8_t* row = kv + blk * sb + kh * sh + slot * so;
-            if (kvq == 4) return h_e4m3(row[2 * head_dim + d]);
+            if (kvq == 6) return h_e4m3(row[2 * head_dim + d]);
             return (float)(int8_t)row[2 * head_dim + d] * f16at(row + 3 * head_dim + 2 * (d / 32));
         }
-""", "if (kvq == 4) return h_e4m3(row[2 * head_dim + d]);"),
-        _edit("host-row-size", """    return kvq == 3 ? 2 * head_dim + 4
+""", "if (kvq == 6) return h_e4m3(row[2 * head_dim + d]);"),
+        _edit("host-row-size", """    return kvq == 5 ? head_dim * 3 / 2 + 4 : kvq == 4 ? head_dim + 4 : kvq == 3 ? 2 * head_dim + 4
          : kvq == 2 ? 22 * head_dim / 16 : kvq == 1 ? 25 * head_dim / 16 : 2 * head_dim;""",
               """    const auto layout = selftest_packed_kv(kvq);
     if (layout != RAD_KVQ_NONE) return rad_kv_group_row_elems(layout, RAD_U8, head_dim);
-    return kvq == 3 ? 2 * head_dim + 4 : 2 * head_dim;""",
+    return kvq == 5 ? head_dim * 3 / 2 + 4 : kvq == 4 ? head_dim + 4
+         : kvq == 3 ? 2 * head_dim + 4 : 2 * head_dim;""",
               "return rad_kv_group_row_elems(layout, RAD_U8, head_dim);"),
-        _edit("host-layout-selector", """         : !std::strcmp(kv_dtype, "i8") ? 3 : 0;""",
-              """         : !std::strcmp(kv_dtype, "i8") ? 3 : !std::strcmp(kv_dtype, "bf16_fp8") ? 4
-         : !std::strcmp(kv_dtype, "bf16_i8") ? 5 : 0;""", 'std::strcmp(kv_dtype, "bf16_i8") ? 5'),
+        _edit("host-layout-selector", """         : !std::strcmp(kv_dtype, "i6r") ? 5 : 0;""",
+              """         : !std::strcmp(kv_dtype, "i6r") ? 5 : !std::strcmp(kv_dtype, "bf16_fp8") ? 6
+         : !std::strcmp(kv_dtype, "bf16_i8") ? 7 : 0;""", 'std::strcmp(kv_dtype, "bf16_i8") ? 7'),
         _edit("host-packed-values", "    for (int64_t r0 = 0; r0 < nelem; r0 += rowe) {\n        uint8_t* row = &kv[(size_t)r0];\n",
               _B16_FILL, "value == 0x80", mode="insert_after"),
         _edit("packed-tensor-dtype", _DTYPE, "const uint32_t kvdt = selftest_kv_dtype(kvq, kv_is_fp8);",
-              "const uint32_t kvdt = selftest_kv_dtype(kvq, kv_is_fp8);", count=4),
-        _edit("mixed-packed-tensor", "T(d_kv, RAD_I8, { ns * mb, kv_heads, bs, rowe }),",
+              "const uint32_t kvdt = selftest_kv_dtype(kvq, kv_is_fp8);", count=1),
+        _edit("packed-tensor-dtype-rotated", _DTYPE_ROTATED,
+              "const uint32_t kvdt = selftest_kv_dtype(kvq, kv_is_fp8);   /* BC_VTP44_ROTATED_SITES */",
+              "BC_VTP44_ROTATED_SITES", count=3, mode="replace_all"),
+        _edit("mixed-packed-tensor",
+              "T(d_kv, kvq == 5 ? RAD_I6R : kvq == 4 ? RAD_I4R : RAD_I8, { ns * mb, kv_heads, bs, rowe }),",
               "T(d_kv, selftest_kv_dtype(kvq, true), { ns * mb, kv_heads, bs, rowe }),",
               "T(d_kv, selftest_kv_dtype(kvq, true)"),
         _edit("fold-selector", """                              int kvq = 0, bool rot = false) {
@@ -198,7 +206,7 @@ PATCHES = (
     const std::string pair = "attn_decode_h256_gqa12_" + kvs;""",
               """                              int kvq = 0, bool rot = false, bool g6 = false) {
     const std::string kvs = bf16 ? "bf16kv" : kvq == 1 ? "fp8v4" : kvq == 2 ? "k6v4"
-                          : kvq == 3 ? "i8" : kvq == 4 ? "b16f8" : kvq == 5 ? "b16i8" : "fp8kv";
+                          : kvq == 3 ? "i8" : kvq == 6 ? "b16f8" : kvq == 7 ? "b16i8" : "fp8kv";
     const std::string geometry = g6 ? "h256_gqa6_bs4_" : "h256_gqa12_";
     const std::string fold = (rot ? "attn_decode_ghq_" : "attn_decode_gq_") + geometry + kvs;
     const std::string pair = "attn_decode_" + geometry + kvs;""", "bool rot = false, bool g6 = false"),
@@ -210,7 +218,7 @@ PATCHES = (
               "    const int64_t rowb = kvq_row_bytes(hd, kvq);", "const int64_t rowb = kvq_row_bytes(hd, kvq)"),
         _edit("fold-packed-bytes", """        if (kvq == 3) {
             /* i8: random codes without -128""",
-              """        if (kvq == 4 || kvq == 5) {
+              """        if (kvq == 6 || kvq == 7) {
             kvq_fill_rows(hc, (int64_t)cbytes, rowb, hd, kvq);
         } else if (kvq == 3) {
             /* i8: random codes without -128""", "kvq_fill_rows(hc, (int64_t)cbytes"),
@@ -246,7 +254,7 @@ PATCHES = (
 #include <string.h>
 
 int main(void) {
-    assert(RAD_ABI_VERSION == 44);
+    assert(RAD_ABI_VERSION == 47);
     assert(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_F8E4M3, 256) == 512);
     assert(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_I8, 256) == 516);
     struct Case {

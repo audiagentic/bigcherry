@@ -45,7 +45,7 @@ class Tp3PipelinedPrefillTests(unittest.TestCase):
         self.assertIn("ctx->pipelined_prefill == BC_PIPE_ON ? g.world >= 2", mode)
         self.assertIn("(g.world == 2 || (g.world == 3 && g.tp_owned))", mode)
         self.assertIn("ctx->pipelined_prefill_min_rows > 0 ? ctx->pipelined_prefill_min_rows : kPipeMinRows", mode)
-        self.assertIn("m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows;", edits["pipe-on"])
+        self.assertIn("m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows && !m.b_proj_on;", edits["pipe-on"])
         self.assertIn("T < m.pipe_min_rows", edits["pipe-ready-rows"])
         parse = edits["pipe-parse"]
         for word in ('"auto"', '"on"', '"off"', "n != 0 && n < 128"):

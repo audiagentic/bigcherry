@@ -130,7 +130,7 @@ class ComponentGateTests(unittest.TestCase):
                 for component in components.load_all(paths.REPO_ROOT, "radiance").values():
                     for output in component.outputs:
                         target = (tree / "radiance_home" / output
-                                  if output.startswith("kernels/") or component.name == "ngram-helper"
+                                  if output.startswith("kernels/")
                                   else tree / output)
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_bytes(b"x")

@@ -1,0 +1,156 @@
+{
+ "kld": {
+  "old": {
+   "mean": 0.0008363258740263057,
+   "median": 0.00028526323148980737,
+   "p99": 0.007283627088181672,
+   "p99_9": 0.029572752194480335,
+   "max": 0.22682596743106842,
+   "top1": 0.9785194174757281,
+   "ppl": 7.169874161071629,
+   "ppl_ref": 7.159847619905018,
+   "positions": 8240
+  },
+  "new": {
+   "mean": 0.0008363258740263057,
+   "median": 0.00028526323148980737,
+   "p99": 0.007283627088181672,
+   "p99_9": 0.029572752194480335,
+   "max": 0.22682596743106842,
+   "top1": 0.9785194174757281,
+   "ppl": 7.169874161071629,
+   "ppl_ref": 7.159847619905018,
+   "positions": 8240
+  }
+ },
+ "ab": {
+  "prefill-doc-44k": {
+   "new-1": {
+    "prefill_tps": 2286.999,
+    "record": "4dabc0bdf3ba8523755794c4d7c28001942ba47995c09393a9b7bba78e30ba5a"
+   },
+   "new-2": {
+    "prefill_tps": 2285.962,
+    "record": "5077ab790825d5178b2f95e078e5499e300b3a271afca2938a13d57ebf3d6703"
+   },
+   "old-1": {
+    "prefill_tps": 2294.403,
+    "record": "87ec95144f52746cac56a46c3a06fd1116c3dfce3ca46e94cef31e2127dc2788"
+   },
+   "old-2": {
+    "prefill_tps": 2285.302,
+    "record": "297156053632f49aeba358e41b18979db70dd0bd246e013664ce37ed9e772084"
+   }
+  },
+  "decode-1stream": {
+   "new-1": {
+    "decode_aggregate_tps": 121.587,
+    "ttft_ms": 412.97,
+    "decode_engine_tps": 151.334,
+    "record": "b8ca5d8661c358bc02d885d1d2dc23af97b293bbb163ce9179f194f759554ac4"
+   },
+   "new-2": {
+    "decode_aggregate_tps": 122.011,
+    "ttft_ms": 406.485,
+    "decode_engine_tps": 151.645,
+    "record": "f2c7072eb8265792fa32dd72c271d39be3627ada89721914027db84f432c0360"
+   },
+   "old-1": {
+    "decode_aggregate_tps": 122.731,
+    "ttft_ms": 388.9,
+    "decode_engine_tps": 151.103,
+    "record": "4322c491ee73bedb0bfe2ba0957f0802badc1867d8e1f11323c1f8fa2b6c0284"
+   },
+   "old-2": {
+    "decode_aggregate_tps": 121.726,
+    "ttft_ms": 408.99,
+    "decode_engine_tps": 151.429,
+    "record": "0a293ebfb12440c868e58c1d122cd9ca61b00e5d1cfa615d925a7f6c458b720b"
+   }
+  },
+  "cold-27k-ttft": {
+   "new-1": {
+    "ttft_ms": 11189.275,
+    "record": "5679032d63abb9c3b8e6b6471b4d91bf97b379df2d8b396b8587a3ee30747e8e"
+   },
+   "new-2": {
+    "ttft_ms": 11240.575,
+    "record": "401cb371df55c94d76ca9ef863c80b9fb607fb05b24cba3f8847ce4d42e452e3"
+   },
+   "old-1": {
+    "ttft_ms": 11231.425,
+    "record": "faa568af7201556aa67780216e4a3ea50dade6833cfd23c6d6c25e78289bd906"
+   },
+   "old-2": {
+    "ttft_ms": 11246.5,
+    "record": "dccd032ecdbb6b613c69a53504bb50b98fab74eb677ff41b432328b9f381b8f8"
+   }
+  },
+  "decode-6stream": {
+   "new-1": {
+    "decode_aggregate_tps": 285.433,
+    "ttft_ms": 2473.08,
+    "record": "15c793724eff2b15bd1c3c0dc7f1b6eaaaa7563b731ec9d7736b7eca6bab1065"
+   },
+   "new-2": {
+    "decode_aggregate_tps": 289.139,
+    "ttft_ms": 2482.56,
+    "record": "4e7124c87ab0a55a6ec60eab4ef8f18512f8411912a7b426e52012f53fad8f17"
+   },
+   "new-3": {
+    "decode_aggregate_tps": 289.277,
+    "ttft_ms": 2451.51,
+    "record": "e09ae6ac16e1d360f535bd31f6ec54fbacba5af6a8f542560c0160c15c278cbb"
+   },
+   "new-4": {
+    "decode_aggregate_tps": 291.855,
+    "ttft_ms": 2390.33,
+    "record": "c5b8908c2ed3cf8d42014d17803bbf476bb1d9047e9433e0aeb21883cae3a181"
+   },
+   "new-5": {
+    "decode_aggregate_tps": 297.129,
+    "ttft_ms": 2381.11,
+    "record": "48b812390552039d6447803587252a79dffb8a37d0485d236f93917e9e6ed267"
+   },
+   "new-6": {
+    "decode_aggregate_tps": 287.903,
+    "ttft_ms": 2470.76,
+    "record": "c6568432ff733ac9d3d62573f7f97ff39285f493b49a708e08faca3f8a9cf012"
+   },
+   "old-1": {
+    "decode_aggregate_tps": 298.015,
+    "ttft_ms": 2255.88,
+    "record": "1afe37da4e8e2d80257e715cb027911ec5c13be594730a486dc4b6013c5156ab"
+   },
+   "old-2": {
+    "decode_aggregate_tps": 288.709,
+    "ttft_ms": 2455.325,
+    "record": "6b70c5447f6f2830733937304dcd6d99af744eee29abc2ad2c0a15afc48a877a"
+   },
+   "old-3": {
+    "decode_aggregate_tps": 296.383,
+    "ttft_ms": 2356.69,
+    "record": "11a014dab42228c73bdfca3636dc1b219ca54e3985e9b4339240960cbc26d3b3"
+   },
+   "old-5": {
+    "decode_aggregate_tps": 297.772,
+    "ttft_ms": 2253.12,
+    "record": "9a440959d9af2282de98cbafd6a8724afa52bd2e229073052fde1076aa1ceb36"
+   },
+   "old-6": {
+    "decode_aggregate_tps": 291.671,
+    "ttft_ms": 2465.855,
+    "record": "c57664cb0af6d485a6ac3004120a415b26914a8e609edc6f028dd13a2b6205da"
+   }
+  }
+ },
+ "stress": {
+  "result": "survived",
+  "seconds": 600.8,
+  "prefills": 8,
+  "decode_tokens": 2397,
+  "first_stall_line": null,
+  "errors": [],
+  "prefill_tokens": 130000
+ }
+}

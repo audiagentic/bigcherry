@@ -78,6 +78,7 @@ class RadianceQualityCommandTests(unittest.TestCase):
         with patch("bigcherry.engine_adapters.radiance._host", return_value=SimpleNamespace(model_root="/models")), \
                 patch.dict(os.environ, {"BC_MODEL_ROOT": ""}):
             command = rad.quality_command("score", arm, {}, Path("/run"), Path("/b/bin/radiance"), Path("/m.rad"), quality)
+            self.assertEqual(command.owner_run_dir, Path("/run/attn-native.owner"))
             self.assertEqual(command.argv, (
                 "/b/radiance_home/bin/bc-serve", "quality", "qwen27b-2xtx", "--native-config", "/arms/attn-native.yaml",
                 "--model-root", "/models", "--engine-binary", "/b/bin/radiance", "--run-dir", "/run/attn-native.owner",
@@ -130,6 +131,37 @@ class RadianceQualityCommandTests(unittest.TestCase):
         self.assertIsNone(adapter("llamacpp").quality_command("score", {}, {}, Path("."), Path("b"), Path("m"), {}))
 
 
+class NativeOwnerCompletionTests(unittest.TestCase):
+    def test_terminal_receipt_matches_score_and_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "result.json"
+            out.write_text(json.dumps({"all": {"positions": 2}}))
+            rows = Path(str(out) + ".rows")
+            rows.write_bytes(bytes(32))
+            cmd = QualityCommand((), {}, root / "log", out, 60, root)
+            path = root / "session.json"
+            event = {"kind": "quality_completed", "output": str(out), "positions": 2}
+            doc = {"schema_version": 1, "state": "stopped", "errors": [],
+                   "processes": [{"role": "engine", "exited": True}],
+                   "events": [event, {"kind": "stopped"}]}
+            with self.assertRaises(ValueError):
+                qc._owner_completion(cmd, root)
+            path.write_text(json.dumps(doc))
+            self.assertEqual(qc._owner_completion(cmd, root)["event"], event)
+            for change in ({"state": "failed"}, {"errors": ["restore failed"]},
+                           {"processes": [{"role": "engine", "exited": False}]},
+                           {"events": [{"kind": "stopped"}]},
+                           {"events": [{**event, "output": "/wrong"}, {"kind": "stopped"}]}):
+                path.write_text(json.dumps({**doc, **change}))
+                with self.assertRaises(ValueError):
+                    qc._owner_completion(cmd, root)
+            path.write_text(json.dumps(doc))
+            rows.write_bytes(bytes(16))
+            with self.assertRaisesRegex(ValueError, "sidecar"):
+                qc._owner_completion(cmd, root)
+
+
 class RunQualityTests(unittest.TestCase):
     def run_arms(self, names):
         with tempfile.TemporaryDirectory() as tmp:
@@ -159,6 +191,23 @@ class RunQualityTests(unittest.TestCase):
         self.assertEqual(section["arms"]["good"]["gate"], {"passed": True, "problems": []})
         self.assertEqual(section["arms"]["good"]["by_source"], {"docs": {"kld": {"mean": 0.0036}}})
         self.assertEqual([c["mode"] for c in cells], ["control", "good"])
+
+    def test_success_without_native_owner_receipt_is_refused(self):
+        class NativeLikeAdapter(FakeAdapter):
+            def quality_command(self, kind, arm, env, run_dir, binary, model, quality):
+                return replace(super().quality_command(kind, arm, env, run_dir, binary, model, quality),
+                               owner_run_dir=run_dir / "absent.owner")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            names = ["control", "good"]
+            quality = qc.validate_quality_block({"reference_dir": "ref", "args": [], "thresholds": THRESHOLDS}, names)
+            prepared = {n: {"binary": Path("b/bin/radiance"), "model": Path("m"), "env": {},
+                            "settings": {}, "manifest": None} for n in names}
+            section, cells = qc.run_quality_capture(adapter=NativeLikeAdapter(), quality=quality,
+                prepared=prepared, names=names, output=Path(tmp), reference_env={})
+            self.assertFalse(section["passed"])
+            self.assertTrue(all(c["returncode"] == 1 for c in cells))
+            self.assertIn("missing native quality owner receipt", section["arms"]["control"]["error"])
 
     def test_degraded_arm_fails_the_gate(self):
         section, _ = self.run_arms(["control", "bad"])

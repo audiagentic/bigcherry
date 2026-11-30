@@ -1488,9 +1488,10 @@ void session_engine_plan(Fixture& t) {
         // stopped before any writer, power admission, engine or helper child. One pass and one refusal per rule.
         if (bc::serving::v2::kContractVersion == 3) {
             int preflight_runs = 0;
-            const auto preflight = [&](auto&& tweak) -> std::string {
+            const auto preflight = [&](auto&& tweak, bool trace = false) -> std::string {
                 ss::EnginePlanInputs pre = gated;
                 pre.native_preflight = true;
+                pre.step_phase_trace = trace;
                 tweak(pre.native_admission->runtime_overrides);
                 const fs::path pre_run = run / ("native-preflight-" + std::to_string(++preflight_runs));
                 fs::create_directories(pre_run);
@@ -1519,6 +1520,15 @@ void session_engine_plan(Fixture& t) {
             };
             if (const std::string pass = preflight([](ss::Env&) {}); !pass.empty())
                 throw std::runtime_error("preflight: a matching YAML was refused: " + pass);
+            // Trace is a property of the matched binary, not an authored config or runtime flag.
+            for (const std::string capability : {"false", "missing", "true", "1"}) {
+                const auto failure = preflight([&](ss::Env& env) {
+                    env["TEST_NATIVE_INSPECT_PHASE_TRACE"] = capability;
+                }, true);
+                if (capability == "true") assert(failure.empty());
+                else if (capability == "1") assert(failure.find("invalid step_phase_trace") != std::string::npos);
+                else assert(failure.find("requires the radiance-diag source") != std::string::npos);
+            }
             // The tuning options the YAML states are the resolver's tuning values; ill-typed ones are refused.
             {
                 ss::EnginePlanInputs pre = gated;

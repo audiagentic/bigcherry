@@ -1,0 +1,21 @@
+"""Doc-prefill per slice and long rounds per launch, 3 launches per build: medians, ranges, direction."""
+import json, glob, statistics as st
+D = '<dev-root>/tmp/bigcherry/rel02'
+arms = {'old': ['a-parity-old/launch-1', 'a-parity-old/launch-2', 'a-parity-old3/launch-1'],
+        'new': ['a-parity/launch-1', 'a-parity/launch-2', 'a-parity-new3/launch-1']}
+def doc(L):
+    out = []
+    for f in sorted(glob.glob(f'{D}/{L}/doc-prefill-*.json')):
+        j = json.load(open(f)); out.append(j.get('prefill_tps'))
+    return out
+def long(L, s):
+    r = json.load(open(f'{D}/{L}/long-{s}.json'))['rounds'][0]['aggregate']
+    return r['ttft_ms_p50'] / 1000
+res = {a: {'doc': [doc(L) for L in ls], 'long7': [long(L, 7) for L in ls], 'long8': [long(L, 8) for L in ls]} for a, ls in arms.items()}
+print('slice  old(3 launches)            new(3 launches)            median change')
+for i in range(6):
+    o = [x[i] for x in res['old']['doc']]; n = [x[i] for x in res['new']['doc']]
+    print(f'{i}  {[round(v) for v in o]}  {[round(v) for v in n]}  {100*(st.median(n)/st.median(o)-1):+.2f}%  ranges overlap: {max(o)>=min(n) and max(n)>=min(o)}')
+for a in ('old', 'new'):
+    print(a, 'doc launch means', [round(st.mean(x)) for x in res[a]['doc']], 'long7 s', [round(v, 1) for v in res[a]['long7']], 'long8 s', [round(v, 1) for v in res[a]['long8']])
+json.dump(res, open(f'{D}/parity-slices.json', 'w'), indent=1)

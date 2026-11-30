@@ -53,6 +53,16 @@ Each reduction has native successor/remaining delta and exact evidence, archive 
 
 Owner direction 2026-11-30: prioritize engine patch obligations over independently owned kernel duplication. No additional whole-package retirement proved. REL02 baseline remains first; source-only findings do not qualify the branch.
 
+2026-11-30 first bounded slice on REL02 candidate: rad0022 redundant cstdlib include anchor removed (native engine_bringup.cpp already includes it); rad0023 validated diagnostic now selected only by radiance-diag, no dependent patches or libr3 rewrite references, tool and source preserved. rad0031 retained because rad0032 requires its timeline kernel signature. Removed three empty patch sets, exact resolved source order unchanged except intended rad0023 membership. Stock 36 to 35 patches, 8 fewer anchors; all-composed union 42 patches/659 anchors/84 files, 1 fewer anchor overall. Compared entire old/new production tree: only engine_bringup.cpp (one redundant include) and r4d_ar_oneshot_Nrank_exact.hip (byte-identical to native) differ; gate1 clean; 17 focused offline tests passed. Scope is candidate only; production loses one-shot trace capture, use radiance-diag; full syntax/build and runtime quality/performance still required. Preserve owned kernel implementations. Further seam contraction after baseline.
+
+2026-11-30 diagnostic isolation slice: rad0055 removed from stock/routing/VTP44 sources, retained in radiance-diag. Stock 35->34 patches and 29 fewer stock anchors; union gains one CMake capability anchor, now 660. Native inspector advertises actual compiled capability, absent/false refuses trace before measuring/admission; managed engine also refuses. Four diagnostic files byte-identical to previous stock trace; stock retains required MoE/prefill hooks. All 50 catalog packages, five sources and three tier experiments rebase clean, two rewrite gates and 20 offline mechanics/recipe/coupling tests pass; patch-lint passed using project Python (legacy warnings). New C++ preflight and entry refusal tests authored but not compiled during other agent GPU stress. Canonical build and diagnostic runtime evidence still required. No kernel change.
+
+2026-11-30 KV native sizing seam: rad0048 anchors the packed-format table at the following RadArchProbe declaration comment rather than copying the entire native rad_kv_row_elems implementation. Layout0 continues to call native sizing. Complete stock composed source tree is byte-identical to 41505d3f4; native rewrite gate passes. Three focused tests pass (including compiled ABI/row fixture and reapplication after upstream sizing-body modification). Union anchor bytes 84294->84031, inserted bytes 610142->609942; count unchanged. No ABI/layout/capability or kernel change.
+
+2026-11-30 KV runtime contraction: rad0050 declaration and layer-byte hooks no longer match/copy surrounding native declaration/push or native row/dtype arithmetic. Generic owned packed_kv_model_supported/group_supported/block_bytes names from first definition remove nine rename-only edits from rad0053 (five on upstream targets, four on patch-created files). Intermediate B16-only prefix: all 83 files identical after normalizing only the three helper names, replay idempotent; full stock composed tree byte-identical to feb78e833. 15 targeted offline tests, all 50 catalog entries, five sources and three tier experiment rebase checks, patch-lint, native rewrite and footprint passed. Union 660->651 anchors, upstream-target anchors 625->620, patch-created target anchors 35->31; anchor bytes 84031->83559. No change to packed formats, admission, ABI or kernels. Full rad0050 CMake host fixture and runtime qualification remain outstanding; no heavy build/GPU while other agent measures.
+
+RV4903: bounded bump contraction complete as implementation: 36->34 production patches, 46 stock anchors removed; actual canonical build and 520 syntax checks pass, no rewrite drift. Source-equivalent edits retain exact native and owned paths. Stock trace refusal tested, diagnostic activation evidence remains separate; use RCS27/MEN17 final affected proof. Stop further patch work for baseline. Broader native reuse stays this existing follow-on scope after release; don't close prematurely.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -62,3 +72,8 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 - RV4895
 - 2026-11-30T05:41:03.521210+00:00 (updated-by): Updated: priority='P1', section:steps, section:detailed_solution, section:notes
 - 2026-11-30T05:44:31.706518+00:00 (updated-by): Updated: section:validation, section:effort_risk
+- 2026-11-30T06:13:04.882803+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:32:21.996701+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:35:46.023803+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:42:26.756302+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:39:56.873829+00:00 (updated-by): Updated: section:notes
