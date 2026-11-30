@@ -199,7 +199,10 @@ class SimulatedHardware final : public Hardware {
         fill(ControlId::board_cap, simulated.cap, simulated.min_cap, 350000000);
         return snapshot;
     }
-    void do_settle() override { ++settles; }
+    Status do_settle() override {
+        ++settles;
+        return std::nullopt;
+    }
     Status do_execute(const PowerCommand& command) override {
         const auto call_index = execute_calls++;
         if (call_index == throw_unknown_execute_on)
