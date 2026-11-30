@@ -37,7 +37,7 @@ The engine's link carries every helper's result rows (a 2048-row step: ~10.5 MB 
 
 ## Validation
 
-Harness table for all formats; chosen format reaches lower engine-link bytes with error at or below bf16's; KLD inside the noise band (RAD39); 8-session throughput at or above the current 2,369 tok/s.
+Harness table for all formats; chosen format reaches lower engine-link bytes with error at or below bf16's; KLD passes the existing fixed gate, with RAD08 sensitivity reported separately; 8-session throughput at or above the current 2,369 tok/s.
 
 ## Effort & Risk
 
@@ -59,7 +59,15 @@ f32 is not reopened on its own: it only pays if bytes stop mattering. The CPU co
 
 BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes keep the full history): RAD31: Carry RAD31's FP16-versus-E4M3 scaled-row comparisons and quality limits as RAD41 capture-harness variants.
 
+2026-11-30 RV4798: former RAD39 quality methodology now RAD08. Preserve hard helper limits and separate wire error, byte and throughput gates. Codec candidates cannot define their own tolerance or count as valid perturbations by default.
+
 ## Change Log
 
 - 2026-11-01T11:26:14.112101+00:00 (created-by): Created by agent
 - 2026-11-04T04:11:56.511176+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4798
+- 2026-11-30T01:02:33.266045+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:06:39.442262+00:00 (updated-by): Updated: section:validation

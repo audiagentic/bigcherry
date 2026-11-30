@@ -82,6 +82,8 @@ Per position (the .rows files of each arm): (1) position 117 is a persistent def
 
 2026-11-10 (RAD49 session, runs/rad49-sens-kl, rad49-shadow-kl, rad49-maskonly-kl): position 117 is NOT a tail/helper defect. The R9700 alone with 128-token steps instead of 64 also gives position 117 KL 5.71 (control 0.14); every helper layout and every helper kernel variant lands on the same ~5.7. Diagnostic-build shadow compare shows helper per-expert rows equal the engine's to ~0.23% rel L2 on every layer; mask-only 1 (engine rows merged) is exact, mask-only 2 (helper per-token rows) spikes. It is a hypersensitive token: any bf16-level difference tips it. The p99.9 gate partly measures distance from the reference's exact rounding (see RAD39). Tail speed work moves to tuning-radiance-tail-kernel (TK01-TK05).
 
+2026-11-30 RV4797: former RAD39 sensitivity methodology now RAD08. Keep independent tail attribution, six hard limits and decode/prefill gates. Position 117 sensitivity does not establish all tail error is harmless; historical failed arms remain failed. Report matched independent reference and fixed verdict separately from sensitivity; no automatic waiver.
+
 ## Change Log
 
 - 2026-11-03T02:29:34.417938+00:00 (created-by): Created by agent
@@ -95,3 +97,8 @@ Per position (the .rows files of each arm): (1) position 117 is a persistent def
 - chg_20261104_071139_the-rx-6900-xt-expert-helper-n_8892
 - 2026-11-04T07:11:43.593853+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-10T00:11:14.423620+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4797
+- 2026-11-30T01:02:26.025106+00:00 (updated-by): Updated: section:notes
