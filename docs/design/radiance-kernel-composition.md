@@ -89,7 +89,7 @@ A kernel change should be provable in minutes on one card without composing the 
 
 **The unit harness** is the piece to build, once: a small tool that compiles one unit or family into a loadable test plugin with a loader that tolerates the absent rows, hashes selected rows' outputs and replays them with the adaptive launch rule (stop when two windows agree). The pieces already exist in scratch form (the single-unit plugin builds, the cross-plugin output-hash selftest, the replay tool with a cold flush); the work is to make them one repository tool with a stable command. Tracked as RCS25.
 
-### Model-driven family qualification (RCS26–28)
+### Model-driven family qualification (RCS26–27; absorbs RCS28)
 
 See [Kernel group qualification and profile selection](radiance-kernel-group-qualification.md) for the extension of the existing build-group inventory, unit harness, naming policy and evidence workflow. It preserves existing build and runtime ownership.
 

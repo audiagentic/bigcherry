@@ -60,6 +60,8 @@ No P2P (host-memory transport only). No hand-picked budgets: derive from runtime
 
 2026-11-09/10 outcome (findings: runs/rad49-findings-20261109.md): TP2 on the two XTX loses to the R9700-engine layouts on every metric. flashnext-tp2xtx-r9700 vs flashnext-2xtx (A B A B, runs/rad49-3card-split): prefill ~1,945 vs ~3,100 tok/s, decode 6 streams ~72 vs ~46 ms/step, context 6x65k vs 8x262k. TP2 prefill cost: host-memory all-reduce ~22% + helper waits ~15% (runs/rad49-tp-prefill-prof). Best layouts: flashnext-4gpu overall, flashnext-2xtx on three cards. Current main equals pre-RAD49 main on flashnext-4gpu within ~1% (runs/rad49-4gpu-regress). Follow-ons split out: tail kernel (tuning-radiance-tail-kernel TK01-05), host link (run-radiance-host-link HL01-05), speed-aware placement (RHP17).
 
+2026-11-30 RV4831: updated successor map: ENG01 absorbs ENG03/VTP54 attribution; VTP55 absorbs RAD28/29/30/54 mechanisms; RHP09/16 own costs/policy, RHP13 deferred. RAD23/41/51, HL02/05 and RAD50 independent. Keep pending for remaining exact ownership audit (native INT8/HC recipe, fused-gather/per-layer consumer and external Strata evidence); no topology requalification or default promotion. Historical negative and context confounder unchanged.
+
 ## Change Log
 
 - 2026-11-08T11:39:12.700554+00:00 (created-by): Created by agent
@@ -91,3 +93,5 @@ The RX 6900 XT tail does not pay behind TP2 yet (its expert compute ~3.9 ms a re
 
 - RV4238
 - 2026-11-20T02:23:02.849033+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
+- RV4831
+- 2026-11-30T02:49:17.433361+00:00 (updated-by): Updated: section:notes

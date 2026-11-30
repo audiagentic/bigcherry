@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261130_022824_documented-why-claude-codes-d_7595",
+  "files": [
+    "docs/evidence/2026-11-30-rsc21-short-resume/README.md",
+    "docs/planning/active/run-serving-configuration/RSC21.md"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Records the cause of the HTTP 400 at the Claude Code client's default reasoning effort (the chat template accepts only xhigh, medium, low; the engine's reasoning-effort-map key maps high) and the owner direction that Claude Code tests use a 256K context and the highest effort; the earlier client session is marked to be redone.",
+  "timestamp-utc": "2026-11-30T02:28:24.000611Z",
+  "user-summary-candidate": "Documented why Claude Code's default thinking level was refused by the local model and that the test is to be repeated at full context."
+}

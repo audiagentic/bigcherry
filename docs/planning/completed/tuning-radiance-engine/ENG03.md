@@ -2,7 +2,7 @@
 id: ENG03
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: superseded
 created-at: '2026-11-10T13:11:41.863773+00:00'
 breadth: ''
 skill: intermediate
@@ -57,7 +57,15 @@ Depends on ENG01 for the engine-side breakdown.
 
 RV4754: baseline affected cohorts under MEN17/VTP59; full work-per-step decomposition and optimization sweep after release. Do not require broad cross-model scaling campaign to accept a stable baseline.
 
+2026-11-30 RV4833: superseded by ENG01; exact 1/2/4/6/8 stream stage/work decomposition, latency vs throughput and worst-stage fix decision transferred. All historical data retained; no new measurement or pass.
+
 ## Change Log
 
 - 2026-11-10T13:11:41.863773+00:00 (created-by): Created by agent
 - 2026-11-27T15:13:50.508524+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4833
+- 2026-11-30T02:48:32.468268+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:51:44.426682+00:00 (state-transition): State: pending → superseded

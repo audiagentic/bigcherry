@@ -2,7 +2,7 @@
 id: RAD29
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-27T02:35:08.802114+00:00'
 breadth: ''
 skill: intermediate
@@ -58,7 +58,15 @@ From the DeepEP/MORI-EP brief. Local shared-memory atomic, much cheaper than MOR
 
 2026-11-04 code (route_compact.h wave-aggregated compaction in mailbox publish, plus equivalence/timing test) archived as experiments/radiance/RAD29-rad29-route-compaction/change.patch. No hardware result was recorded; to resume, reapply, run the equivalence test, then the publish-kernel timing and prefill A/B.
 
+2026-11-30 RV4828: superseded by VTP55; archived inert patch remains, actual route atomic still present. Transfer exact wave/block variants, captured shape and route/overflow/order/byte/prefill/decode tests. No hardware pass claimed.
+
 ## Change Log
 
 - 2026-10-27T02:35:08.802114+00:00 (created-by): Created by agent
 - 2026-11-04T06:15:49.347709+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4828
+- 2026-11-30T02:48:54.601794+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:52:07.639877+00:00 (state-transition): State: pending → superseded

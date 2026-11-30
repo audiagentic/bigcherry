@@ -1,5 +1,12 @@
 # Changelog
 
+## [2031.0.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.0.0...bc-radiance-2031.0.1) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** shipped configs map the reasoning effort high and max to Qwen3.8's xhigh ([#1910](https://github.com/audiagentic/bigcherry/issues/1910)) ([b1cfdcc](https://github.com/audiagentic/bigcherry/commit/b1cfdccafb64647933ec542cf154960fd48e6714))
+
 ## [2031.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2030.12.4...bc-radiance-2031.0.0) (2026-11-30)
 
 

@@ -2,7 +2,7 @@
 id: VTP54
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-23T21:25:58.957879+00:00'
 breadth: ''
 skill: intermediate
@@ -63,9 +63,17 @@ Small. Risk: the lab experiment needs the live-policy calibration store, which t
 
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. Stage 2/3: prior stamped run blocked by production-only start. Use existing authorized lab YAML arm/diagnostic setting after cutover; otherwise minimum existing diagnostic-surface fix to activate ENG05 stamps, not new protocol. Correlate actual same-step engine/helper timings and union of exposed wait, keep cross-clock uncertainty. VTP55 needs this before fusion; ENG01/03 share baseline.
 
+2026-11-30 RV4834: superseded by ENG01; exact six/eight-stream workload, valid per-helper/layer stamps, slowest-helper vs exposed wait and compute/protocol/unexplained split transferred. Native trace-only lab path exists, actual start and power constraints unverified. No historical average as proof.
+
 ## Change Log
 
 - 2026-11-23T21:25:58.957879+00:00 (created-by): Created by agent
 - 2026-11-23T21:26:29.042735+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-11-23T23:21:51.904383+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:51:55.930820+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4834
+- 2026-11-30T02:48:39.736381+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:51:52.171914+00:00 (state-transition): State: pending → superseded

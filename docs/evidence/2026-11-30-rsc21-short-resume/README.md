@@ -66,7 +66,9 @@ Claude Code 2.1.332 (`cc.sh.txt`, `cc-client.sh.txt`): isolated home and configu
 base URL set to a native copy of the shipped `qwen27b-tp3-long-q8` (`arm-cc.diff.txt`: port and stock power only, so
 262,144 tokens a session, `prefix-cache-ttl` as shipped), tools limited to Read, Grep and Glob, one `claude -p`
 call at a time continued with `--continue`, 11:19-11:24 AEDT. The client's default reasoning effort `high` is refused by
-this model's chat template (HTTP 400: it takes low, medium and xhigh), so the session ran with `--effort medium`. Prompt
+this model's chat template (HTTP 400: it takes low, medium and xhigh), so the session ran with `--effort medium`. That 400 is a server defect, not a setting to avoid (owner direction, relayed by the
+lead): the template accepts only xhigh, medium and low, and the engine's `reasoning-effort-map` key maps the client's `high`; the
+shipped configs now carry the map. This session was also run at the default context, not 256K, so it is to be redone (RSC21 note). Prompt
 and cached tokens are the server's prefix-cache counters before and after each call (`cc-summary.json`); one call may
 make several model requests.
 

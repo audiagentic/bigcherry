@@ -30,6 +30,13 @@ _CONFIG = "release-please-config.json"
 _MANIFEST = ".release-please-manifest.json"
 
 
+# A release major already published past its pin's. Radiance's line went to 2031.0.0 and 2031.0.1 while the pin was 2.3.0
+# (2030): the first four digits must be the pinned Radiance version, so this is a mistake that cannot be unpublished, and the
+# releases until the next pin bump continue on that line. Only this major is accepted, so any other major still fails the
+# check. It stops mattering when a pin bump brings the pin's major to or past it (2.4.x is 2040); the entry is then deleted.
+ACCEPTED_OVERRUN_MAJORS = {"engines/radiance": 2031}
+
+
 class ReleaseLineError(RuntimeError):
     pass
 
@@ -105,6 +112,8 @@ def problems(root: Path, package: str, pin_major: int) -> list[str]:
                 "(the release-please workflow opens that pull request; `release_line clear` does it by hand)")
         elif pend[0] != pin_major:
             found.append(f"{package}: release-as {pending} does not name the pin's major; it must be {pin_major}.0.0")
+    elif cur[0] > pin_major and ACCEPTED_OVERRUN_MAJORS.get(package) == cur[0]:
+        pass
     elif cur[0] != pin_major:
         found.append(
             f"{package}: the pin's release major is {pin_major} but the manifest is at {current} and "
