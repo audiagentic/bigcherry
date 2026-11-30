@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.0.1...bc-platform-2.1.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** read card types from a shipped YAML file at run time ([#1905](https://github.com/audiagentic/bigcherry/issues/1905)) ([38ee526](https://github.com/audiagentic/bigcherry/commit/38ee5263f104ae9c9e7481edce26bf72a805a8ec))
+
 ## [2.0.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.0.0...bc-platform-2.0.1) (2026-11-30)
 
 

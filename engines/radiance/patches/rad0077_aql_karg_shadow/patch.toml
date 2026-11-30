@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0077_aql_karg_shadow"
+order = 77
+state = "untested"
+kind = "diagnostic"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC26"]
+requires = []
+conflicts = []
+tags = ["dispatch"]
