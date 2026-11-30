@@ -1,5 +1,18 @@
 # Changelog
 
+## [2041.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.0.0...bc-radiance-2041.1.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** host KV tier auto takes only the free amdgpu pin cap and names the limit (RSC26) ([f5845c1](https://github.com/audiagentic/bigcherry/commit/f5845c184e4d688e5734f9acec6081dbc07dc754))
+* **serving:** host KV tier plan record, opt-in auto sizing and restore verify setting (RSC26) ([03d3d0e](https://github.com/audiagentic/bigcherry/commit/03d3d0e7ff6cd48a2bfe437995c7351c5c0e7eb9))
+
+
+### Fixes
+
+* **serving:** kv-tier-verify defaults to off, so an engine without the check can still run a tier (RSC26) ([ba74919](https://github.com/audiagentic/bigcherry/commit/ba74919c3a6c5617f5d497cea2059990f0254b8a))
+
 ## [2041.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.8.1...bc-radiance-2041.0.0) (2026-11-30)
 
 
