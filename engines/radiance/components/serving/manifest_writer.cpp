@@ -1,4 +1,5 @@
 #include "manifest_writer.h"
+#include "data_files.h"
 
 #include "calibration.h"
 #include "experts.h"
@@ -36,11 +37,6 @@ namespace {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
 
-// serving/helper_profile.toml, embedded at build time (CMakeLists.txt writes helper_profile_seed.inc).
-constexpr const char kHelperProfile[] =
-#include "helper_profile_seed.inc"
-    ;
-
 [[noreturn]] void fail(const std::string& what) { throw std::runtime_error(what); }
 
 std::string slurp(const fs::path& p) {
@@ -68,32 +64,30 @@ std::vector<std::string> split(const std::string& text, char sep) {
     return out;
 }
 
-/* spec.processes.helper_common from helper_profile.toml: one row a leaf, "group/field". */
+/* spec.processes.helper_common from the release's data/helper_profile.yaml: one row a leaf, "group/field". */
 Json helper_common(const Json& values) {
     Json out = Json::object();
-    toml::table doc;
-    try { doc = toml::parse(std::string_view(kHelperProfile), std::string_view("helper_profile.toml")); }
-    catch (const toml::parse_error& e) { fail(std::string("helper_profile.toml: ") + e.what()); }
-    const auto* rows = doc["row"].as_array();
-    if (!rows) fail("helper_profile.toml: no rows");
-    for (const toml::node& n : *rows) {
-        const auto* row = n.as_table();
-        const auto* leaf = row ? (*row)["leaf"].as_string() : nullptr;
-        const toml::node* value = row ? row->get("value") : nullptr;
-        if (!leaf || !value) fail("helper_profile.toml: a row needs leaf and value");
-        const std::vector<std::string> path = split(leaf->get(), '/');
-        if (path.size() != 2) fail("helper_profile.toml: leaf " + leaf->get() + " is not group/field");
+    const Json& doc = data_file("helper_profile.yaml");
+    if (!doc.is_object() || !doc.contains("row") || !doc.at("row").is_array() || doc.at("row").empty())
+        fail("helper_profile.yaml: no rows");
+    for (const Json& row : doc.at("row")) {
+        if (!row.is_object() || !row.contains("leaf") || !row.at("leaf").is_string() || !row.contains("value"))
+            fail("helper_profile.yaml: a row needs leaf and value");
+        const std::string leaf = row.at("leaf").get<std::string>();
+        const std::vector<std::string> path = split(leaf, '/');
+        if (path.size() != 2) fail("helper_profile.yaml: leaf " + leaf + " is not group/field");
+        const Json& value = row.at("value");
         Json v;
-        if (auto b = value->as_boolean()) v = b->get();
-        else if (auto i = value->as_integer()) v = i->get();
-        else if (auto s = value->as_string()) v = s->get();
-        else if (auto a = value->as_array(); a && a->empty()) v = Json::array();
-        else fail("helper_profile.toml: leaf " + leaf->get() + " has a value of no supported kind");
+        if (value.is_boolean() || value.is_number_integer() || value.is_string()) v = value;
+        else if (value.is_array() && value.empty()) v = Json::array();
+        else fail("helper_profile.yaml: leaf " + leaf + " has a value of no supported kind");
         // A row naming a resolver key takes the resolved value (layout, site file or --set), not the table's default.
-        if (const auto* from = (*row)["from"].as_string()) {
-            const std::vector<std::string> key = split(from->get(), '.');
+        if (row.contains("from")) {
+            if (!row.at("from").is_string()) fail("helper_profile.yaml: leaf " + leaf + ": from must be a string");
+            const std::string from = row.at("from").get<std::string>();
+            const std::vector<std::string> key = split(from, '.');
             if (key.size() != 2 || !values.contains(key[0]) || !values.at(key[0]).contains(key[1]))
-                fail("helper_profile.toml: leaf " + leaf->get() + " names resolver key " + from->get() + " which is not resolved");
+                fail("helper_profile.yaml: leaf " + leaf + " names resolver key " + from + " which is not resolved");
             v = values.at(key[0]).at(key[1]);
         }
         out[path[0]][path[1]] = std::move(v);
@@ -296,7 +290,7 @@ Json static_provenance(bool measured, bool engine_only) {
     p["/spec/processes/engine/scheduler"] = record("profile", "bc-serve resolver defaults and serving intent (interim)", "derived", "estimate", Json::array({"/spec/intent/service"}));
     p["/spec/processes/engine/execution"] = record("profile", "serving profile", "policy", "exact");
     if (!engine_only)
-        p["/spec/processes/helper_common"] = record("profile", "serving/helper_profile.toml (parity-tested against the launcher and component settings)", "policy", "exact");
+        p["/spec/processes/helper_common"] = record("profile", "data/helper_profile.yaml (the release's helper settings)", "policy", "exact");
     p["/spec/processes/helpers"] = record("derived", "archs.yaml, layout and budget derivation", "derived", "estimate",
                                           Json::array({"/spec/facts/gpus", "/spec/intent/layout", "/spec/calibration"}));
     p["/spec/plan"] = record("derived", "bc::experts owner selection and the rad0011 measured plan", "derived", "estimate",

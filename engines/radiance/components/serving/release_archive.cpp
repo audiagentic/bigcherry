@@ -62,7 +62,8 @@ constexpr std::array<std::string_view, 21> kNativeProfiles = {
 };
 // The data files bc-serve reads at run time (card types, ...): data/NAME.yaml, exactly this set
 // (tools/bigcherry/release/runtime_assets.py SHIPPED_DATA).
-constexpr std::array<std::string_view, 2> kDataFiles = {"data/archs.yaml", "data/calibration.yaml"};
+constexpr std::array<std::string_view, 3> kDataFiles = {"data/archs.yaml", "data/calibration.yaml",
+                                                         "data/helper_profile.yaml"};
 bool is_data_file(std::string_view name) {
     return std::ranges::find(kDataFiles, name) != kDataFiles.end();
 }

@@ -180,6 +180,7 @@ class Fixture {
         add("heat/perf51.rank0.hot-first", "baseline heat seed\n");
         add("data/archs.yaml", "schema: 1\narch: {}\n");
         add("data/calibration.yaml", "schema_version: 1\n");
+        add("data/helper_profile.yaml", "row: []\n");
 
         if (fault == Fault::benchmark_catalog)
             add("radiance_home/kernels.rkb", "benchmark fixture");
