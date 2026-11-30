@@ -66,11 +66,12 @@ running out of memory while giving back ends the process rather than leaving a h
 demand for room only where the host has no free slot. Victims are bounded by those demands and the budget, and the
 k-th one accepted must be worth strictly less than the k-th demand; with no demand nothing is dropped.
 
-**Calls are serial.** The engine calls a method instance only from its step thread, one call at a time and never
-nested, so a method may keep state without locks. The calls hold different locks (a copy plan the scheduler's and the
-tier's, a victim plan the tier's alone, a reclaim plan the scheduler's), so a method relies on neither. A decision is
-a proposal: a stateful method learns what happened from later requests. `name()` is read from server threads and is a
-constant. `cache_method.h` states the same contract.
+**Calls are serial.** The engine makes every call to a method instance with the scheduler's lock held, so calls come
+one at a time and never nested, and a method may keep state without locks. They do not all come from one thread: a
+request cancelled on a server thread publishes its prefix and trims the cache, which asks for a reclaim plan there,
+so a method keeps no thread-local state. The seam takes the lock for the victim plan, which the tier before it ran
+under the tier's mutex alone. A decision is a proposal: a stateful method learns what happened from later requests.
+`name()` is read from server threads without the lock and is a constant. `cache_method.h` states the same contract.
 
 **The request says what may be lost.** `ReclaimRequest::may_evict` is set by the mechanism: false where this request
 may only demote (a trim with a host tier that can take entries back, the loan's drop of clean entries), true where an

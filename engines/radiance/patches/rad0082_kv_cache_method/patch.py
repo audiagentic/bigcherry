@@ -62,6 +62,13 @@ CORE_ENGINE_BRINGUP_CPP = FilePatch(path="core/engine_bringup.cpp", language="no
           '            tc.method          = cfg_.kv_cache_method;'),
 ))
 
+CORE_ENGINE_CPP = FilePatch(path="core/engine.cpp", language="none", description="the victim plan asks the cache method under the scheduler lock, as every other call does", edits=(
+    _edit('kv-cache-engine-cpp-1',
+          '        lead.tiers.plan(P.slow_budget, &jobs);\n        if (!jobs.empty()) {\n            const std::vector<char> ok(jobs.size(), 1);\n            const auto lk = sched_.hold();\n',
+          '        /* Held for the plan as well: it asks the cache method, and every call to that is made\n         * under this lock (cache_method.h) -- a request cancelled on a server thread asks it too. */\n        const auto lk = sched_.hold();\n        lead.tiers.plan(P.slow_budget, &jobs);\n        if (!jobs.empty()) {\n            const std::vector<char> ok(jobs.size(), 1);\n',
+          '        /* Held for the plan as well: it asks the cache method, and every call to that is made'),
+))
+
 CORE_MEM_KVTIER_H = FilePatch(path="core/mem/kvtier.h", language="none", description="the tier holds a cache method", edits=(
     _edit('kv-cache-kvtier-h-1',
           ' * Host memory is the last tier. When a copy needs a slot and the arena is full, the least\n * valuable host-only entries are dropped, one per copy refused, and only ones less valuable than\n * that copy: older, or as old and deeper in their chain. A copy nothing can make room for is not\n * taken and its entry stays in VRAM only. A conversation larger than the tier so keeps its start\n * on the host, the part a lookup reaches first, instead of dropping its first block for its last\n * one. Nothing goes to disk: a disk tier would be written at the prefill rate to save re-prefills\n',
@@ -163,4 +170,4 @@ CORE_SERVER_DASHBOARD_CPP = FilePatch(path="core/server/dashboard.cpp", language
           '    o["cache_method"] = c.cache_method;'),
 ))
 
-PATCHES = (CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)
+PATCHES = (CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)

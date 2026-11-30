@@ -23,6 +23,9 @@ Behaviour is held by `bc_kv_cache_trace_test`, whose fixtures were recorded from
   entries, the loan's stragglers). The old inline policy is removed.
 - The engine rejects a decision for an entry its cursor did not yield, a second one for the same entry, a demotion of
   an entry without a landed host copy, and an eviction the request does not allow.
+- Every call to a method is made under the scheduler lock. `core/engine.cpp` now takes it for the plan that picks
+  host victims too: a request cancelled on a server thread asks the method for a reclaim plan, so that plan could
+  otherwise run beside it.
 - The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
 - Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are
   promoted together.
