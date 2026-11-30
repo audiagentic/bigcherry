@@ -142,7 +142,8 @@ Status restorable_after_settle(Hardware& hardware, const SavedDevice& saved) {
         auto failure = original_can_restore(saved, live.value());
         if (!failure || !lost_reading(saved, live.value()) || attempt + 1 >= kSettleTries)
             return failure;
-        hardware.settle();
+        if (auto err = hardware.settle())
+            return err;
     }
 }
 
@@ -178,8 +179,9 @@ v2::Result<Journal> validate_recovery(Journal record, Hardware& hardware) {
 
 } // namespace
 
-void Hardware::do_settle() {
+v2::Status Hardware::do_settle() {
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    return std::nullopt;
 }
 
 v2::Result<PciAddress> PciAddress::parse(std::string_view text) {
