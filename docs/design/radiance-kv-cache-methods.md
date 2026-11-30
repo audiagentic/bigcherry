@@ -57,7 +57,14 @@ entries, so a method never sees a held, shared or in-flight one. The upkeep the 
 removing stale places, moving an entry a running sequence shares to the back and restamping it, and remembering a
 loan blocker to ask about again. A method pays only for the entries it asks for. The mechanism rejects a decision
 for an entry the cursor did not yield in that request, a second decision for the same entry, and a decision the entry
-no longer allows when it is applied.
+no longer allows when it is applied, and an answer that is no action.
+
+**What the mechanism holds a write-back plan to.** The waiting cursor yields a record once a request, however often
+its key stands in the queue, and no more candidates than the batch. It gives back, in order, whatever it took off the
+queue and the mechanism did not start copying or give up, so a method that decides nothing or throws loses nothing;
+running out of memory while giving back ends the process rather than leaving a half-taken queue. A retry counts as a
+demand for room only where the host has no free slot. Victims are bounded by those demands and the budget, and the
+k-th one accepted must be worth strictly less than the k-th demand; with no demand nothing is dropped.
 
 **The request says what may be lost.** `ReclaimRequest::may_evict` is set by the mechanism: false where this request
 may only demote (a trim with a host tier that can take entries back, the loan's drop of clean entries), true where an
@@ -132,14 +139,17 @@ tier patches once slice 2's qualification passes. Until then a production binary
 does not set `engine.kv_cache_method` passes nothing and runs as before, and one that sets it on such a binary is
 refused with the engine naming the option it does not know.
 
-1. **Seam, behaviour unchanged.** `cache_method.h`, `registry.cpp`, `copy_all.cpp`, `tests/trace_test.cpp`. Accept
+1. **Seam, behaviour unchanged.** `cache_method.h`, `registry.cpp`, `copy_all.cpp`, `tests/trace_test.cpp`,
+   `tests/contract_test.cpp` (a scripted method asks for everything the mechanism must refuse). Accept
    only if copy order, host victim, refusal and retry behaviour, trim and eviction order, restore decisions, kept
    replicas, and pending, doomed and rank-failure transitions are identical, shown by a differential trace test
    against the pre-seam code, with no second copy of the old behaviour left in the engine. Existing tests pass and an
    unknown method name is refused. The trace fixtures were recorded from Radiance 2.4.1 with `rad0076` and
-   `rad0078`-`rad0081`, before the seam; `bc_kv_cache_trace_test <dir> --record` writes them. Record them again only
-   where a change of behaviour is intended.
-2. **`bounded-writeback` and prefix closure.** `bounded_writeback.cpp`, `tests/contract_test.cpp`, trace tests; a
+   `rad0078`-`rad0081`, before the seam, plus `tests/golden/pre-seam-dedup.diff`: the old code gave a key forgotten
+   and published again while it waited two copy jobs, which the seam does not.
+   `bc_kv_cache_trace_test <dir> --record` writes them. Record them again only where a change of behaviour is
+   intended.
+2. **`bounded-writeback` and prefix closure.** `bounded_writeback.cpp`, contract and trace tests; a
    read-only accessor for the allocator's per-group buffer target. Tests: copies continue with a full host; a fixed
    point on an unchanged workload; no unique data dropped with a zero deficit; only strictly lower-value host-only
    leaves replaced; a host smaller than the cushion; a restore larger than the cushion; removing an inner ancestor

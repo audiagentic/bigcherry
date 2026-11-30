@@ -4,7 +4,10 @@
 target_sources(rad_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/copy_all.cpp" "${CMAKE_CURRENT_LIST_DIR}/registry.cpp")
 target_include_directories(rad_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
 if(RAD_BUILD_TESTS)
-  # The tier's behaviour against the recorded traces; the engine's tests/CMakeLists.txt registers it.
+  # The tier's behaviour against the recorded traces, and what it refuses a method that answers wrongly; the engine's
+  # tests/CMakeLists.txt registers both.
+  add_executable(bc_kv_cache_contract_test "${CMAKE_CURRENT_LIST_DIR}/tests/contract_test.cpp")
+  target_link_libraries(bc_kv_cache_contract_test PRIVATE rad_core)
   add_executable(bc_kv_cache_trace_test "${CMAKE_CURRENT_LIST_DIR}/tests/trace_test.cpp")
   target_link_libraries(bc_kv_cache_trace_test PRIVATE rad_core)
   target_compile_definitions(bc_kv_cache_trace_test PRIVATE

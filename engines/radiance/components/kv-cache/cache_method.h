@@ -51,7 +51,8 @@ struct WritebackRequest {
     int64_t batch_limit = 0;      /* copies to decide on */
     int64_t host_free_slots = 0;
     int64_t victim_limit = 0;     /* host entries to drop for the copies refused for room */
-    /* Entries waiting for a copy, in publication order. One yielded and not decided on waits its turn again. */
+    /* Entries waiting for a copy, in publication order, each once and no more than batch_limit of them. One yielded
+     * and not decided on waits its turn again, as does every one if the method throws. */
     Candidates* waiting = nullptr;
     /* Host-only entries that may be removed, least valuable first. */
     Candidates* host_only = nullptr;
@@ -61,9 +62,11 @@ struct WritebackRequest {
 
 struct WritebackPlan {
     std::vector<uint32_t> copy;     /* waiting ids, at most host_free_slots */
-    std::vector<uint32_t> retry;    /* waiting ids: no slot now; keep waiting and make room */
+    std::vector<uint32_t> retry;    /* waiting ids: no slot now; keep waiting and make room, if the host is full */
     std::vector<uint32_t> hold;     /* waiting ids: no slot and no room worth making; no copy until used again */
-    std::vector<uint32_t> victims;  /* host_only ids to drop */
+    /* host_only ids to drop, at most victim_limit (never more than the refusals): the k-th accepted must be worth
+     * strictly less than (*wanting_room)[k]. */
+    std::vector<uint32_t> victims;
     void clear() { copy.clear(); retry.clear(); hold.clear(); victims.clear(); }
 };
 

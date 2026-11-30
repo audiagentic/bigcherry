@@ -7,7 +7,10 @@
  *   bc_kv_cache_trace_test golden-dir --print      the full lines, to diff two builds where a digest differs
  *
  * The fixtures were recorded from the tier before it had cache methods: Radiance 2.4.1 with the managed patches
- * rad0076 and rad0078-rad0081. They are that behaviour; record again only where a change to it is intended.
+ * rad0076 and rad0078-rad0081, plus golden/pre-seam-dedup.diff and nothing else. That diff is the one change the
+ * seam makes to what the tier does here: a key forgotten and published again while it waited got two copy jobs.
+ * To record again, build this file against that tree and run it with --record. They are the tier's behaviour; record
+ * from a later tree only where a change to it is intended.
  *
  * One line per op: what was done, what it returned (jobs, counts, entries the tier dropped), the tier's counters and a
  * digest of every key's state. The ops include transfers left outstanding while other ops run, whole batches that fail
