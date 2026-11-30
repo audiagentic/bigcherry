@@ -2,7 +2,7 @@
 id: MEN16
 order: 0
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-17T09:09:28.078742+00:00'
 breadth: ''
 skill: intermediate
@@ -65,6 +65,8 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive MEN22. MEN22 is a failure mode in MEN1
 
 RV4754 baseline-first: canonical reuse implementation and prior build evidence already available; rederive candidate identity after integrated owner changes. Use exact matching lane/build/source/runtime hashes and formal phase receipts, do not reuse a prior binary for a changed owner. No repeated full builds per plan.
 
+2026-11-30 RV4876: superseded by MEN24. Canonical lane reuse and exact-path commit implemented and historical actual bundle tested; transfer every MEN22 pre-lane/no-manual-record receipt and resume/override/identity requirement. Formal source+platform-only receipt still missing. Existing shared llama.cpp gates and Vulkan hold unchanged.
+
 ## Change Log
 
 - 2026-10-17T09:09:28.078742+00:00 (created-by): Created by agent
@@ -80,3 +82,6 @@ RV4754 baseline-first: canonical reuse implementation and prior build evidence a
 - 2026-11-25T05:33:08.838898+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:51:18.751683+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T15:12:20.796289+00:00 (updated-by): Updated: section:notes
+- RV4876
+- 2026-11-30T04:38:28.725905+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:40:59.444949+00:00 (state-transition): State: pending → superseded

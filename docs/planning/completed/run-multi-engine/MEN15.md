@@ -2,7 +2,7 @@
 id: MEN15
 order: 1
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-17T02:58:13.549094+00:00'
 breadth: ''
 skill: intermediate
@@ -59,6 +59,8 @@ Sequence: after MEN11 leftovers, before the bumps (MEN10 step f uses it as the f
 
 2026-11-27 real 2.3.0 base-runtime CPU smoke: checked-in native YAML fixture with only port/model substitutions; legacy flags removed. Old tiny.rad refused retired block FP8, same source converted to independently named pinned IQ8R tiny fixture. Three actual passes, final six nonempty completions in three identical pairs, clean exit, no GPU; 32 offline tests pass. Evidence docs/evidence/2026-11-27-radiance-230-bump/FIRST-RUNTIME-TESTS.md. Complete candidate bundle repeat and llama.cpp actual smoke/remaining acceptance still required.
 
+2026-11-30 RV4875: superseded by MEN24, not all smoke qualification complete. Exact final 2.3 bundle CPU pass final-cpu-smoke.json (six deterministic completions, 1.943s, fixture and binary SHA, no GPU, clean stop) supersedes older base-runtime-only caveat. Current-candidate binding, native fixture negatives and unchanged llama.cpp actual smoke remain mandatory in MEN24. No new run.
+
 ## Change Log
 
 - 2026-10-17T02:58:13.549094+00:00 (created-by): Created by agent
@@ -70,3 +72,6 @@ Sequence: after MEN11 leftovers, before the bumps (MEN10 step f uses it as the f
 - RV4650
 - 2026-11-25T02:49:39.074949+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T08:00:41.998472+00:00 (updated-by): Updated: section:notes
+- RV4875
+- 2026-11-30T04:38:20.798889+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T04:40:51.799592+00:00 (state-transition): State: pending → superseded
