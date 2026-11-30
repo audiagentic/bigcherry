@@ -54,4 +54,27 @@ struct Ledger {
  * fall to 0. Refuses (with the largest consumer named) when the consumers, the floor and the reserve do not fit. */
 Ledger host_ledger(const LedgerInputs& in);
 
+/* memory.host_kv_policy = auto (RSC26): the host KV tier's size from the measured plan and the host's room.
+ *
+ * What the tier has to hold follows from how the engine fills it (radiance core/mem/kvtier.cpp). It copies a session
+ * out while the session still sits in VRAM, and it makes room only by dropping entries that are on the host alone
+ * (plan_writeback over host_lru_; relist() never lists a VRAM-resident entry). The copies of VRAM-resident entries
+ * cannot be dropped, and a tier full of them stops writing back (wb_stuck_). So only what lies above the pool's own
+ * content is usable for sessions VRAM has given up. Measured (docs/evidence/2026-11-30-rsc21-tier-restore): a
+ * 36477 MiB tier, 762288 tokens under a pool of 937616, had dropped the conversations' copies before VRAM gave them up
+ * and restored nothing.
+ *
+ * The size is the whole working set, service.max_sessions full-length contexts, capped by the host room left after
+ * every consumer and the checkpoint store at its want. It is 0, with the reason, unless it holds what the pool holds
+ * and one full-length session more. Every number comes from the configuration, the plan or the host. */
+struct HostKvDemand {
+    uint64_t slot_bytes = 0, block_tokens = 0, pool_tokens = 0;  // the plan's host_kv_tier
+    uint64_t max_sessions = 0, max_context = 0;                  // service.*
+};
+struct HostKvSize {
+    uint64_t mib = 0;
+    std::string why;
+};
+HostKvSize host_kv_auto(const HostKvDemand& demand, uint64_t room_mib);
+
 }  // namespace bc::serving

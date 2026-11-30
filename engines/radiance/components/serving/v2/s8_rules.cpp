@@ -248,7 +248,11 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
   const int64_t pool_mib = *pool;
   const int64_t kv_mib = ceil_mib(retained_bytes);
   const int64_t reserve_mib = ceil_mib(m.host_reserve_bytes);
-  const HostResources host{pool_mib, kv_mib, reserve_mib, m.checkpoint_slots};
+  HostResources host{};
+  host.pool_mib = pool_mib;
+  host.kv_mib = kv_mib;
+  host.reserve_mib = reserve_mib;
+  host.checkpoint_slots = m.checkpoint_slots;
   if (auto e = require_measured_host_room(host, m.engine_ranks, m.checkpoint_slot_bytes, r, 0))
     return *e;
 

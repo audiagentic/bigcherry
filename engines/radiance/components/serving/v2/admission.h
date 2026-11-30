@@ -16,6 +16,18 @@ namespace bc::serving::v2 {
  * product past 2^63. A preference, not a requirement: no start is refused for a smaller pool. */
 int64_t kv_preferred(int64_t kv_ceiling, int64_t kv_one_session, int64_t kv_backing_floor_ppm);
 
+/* Host bytes one retained token costs, rounded up: what a retention target in tokens is turned into a host KV tier
+ * size with (P1, S8). A tier slot holds every rank's part of an entry (host_kv_tier, RSC26), so its density is the
+ * tier's own. kv_one_session is one rank's pool and understates it by the other ranks' shards; it serves only a model
+ * with no tier slot, whose tier is 0 anyway. 0 when the plan gives no density. */
+inline int64_t host_kv_bytes_per_token(const EnginePlan& plan, int64_t context_tokens) {
+    const auto up = [](int64_t bytes, int64_t tokens) {
+        return bytes > 0 && tokens > 0 ? (bytes - 1) / tokens + 1 : int64_t{0};
+    };
+    if (plan.host_kv_tier.slot_bytes > 0) return up(plan.host_kv_tier.slot_bytes, plan.host_kv_tier.block_tokens);
+    return up(plan.kv_one_session.bytes, context_tokens);
+}
+
 /* The kv_backing_floor.fraction_ppm range, [0, 1000000): the one validator for the manifest's calibration value. */
 Status check_kv_backing_floor_ppm(int64_t kv_backing_floor_ppm);
 

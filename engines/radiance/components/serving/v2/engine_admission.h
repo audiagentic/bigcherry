@@ -23,6 +23,7 @@ struct EngineAdmission {
     std::vector<std::string> bdfs;        // the ordered engine rank devices, as BDFs
     std::optional<std::vector<std::string>> rank_devices;
     int64_t host_pool_mib_per_rank = 0, host_kv_mib = 0, host_reserve_mib = 0;
+    std::string kv_tier_verify;           // --kv-tier-verify with a host tier; "" without one
     std::optional<int64_t> checkpoint_slots;
     int64_t kv_backing_floor_ppm = 0;
     std::optional<nlohmann::json> expected;   // the rad0011 plan a serving start must admit (v2::EnginePlan encoding)

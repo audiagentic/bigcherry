@@ -161,13 +161,13 @@
   },
   "totals": {
     "composed_patches": 42,
-    "edits": 681,
-    "anchors": 651,
-    "upstream_anchors": 620,
+    "edits": 683,
+    "anchors": 653,
+    "upstream_anchors": 622,
     "created_target_anchors": 31,
-    "anchor_sites": 669,
-    "anchor_bytes": 83559,
-    "inserted_bytes": 609555,
+    "anchor_sites": 671,
+    "anchor_bytes": 83645,
+    "inserted_bytes": 611812,
     "created_edits": 30,
     "upstream_files": 84
   },
@@ -1150,6 +1150,35 @@
       "created_edits": 1
     },
     {
+      "patch": "rad0011_plan_memory",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/bc_plan_memory.cpp",
+        "core/bc_plan_memory.h",
+        "core/engine_bringup.cpp"
+      ],
+      "upstream_files": [
+        "core/engine_bringup.cpp"
+      ],
+      "created_files": [
+        "core/bc_plan_memory.cpp",
+        "core/bc_plan_memory.h"
+      ],
+      "edits": 11,
+      "anchors": 9,
+      "upstream_anchors": 9,
+      "created_target_anchors": 0,
+      "anchor_sites": 9,
+      "anchor_bytes": 386,
+      "inserted_bytes": 18764,
+      "created_edits": 2
+    },
+    {
       "patch": "rad0023_ar_timeline",
       "sources": [
         "radiance-diag"
@@ -1238,35 +1267,6 @@
       "anchor_bytes": 694,
       "inserted_bytes": 2570,
       "created_edits": 0
-    },
-    {
-      "patch": "rad0011_plan_memory",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "core/bc_plan_memory.cpp",
-        "core/bc_plan_memory.h",
-        "core/engine_bringup.cpp"
-      ],
-      "upstream_files": [
-        "core/engine_bringup.cpp"
-      ],
-      "created_files": [
-        "core/bc_plan_memory.cpp",
-        "core/bc_plan_memory.h"
-      ],
-      "edits": 9,
-      "anchors": 7,
-      "upstream_anchors": 7,
-      "created_target_anchors": 0,
-      "anchor_sites": 7,
-      "anchor_bytes": 300,
-      "inserted_bytes": 16507,
-      "created_edits": 2
     },
     {
       "patch": "rad0031_ts_timeline",
@@ -1621,10 +1621,10 @@
         "rad0054_attn_prefill_fp8",
         "rad0074_session_beyond_pool"
       ],
-      "anchors": 32,
-      "anchor_sites": 32,
-      "anchor_bytes": 2631,
-      "inserted_bytes": 22924,
+      "anchors": 34,
+      "anchor_sites": 34,
+      "anchor_bytes": 2717,
+      "inserted_bytes": 23164,
       "patch_count": 14
     },
     {

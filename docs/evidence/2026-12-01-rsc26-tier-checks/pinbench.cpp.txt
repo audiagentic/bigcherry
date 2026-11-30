@@ -1,0 +1,129 @@
+// RSC26: what a large pinned allocation costs and what the driver counts it against, and the pinned<->VRAM copy rate.
+//   pinbench alloc TOTAL_GIB CHUNK_GIB   (CHUNK_GIB = TOTAL_GIB: one allocation, as the tier arena does today)
+//   pinbench copy                        (each visible card alone, then all together; both directions)
+#include <hip/hip_runtime.h>
+#include <dirent.h>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
+using Clock = std::chrono::steady_clock;
+static double since(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
+#define OK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { std::printf("FAIL %s: %s\n", #x, hipGetErrorString(e_)); std::exit(1); } } while (0)
+
+static void account(const char* when) {
+    std::ifstream mem("/proc/meminfo");
+    std::string k, unit; long long v;
+    std::printf("ACCOUNT %-10s", when);
+    while (mem >> k >> v) {
+        std::getline(mem, unit);
+        if (k == "MemAvailable:" || k == "Unevictable:" || k == "Mlocked:") std::printf(" %s %.1f", k.c_str(), v / 1048576.0);
+    }
+    for (int c = 0; c < 8; ++c) {
+        std::ifstream g("/sys/class/drm/card" + std::to_string(c) + "/device/mem_info_gtt_used");
+        std::ifstream t("/sys/class/drm/card" + std::to_string(c) + "/device/mem_info_gtt_total");
+        long long used, total;
+        if (g >> used && t >> total) std::printf(" | card%d gtt %.1f/%.1f", c, used / 1073741824.0, total / 1073741824.0);
+    }
+    // this process's drm fds: what each client is charged
+    std::set<std::string> seen;
+    if (DIR* d = opendir("/proc/self/fdinfo")) {
+        while (dirent* e = readdir(d)) {
+            std::ifstream f(std::string("/proc/self/fdinfo/") + e->d_name);
+            std::string line, dev, client, gtt, cpu;
+            while (std::getline(f, line)) {
+                if (!line.rfind("drm-pdev:", 0)) dev = line.substr(10);
+                if (!line.rfind("drm-client-id:", 0)) client = line.substr(15);
+                if (!line.rfind("drm-total-gtt:", 0)) gtt = line.substr(15);
+                if (!line.rfind("drm-total-cpu:", 0)) cpu = line.substr(15);
+            }
+            if (!dev.empty() && seen.insert(client).second) std::printf(" | fdinfo %s gtt %s cpu %s", dev.c_str(), gtt.c_str(), cpu.c_str());
+        }
+        closedir(d);
+    }
+    std::printf("\n");
+    std::fflush(stdout);
+}
+
+int main(int argc, char** argv) {
+    int n = 0;
+    OK(hipGetDeviceCount(&n));
+    std::vector<void*> warm(n);
+    for (int d = 0; d < n; ++d) { OK(hipSetDevice(d)); OK(hipMalloc(&warm[d], 1 << 20)); }
+    OK(hipSetDevice(0));
+    if (argc == 4 && !std::strcmp(argv[1], "alloc")) {
+        const size_t total = std::strtoull(argv[2], 0, 10) << 30, chunk = std::strtoull(argv[3], 0, 10) << 30;
+        account("before");
+        std::vector<void*> got;
+        const auto t0 = Clock::now();
+        double worst = 0;
+        for (size_t at = 0; at < total; at += chunk) {
+            void* p = nullptr;
+            const auto t = Clock::now();
+            OK(hipHostMalloc(&p, std::min(chunk, total - at), hipHostMallocCoherent | hipHostMallocPortable));
+            worst = std::max(worst, since(t));
+            got.push_back(p);
+        }
+        std::printf("ALLOC total %s GiB chunk %s GiB pieces %zu: %.2f s, slowest piece %.2f s\n", argv[2], argv[3], got.size(), since(t0), worst);
+        account("allocated");
+        const auto tf = Clock::now();
+        for (void* p : got) OK(hipHostFree(p));
+        std::printf("FREE %.2f s\n", since(tf));
+        account("freed");
+        return 0;
+    }
+    if (argc == 2 && !std::strcmp(argv[1], "copy")) {
+        const size_t bytes = size_t{1} << 30;
+        std::vector<void*> host(n), dev(n);
+        std::vector<hipStream_t> stream(n);
+        for (int d = 0; d < n; ++d) {
+            OK(hipSetDevice(d));
+            OK(hipHostMalloc(&host[d], bytes, hipHostMallocCoherent | hipHostMallocPortable));
+            std::memset(host[d], 1, bytes);
+            OK(hipMalloc(&dev[d], bytes));
+            OK(hipStreamCreate(&stream[d]));
+        }
+        // run: `piece`-sized async copies covering 1 GiB, three times over; GiB/s of the best pass
+        auto run = [&](int d, bool to_host, size_t piece) {
+            OK(hipSetDevice(d));
+            double best = 0;
+            for (int pass = 0; pass < 3; ++pass) {
+                const auto t = Clock::now();
+                for (size_t at = 0; at < bytes; at += piece) {
+                    const size_t len = std::min(piece, bytes - at);
+                    char* h = static_cast<char*>(host[d]) + at;
+                    char* v = static_cast<char*>(dev[d]) + at;
+                    if (to_host) OK(hipMemcpyAsync(h, v, len, hipMemcpyDeviceToHost, stream[d]));
+                    else OK(hipMemcpyAsync(v, h, len, hipMemcpyHostToDevice, stream[d]));
+                }
+                OK(hipStreamSynchronize(stream[d]));
+                best = std::max(best, 1.0 / since(t));
+            }
+            return best;
+        };
+        for (size_t piece : {size_t{196} << 10, size_t{64} * (size_t{196} << 10), bytes})
+            for (bool to_host : {true, false}) {
+                std::vector<double> alone(n), together(n);
+                for (int d = 0; d < n; ++d) alone[d] = run(d, to_host, piece);
+                std::vector<std::thread> th;
+                for (int d = 0; d < n; ++d) th.emplace_back([&, d] { together[d] = run(d, to_host, piece); });
+                for (auto& t : th) t.join();
+                std::printf("COPY %-12s piece %8zu KiB:", to_host ? "vram->host" : "host->vram", piece >> 10);
+                for (int d = 0; d < n; ++d) {
+                    char bus[32] = {0};
+                    OK(hipDeviceGetPCIBusId(bus, sizeof bus, d));
+                    std::printf("  %s alone %.1f together %.1f GiB/s", bus, alone[d], together[d]);
+                }
+                std::printf("\n");
+                std::fflush(stdout);
+            }
+        return 0;
+    }
+    std::printf("usage: pinbench alloc TOTAL_GIB CHUNK_GIB | copy\n");
+    return 2;
+}

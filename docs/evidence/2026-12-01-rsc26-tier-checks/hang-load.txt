@@ -1,0 +1,3 @@
+RESULT PASS
+RESULT {"result": "survived", "seconds": 601.0, "prefills": 8, "decode_tokens": 2361, "first_stall_line": null, "errors": [], "prefill_tokens": 130000}
+STRESS auto-tier survived  601.0 s prefills 8

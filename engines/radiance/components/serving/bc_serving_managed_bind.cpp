@@ -116,6 +116,21 @@ int bc_serving_managed_bind(rad::fleet::FleetConfig* fleet) {
     if (!bind_host("--prefix-cache-mib", "prefix-cache-mib", cfg.prefix_cache_mib, a.host_kv_mib, false) ||
         !bind_host("--host-headroom-mib", "host-headroom-mib", cfg.host_headroom_mib, a.host_reserve_mib, false))
         return 2;
+    if (!a.kv_tier_verify.empty()) {
+        // x-bigcherry.memory.kv-tier-verify is the one source.
+        if (cfg.given.find("--kv-tier-verify") != cfg.given.end())
+            return refuse("kv-tier-verify belongs to x-bigcherry.memory in a managed config, not to the engine's options");
+    }
+    // "off" is the engine's own default, so nothing is passed. A check is set through the option table (managed patch
+    // rad0081's option), so an engine built without it refuses a tier it cannot check.
+    if (!a.kv_tier_verify.empty() && a.kv_tier_verify != "off") {
+        std::vector<std::string> flags = {"radiance", "--kv-tier-verify", a.kv_tier_verify};
+        std::vector<char*> argv;
+        for (std::string& f : flags) argv.push_back(f.data());
+        argv.push_back(nullptr);
+        if (rad::config_parse(static_cast<int>(flags.size()), argv.data(), &cfg) != RAD_OK)
+            return refuse("this engine does not take --kv-tier-verify " + a.kv_tier_verify);
+    }
     if (a.checkpoint_slots &&
         !bind_host("--checkpoint-slots", "checkpoint-slots", cfg.checkpoint_slots, *a.checkpoint_slots, true))
         return 2;

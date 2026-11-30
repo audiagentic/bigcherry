@@ -11,6 +11,9 @@
 
 namespace bc::serving {
 
+/* memory.host_kv_policy = auto: the tier the measuring start is given (serving.cpp, resolve). */
+inline constexpr uint64_t kHostKvProbeMib = 1;
+
 /* The engine options the registry binds to a field of their own beyond the hand-written resolver keys (contract amendment 13):
  * one `section.name` key each (`sampling.temp`, `limits.max_body_mib`, ...), the manifest leaf it becomes, and its shape. Read
  * from the generated registry, so a field added there is a resolver key and a manifest leaf without another table. */

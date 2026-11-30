@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261130_165253_bc-serve-can-size-the-host-ram_3492",
+  "files": [
+    "engines/radiance/components/serving",
+    "engines/radiance/patches/rad0011_plan_memory/patch.py",
+    "docs/design/serving-manifest-v2",
+    "docs/evidence/2026-12-01-rsc26-tier-checks/README.md",
+    "docs/evidence/radiance-patch-footprint"
+  ],
+  "plan-item-ids": [
+    "RSC26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC26: the memory plan records what a host KV tier costs (rad0011 host_kv_tier); opt-in host-kv-mib auto sizes the tier from the plan and the free host room (including the free amdgpu pin cap) and names the limit; kv-tier-verify manifest setting (default off); P1/S8 use the tier slot's bytes per token. No shipped config turns the tier on.",
+  "timestamp-utc": "2026-11-30T16:52:53.526896Z",
+  "user-summary-candidate": "bc-serve can size the host RAM KV tier automatically (host-kv-mib: auto, opt-in)."
+}

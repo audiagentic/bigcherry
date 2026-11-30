@@ -1912,6 +1912,62 @@ void native_profile_ops_reaches_the_start() {
     }
 }
 
+// memory.host_kv_policy = auto (RSC26): the measuring start reserves the probe tier, the writer sizes the tier from
+// that measurement, and a size that cannot restore anything turns the tier off and measures again without it.
+void host_kv_auto_sizes_the_admitted_tier() {
+    struct Arm {
+        const char* name;
+        std::vector<std::string> sets;
+        const char* pool_tokens;
+        const char* want_slots = nullptr;   // 1 MiB each: the checkpoint store is reserved before the tier
+        uint64_t gtt_used_mib = 0;          // on one card, of the driver's pin cap (the fake host: 127488 MiB)
+    };
+    for (const Arm& arm : {Arm{"sized", {}, nullptr},
+                           Arm{"fixed", {"memory.host_kv_mib=64"}, nullptr},
+                           Arm{"off", {}, "1000000000"},
+                           Arm{"capped", {}, nullptr, "46800"},
+                           Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 4096}}) {
+        auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("host-kv-") + arm.name),
+                                                      bc::test::free_port());
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+        described["memory"]["host-kv-mib"] = "auto";   // as a config states it (xbigcherry.memory)
+        env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+        auto& options = native.inputs.options;
+        options.sets.insert(options.sets.end(), arm.sets.begin(), arm.sets.end());
+        if (arm.pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = arm.pool_tokens;
+        if (arm.want_slots) env["TEST_FAKE_WANT_SLOTS"] = arm.want_slots;
+        // native_session_inputs zeroes the engine cards' GTT use, so one arm's figure never reaches the next
+        const fs::path gtt = g_host / "sys/bus/pci/devices" /
+                             native.resolved_values.at("layout").at("engine_cards").at(0).get<std::string>() /
+                             "mem_info_gtt_used";
+        if (arm.gtt_used_mib) std::ofstream(gtt) << arm.gtt_used_mib * 1048576 << '\n';
+        const fs::path plan_dir = g_root / (std::string("host-kv-plan-") + arm.name);
+        fs::create_directories(plan_dir);
+        const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
+        const auto manifest = start.admitted;
+        const auto& host = manifest->spec.resources.host;
+        const Json& service = native.resolved_values.at("service");
+        const int64_t context = service.at("max_context"), sessions = service.at("max_sessions");
+        // the fake tier: 262144 bytes per 16-token slot, so one full context per session is the whole working set
+        const int64_t working_set_mib = (sessions * ((context + 15) / 16) * 262144 + 1048575) / 1048576;
+        std::cerr << "host-kv " << arm.name << ": kv_mib " << host.kv_mib << " working set " << working_set_mib << " sessions " << sessions << " context " << context << " verify " << bool(host.kv_tier_verify) << std::endl;
+        if (std::string(arm.name) == "off") {
+            assert(host.kv_mib == 0 && !host.kv_tier_verify);
+            continue;
+        }
+        assert(host.kv_tier_verify);
+        if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
+        else if (std::string(arm.name) == "capped") assert(host.kv_mib >= 192 && host.kv_mib < working_set_mib);
+        else if (std::string(arm.name) == "pin-capped") {
+            // 4096 MiB of the pin cap are free: the pools (3 x 1024 MiB) and the checkpoint store come out first
+            assert(host.kv_mib >= 192 && host.kv_mib < 1024);
+            std::ofstream(gtt) << "0\n";
+        }
+        else assert(host.kv_mib == working_set_mib);
+    }
+}
+
 void premeasurement_manifest_hook_integration() {
     // One owner, one run, and one manifest admission *before* measuring.
     // Explicit fake hooks record their sequencing without ever touching sysfs.
@@ -2058,7 +2114,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {native_only_planning_refusals, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {native_only_planning_refusals, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {native_config_inspector_invalid_report_refused, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
     };

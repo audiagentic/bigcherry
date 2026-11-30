@@ -17,9 +17,11 @@ _BC_PLAN_MEMORY_H = r"""/* bc_plan_memory.h -- BigCherry managed patch rad0011 (
  * does nothing here. */
 #pragma once
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace rad {
+class KVManager;
 struct Config;
 struct VramFacts;
 struct VramBudget;
@@ -36,7 +38,7 @@ int bc_plan_memory_take_flag(int* argc, char*** argv);
 void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& facts, rad::VramBudget& vb,
                          const std::vector<int64_t>& emb_bytes, const std::vector<rad::WeightFootprint>& wfs,
                          int64_t ngram_bytes, int64_t ck_slot, int64_t host_arenas, int64_t kv_one, int64_t ctx,
-                         const rad::Program& prog);
+                         const rad::Program& prog, const std::vector<std::unique_ptr<rad::KVManager>>& kv_probes);
 /* Publish rank demand only after the rank split, before configuring pools. */
 void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const std::vector<int>& actual_rank_devices);
 
@@ -54,10 +56,12 @@ _BC_PLAN_MEMORY_CPP = r"""/* bc_plan_memory.cpp -- see bc_plan_memory.h (BigCher
 #include "serving_codec.h"
 
 #include "device/device.h"
+#include "mem/kv.h"
 #include "mem/prefix.h"
 #include "mem/vram_budget.h"
 #include "place/planner.h"
 #include "rad_core.h"
+#include "runtime/tierexec.h"
 #include "sched/geometry.h"
 
 #include <algorithm>
@@ -83,6 +87,35 @@ long long g_taken_kb = 0;   /* MemAvailable fallen since this process's first li
 v2::PlanHostConsumer consumer(const char* name, int64_t bytes, const char* from, const char* remedy) {
     return {name, bytes, v2::Residence::kPinned, from, remedy};
 }
+/* RSC26: what a host KV tier would hold, from plan()'s own per-rank probes and the arithmetic configure_kv() uses later:
+ * the prefix cache's entry (its configure() only reads the plans) and TierExec::slot_layout. The pool's token count is the
+ * least any rank pages in the resolved KV pool. A model no tier can serve (no paged group indexed, or an entry that
+ * cannot be demoted) reads 0 slot bytes; so do the other two numbers when there is nothing to count. */
+v2::PlanHostKvTier host_kv_tier(const rad::Config& cfg, const std::vector<std::unique_ptr<rad::KVManager>>& probes,
+                                int64_t checkpoint_interval) {
+    v2::PlanHostKvTier t;
+    t.slot_bytes = 0;
+    t.block_tokens = 0;
+    t.pool_tokens = 0;
+    t.from = "engine plan (rad0011: PrefixCache::configure, TierExec::slot_layout, KVManager::paged_tokens)";
+    if (probes.empty()) return t;
+    int64_t pool = -1;
+    std::vector<const rad::KVManager*> ranks;
+    for (const auto& kv : probes) {
+        ranks.push_back(kv.get());
+        const int64_t tokens = kv->paged_tokens(cfg.vram_kv_mib * (int64_t(1) << 20));
+        if (tokens != rad::KVManager::kUnboundedTokens && (pool < 0 || tokens < pool)) pool = tokens;
+    }
+    t.pool_tokens = std::max<int64_t>(pool, 0);
+    rad::PrefixCache cache;
+    if (cache.configure(cfg, probes.front().get(), checkpoint_interval) != RAD_OK) return t;
+    if (!cache.enabled() || !cache.demotable() || cache.entry_groups().empty()) return t;
+    rad::TierExec::SlotLayout layout;
+    if (rad::TierExec::slot_layout(ranks, cache.entry_groups(), &layout) != RAD_OK || layout.entry_bytes <= 0) return t;
+    t.slot_bytes = layout.slot_bytes;
+    t.block_tokens = cache.block_size();
+    return t;
+}
 }  // namespace
 
 int bc_plan_memory_take_flag(int* argc, char*** argv) { return bc_plan::take_flags(argc, argv); }
@@ -90,7 +123,7 @@ int bc_plan_memory_take_flag(int* argc, char*** argv) { return bc_plan::take_fla
 void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& facts, rad::VramBudget& vb,
                          const std::vector<int64_t>& emb_bytes, const std::vector<rad::WeightFootprint>& wfs,
                          int64_t ngram_bytes, int64_t ck_slot, int64_t host_arenas, int64_t kv_one, int64_t ctx,
-                         const rad::Program& prog) {
+                         const rad::Program& prog, const std::vector<std::unique_ptr<rad::KVManager>>& kv_probes) {
     if (bc_plan::mode() == bc_plan::Mode::none) return;
     // RUM09: raise the KV share toward the selected backing calibration in both
     // measuring and serving starts. Independently MiB-rounded weights and KV must fit the
@@ -153,6 +186,7 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     p.checkpoints = {ck_slot, floor, want,
                      "engine plan (rad0011: KVManager::checkpoint_bytes, chunk_geometry_resolve, checkpoint_slots_want)"};
     p.kv_one_session = {kv_one, "engine plan (rad0011: VramFacts::kv_one)"};
+    p.host_kv_tier = host_kv_tier(cfg, kv_probes, checkpoint_interval);
     p.vram.claimable = vb.claimable;
     p.vram.statics = vb.statics;
     p.vram.elastic = vb.elastic;
@@ -346,9 +380,29 @@ PATCHES = (
                 rationale="The VRAM budget header is included once; the plan record sits beside it.",
             ),
             Edit(
+                id="bc-plan-memory-kv-probes",
+                anchor=r"^        bool ngram_device = false, ngram_host = false;$",
+                text="\n        std::vector<std::unique_ptr<KVManager>> bc_kv_probes;   /* rad0011: plan()'s probe of each rank */",
+                guard=r"std::vector<std::unique_ptr<KVManager>> bc_kv_probes;",
+                max_span_lines=1,
+                expect_matches=1,
+                rationale="Declared with plan()'s other per-rank accumulators, before the rank loop.",
+            ),
+            Edit(
+                id="bc-plan-memory-keep-kv-probe",
+                anchor=r"^            KVManager probe;$",
+                text=("            bc_kv_probes.push_back(std::make_unique<KVManager>());"
+                      "\n            KVManager& probe = *bc_kv_probes.back();"),
+                mode="replace",
+                guard=r"KVManager& probe = \*bc_kv_probes\.back\(\);",
+                max_span_lines=1,
+                expect_matches=1,
+                rationale="The rank loop's throwaway manager, kept until the plan record reads each rank's groups.",
+            ),
+            Edit(
                 id="bc-plan-memory-note",
                 anchor=r"^        RAD_TRY\(vram_budget_resolve\(cfg_, facts, &vb\)\);$",
-                text="\n        bc_plan_memory_note(cfg_, facts, vb, emb_bytes, wfs, ngram_bytes, ck_slot, host_arenas, kv_floor, ctx, ranks_[0]->program);",
+                text="\n        bc_plan_memory_note(cfg_, facts, vb, emb_bytes, wfs, ngram_bytes, ck_slot, host_arenas, kv_floor, ctx, ranks_[0]->program, bc_kv_probes);",
                 guard=r"bc_plan_memory_note\(cfg_, facts, vb,",
                 max_span_lines=1,
                 expect_matches=1,

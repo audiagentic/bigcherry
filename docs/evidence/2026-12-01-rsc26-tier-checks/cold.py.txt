@@ -1,0 +1,23 @@
+"""cold.py URL OUT: one warm-up, then three cold 60K-token prefills (1 token out), each from an empty prefix cache."""
+import importlib.util, json, random, sys, time, urllib.request
+url, out = sys.argv[1], sys.argv[2]
+spec = importlib.util.spec_from_file_location('agentreplay', '<dev-root>/projects/bigcherry/workspaces/main/vendor/radiance/scripts/agentreplay.py')
+ar = importlib.util.module_from_spec(spec); spec.loader.exec_module(ar)
+text, rng = ar.corpus(), random.Random(41)
+def req(path, body=None):
+    r = urllib.request.Request(url + path, None if body is None else json.dumps(body).encode(), {'content-type': 'application/json'})
+    with urllib.request.urlopen(r, timeout=600) as h:
+        raw = h.read()
+    return json.loads(raw) if raw else {}
+model = req('/v1/models')['data'][0]['id']
+def prompt(chars):
+    at = rng.randrange(0, len(text) - chars)
+    return 'cold %d\n' % rng.randrange(1 << 30) + text[at:at + chars]
+prompts = [prompt(2000)] + [prompt(int(60000 * ar.CHARS_PER_TOKEN)) for _ in range(3)]
+for i, p in enumerate(prompts):
+    req('/reset_prefix_cache', {}); time.sleep(8)
+    t0 = time.time()
+    r = req('/v1/completions', {'model': model, 'prompt': p, 'max_tokens': 1, 'temperature': 0, 'ignore_eos': True, 'stream': False})
+    wall = time.time() - t0
+    n = r['usage']['prompt_tokens']
+    print('warmup' if i == 0 else 'cold%d' % i, 'prompt', n, 'wall_s', round(wall, 3), 'tok_s', round(n / wall, 1), flush=True)

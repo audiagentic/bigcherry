@@ -80,6 +80,7 @@ def plan(vram: dict, *, kv_one: int, capacity: int, unit_max: int) -> dict:
                   "from": "engine plan (rad0011: arena_host_bytes)", "remedy": ""}],
         "checkpoints": {"slot_bytes": 117938964, "floor_slots": 8, "want_slots": 72, "from": "engine plan (vectors)"},
         "kv_one_session": {"bytes": kv_one, "from": "engine plan (vectors)"},
+        "host_kv_tier": {"slot_bytes": 64, "block_tokens": 16, "pool_tokens": 4096, "from": "engine plan (vectors)"},
         "vram": {**vram, "from": "engine plan (vectors)",
                  "cards": [{"capacity": capacity, "free": capacity - 64 * MIB,
                             "engine_expert_plane": vram["expert_ceiling"], "expert_unit_max": unit_max}]},

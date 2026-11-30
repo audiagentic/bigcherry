@@ -92,13 +92,14 @@ struct NativeWriterRequest {
 };
 
 struct NativeWriterOutcome {
-    enum class Kind { built, cache_miss, host_pool_change };
+    enum class Kind { built, cache_miss, host_pool_change, host_kv_off };  // host_kv_off: auto sized the tier to nothing
     Kind kind = Kind::built;
     BuiltManifest built;                  // Kind::built
     int64_t derived_pool_mib = 0;         // Kind::host_pool_change: the pool S8 derives from what was measured
     std::string plan_key;                 // Kind::cache_miss: the key that missed
     nlohmann::json s8_replay_source;      // Kind::built with want_s8_replay_evidence, else null
     std::string notes;                    // what the writer reports about the live policy (one line each)
+    bool host_kv_sized = false;           // Kind::built: auto sized the host KV tier after the measuring run
 };
 
 /* Throws std::runtime_error with the failing step's message; a cache miss and a host-pool change are results, not errors. */
