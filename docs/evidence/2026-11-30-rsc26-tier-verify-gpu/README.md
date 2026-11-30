@@ -51,3 +51,18 @@ here.
 One run per arm in step 3; one layout (gfx1100 pair plus gfx1201); no layout with a gfx1030 card (RSC28). Verification
 checks the host copy, not the transfer back into the pool; the reply equality is the second signal. Host memory and
 copy-out cost while decoding with the tier on, beside the tier off, were not measured.
+
+## Open: ordering concerns found by reading the code, not checked
+
+Found while the hang was thought to involve the tier (static review, 2026-11-30). The hang was later traced to the R9700
+undervolt, and none of these was seen to fail, but none was checked either. Line numbers are in the 2.3.0 engine source
+with rad0076.
+
+- A restore is reported and rebound before a host-side fence (`core/runtime/tierexec.cpp` 625-641, `core/engine.cpp`
+  3059-3077); the compute stream waits on the restore event, so this matters only if that wait cannot be enqueued.
+- A restore writes into freshly reserved blocks without a compute-to-transfer fence (`tierexec.cpp` 548-588).
+- Follower loan marks (`core/engine_bringup.cpp` 5892-5911).
+- `flush_copies` waits inside the scheduler lock (`core/sched/mem_iface.h` 575-590).
+- The tier shares the expert mover's maintenance stream and reuses its index buffers (`tierexec.cpp` 261-273, 600-638).
+
+Any fix needs a CPU-only state-transition test first (RSC26).
