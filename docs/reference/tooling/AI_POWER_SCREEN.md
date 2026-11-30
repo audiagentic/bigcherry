@@ -952,7 +952,7 @@ instruction classes are not execution time, occupancy or serving throughput.
 Sign splitting may require four native products; compensation may not recover
 error already introduced inside a native instruction. Neither is qualified.
 
-Adoption gate: use RCS27/RCS28 existing kernel-family selection and native
+Adoption gate: use RCS27 (absorbs RCS28) existing kernel-family selection and native
 replay; identify actual signed floating WMMA/dot users from selected model
 rows (not all IQR or integer kernels). First demonstrate measurable quality
 benefit versus the shipped path, with the appropriate numerical contract;

@@ -11,7 +11,7 @@ priority: P1
 work: M
 ---
 
-# Model-driven discrete qualification selection and evidence gates
+# Affected kernel qualification, native oracles and exact evidence reuse
 
 ## Description
 
@@ -19,7 +19,7 @@ Extend RCS25 unit_harness.py and unit_families.toml. Resolve actual build groups
 
 ## Steps
 
-1. Add offline group-to-family selection in existing harness; report incomplete inventory and coverage. 2. Map overlays via origins/targets and actual row contracts. 3. Gate exact reference and candidate evidence, missing/zero/skipped/unconverged cases. 4. Validate selected family compile and matched leased measurements; add missing oracles incrementally.
+1. Consume RCS26 canonical affected scope; join actual graph rows, provider, arch, geometry, phase, rank and helper/draft roles to existing native tests. 2. Finish only missing reachable forms/oracles and exact native tool settings; use independent same-ABI reference, existing selftests and targeted replay. 3. Join actual issue traces, exact artifact and matched reference receipts to existing campaign and gpu-ai-qualify plan, not a new store. 4. Prove reuse/invalidation and owner-only recommendation; retain MRC08/MEN17 and power owners. No promotion on compile-only, synthetic or missing evidence.
 
 ## Detailed Solution & Technical Design
 
@@ -60,6 +60,10 @@ Use [fast-gate review](../../../evidence/2026-11-27-radiance-230-bump/FAST-GATES
 ### 2.3.0 compatibility closure (2026-11-27)
 
 Use unit_harness.py --model-graph with actual baseline and candidate saved /graph, unit_families.toml, compose_check and origins; join selected row, layout, operand geometry, rank/architecture and execution evidence, including helper-worker and speculative-draft paths not represented by base graph alone. Missing M64/gated IQR, group256 IQ8R, U6/U7 run256/512, mixed-bit head, U2 draft head, U4 I8-table drafter, Flash-Next w4nl64a8i8h and protected BF16 experts, E4M3 HC/MTP/ngram and packed cache rows must be explicitly covered where used. Provider substitution must pass real model layout and both graph selection and measured issue; native libr3d lacks chained/collective paths and does not cover all required forms. Test refusal as well as success, use existing byte/resource/replay gates; a row name or metadata match is not proof. No retirements on missing/unresolved graph coverage. MEN17 owns integrated generation and quality; no duplicate harness.
+
+Transferred RCS28: bind actual per-rank issue/provider/geometry/phase/role, composed source/build and kernel digests, exact reference/oracle, workload, layout, physical BDF, resolved power and controls to existing native plan/campaign/qualification receipts. Declared graph, missing/failed hashes, stale/failed reference, skipped/unconverged replay, resource-only or timing-only pass are nonpass. Prove exact reuse and invalidation for mismatched source, provider, geometry, device, power, workload, controls or reference. Reuse existing platform records and authorized power transaction, stock-candidate-stock restore with PWR15; PWR12 independent arithmetic/stability and PWR16 production quality/energy remain mandatory where applicable. Historical PWR08/10/02 requirements retained through current owners. Diagnostic/inconclusive/rejected/eligible recommendation only, never automatic activation. MRC08 owns portable export; MEN17 independent release acceptance.
+
+Transferred VTP60 native kernel scope: use rad-tune for declared variants, rad-kbench for independent correctness/replay where available, rad-info and actual rank-aware graph/issue for scope; validate equivalent coverage before retiring wrappers. Exact native KV format/TP ownership/pipeline/geometry must match serving, reuse shared format resolver; rad0071 is experimental branch, not approved or in recipe. Retain supported FP8/mixed formats and refusal, do not revive retired packed formats without MEN24 actual reach proof. Missing tool capability or execution permission remains explicit nonpass; use independent existing oracle if native timer has none. No tuning-cache promotion on wrong graph. VTP60 retains scheduler/phase correlation, VTP63 actual concurrency cells, ENG04/06 format quality and capacity.
 
 ## Notes
 
@@ -115,6 +119,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 
 2026-11-30 owner-approved scope: derive required families from current model/provider/geometry and actual execution. Remove positive qualification obligation for retired block-FP8/MXFP4 trunk, M2XFP4/ParoQuant and fp8_v4/k6_v4 once MEN24 proves no approved consumer. Keep explicit refusal tests, plain MXFP4 DFlash2 if reached, native INT8/IQR including group256/run512, U2/U4 drafter, E4M3 HC/MTP/ngram/scale storage, protected BF16 experts, retained FP8 and mixed KV page/fused-store/refusal gates. No retirement by filename. Reconcile on approved target; 2.4.1 not locally verified.
 
+2026-11-30 RV4824: RCS28 superseded here; existing native_scope importer is plan only, no qualification. Current families include draft_u2, IQ8R, I8 head, IQR run512, Flash-Next INT8 trunk/expert and real vocab partitions; reuse exact historical receipts, do not reschedule delivered oracles as missing. Vocab timing nonpass and changed-code replay gaps retained; U4 I8-table drafter, HC provider, protected BF16 worker, retained KV/store/refusal and actual all-rank issue still require evidence where reached. Preserve all prior acceptance subsections and Notes Append as historical coverage, current format scope controls. No new receipt/store or hardware pass.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -141,3 +147,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 - 2026-11-30T00:05:19.502344+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:25:10.859600+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:27:04.819925+00:00 (updated-by): Updated: section:notes
+- RV4824
+- 2026-11-30T02:30:58.549168+00:00 (updated-by): Updated: section:title, section:steps
+- 2026-11-30T02:31:06.009242+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:31:13.875301+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-11-30T02:31:21.818749+00:00 (updated-by): Updated: section:notes
