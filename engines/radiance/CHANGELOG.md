@@ -1,5 +1,12 @@
 # Changelog
 
+## [2031.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.8.0...bc-radiance-2031.8.1) (2026-11-30)
+
+
+### Fixes
+
+* **serving:** explain reads the verified bundle's configs when none are named, as start does ([#1987](https://github.com/audiagentic/bigcherry/issues/1987)) ([1b3eeeb](https://github.com/audiagentic/bigcherry/commit/1b3eeebd3de831e5c9ab6dd3d14d371059e2853d))
+
 ## [2031.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.7.0...bc-radiance-2031.8.0) (2026-11-30)
 
 
