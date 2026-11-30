@@ -38,4 +38,4 @@ Joules per token use the pwr-phases decode (1,024-token lighthouse) and prefill 
 - 2000 MHz saves a little more power but is 7-11% slower: the energy per token is the same as 2500 MHz.
 
 Decision (owner, 2026-11-30): efficient = XTX 2500 MHz and -125 mV; R9700 -300 MHz, -100 mV and 210 W.
-The XTX at 2500 MHz with -125 mV had no long stability run on this config before adoption.
+Check before adoption: the ten-minute stress (decode beside back-to-back ~130K-token prefills, which stalls the old R9700 -125 mV setting after 345 s) survived 600 s on bc-radiance-2031.3.0 with the new efficient applied and restored; no longer soak was run.
