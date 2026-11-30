@@ -31,17 +31,19 @@ other prompts of 95,614 and 93,117 tokens, then resumed again.
 | Build | Reused on return | Turn time | Reply ids equal the VRAM-resumed ones | Tier |
 |---|---|---|---|---|
 | installed bc-radiance-2030.12.4 | 0 of 58,952 | 24.8 s (1.8 s from VRAM) | no (a cold reply) | off |
-| rad0076 lane build (twice) | 56,704, as from VRAM | 2.4 s | yes | on |
+| rad0076 lane build (four runs) | 56,704, as from VRAM | 2.3-2.4 s | yes | on, 1 restore (3,544 blocks) |
 
 - **Installed (production behaviour).** The engine turns the tier off on this mixed-card config: `no device
   gather/scatter for group 1 at a 12544-byte fragment, so a finished conversation cannot leave VRAM. The tiers are off.`
   The message names no card. A conversation pushed out by others is recomputed in full.
-- **Lane build: reuse seen, a counted restore not demonstrated.** In the second run the server's session list, read just
-  before the return, had the first conversation in host memory only (`on_device` 0, `on_host` 3,548 entries). It then
-  came back with the full cached count and identical reply ids. But `stall.restores` and `moved.promoted` stayed 0, and
-  the session list and pool figures read right after the reply were unchanged although the conversation had grown. The
-  readings may be stale; that was not checked. Do not count this as a verified restore. The lane build is an experiment
-  build; nothing here accepts rad0076.
+- **Lane build: a counted restore, shown later.** Read right after the reply, the server's session list showed the first
+  conversation in host memory only and `stall.restores` and `moved.promoted` at 0, although it had returned with the full
+  cached count and identical reply ids. A rerun that kept reading found the restore: five seconds after the reply the
+  list showed `restores` 1, `moved.promoted` 3,544 blocks (the whole 56.7K-token conversation) and the conversation back
+  in VRAM. The reads right after the reply were identical to the one before it, down to the idle time, so the session list
+  lags the engine by up to several seconds (where was not found in the source). Counters must not be read straight after a
+  request. The lane build is an experiment build; nothing here accepts rad0076, and no byte check of the restored data
+  was run (reply ids equal the VRAM-resumed ones, a first reply only).
 
 ### Attempts that did not push the conversation out (lane build)
 
