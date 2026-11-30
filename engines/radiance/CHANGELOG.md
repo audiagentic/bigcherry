@@ -1,5 +1,12 @@
 # Changelog
 
+## [2031.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.3.1...bc-radiance-2031.4.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** read helper settings from the release's data/helper_profile.yaml at run time ([#1964](https://github.com/audiagentic/bigcherry/issues/1964)) ([1727516](https://github.com/audiagentic/bigcherry/commit/172751673a6d5c0e49ebd0b20aae3037a6a05bd8))
+
 ## [2031.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.3.0...bc-radiance-2031.3.1) (2026-11-30)
 
 
