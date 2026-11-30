@@ -29,6 +29,10 @@ Expose the shared heat/ownership decision state through Radiance's existing expe
 
 Do not store the online cache's entire moving float heat vector just to make placement auditable; a bounded optional heat summary attached to the generation suffices. Machine-local state must not be a source of truth for current in-GPU residency; Radiance mover already owns it. Snapshot describes GPU **ownership** only and is applied after verifying real weights are loaded and map agreement on every rank/helper. Observability reads cannot stall serving or force GPU sync.
 
+## Code Samples & Guidance
+
+
+
 ## Files
 
 Radiance patch package for existing `core/server`/engine observability when necessary; `libr3moe` small status interface; `tools/lab/radiance/` reporting; `docs/reference/engines/` relevant runtime doc or model page after RAD07; `tools/tests/radiance/` and patch tests.
@@ -56,7 +60,9 @@ Risk: readings from several ranks may double count TP-shared routes or expose in
 
 ## Notes
 
-Depends on RHP02. Reuses existing BigCherry artifacts and experiment evidence lifecycle.
+Depends on actual coverage from RHP01; RHP02 is historical (deprecated). Reuses existing BigCherry artifacts and experiment evidence lifecycle.
+
+2026-11-30 controlling dependency correction (RV4792): RHP02 is deprecated; RHP01 owns actual routing and tail/MTP coverage, RHP11 owns live generation/epoch state, RHP16 owns policy/calibration. Reuse existing bounded telemetry and epoch journal; expose missing coverage distinctly without a second observer or GPU collector. Preserve independent snapshot integrity, recovery, cardinality and generation consistency gates; no restart activation.
 
 ## Implementation-grade notes (2026-10-15)
 
@@ -124,3 +130,12 @@ Steps:
 3. Include KV occupancy and engine expert-residency pressure in the evidence.
 
 Validation: Corrupt or truncated snapshot, wrong model, changed device order, stale generation, concurrent status reads, deterministic/off mode, restart recovery.
+
+## Reviews
+
+- RV4792
+
+## Change Log
+
+- 2026-11-30T00:44:19.856847+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:45:51.892254+00:00 (updated-by): Updated: section:notes

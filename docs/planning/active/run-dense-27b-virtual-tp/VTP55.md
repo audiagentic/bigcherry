@@ -73,6 +73,8 @@ Ceiling basis (2026-11-24): the 6.8 ms gap is a per-request model fitted from wh
 
 2026-11-26 roadmap reconciliation at 165d6f724: Narrow to request-front and launch-chain latency after VTP54. Rejected waves-per-SIMD and placement attempts stay no-go; no repeated grouped-GEMM spill sweep. Safe cleaner non-regressing implementation accepted; any performance claim requires actual measured gain above noise. Preserve all historical evidence.
 
+2026-11-30 controlling scope (RV4793): RAD25 is deprecated / measured NO-GO on the tested ROCm 7.2 wait mechanism, not an ordinary trace-gated implementation candidate. Retain RAD28/29/30/54 only where current traces show their specific overhead, preserving the existing resource, byte identity and serving gates. RAD25 requires its archived re-entry condition.
+
 ## Change Log
 
 - 2026-11-23T21:26:04.398434+00:00 (created-by): Created by agent
@@ -82,3 +84,8 @@ Ceiling basis (2026-11-24): the 6.8 ms gap is a per-request model fitted from wh
 - 2026-11-23T23:21:57.000342+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:52:03.109656+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T22:03:42.008057+00:00 (updated-by): Updated: section:notes, section:title
+
+## Reviews
+
+- RV4793
+- 2026-11-30T00:44:27.393092+00:00 (updated-by): Updated: section:notes

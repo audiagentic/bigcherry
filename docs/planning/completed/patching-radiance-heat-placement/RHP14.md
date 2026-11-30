@@ -2,7 +2,7 @@
 id: RHP14
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: deferred
 created-at: '2026-11-02T01:49:18.074244+00:00'
 breadth: ''
 skill: advanced
@@ -53,6 +53,8 @@ Each prefill or decode step crosses 48 MoE layers, each with a publish -> helper
 
 Interacts with the v23 placement epochs (one epoch per step) and the CPU combine; any design must keep per-step epoch consistency (docs/design/moe-remote-placement-epochs-v23.md). Evidence: 2026-11-01 decode-step breakdown in docs/reference/engines/radiance/models/qwen3.8-flash-next.md.
 
+2026-11-30 explicitly deferred, not rejected or implemented. Historical wait estimates do not establish current bottleneck. Reopen to pending only after ENG01/VTP54 same-step trace shows material exposed overlap opportunity beyond paired noise, after lower-risk within-layer RAD21 and launch-chain alternatives are assessed and RHP11/RHP12 relevant safety/performance gates resolved. Require dependency-correct cross-layer or microbatch schedule, immutable per-step epochs, exactly-once ticket lifecycle, card-free negative cases, paired quality/output and throughput/latency no-regression. No new persistent queue or second scheduler by default. See RV4790.
+
 ## Change Log
 
 - 2026-11-02T01:49:18.074244+00:00 (created-by): Created by agent
@@ -61,3 +63,9 @@ Interacts with the v23 placement epochs (one epoch per step) and the CPU combine
 
 - chg_20261102_014941_documented-the-r9700-idle-powe_8134
 - 2026-11-02T01:49:53.151690+00:00 (updated-by): Updated: section:ledger-events
+
+## Reviews
+
+- RV4790
+- 2026-11-30T00:44:04.933137+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:48:16.014645+00:00 (state-transition): State: pending → deferred

@@ -11,7 +11,7 @@ priority: P0
 work: M
 ---
 
-# Prove complete asynchronous Radiance routing evidence under long prefill
+# Routing histogram coverage and tail-heat parity on existing sources
 
 ## Description
 
@@ -53,9 +53,10 @@ Risk: a lossless drain may require bounded backpressure under unlimited CPU run-
 
 ## Acceptance Criteria
 
-- Source and fate of >98% uncredited prefill layer reports diagnosed with timestamps/counters; sample fate classified as pending/credited/dropped, not guessed.
-- Histogram seen at most once, in original order with correct `reports` weights; end-of-run accounting reconciles produced = credited + dropped + pending.
-- Representative 7K and 32K prefill reaches >=99% **completed-report coverage** after final drain or documents a measured justified bounded loss that RHP04 must gate on; no GPU sync/quality regression.
+- Diagnose the reported >98% uncredited prefill case using timestamps/counters, distinguishing pending, credited and dropped. Reconcile issued = credited + overwritten + pending per rank/phase after finite drain; completed is a status subset. Credit once, in order, with reports weights exactly once.
+- Representative 7K/32K prefill reaches >=99% completed-report coverage after drain, or measured justified bounded loss with automatic moves disabled (RHP16). Reuse compatible 2K/4K/131K evidence; explicitly account for 8K OOM, actual 64-row verification and applicable non-mirrored rank coverage.
+- Transferred RHP08: compare coherent engine/route oracle and helper histogram for the SAME remote-admitted passes, model, rank, step/window, layer, expert IDs, ownership epoch or frozen map, phase and MTP multiplicity. Verify per-layer/expert counts and actual tail-owned subset on held-out cold/document/long-context workloads; explain static-profile bias and any unmatched domains. Unaligned totals are not parity.
+- Retain current live HistogramFileSource, no duplicate production GPU collector, observer revival or forced GPU waits. No output/quality or paired throughput regression; RHP09 owns cost and RHP12 regression.
 
 ## Notes
 
@@ -64,6 +65,8 @@ P0 prerequisite for reusing Radiance heat as the remote ownership oracle. RHP02 
 
 
 MEASURED 2026-11-04 (production layout flashnext-4gpu: R9700 engine, two 7900 XTX head helpers, 6900 XT tail; radiance v1.16.0 with the rad0010 routing-evidence diagnostic, RAD_ROUTING_EVIDENCE=1; chunk 2048, prefix cache 2 GiB). Workloads: 4 single-stream decodes, one 6-stream soak (2048-token prompts), three 8K prefills (about 13.6K tokens each), one 32K prefill (about 54K tokens, 27 prefill steps) and four concurrent 8K prefills. Result, rank 0 counters at teardown: prefill issued 3696, credited 3696, overwritten 0; decode issued 26736, credited 26640, pending 96 (the in-flight tail at shutdown); mixed 960 of 960; draft 590 of 591 (pending 1); upstream_dropped 0, stale/duplicate/order rejects 0, counter overflow 0; histogram credit delay p50 1 step, p95 2 steps. So in this regime the existing asynchronous histogram path is complete: nothing was overwritten, and the bank ring (32 banks) is never close to being outrun. Cost of the diagnostics when on: 1-stream decode 24.58 ms/step against the usual 24.6 (no measurable cost); prefill about 2,300-2,400 tokens/s over the 8K and 32K prompts. Limits of this result: one chunk size (2048); rank 0 only; the 4096 and 8192 chunk sizes and a real 64-row verification batch from the plan are not yet exercised; the earlier note of about 2% of layer histograms credited in a long-prefill experiment came from a different regime (more host run-ahead), so it is not refuted, only not reproduced here. The code reading (pinned ctx.cpp route_report_impl) shows an uncredited bank CAN be recycled under enough run-ahead, so the remaining question is how much run-ahead the production layouts allow. Consequence for the plan: the placement policy (RHP02/04) may rely on the existing histogram feed in this regime, with the rad0010 counters kept as an on-demand coverage check; step 4 (lossless staging) stays deferred unless a heavier regime shows loss.
+
+2026-11-30 controlling scope, RV4789: RHP08 residual transfers here, not a hardware pass. RHP02 observer deprecated, rad0039 archived; prior references to its slices or RHP04 are historical, not dependencies. Current mailbox_publish_kernel counts remote-admitted passes into pinned host histogram and r3_moe_worker.cpp uses rank0 HistogramFileSource; engine HeatEngine counters cover a broader domain. Keep sources distinct and live file input intact. Later 2026-11-11 hardware table supersedes earlier 2K-only premise: 2K/4K/131K index wrap no lost/overwritten banks; 8K OOM; actual 64-row verification and applicable rank coverage remain unproven. Use existing diagnostic/replay, not a separate tail collector campaign.
 
 ## Staged plan (GPT analysis 2026-11-13)
 
@@ -178,3 +181,10 @@ Runs: `runs/rhp01-coverage-lease` (stream-bench JSON), engine logs `flashnext/en
 
 No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 steps. The 48 pending decode histograms are the final step's 48 layers, still in flight at shutdown, not loss. The earlier "~2% credited" reading counted banks still in flight. Diagnostics cost nothing measurable (decode engine tok/s off/on: 124.0/124.7 at 2K, 119.6/120.2 at 4K). The 8K-chunk arm cannot start on flashnext-4gpu (engine out of memory at the measuring start), so it is not measured. Conclusion: no lossless-staging change (Step 4) is needed.
 - 2026-11-13T03:54:33.664505+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4789
+- 2026-11-30T00:44:50.714136+00:00 (updated-by): Updated: section:title, section:acceptance_criteria
+- 2026-11-30T00:44:58.543751+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T00:45:39.704944+00:00 (updated-by): Updated: section:acceptance_criteria
