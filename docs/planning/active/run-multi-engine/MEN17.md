@@ -142,6 +142,8 @@ RV4903 follow-up: release payload seal works on actual 108 members, but #1970 pe
 
 Host override location correction: #1970 main.cpp calls set_host_data_dir(absolute(work_root)), so effective override is <work-root>/<name>.yaml, not <work-root>/data. Bind actual data_file_path resolution and bytes, including absent override vs shipped fallback.
 
+Native quality terminal receipt guard implemented in QualityCommand/quality_capture; real owner command names session directory, score/record require stopped/no errors, verified child exits, matching completion event and output/reference; scores check positions and sidecar length. Receipt path/digest retained. 94 targeted tests pass. Not yet actual provider/manifest/admitted execution proof; legacy qualified refusals unchanged.
+
 ## Change Log
 
 - 2026-10-17T09:09:32.756838+00:00 (created-by): Created by agent
@@ -196,3 +198,4 @@ Host override location correction: #1970 main.cpp calls set_host_data_dir(absolu
 - 2026-11-30T10:09:00.692969+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:39:33.131572+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:42:29.708777+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:57:05.960561+00:00 (updated-by): Updated: section:notes

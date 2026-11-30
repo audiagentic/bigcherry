@@ -21,3 +21,9 @@ Raw receipts in work/rel02-main-409: outcome.json, component-gates.log/json, com
 ## Scope and sequence
 
 #1974 is explicit owner carry: REL01 retains RSC24 A (owner records implementation done #1970) and RSC26 steps 2-3 on 2.3. RSC21/PWR15/PWR18 closed #1969. RSC24 B/C, RSC27, RSC26 step 4 and RSC28 carried to REL02, not waived. Establish working baseline tier off, implement carried scope and qualify final exact candidate; combine equivalent native hardware gates per model load. Tier default requires independent integrity/benefit and owner decision. RCS29/RSC29 and further RUM16 work after baseline. RCS30 actual archive/rollback proven; refresh final inventory and resolve documented historical missing raw evidence. No closure by inference.
+
+## Follow-up: experimental guide and native quality completion
+
+Reconciled main f68091143. rad0081 GUIDE prose no longer exists on v2.4.1; documented the verify mode and limitations at the native prefix-cache-mib table row instead. Runtime patch edits unchanged. Rebase reports work/rel02-rad0081-rebase-final: all 52/52, stock 34/34, tier-offload 39/39 passed.
+
+QualityCommand now names the native owner run directory. Existing quality capture requires a durable stopped session without errors, verified child exits, exactly one matching quality completion event and correct reference/output path; score also checks position count and row sidecar length. Record digest and path retained in run.json. Missing receipt despite zero process exit fails. 94/94 acceptance/quality/server-capture tests pass, no skips (work/rel02-native-quality-receipt.log). Actual native execution admission, effective inputs, independent quality and performance gates remain separate; no relaxation of legacy refusal. No GPU or heavy build during RSC26 measurement lease.

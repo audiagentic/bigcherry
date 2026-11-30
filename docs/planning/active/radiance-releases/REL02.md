@@ -108,6 +108,8 @@ RV4903: #1974 supersedes unapproved-carry wording; retained 2.3 tier tests and c
 
 RSC24 direct plan mutation was blocked by the remote command policy during this review; its earlier REL01-only wording is superseded by #1974 and the controlling REL01/REL02 steps. RSC24 individual acceptance criteria are retained. New rad0081 experiment docs/GUIDE anchor fails; RSC26 records the narrow reconciliation. No stock impact. RV4903 findings recorded in owner plans and FINAL-PREMERGE-REVIEW.md; implementation outstanding is not a review pass.
 
+Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad0081 GUIDE hunk ported to 2.4.1 configuration table; 52/52 catalogue, 34/34 stock, 39/39 tier-offload rebase pass. No code change to the experiment. Native quality captures now require clean durable owner completion, all child exits, matching output/row count and sidecar, save receipt digest. 94/94 focused regression tests. Full native admission and effective runtime input binding remain open. 2.3 GPU lease held by RSC26 owner; no heavy build or device run.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -152,3 +154,4 @@ RSC24 direct plan mutation was blocked by the remote command policy during this 
 - RV4903
 - 2026-11-30T10:38:55.763983+00:00 (updated-by): Updated: priority='P1', section:steps, section:notes
 - 2026-11-30T10:43:32.951852+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:57:01.097234+00:00 (updated-by): Updated: section:notes
