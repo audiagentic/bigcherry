@@ -1,0 +1,29 @@
+#!/bin/bash
+# VTP64 step 1 under the gpu lease: step-phase traced launches, 2.3 (stock lane, has rad0055) and 2.4.1 (radiance-diag lane).
+D=<dev-root>/tmp/bigcherry/vtp64
+export ROCM_PATH=/opt/rocm-7.2.4 HIP_PATH=/opt/rocm-7.2.4 LD_LIBRARY_PATH=/opt/ffmpeg6/lib:/opt/rocm-7.2.4/lib PATH=/opt/rocm-7.2.4/bin:$PATH
+OLDB=<work-root>/builds/46e65caa8a84d6adb80c133902634779/c7d0e8ac0f4a0a60d353d99bc4ef494d
+OLDC=<work-root>/installed-radiance/releases/bc-radiance-2031.7.0/configs
+NEWB=$(cat $D/diag-build.txt); NEWC=$D/cfg-241; MWR=<work-root>/bc-model
+launch() {  # TAG BUILD CONFIGS CONFIG PHASES...
+  local tag=$1 B=$2 C=$3 cfg=$4; shift 4; local o=$D/out/$tag; mkdir -p $o
+  sed 's/^  port: *[0-9]*/  port: 18413/; s#@bundle/heat/flashnext-mixed.hot-first#<checkout>/tools/lab/radiance/heat/flashnext-mixed.hot-first#' $C/$cfg.yaml > $o/arm.yaml
+  echo "$tag start $(date -u +%T) build=$B"
+  $B/radiance_home/bin/bc-serve serve $cfg --configs $C --native-config $o/arm.yaml --model-root <models-root> --work-root $MWR \
+    --allow-power-apply --engine-binary $B/bin/radiance --run-dir $o/run --step-phase-trace > $o/serve.log 2>&1 &
+  local sp=$! state=down
+  for _ in $(seq 1 450); do
+    kill -0 $sp 2>/dev/null || break
+    $B/radiance_home/bin/bc-serve status --run-dir $o/run --json > $o/status.json 2>/dev/null
+    grep -q '"state": *"running"' $o/status.json && { state=running; break; }; sleep 2
+  done
+  echo "$tag state=$state"
+  [ $state = running ] && timeout 1500 python3 -I $D/phases.py http://127.0.0.1:18413 $o/phases.json "$@" > $o/client.log 2>&1
+  echo "$tag client=$? $(tr '\n' ' ' < $o/client.log | cut -c1-200)"
+  $B/radiance_home/bin/bc-serve stop --run-dir $o/run > $o/stop.log 2>&1; echo "$tag stop=$?"; wait $sp; echo "$tag serve=$? end $(date -u +%T)"
+}
+#launch old-27b $OLDB $OLDC qwen27b-tp3-long-q8 decode1 decode6 decode8 prefill2k prefill44k prefill100k
+#launch new-27b $NEWB $NEWC qwen27b-tp3-long-q8 decode1 decode6 decode8 prefill2k prefill44k prefill100k
+launch old-fn $OLDB $OLDC flashnext-4gpu prefill2k prefill44k
+launch new-fn $NEWB $NEWC flashnext-4gpu prefill2k prefill44k
+echo RUN-DONE

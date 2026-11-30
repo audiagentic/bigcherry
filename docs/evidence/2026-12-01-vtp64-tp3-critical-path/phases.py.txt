@@ -1,0 +1,55 @@
+"""VTP64 step 1 client: run named phases against a running server, record each phase's wall window (ns).
+python3 -I phases.py URL OUT_JSON PHASES...   phases: decode1 decode6 decode8 prefill2k prefill44k prefill100k
+Decode: N concurrent streams of a ~900-token prompt, 256 output tokens, temperature 0, ignore_eos.
+Prefill: one distinct prompt sized with the server's tokenizer, 1 output token. Prompts are distinct per phase (no prefix hits)."""
+import json, random, sys, threading, time, urllib.request
+
+url, out, phases = sys.argv[1], sys.argv[2], sys.argv[3:]
+rng = random.Random(64)
+WORDS = ("the of and to in is that for it as with was on be by this are from at or an which have not but "
+         "kernel rank wave tile prefill decode cache block token layer expert reduce gather scatter").split()
+
+
+def req(path, body, timeout=1800):
+    r = urllib.request.Request(url + path, json.dumps(body).encode(), {'content-type': 'application/json'})
+    with urllib.request.urlopen(r, timeout=timeout) as h:
+        return json.loads(h.read() or b'{}')
+
+
+model = json.loads(urllib.request.urlopen(url + '/v1/models', timeout=60).read())['data'][0]['id']
+
+
+def prompt(tokens, tag):
+    head = f'VTP64 {tag} {rng.randrange(1 << 30)}.\n'
+    body = ' '.join(rng.choice(WORDS) for _ in range(int(tokens * 0.9)))
+    for _ in range(6):
+        n = req('/tokenize', {'prompt': head + body})['count']
+        if 0.95 * tokens <= n <= tokens:
+            break
+        body = ' '.join(body.split()[:int(len(body.split()) * 0.97 * tokens / n)]) if n > tokens else \
+            body + ' ' + ' '.join(rng.choice(WORDS) for _ in range(int((tokens - n) * 0.9)))
+    return head + body, n
+
+
+def complete(p, max_tokens, res, i):
+    t0 = time.time_ns()
+    r = req('/v1/completions', {'model': model, 'prompt': p, 'max_tokens': max_tokens, 'temperature': 0,
+                                'ignore_eos': True, 'stream': False})
+    res[i] = {'start_ns': t0, 'end_ns': time.time_ns(), 'usage': r.get('usage')}
+
+
+rows = []
+for ph in phases:
+    if ph.startswith('decode'):
+        n = int(ph[6:]); ps = [prompt(900, f'{ph}-{i}')[0] for i in range(n)]; res = [None] * n
+        ts = [threading.Thread(target=complete, args=(ps[i], 256, res, i)) for i in range(n)]
+        t0 = time.time_ns(); [t.start() for t in ts]; [t.join() for t in ts]; t1 = time.time_ns()
+        rows.append({'phase': ph, 'streams': n, 'start_ns': t0, 'end_ns': t1, 'requests': res})
+    else:
+        tok = {'prefill2k': 2048, 'prefill44k': 44000, 'prefill100k': 100000}[ph]
+        p, n = prompt(tok, ph); res = [None]
+        t0 = time.time_ns(); complete(p, 1, res, 0); t1 = time.time_ns()
+        rows.append({'phase': ph, 'prompt_tokens': n, 'start_ns': t0, 'end_ns': t1, 'requests': res})
+    print(ph, round((rows[-1]['end_ns'] - rows[-1]['start_ns']) / 1e9, 2), 's', flush=True)
+    time.sleep(2)
+json.dump({'url': url, 'model': model, 'phases': rows}, open(out, 'w'), indent=1)
