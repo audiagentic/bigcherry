@@ -91,6 +91,8 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 
 2026-11-30 card-free reconciliation of main ff7582651 into candidate 5efd8f6ea: current calibration YAML and qualification consolidation plus RSC26 rad0078/79 imported; experimental only. Three plan conflicts resolved using latest main design plus branch evidence. Review RV4902 preserves previous branch review (ID collided with MEN15 on main). Exact fe12b49a remains pinned. 50/50 catalog rebase clean; 5/5 source and 3/3 experiment compositions clean, structured reports in work/rel02-reconcile-rebase. Full stock composed tree identical to pre-merge candidate; rewrite and footprint gates pass, 34 card-free recipe/coupling/release-line/managed-entry tests pass. Source-only; no build/GPU or runtime safety claim. Full canonical build remains outstanding.
 
+2026-11-30 card-free preflight: docs/evidence/2026-11-30-rel02-patch-reduction/HOST-PREFLIGHT.md. 164/164 tests, no skips; 21 profile static checks, host CMake configure and generated contract fingerprint pass; 12 focused C++ syntax checks pass (both capability variants included). Corrected stale retained-KV fixture hashes against original reviewed 2.4.1 port; no kernel edits. Actual MEN17 declaration preflight refuses both legacy entries; independent references and production-admitted capture remain blockers. Full linked tests, canonical build, GPU and installed gates outstanding.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -125,3 +127,4 @@ RV4902: isolated 2.4.1 candidate fe12b49a; all 48 patch packages apply; 30/30 ta
 - RV4902
 - 2026-11-30T06:13:54.049184+00:00 (updated-by): Updated: section:notes, section:acceptance_criteria
 - 2026-11-30T06:15:49.459661+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T07:11:30.956327+00:00 (updated-by): Updated: section:notes

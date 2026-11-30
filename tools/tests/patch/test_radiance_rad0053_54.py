@@ -100,12 +100,13 @@ class RetainedKVTests(unittest.TestCase):
             body = body.split("  const bool fp8", 1)[0]
             self.assertIn("kvs.k_inv = 1.0f / (float)ks;", body)
             self.assertIn("kvs.v_inv = 1.0f / (float)vs;", body)
-            # Frozen ABI44 baseline template bytes after rad0051 + rad0053.
-            # The entire typed template (all B16 instantiations) must survive
-            # extraction unchanged, independently of the source-line move.
+            # Reviewed 2.4.1 port template bytes after rad0051 + rad0053.
+            # Native I4R/I6R additions intentionally changed the old ABI44
+            # digests; retain a frozen hash independent of the source file.
+            # See REL02 preflight evidence for the before/after identities.
             for name, expected in (
-                ("prefill", "d268e62ee27a25e3a446182e60bd498c0a0c30aa3b878a49ab3a0c23d5c09bd8"),
-                ("decode", "fb09f8537b5d34b2b4e5144f9cdec842b63ad1923840faa3e79e3fb7258d6b73"),
+                ("prefill", "d1e53b7d776ae60972d21e26e3897a9de3463bffa8ba28938bb7361b9c0eb262"),
+                ("decode", "8d73994359db601e51f3d179618f6b41c75462839ca166df16abe11b55397af0"),
             ):
                 body = (root / "libr4d" / f"bc_b16_{name}_impl.h").read_text()
                 start = body.index("template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,")
