@@ -1,5 +1,12 @@
 # Changelog
 
+## [2031.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.0...bc-radiance-2031.2.1) (2026-11-30)
+
+
+### Fixes
+
+* **serving:** route the power settle wait through the sealed backend interface ([#1948](https://github.com/audiagentic/bigcherry/issues/1948)) ([27458c1](https://github.com/audiagentic/bigcherry/commit/27458c1c5df0de2e40b171a48c1e2c2605d74457))
+
 ## [2031.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.1.1...bc-radiance-2031.2.0) (2026-11-30)
 
 
