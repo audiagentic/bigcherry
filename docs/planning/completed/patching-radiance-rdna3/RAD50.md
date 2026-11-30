@@ -2,7 +2,7 @@
 id: RAD50
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-11-08T21:44:12+00:00'
 breadth: ''
 skill: advanced
@@ -12,8 +12,6 @@ priority: P2
 ---
 
 # Prove CPU BAR-push MoE result transport in isolated, gated harnesses
-
-> Archived 2026-11-12 from branch `exp/rad42-cpu-bar-push` (git tag `archive/exp-rad42-cpu-bar-push`), which never merged. The lab programs (tools/lab/rad42-bar-push) are in that tag; the lab notes and raw A/B logs are in docs/evidence/2026-11-10-rad50-cpu-bar-push.
 
 ## Description
 
@@ -181,6 +179,10 @@ Do not claim CPU BAR push is faster without the complete comparison.
 
 **Ownership clarification (2026-11-13):** RAD50 remains the owner of generic CPU-accessible VRAM/DMA-BUF export, cross-process lifetime, GPU-live visibility, fault and MoE FP16 correctness canaries. HL02 owns the remaining matched multi-GPU contention transfer matrix using RAD50 lab assets. VTP38 owns TP3 production host reduction and RAD42/RAD51 own MoE integration. Do not treat a serial, GPU-later or idle result as full-size, GPU-already-waiting, live cross-process proof without exact receipts.
 
+2026-11-30 RV4896: superseded by existing owner. HL02 owns all remaining mapping/API, generation, visibility, lifetime, full-size concurrent and captured combine gates; historical code and negative receipts retained. No new hardware pass.
+
+> Archived 2026-11-12 from branch `exp/rad42-cpu-bar-push` (git tag `archive/exp-rad42-cpu-bar-push`), which never merged. The lab programs (tools/lab/rad42-bar-push) are in that tag; the lab notes and raw A/B logs are in docs/evidence/2026-11-10-rad50-cpu-bar-push.
+
 ## Change Log
 
 - 2026-11-09 (updated-by): Prepared one fixed-mode RAD50 test executable
@@ -239,3 +241,10 @@ Do not claim CPU BAR push is faster without the complete comparison.
 The earlier 768-row live failures were false GPU timeouts: the gfx11 `clock64()` deadline fired even though CPU data had been published. A `wall_clock64()` deadline scaled using the HIP device wall-clock rate restored live correctness. Both XTXs passed 100 repeated 768-row generations with direct child publication and parent coherent relay, with a GPU reader armed before CPU writes, exact FP16 checks and per-generation acknowledgement. The parallel 256-block verifier cuts the 768-row diagnostic from ~7.4 ms to ~0.464 ms. CPU combine now dominates (~363 us); launch/arm (~24 us) and GPU post-ACK completion (~71 us) are next. Detailed stage budgets, optimization order, safety gates and source logs: `tools/lab/rad42-bar-push/SLICE_OPTIMIZATION.md`. These are lab-only results, not a general memory-model guarantee, failure-recovery proof or a measured Radiance inference speedup. RAD51 remains blocked on reliability, contention and paired TP2 model tests.
 
 - 2026-11-09 (updated-by): **RAD50 Gate 4 correction and slice optimisation plan.** GFX11 `clock64()` was an unreliable GPU watchdog in the live canary. Device-local diagnostics showed false deadline exit; `wall_clock64()` scaled by HIP device wall-clock rate resolved 768-row false failures. Both XTXs now pass 100 generations at 768 rows with live waiter armed before CPU writes, direct CPU-child ready publication after DMA-BUF SYNC_END and independent parallel GPU FP16 verification; coherent parent relay also passes. Direct p50/p95 XTX0 463.87/596.41 us, XTX1 463.71/590.44 us; relay p50 469.06/471.06 us. The old single-block verifier spent ~7.38ms at 768 rows: a lab-consumer bottleneck, not the VRAM transport rate. CPU production FP16 combine ~363us dominates ~464us live path; GPU arm ~24us and host completion after ACK ~70us. Keep both control modes and mapped-host fallback; 100-generation lab correctness is **not** an engine memory-model, fault-lifetime or TP2 inference PASS. Deep optimisation design: `RAD50_SLICE_OPTIMISATION.md`, detailed evidence: `tools/lab/rad42-bar-push/SLICE_OPTIMIZATION.md`, `GATE4_LIVE_RESULTS.md`; all early failure/partial logs retained.
+
+## Reviews
+
+- RV4896
+- 2026-11-30T05:57:58.231457+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:00:27.481880+00:00 (state-transition): State: pending → superseded
+- 2026-11-30T06:04:41.086294+00:00 (updated-by): Updated: section:notes

@@ -2,7 +2,7 @@
 id: MEN18
 order: 0
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-17T09:09:37.501719+00:00'
 breadth: ''
 skill: intermediate
@@ -64,6 +64,8 @@ REOPENED 2026-11-04: an independent revalidation (against main 6eb31a708) reject
 
 CONSOLIDATION 2026-11-22: code already exists; missing the named real launch/wait proof. RSC02 is local serving and not a replacement. Deferred GPU execution until a valid lease and named receipt are available.
 
+2026-11-30 RV4901: superseded by existing owner. MEN14 owns existing remote command offline checks and named real helper-ab launch/wait receipt in an already authorized campaign. No extra GPU run or completion claim.
+
 ## Change Log
 
 - 2026-10-17T09:09:37.501719+00:00 (created-by): Created by agent
@@ -76,3 +78,6 @@ CONSOLIDATION 2026-11-22: code already exists; missing the named real launch/wai
 
 - RV4472
 - 2026-11-22T09:20:04.961412+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria, section:notes
+- RV4901
+- 2026-11-30T05:58:36.559362+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:01:06.772171+00:00 (state-transition): State: pending → superseded

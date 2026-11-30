@@ -2,7 +2,7 @@
 id: VTP63
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-29T23:44:59.356467+00:00'
 breadth: ''
 skill: ''
@@ -51,9 +51,15 @@ Each uncovered cell is recorded or explicitly dropped with its reason; any regre
 
 ## Notes
 
-
+2026-11-30 RV4898: superseded by existing owner. VTP60 owns remaining actual serving boundary cells with exact VTP59 reuse, declared budgets, staggered arrivals, MRC08/MEN17 and owner decision. Not a bump prerequisite.
 
 ## Change Log
 
 - 2026-11-29T23:44:59.356467+00:00 (created-by): Created by agent
 - 2026-11-29T23:45:46.899220+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+
+## Reviews
+
+- RV4898
+- 2026-11-30T05:58:13.868101+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:00:43.103722+00:00 (state-transition): State: pending → superseded

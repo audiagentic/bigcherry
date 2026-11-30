@@ -2,7 +2,7 @@
 id: MEN01
 order: 1
 plan: run-multi-engine
-state: pending
+state: superseded
 created-at: '2026-10-08T20:36:00.311928+00:00'
 breadth: ''
 skill: intermediate
@@ -81,6 +81,8 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive MEN02. MEN01 is the engine introductio
 
 2026-11-30 owner-approved controlling format scope: Retire mandatory first-working-lane legacy MXFP4 checkpoint and block-FP8 drafter control, not comparative API/hardware acceptance. Use supported current IQ8R/IQR Qwen 27B with actual native drafter, exact current pin and R9700/provider inventory; old-format results are historical only. Preserve matching tokenizer/sampling, TTFT/prefill/decode and independent quality evidence.
 
+2026-11-30 RV4900: superseded by existing owner. ENG01 owns paired 24K and current supported R9700 API comparison; RCS27 provider/card inventory; MEN17 source-build/health and MEN05 quality. Preserve historical reference and explicit noncomparability; no unrelated engine work.
+
 ## Change Log
 
 - 2026-10-08T20:36:00.311928+00:00 (created-by): Created by agent
@@ -102,3 +104,6 @@ CONSOLIDATION 2026-11-22 PHASE-5: receive MEN02. MEN01 is the engine introductio
 - 2026-11-22T11:08:40.451923+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - RV4781
 - 2026-11-30T00:19:35.138968+00:00 (updated-by): Updated: section:notes
+- RV4900
+- 2026-11-30T05:58:29.122242+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T06:00:58.442079+00:00 (state-transition): State: pending → superseded

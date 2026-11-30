@@ -13,7 +13,7 @@
 | [VTP38](VTP38.md) | Production physical TP3 host transport and optional ordered reduction |
 | [VTP40](VTP40.md) | Measured speculative-window decisions under load |
 | [VTP60](VTP60.md) | Native scheduler fast gates and measured phase correlation |
-| [VTP63](VTP63.md) | Uncovered production concurrency cells; no repeat of accepted VTP59 |
+| VTP60 | Native scheduler and uncovered production concurrency cells (absorbs VTP63); no repeat of accepted VTP59 |
 | RAD08 / RCS27 / ENG04 / RHP01 | VTP45 residual routing repeatability and KLD, supported geometry, KV smoke and protected-expert statistics transferred to existing owners |
 
 ## Completed source/evidence, not pending dependencies
