@@ -3,6 +3,7 @@
 // behavioural golden fixtures. No Python imports and no physical GPU access.
 #include "power_transaction.h"
 
+#include <cerrno>
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
@@ -156,6 +157,9 @@ class SimulatedHardware final : public Hardware {
     size_t inspect_calls = 0, execute_calls = 0;
     // Inspections that read back no shader control (sysfs answering EBUSY after a GPU fault), and the waits asked for.
     size_t blank_inspects = 0, settles = 0;
+    // OverDrive commits the firmware refuses (EINVAL or EBUSY while the card changes state), and the errno given.
+    size_t refuse_commits = 0;
+    int refuse_errno = EINVAL;
     size_t throw_inspect_on = std::numeric_limits<size_t>::max();
     size_t throw_execute_on = std::numeric_limits<size_t>::max();
     size_t throw_unknown_inspect_on = std::numeric_limits<size_t>::max();
@@ -213,6 +217,12 @@ class SimulatedHardware final : public Hardware {
             fail_on = std::numeric_limits<size_t>::max();
             return bc::serving::v2::make_error(ConfigErrorCode::io_failure, "power.fake",
                                                "injected power write failure");
+        }
+        if (refuse_commits && std::holds_alternative<OverdriveCommit>(command.value)) {
+            --refuse_commits;
+            auto refused = bc::serving::v2::make_error(ConfigErrorCode::io_failure, "power.fake", "commit refused");
+            refused.os_error = refuse_errno;
+            return refused;
         }
         auto& simulated = card(command.pci);
         if (fail_restore && std::holds_alternative<ShaderClock>(command.value) &&
@@ -909,6 +919,49 @@ void failures_and_recovery() {
         expect(hardware.settles > 0 && hardware.settles < 1000, "settle-never: bounded waits");
         expect(!records.journals.empty() && bc::serving::power::unresolved(records.journals.back().stage),
                "settle-never: journal left for power-recover");
+    }
+    {
+        // A restore commit the firmware refuses for a moment is sent again whole after a wait; the journal resolves.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-refused", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "commit-refused: apply");
+        hardware.refuse_commits = 2;
+        expect(!session.finish() && originals_preserved(hardware, fixture), "commit-refused: restored on a later try");
+        expect(hardware.settles == 2, "commit-refused: one wait per refusal");
+        expect(!records.journals.empty() && !bc::serving::power::unresolved(records.journals.back().stage),
+               "commit-refused: journal resolved");
+    }
+    {
+        // A commit that is never accepted is refused after a bounded number of tries, leaving the journal.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-never", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "commit-never: apply");
+        hardware.refuse_commits = 1000;
+        hardware.refuse_errno = EBUSY;
+        expect(bool(session.finish()), "commit-never: refused");
+        expect(hardware.settles > 0 && hardware.settles < 1000, "commit-never: bounded waits");
+        expect(!records.journals.empty() && bc::serving::power::unresolved(records.journals.back().stage),
+               "commit-never: journal left for power-recover");
+    }
+    {
+        // Any other commit failure is final at once.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-eio", hardware, records, [] { return true; }, [] { return true; });
+        expect(!session.begin(), "commit-eio: apply");
+        hardware.refuse_commits = 1;
+        hardware.refuse_errno = EIO;
+        expect(bool(session.finish()) && hardware.settles == 0, "commit-eio: refused without retry");
+    }
+    {
+        // Applying stays strict: a refused commit at start fails the start, with no retry.
+        auto hardware = make_hardware(fixture);
+        SimulatedRecords records;
+        SessionPower session(plan, "commit-start", hardware, records, [] { return true; }, [] { return true; });
+        hardware.refuse_commits = 1;
+        expect(bool(session.begin()) && hardware.settles == 0, "commit-start: start refused without retry");
     }
     {
         auto hardware = make_hardware(fixture);
