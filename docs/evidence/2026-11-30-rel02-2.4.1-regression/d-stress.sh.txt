@@ -1,0 +1,6 @@
+#!/bin/bash
+# 10-min hang stress on the REL02 build at efficient, the shipped tier-off long config at 524288 (as the undervolt runs).
+. <dev-root>/tmp/bigcherry/rel02/env.sh
+sed 's/^  port: *[0-9]*/  port: 18413/; s/^    max-model-len: .*/    max-model-len: 524288/; s/^  schema: 1$/  schema: 1\n  power: {profile: efficient}/' $NEWCFG/qwen27b-tp3-long-q8.yaml > $D/stress/arm-rel02.yaml
+grep -q "power: {profile: efficient}" $D/stress/arm-rel02.yaml || { echo "no power line"; exit 2; }
+CONFIG_RELEASE=$WT/engines/radiance ARM=$D/stress/arm-rel02.yaml $D/stress/stress.sh $MWR efficient 600 $NEW stress-rel02-1

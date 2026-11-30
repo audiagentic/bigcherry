@@ -1,0 +1,5 @@
+#!/bin/bash
+. <dev-root>/tmp/bigcherry/rel02/env.sh; cd $WT || exit 1
+export BC_WORK_ROOT=$MWR PYTHONPATH=tools BIGCHERRY_CONFIGS=$NEWCFG
+bash tools/lab/radiance/flashnext-parity.sh measure --build $NEW --out $D/a-parity --launches 2 || exit $?
+bash tools/lab/radiance/flashnext-parity.sh compare --out $D/a-parity --baseline docs/reference/engines/radiance/baselines/flashnext-4gpu-parity.json

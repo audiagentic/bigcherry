@@ -1,0 +1,21 @@
+"""Per-row device us, old / new / old-again, from rad-kbench report Speed tables. Rows keyed by (op, kernel, geometry)."""
+import re, glob, os, sys, statistics as st
+R = sys.argv[1]
+def rows(side):
+    out = {}
+    for f in glob.glob(f'{R}/{side}/*.report.md'):
+        t = open(f).read(); sp = t.split('## Speed', 1)[-1].split('## Memory', 1)[0]
+        for l in sp.splitlines():
+            c = [x.strip().strip('`') for x in l.split('|')[1:-1]]
+            if len(c) >= 6 and c[0] not in ('op', '---') and re.match(r'^[0-9.]+$', c[4]):
+                out[(c[0], c[1], c[3])] = float(c[4])
+    return out
+a, b, a2 = rows('old23'), rows('new241'), rows('old23.again')
+print(f'{"op":22} {"kernel":42} {"geometry":48} {"old":>8} {"new":>8} {"old2":>8}  new vs old-mean  noise(old/old2)')
+flag = []
+for k in sorted(set(a) & set(b) & set(a2)):
+    o = (a[k] + a2[k]) / 2; ch = 100 * (b[k] / o - 1); nz = 100 * abs(a[k] - a2[k]) / o
+    mark = ' <<' if abs(ch) > max(2 * nz, 1.0) else ''
+    if mark: flag.append(k)
+    print(f'{k[0]:22} {k[1][:42]:42} {k[2][:48]:48} {a[k]:8.2f} {b[k]:8.2f} {a2[k]:8.2f}  {ch:+6.2f}%  {nz:5.2f}%{mark}')
+print('rows', len(set(a) & set(b) & set(a2)), 'only old', len(set(a) - set(b)), 'only new', len(set(b) - set(a)), 'flagged', len(flag))

@@ -1,0 +1,4 @@
+{
+  "a": {"name": "old23", "build_dir": "<work-root>/builds/46e65caa8a84d6adb80c133902634779/c7d0e8ac0f4a0a60d353d99bc4ef494d", "kernels": ["libbciqr", "libr4d", "libr3moe", "libref"]},
+  "b": {"name": "new241", "build_dir": "<work-root>/builds/d63324372ee4746a3f51c8795350292f/2c830c4732a3e45e74c331685e023a86", "kernels": ["libbciqr", "libr4d", "libr3moe", "libref"]}
+}

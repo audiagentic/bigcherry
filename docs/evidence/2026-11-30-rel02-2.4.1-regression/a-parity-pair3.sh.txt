@@ -1,0 +1,7 @@
+#!/bin/bash
+# Third parity pair, interleaved OLD then NEW (the first pair ran new then old), one launch each.
+. <dev-root>/tmp/bigcherry/rel02/env.sh; cd $WT || exit 1
+export PYTHONPATH=tools
+bash tools/lab/radiance/flashnext-parity.sh measure --build $OLD --out $D/a-parity-old3 --launches 1 || exit $?
+BIGCHERRY_CONFIGS=$NEWCFG bash tools/lab/radiance/flashnext-parity.sh measure --build $NEW --out $D/a-parity-new3 --launches 1 || exit $?
+echo PAIR3-DONE

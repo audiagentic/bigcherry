@@ -1,0 +1,8 @@
+#!/bin/bash
+# Same-session Flash-Next parity: 2031.7.0 measured by this branch's script (stock power, policy as the script finds it),
+# its launches made a baseline, the 2.4.1 launches (a-parity) compared against it.
+. <dev-root>/tmp/bigcherry/rel02/env.sh; cd $WT || exit 1
+export PYTHONPATH=tools
+bash tools/lab/radiance/flashnext-parity.sh measure --build $OLD --out $D/a-parity-old --launches 2 || exit $?
+bash tools/lab/radiance/flashnext-parity.sh baseline --out $D/a-parity-old --name rel02-2031.7.0-same-session --to $D/parity-baseline-2031.7.0.json || exit $?
+bash tools/lab/radiance/flashnext-parity.sh compare --out $D/a-parity --baseline $D/parity-baseline-2031.7.0.json
