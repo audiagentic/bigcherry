@@ -15,7 +15,8 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="--aql
     _edit("karg-shadow-config",
           "    int   p2p = RAD_P2P_AUTO;         /* --p2p auto|on|off */\n",
           "    int   p2p = RAD_P2P_AUTO;         /* --p2p auto|on|off */\n"
-          "    bool  aql_karg_shadow = false;    /* --aql-karg-shadow on|off; BC_RSC26_KARG_SHADOW_CFG */\n",
+          "    bool  aql_karg_shadow = false;    /* --aql-karg-shadow on|off; BC_RSC26_KARG_SHADOW_CFG */\n"
+          "    bool  aql_host_kargs = false;     /* --aql-host-kargs on|off: argument rings in host memory */\n",
           "BC_RSC26_KARG_SHADOW_CFG", "the Config field next to --p2p"),
 ))
 
@@ -25,6 +26,9 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="--aql-k
           '    { "--aql-karg-shadow",    "MODE",   "on keeps a host copy of every launch\'s kernel arguments and,\\n"\n'
           '                                        "when a queue faults, says where the card read other bytes\\n"\n'
           '                                        "(diagnostic; off by default)" }, /* BC_RSC26_KARG_SHADOW_HELP */\n'
+          '    { "--aql-host-kargs",     "MODE",   "on keeps every queue\'s kernel-argument ring in pinned host\\n"\n'
+          '                                        "memory, as a card with a small PCI window gets (the card reads\\n"\n'
+          '                                        "each launch\'s arguments over the link; off by default)" },\n'
           '    { "--max-num-batched-tokens", "N",  "the largest token count one step may carry" },\n',
           "BC_RSC26_KARG_SHADOW_HELP", "the help entry, before --max-num-batched-tokens"),
     _edit("karg-shadow-parse",
@@ -35,12 +39,19 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="--aql-k
           '            else if (!std::strcmp(v, "off")) c->aql_karg_shadow = false;\n'
           '            else { RAD_ERR("--aql-karg-shadow takes on or off, not \'%s\'", v); return RAD_E_INVAL; }\n'
           '        }\n'
+          '        else if (S("--aql-host-kargs")) {\n'
+          '            if (!(v = need(i))) return RAD_E_INVAL;\n'
+          '            if      (!std::strcmp(v, "on"))  c->aql_host_kargs = true;\n'
+          '            else if (!std::strcmp(v, "off")) c->aql_host_kargs = false;\n'
+          '            else { RAD_ERR("--aql-host-kargs takes on or off, not \'%s\'", v); return RAD_E_INVAL; }\n'
+          '        }\n'
           '        else if (S("--p2p")) {\n',
           "BC_RSC26_KARG_SHADOW_PARSE", "the parser, before --p2p"),
     _edit("karg-shadow-explain",
           '    { "--max-num-batched-tokens", [](const Config& c) { return num(c.max_tok); } },\n',
           '    { "--aql-karg-shadow",    [](const Config& c) { /* BC_RSC26_KARG_SHADOW_EXPLAIN */\n'
           '          return std::string(c.aql_karg_shadow ? "on" : "off"); } },\n'
+          '    { "--aql-host-kargs",     [](const Config& c) { return std::string(c.aql_host_kargs ? "on" : "off"); } },\n'
           '    { "--max-num-batched-tokens", [](const Config& c) { return num(c.max_tok); } },\n',
           "BC_RSC26_KARG_SHADOW_EXPLAIN", "the explain table, before --max-num-batched-tokens"),
 ))
@@ -49,7 +60,8 @@ CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", descripti
     _edit("karg-shadow-inventory",
           '        { "--tp-ownership", { "kv=1,1,2;ffn=5120,4864,7424;lk=4,4,8;lv=12,12,24" } }, /* BC_VTP14_N2_CONFIG_TEST */\n',
           '        { "--tp-ownership", { "kv=1,1,2;ffn=5120,4864,7424;lk=4,4,8;lv=12,12,24" } }, /* BC_VTP14_N2_CONFIG_TEST */\n'
-          '        { "--aql-karg-shadow", { "on" } }, /* BC_RSC26_KARG_SHADOW_INVENTORY */\n',
+          '        { "--aql-karg-shadow", { "on" } }, /* BC_RSC26_KARG_SHADOW_INVENTORY */\n'
+          '        { "--aql-host-kargs", { "on" } },\n',
           "BC_RSC26_KARG_SHADOW_INVENTORY", "the option inventory lists every option once"),
     Edit(id="karg-shadow-test", anchor=re.escape("TEST(the_p2p_mode_is_one_of_three_names) {"), mode="insert_before",
          text="""TEST(the_karg_shadow_is_on_or_off) { /* BC_RSC26_KARG_SHADOW_TEST */
@@ -61,6 +73,12 @@ CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", descripti
     CHECK(!c.aql_karg_shadow);
     CHECK_EQ(parse({ "--aql-karg-shadow", "yes" }, &c), RAD_E_INVAL);
     CHECK_EQ(parse({ "--aql-karg-shadow", "" }, &c), RAD_E_INVAL);
+    CHECK(!c.aql_host_kargs);
+    CHECK_EQ(parse({ "--aql-host-kargs", "on" }, &c), RAD_OK);
+    CHECK(c.aql_host_kargs);
+    CHECK_EQ(parse({ "--aql-host-kargs", "off" }, &c), RAD_OK);
+    CHECK(!c.aql_host_kargs);
+    CHECK_EQ(parse({ "--aql-host-kargs", "yes" }, &c), RAD_E_INVAL);
 }
 
 """, guard=re.escape("BC_RSC26_KARG_SHADOW_TEST"), expect_matches=1, max_span_lines=1,
@@ -74,6 +92,8 @@ BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description
           "    /* BC_RSC26_KARG_SHADOW_APPLY: before the first queue exists, so every queue gets its shadow. */\n"
           "#if defined(RAD_HAVE_HIP) && RAD_HAVE_HIP\n"
           "    (void)aql_set_karg_shadow(cfg_.aql_karg_shadow ? 1 : 0);\n"
+          "    if (cfg_.aql_host_kargs && aql_force_host_kargs() != RAD_OK)\n"
+          "        RAD_WARN(\"--aql-host-kargs on: the device layer had already started; kernel arguments stay where they are\");\n"
           "#endif\n",
           "BC_RSC26_KARG_SHADOW_APPLY", "the one place bring-up starts the device layer"),
 ))

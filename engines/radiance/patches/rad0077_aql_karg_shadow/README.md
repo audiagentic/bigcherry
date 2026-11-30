@@ -10,6 +10,11 @@ See SUMMARY.md. The setting is `--aql-karg-shadow on|off` (default off), a norma
 
 ## Detail
 
+- `--aql-host-kargs on|off` (default off; native key `models.NAME.aql-host-kargs: "on"`) calls `aql_force_host_kargs` before the
+  device layer starts, so every queue's argument ring and recorded passes' argument blocks live in pinned host memory, the
+  placement a card with a small PCI window gets. It is the A/B for a stale or torn argument slot; the card reads each
+  launch's arguments over the link, which costs launch rate.
+
 - `core/rad_core.h`, `core/config.cpp`: the `Config` field, the parser (`on` or `off`, anything else is refused), the help
   and explain entries. `tests/config_test.cpp`: the option inventory and a parse test.
 - `core/engine_bringup.cpp`: before the first device call, `aql_set_karg_shadow` carries the setting to the device layer.
