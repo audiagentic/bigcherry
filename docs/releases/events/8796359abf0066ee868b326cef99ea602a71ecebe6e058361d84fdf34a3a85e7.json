@@ -1,0 +1,22 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261130_184035_experimental-lane-only-the-ho_6097",
+  "files": [
+    "engines/radiance/components/kv-cache/",
+    "engines/radiance/patches/rad0082_kv_cache_method/",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/engine.toml",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "docs/design/radiance-kv-cache-methods.md"
+  ],
+  "plan-item-ids": [
+    "RSC30"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Cache-method seam for the Radiance host KV tier (RSC30 slice 1): kv-cache component with the copy-all method and compiled registry, managed patch rad0082 in experiment.tier-offload (untested), native key models.<id>.kv-cache-method recorded in the plan record and /sessions. The mechanism bounds and checks method decisions; one behaviour change: a key forgotten and republished while waiting no longer gets two copy jobs.",
+  "timestamp-utc": "2026-11-30T18:40:35.873783Z",
+  "user-summary-candidate": "Experimental lane only: the host KV tier's cache policy is now a named method (copy-all, the previous policy)."
+}
