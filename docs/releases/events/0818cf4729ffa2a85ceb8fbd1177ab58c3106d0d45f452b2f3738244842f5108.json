@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261130_021955_added-a-diagnostic-switch-for_5795",
+  "files": [
+    "engines/radiance/patches/rad0077_aql_karg_shadow/patch.py",
+    "engines/radiance/patches/rad0077_aql_karg_shadow/patch.toml",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experiment-only diagnostic patch rad0077 (off by default, engine option --aql-karg-shadow): keeps a host copy of each launch's kernel arguments and, when a GPU queue faults, compares it with what the card reads and classifies live pageable ranges before freed history. Built with rad0076 as the tier-karg-shadow experiment; no change to the served engine.",
+  "timestamp-utc": "2026-11-30T02:19:55.365531Z",
+  "user-summary-candidate": "Added a diagnostic switch for investigating a rare GPU fault; it is off by default and not part of the shipped engine."
+}

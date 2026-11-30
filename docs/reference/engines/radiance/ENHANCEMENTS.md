@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (47)
+## Engine patches (48)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -60,6 +60,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0073_growth_error_status](../../../../engines/radiance/patches/rad0073_growth_error_status/SUMMARY.md) | `validated` | When a running request asks for more KV, the scheduler treated any refusal as a full pool: it evicted cached prefixes, preempted the newest request and, when nothing was left, failed the request as KV exhausted. `KVManager::ensure` also returns the error of the loan recall from the expert slab (a device error where the cache lends), which was lost that way. Now only `RAD_E_FULL` is pressure. Any other status fails that request with that status and takes nothing from the cache or from another request, as admission already does. The success path and the full-pool path are unchanged. |
 | [rad0074_session_beyond_pool](../../../../engines/radiance/patches/rad0074_session_beyond_pool/SUMMARY.md) | `validated` | BigCherry no longer refuses a start whose KV pool is smaller than one `--max-model-len` session (admission change in `components/serving`, rad0011). The engine already refuses a prompt the pool cannot hold, with a context-length error that names the figure, and fails a reply that outgrows it with `kv_exhausted`. This patch adds the figure to size `max-model-len` from: after the carve, one `kv capacity:` line per rank with the tokens and bytes of its KV cache, and one line for the pool as a whole: the most one session can hold when that is below `--max-model-len`, else how many such sessions it holds. `bc-serve` repeats these lines when the session reaches `running`. |
 | [rad0076_tier_kernels_per_rank](../../../../engines/radiance/patches/rad0076_tier_kernels_per_rank/SUMMARY.md) | `untested` | On a rig with two GPU architectures the engine turned the host and disk KV tiers off at start (`kv tiers: no device gather/scatter for group 1 at a 12544-byte fragment`). The copy kernels existed for every card. `TierExec::configure` asked for them without naming a rank, and with rad0016 such a question takes only a kernel that every rank's card runs; on this rig each kernel library runs on part of the ranks. The configure call now carries the rank number, and both lookups use it. |
+| [rad0077_aql_karg_shadow](../../../../engines/radiance/patches/rad0077_aql_karg_shadow/SUMMARY.md) | `untested` | A diagnostic for a GPU queue fault whose kernel arguments hold addresses that no live buffer owns (the first RSC26 hang: `r4d_attn_prefill_kernel` on card 2, `block_table` and `seqused_k` inside a freed pinned range). With `--aql-karg-shadow on` each queue keeps a host copy of the arguments written to every slot of its kernel-argument ring. When a queue faults, the report compares the slot the card reads with that copy and prints each word that differs (at most eight), or says they match. |
 
 ## Components (7)
 
