@@ -2,7 +2,7 @@
 id: RAD27
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-27T02:15:28.682410+00:00'
 breadth: ''
 skill: intermediate
@@ -53,6 +53,8 @@ rad20-helper-kill.sh responses name the dead helper in every scenario.
 
 ## Notes
 
+2026-11-30 RV4890/4891: superseded by RSC20 after successful transfer of helper first terminal cause and fault propagation acceptance. Original scenarios and unrelated request safety remain mandatory; no new result.
+
 ## Change Log
 
 - 2026-10-27T02:15:28.682410+00:00 (created-by): Created by agent
@@ -60,3 +62,6 @@ rad20-helper-kill.sh responses name the dead helper in every scenario.
 ## Reviews
 
 - RV4865
+- RV4890
+- 2026-11-30T04:58:58.925011+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:02:24.828311+00:00 (state-transition): State: pending → superseded

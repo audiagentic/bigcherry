@@ -2,7 +2,7 @@
 id: LTX08
 order: 8
 plan: build-radiance-ltx25-tp3
-state: pending
+state: superseded
 created-at: '2026-11-22T03:07:11.270369+00:00'
 breadth: ''
 skill: advanced
@@ -73,7 +73,15 @@ References: `docs/design/ltx25-iq8r-tp3.md`, `docs/design/ltx25-tp3-component-te
 
 **Original plan design and scope evidence:** `docs/evidence/ltx25-plan-registration/LTX08.md`. Registered by the canonical Planning MCP via AUDiaGentic. Historical C milestones are not separate plan IDs.
 
+2026-11-30 RV4887: superseded by LTX05 installed release/rollback, optional worker separately LTX07. Exact recipe, real installed clip, license/CI/ledger and TP1 unchanged gates transferred; no release proof.
+
 ## Change Log
 
 - 2026-11-22T03:07:11.270369+00:00 (created-by): Created by planning-audit
 - 2026-11-22T03:14:49.654502+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4887
+- 2026-11-30T04:58:43.445015+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T05:02:10.140465+00:00 (state-transition): State: pending → superseded
