@@ -23,6 +23,18 @@ See SUMMARY.md. The setting is `--aql-karg-shadow on|off` (default off), a norma
   fault report (`report_running`) compares the slot the packet reads with the copy.
 - A recorded pass's argument block lives outside the ring and is not shadowed; the report says so.
 
+## Review corrections (GPT static review, 2026-11-30)
+
+- The fault report compares under the queue's submission lock, taken without waiting; if the lock is held it says
+  `inconclusive`. It checks the slot's absolute packet index equals the faulting packet's before comparing, prints the lap, and
+  has three outcomes: differ, equals (the slot read after the fault equals the host's copy: not proof of what the card read), and
+  inconclusive (lock held, recorded-pass argument block, or the copy belongs to another packet).
+- A reused spare queue follows the setting as it is when reused (allocated, zeroed or released), not as when it was made.
+- `--aql-host-kargs on` fails the start if the device layer had already started, instead of warning and running the experiment
+  on the wrong placement.
+- Not done: arguments of recorded (non-chained) passes still have no shadow; the switches are not in the managed native tuning
+  projection.
+
 ## HDP flush, as read from the code (`core/device/aql.cpp`)
 
 The same code path serves gfx1100 and gfx1201: a card whose BAR spans its VRAM keeps the argument ring in VRAM and the

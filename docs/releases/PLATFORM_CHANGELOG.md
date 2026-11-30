@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.5.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.4.0...bc-platform-2.5.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** read helper settings from the release's data/helper_profile.yaml at run time ([#1964](https://github.com/audiagentic/bigcherry/issues/1964)) ([1727516](https://github.com/audiagentic/bigcherry/commit/172751673a6d5c0e49ebd0b20aae3037a6a05bd8))
+
+
+### Fixes
+
+* **radiance:** efficient caps the XTX at 2500 MHz, from a 27B power matrix ([#1960](https://github.com/audiagentic/bigcherry/issues/1960)) ([111daf0](https://github.com/audiagentic/bigcherry/commit/111daf024f2141b56aa2b506c97f4cdd9c8b7d02))
+
+## [2.4.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.3.1...bc-platform-2.4.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** drop power qualification receipts (PWR18) ([#1955](https://github.com/audiagentic/bigcherry/issues/1955)) ([16d50b0](https://github.com/audiagentic/bigcherry/commit/16d50b074b02529e8d5f6e9ff03608656e5f0f77))
+
+
+### Fixes
+
+* **lab:** regenerate the native lab arms after the shipped config changes ([#1956](https://github.com/audiagentic/bigcherry/issues/1956)) ([c10ae86](https://github.com/audiagentic/bigcherry/commit/c10ae86c063642fec66a7838440ab46695eabd54))
+
 ## [2.3.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.3.0...bc-platform-2.3.1) (2026-11-30)
 
 

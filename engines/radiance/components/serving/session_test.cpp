@@ -1818,15 +1818,13 @@ void native_only_planning_refusals() {
 }
 
 // PWR08/PWR10: the YAML's x-bigcherry.power.profile, the work root's power-site file and --allow-power-apply reach the
-// power plan the owner admits: apply with per-BDF settings from the site, observe without the authorization, observe and
-// the cards named when a receipt is missing, and the lab-only qualifying apply accepted without one. A profile
-// whose default_mode is apply applies without the authorization, under the same receipt rule.
+// power plan the owner admits: apply with per-BDF settings from the site and observe without the authorization. A profile
+// whose default_mode is apply applies without the authorization.
 void power_apply_reaches_the_admitted_plan() {
     namespace v2 = bc::serving::v2;
     struct Outcome {
         std::string refusal;
         std::optional<v2::Manifest> admitted;
-        std::vector<std::string> unapproved;
     };
     const auto capped_rules = [] {
         Json rules = Json::array();
@@ -1835,7 +1833,7 @@ void power_apply_reaches_the_admitted_plan() {
                 rules.push_back({{"role", role}, {"arch", arch}, {"evidence", "test"}, {"settings", {{"power_cap_w", 300}}}});
         return rules;
     };
-    const auto plan_with = [&](const std::string& label, bool allow_apply, bool receipt, bool qualify,
+    const auto plan_with = [&](const std::string& label, bool allow_apply,
                                const std::string& default_mode = "observe") {
         auto native = bc::test::native_session_inputs(g_host, g_root / ("power-apply-" + label), bc::test::free_port());
         auto& env = native.inputs.native_admission->runtime_overrides;
@@ -1851,7 +1849,6 @@ void power_apply_reaches_the_admitted_plan() {
             devices[bdf.get<std::string>()] = {{"settings", {{"power_cap_w", 272}}}, {"evidence", "test"}};
         env["TEST_NATIVE_INSPECT_POWER_SITE"] = Json{{"schema", 1}, {"devices", devices}}.dump();
         native.inputs.power.apply = allow_apply;
-        native.inputs.power.evidence.qualify = qualify;
         native.inputs.power.evidence.probe = [](const std::string& bdf) {
             v2::S10DeviceProbe probe;
             probe.bdf = bdf;
@@ -1859,16 +1856,9 @@ void power_apply_reaches_the_admitted_plan() {
             probe.controls["power_cap_w"] = {1000000, 400000000, true, true};
             return probe;
         };
-        if (receipt)
-            native.inputs.power.evidence.qualified_by = [](const std::string&, const v2::PowerSettings&) {
-                return std::optional<std::string>("run-1");
-            };
         auto hooks = bc::test::standalone_plan_hooks();
         hooks.power_site_yaml = "schema: 1\n";   // a host with a site file: the inspector is given its descriptor
         Outcome out;
-        native.inputs.power.evidence.unapproved = [&out](const std::vector<std::string>& cards) {
-            out.unapproved = cards;
-        };
         hooks.admit_power = [&](const fs::path&, const v2::Manifest& manifest, v2::PlanUse) {
             if (!out.admitted) out.admitted = manifest;
             return v2::Status{};
@@ -1882,8 +1872,8 @@ void power_apply_reaches_the_admitted_plan() {
         }
         return out;
     };
-    {   // the config selects a profile, the site names per-BDF caps, the operator authorizes and a receipt qualifies them
-        const Outcome applied = plan_with("applied", true, true, false);
+    {   // the config selects a profile, the site names per-BDF caps and the operator authorizes them
+        const Outcome applied = plan_with("applied", true);
         assert(applied.refusal.empty() && applied.admitted);
         const auto& plan = applied.admitted->spec.plan.power;
         assert(plan.mode == v2::PowerMode::kApply && plan.profile == "capped" &&
@@ -1892,32 +1882,16 @@ void power_apply_reaches_the_admitted_plan() {
         for (const auto& device : plan.devices) assert(device.settings.power_cap_w == 272);
     }
     {   // the same config without the authorization observes: nothing to write
-        const Outcome observed = plan_with("observed", false, true, false);
+        const Outcome observed = plan_with("observed", false);
         assert(observed.refusal.empty() && observed.admitted);
         assert(observed.admitted->spec.plan.power.mode == v2::PowerMode::kObserve);
         for (const auto& device : observed.admitted->spec.plan.power.devices) assert(!device.settings.power_cap_w);
     }
-    // No receipt: the start goes ahead, writes nothing and is told which cards lack the approval.
-    const auto writes_nothing = [](const Outcome& out) {
-        if (!out.refusal.empty() || !out.admitted || out.admitted->spec.plan.power.mode != v2::PowerMode::kObserve ||
-            out.admitted->spec.intent.power.profile != "capped" || out.unapproved.size() != 3)
-            return false;
-        for (const auto& device : out.admitted->spec.plan.power.devices)
-            if (device.settings.power_cap_w) return false;
-        return true;
-    };
-    assert(writes_nothing(plan_with("unqualified", true, false, false)));
-    {   // default_mode apply: applies without the authorization when a receipt qualifies the setting
-        const Outcome by_default = plan_with("default-apply", false, true, false, "apply");
+    {   // default_mode apply: applies without the authorization
+        const Outcome by_default = plan_with("default-apply", false, "apply");
         assert(by_default.refusal.empty() && by_default.admitted &&
                by_default.admitted->spec.plan.power.mode == v2::PowerMode::kApply);
         for (const auto& device : by_default.admitted->spec.plan.power.devices) assert(device.settings.power_cap_w == 272);
-    }
-    assert(writes_nothing(plan_with("default-unqualified", false, false, false, "apply")));
-    {   // the lab-only qualifying apply waives the receipt match and nothing else
-        const Outcome qualifying = plan_with("qualifying", true, false, true);
-        assert(qualifying.refusal.empty() && qualifying.admitted &&
-               qualifying.admitted->spec.plan.power.mode == v2::PowerMode::kApply);
     }
 }
 

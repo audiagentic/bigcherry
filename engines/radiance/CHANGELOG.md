@@ -1,5 +1,27 @@
 # Changelog
 
+## [2031.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.3.0...bc-radiance-2031.3.1) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** efficient caps the XTX at 2500 MHz, from a 27B power matrix ([#1960](https://github.com/audiagentic/bigcherry/issues/1960)) ([111daf0](https://github.com/audiagentic/bigcherry/commit/111daf024f2141b56aa2b506c97f4cdd9c8b7d02))
+
+## [2031.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.2...bc-radiance-2031.3.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** drop power qualification receipts (PWR18) ([#1955](https://github.com/audiagentic/bigcherry/issues/1955)) ([16d50b0](https://github.com/audiagentic/bigcherry/commit/16d50b074b02529e8d5f6e9ff03608656e5f0f77))
+
+## [2031.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.1...bc-radiance-2031.2.2) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** the R9700 efficient setting is -100 mV; evidence of the -125 mV hang; plan PWR18 ([#1953](https://github.com/audiagentic/bigcherry/issues/1953)) ([c869aa3](https://github.com/audiagentic/bigcherry/commit/c869aa37183eb46c5e3406d5ab68ba4996ae61dc))
+* **serving:** resend a power restore whose OverDrive commit the firmware refuses for a moment ([#1952](https://github.com/audiagentic/bigcherry/issues/1952)) ([0ed2df0](https://github.com/audiagentic/bigcherry/commit/0ed2df0c59701fd14cf22463eee84a471190ece9))
+
 ## [2031.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2031.2.0...bc-radiance-2031.2.1) (2026-11-30)
 
 

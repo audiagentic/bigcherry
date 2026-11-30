@@ -28,9 +28,9 @@ def test_example_default_extends_efficient_and_stock_writes_nothing():
         p = profiles[name]
         assert p.default_mode == "apply"
         for role in ("engine", "helper0", "helper1", "helper2"):
-            assert p.settings_for(role, "gfx1100") == {"sclk_max_mhz": 2700, "vddgfx_offset_mv": -125}
+            assert p.settings_for(role, "gfx1100") == {"sclk_max_mhz": 2500, "vddgfx_offset_mv": -125}
             assert p.settings_for(role, "gfx1201") == {
-                "sclk_offset_mhz": -300, "vddgfx_offset_mv": -125, "power_cap_w": 210,
+                "sclk_offset_mhz": -300, "vddgfx_offset_mv": -100, "power_cap_w": 210,
             }
             assert p.settings_for(role, "gfx1030") == {}
 

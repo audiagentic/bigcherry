@@ -4,8 +4,8 @@ A named profile is operator intent. Rules are architecture and role filters,
 never PCI locators. A profile may extend another: its rules override the
 parent's of the same (role, arch) setting by setting, null removing one. A
 profile whose default_mode is apply is applied by the native owner at model
-start (one without settings writes nothing); the write still needs a qualifying
-per-BDF receipt, the lease and the shared transaction owner. A profile load
+start (one without settings writes nothing); the write still needs settings
+inside the card's probed ranges and the shared transaction owner. A profile load
 never probes a GPU. The caller names the file (a work root's
 power-profiles.yaml); the owner reads it through the engine's YAML parser.
 

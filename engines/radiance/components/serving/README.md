@@ -67,17 +67,13 @@ or receipt error surfaces as a failed session, never a clean stop.
 
 The power profile is the config's `x-bigcherry.power.profile`, `default` when absent, a profile of
 `<work-root>/power-profiles.yaml` (read at run time through the engine's YAML parser; nothing is compiled in; creation,
-`extends` and approval are described in `configs/README.md`, "Power profile"). A profile whose `default_mode` is `apply`
+`extends` are described in `configs/README.md`, "Power profile"). A profile whose `default_mode` is `apply`
 is applied at start; one that observes applies only with the opt-in `--allow-power-apply`; a profile without settings
-never writes, whatever its name. An apply that lacks only qualification receipts becomes observe with no settings and one
-warning. The S10 plan makes that decision once. Every write requires a qualification and the work root's power owner lock (below). Scheduling who may use the cards is
-the host platform's business: bc-serve reads no lease or scheduler record.
-The qualification is the controller's own durable receipt (`<work-root>/power/receipts`): a setting is accepted for a
-BDF when an earlier apply of exactly that setting on the same board (device and subsystem ids,
-the `board=` part of the receipt's `identity` string) read back exactly and restored exactly. The kernel and amdgpu
-versions in that string and the receipt's workload are evidence only: an upgrade does not undo a qualification.
-The first such apply is the lab run `bc-serve power-approve CONFIG --work-root DIR --model-root MODEL_DIR` (or a lab start with `--allow-power-apply --qualify-power`); it waives only the receipt match,
-never the probed range or the gfx1100 pairing rule). The capability probe is the transaction's own read of the card. The S10 output (the typed manifest) goes straight to the
+never writes, whatever its name. The S10 plan makes that decision once. Every write requires settings inside the card's
+probed ranges, the gfx1100 pairing rule (a VDDGFX offset needs an SCLK maximum) and the work root's power owner lock
+(below); the transaction reads every write back, journals it and restores the originals at stop. Scheduling who may use
+the cards is the host platform's business: bc-serve reads no lease or scheduler record.
+The capability probe is the transaction's own read of the card. The S10 output (the typed manifest) goes straight to the
 power transaction; power is admitted once, before any measuring child, and the final serving manifest must carry the same
 effective settings. Power is not part of the live-policy calibration key; a record keeps the
 profile name, or `name@digest` of the applied per-BDF settings, in `measured_under` as provenance.
@@ -108,8 +104,7 @@ bc-serve power-recover --run-dir DIR --work-root DIR --run-id ID --processes-exi
 
 The operator identifies the original session; the command takes the power owner lock and verifies owner and
 child-group exit, fresh KFD idleness, journal/receipt binding and exact restoration. It keeps
-prior failure events and marks recovery as non-qualifying. Do not use a
-recovered receipt as a qualification or apply any new candidate until the
+prior failure events and records the recovery. Do not apply any new candidate until the
 old unresolved journal is reconciled.
 
 No unit test calls the real Linux write interface: power tests use injected

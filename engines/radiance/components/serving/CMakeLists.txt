@@ -18,12 +18,6 @@ bc_add_contract_generator()
 include("${CMAKE_CURRENT_SOURCE_DIR}/bc_experts.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/owner_map.cmake")
 
-# helper_profile.toml is compiled in: the helper_common values bc-serve writes into the serving manifest.
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/helper_profile.toml" bc_helper_profile_seed)
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/helper_profile_seed.inc"
-     "R\"bchp(${bc_helper_profile_seed})bchp\"\n")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/helper_profile.toml")
-
 # One read-only worker telemetry producer also used by the v2 S13 receipt tests.
 # The runtime guard consumes the same typed publisher, not a second SHM parser.
 add_library(bc_serving_v2_runtime_receipt STATIC v2/runtime_receipt.cpp)

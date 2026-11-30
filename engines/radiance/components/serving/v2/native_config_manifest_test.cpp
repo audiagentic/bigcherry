@@ -163,7 +163,7 @@ int main(int argc, char** argv) {
         stock.profile.name = unmeasured.spec.intent.power.profile;
         check(v3::resolve_s10(unmeasured, stock).ok(), "stock S10 resolution changed");
 
-        // PWR08 S3: apply needs the capability probe and a qualifying receipt (or the lab-only qualifying apply)
+        // PWR08 S3: apply needs the capability probe; settings must lie inside its ranges
         const auto control = [](int64_t lo, int64_t hi) {
             v3::S10ControlProbe c;
             c.minimum = lo; c.maximum = hi; c.supported = true; c.original_readable = true;
@@ -183,25 +183,10 @@ int main(int argc, char** argv) {
             const auto r = v3::resolve_s10(mixed, in);
             return r.ok() ? std::string() : v3::render_human("apply", r.error());
         };
-        {   // no receipt: the plan observes, holds no settings and names the cards
-            std::vector<std::string> told;
-            v3::S10Inputs unapproved = apply;
-            unapproved.power.unapproved = [&told](const std::vector<std::string>& cards) { told = cards; };
-            const auto r = v3::resolve_s10(mixed, unapproved);
-            check(r.ok() && r.value().spec.plan.power.mode == v3::PowerMode::kObserve && told.size() == 2,
-                  "an unqualified apply was not turned into a plan that writes nothing");
-            for (const auto& device : r.value().spec.plan.power.devices)
-                check(!device.settings.power_cap_w && !device.settings.sclk_max_mhz && !device.settings.vddgfx_offset_mv,
-                      "an unapproved plan kept settings");
-        }
-        apply.power.qualified_by = [](const std::string&, const v3::PowerSettings&) { return std::optional<std::string>("run-1"); };
         const auto applied = v3::resolve_s10(mixed, apply);
-        check(applied.ok() && applied.value().spec.plan.power.mode == v3::PowerMode::kApply, "a qualified apply was refused");
-        v3::S10Inputs qualifying = apply;
-        qualifying.power.qualified_by = {};
-        qualifying.power.qualify = true;
-        check(v3::resolve_s10(mixed, qualifying).ok(), "the qualifying apply was refused without a receipt");
-        v3::S10Inputs out_of_range = qualifying;
+        check(applied.ok() && applied.value().spec.plan.power.mode == v3::PowerMode::kApply,
+              "an apply inside the probed ranges was refused");
+        v3::S10Inputs out_of_range = apply;
         const auto base_probe = [&](const std::string& bdf) {
             v3::S10DeviceProbe probe;
             probe.bdf = bdf; probe.driver = "amdgpu";
@@ -215,10 +200,10 @@ int main(int argc, char** argv) {
             probe.controls["power_cap_w"] = control(1000000, 100000000);   // 200 W is above this card's cap range
             return probe;
         };
-        check(refusal_of(out_of_range).find("outside") != std::string::npos, "the qualifying apply ignored the probe range");
-        v3::S10Inputs unpaired = qualifying;
+        check(refusal_of(out_of_range).find("outside") != std::string::npos, "an apply ignored the probe range");
+        v3::S10Inputs unpaired = apply;
         unpaired.profile.rules[0].settings.sclk_max_mhz.reset();
-        check(refusal_of(unpaired).find("paired SCLK") != std::string::npos, "the qualifying apply ignored the gfx1100 pairing rule");
+        check(refusal_of(unpaired).find("paired SCLK") != std::string::npos, "an apply ignored the gfx1100 pairing rule");
         // a site override replaces one card's setting, by BDF only; a BDF the host does not have is refused by the writer
         v3::S10Inputs site = apply;
         site.power.site_overrides[first_bdf].sclk_max_mhz = 2600;
