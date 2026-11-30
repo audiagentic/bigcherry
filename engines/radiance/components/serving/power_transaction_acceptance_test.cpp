@@ -971,11 +971,11 @@ void python_refusal_and_recovery_parity() {
     const auto plan = make_plan(fixture);
     for (const auto& refusal : python.at("refusals")) {
         const auto kind = refusal.at("kind").get<std::string>();
-        std::string category = "unresolved";
+        std::string category = "unresolved", native = "unresolved";
         if (kind == "lease")
-            category = "lease";
+            category = "lease", native = "lock";
         else if (kind == "range")
-            category = "outside";
+            category = native = "outside";
         expect(refusal.at("writes") == 0 &&
                    refusal.at("reason").get<std::string>().find(category) != std::string::npos,
                "Python real-transaction refusal oracle category " + kind);
@@ -990,8 +990,8 @@ void python_refusal_and_recovery_parity() {
             records.journals.push_back(std::move(prior));
         }
         SessionPower session(
-            plan, "typed-refusal", hardware, records, [kind] { return kind != "lock"; }, [] { return true; });
-        assert_error(session.begin(), ConfigErrorCode::admission_refused, category);
+            plan, "typed-refusal", hardware, records, [kind] { return kind != "lease"; }, [] { return true; });
+        assert_error(session.begin(), ConfigErrorCode::admission_refused, native);
         expect(hardware.issued.empty(), "same Python refusal category implies zero C++ writes");
     }
 
