@@ -1,0 +1,163 @@
+workload                     method           reused  prefill s    saved s  wb link s  all link x2 gather
+
+carousel host 512 16x64      oracle:lru            0       36.3     -12.81      0.411     0.411     0.822
+carousel host 512 16x64      copy-all          29104       23.5      +0.00      0.138     0.245     0.489
+carousel host 512 16x64      bounded           13968       30.2      -6.66      0.362     0.413     0.827
+carousel host 512 16x64      b:eject-only      13840       30.2      -6.72      0.359     0.410     0.820
+carousel host 512 16x64      b:no-reenter      14672       29.9      -6.35      0.400     0.454     0.907
+
+carousel host 512 22x64      oracle:lru            0       49.9      -9.06      0.575     0.575     1.150
+carousel host 512 22x64      copy-all          20592       40.9      +0.00      0.161     0.236     0.473
+carousel host 512 22x64      bounded               0       49.9      -9.06      0.577     0.577     1.153
+carousel host 512 22x64      b:eject-only          0       49.9      -9.06      0.571     0.571     1.142
+carousel host 512 22x64      b:no-reenter          0       49.9      -9.06      0.578     0.578     1.157
+
+carousel host 512 30x48      oracle:lru            0       51.2      -6.07      0.622     0.622     1.244
+carousel host 512 30x48      copy-all          13792       45.1      +0.00      0.197     0.247     0.495
+carousel host 512 30x48      bounded               0       51.2      -6.07      0.618     0.618     1.236
+carousel host 512 30x48      b:eject-only          0       51.2      -6.07      0.621     0.621     1.242
+carousel host 512 30x48      b:no-reenter          0       51.2      -6.07      0.618     0.618     1.236
+
+carousel host 1024 16x64     oracle:lru        81920        0.3      +1.46      0.411     0.710     1.420
+carousel host 1024 16x64     copy-all          78592        1.7      +0.00      0.135     0.421     0.843
+carousel host 1024 16x64     bounded           70416        5.3      -3.60      0.268     0.525     1.051
+carousel host 1024 16x64     b:eject-only      67552        6.6      -4.86      0.180     0.427     0.854
+carousel host 1024 16x64     b:no-reenter      73008        4.2      -2.46      0.306     0.572     1.145
+
+carousel host 1024 22x64     oracle:lru            0       49.9     -29.68      0.575     0.575     1.150
+carousel host 1024 22x64     copy-all          67456       20.3      +0.00      0.188     0.434     0.869
+carousel host 1024 22x64     bounded           58048       24.4      -4.14      0.372     0.584     1.168
+carousel host 1024 22x64     b:eject-only      57840       24.5      -4.23      0.369     0.580     1.161
+carousel host 1024 22x64     b:no-reenter      56400       25.1      -4.86      0.456     0.662     1.324
+
+carousel host 1024 30x48     oracle:lru            0       51.2     -25.66      0.622     0.622     1.244
+carousel host 1024 30x48     copy-all          58320       25.6      +0.00      0.227     0.440     0.879
+carousel host 1024 30x48     bounded           36528       35.1      -9.59      0.521     0.655     1.309
+carousel host 1024 30x48     b:eject-only      36880       35.0      -9.43      0.493     0.628     1.255
+carousel host 1024 30x48     b:no-reenter      35152       35.7     -10.19      0.624     0.752     1.504
+
+carousel host 2048 16x64     oracle:lru        81920        0.3      +0.00      0.411     0.710     1.420
+carousel host 2048 16x64     copy-all          81920        0.3      +0.00      0.133     0.432     0.864
+carousel host 2048 16x64     bounded           81920        0.3      +0.00      0.159     0.459     0.917
+carousel host 2048 16x64     b:eject-only      81920        0.3      +0.00      0.130     0.429     0.859
+carousel host 2048 16x64     b:no-reenter      81920        0.3      +0.00      0.157     0.456     0.912
+
+carousel host 2048 22x64     oracle:lru       112640        0.4      +0.00      0.575     0.986     1.972
+carousel host 2048 22x64     copy-all         112640        0.4      +0.00      0.185     0.597     1.193
+carousel host 2048 22x64     bounded          112640        0.4      +0.00      0.337     0.748     1.497
+carousel host 2048 22x64     b:eject-only     112640        0.4      +0.00      0.183     0.594     1.188
+carousel host 2048 22x64     b:no-reenter     112640        0.4      +0.00      0.337     0.748     1.496
+
+carousel host 2048 30x48     oracle:lru       115200        0.5      +0.00      0.622     1.043     2.085
+carousel host 2048 30x48     copy-all         115200        0.5      +0.00      0.223     0.643     1.287
+carousel host 2048 30x48     bounded          115200        0.5      +0.00      0.466     0.887     1.774
+carousel host 2048 30x48     b:eject-only     115200        0.5      +0.00      0.218     0.639     1.278
+carousel host 2048 30x48     b:no-reenter     115200        0.5      +0.00      0.517     0.938     1.876
+
+zipf host 512 16x64          oracle:lru        64576        7.9      +2.34      0.266     0.356     0.712
+zipf host 512 16x64          copy-all          59264       10.2      +0.00      0.136     0.259     0.517
+zipf host 512 16x64          bounded           61776        9.1      +1.11      0.203     0.287     0.574
+zipf host 512 16x64          b:eject-only      61328        9.3      +0.91      0.191     0.280     0.559
+zipf host 512 16x64          b:no-reenter      62256        8.9      +1.32      0.232     0.312     0.623
+
+zipf host 512 22x64          oracle:lru        77040       16.1      +5.65      0.419     0.545     1.090
+zipf host 512 22x64          copy-all          64208       21.7      +0.00      0.193     0.313     0.627
+zipf host 512 22x64          bounded           74368       17.2      +4.47      0.322     0.438     0.876
+zipf host 512 22x64          b:eject-only      74192       17.3      +4.39      0.313     0.432     0.864
+zipf host 512 22x64          b:no-reenter      74672       17.1      +4.60      0.374     0.479     0.958
+
+zipf host 512 30x48          oracle:lru        81888       15.2      +5.77      0.419     0.515     1.029
+zipf host 512 30x48          copy-all          68784       21.0      +0.00      0.224     0.363     0.726
+zipf host 512 30x48          bounded           79360       16.3      +4.65      0.383     0.476     0.952
+zipf host 512 30x48          b:eject-only      78864       16.5      +4.44      0.341     0.439     0.878
+zipf host 512 30x48          b:no-reenter      80000       16.0      +4.93      0.407     0.499     0.998
+
+zipf host 1024 16x64         oracle:lru        77232        2.3      +1.80      0.266     0.402     0.805
+zipf host 1024 16x64         copy-all          73136        4.1      +0.00      0.139     0.341     0.682
+zipf host 1024 16x64         bounded           76080        2.9      +1.30      0.207     0.341     0.682
+zipf host 1024 16x64         b:eject-only      75264        3.2      +0.94      0.150     0.283     0.566
+zipf host 1024 16x64         b:no-reenter      76080        2.9      +1.30      0.227     0.361     0.722
+
+zipf host 1024 22x64         oracle:lru        90784       10.0      +1.09      0.419     0.595     1.191
+zipf host 1024 22x64         copy-all          88304       11.1      +0.00      0.195     0.439     0.879
+zipf host 1024 22x64         bounded           92928        9.1      +2.03      0.320     0.514     1.028
+zipf host 1024 22x64         b:eject-only      91504        9.7      +1.41      0.254     0.438     0.877
+zipf host 1024 22x64         b:no-reenter      93504        8.8      +2.29      0.355     0.537     1.074
+
+zipf host 1024 30x48         oracle:lru        89856       11.7      +2.20      0.419     0.544     1.088
+zipf host 1024 30x48         copy-all          84864       13.9      +0.00      0.240     0.468     0.937
+zipf host 1024 30x48         bounded           92192       10.7      +3.22      0.392     0.531     1.062
+zipf host 1024 30x48         b:eject-only      91600       10.9      +2.96      0.301     0.436     0.872
+zipf host 1024 30x48         b:no-reenter      92288       10.6      +3.27      0.411     0.546     1.091
+
+zipf host 2048 16x64         oracle:lru        81920        0.3      +0.00      0.266     0.420     0.839
+zipf host 2048 16x64         copy-all          81920        0.3      +0.00      0.133     0.287     0.574
+zipf host 2048 16x64         bounded           81920        0.3      +0.00      0.140     0.294     0.589
+zipf host 2048 16x64         b:eject-only      81920        0.3      +0.00      0.129     0.285     0.569
+zipf host 2048 16x64         b:no-reenter      81920        0.3      +0.00      0.138     0.292     0.585
+
+zipf host 2048 22x64         oracle:lru       111616        0.8      +1.56      0.419     0.671     1.343
+zipf host 2048 22x64         copy-all         108064        2.4      +0.00      0.198     0.444     0.887
+zipf host 2048 22x64         bounded          111216        1.0      +1.39      0.280     0.533     1.067
+zipf host 2048 22x64         b:eject-only     110832        1.2      +1.22      0.185     0.437     0.874
+zipf host 2048 22x64         b:no-reenter     111744        0.8      +1.62      0.284     0.532     1.064
+
+zipf host 2048 30x48         oracle:lru       111360        2.2      +1.95      0.419     0.622     1.245
+zipf host 2048 30x48         copy-all         106928        4.2      +0.00      0.241     0.461     0.921
+zipf host 2048 30x48         bounded          110592        2.6      +1.61      0.354     0.559     1.117
+zipf host 2048 30x48         b:eject-only     109792        2.9      +1.26      0.237     0.437     0.875
+zipf host 2048 30x48         b:no-reenter     110800        2.5      +1.70      0.374     0.577     1.154
+
+hot host 512 16x64           oracle:lru        71680        4.8      +0.20      0.177     0.205     0.410
+hot host 512 16x64           copy-all          71216        5.0      +0.00      0.122     0.301     0.603
+hot host 512 16x64           bounded           72608        4.4      +0.61      0.171     0.205     0.410
+hot host 512 16x64           b:eject-only      72592        4.4      +0.61      0.156     0.196     0.393
+hot host 512 16x64           b:no-reenter      72736        4.3      +0.67      0.183     0.219     0.439
+
+hot host 512 22x64           oracle:lru        96848        7.3      +3.10      0.304     0.388     0.775
+hot host 512 22x64           copy-all          89792       10.4      +0.00      0.165     0.373     0.745
+hot host 512 22x64           bounded           96784        7.4      +3.08      0.262     0.348     0.696
+hot host 512 22x64           b:eject-only      96160        7.6      +2.80      0.238     0.345     0.691
+hot host 512 22x64           b:no-reenter      96496        7.5      +2.95      0.281     0.359     0.717
+
+hot host 512 30x48           oracle:lru        97904        8.1      +1.58      0.352     0.440     0.880
+hot host 512 30x48           copy-all          94320        9.7      +0.00      0.205     0.451     0.903
+hot host 512 30x48           bounded           96928        8.6      +1.15      0.335     0.427     0.854
+hot host 512 30x48           b:eject-only      96496        8.8      +0.96      0.280     0.373     0.746
+hot host 512 30x48           b:no-reenter      97104        8.5      +1.22      0.345     0.431     0.863
+
+hot host 1024 16x64          oracle:lru        76800        2.5      +0.34      0.177     0.224     0.447
+hot host 1024 16x64          copy-all          76032        2.9      +0.00      0.134     0.282     0.564
+hot host 1024 16x64          bounded           78192        1.9      +0.95      0.164     0.220     0.441
+hot host 1024 16x64          b:eject-only      77920        2.0      +0.83      0.138     0.191     0.382
+hot host 1024 16x64          b:no-reenter      78400        1.8      +1.04      0.169     0.226     0.452
+
+hot host 1024 22x64          oracle:lru        99760        6.1      +0.99      0.304     0.398     0.796
+hot host 1024 22x64          copy-all          97504        7.0      +0.00      0.185     0.446     0.893
+hot host 1024 22x64          bounded          103424        4.4      +2.60      0.263     0.375     0.750
+hot host 1024 22x64          b:eject-only     102432        4.9      +2.17      0.216     0.331     0.662
+hot host 1024 22x64          b:no-reenter     102880        4.7      +2.37      0.283     0.394     0.787
+
+hot host 1024 30x48          oracle:lru       100608        6.9      +1.72      0.352     0.450     0.899
+hot host 1024 30x48          copy-all          96704        8.7      +0.00      0.228     0.494     0.988
+hot host 1024 30x48          bounded          102464        6.1      +2.53      0.339     0.451     0.902
+hot host 1024 30x48          b:eject-only     102288        6.2      +2.46      0.260     0.367     0.734
+hot host 1024 30x48          b:no-reenter     102624        6.1      +2.60      0.345     0.451     0.901
+
+hot host 2048 16x64          oracle:lru        81920        0.3      +0.00      0.177     0.242     0.485
+hot host 2048 16x64          copy-all          81920        0.3      +0.00      0.133     0.198     0.396
+hot host 2048 16x64          bounded           81920        0.3      +0.00      0.133     0.198     0.396
+hot host 2048 16x64          b:eject-only      81920        0.3      +0.00      0.127     0.194     0.388
+hot host 2048 16x64          b:no-reenter      81920        0.3      +0.00      0.130     0.196     0.391
+
+hot host 2048 22x64          oracle:lru       112640        0.4      +0.45      0.304     0.445     0.891
+hot host 2048 22x64          copy-all         111616        0.8      +0.00      0.188     0.325     0.651
+hot host 2048 22x64          bounded          111952        0.7      +0.15      0.237     0.381     0.761
+hot host 2048 22x64          b:eject-only     111696        0.8      +0.04      0.182     0.328     0.655
+hot host 2048 22x64          b:no-reenter     112192        0.6      +0.25      0.238     0.378     0.755
+
+hot host 2048 30x48          oracle:lru       112896        1.5      +0.68      0.352     0.495     0.989
+hot host 2048 30x48          copy-all         111360        2.2      +0.00      0.233     0.370     0.740
+hot host 2048 30x48          bounded          112528        1.7      +0.51      0.315     0.461     0.923
+hot host 2048 30x48          b:eject-only     111952        2.0      +0.26      0.227     0.368     0.736
+hot host 2048 30x48          b:no-reenter     112576        1.7      +0.54      0.325     0.467     0.934

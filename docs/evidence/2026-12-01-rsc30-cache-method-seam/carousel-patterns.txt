@@ -39,8 +39,7 @@ b:eject-only       67552     15008   3/80       3087    4222     2063      156  
 b:no-reenter       73008      9552   2/80       5237    4563     1668        0    2545        0
 b:no-reserve       70416     12144   2/80       4592    4401     1828        0    1740        0
 
-gpu 512 entries (cache parW prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
-t 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns carousel
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x 64), 6 cycles, returns carousel
                   reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
 oracle:lru             0    113520   0/110      9843       0     8819        -       -        -
 oracle:belady     112640       880 110/110         -       -     1779        -       -        -
@@ -80,8 +79,7 @@ b:eject-only      112640       880 110/110      3128    7040     1080      230  
 b:no-reenter      112640       880 110/110      5768    7040      991        0    2729        0
 b:no-reserve      112640       880 110/110      5773    7040     1022        0    2703        0
 
-gpu 512 entries (cache part 384 after the schedulerW prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
-'s quarter), host 2048, working set 1440 (30 x 48), 6 cycles, returns carousel
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1440 (30 x 48), 6 cycles, returns carousel
                   reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
 oracle:lru        115200      1200 150/150     10650    7200     1402        -       -        -
 oracle:belady     115200      1200 150/150         -       -     1402        -       -        -
@@ -121,8 +119,7 @@ b:eject-only       78864     37536  78/150      5843    1669     5331      334  
 b:no-reenter       80000     36400  77/150      6974    1569     5203      290    1259        0
 b:no-reserve       79360     37040  77/150      6556    1591     5279      290     765        0
 
-gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, 
-024 (16 x 64), 6 cycles, returns zipf
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1024 (16 x 64), 6 cycles, returns zipf
                   reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
 oracle:lru         77232      5328  74/80       4548    2341     1183        -       -        -
 oracle:belady      81920       640  80/80          -       -      890        -       -        -
@@ -163,8 +160,7 @@ b:no-reenter       81920       640  80/80       2368    2639       67        0  
 b:no-reserve       81920       640  80/80       2399    2641       96        0     255        0
 
 gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles, returns zipf
-   W prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
-               reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
 oracle:lru        111616      1904 109/110      7181    4314      819        -       -        -
 oracle:belady     112640       880 110/110         -       -      755        -       -        -
 copy-all          108064      5456 105/110      3386    4211     1346        0       0        0
@@ -204,8 +200,7 @@ b:no-reenter       96496     17024  80/110      4814    1326     3410      660  
 b:no-reserve       96784     16736  83/110      4479    1476     3467      773     500        0
 
 gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1440 (30 x 48), 6 cycles, returns hot
-                  reused     fresh    whole  to_hW prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
-ost    back hostlost  flushed  revoke heldback
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
 oracle:lru         97904     18496 127/150      6030    1499     4019        -       -        -
 oracle:belady     114176      2224 148/150         -       -     3002        -       -        -
 copy-all           94320     22080 118/150      3516    4213     2752      536       0        0
