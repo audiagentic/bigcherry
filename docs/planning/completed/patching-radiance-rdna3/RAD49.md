@@ -2,7 +2,7 @@
 id: RAD49
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-11-08T11:39:12.700554+00:00'
 breadth: ''
 skill: advanced
@@ -62,6 +62,8 @@ No P2P (host-memory transport only). No hand-picked budgets: derive from runtime
 
 2026-11-30 RV4831: updated successor map: ENG01 absorbs ENG03/VTP54 attribution; VTP55 absorbs RAD28/29/30/54 mechanisms; RHP09/16 own costs/policy, RHP13 deferred. RAD23/41/51, HL02/05 and RAD50 independent. Keep pending for remaining exact ownership audit (native INT8/HC recipe, fused-gather/per-layer consumer and external Strata evidence); no topology requalification or default promotion. Historical negative and context confounder unchanged.
 
+2026-11-30 RV4862: superseded after residual ownership audit. Historical TP2 negative and context confounder unchanged; ENG01 current attribution/missing raw provenance, RAD43 integer experts, VTP37 shared HC, RAD23 fused gather and per-layer consumer, RHP09/16 cost/policy, VTP55 handoff, RAD41 encoding, RAD46 quality, HL02/RAD50 safety. RHP13/RAD51/HL05/TK05 deferred, prior TK/HL dispositions intact. BCOP37 deprecated external Strata; MEN05 conditional comparison, MEN29 completed storage. All named historical runs preserved in original document, exact raw folders not located in inspected paths; no topology replay qualification or default promotion.
+
 ## Change Log
 
 - 2026-11-08T11:39:12.700554+00:00 (created-by): Created by agent
@@ -95,3 +97,6 @@ The RX 6900 XT tail does not pay behind TP2 yet (its expert compute ~3.9 ms a re
 - 2026-11-20T02:23:02.849033+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
 - RV4831
 - 2026-11-30T02:49:17.433361+00:00 (updated-by): Updated: section:notes
+- RV4862
+- 2026-11-30T03:52:06.097990+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:55:13.948276+00:00 (state-transition): State: pending → superseded

@@ -141,7 +141,7 @@ Historical original scope before 2026-11-30 consolidation (not execution instruc
 
 3a. **gfx1100 int8 rows at 17-32 rows (2026-11-14).** `kbench-1/xtx.md`: `gemm_i8a8_nt_m16` is flat to M=9 (12288 x 5120: 91 us, ~691 GB/s) and costs 162 us at M=18 and 144 us at M=32; the R9700's row is flat to M=32 (105-108 us). Six and eight streams at depth 3 issue 24 and 32 rows, and the XTX ranks set the decode pace. Sweep every M from 10 to 32 at the TP3 per-rank shapes; if the band holds, a row that reads the weight once for up to 32 rows in libr3, gfx1201 untouched. ABBA at 4/6/8 streams with decode-only tok/s; KLD against BF16; stress. Expected decode-only +9% to +22% at 6-8 streams.
 
-
+2026-11-30 RV4862: RAD49 residual HC mixing matrix INT8 recipe/provider investigation belongs to shared native family census. Audit actual current model HC format and reached provider/recipe; consider format change only if supported and measured exposed gain with independent MEN05 quality, immutable artifact and MEN17 admission; otherwise explicit no-reach/no-go. No mandatory stale FP8 trunk or HC conversion. RAD43 owns actual integer expert kernels.
 
 ## Results (2026-11-13)
 
@@ -374,3 +374,4 @@ Evidence: `docs/evidence/2026-11-23-27b-decode-gemm-efficiency/README.md` sectio
 - 2026-11-30T03:04:25.892899+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T03:04:33.106129+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:08:11.311789+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:50:58.055759+00:00 (updated-by): Updated: section:notes

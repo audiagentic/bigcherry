@@ -121,6 +121,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 
 2026-11-30 RV4824: RCS28 superseded here; existing native_scope importer is plan only, no qualification. Current families include draft_u2, IQ8R, I8 head, IQR run512, Flash-Next INT8 trunk/expert and real vocab partitions; reuse exact historical receipts, do not reschedule delivered oracles as missing. Vocab timing nonpass and changed-code replay gaps retained; U4 I8-table drafter, HC provider, protected BF16 worker, retained KV/store/refusal and actual all-rank issue still require evidence where reached. Preserve all prior acceptance subsections and Notes Append as historical coverage, current format scope controls. No new receipt/store or hardware pass.
 
+2026-11-30 RV4861: absorbs VTP45 steps2/3: only if actual new supported geometry, generate selftest instantiation from current layout/geometry catalogue, check real built plugin coverage (negative dropped row), reduce allowlist; historical 608 kernels/21 packed cases not current proof. For current supported shapes declaration refusal names full layout/head_dim/gqa/block/operation/arch tuple, negative unsupported block/fused operation. Reuse RCS26 provider inventory and RCS12 guard; no retired packed positive sweep.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -152,3 +154,4 @@ No replay: the family's kernel code is identical to the release, and there is no
 - 2026-11-30T02:31:06.009242+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:31:13.875301+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:31:21.818749+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:50:20.251818+00:00 (updated-by): Updated: section:notes

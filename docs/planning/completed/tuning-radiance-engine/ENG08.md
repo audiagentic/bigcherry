@@ -2,7 +2,7 @@
 id: ENG08
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: superseded
 created-at: '2026-11-19T21:44:41.041586+00:00'
 breadth: ''
 skill: ''
@@ -61,6 +61,8 @@ flashnext-4gpu serves at depth 4 with the live policy active and the evidence co
 
 2026-11-20 clarification (RV4244): dated evidence states production key c2a1aa0e omits MTP depth and store rejects a duplicate depth-4 calibration. This conflicts with the earlier step assumption of a distinct key. Resolve against the current RUM/native reader before the A/B; no policy-OFF measurement or stale record satisfies the policy-ON gate.
 
+2026-11-30 RV4860: superseded by ENG02. Complete calibrated fixed3/4 ON ABBA and independent quality transfer. Current v3 key excludes depth, duplicate record refused; ON still unproven. Owner hold and original OFF evidence retained.
+
 ## Change Log
 
 - 2026-11-19T21:44:41.041586+00:00 (created-by): Created by agent
@@ -71,3 +73,6 @@ flashnext-4gpu serves at depth 4 with the live policy active and the evidence co
 
 - RV4244
 - 2026-11-20T02:33:19.279510+00:00 (updated-by): Updated: section:steps, section:validation, section:notes
+- RV4860
+- 2026-11-30T03:51:51.258330+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:54:59.098363+00:00 (state-transition): State: pending → superseded

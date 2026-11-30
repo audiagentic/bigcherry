@@ -2,7 +2,7 @@
 id: VTP45
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-18T07:19:07.714328+00:00'
 breadth: ''
 skill: advanced
@@ -64,7 +64,15 @@ Per step: 1 a repeatability table (N recordings per load condition) and either a
 
 Created 2026-11-18 when VTP44 closed. Evidence: docs/evidence/2026-11-16-vtp44-generic-kv-layouts/ (FLASHNEXT-REPLAY.md, FLASHNEXT-REPLAY-11DOCS.md, LAYOUT-SMOKE.md, rad0042-selftest/).
 
+2026-11-30 RV4861: superseded, all seven steps mapped: 1/6 RAD08 repeatability and prose/code/32K/R9700 reference; 2/3 RCS27 conditional new geometry selftests and full tuple refusals; 4/7 ENG04 supported helper-free and quiet layout smoke; 5 RHP01 protected stats promotion/route hooks with RCS12 and MEN17. rad0043 still diagnostic. No old packed positive sweep, no missing proof classified passed.
+
 ## Change Log
 
 - 2026-11-18T07:19:07.714328+00:00 (created-by): Created by agent
 - 2026-11-18T07:19:28.605487+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+
+## Reviews
+
+- RV4861
+- 2026-11-30T03:51:58.849406+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:55:06.408391+00:00 (state-transition): State: pending → superseded
