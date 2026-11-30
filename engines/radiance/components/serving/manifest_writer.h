@@ -104,7 +104,7 @@ struct NativeWriterOutcome {
 /* Throws std::runtime_error with the failing step's message; a cache miss and a host-pool change are results, not errors. */
 NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request);
 
-/* spec.processes.helper_common as the manifest emits it for these resolved values (helper_profile.toml, resolved rows taken
+/* spec.processes.helper_common as the manifest emits it for these resolved values (helper_profile.yaml, resolved rows taken
  * from the values): what the helpers run with unless an experiment patches a helper. */
 nlohmann::json helper_common_settings(const nlohmann::json& values);
 
