@@ -19,13 +19,16 @@ namespace {
 
 class BoundedWriteback final : public CacheMethod {
 public:
+    explicit BoundedWriteback(BoundedWritebackOptions o) : opt(o) {}
+    BoundedWritebackOptions opt;
     std::string_view name() const override { return "bounded-writeback"; }
     WritebackStyle writeback_style() const override { return WritebackStyle::Bounded; }
 
     void plan_writeback(const WritebackRequest& q, WritebackPlan& plan) override {
         int64_t budget = q.batch_limit;
         int64_t free = q.host_free_slots;
-        bool replicas_left = q.replicas != nullptr, leaf_pulled = false, leaves_left = q.host_leaves != nullptr;
+        bool replicas_left = q.replicas != nullptr && opt.revoke, leaf_pulled = false,
+             leaves_left = q.host_leaves != nullptr;
         Candidate leaf;
         /* The victim for `c`: a replica, else the least valuable host leaf if it is worth strictly less. */
         auto victim_for = [&](const Candidate& c, uint32_t* id) {
@@ -66,7 +69,7 @@ public:
             /* The batch ran out with demand still waiting: no speculative copy jumps ahead of it. */
             if (walk && budget <= 0) demand_left = true;
         }
-        if (demand_left || !q.speculative) return;
+        if (demand_left || !q.speculative || !opt.speculative) return;
         Candidate c;
         while (budget > 0 && free > 0 && q.speculative->next(&c)) {
             plan.copy.push_back(c.id);
@@ -110,6 +113,8 @@ public:
 
 }  // namespace
 
-std::unique_ptr<CacheMethod> make_bounded_writeback() { return std::make_unique<BoundedWriteback>(); }
+std::unique_ptr<CacheMethod> make_bounded_writeback(BoundedWritebackOptions o) {
+    return std::make_unique<BoundedWriteback>(o);
+}
 
 }  // namespace bc::kv_cache

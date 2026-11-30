@@ -26,6 +26,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <list>
+#include <set>
+#include <unordered_map>
 #include <vector>
 
 using namespace rad;
@@ -56,12 +59,17 @@ struct Result {
     int64_t returns = 0, reused = 0, fresh = 0, whole = 0;
     int64_t steps = 0, reachable = 0, duplicates = 0;
     int64_t host_lost = 0, subtree = 0, to_host = 0, promoted = 0, flushed = 0, revoked = 0, broken = 0;
+    int64_t held_back = 0, demoted = 0, demoted_by_trim = 0, evicted = 0;
 };
+
+/* The variants compared: the two methods, and bounded-writeback with one switch each. */
+enum Variant { CopyAll, Bounded, EjectOnly, NoReenter, NoReserve };
+const char* kVariant[] = { "copy-all", "bounded", "b:eject-only", "b:no-reenter", "b:no-reserve" };
 
 class Carousel {
 public:
-    Carousel(const char* method, int gpu, int host, int convs, int each)
-        : method_(method), convs_(convs), each_(each) {
+    Carousel(Variant variant, int gpu, int host, int convs, int each)
+        : method_(variant == CopyAll ? "copy-all" : "bounded-writeback"), convs_(convs), each_(each) {
         cfg_.vram_weights_mib = 1;
         cfg_.gpu_headroom_mib = 1;
         cfg_.host_pool_mib = 0;
@@ -78,8 +86,12 @@ public:
         c.host_cap_bytes = (int64_t)host * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
-        c.method = method;
+        c.method = method_;
         ok_ = ok_ && tiers_.configure(c) >= 0 && tiers_.host_on();
+        if (variant == EjectOnly)
+            CacheMethodTestAccess::set(tiers_, bc::kv_cache::make_bounded_writeback({ false, false }));
+        if (variant == NoReenter) CacheMethodTestAccess::replica_gap(pc_, true);
+        if (variant == NoReserve) CacheMethodTestAccess::cushion_reserve(pc_, false);
         pc_.set_tiers(&tiers_);
         tiers_.set_drop_sink([this](const BlockHash& h) { pc_.drop_offdevice(h); });
         binding_ = std::make_unique<PCBinding<PrefixCache>>(&pc_);
@@ -142,6 +154,9 @@ public:
         r_.to_host = tiers_.stats().to_host;
         r_.promoted = tiers_.stats().promoted;
         r_.revoked = tiers_.stats().revoked;
+        r_.held_back = tiers_.stats().held_back;
+        r_.demoted = tiers_.stats().dropped;
+        r_.evicted = pc_.stats().evictions;
         return r_;
     }
 
@@ -218,7 +233,7 @@ private:
         const int64_t total = kv_.total_blocks(G), reserve = total / 4;
         pc_.note_reserve(G, reserve);
         const int64_t short_by = reserve - (total - kv_.held_blocks(G));
-        if (short_by > 0) (void)pc_.trim(short_by);
+        if (short_by > 0) r_.demoted_by_trim += pc_.trim(short_by);
     }
 
     const char* method_;
@@ -242,11 +257,91 @@ struct Random {
 };
 }  // namespace
 
-int main(int argc, char** argv) {
-    const int gpu = argc > 1 ? std::atoi(argv[1]) : 512, host = argc > 2 ? std::atoi(argv[2]) : 1024;
-    const int convs = argc > 3 ? std::atoi(argv[3]) : 22, each = argc > 4 ? std::atoi(argv[4]) : 64;
-    const int cycles = argc > 5 ? std::atoi(argv[5]) : 6;
-    /* The schedule, once: every conversation in a fixed order each cycle, a competitor of 4-24 entries after each. */
+/* Upper bounds on the same schedule, with no engine in the way: an entry is a (conversation, block) or a competitor
+ * block; a request reuses the prefix of its chain that is held anywhere. LRU: VRAM and host as one disjoint list,
+ * VRAM the most recent part, an entry copied to the host exactly when it leaves VRAM and brought back when hit.
+ * Belady: the same combined capacity, giving up the entry used again furthest in the future (prefix closure
+ * ignored, so this bounds it from above). */
+struct Oracle {
+    int64_t returns = 0, reused = 0, fresh = 0, whole = 0, copies = 0, restores = 0, lost = 0;
+};
+
+Oracle oracle(const std::vector<Step>& schedule, int convs, int each, int64_t vram, int64_t host, bool belady) {
+    auto keys = [&](const Step& s) {
+        std::vector<uint64_t> k;
+        const int n = s.visit ? each : s.entries;
+        for (int b = 0; b < n; ++b)
+            k.push_back(s.visit ? ((uint64_t)s.conv << 20) | (uint64_t)b
+                                : (1ull << 40) | ((uint64_t)s.conv << 20) | (uint64_t)b);
+        return k;
+    };
+    Oracle o;
+    std::unordered_map<uint64_t, std::vector<size_t>> uses;   /* request indices, latest last */
+    for (size_t i = schedule.size(); i-- > 0;)
+        for (uint64_t k : keys(schedule[i])) uses[k].push_back(i);
+    std::list<uint64_t> lv, lh;                                /* LRU: front most recent */
+    std::unordered_map<uint64_t, std::pair<bool, std::list<uint64_t>::iterator>> at;   /* in VRAM?, place */
+    std::set<std::pair<size_t, uint64_t>> by_next;              /* Belady: (next use, key) */
+    std::unordered_map<uint64_t, size_t> next_of;
+    const size_t never = (size_t)-1;
+    for (size_t i = 0; i < schedule.size(); ++i) {
+        const Step& s = schedule[i];
+        const std::vector<uint64_t> k = keys(s);
+        int64_t hit = 0;
+        while (hit < (int64_t)k.size() && (belady ? next_of.count(k[(size_t)hit]) : at.count(k[(size_t)hit]))) ++hit;
+        if (s.visit && i >= (size_t)(2 * convs)) {
+            ++o.returns;
+            o.reused += hit * kBlock;
+            o.fresh += (int64_t)k.size() * kBlock + kBlock / 2 - hit * kBlock;
+            if (hit >= each - 1) ++o.whole;
+        }
+        for (uint64_t key : k) {
+            std::vector<size_t>& u = uses[key];
+            if (!u.empty() && u.back() == i) u.pop_back();
+        }
+        if (belady) {
+            for (uint64_t key : k) {
+                auto n = next_of.find(key);
+                if (n != next_of.end()) by_next.erase({ n->second, key });
+                const size_t nx = uses[key].empty() ? never : uses[key].back();
+                next_of[key] = nx;
+                by_next.insert({ nx, key });
+            }
+            while ((int64_t)by_next.size() > vram + host) {
+                auto last = std::prev(by_next.end());
+                next_of.erase(last->second);
+                by_next.erase(last);
+                ++o.lost;
+            }
+            continue;
+        }
+        /* Deepest first to the front, so the chain's first block ends most recent (as the engine stamps it). */
+        for (size_t b = k.size(); b-- > 0;) {
+            auto a = at.find(k[b]);
+            if (a != at.end()) {
+                if (!a->second.first) ++o.restores;
+                (a->second.first ? lv : lh).erase(a->second.second);
+            }
+            lv.push_front(k[b]);
+            at[k[b]] = { true, lv.begin() };
+        }
+        while ((int64_t)lv.size() > vram) {
+            const uint64_t key = lv.back();
+            lv.pop_back();
+            lh.push_front(key);
+            at[key] = { false, lh.begin() };
+            ++o.copies;
+        }
+        while ((int64_t)lh.size() > host) {
+            at.erase(lh.back());
+            lh.pop_back();
+            ++o.lost;
+        }
+    }
+    return o;
+}
+
+void compare(int gpu, int host, int convs, int each, int cycles, int* bad) {
     Random rng{ 0x2545f4914f6cdd1dull };
     std::vector<Step> schedule;
     for (int cy = 0; cy < cycles; ++cy)
@@ -254,30 +349,51 @@ int main(int argc, char** argv) {
             schedule.push_back({ true, c, 0 });
             schedule.push_back({ false, cy * convs + c, rng.between(4, 24) });
         }
-    std::printf("gpu %d entries, host %d, working set %d (%d x %d), %d cycles, %zu requests\n", gpu, host,
-                convs * each, convs, each, cycles, schedule.size());
-    std::printf("%-18s %10s %10s %8s %11s %9s %9s %8s %8s %8s %8s %7s %6s\n", "method", "reused", "fresh", "whole",
-                "reachable", "dup", "hostlost", "subtree", "to_host", "back", "flushed", "revoke", "broken");
-    int bad = 0;
-    for (const char* method : { "copy-all", "bounded-writeback" }) {
-        Carousel c(method, gpu, host, convs, each);
-        if (!c.ok()) {
-            std::fprintf(stderr, "%s: setup failed\n", method);
-            return 2;
-        }
-        for (size_t i = 0; i < schedule.size(); ++i)
-            c.run(schedule[i], i >= (size_t)(2 * convs));   /* the first cycle only fills */
-        const Result r = c.result();
-        std::printf("%-18s %10lld %10lld %3lld/%-4lld %11lld %9lld %9lld %8lld %8lld %8lld %8lld %7lld %6lld\n", method,
-                    (long long)r.reused, (long long)r.fresh, (long long)r.whole, (long long)r.returns,
-                    (long long)(r.reachable / r.steps), (long long)(r.duplicates / r.steps), (long long)r.host_lost,
-                    (long long)r.subtree, (long long)r.to_host, (long long)r.promoted, (long long)r.flushed,
-                    (long long)r.revoked, (long long)r.broken);
-        bad += r.broken > 0;
+    std::printf("\ngpu %d entries (cache part %d after the scheduler's quarter), host %d, working set %d (%d x %d), "
+                "%d cycles\n", gpu, gpu - gpu / 4, host, convs * each, convs, each, cycles);
+    std::printf("%-14s %9s %9s %8s %8s %7s %8s %8s %7s %8s\n", "", "reused", "fresh", "whole", "to_host", "back",
+                "hostlost", "flushed", "revoke", "heldback");
+    for (const bool belady : { false, true }) {
+        const Oracle o = oracle(schedule, convs, each, gpu - gpu / 4, host, belady);
+        std::printf("%-14s %9lld %9lld %3lld/%-4lld %8s %7s %8lld %8s %7s %8s\n", belady ? "oracle:belady" : "oracle:lru",
+                    (long long)o.reused, (long long)o.fresh, (long long)o.whole, (long long)o.returns,
+                    belady ? "-" : std::to_string(o.copies).c_str(), belady ? "-" : std::to_string(o.restores).c_str(),
+                    (long long)o.lost, "-", "-", "-");
     }
-    std::printf("columns: reused/fresh prompt tokens over returning visits; whole = visits that reused all but the last "
-                "block of their history; reachable = tokens indexed, dup = entries in VRAM and host, both averaged per "
-                "request; hostlost = host entries given up (host_drops); subtree = entries removed with an ancestor; "
-                "to_host/back = entries copied out and restored; flushed = copies a request waited for\n");
+    for (const Variant v : { CopyAll, Bounded, EjectOnly, NoReenter, NoReserve }) {
+        Carousel c(v, gpu, host, convs, each);
+        if (!c.ok()) {
+            std::fprintf(stderr, "%s: setup failed\n", kVariant[v]);
+            ++*bad;
+            return;
+        }
+        for (size_t i = 0; i < schedule.size(); ++i) c.run(schedule[i], i >= (size_t)(2 * convs));
+        const Result r = c.result();
+        std::printf("%-14s %9lld %9lld %3lld/%-4lld %8lld %7lld %8lld %8lld %7lld %8lld%s\n", kVariant[v],
+                    (long long)r.reused, (long long)r.fresh, (long long)r.whole, (long long)r.returns,
+                    (long long)r.to_host, (long long)r.promoted, (long long)r.host_lost, (long long)r.flushed,
+                    (long long)r.revoked, (long long)r.held_back, r.broken ? "  INVARIANT BROKEN" : "");
+        *bad += r.broken > 0;
+        if (v == CopyAll)
+            std::printf("  copy-all: %lld copies to host, %lld VRAM copies given up after (%lld of them by the reserve "
+                        "trim), %lld entries lost\n", (long long)r.to_host, (long long)r.demoted,
+                        (long long)r.demoted_by_trim, (long long)r.evicted);
+    }
+}
+
+int main(int argc, char** argv) {
+    int bad = 0;
+    if (argc > 5) {
+        compare(std::atoi(argv[1]), std::atoi(argv[2]), std::atoi(argv[3]), std::atoi(argv[4]), std::atoi(argv[5]),
+                &bad);
+    } else {
+        for (const int host : { 512, 1024, 2048 })
+            for (const auto& [convs, each] : { std::pair{ 16, 64 }, std::pair{ 22, 64 }, std::pair{ 30, 48 } })
+                compare(512, host, convs, each, 6, &bad);
+    }
+    std::printf("\nreused/fresh: prompt tokens over returning visits (the first cycle fills); whole: visits reusing all "
+                "but the last block of their history; to_host/back: entries copied out / restored; hostlost: host "
+                "entries given up (oracles: entries lost); flushed: copies a request waited for; heldback: copies a "
+                "full host did not take (copy-all)\n");
     return bad ? 1 : 0;
 }

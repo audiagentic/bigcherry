@@ -1,0 +1,102 @@
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1024 (16 x 64), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0     82560   0/80       7034       0     6522        -       -        -
+oracle:belady      71680     10880  70/80          -       -     2042        -       -        -
+copy-all           29104     53456   2/80       2371    1819     1404      788       0        0
+  copy-all: 2371 copies to host, 4190 VRAM copies given up after (3402 of them by the reserve trim), 4151 entries lost
+bounded            13968     68592   0/80       6203     873     5593     3281      98        0
+b:eject-only       13840     68720   0/80       6153     865     5641     3437       0        0
+b:no-reenter       14672     67888   0/80       6848     917     5596     3386     740        0
+b:no-reserve       13968     68592   0/80       6203     873     5593     3281      98        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1408 (22 x 64), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    113520   0/110      9843       0     9331        -       -        -
+oracle:belady      71680     41840  70/110         -       -     4851        -       -        -
+copy-all           20592     92928   1/110      2761    1287     1984     1448       0        0
+  copy-all: 2761 copies to host, 4048 VRAM copies given up after (2600 of them by the reserve trim), 7675 entries lost
+bounded                0    113520   0/110      9872       0     9262     5292      98        0
+b:eject-only           0    113520   0/110      9774       0     9262     5397       0        0
+b:no-reenter           0    113520   0/110      9903       0     9262     5310     129        0
+b:no-reserve           0    113520   0/110      9872       0     9262     5292      98        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 512, working set 1440 (30 x 48), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    116400   0/150     10650       0    10138        -       -        -
+oracle:belady      71680     44720  90/150         -       -     5658        -       -        -
+copy-all           13792    102608   0/150      3373     862     2752     2152       0        0
+  copy-all: 3373 copies to host, 4235 VRAM copies given up after (2083 of them by the reserve trim), 9045 entries lost
+bounded                0    116400   0/150     10583       0    10069     2378       2        0
+b:eject-only           0    116400   0/150     10629       0    10117     2417       0        0
+b:no-reenter           0    116400   0/150     10583       0    10069     2378       2        0
+b:no-reserve           0    116400   0/150     10583       0    10069     2378       2        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1024 (16 x 64), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         81920       640  80/80       7034    5120      890        -       -        -
+oracle:belady      81920       640  80/80          -       -      890        -       -        -
+copy-all           78592      3968  48/80       2313    4903     1280        0       0       16
+  copy-all: 2313 copies to host, 7002 VRAM copies given up after (7002 of them by the reserve trim), 1304 entries lost
+bounded            70416     12144   2/80       4592    4401     1828        0    1740        0
+b:eject-only       67552     15008   3/80       3087    4222     2063      156       0        0
+b:no-reenter       73008      9552   2/80       5237    4563     1668        0    2545        0
+b:no-reserve       70416     12144   2/80       4592    4401     1828        0    1740        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1408 (22 x W prefix cache: 8 entries erased with no copy off the card -- the host tier had no room for them in time (--prefix-cache-mib); radiance:prefix_cache_evictions_total counts every one
+64), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    113520   0/110      9843       0     8819        -       -        -
+oracle:belady     112640       880 110/110         -       -     1779        -       -        -
+copy-all           67456     46064   7/110      3221    4216     1856      848       0        0
+  copy-all: 3221 copies to host, 7437 VRAM copies given up after (6589 of them by the reserve trim), 4199 entries lost
+bounded            58048     55472   0/110      6366    3628     5287      353      55        0
+b:eject-only       57840     55680   0/110      6322    3615     5298      586       0        0
+b:no-reenter       56400     57120   0/110      7811    3525     5364     1023    1423        0
+b:no-reserve       58048     55472   0/110      6366    3628     5287      353      55        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 1024, working set 1440 (30 x 48), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru             0    116400   0/150     10650       0     9626        -       -        -
+oracle:belady     112640      3760 145/150         -       -     2586        -       -        -
+copy-all           58320     58080   9/150      3883    3645     2624     1352       0        0
+  copy-all: 3883 copies to host, 7528 VRAM copies given up after (6176 of them by the reserve trim), 5626 entries lost
+bounded            36528     79872   0/150      8923    2283     7422        0     477        0
+b:eject-only       36880     79520   0/150      8440    2305     7416        0       0        0
+b:no-reenter       35152     81248   0/150     10677    2197     7507        0    2146        0
+b:no-reserve       36528     79872   0/150      8923    2283     7422        0     477        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1024 (16 x 64), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru         81920       640  80/80       7034    5120        0        -       -        -
+oracle:belady      81920       640  80/80          -       -        0        -       -        -
+copy-all           81920       640  80/80       2274    5120      234        0       0        0
+  copy-all: 2274 copies to host, 7035 VRAM copies given up after (7035 of them by the reserve trim), 234 entries lost
+bounded            81920       640  80/80       2730    5120      124        0     558        0
+b:eject-only       81920       640  80/80       2231    5120      183      156       0        0
+b:no-reenter       81920       640  80/80       2688    5120      104        0     536        0
+b:no-reserve       81920       640  80/80       2730    5120      124        0     558        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1408 (22 x 64), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        112640       880 110/110      9843    7040      755        -       -        -
+oracle:belady     112640       880 110/110         -       -      755        -       -        -
+copy-all          112640       880 110/110      3174    7040     1134        0       0        0
+  copy-all: 3174 copies to host, 9844 VRAM copies given up after (9844 of them by the reserve trim), 1134 entries lost
+bounded           112640       880 110/110      5773    7040     1022        0    2703        0
+b:eject-only      112640       880 110/110      3128    7040     1080      230       0        0
+b:no-reenter      112640       880 110/110      5768    7040      991        0    2729        0
+b:no-reserve      112640       880 110/110      5773    7040     1022        0    2703        0
+
+gpu 512 entries (cache part 384 after the scheduler's quarter), host 2048, working set 1440 (30 x 48), 6 cycles
+                  reused     fresh    whole  to_host    back hostlost  flushed  revoke heldback
+oracle:lru        115200      1200 150/150     10650    7200     1402        -       -        -
+oracle:belady     115200      1200 150/150         -       -     1402        -       -        -
+copy-all          115200      1200 150/150      3813    7200     1773        0       0        0
+  copy-all: 3813 copies to host, 10651 VRAM copies given up after (10651 of them by the reserve trim), 1773 entries lost
+bounded           115200      1200 150/150      7986    7200     1644        0    4294        0
+b:eject-only      115200      1200 150/150      3740    7200     1692        0       0        0
+b:no-reenter      115200      1200 150/150      8855    7200     1612        0    5195        0
+b:no-reserve      115200      1200 150/150      7986    7200     1644        0    4294        0
+
+reused/fresh: prompt tokens over returning visits (the first cycle fills); whole: visits reusing all but the last block of their history; to_host/back: entries copied out / restored; hostlost: host entries given up (oracles: entries lost); flushed: copies a request waited for; heldback: copies a full host did not take (copy-all)

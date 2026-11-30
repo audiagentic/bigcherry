@@ -170,6 +170,11 @@ std::unique_ptr<CacheMethod> make_cache_method(std::string_view name);
 std::string cache_method_list();
 
 std::unique_ptr<CacheMethod> make_copy_all();
-std::unique_ptr<CacheMethod> make_bounded_writeback();
+/* Switches for the carousel's diagnostics (tests/carousel.cpp): copies into spare room, and replicas given up for room. */
+struct BoundedWritebackOptions {
+    bool speculative = true;
+    bool revoke = true;
+};
+std::unique_ptr<CacheMethod> make_bounded_writeback(BoundedWritebackOptions options = {});
 
 }  // namespace bc::kv_cache

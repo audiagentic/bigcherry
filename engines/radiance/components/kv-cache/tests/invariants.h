@@ -45,6 +45,9 @@ using ParentOf = std::function<bool(const BlockHash& key, BlockHash* parent)>;
 struct CacheMethodTestAccess {
     static void set(IdleTiers& t, std::unique_ptr<bc::kv_cache::CacheMethod> m) { t.method_ = std::move(m); }
     static void set(PrefixCache& c, std::unique_ptr<bc::kv_cache::CacheMethod> m) { c.own_method_ = std::move(m); }
+    /* The carousel's diagnostic switches (prefix.h). */
+    static void cushion_reserve(PrefixCache& c, bool on) { c.cushion_reserve_ = on; }
+    static void replica_gap(PrefixCache& c, bool on) { c.replica_gap_ = on; }
 
     static std::string hex(const BlockHash& h) {
         char s[40];
