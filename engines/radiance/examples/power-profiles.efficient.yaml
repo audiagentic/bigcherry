@@ -18,11 +18,11 @@ profiles:
       - role: engine
         arch: gfx1100
         evidence: docs/reference/power-tuning-evidence-2026-11.md
-        settings: {sclk_max_mhz: 2700, vddgfx_offset_mv: -125}
+        settings: {sclk_max_mhz: 2500, vddgfx_offset_mv: -125}
       - role: "helper*"
         arch: gfx1100
         evidence: docs/reference/power-tuning-evidence-2026-11.md
-        settings: {sclk_max_mhz: 2700, vddgfx_offset_mv: -125}
+        settings: {sclk_max_mhz: 2500, vddgfx_offset_mv: -125}
       - role: engine
         arch: gfx1201
         evidence: docs/reference/power-tuning-evidence-2026-11.md
