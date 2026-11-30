@@ -92,8 +92,11 @@ BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description
           "    /* BC_RSC26_KARG_SHADOW_APPLY: before the first queue exists, so every queue gets its shadow. */\n"
           "#if defined(RAD_HAVE_HIP) && RAD_HAVE_HIP\n"
           "    (void)aql_set_karg_shadow(cfg_.aql_karg_shadow ? 1 : 0);\n"
-          "    if (cfg_.aql_host_kargs && aql_force_host_kargs() != RAD_OK)\n"
-          "        RAD_WARN(\"--aql-host-kargs on: the device layer had already started; kernel arguments stay where they are\");\n"
+          "    if (cfg_.aql_host_kargs && aql_force_host_kargs() != RAD_OK) {\n"
+          "        RAD_ERR(\"--aql-host-kargs on: the device layer had already started, so the kernel-argument rings cannot be moved \"\n"
+          "                \"to host memory; not starting rather than running the experiment on the wrong placement\");\n"
+          "        return RAD_E_STATE;\n"
+          "    }\n"
           "#endif\n",
           "BC_RSC26_KARG_SHADOW_APPLY", "the one place bring-up starts the device layer"),
 ))
@@ -118,7 +121,8 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           "    volatile uint32_t* hdp = nullptr;         /* Dev::hdp_flush where `karg` is VRAM */\n",
           "    volatile uint32_t* hdp = nullptr;         /* Dev::hdp_flush where `karg` is VRAM */\n"
           "    std::vector<char>     kshadow;            /* BC_RSC26_KARG_SHADOW_FIELDS: what the host wrote to each slot */\n"
-          "    std::vector<uint16_t> kshadow_len;        /*   and how many bytes of it */\n",
+          "    std::vector<uint16_t> kshadow_len;        /*   and how many bytes of it */\n"
+          "    std::vector<uint64_t> kshadow_idx;        /*   and for which packet (absolute index + 1; 0 = none) */\n",
           "BC_RSC26_KARG_SHADOW_FIELDS", "the queue's two shadow vectors, empty unless the diagnostic is on"),
     _edit("karg-shadow-create",
           "    s->karg = static_cast<char*>(ka);\n",
@@ -126,6 +130,7 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           "    if (g_karg_shadow.load(std::memory_order_acquire)) {   /* BC_RSC26_KARG_SHADOW_CREATE */\n"
           "        s->kshadow.assign((size_t)(s->mask + 1) * kKargSlot, 0);\n"
           "        s->kshadow_len.assign((size_t)(s->mask + 1), 0);\n"
+          "        s->kshadow_idx.assign((size_t)(s->mask + 1), 0);\n"
           "    }\n",
           "BC_RSC26_KARG_SHADOW_CREATE", "where the ring is placed"),
     _edit("karg-shadow-note",
@@ -137,6 +142,7 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           "    const size_t m = n < kKargSlot ? n : (size_t)kKargSlot;\n"
           "    std::memcpy(s->kshadow.data() + slot * kKargSlot, args, m);\n"
           "    s->kshadow_len[slot] = (uint16_t)m;\n"
+          "    s->kshadow_idx[slot] = idx + 1;\n"
           "}\n\n"
           "inline void publish(Stream* s, uint64_t idx, uint16_t header, uint16_t setup) {\n",
           "BC_RSC26_KARG_SHADOW_NOTE", "before publish(), which both issue paths use"),
@@ -155,28 +161,37 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           '            RAD_ERR("  argument +%u = %#" PRIx64 ": %s", i * 8, w, where_is((uintptr_t)w).c_str());\n        }\n',
           '            RAD_ERR("  argument +%u = %#" PRIx64 ": %s", i * 8, w, where_is((uintptr_t)w).c_str());\n        }\n'
           '        if (!s->kshadow.empty()) {   /* BC_RSC26_KARG_SHADOW_REPORT */\n'
+          "            /* Compared under the queue's submission lock so a submitter cannot rewrite the copy meanwhile, taken without\n"
+          '             * waiting: a submitter may hold it while it waits for the queue to advance. */\n'
           '            const size_t slot = (size_t)(rd & s->mask);\n'
-          '            const char* want = s->kshadow.data() + slot * kKargSlot;\n'
-          '            const size_t n = s->kshadow_len[slot];\n'
-          '            const char* have = static_cast<const char*>(p->kernarg_address);\n'
-          '            if (have != s->karg + slot * kKargSlot) {\n'
-          '                RAD_ERR("  kernel arguments: this packet\'s block is not the queue\'s slot %zu (a recorded pass\'s), "\n'
-          '                        "no host copy", slot);\n'
+          '            if (s->busy.exchange(true, std::memory_order_acquire)) {\n'
+          '                RAD_ERR("  kernel arguments: inconclusive, the queue\'s submission lock is held (slot %zu)", slot);\n'
           '            } else {\n'
-          '                int diff = 0;\n'
-          '                for (size_t o = 0; o < n; o += 8) {\n'
-          '                    uint64_t a = 0, b = 0;\n'
-          '                    const size_t m = n - o < 8 ? n - o : 8;\n'
-          '                    std::memcpy(&a, want + o, m);\n'
-          '                    std::memcpy(&b, have + o, m);\n'
-          '                    if (a == b) continue;\n'
-          '                    if (++diff <= 8)\n'
-          '                        RAD_ERR("  kernel arguments slot %zu +%zu: the card reads %#" PRIx64 ", the host wrote %#" PRIx64,\n'
-          '                                slot, o, b, a);\n'
+          '                const char* want = s->kshadow.data() + slot * kKargSlot;\n'
+          '                const size_t n = s->kshadow_len[slot];\n'
+          '                const char* have = static_cast<const char*>(p->kernarg_address);\n'
+          '                if (have != s->karg + slot * kKargSlot) {\n'
+          '                    RAD_ERR("  kernel arguments: inconclusive, this packet\'s block is not the queue\'s slot %zu (a recorded pass\'s)", slot);\n'
+          '                } else if (s->kshadow_idx[slot] != rd + 1) {\n'
+          '                    RAD_ERR("  kernel arguments: inconclusive, slot %zu\'s host copy is for packet %" PRIu64 ", not %" PRIu64, slot,\n'
+          '                            s->kshadow_idx[slot] - 1, rd);\n'
+          '                } else {\n'
+          '                    int diff = 0;\n'
+          '                    for (size_t o = 0; o < n; o += 8) {\n'
+          '                        uint64_t a = 0, b = 0;\n'
+          '                        const size_t m = n - o < 8 ? n - o : 8;\n'
+          '                        std::memcpy(&a, want + o, m);\n'
+          '                        std::memcpy(&b, have + o, m);\n'
+          '                        if (a == b) continue;\n'
+          '                        if (++diff <= 8)\n'
+          '                            RAD_ERR("  kernel arguments slot %zu +%zu: the slot now holds %#" PRIx64 ", the host wrote %#" PRIx64, slot, o, b, a);\n'
+          '                    }\n'
+          '                    RAD_ERR("  kernel arguments slot %zu (%zu bytes, packet %" PRIu64 ", lap %" PRIu64 " of a ring of %" PRIu64 "): %s", slot, n, rd,\n'
+          '                            rd / (uint64_t)(s->mask + 1), (uint64_t)(s->mask + 1),\n'
+          '                            diff ? fmt("%d word(s) differ from the host\'s copy", diff).c_str()\n'
+          '                                 : "the slot, read after the fault, equals the host\'s copy (not proof of what the card read)");\n'
           '                }\n'
-          '                RAD_ERR("  kernel arguments slot %zu (%zu bytes, packet %" PRIu64 ", ring of %" PRIu64 "): %s", slot, n,\n'
-          '                        rd, (uint64_t)(s->mask + 1),\n'
-          '                        diff ? fmt("%d word(s) differ from the host\'s copy", diff).c_str() : "match the host\'s copy");\n'
+          '                s->unlock();\n'
           '            }\n'
           '        }\n',
           "BC_RSC26_KARG_SHADOW_REPORT", "after the pointer-shaped argument lines of the fault report"),
@@ -201,6 +216,24 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           "        }\n"
           "    if (!paged.empty()) return \"in \" + paged;\n",
           "BC_RSC26_KARG_SHADOW_WHERE", "where_is: live pageable ownership before freed history"),
+    _edit("karg-shadow-reuse",
+          '            r->peer_inflight = false;\n'
+          '            *reinterpret_cast<volatile uint64_t*>(r->chain_ctr) = 0;\n',
+          '            r->peer_inflight = false;\n'
+          '            *reinterpret_cast<volatile uint64_t*>(r->chain_ctr) = 0;\n'
+          '            {   /* BC_RSC26_KARG_SHADOW_REUSE: a spare queue follows the setting as it is now, not as it was when made */\n'
+          '                const bool want = g_karg_shadow.load(std::memory_order_acquire);\n'
+          '                if (want) {\n'
+          '                    r->kshadow.assign((size_t)(r->mask + 1) * kKargSlot, 0);\n'
+          '                    r->kshadow_len.assign((size_t)(r->mask + 1), 0);\n'
+          '                    r->kshadow_idx.assign((size_t)(r->mask + 1), 0);\n'
+          '                } else if (!r->kshadow.empty()) {\n'
+          '                    std::vector<char>().swap(r->kshadow);\n'
+          '                    std::vector<uint16_t>().swap(r->kshadow_len);\n'
+          '                    std::vector<uint64_t>().swap(r->kshadow_idx);\n'
+          '                }\n'
+          '            }\n',
+          "BC_RSC26_KARG_SHADOW_REUSE", "a reused spare queue follows the current setting"),
     _edit("karg-shadow-setter",
           "int aql_force_host_kargs(void) {\n",
           "int aql_set_karg_shadow(int on) {   /* BC_RSC26_KARG_SHADOW_SETTER */\n"
