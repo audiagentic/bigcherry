@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.8.1...bc-platform-2.9.0) (2026-11-30)
+
+
+### New and changed
+
+* **serving:** host KV tier plan record, opt-in auto sizing and restore verify setting (RSC26) ([03d3d0e](https://github.com/audiagentic/bigcherry/commit/03d3d0e7ff6cd48a2bfe437995c7351c5c0e7eb9))
+
 ## [2.8.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.8.0...bc-platform-2.8.1) (2026-11-30)
 
 
