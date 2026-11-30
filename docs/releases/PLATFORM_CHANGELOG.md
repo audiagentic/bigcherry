@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.3.0...bc-platform-2.3.1) (2026-11-30)
+
+
+### Fixes
+
+* **radiance:** the R9700 efficient setting is -100 mV; evidence of the -125 mV hang; plan PWR18 ([#1953](https://github.com/audiagentic/bigcherry/issues/1953)) ([c869aa3](https://github.com/audiagentic/bigcherry/commit/c869aa37183eb46c5e3406d5ab68ba4996ae61dc))
+* **serving:** route the power settle wait through the sealed backend interface ([#1948](https://github.com/audiagentic/bigcherry/issues/1948)) ([27458c1](https://github.com/audiagentic/bigcherry/commit/27458c1c5df0de2e40b171a48c1e2c2605d74457))
+
 ## [2.3.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.2.0...bc-platform-2.3.0) (2026-11-30)
 
 
