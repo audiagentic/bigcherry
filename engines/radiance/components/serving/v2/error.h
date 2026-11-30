@@ -62,6 +62,7 @@ struct ConfigError {
     std::optional<uint32_t> line;
     std::optional<uint32_t> column;
     std::optional<RoomRefusal> room_refusal;
+    std::optional<int> os_error;              // errno of a failed system call, when one caused it
 };
 
 /* The only way to build an error: the status follows from the code. */
