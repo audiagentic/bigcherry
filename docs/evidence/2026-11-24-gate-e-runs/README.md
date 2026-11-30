@@ -64,6 +64,8 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2031.1.0 | 20b3c9dd | 186 s | 22 s | Card types are read at run time from the release's data/archs.yaml (YAML library of the engine); the reasoning-effort map in the shipped configs. 2031.0.0 and 2031.0.1 share archive id 5f0a8816 and are recorded once in the 2031.0.0 row. The previous release's bc-release refuses this release's data file: the gate installs with the new archive's own |
 | 2031.1.1 | 1b769a86 | 186 s | 21 s | Fixes since 2031.1.0 (an unresolved power journal no longer blocks a start that writes nothing, among others). Gate starts are at stock power |
 | 2031.3.0 | c2908a9e | 198 s | 21 s | Power qualification receipts removed (a profile setting within range applies directly); power restore resends a refused OverDrive commit; calibration seeds read from data/calibration.yaml. 2031.2.1 and 2031.2.2 were not gated separately (superseded). Gate starts are at stock power |
+| 2031.4.0 | 8aff0c5d | 275 s | 24 s | Helper settings read from data/helper_profile.yaml. A card-free build ran beside the gate, so its start time is high |
+| 2031.5.0 | 6452508c | 204 s | 22 s | Per-card power settings are a devices section of power-profiles.yaml; power-site.yaml is no longer read |
 
 ## How to read this, and when Gate E need not be run again
 
