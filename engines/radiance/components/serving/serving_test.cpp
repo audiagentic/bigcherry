@@ -2748,6 +2748,9 @@ void helper_vram_owner_graph(Fixture& t) {
             Json x = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
             x["power"] = {{"profile", "capped"}};
             env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = x.dump();
+            Json devices = Json::object();
+            for (const auto& gpu : t.facts.at("gpus"))
+                devices[gpu.at("bdf").get<std::string>()] = {{"settings", {{"power_cap_w", 200}}}, {"evidence", "test"}};
             env["TEST_NATIVE_INSPECT_POWER_PROFILES"] = Json{{"schema", 1}, {"profiles",
                 {{"stock", {{"default_mode", "observe"}}}, {"capped", {{"default_mode", "observe"}, {"rules", [] {
                     Json rules = Json::array();
@@ -2756,11 +2759,7 @@ void helper_vram_owner_graph(Fixture& t) {
                             rules.push_back({{"role", role}, {"arch", arch}, {"evidence", "test"},
                                              {"settings", {{"power_cap_w", 200}}}});
                     return rules;
-                }()}}}}}}.dump();
-            Json devices = Json::object();
-            for (const auto& gpu : t.facts.at("gpus"))
-                devices[gpu.at("bdf").get<std::string>()] = {{"settings", {{"power_cap_w", 200}}}, {"evidence", "test"}};
-            env["TEST_NATIVE_INSPECT_POWER_SITE"] = Json{{"schema", 1}, {"devices", devices}}.dump();
+                }()}}}}}, {"devices", devices}}.dump();
         }
         in.power.apply = true;
         in.power.evidence.probe = [](const std::string& bdf) {
@@ -2776,7 +2775,6 @@ void helper_vram_owner_graph(Fixture& t) {
         write(authored, yaml);
         powered.plan = [&](const fs::path& dir, const ss::Hooks& given) {
             ss::Hooks hooks = given;
-            hooks.power_site_yaml = "schema: 1\n";   // a host with a site file
             return ss::plan_engine_only(in, dir, hooks);
         };
         // Were the plan ever accepted, the owner would serve until stopped: lab_stop fails the check instead of hanging.
@@ -3029,16 +3027,16 @@ void power_profile_selection() {
                                                  std::string(e.what()).find("it has: cap, stock") != std::string::npos); }
     }
 
-    // this host's site file: per-BDF settings only, closed keys, a lower-case BDF, evidence required
-    const Json site = {{"schema", 1},
+    // the profile file's devices section: per-BDF settings only, closed keys, a lower-case BDF, evidence required
+    const Json site = {{"schema", 1}, {"profiles", Json::object()},
                        {"devices", {{"0000:03:00.0", {{"settings", {{"sclk_max_mhz", 2900}, {"vddgfx_offset_mv", -75}}},
                                                         {"evidence", "run-1"}}}}}};
-    const auto site_loaded = v2::decode_power_site(site);
+    const auto site_loaded = v2::decode_power_devices(site);
     assert(site_loaded && site_loaded.value().at("0000:03:00.0").sclk_max_mhz == 2900 &&
            site_loaded.value().at("0000:03:00.0").vddgfx_offset_mv == -75);
-    assert(v2::decode_power_site(Json(nullptr)).value().empty());
+    assert(v2::decode_power_devices(Json{{"schema", 1}, {"profiles", Json::object()}}).value().empty());
     const auto site_refused = [&](Json doc, const char* field) {
-        const auto r = v2::decode_power_site(doc);
+        const auto r = v2::decode_power_devices(doc);
         assert(!r && r.error().path.find(field) != std::string::npos);
     };
     Json upper_bdf = site; upper_bdf["devices"]["0000:0A:00.0"] = site["devices"]["0000:03:00.0"];

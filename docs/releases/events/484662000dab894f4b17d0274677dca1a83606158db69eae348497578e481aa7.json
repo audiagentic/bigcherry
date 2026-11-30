@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261130_095851_per-card-power-settings-live-i_3233",
+  "files": [
+    "engines/radiance/components/serving/v2/s10_inputs.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/native_fleet_config.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Per-card power settings move from a separate <work-root>/power-site.yaml to a devices section of power-profiles.yaml; the site file, its sealed descriptor (--bc-site-fd) and the inspector report field are removed.",
+  "timestamp-utc": "2026-11-30T09:58:51.867301Z",
+  "user-summary-candidate": "Per-card power settings live in power-profiles.yaml (a devices section); power-site.yaml is no longer read."
+}

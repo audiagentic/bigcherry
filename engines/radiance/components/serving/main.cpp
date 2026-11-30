@@ -500,11 +500,6 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         const auto card = hardware.inspect(pci.value());
         return card ? bc::serving::power::probe_of(card.value()) : bc::serving::v2::S10DeviceProbe{};
     };
-    std::string power_site_yaml;   // this host's per-BDF power settings; the engine's YAML parser reads them
-    if (!work_root.empty()) {
-        std::ifstream site(fs::absolute(work_root) / "power-site.yaml");
-        if (site) power_site_yaml.assign(std::istreambuf_iterator<char>(site), std::istreambuf_iterator<char>());
-    }
     bc::serving::power::LinuxSensor sensor(opts.sys_root / "sys");
     // A refused stored measurement runs this start once more, so the session is made, not just built: each attempt has
     // its own power transaction and lock. Quality and lab runs reuse nothing.
@@ -560,9 +555,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.publish_feature_states = true;
     session.strict_production_features = strict_production_features;
     session.step_phase_trace = step_phase_trace;
-    session.plan = [inputs, power_site_yaml](const fs::path& rd, const ss::Hooks& given) {
+    session.plan = [inputs](const fs::path& rd, const ss::Hooks& given) {
         ss::Hooks hooks = given;
-        hooks.power_site_yaml = power_site_yaml;
         if (!inputs.work_root.empty()) {
             hooks.power_profiles_file = fs::absolute(inputs.work_root) / "power-profiles.yaml";
             hooks.power_profiles_writable = true;

@@ -109,7 +109,7 @@ Result<PowerProfiles> decode_power_profiles(const json &doc) {
         return bad(path + "." + it.key(), "unknown key");
     return std::nullopt;
   };
-  if (auto e = closed(doc, "power-profiles", {"schema", "profiles"})) return *e;
+  if (auto e = closed(doc, "power-profiles", {"schema", "profiles", "devices"})) return *e;
   if (!doc.contains("schema") || doc.at("schema") != 1 || !doc.contains("profiles") || !doc.at("profiles").is_object())
     return bad("power-profiles", "expected schema: 1 and a profiles mapping");
   static const std::regex name_form("^[a-z][a-z0-9_-]{0,31}$"), arch_form("^gfx[0-9a-f]+$"),
@@ -227,10 +227,10 @@ Result<PowerProfiles> decode_power_profiles(const json &doc) {
   return out;
 }
 
-Result<PowerSite> decode_power_site(const json &doc) {
-  if (doc.is_null()) return PowerSite{};
+Result<PowerSite> decode_power_devices(const json &doc) {
+  if (!doc.is_object() || !doc.contains("devices")) return PowerSite{};
   const auto bad = [](std::string path, std::string why) {
-    return make_error(ConfigErrorCode::invalid_value, std::move(path), std::move(why), "fix this host's power-site.yaml");
+    return make_error(ConfigErrorCode::invalid_value, std::move(path), std::move(why), "fix the work root's power-profiles.yaml");
   };
   const auto closed = [&](const json &o, const std::string &path, std::initializer_list<const char *> keys) -> Status {
     if (!o.is_object()) return bad(path, "expected a mapping");
@@ -239,13 +239,11 @@ Result<PowerSite> decode_power_site(const json &doc) {
         return bad(path + "." + it.key(), "unknown key");
     return std::nullopt;
   };
-  if (auto e = closed(doc, "power-site", {"schema", "devices"})) return *e;
-  if (!doc.contains("schema") || doc.at("schema") != 1 || !doc.contains("devices") || !doc.at("devices").is_object())
-    return bad("power-site", "expected schema: 1 and a devices mapping");
+  if (!doc.at("devices").is_object()) return bad("power-profiles.devices", "expected a mapping of PCI BDF to settings");
   static const std::regex bdf_form("^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\\.[0-7]$");
   PowerSite out;
   for (auto d = doc.at("devices").begin(); d != doc.at("devices").end(); ++d) {
-    const std::string at = "power-site.devices." + d.key();
+    const std::string at = "power-profiles.devices." + d.key();
     if (!std::regex_match(d.key(), bdf_form)) return bad(at, "expected a lower-case PCI BDF such as 0000:03:00.0");
     if (auto e = closed(d.value(), at, {"settings", "evidence"})) return *e;
     if (!d.value().contains("settings") || !d.value().contains("evidence") || !d.value().at("evidence").is_string() ||

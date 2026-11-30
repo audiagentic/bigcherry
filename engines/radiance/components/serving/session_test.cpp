@@ -1817,7 +1817,7 @@ void native_only_planning_refusals() {
     }
 }
 
-// PWR08/PWR10: the YAML's x-bigcherry.power.profile, the work root's power-site file and --allow-power-apply reach the
+// PWR08/PWR10: the YAML's x-bigcherry.power.profile, the power profile file's per-card devices and --allow-power-apply reach the
 // power plan the owner admits: apply with per-BDF settings from the site and observe without the authorization. A profile
 // whose default_mode is apply applies without the authorization.
 void power_apply_reaches_the_admitted_plan() {
@@ -1840,14 +1840,15 @@ void power_apply_reaches_the_admitted_plan() {
         Json x = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
         x["power"] = {{"profile", "capped"}};
         env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = x.dump();
-        env["TEST_NATIVE_INSPECT_POWER_PROFILES"] =
-            Json{{"schema", 1}, {"profiles", {{"stock", {{"default_mode", "observe"}}},
-                                              {"capped", {{"default_mode", default_mode}, {"rules", capped_rules()}}}}}}
-                .dump();
         Json devices = Json::object();
         for (const Json& bdf : native.resolved_values.at("layout").at("engine_cards"))
             devices[bdf.get<std::string>()] = {{"settings", {{"power_cap_w", 272}}}, {"evidence", "test"}};
-        env["TEST_NATIVE_INSPECT_POWER_SITE"] = Json{{"schema", 1}, {"devices", devices}}.dump();
+        // per-card settings are the devices section of the power profile file
+        env["TEST_NATIVE_INSPECT_POWER_PROFILES"] =
+            Json{{"schema", 1}, {"profiles", {{"stock", {{"default_mode", "observe"}}},
+                                              {"capped", {{"default_mode", default_mode}, {"rules", capped_rules()}}}}},
+                 {"devices", devices}}
+                .dump();
         native.inputs.power.apply = allow_apply;
         native.inputs.power.evidence.probe = [](const std::string& bdf) {
             v2::S10DeviceProbe probe;
@@ -1857,7 +1858,6 @@ void power_apply_reaches_the_admitted_plan() {
             return probe;
         };
         auto hooks = bc::test::standalone_plan_hooks();
-        hooks.power_site_yaml = "schema: 1\n";   // a host with a site file: the inspector is given its descriptor
         Outcome out;
         hooks.admit_power = [&](const fs::path&, const v2::Manifest& manifest, v2::PlanUse) {
             if (!out.admitted) out.admitted = manifest;

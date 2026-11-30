@@ -2,7 +2,7 @@
 id: PWR18
 order: 0
 plan: run-power-efficiency
-state: pending
+state: completed
 created-at: '2026-11-30T06:42:40.758213+00:00'
 breadth: ''
 skill: ''
@@ -51,9 +51,11 @@ A start with a profile whose settings are within the cards' probed ranges applie
 
 ## Notes
 
-
+2026-11-30 done in #1955 (bigcherry-2): receipts, power-approve, --qualify-power and the unapproved downgrade removed; ranges, pairing, readback, journals, recovery and restore kept; per-run power records kept for recovery and diagnostics. Shipped in bc-radiance-2031.3.0; checked on cards: the new efficient applied with no approval step and restored (docs/evidence/2026-11-30-27b-power-matrix).
 
 ## Change Log
 
 - 2026-11-30T06:42:40.758213+00:00 (created-by): Created by agent
 - 2026-11-30T06:42:53.776930+00:00 (updated-by): Updated: section:description, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-11-30T10:08:25.697539+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T10:08:31.349182+00:00 (state-transition): State: pending → completed
