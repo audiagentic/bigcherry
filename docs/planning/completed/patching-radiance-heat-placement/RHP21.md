@@ -2,7 +2,7 @@
 id: RHP21
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-11-10T13:12:05.775219+00:00'
 breadth: ''
 skill: advanced
@@ -55,6 +55,14 @@ Either the first-cold penalty shrinks measurably without regressing steady throu
 
 Source: gateway prior-work audit 2026-11-10 (missing item 3).
 
+2026-11-30 RV4816: superseded by RHP16; cold-after-docs first-prompt penalty, both directions, settling, measured lower bound or improvement and steady throughput/quality retained. Historical 10.95s vs 7.3-7.5s not a current result.
+
 ## Change Log
 
 - 2026-11-10T13:12:05.775219+00:00 (created-by): Created by agent
+
+## Reviews
+
+- RV4816
+- 2026-11-30T01:59:47.092719+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:04:10.871121+00:00 (state-transition): State: pending → superseded

@@ -124,7 +124,7 @@ can permit a transaction. gfx1201 and gfx1100 support w4nl64 and fp8_e4m3_block,
 | qwen27b-2xtx | 2x gfx1100 dense engine, no helpers | NOT_APPLICABLE | Not applicable | No remote MoE helper migration |
 
 The lease-holder acceptance commands and precise per-cell gates are in
-docs/planning/active/patching-radiance-heat-placement/RHP20.md. Do not mark a layout verified without a recorded manifest,
+docs/planning/active/patching-radiance-heat-placement/RHP11.md (absorbs RHP20; archived matrix design retained). Do not mark a layout verified without a recorded manifest,
 key, helper transaction log, owner generation, RHP12 timing and numerical/KL verdict. When kernel architectures differ,
 bit identity is not the criterion: use the documented numeric quality gates.
 

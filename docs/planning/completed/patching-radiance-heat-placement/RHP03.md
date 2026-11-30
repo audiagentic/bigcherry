@@ -2,7 +2,7 @@
 id: RHP03
 order: 3
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-10-15T01:35:00+00:00'
 breadth: ''
 skill: intermediate
@@ -63,6 +63,8 @@ Risk: readings from several ranks may double count TP-shared routes or expose in
 Depends on actual coverage from RHP01; RHP02 is historical (deprecated). Reuses existing BigCherry artifacts and experiment evidence lifecycle.
 
 2026-11-30 controlling dependency correction (RV4792): RHP02 is deprecated; RHP01 owns actual routing and tail/MTP coverage, RHP11 owns live generation/epoch state, RHP16 owns policy/calibration. Reuse existing bounded telemetry and epoch journal; expose missing coverage distinctly without a second observer or GPU collector. Preserve independent snapshot integrity, recovery, cardinality and generation consistency gates; no restart activation.
+
+2026-11-30 RV4812: superseded by RHP11 (coherent generation, journal, optional snapshot integrity/recovery), RHP01 (coverage counters), RHP16 (policy/effect state). All original requirements transferred; no second observer or restart activation. Historical design retained.
 
 ## Implementation-grade notes (2026-10-15)
 
@@ -134,8 +136,11 @@ Validation: Corrupt or truncated snapshot, wrong model, changed device order, st
 ## Reviews
 
 - RV4792
+- RV4812
 
 ## Change Log
 
 - 2026-11-30T00:44:19.856847+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:45:51.892254+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T01:59:04.802883+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:03:40.781647+00:00 (state-transition): State: pending → superseded

@@ -2,7 +2,7 @@
 id: RHP20
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-11-10T04:36:03.059770+00:00'
 breadth: ''
 skill: advanced
@@ -69,6 +69,8 @@ GATEWAY REVIEW 2026-11-10: (1) worker_heat.h:125-149 treats the LAST helper as t
 2026-11-29: back to pending behind RHP16; not complete. Remaining: the per-card and per-layout support matrix with receipts, legal transition stress, and quality/no-regression per layout; unsupported cells stay off.
 
 2026-11-30 owner-approved controlling format scope: Retire positive placement qualification for old Qwen fp8_e4m3_block expert format. Retain generic format/arch/budget eligibility and fail-closed destination tests, current native U4 codebook/E4M3 scale and protected BF16 constraints, real per-layout forced moves, exact ownership, quality and regression gates. MEN24 archives exclusive backend only after actual reach audit; no gfx1030 FP8 capability implied.
+
+2026-11-30 RV4815: superseded by RHP11 (actual role/format/layout matrix and exact migration mechanics), RHP16 (calibration and policy state), RHP12 (per-layout quality/performance). Existing last-helper tail restriction and TP eligibility still require proof. Old block FP8 positive qualification retired; preserve native format/protected BF16 refusal checks. No engine-helper mobility implied.
 
 ## Status 2026-11-19
 
@@ -214,3 +216,6 @@ pending marker is progress-stale but must not be changed to done.
 - 2026-11-29T02:42:46.168927+00:00 (state-transition): State: in_progress → pending
 - RV4782
 - 2026-11-30T00:19:42.656610+00:00 (updated-by): Updated: section:notes
+- RV4815
+- 2026-11-30T01:59:38.769072+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:04:03.258060+00:00 (state-transition): State: pending → superseded

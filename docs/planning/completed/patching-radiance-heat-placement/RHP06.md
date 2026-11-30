@@ -2,7 +2,7 @@
 id: RHP06
 order: 11
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-10-15T01:35:00+00:00'
 breadth: ''
 skill: advanced
@@ -12,10 +12,6 @@ work: L
 ---
 
 # Stage 1: live helper expert migration - slot manager, async host->VRAM upload, retirement
-
-## Current evidence reconciliation (2026-11-10)
-
-Live helper migration is implemented (#542/#557/#558/#572) and paced mid-request forced moves passed KLD (#733). The file state pending understates implementation progress; completion still requires the RHP12 8-session, 6-stream, 42K latency and heterogeneous moves. Request the appropriate ag-planning progress state, not an unproven completion.
 
 ## Description
 
@@ -72,6 +68,12 @@ Forced churn on flashnext-4gpu KL after #718/#724 (run rhp06-churn-mid2, main 41
 
 Paced forced churn (#733, pace_requests=104 = floor(16,849 completed helper requests / (161 swaps + 1)), run rhp06-churn-paced, main 30c775265, 2026-11-08): the repeat pass committed 131 swaps during scoring (0 aborts; only 118 of 8,240 rows identical to the first pass, so swaps landed while scored requests were in flight): KLD mean 0.0625 / p99 0.697 / p99.9 1.844 / top-1 88.09% vs policy-off 0.0660 / 0.704 / 3.003 / 88.54%, within every threshold. Mid-request ownership changes do not corrupt output: the open hardware item of this validation is closed. The first pass reproduced the unpaced burst result bit for bit; it alone follows the harness's measuring start (plan-cache miss), so pacing likely counted requests from that start. Not pursued.
 
+2026-11-30 RV4813: superseded by RHP11 for physical slots, immutable host copy, epochs, replay and faults, >=1000 legal transition stress; RHP12 retains strict paired latency/quality gates. 131 paced swaps historical, not full stress acceptance. #1855 p95 +31.1% and p50 +3.4% FAIL retained, actual policy rate untested. Owner hold unchanged.
+
+## Current evidence reconciliation (2026-11-10)
+
+Live helper migration is implemented (#542/#557/#558/#572) and paced mid-request forced moves passed KLD (#733). The file state pending understates implementation progress; completion still requires the RHP12 8-session, 6-stream, 42K latency and heterogeneous moves. Request the appropriate ag-planning progress state, not an unproven completion.
+
 ## Implementation-grade notes (2026-10-15)
 
 ### Gate before any implementation
@@ -122,3 +124,9 @@ Validation: State-machine fault injection, epoch overlap, GPU stream and graph r
 - 2026-11-07T13:22:01.241611+00:00 (updated-by): Updated: section:notes
 - 2026-11-07T19:21:49.384054+00:00 (updated-by): Updated: section:notes
 - 2026-11-08T00:36:48.562539+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4813
+- 2026-11-30T01:59:17.911908+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T02:03:48.117447+00:00 (state-transition): State: pending → superseded
