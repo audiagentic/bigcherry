@@ -2,7 +2,7 @@
 id: RAD44
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: deferred
 created-at: '2026-11-01T22:24:03.382106+00:00'
 breadth: ''
 skill: advanced
@@ -63,6 +63,8 @@ GPT deep analysis 2026-11-02 (gateway request req_main_8fe06a9b63c2): W4MR loses
 
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "CLOSE; only reopen with high per-expert row density evidence" was NOT applied; this item stays open. Why: RAD44.md:14-34 reports the parked PR #506's 429 us versus W4H2's 340 us on 6-stream captures, not a general negative for the planned 8-plus-stream or 24/48/96/256-row regimes. RAD44.md:49-66 explicitly says the owner parked rather than discarded the kernel and records unrun higher-row crossover and hybrid-dispatch experiments; no other active item absorbs those gates. Keep the parked research entry with a measured 5-percent crossover gate and no default promotion on the negative six-stream result.
 
+2026-11-30 RV4845: Deferred, not discarded per owner. Six-stream 429us vs 340us NO-GO, higher-density hypothesis untested. Archive experiments/radiance/RAD23-w4-gemv-mr/change.patch; archived tip 14f47402 tree identical to closed PR506 c69efd0b5. Reopen only actual density >=3-4 rows/expert or measured exposed opportunity, retain 24/48/96/256 replay, >=5% gain and <=2% one-row regression, corrected oracle and KL.
+
 ## Change Log
 
 - 2026-11-01T22:24:03.382106+00:00 (created-by): Created by agent
@@ -73,3 +75,9 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 - chg_20261102_024204_planning-records-updated-with_6210
 - 2026-11-02T02:42:08.723212+00:00 (updated-by): Updated: section:ledger-events
 - 2026-11-04T04:24:31.755280+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4845
+- 2026-11-30T03:27:50.100022+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:32:40.210185+00:00 (state-transition): State: pending → deferred

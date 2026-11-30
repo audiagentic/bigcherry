@@ -2,7 +2,7 @@
 id: ENG10
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: deferred
 created-at: '2026-11-29T02:21:56.030777+00:00'
 breadth: ''
 skill: advanced
@@ -56,6 +56,8 @@ Record measured go/no-go, exact source/build provenance, resident alternatives, 
 
 Source https://github.com/achyudh/llama.cpp/tree/feature/adaptive-kv-stream-rocm pinned b540a4b9b150d06ce9560901dd980a59ec8b49e4 (benchmark 3ef1275ca, base a37cc4610); src/llama-kv-stream.{h,cpp} inspected. Radiance native comparison 3b13fd32. Current main RSC17/18 narrow scope supersedes earlier shared-mode proposal; do not reopen completed RSC16 or duplicate ENG04, XDP02 or bump work. Existing RDNA4 GDN C64, mixed quant attention, LDS barriers and launch cliff helper are not new work. Research conditional P3, no performance guarantee.
 
+2026-11-30 RV4849: Deferred research, not idle conversation KV offload. Reopen only actual unmet supported resident workload after ENG04/RSC26 and measured per-rank link/overlap/RAM economics. Preserve pinned fork provenance, native mirror/stage and independent gates. RSC26 release-critical host tier fault and restoration remain active; no default or allocator change.
+
 ## Change Log
 
 - 2026-11-29T02:21:56.030777+00:00 (created-by): Created by agent
@@ -64,3 +66,9 @@ Source https://github.com/achyudh/llama.cpp/tree/feature/adaptive-kv-stream-rocm
 - 2026-11-29T02:22:38.855226+00:00 (updated-by): Updated: section:files
 - 2026-11-29T02:22:45.867210+00:00 (updated-by): Updated: section:validation
 - 2026-11-29T02:22:53.654477+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4849
+- 2026-11-30T03:28:23.758077+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:33:10.422147+00:00 (state-transition): State: pending → deferred

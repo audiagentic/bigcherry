@@ -2,7 +2,7 @@
 id: ENG07
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: deferred
 created-at: '2026-11-19T15:40:13.822474+00:00'
 breadth: ''
 skill: advanced
@@ -56,8 +56,16 @@ Either the block-key quantisation ships as an opt-in layout row with the whole-c
 
 Design done 2026-11-20 (docs/evidence/2026-11-20-eng07-qsa-design/README.md). Recommended format: signed int8 QSA block keys with one f16 scale per 32 dims (alternatives: int8 + scale per 128-dim block, unscaled E4M3). Saving at one 262,144-token sequence over 12 QSA layers: bf16 192 MiB -> ~102 MiB (108 MiB with 16-byte page alignment); whole-cache bf16_i8 ratio ~1.283x -> ~1.33x bf16 (to be measured). It does not close Flash-Next bf16_i8's 5.47 GB eight-session shortfall. Risks: QSA group is not an ordinary KV layout (page pitch, residency, restore), top-k block-selection reversals (primary gate: selected-block overlap vs bf16 on recorded query tensors; KLD alone is insufficient), fused dequant register pressure on gfx1100, speculative rollback/MTP/prefix-reuse state. Priority lowered to P3 (owner direction 2026-11-20: finish items; gain is a few percent of capacity at retrieval-correctness risk); revisit if long-context capacity on Flash-Next becomes the binding constraint.
 
+2026-11-30 RV4848: Deferred, design evidence retained. Approx 90MiB single-session saving cannot close 5.47GB eight-session gap. Reopen only actual Flash-Next capacity constraint after ENG04/RSC26; preserve 48K/100K/248K selection agreement, retrieval, KL and rollback/restore.
+
 ## Change Log
 
 - 2026-11-19T15:40:13.822474+00:00 (created-by): Created by agent
 - 2026-11-19T15:40:32.803620+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-11-19T19:42:34.688293+00:00 (updated-by): Updated: priority='P3', section:notes
+
+## Reviews
+
+- RV4848
+- 2026-11-30T03:28:15.154036+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:33:02.999972+00:00 (state-transition): State: pending → deferred

@@ -2,7 +2,7 @@
 id: RAD26
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: deferred
 created-at: '2026-10-27T02:15:24.188732+00:00'
 breadth: ''
 skill: advanced
@@ -66,6 +66,8 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 2026-11-04 code archived as experiments/radiance/RAD26-rad26-large-lane-wake/change.patch (base and tip in its README). Resume point: the engine-capture callback failure; graph-replay standalone wake works. Outcome row in docs/research/radiance-history/EXPERIMENT-REGISTER.md.
 
+2026-11-30 RV4844: Deferred until PWR01/ENG01 shows material CPU energy/latency need and owner authorizes. Current yield path remains; engine capture callback hang unresolved despite standalone replay pass. Archive experiments/radiance/RAD26-rad26-large-lane-wake/change.patch. Original lifetime, capture, stop/fault and kill tests remain.
+
 ## Change Log
 
 - 2026-10-27T02:15:24.188732+00:00 (created-by): Created by agent
@@ -74,3 +76,9 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 - 2026-10-27T11:16:32.240768+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:24:14.797180+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T06:15:45.550988+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4844
+- 2026-11-30T03:27:42.218340+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:32:32.379028+00:00 (state-transition): State: pending → deferred

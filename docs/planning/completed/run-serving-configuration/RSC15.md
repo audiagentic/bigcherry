@@ -2,7 +2,7 @@
 id: RSC15
 order: 0
 plan: run-serving-configuration
-state: pending
+state: deferred
 created-at: '2026-11-26T05:41:50.993519+00:00'
 breadth: ''
 skill: advanced
@@ -55,8 +55,16 @@ Created 2026-11-26 from RSC11 slice E (RSC01 note). Callers named: radiance_inve
 
 2026-11-29, from closed RSC12: owns the three model-constant allow entries for hard-coded model paths in tools/lab/radiance/helper-long-rows.sh, helper-sweep.sh and rad32-perf.sh.
 
+2026-11-30 RV4852: Formalize existing owner/lead deferral. Reopen only actual legacy caller retirement scheduled; retain named --set callers, three hardcoded model path exceptions, exact explain parity and all card-free tests. Native release RSC22-25/RSC27 scope unaffected.
+
 ## Change Log
 
 - 2026-11-26T05:41:50.993519+00:00 (created-by): Created by bigcherry-2
 - 2026-11-26T05:42:15.528279+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-11-29T01:41:06.934464+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4852
+- 2026-11-30T03:28:48.177855+00:00 (updated-by): Updated: section:notes
+- 2026-11-30T03:33:38.724027+00:00 (state-transition): State: pending → deferred

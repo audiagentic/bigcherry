@@ -7,4 +7,6 @@
 3. RAD49 retains topology successor audit; ENG01 owns attribution, VTP55 absorbs RAD28/29/30/54 with separate safety gates.
 4. Do not repeat completed TK01-04 or RHP10 matrix.
 
+RAD11/22/26/44/51 deferred with explicit measured-need re-entry conditions; archive code, negative results and independent safety/quality gates retained. RAD50 and RAD10 remain active.
+
 See [Flash-Next execution status](../../FLASHNEXT_EXECUTION_STATUS.md) for item states, evidence paths and tail sizes.
