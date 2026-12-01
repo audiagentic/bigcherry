@@ -64,7 +64,11 @@ class Fake:
                                "blocks_sum_overlapping": {"device": held, "host": 0},
                                "bytes_sum_overlapping": held * BLOCK * fake.token_bytes})
                 else:
-                    self.send({"kv_tokens_total": 1})
+                    # the engine's step-time histogram: one decode step of about 21 ms a request so far
+                    n = len(fake.prompts)
+                    self.send({"kv_tokens_total": 1, "step_time_histogram": {
+                        "ratio": 1.01, "min_ns": 1000, "decode": [[1003, n]] if n else [], "mixed": [],
+                        "prefill": []}})
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -542,3 +546,27 @@ def test_a_record_binds_a_manifest_kept_apart_from_its_owner_session(servers, tm
     digest = workloads.publish_record(row, work_root=tmp_path, host_snapshot=start, extra_inputs=extra["inputs"],
                                       invalid=extra["invalid"], session_dir=owner)
     assert run_records.RunRecordStore(tmp_path).get_record(digest)["validity"]["state"] == "invalid"
+
+
+def test_step_percentiles_come_from_the_histograms_difference():
+    def snap(decode):
+        return {"stats": {"step_time_histogram": {"ratio": 1.01, "min_ns": 1000, "decode": decode, "mixed": [],
+                                                  "prefill": []}}}
+    before = snap([[100, 5]])
+    after = snap([[100, 5], [1003, 90], [1010, 9], [1100, 1]])
+    got = reuse.step_percentiles(before, after, "decode")
+    middle = lambda b: round(1000 * 1.01 ** (b - 0.5) / 1e6, 4)
+    assert got == {"steps": 100, "p50_ms": middle(1003), "p95_ms": middle(1010), "p99_ms": middle(1010)}
+    assert reuse.step_percentiles(before, after, "mixed") == {"steps": 0}
+    assert reuse.step_percentiles({"stats": {}}, after, "decode") is None
+
+
+def test_a_run_reports_step_percentiles_and_phase_costs(servers):
+    cfg = small()
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    metrics, details, _, _ = reuse.run(servers().url, cfg, fixture)
+    assert metrics["decode_step_p50_ms"]["median"] == round(1000 * 1.01 ** 1002.5 / 1e6, 3)
+    assert metrics["decode_step_p50_ms"]["samples"] == sum(t["phase"] == "return" for t in fixture["turns"])
+    assert "decode_mixed_step_p50_ms" not in metrics
+    assert set(details["phases"]) == {"prime", "return"}
+    assert details["phases"]["return"]["steps"]["decode"]["steps"] == metrics["decode_step_p50_ms"]["samples"]
