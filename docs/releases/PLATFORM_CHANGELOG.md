@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.11.2...bc-platform-2.12.0) (2026-12-01)
+
+
+### New and changed
+
+* **serving:** capture the recorder snapshot before the engine stops (MRC09 S2) ([#2028](https://github.com/audiagentic/bigcherry/issues/2028)) ([f13cb55](https://github.com/audiagentic/bigcherry/commit/f13cb55c5a84c00f7974d3e732bbcab9d6653192))
+
 ## [2.11.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.11.1...bc-platform-2.11.2) (2026-12-01)
 
 
