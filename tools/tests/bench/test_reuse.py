@@ -15,8 +15,6 @@ from bigcherry.bench import reuse, served_run, workloads
 from bigcherry.cli.main import main
 from bigcherry.core import host_facts, run_records
 
-from .test_mrc06_producers import _manifest
-
 BLOCK = 16
 
 
@@ -272,6 +270,8 @@ def test_every_reuse_metric_reaches_the_record(servers, tmp_path):
     extra["fixture"].write_text(json.dumps(fixture))
     metrics, details = workloads.execute("reuse-pressure", servers().url, tmp_path, cfg, extra=extra)
     assert extra["invalid"] == ["NO_PRESSURE"]
+    from .test_mrc06_producers import _manifest    # here: CI also imports this file without its package
+
     path, _, _ = _manifest(tmp_path)
     details["workload_config"] = cfg
     row = workloads.make_row("reuse-pressure", cfg, metrics, details, workloads.manifest_info(path),
