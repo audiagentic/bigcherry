@@ -29,11 +29,11 @@ its close or preemption.
   them are copied as usual. They join the LRU on every end of the publisher: its publication at close or preemption
   (`insert()`), a release without one (cancel, failure), a preemption whether or not it publishes (`end_append`), a
   reset, or their removal with an ancestor. While it runs, pressure eviction also leaves a prefix its entries hang on.
-- No end of a publisher can strand an entry off the list. Allocation failure is survivable here: a client's cancel
-  reaches the scheduler's close from the HTTP threads, which catch exceptions and go on serving. Each early entry's
-  list node is made with it, so joining the LRU moves the node and allocates nothing. The tiers are told afterwards;
-  if that runs out of memory it is logged and not thrown on, and an entry they did not learn is an ordinary one
-  without a host copy. This covers the join only: what else a close allocates is as before.
+- Running out of memory while a publisher's entries join the list ends the process: `early_join` is `noexcept`, logs
+  and terminates. A join half done would leave an entry off the list for good, or listed with no tier record, which
+  stops an exclusive method's host copies at it. A client's cancel reaches the join from the HTTP threads, which catch
+  exceptions and would otherwise serve on in that state; the step thread already stops on any exception. There is no
+  retry path. This covers the join only: what else a close allocates is as before.
 - Counters: `radiance:prefix_cache_early_published_total`, `..._early_admissions_total` (admissions that adopted an
   entry whose publisher still ran) and `..._early_adopted_tokens_total`.
 
@@ -56,9 +56,9 @@ the publication epoch after a preemption, ancestor removal, identity; a follower
 head under both methods; a key made again after a cut, with the first publisher cancelled, preempted and closing;
 LoRA, control-vector and picture identity through the engine's binding, each of which fails if its key is left out;
 two publishers with a host tier too small, under demand, trim and eviction; each allocation of an early append
-failing; each allocation of a publisher's cancel, preemption and publishing close failing, after a same-head
-follower has closed and beside a second live publisher, with every entry afterwards listed, reclaimable and its
-blocks returned; a preemption after that follower closed; a block refused part way through a many-block entry),
+failing; a forked child per allocation of a publisher's cancel, preemption and publishing close, after a same-head follower
+has closed and beside a second live publisher: it dies of the join's abort, or the failure came from outside a whole
+or untouched join; a preemption after that follower closed; a block refused part way through a many-block entry),
 mem_test (indexed only up to a committed snapshot on a hybrid cache) and sched_test (a running prefill
 publishes up to each committed checkpoint, nothing with the option off). Cost bench (`append`): one checkpoint's
 append costs 43-76 us at prompt depths of 4K, 64K and 262K, 256 entries each; it measures the cache's append alone, with one KV group and no checkpoints. The cost of the

@@ -11,6 +11,10 @@
 #include "rad_internal.h"
 #include "sched/mem_iface.h"
 
+#include <unistd.h>
+#include <sys/wait.h>
+#include <sys/resource.h>
+#include <csignal>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -1642,67 +1646,57 @@ void early_publish() {
         }
         CHECK(failed > 0);
     }
-    g_case = "an end that runs out of memory strands none of the publisher's entries";
+    g_case = "running out of memory as a publisher ends stops the process: no end returns with its entries half joined";
     for (int arm = 0; arm < 6; ++arm) {    /* copy-all, overlap; the publisher is cancelled, preempted or closes */
         const bool exclusive = arm & 1;
         const int how = arm / 2;
-        long failed = 0;
-        const int failures_before = g_failed;
-        for (long n = 0; n < 300; ++n) {
+        long stopped = 0, finished = 0;
+        for (long n = 0; n < 300 && !finished; ++n) {
             std::unique_ptr<Cache> x;
             if (exclusive) x = std::make_unique<Overlap>(64, 16);
             else x = std::make_unique<Cache>(true);
-            const int64_t free0 = x->kv.free_blocks(1);
             Live first(*x, 0, 8), second(*x, 1, 6);
             PrefixCache::Appended one, two;
             CHECK(first.append(0, 8, {}, &one) == RAD_OK && second.append(0, 6, {}, &two) == RAD_OK);
             x->publish(0, 8);                        /* a follower of the first, done before it */
             const std::vector<int32_t> table = x->kv.block_table(first.id, 1);
             const std::vector<std::vector<int32_t>> tables = { table };
-            bool threw = false;
-            g_fail_after = n;
-            try {
-                if (how == 0) x->pc.release(first.id);
-                else if (how == 1) x->pc.end_append(first.id);
-                else (void)x->pc.insert(first.id, first.tokens, {}, tables, 8 * kBlock);
-            } catch (const std::bad_alloc&) {        /* from what an end does besides the join */
-                threw = true;
+            std::fflush(stdout);
+            std::fflush(stderr);
+            const pid_t child = fork();
+            CHECK(child >= 0);
+            if (child < 0) break;
+            if (child == 0) {                        /* 0 not reached, 1 an exception came out, 2 returned regardless */
+                std::signal(SIGABRT, SIG_DFL);
+                const rlimit none{ 0, 0 };
+                (void)setrlimit(RLIMIT_CORE, &none);
+                int code = 0;
+                g_fail_after = n;
+                try {
+                    if (how == 0) x->pc.release(first.id);
+                    else if (how == 1) x->pc.end_append(first.id);
+                    else (void)x->pc.insert(first.id, first.tokens, {}, tables, 8 * kBlock);
+                    if (g_fail_after < 0) code = 2;
+                } catch (const std::bad_alloc&) {
+                    /* from outside the join: only before it began, or after it was whole */
+                    const bool whole = CacheMethodTestAccess::unlisted(x->pc) == 6 &&
+                                       CacheMethodTestAccess::publishers(x->pc) == 1;
+                    const bool untouched = CacheMethodTestAccess::unlisted(x->pc) == 14;
+                    code = whole || untouched ? 1 : 3;
+                }
+                _exit(code);
             }
-            const bool hit = g_fail_after < 0;       /* the n-th allocation was reached, thrown or caught */
-            g_fail_after = -1;
-            if (!hit) break;
-            ++failed;
-            CHECK(how != 1 || !threw);               /* a preemption's end is the join alone: nothing escapes it */
-            CHECK(CacheMethodTestAccess::unlisted(x->pc) == 6);      /* the second publisher's, and no other */
-            CHECK(CacheMethodTestAccess::publishers(x->pc) == 1);
-            invariants(*x);
-            x->pc.release(first.id);
-            x->kv.free_sequence(first.id);
-            second.close();
-            CHECK(CacheMethodTestAccess::unlisted(x->pc) == 0 && CacheMethodTestAccess::publishers(x->pc) == 0);
-            CHECK(x->pc.lru_order().size() == 14);
-            for (int round = 0; round < 8; ++round) {
-                std::vector<TierJob> v;
-                if (x->pc.writeback_waiting()) x->pc.plan_writeback(64, &v);
-                for (const TierJob& j : v) x->tiers.report(j, true);
-                invariants(*x);
+            int status = 0;
+            CHECK(waitpid(child, &status, 0) == child);
+            if (WIFSIGNALED(status)) {
+                CHECK(WTERMSIG(status) == SIGABRT);
+                ++stopped;
+            } else {
+                CHECK(WIFEXITED(status) && (WEXITSTATUS(status) == 0 || WEXITSTATUS(status) == 1));
+                finished = WIFEXITED(status) && WEXITSTATUS(status) == 0;
             }
-            /* All of it can still be reclaimed in the ordinary way, listed to the tiers or not. */
-            for (int round = 0; round < 32 && x->pc.resident() > 0; ++round) {
-                std::vector<TierJob> v;
-                if (x->pc.writeback_waiting()) x->pc.plan_writeback(64, &v);
-                for (const TierJob& j : v) x->tiers.report(j, true);
-                (void)x->pc.trim(64);
-                (void)x->pc.evict_lru(64);
-                (void)x->pc.settle();
-                invariants(*x);
-            }
-            CHECK(x->pc.resident() == 0);
-            x->pc.clear();
-            CHECK(x->pc.size() == 0 && x->kv.free_blocks(1) == free0 && x->pc.quarantined() == 0);
-            if (g_failed != failures_before) break;
         }
-        CHECK(failed > 0 || how != 2);               /* an end may need no memory at all */
+        CHECK(finished == 1 && (stopped > 0 || how == 2));   /* a publishing close may have made its room already */
     }
     g_case = "a block refused part way through an entry gives back exactly what the entry had taken";
     {
