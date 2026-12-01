@@ -1,0 +1,12 @@
+# overlap at the reserve size over the 18 grid cells, four schedule seeds: lazy release (this branch) against the
+# release-on-use behaviour of d20028d87 ('eager', rebuilt with that behaviour switched back in), with no extra ticks
+# and with 64 after each request. carousel production 16 HOST WS PATTERN TICKS SEED
+seed ticks  eager reused  lazy reused   change  eager whole  lazy whole
+   0     0       8318160      8269568   -0.58%         1065        1063
+   0    64       8278768      8278768   +0.00%         1065        1065
+   1     0       8046272      8059184   +0.16%         1083        1075
+   1    64       8010160      8010160   +0.00%         1084        1084
+   2     0       7688656      7686000   -0.03%          986         989
+   2    64       7679216      7679216   +0.00%          995         995
+   3     0       8317520      8303456   -0.17%         1077        1071
+   3    64       8349632      8349632   +0.00%         1087        1087
