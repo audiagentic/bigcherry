@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261201_065134_bc-serve-no-longer-refuses-to_3308",
+  "files": [
+    "engines/radiance/components/serving/runtime_guards.cpp",
+    "engines/radiance/components/serving/runtime_guards.h",
+    "engines/radiance/components/serving/session_guards_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "histogram_verdict judges a heat file's date against a clock read after each read's fstat (the live clock at startup; the caller's now moved on by the call's elapsed time otherwise), not against the time taken before the first read. A re-read within the proof grace could open a pair published after that time and call it dated in the future, which ended the startup wait. #2022.",
+  "timestamp-utc": "2026-12-01T06:51:34.711528Z",
+  "user-summary-candidate": "bc-serve no longer refuses to start when the engine publishes its heat file while the startup check is reading it."
+}
