@@ -122,6 +122,28 @@ by more in both directions (host 32,768 strict carousel at the reserve size: abo
 Those figures come from commit `9d5734441`, rebuilt here and matching exactly. The planning difference alone moves
 `copy-all` on the host 32,768 1.5x carousel cell from 8,704 reused tokens to 224.
 
+## copy-all = Radiance's RAM cache plus closure
+
+`copy-all` is Radiance's own host KV tier with three changes from this plan: prefix closure (removing an entry for good
+removes its subtree), drops settled after the reports and rebinds, and the dedup and lock fixes of slice 1. The trace
+fixtures from before closure (`tests/golden-pre-closure`) hold the stock behaviour; the current tree no longer
+reproduces them. Closure is the change that can alter what is hit: stock Radiance kept an evicted entry's descendants
+indexed, unreachable until the missing entry was published again, and then reachable while they lasted.
+
+Counted in a scratch build of the carousel under `copy-all`, over the 18 grid cells and the 18 roomy ones: the entries
+closure removed only because an ancestor went, and every later lookup that reached such a key with its whole prefix
+present, the one case where stock Radiance could have hit it (an upper bound: its LRU might have dropped the key
+first).
+
+| Ticks after each request | Descendants removed | Of them published again later | Lookups that missed one with its prefix present |
+|---|---|---|---|
+| none beyond its own | 6,405 (0.7% of 929,959 removals on the grid) | 3,119 | 0 |
+| 64 | 41,156 | 24,328 | 0 |
+
+Every key published again was published by a request that recomputed its chain from the missing entry on, which
+stock Radiance would have recomputed too: its lookup stops at the first missing entry. In these schedules closure
+cost no hit; it gave the room back sooner.
+
 ## Step-thread cost, no GPU (`cost-bench.txt`)
 
 `tests/cost_bench.cpp`: about 860,000 indexed entries, host half that size, 400 ticks, two runs. Neither method removed
