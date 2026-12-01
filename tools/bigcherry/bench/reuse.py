@@ -402,6 +402,49 @@ def account(fixture: dict, rows: list[dict], block: int) -> None:
         row["share_in_flight_leader"] = leader
 
 
+def step_percentiles(before: dict, after: dict, kind: str) -> dict | None:
+    """p50/p95/p99 milliseconds of the steps of `kind` (decode, mixed, prefill) between two snapshots, from the engine's
+    step-time histogram in /stats (bins of fixed relative width: each value is within that width). None without it."""
+    hist = [(s.get("stats") or {}).get("step_time_histogram") for s in (before, after)]
+    if not all(isinstance(h, dict) for h in hist):
+        return None
+    ratio, min_ns = float(hist[1]["ratio"]), float(hist[1]["min_ns"])
+    counts = {int(b): int(n) for b, n in hist[1].get(kind, [])}
+    for b, n in hist[0].get(kind, []):
+        counts[int(b)] = counts.get(int(b), 0) - int(n)
+    bins = sorted((b, n) for b, n in counts.items() if n > 0)
+    total = sum(n for _, n in bins)
+    if not total:
+        return {"steps": 0}
+    out: dict = {"steps": total}
+    for q in (0.50, 0.95, 0.99):
+        seen, want = 0, q * total
+        for b, n in bins:
+            seen += n
+            if seen >= want:
+                # the bin's geometric middle; bin 0 is everything under min_ns
+                ns = min_ns * ratio ** (b - 0.5) if b > 0 else min_ns
+                out[f"p{round(q * 100)}_ms"] = round(ns / 1e6, 4)
+                break
+    return out
+
+
+def phase_facts(before: dict, after: dict) -> dict:
+    """What a phase cost the steps and the tier: step-time percentiles by kind, demand flushes, bytes to and from the
+    host tier. Snapshot data as the engine reports it; absent fields stay absent."""
+    def moved(name: str) -> float:
+        a, b = ((s["sessions"].get("moved") or {}).get(name, 0) for s in (before, after))
+        return b - a
+
+    def stall(name: str) -> float:
+        a, b = ((s["sessions"].get("stall") or {}).get(name, 0) for s in (before, after))
+        return b - a
+
+    return {"steps": {k: step_percentiles(before, after, k) for k in ("decode", "mixed", "prefill")},
+            "flushes": stall("flushes"), "flush_ms": round(stall("flush_ms"), 3),
+            "to_host_bytes": moved("copy_bytes"), "restored_tokens": moved("restored_tokens")}
+
+
 def percentile(values: list[float], q: float) -> float:
     ordered = sorted(values)
     at = (len(ordered) - 1) * q
@@ -515,6 +558,13 @@ def run(url: str, cfg: dict, fixture: dict) -> tuple[dict, dict, dict[str, bytes
     def delta(name: str) -> float:
         return (metric(snaps["return"], name) or 0.0) - (metric(snaps["prime"], name) or 0.0)
 
+    # decode-only steps and mixed ones (prefill and decode rows), over the measured phase
+    for kind, name in (("decode", "decode_step"), ("mixed", "decode_mixed_step")):
+        got = step_percentiles(snaps["prime"], snaps["return"], kind)
+        if got and got.get("steps"):
+            for q in ("p50", "p95", "p99"):
+                put(f"{name}_{q}_ms", got[f"{q}_ms"], "ms", "lower", got["steps"])
+
     steps = delta("radiance:engine_steps_decode_total")
     if steps:
         put("decode_ms_per_step", 1e3 * delta("radiance:engine_step_seconds_decode_total") / steps, "ms", "lower",
@@ -531,6 +581,8 @@ def run(url: str, cfg: dict, fixture: dict) -> tuple[dict, dict, dict[str, bytes
 
     details = {
         "block_tokens": block, "tier": facts, "requests": rows, "derived": sized,
+        "phases": {"prime": phase_facts(snaps["start"], snaps["prime"]),
+                   "return": phase_facts(snaps["prime"], snaps["return"])},
         "replies_exact": sum(bool(r.get("reply_exact")) for r in rows), "replies": len(rows),
         "share_bound": "upper bounds from the prompts alone, per request against one other request; not a speed claim",
         "share_structural_bound_tokens": sum(r["share_structural_bound_tokens"] for r in measured),
