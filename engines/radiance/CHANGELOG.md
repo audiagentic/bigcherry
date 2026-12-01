@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.1.0...bc-radiance-2041.2.0) (2026-12-01)
+
+
+### New and changed
+
+* **radiance:** keep the drafter window in checkpoint slots on the 27B configs ([#2009](https://github.com/audiagentic/bigcherry/issues/2009)) ([c83ee60](https://github.com/audiagentic/bigcherry/commit/c83ee60672da484b07d28109d0bc776b971fbeef))
+
 ## [2041.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.0.0...bc-radiance-2041.1.0) (2026-11-30)
 
 
