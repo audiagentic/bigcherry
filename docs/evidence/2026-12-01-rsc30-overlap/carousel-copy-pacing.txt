@@ -1,0 +1,7 @@
+# no copy the front does not need beside a decode-only step (pace) against copies on every tick, 64 reply ticks after each request (decode-only), sums per group; carousel production 16 HOST WS PATTERN 64 0 [pace]
+64 ticks grid  copy-all  copies 1017243->1009473 reused 5815280->6284128 (+8.06%, cells +12/-2) whole 847->917 (+12/-0) waits 0->7 unclean 0->0 lost 931223->923546 broken 0
+64 ticks grid  overlap   copies 1213873->1212287 reused 8278768->8278768 (+0.00%, cells +0/-0) whole 1065->1065 (+0/-0) waits 0->0 unclean 0->0 lost 101945->101945 broken 0
+64 ticks grid  ov-batch  copies 1125862->1124258 reused 8792096->8792096 (+0.00%, cells +0/-0) whole 1114->1114 (+0/-0) waits 69->75 unclean 33->36 lost 105412->105412 broken 0
+64 ticks roomy copy-all  copies 187899->167964 reused 2586752->2819408 (+8.99%, cells +8/-0) whole 460->494 (+6/-0) waits 0->0 unclean 0->0 lost 88767->69036 broken 0
+64 ticks roomy overlap   copies 188163->188028 reused 3500160->3500160 (+0.00%, cells +0/-0) whole 594->594 (+0/-0) waits 0->0 unclean 0->0 lost 4852->4852 broken 0
+64 ticks roomy ov-batch  copies 165850->164727 reused 3567520->3567520 (+0.00%, cells +0/-0) whole 613->613 (+0/-0) waits 8->8 unclean 0->0 lost 1675->1675 broken 0

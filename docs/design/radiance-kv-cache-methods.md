@@ -136,6 +136,24 @@ front reaches is clean with no copy. Giving the copy up on every use, as this
 method first did, copied the same entries again after every reply whenever a slot was free: 5.9 times copy-all's copies
 in a carousel trace with the same reuse.
 
+**Copies beside decode.** Tier copies cross the same host link the ranks' exchange uses (no peer-to-peer), and a step
+with only decode rows is the one they slow. Under the same scheduler lock as the copy plan, the scheduler says what
+the step beside it will carry, from the rules `step()` plans by (`Scheduler::next_step_held`):
+
+- *decode*: a step issued ahead; a running prefill held back by `--prefill-interleave`; or only decoders running with
+  no request that could be admitted;
+- *prefill*: a running request with prompt rows left (a reply recomputed after a preemption counts), or a prompt with
+  nothing running;
+- *idle*: nothing running or waiting;
+- *unknown*: only decoders run, and a waiting request has a free place that it may or may not get.
+
+Beside *decode* and *unknown* only the copies the front needs go: to the demand, or with an exclusive method to the
+overlap; a method that copies on publication (copy-all) copies nothing until a step with prompt rows or an idle tick.
+The bounded flush for a request that waits for room is never held back. A copy already on the link when a decoder
+starts runs to its end. `/sessions` counts the entries sent to be copied by that answer, and by flushes
+(`moved.issued_entries`; under *decode* and *unknown* these are the copies the front needed), and the ticks whose
+plan was capped (`moved.paced`: ticks, not entries or bytes saved).
+
 **Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
 earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays and the one
 leaving is removed, with its subtree. An entry leaving VRAM that a waiting request holds, or that has a protected

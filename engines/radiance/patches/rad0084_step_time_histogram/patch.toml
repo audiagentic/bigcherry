@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0084_step_time_histogram"
+order = 84
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC30"]
+requires = ["rad0082_kv_cache_method"]
+conflicts = []
+tags = []
