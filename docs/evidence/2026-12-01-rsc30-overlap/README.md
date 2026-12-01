@@ -85,6 +85,21 @@ with a working set of 0.35x, 0.5x and 0.75x host plus VRAM (room to spare, as in
   ticks and with 64: ties to the entry leaving VRAM (-18%), never replacing (-22%), replacing only on a margin of two
   (-6.5%). The admission rule is left as it is.
 
+### Surplus given up only for a copy the front needs (`carousel-surplus-on-demand.txt`)
+
+On cards (reuse-pressure@2, a 60K-token pool, three rounds), `overlap` decoded 21.39-21.40 ms a step in the return
+phase against 21.21-21.24 for VRAM only and `copy-all`. The tier's step-thread work is not the cause: on a decode step it
+is microseconds, less than `copy-all`'s (cost bench, `steps` mode). The engine's own counters per phase tie decode time
+to the bytes the tier moves while decoding: while priming, `copy-all` and `overlap` move the same 5.5-5.7 GiB to the host
+and both decode 0.3 ms a step slower than VRAM only; in the return phase `overlap` moved 7.60 GiB to the host and 5.31
+back, against 4.15 and 3.30 for `copy-all`. Part of `overlap`'s extra copying was surplus given up for copies the front
+did not need, each one copied again when its entry next left VRAM.
+
+A surplus copy now goes only for what the front lacks, to the demand or else the overlap, beyond the free slots. At the
+reserve size, against lazy release as merged: copies fall 0.1% to 8.3% (64 ticks, roomy cells: 205,236 to 188,163, about
+`copy-all`'s 187,899), reused tokens and whole returns are unchanged or up by one, and waits are unchanged or fewer. The
+prefill-step overlap size, which exists only in this program, reuses 5.1% less at one tick on the grid.
+
 ### What c1871278c changed (`carousel-grid-c1871278c-change.txt`)
 
 The first grid of this slice looked for the host's oldest leaf among only its 64 oldest entries, so a long run of

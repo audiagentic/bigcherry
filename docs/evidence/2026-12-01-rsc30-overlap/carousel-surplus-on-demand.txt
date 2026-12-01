@@ -1,0 +1,13 @@
+# overlap with surplus given up only for a copy the front needs (b) against lazy release as merged (#2004), sums per group; carousel production 16 HOST WS PATTERN TICKS
+1 tick   grid  overlap   copies 1084576->1083596 (-0.1%) reused 8269568->8270704 (+0.01%, cells +2/-1) whole 1063->1064 (+1/-0) waits 181->179 unclean 181->179 restored 263025->263096 lost 103550->102963 broken 0
+1 tick   grid  ov-step   copies 1095376->1078637 (-1.5%) reused 8357136->7927968 (-5.14%, cells +4/-14) whole 1044->992 (+4/-12) waits 574->946 unclean 582->966 restored 249459->209212 lost 92232->81961 broken 0
+1 tick   grid  ov-batch  copies 1102569->1102822 (+0.0%) reused 8610048->8622704 (+0.15%, cells +3/-4) whole 1064->1056 (+0/-2) waits 514->513 unclean 511->509 restored 272133->272990 lost 101177->101758 broken 0
+1 tick   roomy overlap   copies 152646->151122 (-1.0%) reused 3494640->3494640 (+0.00%, cells +0/-0) whole 599->599 (+0/-0) waits 94->91 unclean 93->89 restored 118586->118585 lost 4512->4512 broken 0
+1 tick   roomy ov-step   copies 158946->153184 (-3.6%) reused 3545584->3546768 (+0.03%, cells +1/-2) whole 607->607 (+1/-1) waits 149->195 unclean 149->194 restored 120600->119215 lost 529->314 broken 0
+1 tick   roomy ov-batch  copies 159189->156220 (-1.9%) reused 3546176->3545120 (-0.03%, cells +0/-1) whole 605->604 (+0/-1) waits 149->152 unclean 149->153 restored 120709->120632 lost 712->712 broken 0
+64 ticks grid  overlap   copies 1225385->1213873 (-0.9%) reused 8278768->8278768 (+0.00%, cells +0/-0) whole 1065->1065 (+0/-0) waits 0->0 unclean 0->0 restored 268827->268827 lost 101945->101945 broken 0
+64 ticks grid  ov-step   copies 1129281->1125251 (-0.4%) reused 8888240->8879728 (-0.10%, cells +0/-5) whole 1101->1102 (+1/-1) waits 91->111 unclean 39->43 restored 306919->306387 lost 103683->103465 broken 0
+64 ticks grid  ov-batch  copies 1130139->1125862 (-0.4%) reused 8792176->8792096 (-0.00%, cells +0/-1) whole 1115->1114 (+0/-1) waits 61->69 unclean 30->33 restored 300915->300910 lost 105412->105412 broken 0
+64 ticks roomy overlap   copies 205236->188163 (-8.3%) reused 3500160->3500160 (+0.00%, cells +0/-0) whole 594->594 (+0/-0) waits 0->0 unclean 0->0 restored 121495->121495 lost 4852->4852 broken 0
+64 ticks roomy ov-step   copies 197406->165717 (-16.1%) reused 3567040->3567040 (+0.00%, cells +0/-0) whole 613->613 (+0/-0) waits 5->28 unclean 2->7 restored 125675->125675 lost 1649->1649 broken 0
+64 ticks roomy ov-batch  copies 197440->165850 (-16.0%) reused 3567520->3567520 (+0.00%, cells +0/-0) whole 613->613 (+0/-0) waits 2->8 unclean 0->0 restored 125705->125705 lost 1675->1675 broken 0

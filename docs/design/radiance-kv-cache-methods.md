@@ -128,9 +128,11 @@ entry takes it. `/sessions` counts both (`front_clean`, `front_unclean`).
 
 **Exclusive.** Host-only entries are ordered by when they left VRAM. A resident entry that is used again, or restored,
 keeps its host copy as *surplus* (a copy still being written lands as surplus). Surplus is neither overlap nor history:
-it counts in neither target, and holds its slot only until a copy needs one. A copy that finds no free slot takes the
-slot of the latest-used surplus copy of an entry that leaves VRAM after the one being copied, before any host-only
-entry is considered; a surplus entry the front reaches is clean with no copy. Giving the copy up on every use, as this
+it counts in neither target, and holds its slot only until a copy needs one. A copy the front still needs (to the
+demand, or else to the overlap) that finds no free slot takes the slot of the latest-used surplus copy of an entry
+that leaves VRAM after the one being copied, before any host-only entry is considered; a copy the front does not need
+takes none, since each surplus copy given up is copied again when its entry next leaves VRAM. A surplus entry the
+front reaches is clean with no copy. Giving the copy up on every use, as this
 method first did, copied the same entries again after every reply whenever a slot was free: 5.9 times copy-all's copies
 in a carousel trace with the same reuse.
 
