@@ -144,6 +144,29 @@ groups such as `quality` hold named numeric measurements with matching
 `unit`, `aggregation` and `definition` document how to interpret a value.
 An empty group means it was not measured.
 
+### Recorder snapshots (MRC09)
+
+The platform v1 wire contract is
+`tools/bigcherry/core/schemas/recorder-snapshot-v1.schema.json`.
+Each pull is a non-atomic set of engine-process cumulative provider totals:
+`engine_instance`/`process` identify the process and clock; `capture` contains
+sequence, start/end monotonic ns and finality. Providers declare namespace,
+data version, status/reason enums, and fixed field name/type/unit/kind/phase/
+better/comparable metadata; values are typed i64/u64/f64/bool scalars only.
+Missing values are absent, not zero. Duplicate namespaces reject the whole
+snapshot; invalid provider values isolate that provider and unset complete.
+
+`bigcherry.core.recorder` validates snapshots, derives a declaration-based
+worst-case compact JSON size (not a transport limit), computes same-process
+window counter deltas/end gauges, and projects directional comparable numeric
+fields into ungated phase metrics/specs; neutral and bool diagnostics stay raw.
+Windows refuse counter reset, identity, unit or version changes.
+
+`measurement_producers.publish(extensions=...)` uses the existing namespaced
+`{schema_version, data}` record contract. Attach original recorder JSON bytes
+as a SHA-verified input (`inputs={"recorder_snapshot_v1": raw_bytes}`); the
+extension is not a replacement for raw evidence.
+
 For non-metric data that needs a structured owner-specific contract, records
 may include `extensions.<namespace> = {schema_version, data}`. Namespaces and
 versions are owned by their producer; extension payloads remain opaque to

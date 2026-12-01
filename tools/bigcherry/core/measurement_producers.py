@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import engines, run_records, calibration_records, feature_registry
+from . import calibration_records, engines, feature_registry, run_records
 from . import host_facts as host_capture
 
 
@@ -48,6 +48,7 @@ def publish(
     validity: dict | None = None,
     session_id: str | None = None,
     calibration_selection: dict[str, Any] | None = None,
+    extensions: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """Publish one complete immutable record, verifying every source blob."""
     if not isinstance(effective_config, bytes) or not effective_config:
@@ -123,6 +124,8 @@ def publish(
             record["calibration_record"] = dict(calibration_selection)
         else:
             raise run_records.RecordError("unknown calibration selection status")
+    if extensions is not None:
+        record["extensions"] = extensions
     record["metric_specs"] = metric_specs
     if validity is not None:
         record["validity"] = validity
