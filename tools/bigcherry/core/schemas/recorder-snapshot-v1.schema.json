@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bigcherry:recorder-snapshot:v1",
+  "title": "BigCherry recorder snapshot v1",
+  "description": "Pull-only engine-process totals. Each provider is independently valid; a missing field is not zero. Cross-field checks (unique namespaces, declared values and exact scalar widths) are implemented by recorder.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recorder_schema",
+    "engine_instance",
+    "process",
+    "capture",
+    "providers",
+    "complete"
+  ],
+  "properties": {
+    "recorder_schema": {
+      "const": 1
+    },
+    "engine_instance": {
+      "$ref": "#/$defs/uint"
+    },
+    "process": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_mono_ns",
+        "generation",
+        "model_instance",
+        "clock_domain"
+      ],
+      "properties": {
+        "start_mono_ns": {
+          "$ref": "#/$defs/uint"
+        },
+        "generation": {
+          "$ref": "#/$defs/uint"
+        },
+        "model_instance": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "clock_domain": {
+          "const": "steady"
+        }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "start_mono_ns",
+        "end_mono_ns",
+        "final"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/uint"
+        },
+        "start_mono_ns": {
+          "$ref": "#/$defs/uint"
+        },
+        "end_mono_ns": {
+          "$ref": "#/$defs/uint"
+        },
+        "final": {
+          "type": "boolean"
+        }
+      }
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/provider"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "uint": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "unit",
+        "kind",
+        "phase",
+        "better",
+        "comparable"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "type": {
+          "enum": [
+            "i64",
+            "u64",
+            "f64",
+            "bool"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_./%-]*$"
+        },
+        "kind": {
+          "enum": [
+            "counter",
+            "gauge"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "prefill",
+            "decode",
+            "other"
+          ]
+        },
+        "better": {
+          "enum": [
+            "higher",
+            "lower",
+            "neutral"
+          ]
+        },
+        "comparable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "namespace",
+        "data_version",
+        "status",
+        "fields",
+        "values"
+      ],
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]*$"
+        },
+        "data_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "unavailable",
+            "error",
+            "oversize",
+            "not_reached"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "snapshot_error",
+            "not_ready",
+            "not_registered",
+            "process_exited",
+            "timeout",
+            "over_budget",
+            "invalid_payload",
+            "invalid_declaration",
+            "counter_reset",
+            "capture_incomplete"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "number",
+              "boolean"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
