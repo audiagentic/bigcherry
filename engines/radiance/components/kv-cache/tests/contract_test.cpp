@@ -1336,6 +1336,105 @@ void overlap_method() {
 }
 }  // namespace
 
+/* --prefix-cache-early-publish: a request still prefilling indexes its prompt's whole entries (PrefixCache::
+ * append_prompt). Here a cache with no recurrent state: the checkpoint gate is the engine's mem_test's. */
+void early_publish() {
+    /* A sequence still running with `blocks` entries of family 0 computed: its id and its block table. */
+    struct Live {
+        Cache& c;
+        uint64_t id;
+        std::vector<int32_t> tokens;
+        Live(Cache& cache, int family, int blocks) : c(cache), id(cache.next_id++), tokens(Cache::prompt(family, blocks)) {
+            CHECK(c.kv.add_sequence(id) == RAD_OK);
+            CHECK(c.kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
+        }
+        int append(int64_t from, int64_t upto, const PrefixCache::Appended& had, PrefixCache::Appended* out) {
+            return c.pc.append_prompt(id, tokens.data(), (int64_t)tokens.size(), {}, { c.kv.block_table(id, 1) },
+                                      from * kBlock, upto * kBlock, had.tail, had.tail_gen, out);
+        }
+    };
+    const std::vector<BlockHash> a = Cache::keys(0, 8);
+    g_case = "an early append indexes only the new entries, from where the last one ended";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended one, two, again;
+        CHECK(l.append(0, 4, {}, &one) == RAD_OK && one.indexed == 4 * kBlock && one.added == 4 && one.tail == a[3]);
+        CHECK(x.pc.indexed(a[3]) && !x.pc.indexed(a[4]) && x.pc.stats().early_published == 4);
+        CHECK(l.append(4, 8, one, &two) == RAD_OK && two.indexed == 8 * kBlock && two.added == 4 && two.tail == a[7]);
+        CHECK(l.append(8, 8, two, &again) == RAD_OK && again.added == 0 && again.indexed == 8 * kBlock);
+        CHECK(x.pc.resident() == 8 && x.pc.stats().early_published == 8);
+        invariants(x);
+        /* the close publishes as usual, over what is already indexed */
+        CHECK(x.pc.insert(l.id, l.tokens, {}, { x.kv.block_table(l.id, 1) }, (int64_t)l.tokens.size()) == RAD_OK);
+        CHECK(x.pc.resident() == 8);
+        x.kv.free_sequence(l.id);
+        invariants(x);
+    }
+    g_case = "another request adopts the head while its publisher still runs, and it is counted as early";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        const std::vector<int32_t> longer = Cache::prompt(0, 10);
+        CHECK(x.pc.lookup(longer, {}).n_attn_tokens == 8 * kBlock);
+        x.pc.note_adopted(longer, {}, 0, 8 * kBlock);
+        CHECK(x.pc.stats().early_admissions == 1 && x.pc.stats().early_adopted_tokens == 8 * kBlock);
+        /* once it closed, the same entries are ordinary */
+        CHECK(x.pc.insert(l.id, l.tokens, {}, { x.kv.block_table(l.id, 1) }, (int64_t)l.tokens.size()) == RAD_OK);
+        x.pc.note_adopted(longer, {}, 0, 8 * kBlock);
+        CHECK(x.pc.stats().early_admissions == 1);
+        x.kv.free_sequence(l.id);
+    }
+    g_case = "an early append counts no reuse, and an entry already indexed keeps its blocks";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        std::vector<std::vector<int32_t>> before;
+        CHECK(x.pc.lookup(Cache::prompt(0, 5), {}, &before).n_attn_tokens == 4 * kBlock);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK && got.added == 4 && got.indexed == 8 * kBlock);
+        std::vector<std::vector<int32_t>> after;
+        CHECK(x.pc.lookup(Cache::prompt(0, 9), {}, &after).n_attn_tokens == 8 * kBlock);
+        CHECK(before.size() == 1 && after.size() == 1 && after[0].size() >= before[0].size() &&
+              std::equal(before[0].begin(), before[0].end(), after[0].begin()));
+        for (const BlockHash& k : a) CHECK(CacheMethodTestAccess::reuse(x.pc, k) == 0);
+        invariants(x);
+    }
+    g_case = "a parent that is no longer the one indexed ends the append";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended one, two;
+        CHECK(l.append(0, 4, {}, &one) == RAD_OK);
+        PrefixCache::Appended stale = one;
+        stale.tail_gen += 1;
+        CHECK(l.append(4, 8, stale, &two) == RAD_E_STATE && two.added == 0 && !x.pc.indexed(a[4]));
+        PrefixCache::Appended bogus = one;
+        bogus.tail = a[6];
+        CHECK(l.append(4, 8, bogus, &two) == RAD_E_STATE);
+        CHECK(l.append(4, 8, {}, &two) == RAD_E_STATE);          /* from the middle with no parent */
+        /* eviction leaves what a running sequence shares; a head gone all the same leaves nothing to hang on */
+        CHECK(x.pc.evict_lru(64) == 0 && x.pc.indexed(a[3]));
+        x.pc.clear();
+        CHECK(l.append(4, 8, one, &two) == RAD_E_STATE && !x.pc.indexed(a[4]));
+        invariants(x);
+        x.kv.free_sequence(l.id);
+    }
+    g_case = "an early append refuses positions that are not whole entries of the prompt";
+    {
+        Cache x(false);
+        Live l(x, 0, 4);
+        PrefixCache::Appended got;
+        CHECK(x.pc.append_prompt(l.id, l.tokens.data(), (int64_t)l.tokens.size(), {}, { x.kv.block_table(l.id, 1) },
+                                 kBlock / 2, 4 * kBlock, {}, 0, &got) == RAD_E_INVAL);
+        CHECK(l.append(0, 5, {}, &got) == RAD_E_INVAL);         /* past the prompt */
+        CHECK(x.pc.resident() == 0);
+    }
+}
+
 int main() {
     writeback_decisions();
     victims();
@@ -1343,6 +1442,7 @@ int main() {
     closure();
     review_fixes();
     overlap_method();
+    early_publish();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
