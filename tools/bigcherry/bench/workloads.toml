@@ -45,3 +45,55 @@ phase_seconds = 60
 idle_settle_seconds = 5
 decode_max_tokens = 1024
 prefill_max_tokens = 1
+
+# The two reuse regimes send one schedule shape at two sizes. Sizes are NOT yet calibrated: a pilot on cards sets them
+# (below: the GPU-only arm evicts next to nothing; pressure: it evicts and recomputes while the RAM arms restore).
+[workload.reuse-below-pressure]
+version = 1
+kind = "reuse"
+description = "Open-loop cache reuse, fixed prompts: returning and hot conversations, one-shots, fan-out at fixed offsets, a burst. Fits in VRAM."
+pressure = false
+seed = 3101
+conversations = 6
+passes = 2
+shared_tokens = 2048
+first_tokens = 4096
+turn_tokens = 256
+reply_tokens = 128
+oneshot_every = 3
+oneshot_tokens = 2048
+hot = 2
+hot_gap = 2
+task_tokens = 1024
+tail_tokens = 256
+follower_offsets_s = [0.2, 1.0, 6.0]
+burst = 3
+send_interval_s = 4.0
+send_jitter_limit_ms = 250.0
+settle_s = 2.0
+request_timeout_s = 900.0
+
+[workload.reuse-pressure]
+version = 1
+kind = "reuse"
+description = "The reuse schedule with a working set meant not to fit in VRAM."
+pressure = true
+seed = 3101
+conversations = 24
+passes = 2
+shared_tokens = 2048
+first_tokens = 20480
+turn_tokens = 512
+reply_tokens = 128
+oneshot_every = 4
+oneshot_tokens = 4096
+hot = 3
+hot_gap = 3
+task_tokens = 2048
+tail_tokens = 512
+follower_offsets_s = [0.2, 1.0, 6.0]
+burst = 4
+send_interval_s = 6.0
+send_jitter_limit_ms = 250.0
+settle_s = 2.0
+request_timeout_s = 900.0
