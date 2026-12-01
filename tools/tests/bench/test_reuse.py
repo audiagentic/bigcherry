@@ -31,8 +31,10 @@ class Fake:
     """An OpenAI-compatible server: replies are a function of the prompt, and a prompt's cached tokens are the whole
     blocks it shares with an earlier one."""
 
-    def __init__(self, *, cache=True, host_mib=0, method="", delay=0.0, diverge=False, evictions=0, moved=None):
+    def __init__(self, *, cache=True, host_mib=0, method="", delay=0.0, diverge=False, evictions=0, moved=None,
+                 pool=4096, token_bytes=1000):
         self.cache, self.host_mib, self.method, self.delay, self.diverge = cache, host_mib, method, delay, diverge
+        self.pool, self.token_bytes = pool, token_bytes
         self.evictions_each, self.moved_each = evictions, moved or {}
         self.blocks, self.prompts, self.lock = set(), [], threading.Lock()
         self.counters = {"evictions": 0, "prefill": 0, "decode_steps": 0}
@@ -57,7 +59,10 @@ class Fake:
                 elif self.path == "/metrics":
                     self.send(fake.metrics(), "text/plain")
                 elif self.path == "/sessions":
-                    self.send({"cache_method": fake.method, "moved": dict(fake.moved)})
+                    held = len(fake.blocks)
+                    self.send({"cache_method": fake.method, "moved": dict(fake.moved),
+                               "blocks_sum_overlapping": {"device": held, "host": 0},
+                               "bytes_sum_overlapping": held * BLOCK * fake.token_bytes})
                 else:
                     self.send({"kv_tokens_total": 1})
 
@@ -93,7 +98,7 @@ class Fake:
         reply = [(sum(prompt) + i) % 50_000 for i in range(body["max_tokens"])]
         if self.diverge:
             reply[3:] = [t + 1 for t in reply[3:]]
-        return {"choices": [{"token_ids": reply}], "timings": {"ttft_ms": 5.0},
+        return {"choices": [{"token_ids": reply}], "timings": {"ttft_ms": 0.001 + (len(prompt) - cached) * 0.01},
                 "usage": {"prompt_tokens": len(prompt), "completion_tokens": len(reply),
                           "prompt_tokens_details": {"cached_tokens": cached}}}
 
@@ -103,7 +108,8 @@ class Fake:
         rows = {"radiance:prefix_cache_evictions_total": c["evictions"], "radiance:prefill_tokens_total": c["prefill"],
                 "radiance:engine_steps_decode_total": c["decode_steps"],
                 "radiance:engine_step_seconds_decode_total": c["decode_steps"] * 0.02,
-                "radiance:engine_step_seconds_total": c["decode_steps"] * 0.02 + c["prefill"] * 0.001}
+                "radiance:engine_step_seconds_total": c["decode_steps"] * 0.02 + c["prefill"] * 0.001,
+                "radiance:kv_cache_max_tokens": self.pool}
         return "# HELP x\n" + f"vllm:cache_config_info{{{labels}}} 1\n" + "".join(
             f'{name}{{model_name="fake-model"}} {value}\n' for name, value in rows.items())
 
@@ -131,9 +137,10 @@ TEXT = "x" * 40_000
 def test_catalog_schedules_are_fixed_and_ordered():
     for name in ("reuse-below-pressure", "reuse-pressure"):
         cfg = workloads.catalog()[name]
-        turns = reuse.plan(cfg)
-        assert turns == reuse.plan(cfg)
-        assert turns != reuse.plan({**cfg, "seed": cfg["seed"] + 1})
+        derived = {"conversations": 400, "send_interval_s": 2.0, "prime_interval_s": 1.0} if "pool_multiple" in cfg else None
+        turns = reuse.plan(cfg, derived)
+        assert turns == reuse.plan(cfg, derived)
+        assert turns != reuse.plan({**cfg, "seed": cfg["seed"] + 1}, derived)
         seen = {}
         for turn in turns:
             if turn["parent"]:
@@ -288,6 +295,73 @@ def test_every_reuse_metric_reaches_the_record(servers, tmp_path):
     roles = {entry["role"]: entry["blob"] for entry in record["provenance"]["inputs"]}
     assert store.get_blob(roles["reuse_fixture"]) == extra["fixture"].read_bytes()
     assert set(json.loads(store.get_blob(roles["engine_snapshots"]))) == {"start", "prime", "return"}
+
+
+def sized(**changed) -> dict:
+    cfg = {k: v for k, v in small(**changed).items() if k not in ("conversations", "send_interval_s")}
+    return {"pool_multiple": 2.0, "ram_fraction": 0.5, "prime_margin": 1.1, "send_margin": 1.5,
+            "decode_share": 0.25, "return_sample": 4, **cfg, "passes": 1, **changed}
+
+
+def test_a_sized_workload_takes_its_size_and_pace_from_the_reference_server(servers):
+    cfg = sized()
+    fixture = reuse.make_fixture(servers(pool=1000, token_bytes=2048).url, cfg, TEXT)
+    d = fixture["derived"]
+    own = cfg["first_tokens"] + cfg["reply_tokens"]
+    # twice the pool, the shared head once
+    assert d["pool_tokens"] == 1000 and d["conversations"] == -(-(2 * 1000 - cfg["shared_tokens"]) // own)
+    assert d["working_set_tokens"] == cfg["shared_tokens"] + d["conversations"] * own
+    # the host tier keeps the working set within ram_fraction of VRAM and RAM together
+    assert d["host_bytes_per_token"] == 2048
+    assert d["host_kv_mib"] == -(-int((d["working_set_tokens"] / 0.5 - 1000) * 2048) // (1 << 20))
+    # the fake computes a token in 0.01 ms: intervals follow the measured rate, the margins and the reply time
+    assert abs(d["prefill_tps"] - 1e5) / 1e5 < 0.05
+    turns = fixture["turns"]
+    primes = [t for t in turns if t["phase"] == "prime"]
+    assert len(primes) == d["conversations"]
+    assert [t["offset_s"] for t in primes[:3]] == [0.0, d["prime_interval_s"], round(2 * d["prime_interval_s"], 3)]
+    returns = [t for t in turns if t["kind"] == "return"]
+    assert sorted(t["conv"] for t in returns) == reuse.returning(d["conversations"], 4)
+    assert returns[0]["offset_s"] == 0.0 and d["send_interval_s"] in {t["offset_s"] for t in turns}
+    # the ids and prompts are the ones the schedule gives at any interval
+    assert sorted(t["id"] for t in turns) == sorted(t["id"] for t in reuse.plan(cfg, d))
+    with pytest.raises(reuse.ReuseError):
+        reuse.plan(cfg)
+
+
+def test_returning_conversations_spread_over_age():
+    assert reuse.returning(10, 4) == [0, 3, 6, 9]
+    assert reuse.returning(3, 96) == [0, 1, 2] and reuse.returning(5, 0) == [0, 1, 2, 3, 4]
+
+
+@pytest.mark.parametrize("server, want", [
+    (dict(pool=1000), []),
+    (dict(pool=999), ["POOL_DIFFERS"]),
+    (dict(pool=1000, host_mib=1, method="overlap", moved={"to_host": 1, "restored_tokens": 16}),
+     ["HOST_SIZE_DIFFERS"]),
+])
+def test_a_sized_run_must_have_the_pool_and_host_tier_it_was_sized_for(servers, server, want):
+    cfg = sized(pressure=False)
+    fixture = reuse.make_fixture(servers(pool=1000).url, cfg, TEXT)
+    _, details, _, reasons = reuse.run(servers(**server).url, cfg, fixture)
+    assert [r for r in reasons if r in ("POOL_DIFFERS", "HOST_SIZE_DIFFERS")] == want
+    assert details["derived"] == fixture["derived"]
+
+
+def test_the_structural_bound_is_the_best_other_prompt():
+    import random
+
+    rng = random.Random(5)
+    for _ in range(20):
+        turns = [{"id": f"t{i}", "parent": None, "reply": [],
+                  "prompt": [rng.randrange(3) for _ in range(rng.randrange(1, 90))]} for i in range(12)]
+        rows = [{"id": t["id"], "phase": "return", "parent": None, "sent_s": 0.0, "end_s": 0.0, "ttft_ms": 1.0,
+                 "cached_tokens": 0, "reply_match_tokens": 0, "error": None} for t in turns]
+        reuse.account({"turns": turns}, rows, 4)
+        for t, row in zip(turns, rows):
+            best = max(reuse.common_prefix(t["prompt"], o["prompt"]) for o in turns if o is not t)
+            want = min(best, len(t["prompt"]) - 1)
+            assert row["share_structural_bound_tokens"] == want - want % 4
 
 
 def test_a_fixture_from_other_parameters_is_refused(tmp_path):

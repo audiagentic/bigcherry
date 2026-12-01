@@ -17,7 +17,7 @@ class WorkloadsTest(unittest.TestCase):
             "prefill-doc-44k", "cold-27k-ttft", "decode-1stream",
             "decode-6stream", "pwr-phases", "reuse-below-pressure", "reuse-pressure",
         })
-        self.assertTrue(all(v["version"] == 1 for v in entries.values()))
+        self.assertTrue(all(v["version"] == (2 if k == "reuse-pressure" else 1) for k, v in entries.items()))
 
     def test_board_watts_only_when_asked(self):
         cfg = {"kind": "stream"}
