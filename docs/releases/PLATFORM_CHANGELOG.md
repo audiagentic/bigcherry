@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.11.0...bc-platform-2.11.1) (2026-12-01)
+
+
+### Fixes
+
+* **radiance:** overlap gives up a surplus host copy only for a copy the front needs ([#2015](https://github.com/audiagentic/bigcherry/issues/2015)) ([e8b50da](https://github.com/audiagentic/bigcherry/commit/e8b50da5dcfdf68694d3cabdb3d2d39dc7d7f1bb))
+
 ## [2.11.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.10.0...bc-platform-2.11.0) (2026-12-01)
 
 
