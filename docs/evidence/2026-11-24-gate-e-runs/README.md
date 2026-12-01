@@ -73,6 +73,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.2.0 | dd3762e2 | 208 s | 23 s | 27B configs keep the drafter window in checkpoint slots; host KV tier cache-method seam |
 | 2041.2.1 | 903810e2 | 230 s | 26 s | Overlap gives up a surplus host copy only for a copy the front needs (experimental cache method) |
 | 2041.2.2 | a112c17b | 238 s | 24 s | The startup heat check judges a file date against the time it read the file |
+| 2041.3.0 | c6f243cf | 180 s | 21 s | The managed server reads the recorder snapshot once before it stops the engine (MRC09 S2) |
 
 ## How to read this, and when Gate E need not be run again
 
