@@ -1,7 +1,8 @@
 /* carousel.cpp -- the retention comparison the cache methods are judged on, card-free (RSC30).
  *
  *   bc_kv_cache_carousel [gpu host conversations entries-each cycles [carousel|zipf|hot [grow [seed]]]]
- *   bc_kv_cache_carousel production SCALE [HOST WS PATTERN]      the grid at 1/SCALE, or one cell of it
+ *   bc_kv_cache_carousel production SCALE [HOST WS PATTERN [TICKS]]   the grid at 1/SCALE, or one cell of it;
+ *                                                                     TICKS more tier ticks after each request
  *
  * A fixed set of conversations is visited, cycle after cycle, each visit its whole history plus a short new turn, with
  * a fresh competitor prompt between visits. The working set is larger than the host tier alone and fits VRAM and host
@@ -45,6 +46,9 @@ constexpr int kBlock = 16;
  * the batch clamped to its floor of 64 entries at the 27B entry size): 256. */
 constexpr int64_t kMaxCopy = 256;
 constexpr int32_t G = 1;
+/* Tier ticks after each request's own, standing for the decode steps of its reply (production TICKS): copies the
+ * engine makes between requests. */
+int g_reply_ticks = 0;
 
 std::vector<KVGroupInfo> groups() {
     KVGroupInfo k;
@@ -202,6 +206,7 @@ public:
             if (hit.n_attn_tokens >= s.prev * kBlock) ++r_.whole;   /* the entire previous history */
         }
         step();
+        for (int k = 0; k < g_reply_ticks; ++k) step();
         /* The whole-cache checks every `sample_` requests (every one at the small sizes). */
         if (++reqs_ % sample_ != 0) return;
         check();
@@ -557,14 +562,13 @@ void production(int scale, int* bad, int only_host, double only_ws, const char* 
     const int grow = std::max(1, 64 / scale), cmin = std::max(1, 64 / scale), cmax = std::max(2, 1024 / scale);
     const int mean = (sizes[0] + sizes[1] + sizes[2] + sizes[3]) / 4, cycles = 4;
     std::printf("production geometry / %d: gpu %d entries (%d usable), step %lld tokens, %lld copies a tick, 8 sequences, "
-                "conversations %d/%d/%d/%d entries +%d a visit, competitors %d-%d entries, %d cycles\n", scale, gpu,
+                "conversations %d/%d/%d/%d entries +%d a visit, competitors %d-%d entries, %d cycles, %d more ticks after each request\n", scale, gpu,
                 usable, (long long)step, (long long)max_copy, sizes[0], sizes[1], sizes[2], sizes[3], grow, cmin, cmax,
-                cycles);
+                cycles, g_reply_ticks);
     for (const int host_full : { 131072, 65536, 32768 })
-        for (const double ws : { 1.5, 3.0 })
+        for (const double ws : only_ws > 0 ? std::vector<double>{ only_ws } : std::vector<double>{ 1.5, 3.0 })
             for (const char* pattern : { "carousel", "zipf", "hot" }) {
                 if (only_host && host_full != only_host) continue;
-                if (only_ws > 0 && ws != only_ws) continue;
                 if (only_pattern && std::strcmp(pattern, only_pattern) != 0) continue;
                 const int host = host_full / scale;
                 const int convs = (int)((ws * (host + gpu) + mean - 1) / mean);
@@ -590,6 +594,7 @@ void production(int scale, int* bad, int only_host, double only_ws, const char* 
 int main(int argc, char** argv) {
     int bad = 0;
     if (argc > 1 && std::strcmp(argv[1], "production") == 0) {
+        g_reply_ticks = argc > 6 ? std::max(0, std::atoi(argv[6])) : 0;
         production(argc > 2 ? std::atoi(argv[2]) : 1, &bad, argc > 3 ? std::atoi(argv[3]) : 0,
                    argc > 4 ? std::atof(argv[4]) : 0, argc > 5 ? argv[5] : nullptr);
         return bad ? 1 : 0;

@@ -1,0 +1,60 @@
+# overlap after lazy release against overlap before it (d20028d87, eager) and copy-all, per cell; carousel production 16 HOST WS PATTERN 64 (64 ticks after each request, its reply's decode steps)
+# 'roomy' cells: working set 0.35x, 0.5x, 0.75x host+VRAM. Flags: lazy below eager or below copy-all on reused / whole returns.
+cell                         copies eager     lazy copy-all  reused eager      lazy  copy-all  whole e/l/ca
+131072-1.5-carousel                 74833    74833    76732        350832    350832         0    45/45/0  
+131072-1.5-zipf                     57394    57394    44054        529568    529568    407456    77/77/73  
+131072-1.5-hot                      54618    51809    32589        737952    737952    671536    90/90/94  whole<copy-all
+131072-3-carousel                  152203   152203   153812        394528    394528         0    47/47/0  
+131072-3-zipf                      133698   125657    89648        970960    970960    847808   123/123/133  whole<copy-all
+131072-3-hot                       169899   140816    83160       1494624   1494624   1219200   156/156/141  
+65536-1.5-carousel                  48800    48800    50747        165520    165520         0    25/25/0  
+65536-1.5-zipf                      32183    32183    30432        283440    283440    172208    52/52/42  
+65536-1.5-hot                       32428    32428    23100        482592    482592    443440    59/59/59  
+65536-3-carousel                    98298    98298   100326        173312    173312         0    23/23/0  
+65536-3-zipf                        89687    80523    72278        484352    484352    362752    67/67/62  
+65536-3-hot                         86510    79651    58049        869920    869920    701520    94/94/79  
+32768-1.5-carousel                  33225    33225    28020         49856     49856       928     8/8/0  
+32768-1.5-zipf                      24990    24990    19303        136864    136864    108160    30/30/25  
+32768-1.5-hot                       15964    15964    11531        273216    273216    254192    49/49/44  
+32768-3-carousel                    72882    72882    62801         47696     47696      2672     5/5/0  
+32768-3-zipf                        62891    55403    44344        286000    286000    200560    46/46/38  
+32768-3-hot                         56142    48326    36317        547536    547536    422848    69/69/57  
+131072-0.35-carousel                17451     5439     5439        192192    192192    192192    27/27/27  
+131072-0.35-zipf                    12907     5439     5439        119488    119488    119488    27/27/27  
+131072-0.35-hot                     13427     5439     5439        127808    127808    127808    27/27/27  
+131072-0.5-carousel                 25712     7892     7892        285120    285120    285120    39/39/39  
+131072-0.5-zipf                     22388     7892     7892        231936    231936    231936    39/39/39  
+131072-0.5-hot                      16676     7892     7892        140544    140544    140544    39/39/39  
+131072-0.75-carousel                35582    35582    37414        406480    406480         0    51/51/0  
+131072-0.75-zipf                    27241    27241    17597        365760    365760    275472    54/54/43  
+131072-0.75-hot                     18020    18020    12866        358080    358080    335552    57/57/53  
+65536-0.35-carousel                 10313     3329     3329        111744    111744    111744    18/18/18  
+65536-0.35-zipf                      8853     3329     3329         88384     88384     88384    18/18/18  
+65536-0.35-hot                       7217     3329     3329         62208     62208     62208    18/18/18  
+65536-0.5-carousel                  16108    14095    11392        192192    192192     96944    27/27/0  
+65536-0.5-zipf                       8675     8164     6846        119488    119488     96976    27/27/22  
+65536-0.5-hot                        7851     5948     5567        127808    127808    125760    27/27/26  
+65536-0.75-carousel                 23712    23712    25712        218656    218656         0    28/28/0  
+65536-0.75-zipf                     15879    15879    12095        211728    211728    164688    32/32/29  
+65536-0.75-hot                       6615     6615     8430        140544    140544    131936    39/39/35  
+
+grid  overlap    eager copies 1296645 reused 8278768 whole 1065 waits 0 lost 101945
+                  lazy  copies 1225385 reused 8278768 whole 1065 waits 0 lost 101945
+grid  ov-step    eager copies 1155332 reused 8888240 whole 1101 waits 91 lost 103683
+                  lazy  copies 1129281 reused 8888240 whole 1101 waits 91 lost 103683
+grid  ov-batch   eager copies 1163436 reused 8792176 whole 1115 waits 61 lost 105412
+                  lazy  copies 1130139 reused 8792176 whole 1115 waits 61 lost 105412
+grid  copy-all   eager copies 1017243 reused 5815280 whole 847 waits 0 lost 931223
+                  lazy  copies 1017243 reused 5815280 whole 847 waits 0 lost 931223
+roomy overlap    eager copies 294627 reused 3500160 whole 594 waits 0 lost 4852
+                  lazy  copies 205236 reused 3500160 whole 594 waits 0 lost 4852
+roomy ov-step    eager copies 286797 reused 3567040 whole 613 waits 5 lost 1649
+                  lazy  copies 197406 reused 3567040 whole 613 waits 5 lost 1649
+roomy ov-batch   eager copies 286831 reused 3567520 whole 613 waits 2 lost 1675
+                  lazy  copies 197440 reused 3567520 whole 613 waits 2 lost 1675
+roomy copy-all   eager copies 187899 reused 2586752 whole 460 waits 0 lost 88767
+                  lazy  copies 187899 reused 2586752 whole 460 waits 0 lost 88767
+
+cells failing: 2
+  131072-1.5-hot ['whole<copy-all']
+  131072-3-zipf ['whole<copy-all']

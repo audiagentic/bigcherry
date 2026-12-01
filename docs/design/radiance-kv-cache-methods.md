@@ -126,9 +126,13 @@ first of the leaves with no job out and no protection, however many older entrie
 nothing stops, the engine lands copies for the demand (the bounded flush) and asks again; a request that may lose an
 entry takes it. `/sessions` counts both (`front_clean`, `front_unclean`).
 
-**Exclusive.** A resident entry that is used again gives up its host copy, and a restore keeps none; where the copy is
-still being written, its slot is freed when every rank has reported. Host-only entries
-are ordered by when they left VRAM.
+**Exclusive.** Host-only entries are ordered by when they left VRAM. A resident entry that is used again, or restored,
+keeps its host copy as *surplus* (a copy still being written lands as surplus). Surplus is neither overlap nor history:
+it counts in neither target, and holds its slot only until a copy needs one. A copy that finds no free slot takes the
+slot of the latest-used surplus copy of an entry that leaves VRAM after the one being copied, before any host-only
+entry is considered; a surplus entry the front reaches is clean with no copy. Giving the copy up on every use, as this
+method first did, copied the same entries again after every reply whenever a slot was free: 5.9 times copy-all's copies
+in a carousel trace with the same reuse.
 
 **Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
 earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays and the one

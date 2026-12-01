@@ -48,6 +48,33 @@ Sums over the 18 cells:
   after each operation, and the contract cases at the points they name. Closure does not mean host memory holds every entry that left VRAM:
   admission by reuse count refuses some.
 
+### Lazy release (`carousel-lazy-release-64-ticks.txt`, `carousel-lazy-release-1-tick.txt`)
+
+The tables above are `overlap` before lazy release (d20028d87), when a resident entry gave up its host copy on every use
+and a restore kept none. On cards (heavy agent replay, measured on that build) it copied 81.6 GB against `copy-all`'s
+10.0 GB for the same reuse: each hit freed a copy, and every tier tick with a free slot copied the waiting entries from
+the front again, with no limit to the overlap. Lazy release keeps such a copy as surplus, given back first when a copy
+needs a slot (design, "Exclusive"). The carousel now takes a number of extra tier ticks after each request, standing for
+its reply's decode steps (`production SCALE HOST WS PATTERN TICKS`). Each file compares every cell, the 18 above and 18
+with a working set of 0.35x, 0.5x and 0.75x host plus VRAM (room to spare, as in the replay), at the reserve size:
+
+| Cells, ticks after each request | Copies before / after (`copy-all`) | Reused tokens before / after | Whole returns before / after |
+|---|---|---|---|
+| grid, 64 | 1,296,645 / 1,225,385 (1,017,243) | 8,278,768 / 8,278,768 | 1,065 / 1,065 |
+| roomy, 64 | 294,627 / 205,236 (187,899) | 3,500,160 / 3,500,160 | 594 / 594 |
+| grid, none beyond its own | 1,163,492 / 1,084,576 (1,009,473) | 8,318,160 / 8,269,568 (-0.59%) | 1,065 / 1,063 |
+| roomy, none beyond its own | 210,255 / 152,646 (167,964) | 3,436,176 / 3,494,640 (+1.7%) | 581 / 599 |
+
+- **With 64 ticks, reused tokens and whole returns are the same as before in every one of the 36 cells.** Two cells
+  have fewer whole returns than `copy-all` (host 131,072 1.5x hot and 3x zipf), exactly as before.
+- **With no ticks beyond the request's own, the grid loses reuse:** 0.59% of reused tokens, 7 cells down and 3 up
+  (-2.8% to +1.2% a cell), whole returns 1,065 to 1,063, and one more cell with fewer whole returns than `copy-all`
+  (host 65,536 3x hot), five in all. Room calls that waited fell from 340 to 181, and host entries lost rose from
+  101,943 to 103,550. Every real reply has decode steps, so the 64-tick result is the one this change is accepted on;
+  why the cleaner front costs reuse with no ticks is being looked at separately.
+- The roomy cells reuse 1.7% more with no ticks (5 cells up, 2 down), and the 3 cells where `overlap` reused less than
+  `copy-all` go to none.
+
 ### What c1871278c changed (`carousel-grid-c1871278c-change.txt`)
 
 The first grid of this slice looked for the host's oldest leaf among only its 64 oldest entries, so a long run of

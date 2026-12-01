@@ -10,7 +10,8 @@
  *   leaves      an exclusive method: each entry out of VRAM is indexed once by when it left, among the leaves exactly
  *               while it has no child, and nothing else is
  *   front       an exclusive method: the clean front is a prefix of the eviction list, each of its entries has its
- *               copy, it is counted right and the cursor is the first entry after it
+ *               copy, it is counted right and the cursor is the first entry after it; the surplus list holds resident
+ *               entries behind the front, each once and flagged, in eviction-list order
  *   closure     the union of VRAM and host entries is prefix-closed: every entry's parent is indexed too, the
  *               parent/child links agree both ways, and no tier drop is left unsettled between operations */
 #pragma once
@@ -55,6 +56,7 @@ struct CacheMethodTestAccess {
     static uint32_t reuse(const PrefixCache& c, const BlockHash& k) { return c.reuse_of(c.map_.at(k)); }
     static void age(PrefixCache& c, const IdleTiers& t, int64_t epochs) { c.admitted_ += epochs * t.host_capacity(); }
     static size_t ghost_room(const PrefixCache& c) { return c.ghost_ring_.size(); }
+    static size_t surplus(const PrefixCache& c) { return c.surplus_.size(); }
 
     static std::string hex(const BlockHash& h) {
         char s[40];
@@ -136,6 +138,19 @@ struct CacheMethodTestAccess {
                 r.add("front", std::to_string(front) + " at the front, " + std::to_string(flagged) + " flagged, " +
                                    std::to_string(c.clean_front_) + " counted");
             if (at != decltype(at)(c.cursor_)) r.add("front", "the cursor is not the first entry after the front");
+            size_t flagged_surplus = 0;
+            uint64_t seq = 0;
+            for (const auto& [key, e] : c.map_) flagged_surplus += e.in_surplus;
+            for (const BlockHash& k : c.surplus_) {
+                const auto m = c.map_.find(k);
+                if (m == c.map_.end() || !m->second.in_lru || m->second.in_front || !m->second.in_surplus ||
+                    *m->second.surplus != k || m->second.lru_seq <= seq)
+                    r.add("front", "surplus entry out of place, " + hex(k));
+                else seq = m->second.lru_seq;
+            }
+            if (flagged_surplus != c.surplus_.size())
+                r.add("front", std::to_string(c.surplus_.size()) + " surplus entries, " +
+                                   std::to_string(flagged_surplus) + " flagged");
         }
         for (const auto& [key, rec] : t.recs_)
             if (rec.tier == KVTier::Host && !rec.doomed && !c.map_.count(key))

@@ -885,24 +885,77 @@ void overlap_method() {
         CHECK(x.pc.trim(1) == 0 && x.tiers.stats().front_unclean == 1);
         invariants(x);
     }
-    g_case = "an entry in use again gives up its copy";
+    g_case = "an entry in use again keeps its copy as surplus, and is clean again with no copy";
     {
         Overlap x(64, 2);
         x.publish(0, 4);
         CHECK(x.tick().size() == 4 && x.slots() == 4);
         CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
-        CHECK(x.slots() == 2 && x.pc.clean_front() == 2);   /* l[3], l[2] keep theirs */
+        CHECK(x.slots() == 4 && CacheMethodTestAccess::surplus(x.pc) == 2);
         invariants(x);
-        CHECK(x.tick().size() == 2 && x.pc.clean_front() == 4);
+        CHECK(x.pc.clean_front() == 4 && CacheMethodTestAccess::surplus(x.pc) == 0);
+        CHECK(x.tick().empty() && x.tiers.stats().to_host == 4);
     }
-    g_case = "a restore keeps no host copy";
+    g_case = "a restore keeps its host copy as surplus, counted as neither history nor overlap";
     {
         Overlap x(64, 2);
         x.publish(0, 4);
         x.tick();
         CHECK(x.pc.trim(8) == 4 && x.slots() == 4 && x.tiers.host_only_entries() == 4);
         x.restore(l);
-        CHECK(x.slots() == 0 && x.pc.resident() == 4 && x.pc.clean_front() == 0);
+        CHECK(x.slots() == 4 && x.pc.resident() == 4 && x.tiers.host_only_entries() == 0);
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 4);
+        CHECK(x.pc.clean_front() == 4 && x.tick().empty() && x.pc.trim(8) == 4 && x.tiers.stats().to_host == 4);
+    }
+    g_case = "a copy that finds no free slot takes a surplus copy's, never history";
+    {
+        Overlap x(4, 2);                               /* history (the permanent part) holds 2 */
+        x.publish(0, 4);
+        CHECK(x.tick().size() == 4 && x.slots() == 4);
+        CHECK(x.pc.trim(2) == 2 && x.tiers.host_only_entries() == 2);      /* l[3], l[2] are history */
+        x.publish(1, 2);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);   /* l[0], l[1] behind b */
+        CHECK(x.tiers.free_slots() == 0 && CacheMethodTestAccess::surplus(x.pc) == 2);
+        CHECK(x.pc.clean_front() == 0);                /* b first, with no copy: surplus is not overlap */
+        invariants(x);
+        CHECK(x.pc.writeback_waiting());
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 2 && v[0].key != l[0] && v[0].key != l[1] && v[1].key != l[0] && v[1].key != l[1]);
+        CHECK(x.tiers.host_only_entries() == 2 && x.tiers.stats().host_drops == 0 && x.pc.stats().evictions == 0);
+        CHECK(x.slots() == 4 && CacheMethodTestAccess::surplus(x.pc) == 0 && x.pc.clean_front() == 2);
+        CHECK(!x.tiers.has_copy(l[0]) && !x.tiers.has_copy(l[1]));
+    }
+    g_case = "a surplus copy is freed only for an entry that leaves VRAM before it";
+    {
+        Overlap x(2, 2);
+        x.publish(0, 2);
+        CHECK(x.tick().size() == 2 && x.tiers.free_slots() == 0);
+        x.publish(1, 1);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+        x.publish(2, 2);                               /* b, then l's surplus, then c */
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 2 && x.pc.clean_front() == 0);
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 1 && v[0].key == Cache::keys(1, 1)[0]);   /* b takes one; c would only trade places */
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 1 && x.slots() == 2 && x.tiers.host_only_entries() == 0);
+    }
+    g_case = "a surplus copy still out is not freed; it lands as surplus";
+    {
+        Overlap x(2, 2);
+        x.publish(0, 2);
+        std::vector<TierJob> out;
+        x.pc.plan_writeback(2, &out);
+        CHECK(out.size() == 2 && x.tiers.free_slots() == 0);
+        x.publish(1, 2);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 2 && CacheMethodTestAccess::check(x.tiers, x.pc, out).clean());
+        std::vector<TierJob> none;
+        if (x.pc.writeback_waiting()) x.pc.plan_writeback(2, &none);
+        CHECK(none.empty() && x.tiers.copy_out(l[0]) && x.tiers.copy_out(l[1]));
+        for (const TierJob& j : out) x.tiers.report(j, true);
+        CHECK(x.slots() == 2 && x.tiers.has_copy(l[0]) && x.tiers.stats().to_host == 2);
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 2);
+        invariants(x);
+        CHECK(x.tick().size() == 2 && x.slots() == 2 && x.pc.clean_front() == 2 && !x.tiers.has_copy(l[0]));
     }
     g_case = "the bounded flush copies no further than the room asked for";
     {
@@ -1038,7 +1091,7 @@ void overlap_method() {
         CHECK(x.pc.settle() == 0);
         invariants(x);
     }
-    g_case = "an entry used while its copy is out does not keep the copy";
+    g_case = "an entry used while its copy is out keeps the copy when it lands";
     for (const bool lands : { true, false }) {
         Overlap x(64, 2);
         x.publish(0, 4);
@@ -1047,11 +1100,11 @@ void overlap_method() {
         CHECK(v.size() == 4);
         CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);   /* l[0], l[1] used */
         for (const TierJob& j : v) x.tiers.report(j, lands);
-        CHECK(x.slots() == (lands ? 2 : 0) && x.pc.clean_front() == (lands ? 2 : 0));
+        CHECK(x.slots() == (lands ? 4 : 0) && x.pc.clean_front() == (lands ? 4 : 0));
         invariants(x);
-        CHECK(x.tick().size() == (lands ? 2u : 4u) && x.pc.clean_front() == 4);   /* copied again in turn */
+        CHECK(x.tick().size() == (lands ? 0u : 4u) && x.pc.clean_front() == 4);   /* a failed copy is made again */
     }
-    g_case = "two uses while the copy is out give its slot back once";
+    g_case = "two uses while the copy is out land it once";
     {
         Overlap x(64, 2);
         x.publish(0, 4);
@@ -1060,9 +1113,9 @@ void overlap_method() {
         for (int use = 0; use < 2; ++use)
             CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
         for (const TierJob& j : v) x.tiers.report(j, true);
-        CHECK(x.slots() == 2 && x.pc.clean_front() == 2);
+        CHECK(x.slots() == 4 && x.pc.clean_front() == 4 && x.tiers.stats().to_host == 4);
         invariants(x);
-        CHECK(x.tick().size() == 2 && x.slots() == 4);
+        CHECK(x.tick().empty() && x.slots() == 4);
     }
     /* Entries removed while their copies are out: removed for good, or published again under the same keys before
      * the old copies report. */
