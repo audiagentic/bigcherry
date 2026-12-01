@@ -21,6 +21,7 @@ from ..core import engines
 from ..hardware import lease
 
 REEXEC_ENV = "BC_WORKLOAD_UNDER_LEASE"
+RUN_SUBDIR = "server"      # bc-serve's run directory inside the measurement's folder: its owner session
 STOP_TIMEOUT_S = 600.0
 
 
@@ -83,7 +84,7 @@ def served(arm: Arm, folder: Path, *, start_timeout_s: float, poll_s: float = 2.
     for path in (arm.bc_serve, arm.engine_binary, arm.native_config):
         if not path.is_file():
             raise ServeError(f"not a file: {path}")
-    run_dir = folder / "server"
+    run_dir = folder / RUN_SUBDIR
     folder.mkdir(parents=True, exist_ok=True)
     previous = signal.signal(signal.SIGTERM, _interrupt)
     try:

@@ -485,3 +485,30 @@ def test_measure_is_one_command_and_no_record_publishes_nothing(servers, tmp_pat
     (tmp_path / "calls").unlink()
     without = [a for a in command if a not in ("--fixture", str(fixture))]
     assert main(without) == 2 and not (tmp_path / "calls").exists()
+
+
+def test_measure_reads_the_owner_receipt_from_its_own_session(servers, tmp_path, monkeypatch):
+    """A reused stored plan's manifest lives in bc-serve's store; the receipt is in the session bc-serve ran."""
+    cfg = small()
+    fixture = tmp_path / "fixture.json"
+    fixture.write_text(json.dumps(reuse.make_fixture(servers().url, cfg, TEXT)))
+    root = build(tmp_path, servers().server.server_address[1])
+    store = tmp_path / "store"
+    store.mkdir()
+    (store / "manifest.json").write_text("{}")
+    asked = []
+
+    def receipt(folder):
+        asked.append(Path(folder))
+        raise ValueError("checked")
+
+    monkeypatch.setattr(workloads, "catalog", lambda: {"reuse-small": cfg})
+    monkeypatch.setattr(served_run.lease, "held_by_this_process", lambda _: True)
+    monkeypatch.setattr(workloads, "live_info", lambda *a: {"manifest": str(store / "manifest.json")})
+    monkeypatch.setattr(workloads.host_facts, "read_owner_start", receipt)
+    command = ["workload", "measure", "reuse-small", "--build", str(root), "--config", "c", "--native-config",
+               str(tmp_path / "arm.yaml"), "--model-root", str(tmp_path), "--fixture", str(fixture),
+               "--work-root", str(tmp_path / "work"), "--runs-root", str(tmp_path / "runs")]
+    assert main(command) == 2
+    [run] = (tmp_path / "runs").iterdir()
+    assert asked == [run / served_run.RUN_SUBDIR]

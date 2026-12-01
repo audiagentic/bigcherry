@@ -21,8 +21,11 @@ def _run_folder(args: argparse.Namespace) -> Path:
     return args.runs_root / f"{workloads.timestamp()[:10]}-{args.id}-{uuid.uuid4().hex[:8]}"
 
 
-def measure(args: argparse.Namespace, cfg: dict, url: str, manifest: Path | None, run: Path) -> int:
-    """Run the workload against the server at `url`, keep the result in `run` and publish its record."""
+def measure(args: argparse.Namespace, cfg: dict, url: str, manifest: Path | None, run: Path,
+            session_dir: Path | None = None) -> int:
+    """Run the workload against the server at `url`, keep the result in `run` and publish its record. `session_dir`
+    holds the owner session that started the server, where it is not beside the manifest (a reused stored plan's
+    manifest lives in bc-serve's store)."""
     # Pin native manifest content while it exists. Historical paths alone
     # cannot reconstitute deleted manifests from the 2026-11-17 purge.
     info = workloads.live_info(url, args.work_root, manifest)
@@ -32,7 +35,7 @@ def measure(args: argparse.Namespace, cfg: dict, url: str, manifest: Path | None
             raise workloads.WorkloadError("verified live manifest required for v1 measurement (or --no-record)")
         manifest_bytes = Path(info["manifest"]).read_bytes()
         # Verify the native owner's SHA-sealed start receipt before the first request.
-        host_start = workloads.host_facts.read_owner_start(Path(info["manifest"]).parent)
+        host_start = workloads.host_facts.read_owner_start(session_dir or Path(info["manifest"]).parent)
     before = workloads.host_facts.power_state()
     extra: dict = {"fixture": args.fixture}
     metrics, details = workloads.execute(args.id, url, args.repo_root, cfg, args.power_sample_seconds, extra)
@@ -96,7 +99,7 @@ def _measure_served(args: argparse.Namespace, cfg: dict) -> int:
         allow_power_apply=args.allow_power_apply)
     run = _run_folder(args).resolve()
     with served_run.served(arm, run, start_timeout_s=args.start_timeout) as (url, manifest):
-        return measure(args, cfg, url, manifest, run)
+        return measure(args, cfg, url, manifest, run, session_dir=run / served_run.RUN_SUBDIR)
 
 
 def cmd_workload(args: argparse.Namespace) -> int:
