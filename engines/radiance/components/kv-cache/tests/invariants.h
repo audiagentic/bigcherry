@@ -24,6 +24,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <algorithm>
 #include <set>
 #include <string>
 #include <utility>
@@ -58,6 +59,8 @@ struct CacheMethodTestAccess {
     static size_t ghost_room(const PrefixCache& c) { return c.ghost_ring_.size(); }
     static size_t surplus(const PrefixCache& c) { return c.surplus_.size(); }
     static int64_t unlisted(const PrefixCache& c) { return c.unlisted_; }
+    /* Publishers the cache still keeps anything for. */
+    static size_t publishers(const PrefixCache& c) { return std::max(c.early_owned_.size(), c.early_live_.size()); }
     static int64_t remove(PrefixCache& c, const BlockHash& h) { return c.remove_subtree(h, nullptr, nullptr, nullptr); }
 
     static std::string hex(const BlockHash& h) {
@@ -119,6 +122,8 @@ struct CacheMethodTestAccess {
         /* Early entries are off the LRU only while their publisher runs (PrefixCache::early_join). */
         if ((int64_t)unlisted != c.unlisted_)
             r.add("index", std::to_string(unlisted) + " entries off the LRU, " + std::to_string(c.unlisted_) + " counted");
+        for (const auto& owned : c.early_owned_)
+            if (!c.early_live_.count(owned.first)) r.add("index", "entries owned by a publisher that has ended");
         for (const auto& [key, e] : c.map_)
             if (e.unlisted && !c.early_live_.count(e.early_from))
                 r.add("index", "entry off the LRU with no running publisher, " + hex(key));
