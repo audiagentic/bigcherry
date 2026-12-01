@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0085_recorder"
+order = 85
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["MRC09"]
+requires = ["rad0084_step_time_histogram"]
+conflicts = []
+tags = ["recorder"]

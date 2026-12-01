@@ -85,7 +85,7 @@ struct InvalidDecl : Provider {
 void test_registration_and_validation() {
     CounterProvider c;
     SensorProvider s;
-    Registry r(17, 2, "ModelA", 65536);
+    Registry r(17, 2, "ModelA");
     must_throw([&] { r.capture(); });
     must_throw([&] { r.worst_case_serialized_size(); });
     r.register_provider(c);
@@ -113,23 +113,19 @@ void test_registration_and_validation() {
     InvalidDecl bad_fields_dup({"valid.namespace", 1, {
         {"flag", Type::Bool, "flag", Kind::Gauge, Phase::Other, Better::Neutral},
         {"flag", Type::Bool, "flag", Kind::Gauge, Phase::Other, Better::Neutral}}});
-    Registry invalid(1, 1, "Valid", 65536);
+    Registry invalid(1, 1, "Valid");
     must_throw([&] { invalid.register_provider(bad_name); });
     must_throw([&] { invalid.register_provider(bad_version); });
     must_throw([&] { invalid.register_provider(bad_field); });
     must_throw([&] { invalid.register_provider(bad_bool_counter); });
     must_throw([&] { invalid.register_provider(bad_fields_dup); });
 
-    Registry tiny(1, 1, "Valid", 32);
-    tiny.register_provider(c);
-    must_throw([&] { tiny.freeze(); }); // computed bound vs supplied budget
-    must_throw([&] { tiny.capture(); });
 }
 
 void test_isolation() {
     CounterProvider c;
     SensorProvider s;
-    Registry r(17, 2, "ModelA", 65536);
+    Registry r(17, 2, "ModelA");
     r.register_provider(c);
     r.register_provider(s);
     r.freeze();
@@ -175,7 +171,7 @@ void test_isolation() {
 void test_concurrent_capture() {
     CounterProvider c;
     SensorProvider s;
-    Registry r(1, 1, "ModelA", 65536);
+    Registry r(1, 1, "ModelA");
     r.register_provider(c);
     r.register_provider(s);
     r.freeze();
@@ -208,7 +204,7 @@ void test_concurrent_capture() {
 void emit_snapshots() {
     CounterProvider c;
     SensorProvider s;
-    Registry r(17, 2, "ModelA", 65536);
+    Registry r(17, 2, "ModelA");
     r.register_provider(c);
     r.register_provider(s);
     r.freeze();

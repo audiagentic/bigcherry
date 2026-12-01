@@ -280,12 +280,11 @@ bool SnapshotWriter::set(std::size_t index, Value value) noexcept {
 }
 
 Registry::Registry(uint64_t instance, uint64_t generation,
-                   std::string model, std::size_t budget)
+                   std::string model)
     : engine_instance_(instance), generation_(generation),
-      model_instance_(std::move(model)), process_start_ns_(mono_ns()),
-      budget_bytes_(budget) {
-    if (!valid_model(model_instance_) || !budget_bytes_)
-        throw std::invalid_argument("invalid recorder process identity or budget");
+      model_instance_(std::move(model)), process_start_ns_(mono_ns()) {
+    if (!valid_model(model_instance_))
+        throw std::invalid_argument("invalid recorder process identity");
 }
 
 void Registry::register_provider(Provider& provider) {
@@ -319,8 +318,6 @@ void Registry::freeze() {
         providers.push_back({&e.declaration, Status::Ok, Reason::SnapshotError, nullptr});
     maximum_bytes_ = render(providers, engine_instance_, generation_, model_instance_,
                             process_start_ns_, 0, 0, 0, false, true).size();
-    if (maximum_bytes_ > budget_bytes_)
-        throw std::length_error("recorder declarations exceed supplied budget");
     frozen_ = true;
 }
 
@@ -359,7 +356,7 @@ std::string Registry::capture(bool final) const {
     const uint64_t end = mono_ns();
     std::string json = render(rendered, engine_instance_, generation_, model_instance_,
                               process_start_ns_, seq, start, end, final, false);
-    if (json.size() > maximum_bytes_ || json.size() > budget_bytes_)
+    if (json.size() > maximum_bytes_)
         throw std::length_error("recorder bound violated");
     return json;
 }

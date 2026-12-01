@@ -72,10 +72,9 @@ public:
 // No timers, polling, background threads or scheduler-step hooks.
 class Registry {
 public:
-    // The caller must supply its actual HTTP/owner byte budget, and immutable
-    // process/model identity. No guessed built-in transport limit.
+    // Fixed declarations determine the bound; no invented transport limit.
     Registry(uint64_t engine_instance, uint64_t generation,
-             std::string model_instance, std::size_t json_budget_bytes);
+             std::string model_instance);
 
     void register_provider(Provider& provider);
     void freeze();
@@ -94,7 +93,6 @@ private:
     uint64_t generation_;
     std::string model_instance_;
     uint64_t process_start_ns_;
-    std::size_t budget_bytes_;
     std::size_t maximum_bytes_ = 0;
     bool frozen_ = false;
     mutable std::atomic<uint64_t> sequence_{0};

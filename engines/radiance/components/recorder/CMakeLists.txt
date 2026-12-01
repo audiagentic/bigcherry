@@ -1,12 +1,16 @@
 # Engine composition (S1b) includes this component once, just as kv-cache
 # is included through its managed CMake seam. Its sources have no GPU dep.
 if(TARGET rad_core)
-  target_sources(rad_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/recorder.cpp")
+  target_sources(rad_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/recorder.cpp"
+                                  "${CMAKE_CURRENT_LIST_DIR}/providers.cpp")
   target_include_directories(rad_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
   if(RAD_BUILD_TESTS)
     add_executable(bc_recorder_test "${CMAKE_CURRENT_LIST_DIR}/tests/recorder_test.cpp")
     target_link_libraries(bc_recorder_test PRIVATE rad_core)
-    add_test(NAME bc_recorder_test COMMAND bc_recorder_test)
+    # The engine enables CTest only after add_subdirectory(core): the
+    # managed tests/CMakeLists.txt patch registers these targets.
+    add_executable(bc_recorder_providers_test "${CMAKE_CURRENT_LIST_DIR}/tests/providers_test.cpp")
+    target_link_libraries(bc_recorder_providers_test PRIVATE rad_core)
   endif()
 else()
   cmake_minimum_required(VERSION 3.18)
