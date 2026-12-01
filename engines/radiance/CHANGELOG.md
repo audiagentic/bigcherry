@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.2.2...bc-radiance-2041.3.0) (2026-12-01)
+
+
+### New and changed
+
+* **serving:** capture the recorder snapshot before the engine stops (MRC09 S2) ([#2028](https://github.com/audiagentic/bigcherry/issues/2028)) ([f13cb55](https://github.com/audiagentic/bigcherry/commit/f13cb55c5a84c00f7974d3e732bbcab9d6653192))
+
 ## [2041.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.2.1...bc-radiance-2041.2.2) (2026-12-01)
 
 
