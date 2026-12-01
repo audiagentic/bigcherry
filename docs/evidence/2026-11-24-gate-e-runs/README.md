@@ -70,6 +70,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2031.8.0 | 31b30fc3 | 233 s | 24 s | `bc-serve init` writes an editable config for the detected cards |
 | 2041.0.0 | 0d1dd166 | 190 s | 23 s | Radiance 2.4.1 (composed plugin ABI47) |
 | 2041.1.0 | 05d8eb0e | 244 s | 21 s | Host KV tier plan record, opt-in auto sizing and restore verify setting; the tier stays off by default |
+| 2041.2.0 | dd3762e2 | 208 s | 23 s | 27B configs keep the drafter window in checkpoint slots; host KV tier cache-method seam |
 
 ## How to read this, and when Gate E need not be run again
 
