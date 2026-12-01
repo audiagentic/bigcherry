@@ -1,0 +1,57 @@
+RSC30 qualifying A/B on cards: rad0082 copy pacing with rad0084, head f201b55dc, 2026-12-01 06:05-06:31 UTC
+reuse-pressure@2, configuration qwen27b-tp3-long (two gfx1100, one gfx1201), Efficient power, build plan f341ddd3415c36afac1fe27f5406d68a,
+order B C D D C B, one gpu lease per arm, six valid runs. B = tier off, C = copy-all, D = overlap.
+
+Summary
+- Reuse unchanged: whole returns B 3/39, C 26/39, D 39/39; computed 166,784 / 96,128 / 56,192 tokens. No demand flush in any run.
+- copy-all issued no entry beside a decode step (issued_entries.decode = 0, both runs, both phases).
+- Priming decode: B 21.248 / 21.245, C 21.261 / 21.468, D 21.292 / 21.450 ms a step. D is NOT inside this run's B spread.
+  D is below the earlier diagnostic run's D (21.461 / 21.501, the build before the review fixes).
+- Priming runs fall in two modes by how the steps split into decode, mixed and prefill, in more than one arm: about
+  1,455-1,480 decode steps and 80.5 s of step time (B 80.51 / 80.53, C 80.55, D 80.50 s) or about 1,325-1,345 and
+  81.0 s (C 81.01, D 81.05 s). Priming decode is at parity with the tier off only in this sense: total step time matches
+  within a mode. THIS RUN HAS NO SLOW-MODE OFF RUN. The one slow-mode off run (record 226268a91a45: 21.417 ms, 1,345
+  decode steps, 81.01 s) was an earlier build, so it is not a same-build control. What decides the mode is not known.
+- Cost seen in overlap: decode steps over 30 ms while priming, D 3 and 1 (longest bins 33.3 and 36.4 ms), B 0 and 0,
+  C 0 and 0, out of about 1,340-1,480 steps. overlap issued 608 and 401 entries beside decode (those it needs to make
+  room). The slow steps are not attributed to those copies step by step.
+- Return decode: D 21.235 / 21.237 against B 21.229 / 21.224 (+0.006 to +0.013 ms).
+- Return mixed means (4-5 steps a run): D 682 / 690 ms, B 684 / 610 ms.
+
+## Arms
+
+| arm | row | record | pool tokens | whole returns | computed | return TTFT p50/p95 ms |
+|---|---|---|---|---|---|---|
+| q1 B | 4359eec2692e4891 | 5ae20c7194c5 | 62720 | 3/39 | 166784 | 1564/1584 |
+| q2 C | ff077346de25401c | 04610a5007df | 60048 | 26/39 | 96128 | 325/1488 |
+| q3 D | b200e65a801d46e2 | 457af7e887f2 | 60048 | 39/39 | 56192 | 333/347 |
+| q4 D | 32ae18e1a03c4c12 | 9d1d8e86004f | 60048 | 39/39 | 56192 | 340/345 |
+| q5 C | 853b1d534fdf48ba | cb70cdbd8bad | 60048 | 26/39 | 96128 | 339/1559 |
+| q6 B | ae3c29ae72124117 | be74e66bd589 | 62720 | 3/39 | 166784 | 1466/1487 |
+
+## Prime phase (decode ms/step from engine counters; mixed/prefill = histogram mean; p50/p95/p99 ms)
+
+| arm | decode ms/step (n) | decode p50/95/99 | mixed ms (n) | mixed p50/95/99 | prefill ms (n) | prefill p50/95/99 | all steps s | decode >30 ms | D2H GiB | paced | issued decode/prefill/idle |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| q1 B | 21.248 (1478) | 21.06/22.58/22.58 | 623.8 (58) | 757/772/772 | 561 (23) | 460/1197/1505 | 80.53 | 0 | 0 | 0 | - |
+| q6 B | 21.245 (1479) | 21.06/22.58/22.58 | 623.5 (58) | 750/772/772 | 562 (23) | 460/1197/1490 | 80.51 | 0 | 0 | 0 | - |
+| q2 C | 21.261 (1462) | 21.06/22.58/22.58 | 626.6 (60) | 757/772/772 | 565 (21) | 474/1185/1520 | 80.55 | 0 | 5.47 | 1105 | 0/6170/1144 |
+| q5 C | 21.468 (1329) | 21.06/22.81/22.81 | 642.2 (71) | 788/812/812 | 630 (11) | 489/1629/1629 | 81.01 | 0 | 5.47 | 1017 | 0/6858/712 |
+| q3 D | 21.292 (1454) | 21.06/22.58/22.81 | 631.1 (62) | 757/772/772 | 548 (19) | 474/1505/1505 | 80.50 | 3 | 5.47 | 949 | 608/5506/1200 |
+| q4 D | 21.450 (1340) | 21.06/22.58/22.81 | 640.3 (71) | 788/812/812 | 625 (11) | 489/1613/1613 | 81.05 | 1 | 5.47 | 950 | 401/6457/456 |
+
+## Return phase
+
+| arm | decode ms/step (n) | decode p50/95/99 | mixed ms (n) | mixed p50/95/99 | prefill ms (n) | prefill p50/95/99 | all steps s | D2H GiB | restored tokens | paced |
+|---|---|---|---|---|---|---|---|---|---|---|
+| q1 B | 21.229 (2491) | 21.06/21.27/26.75 | 684 (5) | 706/853/853 | 528 (125) | 110/1475/1475 | 122.25 | 0 | 0 | 0 |
+| q6 B | 21.224 (2500) | same | 610 (4) | 529/796/796 | 508 (126) | 106/1376/1389 | 119.50 | 0 | 0 | 0 |
+| q2 C | 21.234 (2478) | same | 650 (4) | 529/853/853 | 468 (80) | 328/1376/1389 | 92.65 | 4.30 | 70656 | 20 |
+| q5 C | 21.233 (2461) | same | 614 (4) | 535/796/796 | 483 (80) | 338/1376/1460 | 93.36 | 4.30 | 70656 | 28 |
+| q3 D | 21.235 (2453) | same | 682 (4) | 540/906/906 | 429 (54) | 342/812/828 | 77.99 | 5.43 | 113664 | 0 |
+| q4 D | 21.237 (2460) | same | 690 (4) | 556/897/897 | 437 (54) | 345/828/828 | 78.61 | 5.41 | 113664 | 0 |
+
+Return issued entries: idle only in C and D. All arms: unknown 0, flush 0, flushes 0 (so no flush p99/max), front unclean 0, held back 0.
+
+Open before the tier can be a production feature: attribute overlap's steps over 30 ms while priming; find what decides the
+priming mode (needs a same-build off run in the slow mode); tier-off cost with and without rad0084.

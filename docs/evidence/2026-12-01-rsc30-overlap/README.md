@@ -115,6 +115,15 @@ roomy cells (whole returns 847 to 917 and 460 to 494) with fewer copies, the sam
 eager copies between turns had been filling the host with entries it then gave up. `copy-all` makes 7 room calls that
 wait, all on the grid, as it does with no reply ticks.
 
+**On cards** (`gpu-copy-pacing-qualifying.txt`; the rule keyed on what the next step carries, as reviewed): reuse-pressure@2,
+order off, copy-all, overlap, overlap, copy-all, off, six valid runs. Reuse is unchanged (whole returns 3, 26 and 39 of
+39), there was no demand flush, and `copy-all` issued no entry beside a decode step. While priming, `overlap` decoded
+21.292 and 21.450 ms a step, **outside this run's off spread** (21.245-21.248) and below the earlier diagnostic run's
+(21.461, 21.501). Priming runs fall in two modes by step mix, with total step time matching across arms within a mode;
+**this run has no off run in the slower mode**, so parity there rests on an earlier build's off run. `overlap` had 1 and 3
+decode steps over 30 ms while priming, off and `copy-all` none. Return decode: `overlap` +0.006 to +0.013 ms a step over
+off.
+
 ### What c1871278c changed (`carousel-grid-c1871278c-change.txt`)
 
 The first grid of this slice looked for the host's oldest leaf among only its 64 oldest entries, so a long run of

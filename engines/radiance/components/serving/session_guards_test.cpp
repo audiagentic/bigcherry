@@ -189,6 +189,34 @@ void producer_contract_case(std::string_view which) {
         engine.join();
         expect(qualified, "the startup check waits for the first counted snapshot and then qualifies it");
         expect(within_bound, "and does not wait out the bound");
+        // A file published while a verdict is being read is not one from the future. Here the first read falls between
+        // the producer's two renames and the pair it re-reads is written 300 ms later, on a live clock.
+        auto counted = zero;
+        counted[size_t(48) * 2U] = 7;
+        for (const bool startup : { true, false }) {
+            publish_like_engine(rank, counted);
+            publish_like_engine(rank, counted, kOtherNonce);
+            std::thread republisher([&] {
+                std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                publish_like_engine(rank, counted);
+            });
+            auto patient = model;
+            patient.proof_grace = std::chrono::seconds(5);
+            const HistogramVerdict seen =
+                startup ? histogram_verdict_startup(rank, std::chrono::seconds(30), patient, std::chrono::seconds(5),
+                                                    nullptr, &why)
+                        : histogram_verdict(rank, std::chrono::system_clock::now(), std::chrono::seconds(30), patient,
+                                            nullptr, &why);
+            republisher.join();
+            expect(seen == HistogramVerdict::fresh,
+                   startup ? "a startup read qualifies a pair published while it was re-reading"
+                           : "a read judges the file's date against the time it read it, not the time it began");
+        }
+        // The caller's clock still counts: a file dated past it by more than the read took is from the future.
+        publish_like_engine(rank, counted);
+        expect(histogram_verdict(rank, std::chrono::system_clock::now() - std::chrono::seconds(10),
+                                 std::chrono::seconds(30), model, nullptr, &why) == HistogramVerdict::future,
+               "a file dated after the caller's own time is still future");
         // still empty at the end of the wait: pending (the caller refuses, with the reason)
         publish_like_engine(rank, zero);
         const auto t0 = std::chrono::steady_clock::now();
