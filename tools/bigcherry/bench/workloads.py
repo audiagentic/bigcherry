@@ -1,7 +1,7 @@
 """Versioned on-server workloads and a single append-only, card-free-inspectable result index.
 
-The caller owns server lifecycle and GPU leases. This command NEVER launches a server,
-changes power, or acquires a GPU lease. Running a workload sends inference requests.
+Nothing here launches a server, changes power or takes a GPU lease (`workload measure` does, in served_run.py).
+Running a workload sends inference requests.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from typing import Any
 from ..core import engines, feature_states, host_facts, measurement_producers
 from .served_model import served_model
 from ..core.context import resolve_work_root
-from . import stream_bench
+from . import reuse, stream_bench
 
 CATALOG = Path(__file__).with_name("workloads.toml")
 DEFAULT_RUNS = resolve_work_root() / "results/workloads"
@@ -40,7 +40,7 @@ def catalog(path: Path = CATALOG) -> dict:
     for key, cfg in data.items():
         if not re.fullmatch(r"[a-z][a-z0-9-]+", key) or int(cfg["version"]) < 1:
             raise WorkloadError(f"invalid workload id/version: {key}")
-        if cfg["kind"] not in ("doc", "cold", "stream", "power"):
+        if cfg["kind"] not in ("doc", "cold", "stream", "power", "reuse"):
             raise WorkloadError(f"unknown kind for {key}")
     return data
 
@@ -267,8 +267,21 @@ def _run_power(cfg: dict, url: str) -> tuple[dict, dict]:
                      "cpu_power": "not_sampled"}
 
 
-def _run_kind(cfg: dict, url: str, repo_root: Path) -> tuple[dict, dict]:
+def _run_reuse(cfg: dict, url: str, extra: dict) -> tuple[dict, dict]:
+    if not extra.get("fixture"):
+        raise WorkloadError("a reuse workload needs its fixture (workload fixture, then --fixture)")
+    fixture, raw = reuse.load_fixture(Path(extra["fixture"]), cfg)
+    metrics, detail, inputs, invalid = reuse.run(url, cfg, fixture)
+    detail["fixture_sha256"] = hashlib.sha256(raw).hexdigest()
+    extra["inputs"] = {**inputs, "reuse_fixture": raw}
+    extra["invalid"] = invalid
+    return metrics, detail
+
+
+def _run_kind(cfg: dict, url: str, repo_root: Path, extra: dict) -> tuple[dict, dict]:
     kind = cfg["kind"]
+    if kind == "reuse":
+        return _run_reuse(cfg, url, extra)
     if kind == "doc":
         return _run_doc(cfg, url, repo_root)
     if kind == "cold":
@@ -281,13 +294,15 @@ def _run_kind(cfg: dict, url: str, repo_root: Path) -> tuple[dict, dict]:
 
 
 def execute(workload_id: str, url: str, repo_root: Path, cfg: dict,
-            sample_seconds: float | None = None) -> tuple[dict, dict]:
-    """Run the workload. Off by default: with `sample_seconds` (workload run --power-sample-seconds), every kind but `power`
+            sample_seconds: float | None = None, extra: dict | None = None) -> tuple[dict, dict]:
+    """Run the workload. `extra` carries what a kind needs besides its parameters (`fixture`) and returns what the record
+    needs besides the row (`inputs`: more record blobs; `invalid`: why the run measures nothing). Off by default: with `sample_seconds` (workload run --power-sample-seconds), every kind but `power`
     (which samples per phase itself) also gets board power sampled at that interval for its whole run: per-card
     medians, every sample and the total, recorded as the `run_board_watts` metric."""
     interval = sample_seconds
+    extra = {} if extra is None else extra
     if cfg["kind"] == "power" or not interval:
-        return _run_kind(cfg, url, repo_root)
+        return _run_kind(cfg, url, repo_root, extra)
     samples: list[dict] = []
     stop = threading.Event()
 
@@ -299,7 +314,7 @@ def execute(workload_id: str, url: str, repo_root: Path, cfg: dict,
     thread = threading.Thread(target=poll, daemon=True)
     thread.start()
     try:
-        metrics, detail = _run_kind(cfg, url, repo_root)
+        metrics, detail = _run_kind(cfg, url, repo_root, extra)
     finally:
         stop.set()
         thread.join(timeout=3)
@@ -334,7 +349,7 @@ def _metric_phase(name: str) -> str | None:
         return "prefill"
     if name.startswith("decode"):
         return "decode"
-    if name == "ttft_ms":
+    if name == "ttft_ms" or name.startswith("ttft_"):
         return "ttft"
     return None
 
@@ -405,6 +420,8 @@ def publish_record(
     environment: dict[str, str] | None = None,
     host_snapshot: dict | None = None,
     release_receipt: Path | None = None,
+    extra_inputs: dict[str, bytes] | None = None,
+    invalid: list[str] | None = None,
 ) -> str:
     """MRC06 new writer; historical row payloads are kept only as source blobs.
 
@@ -474,8 +491,9 @@ def publish_record(
             raise WorkloadError(f"non-numeric measured metric {name}")
         phase_metrics[phase][name] = value
         metric_specs[phase][name] = {
-            "direction": "lower" if name == "ttft_ms" else "higher",
-            "gated": name != "decode_engine_tps",
+            "direction": entry.get("direction", "lower" if name == "ttft_ms" else "higher"),
+            # A metric that states its own direction comes from a kind whose single run gates nothing.
+            "gated": "direction" not in entry and name != "decode_engine_tps",
         }
         # Cold requests use distinct seeds, docs use different slices. Only
         # same-seed stream repeats may enlarge baseline tolerance.
@@ -516,12 +534,14 @@ def publish_record(
             "workload_result": measurement_producers.canonical_blob(row),
             "build_metadata": metadata_file.read_bytes(),
             **release_inputs,
+            **(extra_inputs or {}),
             "native_feature_states": state_path.read_bytes(),
             "native_host_start": (manifest_path.parent / host_facts.START_RECEIPT_FILE).read_bytes(),
             "native_session": session_path.read_bytes(),
         },
         host_facts=facts, feature_states=states,
-        validity={"state": "unverified", "reason_codes": ["ATTESTATION_MISSING"]},
+        validity={"state": "invalid", "reason_codes": invalid} if invalid else
+        {"state": "unverified", "reason_codes": ["ATTESTATION_MISSING"]},
     )
 
 

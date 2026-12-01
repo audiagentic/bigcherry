@@ -1,0 +1,404 @@
+"""Card-free tests of the reuse workload and of `workload measure`: a fake server with a real block cache, a fake
+bc-serve and no lease."""
+from __future__ import annotations
+
+import json
+import stat
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+from bigcherry.bench import reuse, served_run, workloads
+from bigcherry.cli.main import main
+from bigcherry.core import host_facts, run_records
+
+from .test_mrc06_producers import _manifest
+
+BLOCK = 16
+
+
+def small(**changed) -> dict:
+    cfg = {"version": 1, "kind": "reuse", "pressure": False, "seed": 7, "conversations": 3, "passes": 2,
+           "shared_tokens": 64, "first_tokens": 80, "turn_tokens": 24, "reply_tokens": 8, "oneshot_every": 2,
+           "oneshot_tokens": 48, "hot": 1, "hot_gap": 2, "task_tokens": 40, "tail_tokens": 24,
+           "follower_offsets_s": [0.01, 0.05], "burst": 2, "send_interval_s": 0.03,
+           "send_jitter_limit_ms": 500.0, "settle_s": 0.01, "request_timeout_s": 30.0}
+    return {**cfg, **changed}
+
+
+class Fake:
+    """An OpenAI-compatible server: replies are a function of the prompt, and a prompt's cached tokens are the whole
+    blocks it shares with an earlier one."""
+
+    def __init__(self, *, cache=True, host_mib=0, method="", delay=0.0, diverge=False, evictions=0, moved=None):
+        self.cache, self.host_mib, self.method, self.delay, self.diverge = cache, host_mib, method, delay, diverge
+        self.evictions_each, self.moved_each = evictions, moved or {}
+        self.blocks, self.prompts, self.lock = set(), [], threading.Lock()
+        self.counters = {"evictions": 0, "prefill": 0, "decode_steps": 0}
+        self.moved = {"to_host": 0, "restored_tokens": 0, "failures": 0}
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def send(self, body, kind="application/json"):
+                raw = (body if isinstance(body, str) else json.dumps(body)).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_GET(self):
+                if self.path == "/v1/models":
+                    self.send({"data": [{"id": "fake-model"}]})
+                elif self.path == "/metrics":
+                    self.send(fake.metrics(), "text/plain")
+                elif self.path == "/sessions":
+                    self.send({"cache_method": fake.method, "moved": dict(fake.moved)})
+                else:
+                    self.send({"kv_tokens_total": 1})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/tokenize":
+                    base = len(fake.prompts) * 10_000_000
+                    self.send({"tokens": [base + i for i in range(len(body["prompt"]) // 4)]})
+                else:
+                    self.send(fake.complete(body))
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def complete(self, body):
+        prompt = body["prompt"]
+        keys = [hash(tuple(prompt[:end])) for end in range(BLOCK, len(prompt), BLOCK)]
+        with self.lock:
+            cached = 0
+            for key in keys:
+                if not self.cache or key not in self.blocks:
+                    break
+                cached += BLOCK
+            self.blocks.update(keys)
+            self.prompts.append(prompt)
+            self.counters["prefill"] += len(prompt) - cached
+            self.counters["decode_steps"] += body["max_tokens"]
+            self.counters["evictions"] += self.evictions_each
+            for name, each in self.moved_each.items():
+                self.moved[name] += each
+        time.sleep(self.delay)
+        reply = [(sum(prompt) + i) % 50_000 for i in range(body["max_tokens"])]
+        if self.diverge:
+            reply[3:] = [t + 1 for t in reply[3:]]
+        return {"choices": [{"token_ids": reply}], "timings": {"ttft_ms": 5.0},
+                "usage": {"prompt_tokens": len(prompt), "completion_tokens": len(reply),
+                          "prompt_tokens_details": {"cached_tokens": cached}}}
+
+    def metrics(self):
+        labels = f'block_size="{BLOCK}",enable_prefix_caching="{self.cache}",prefix_cache_mib="{self.host_mib}"'
+        c = self.counters
+        rows = {"radiance:prefix_cache_evictions_total": c["evictions"], "radiance:prefill_tokens_total": c["prefill"],
+                "radiance:engine_steps_decode_total": c["decode_steps"],
+                "radiance:engine_step_seconds_decode_total": c["decode_steps"] * 0.02,
+                "radiance:engine_step_seconds_total": c["decode_steps"] * 0.02 + c["prefill"] * 0.001}
+        return "# HELP x\n" + f"vllm:cache_config_info{{{labels}}} 1\n" + "".join(
+            f'{name}{{model_name="fake-model"}} {value}\n' for name, value in rows.items())
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def servers():
+    made = []
+
+    def make(**kwargs):
+        made.append(Fake(**kwargs))
+        return made[-1]
+
+    yield make
+    for fake in made:
+        fake.close()
+
+
+TEXT = "x" * 40_000
+
+
+def test_catalog_schedules_are_fixed_and_ordered():
+    for name in ("reuse-below-pressure", "reuse-pressure"):
+        cfg = workloads.catalog()[name]
+        turns = reuse.plan(cfg)
+        assert turns == reuse.plan(cfg)
+        assert turns != reuse.plan({**cfg, "seed": cfg["seed"] + 1})
+        seen = {}
+        for turn in turns:
+            if turn["parent"]:
+                parent = seen[turn["parent"]]
+                assert parent["conv"] == turn["conv"]
+                assert parent["phase"] == "prime" or parent["offset_s"] < turn["offset_s"]
+            seen[turn["id"]] = turn
+        kinds = {t["kind"] for t in turns}
+        assert kinds == {"first", "return", "hot-return", "oneshot", "fan-leader", "fan-follower", "burst"}
+        burst = [t["offset_s"] for t in turns if t["kind"] == "burst"]
+        assert len(burst) == cfg["burst"] * cfg["passes"] and len(set(burst)) == cfg["passes"]
+
+
+def test_a_fixture_holds_complete_prompts_with_the_reference_replies(servers):
+    cfg = small()
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    turns = {t["id"]: t for t in fixture["turns"]}
+    plan = {t["id"]: t for t in reuse.plan(cfg)}
+    for turn in turns.values():
+        added = sum(count for _, count in plan[turn["id"]]["segments"])
+        if turn["parent"]:
+            had = turns[turn["parent"]]["prompt"] + turns[turn["parent"]]["reply"]
+            assert turn["prompt"][:len(had)] == had and len(turn["prompt"]) == len(had) + added
+        else:
+            assert len(turn["prompt"]) == added
+    firsts = [t["prompt"] for t in turns.values() if t["kind"] == "first"]
+    assert reuse.common_prefix(firsts[0], firsts[1]) == cfg["shared_tokens"]
+    oneshot = next(t["prompt"] for t in turns.values() if t["kind"] == "oneshot")
+    assert reuse.common_prefix(firsts[0], oneshot) == 0
+
+
+def test_every_arm_is_sent_the_same_prompts_at_times_that_do_not_wait_for_replies(servers):
+    cfg = small(reply_tokens=40)   # longer than a cache block, so a reply that differs can cost a whole one
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    fast, slow = servers(), servers(delay=0.4, diverge=True)
+    hashes, sends = [], []
+    for fake in (fast, slow):
+        metrics, details, inputs, _ = reuse.run(fake.url, cfg, fixture)
+        hashes.append({r["id"]: r["prompt_sha256"] for r in details["requests"]})
+        sends.append(details["requests"])
+    assert hashes[0] == hashes[1] and sorted(map(tuple, fast.prompts)) == sorted(map(tuple, slow.prompts))
+    # replies take 0.4 s, sends are 0.03 s apart: none waited for an earlier reply
+    assert all(r["sent_s"] - r["planned_s"] < 0.2 for r in sends[1])
+    assert details["replies_exact"] == 0 and metrics["prefill_reply_reuse_lost_tokens"]["median"] > 0
+
+
+def test_an_unfinished_previous_turn_and_a_late_send_invalidate(servers):
+    cfg = small(send_jitter_limit_ms=0.0)
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    _, _, _, reasons = reuse.run(servers(delay=0.5).url, cfg, fixture)
+    assert "SENT_BEFORE_PREVIOUS_TURN_ENDED" in reasons and "SEND_LATE" in reasons
+
+
+def test_reply_reuse_lost_and_sharing_bounds():
+    head = list(range(40))
+    turns = [{"id": "a", "parent": None, "prompt": head + [1] * 24, "reply": [7] * 16},
+             {"id": "b", "parent": None, "prompt": head + [2] * 24, "reply": [7] * 16},
+             {"id": "c", "parent": None, "prompt": head + [1] * 8 + [3] * 16, "reply": [7] * 16},
+             {"id": "d", "parent": "a", "prompt": head + [1] * 24 + [7] * 16 + [4] * 16, "reply": [7] * 16}]
+
+    def row(turn_id, sent, end, ttft_s, cached=0, match=16, parent=None):
+        return {"id": turn_id, "phase": "return", "parent": parent, "sent_s": sent, "end_s": end,
+                "ttft_ms": ttft_s * 1e3, "cached_tokens": cached, "reply_match_tokens": match, "error": None}
+
+    rows = [row("a", 0.0, 1.0, 0.5, match=5), row("b", 0.1, 1.0, 0.5), row("c", 0.7, 1.0, 0.5, cached=16),
+            row("d", 2.0, 3.0, 0.5, cached=64, parent="a")]
+    reuse.account({"turns": turns}, rows, BLOCK)
+    a, b, c, d = rows
+    # the best one other request, in whole blocks, never summed: c shares 48 with a and 32 with b
+    assert [r["share_structural_bound_tokens"] for r in rows] == [48, 32, 48, 64]
+    # only requests sent earlier and still running count; the first has none
+    assert a["share_in_flight_bound_tokens"] == 0 and a["share_in_flight_leader"] is None
+    assert b["share_in_flight_bound_tokens"] == 32 and b["share_in_flight_leader"] == "reading"
+    assert c["share_in_flight_bound_tokens"] == 48 - 16 and c["share_in_flight_leader"] == "writing"
+    assert d["share_in_flight_bound_tokens"] == 0
+    # a matched 5 of 16 reply tokens after its 64: the reference tokens past them, in whole blocks, are out of reach
+    assert d["reply_reuse_lost_tokens"] == 80 - 64 and d["whole_return"] is True
+    # the shared bound stops one token short of the prompt
+    twins = [dict(turns[0], id="x"), dict(turns[0], id="y")]
+    pair = [row("x", 0.0, 1.0, 0.5), row("y", 0.0, 1.0, 0.5)]
+    reuse.account({"turns": twins}, pair, BLOCK)
+    assert pair[1]["share_structural_bound_tokens"] == 48
+
+
+@pytest.mark.parametrize("server, pressure, want", [
+    (dict(cache=True), False, []),
+    (dict(cache=False), False, []),
+    (dict(evictions=1), True, []),
+    (dict(), True, ["NO_PRESSURE"]),
+    (dict(host_mib=64, method="overlap", moved={"to_host": 1, "restored_tokens": 16}), True, []),
+    (dict(host_mib=64, method="copy-all", moved={"to_host": 1}), True, ["HOST_TIER_NOT_EXERCISED"]),
+    (dict(moved={"to_host": 1}), False, ["HOST_TIER_ACTIVE_WHEN_OFF"]),
+    (dict(moved={"failures": 1}), False, ["TIER_FAILURES"]),
+])
+def test_an_arm_must_show_it_ran_as_that_arm(servers, server, pressure, want):
+    cfg = small(pressure=pressure)
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    metrics, details, _, reasons = reuse.run(servers(**server).url, cfg, fixture)
+    assert reasons == want
+    expected = ("no-cache" if server.get("cache") is False else
+                f"gpu+ram {server['method']}" if server.get("host_mib") else "gpu")
+    assert details["tier"]["arm"] == expected
+    assert (metrics["prefill_cached_tokens"]["median"] > 0) == (server.get("cache") is not False)
+
+
+def test_a_cache_free_arm_that_reuses_is_invalid():
+    facts = {"arm": "no-cache", "failures": 0, "to_host": 0, "restored_tokens": 0, "evictions": 0}
+    assert reuse.arm_reasons(facts, [{"cached_tokens": 16}], False) == ["NO_CACHE_ARM_REUSED"]
+
+
+def test_request_errors_and_changed_work_invalidate(servers):
+    cfg = small()
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    broken = servers()
+    original = broken.complete
+
+    def complete(body):
+        answer = original(body)
+        if len(broken.prompts) % 3 == 0:
+            return {"error": "no"}
+        answer["usage"]["prompt_tokens"] += 1
+        return answer
+
+    broken.complete = complete
+    _, details, _, reasons = reuse.run(broken.url, cfg, fixture)
+    assert {"REQUEST_ERRORS", "WORK_DIFFERS_FROM_FIXTURE"} <= set(reasons)
+    assert any(r["error"] for r in details["requests"])
+
+
+def test_every_reuse_metric_reaches_the_record(servers, tmp_path):
+    cfg = small(pressure=True)
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    extra = {"fixture": tmp_path / "fixture.json"}
+    extra["fixture"].write_text(json.dumps(fixture))
+    metrics, details = workloads.execute("reuse-pressure", servers().url, tmp_path, cfg, extra=extra)
+    assert extra["invalid"] == ["NO_PRESSURE"]
+    path, _, _ = _manifest(tmp_path)
+    details["workload_config"] = cfg
+    row = workloads.make_row("reuse-pressure", cfg, metrics, details, workloads.manifest_info(path),
+                             run_folder=str(tmp_path / "run"), stamp="2026-11-19T12:00:00+00:00", power={})
+    digest = workloads.publish_record(row, work_root=tmp_path, host_snapshot=host_facts.read_owner_start(tmp_path),
+                                      extra_inputs=extra["inputs"], invalid=extra["invalid"])
+    store = run_records.RunRecordStore(tmp_path)
+    record = store.get_record(digest)
+    assert {name for group in record["metrics"].values() for name in group} == set(metrics)
+    assert record["metric_specs"]["ttft"]["ttft_return_p50_ms"] == {"direction": "lower", "gated": False}
+    assert record["metric_specs"]["prefill"]["prefill_cached_tokens"]["direction"] == "higher"
+    assert record["metric_specs"]["decode"]["decode_ms_per_step"]["direction"] == "lower"
+    assert record["validity"] == {"state": "invalid", "reason_codes": ["NO_PRESSURE"]}
+    roles = {entry["role"]: entry["blob"] for entry in record["provenance"]["inputs"]}
+    assert store.get_blob(roles["reuse_fixture"]) == extra["fixture"].read_bytes()
+    assert set(json.loads(store.get_blob(roles["engine_snapshots"]))) == {"start", "prime", "return"}
+
+
+def test_a_fixture_from_other_parameters_is_refused(tmp_path):
+    path = tmp_path / "f.json"
+    path.write_text(json.dumps({"schema": reuse.FIXTURE_SCHEMA, "workload_config": small(seed=1), "turns": []}))
+    with pytest.raises(reuse.ReuseError):
+        reuse.load_fixture(path, small(seed=2))
+
+
+FAKE_BC_SERVE = """#!{python}
+import json, pathlib, sys, time
+args = sys.argv[1:]
+run = pathlib.Path(args[args.index("--run-dir") + 1])
+log = pathlib.Path({log!r})
+log.open("a").write(args[0] + "\\n")
+mode = {mode!r}
+if args[0] == "serve":
+    if mode == "fail-start":
+        sys.exit(4)
+    run.mkdir(parents=True)
+    server = {{"server": {{"port": {port}}}}}
+    (run / "manifest.json").write_text(json.dumps({{"spec": {{"processes": {{"engine": server}}}}}}))
+    (run / "session.json").write_text(json.dumps({{"port": {port}, "manifest": str(run / "manifest.json")}}))
+    while not (run / "stop").exists():
+        time.sleep(0.02)
+elif args[0] == "status":
+    print(json.dumps({{"state": "running" if (run / "session.json").exists() else "starting"}}))
+elif args[0] == "stop":
+    if run.exists():
+        (run / "stop").write_text("")
+    sys.exit(0 if run.exists() else 1)
+"""
+
+
+def build(tmp_path: Path, port: int, mode: str = "ok") -> Path:
+    root = tmp_path / "build"
+    (root / "bin").mkdir(parents=True)
+    (root / "bin" / "radiance").write_text("engine")
+    script = root / "radiance_home" / "bin" / "bc-serve"
+    script.parent.mkdir(parents=True)
+    script.write_text(FAKE_BC_SERVE.format(python=sys.executable, log=str(tmp_path / "calls"), mode=mode, port=port))
+    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    (tmp_path / "arm.yaml").write_text("server: {}\n")
+    return root
+
+
+def arm(tmp_path: Path, root: Path) -> served_run.Arm:
+    return served_run.Arm(build=root, config="c", native_config=tmp_path / "arm.yaml", configs=tmp_path,
+                          model_root=tmp_path, work_root=tmp_path)
+
+
+def calls(tmp_path: Path) -> list[str]:
+    return [c for c in (tmp_path / "calls").read_text().split() if c != "status"]
+
+
+def test_the_server_is_stopped_with_bc_serve_stop_also_when_the_work_fails(tmp_path):
+    root = build(tmp_path, 1234)
+    with pytest.raises(RuntimeError, match="boom"):
+        with served_run.served(arm(tmp_path, root), tmp_path / "run", start_timeout_s=20, poll_s=0.02) as (url, m):
+            assert url == "http://127.0.0.1:1234" and m == tmp_path / "run/server/manifest.json"
+            raise RuntimeError("boom")
+    assert calls(tmp_path) == ["serve", "stop"]
+
+
+def test_a_server_that_exits_while_starting_is_reported_and_still_stopped(tmp_path):
+    root = build(tmp_path, 1234, mode="fail-start")
+    with pytest.raises(served_run.ServeError, match="exited 4"):
+        with served_run.served(arm(tmp_path, root), tmp_path / "run", start_timeout_s=20, poll_s=0.02):
+            pytest.fail("never ran")
+    assert calls(tmp_path) == ["serve", "stop"]
+
+
+def test_without_the_lease_the_command_runs_again_under_it_and_never_loops(monkeypatch):
+    ran = []
+    monkeypatch.delenv(served_run.REEXEC_ENV, raising=False)
+    monkeypatch.setattr(served_run.lease, "held_by_this_process", lambda _: False)
+    monkeypatch.setattr(served_run.subprocess, "call", lambda cmd, env: ran.append((cmd, env)) or 7)
+    assert served_run.run_under_lease("gpu", "30m", "why", True, ["workload", "measure", "x"]) == 7
+    command, env = ran[0]
+    assert command[:8] == ["agent-lease", "acquire", "gpu", "--ttl", "30m", "--purpose", "why", "--wait"]
+    assert command[-5:] == ["-m", "bigcherry", "workload", "measure", "x"] and env[served_run.REEXEC_ENV] == "1"
+    monkeypatch.setenv(served_run.REEXEC_ENV, "1")
+    with pytest.raises(served_run.ServeError):
+        served_run.run_under_lease("gpu", "30m", "why", False, [])
+    monkeypatch.setattr(served_run.lease, "held_by_this_process", lambda _: True)
+    assert served_run.run_under_lease("gpu", "30m", "why", False, []) is None
+
+
+def test_measure_is_one_command_and_no_record_publishes_nothing(servers, tmp_path, monkeypatch):
+    cfg = small()
+    reference = servers()
+    fixture = tmp_path / "fixture.json"
+    fixture.write_text(json.dumps(reuse.make_fixture(reference.url, cfg, TEXT)))
+    fake = servers()
+    root = build(tmp_path, fake.server.server_address[1])
+    monkeypatch.setattr(workloads, "catalog", lambda: {"reuse-small": cfg})
+    monkeypatch.setattr(served_run.lease, "held_by_this_process", lambda _: True)
+    monkeypatch.setattr(workloads.host_facts, "power_state", lambda: {})
+    command = ["workload", "measure", "reuse-small", "--build", str(root), "--config", "c", "--native-config",
+               str(tmp_path / "arm.yaml"), "--model-root", str(tmp_path), "--fixture", str(fixture),
+               "--work-root", str(tmp_path / "work"), "--runs-root", str(tmp_path / "runs")]
+    assert main(command + ["--no-record"]) == 0
+    assert calls(tmp_path) == ["serve", "stop"]
+    [run] = (tmp_path / "runs").iterdir()
+    row = json.loads((run / "result.json").read_text())
+    assert row["metrics"]["prefill_cached_tokens"]["median"] > 0 and not (run / "record.sha256").exists()
+    # recorded is the default, and then a server without a verifiable manifest is refused (and still stopped)
+    (tmp_path / "calls").unlink()
+    assert main(command) == 2
+    assert calls(tmp_path) == ["serve", "stop"]
+    # a reuse workload without its fixture is refused before a lease or a server
+    (tmp_path / "calls").unlink()
+    without = [a for a in command if a not in ("--fixture", str(fixture))]
+    assert main(without) == 2 and not (tmp_path / "calls").exists()
