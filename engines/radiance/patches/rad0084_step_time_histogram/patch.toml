@@ -6,6 +6,6 @@ kind = "enhancement"
 origin = "local"
 backend = "agnostic"
 plan-ids = ["RSC30"]
-requires = ["rad0082_kv_cache_method"]
+requires = ["rad0082_kv_cache_method", "rad0083_prefix_early_publish"]
 conflicts = []
 tags = []

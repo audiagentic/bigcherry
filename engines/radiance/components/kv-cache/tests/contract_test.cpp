@@ -11,10 +11,15 @@
 #include "rad_internal.h"
 #include "sched/mem_iface.h"
 
+#include <unistd.h>
+#include <sys/wait.h>
+#include <sys/resource.h>
+#include <csignal>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <memory>
 #include <new>
 #include <set>
 #include <stdexcept>
@@ -393,7 +398,7 @@ struct Cache {
     IdleTiers tiers;
     uint64_t next_id = 1;
 
-    explicit Cache(bool tiered, int slots = 64) {
+    explicit Cache(bool tiered, int slots = 64, const std::vector<KVGroupInfo>& kv_groups = groups()) {
         cfg.vram_weights_mib = 1;
         cfg.vram_kv_mib = 1;
         cfg.gpu_headroom_mib = 1;
@@ -403,7 +408,7 @@ struct Cache {
         cfg.checkpoint_slots = 0;
         cfg.prefix_cache = true;
         CHECK(pools.configure(cfg, 0, &rad_malloc_allocator(), &rad_malloc_allocator()) >= 0);
-        CHECK(kv.configure(groups(), cfg, pools.kv()) >= 0);
+        CHECK(kv.configure(kv_groups, cfg, pools.kv()) >= 0);
         CHECK(pc.configure(cfg, &kv, cfg.checkpoint_interval) >= 0);
         if (!tiered) return;
         IdleTiers::Config c;
@@ -1336,6 +1341,468 @@ void overlap_method() {
 }
 }  // namespace
 
+/* --prefix-cache-early-publish: a request still prefilling indexes its prompt's whole entries (PrefixCache::
+ * append_prompt). Here a cache with no recurrent state: the checkpoint gate is the engine's mem_test's. */
+void early_publish() {
+    /* A sequence still running with `blocks` entries of family 0 computed: its id and its block table. */
+    struct Live {
+        Cache& c;
+        uint64_t id;
+        std::vector<int32_t> tokens;
+        Live(Cache& cache, int family, int blocks) : c(cache), id(cache.next_id++), tokens(Cache::prompt(family, blocks)) {
+            CHECK(c.kv.add_sequence(id) == RAD_OK);
+            CHECK(c.kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
+        }
+        int append(int64_t from, int64_t upto, const PrefixCache::Appended& had, PrefixCache::Appended* out,
+                   const std::vector<MMContentKey>& mm = {}) {
+            return c.pc.append_prompt(id, tokens.data(), (int64_t)tokens.size(), mm, { &c.kv.block_table(id, 1) },
+                                      from * kBlock, upto * kBlock, had.tail, had.tail_gen, out);
+        }
+        /* Its close: publishes as the scheduler does, then gives its blocks back. */
+        void close() {
+            CHECK(c.pc.insert(id, tokens, {}, { c.kv.block_table(id, 1) }, (int64_t)tokens.size()) == RAD_OK);
+            c.pc.release(id);
+            c.kv.free_sequence(id);
+        }
+    };
+    const std::vector<BlockHash> a = Cache::keys(0, 8);
+    g_case = "an early append indexes only the new entries, from where the last one ended";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended one, two, again;
+        CHECK(l.append(0, 4, {}, &one) == RAD_OK && one.indexed == 4 * kBlock && one.added == 4 && one.tail == a[3]);
+        CHECK(x.pc.indexed(a[3]) && !x.pc.indexed(a[4]) && x.pc.stats().early_published == 4);
+        CHECK(l.append(4, 8, one, &two) == RAD_OK && two.indexed == 8 * kBlock && two.added == 4 && two.tail == a[7]);
+        CHECK(l.append(8, 8, two, &again) == RAD_OK && again.added == 0 && again.indexed == 8 * kBlock);
+        CHECK(x.pc.resident() == 8 && x.pc.stats().early_published == 8);
+        invariants(x);
+        /* the close publishes as usual, over what is already indexed */
+        CHECK(x.pc.insert(l.id, l.tokens, {}, { x.kv.block_table(l.id, 1) }, (int64_t)l.tokens.size()) == RAD_OK);
+        CHECK(x.pc.resident() == 8);
+        x.kv.free_sequence(l.id);
+        invariants(x);
+    }
+    g_case = "another request adopts the head while its publisher still runs, and it is counted as early";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        const std::vector<int32_t> longer = Cache::prompt(0, 10);
+        CHECK(x.pc.lookup(longer, {}).n_attn_tokens == 8 * kBlock);
+        x.pc.note_adopted(longer, {}, 0, 8 * kBlock);
+        CHECK(x.pc.stats().early_admissions == 1 && x.pc.stats().early_adopted_tokens == 8 * kBlock);
+        /* once it closed, the same entries are ordinary */
+        CHECK(x.pc.insert(l.id, l.tokens, {}, { x.kv.block_table(l.id, 1) }, (int64_t)l.tokens.size()) == RAD_OK);
+        x.pc.note_adopted(longer, {}, 0, 8 * kBlock);
+        CHECK(x.pc.stats().early_admissions == 1);
+        x.kv.free_sequence(l.id);
+    }
+    g_case = "an early append counts no reuse, and an entry already indexed keeps its blocks";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        std::vector<std::vector<int32_t>> before;
+        CHECK(x.pc.lookup(Cache::prompt(0, 5), {}, &before).n_attn_tokens == 4 * kBlock);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK && got.added == 4 && got.indexed == 8 * kBlock);
+        std::vector<std::vector<int32_t>> after;
+        CHECK(x.pc.lookup(Cache::prompt(0, 9), {}, &after).n_attn_tokens == 8 * kBlock);
+        CHECK(before.size() == 1 && after.size() == 1 && after[0].size() >= before[0].size() &&
+              std::equal(before[0].begin(), before[0].end(), after[0].begin()));
+        for (const BlockHash& k : a) CHECK(CacheMethodTestAccess::reuse(x.pc, k) == 0);
+        invariants(x);
+    }
+    g_case = "a parent that is no longer the one indexed ends the append";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended one, two;
+        CHECK(l.append(0, 4, {}, &one) == RAD_OK);
+        PrefixCache::Appended stale = one;
+        stale.tail_gen += 1;
+        CHECK(l.append(4, 8, stale, &two) == RAD_E_STATE && two.added == 0 && !x.pc.indexed(a[4]));
+        PrefixCache::Appended bogus = one;
+        bogus.tail = a[6];
+        CHECK(l.append(4, 8, bogus, &two) == RAD_E_STATE);
+        CHECK(l.append(4, 8, {}, &two) == RAD_E_STATE);          /* from the middle with no parent */
+        /* eviction leaves what a running sequence shares; a head gone all the same leaves nothing to hang on */
+        CHECK(x.pc.evict_lru(64) == 0 && x.pc.indexed(a[3]));
+        x.pc.clear();
+        CHECK(l.append(4, 8, one, &two) == RAD_E_STATE && !x.pc.indexed(a[4]));
+        invariants(x);
+        x.kv.free_sequence(l.id);
+    }
+    g_case = "early entries stay off the eviction list while their publisher runs, and join it when it ends";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        CHECK(x.pc.resident() == 8 && CacheMethodTestAccess::unlisted(x.pc) == 8 && x.pc.lru_order().empty());
+        invariants(x);
+        l.close();
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 8);
+        CHECK(x.pc.lru_order().back() == a[0]);        /* in chain order, the head most recent */
+        CHECK(x.pc.evict_lru(64) == 8 && x.pc.resident() == 0);   /* pressure after it ends reclaims them */
+        invariants(x);
+    }
+    g_case = "a completed request's entries are copied while a long one still publishes early";
+    {
+        Overlap x(64, 2);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        x.publish(1, 2);                               /* B, done */
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 2 && x.pc.clean_front() == 2);   /* B copied, A's entries not in the way */
+        for (const TierJob& j : v) CHECK(j.key != a[0] && j.key != a[7]);
+        invariants(x);
+        l.close();
+        CHECK(x.tick().size() == 8);                   /* A's entries once it ended */
+        invariants(x);
+    }
+    g_case = "early entries join the list on every end of their publisher";
+    for (int path = 0; path < 4; ++path) {   /* release with no publication (cancel, failure), reset, close, preemption */
+        Cache x(false);
+        Live l(x, 0, 6);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 6, {}, &got) == RAD_OK && CacheMethodTestAccess::unlisted(x.pc) == 6);
+        if (path == 0) {
+            x.pc.release(l.id);
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 6);
+            x.kv.free_sequence(l.id);
+            CHECK(x.pc.evict_lru(64) == 6);
+        } else if (path == 1) {
+            x.pc.clear();
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.resident() == 0);
+            x.kv.free_sequence(l.id);
+        } else if (path == 2) {
+            l.close();
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 6);
+        } else {
+            x.pc.end_append(l.id);                  /* a preemption that publishes nothing */
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 6);
+            x.kv.free_sequence(l.id);
+            CHECK(x.pc.evict_lru(64) == 6);
+        }
+        invariants(x);
+    }
+    g_case = "removing an ancestor takes a running publisher's entries below it with it";
+    {
+        Cache x(false);
+        x.publish(0, 4);                                /* done: listed */
+        Live l(x, 0, 8);
+        PrefixCache::Appended got, more;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK && got.added == 4 && CacheMethodTestAccess::unlisted(x.pc) == 4);
+        CHECK(x.pc.evict_lru(64) == 0);                 /* pressure leaves a head a running publisher hangs on */
+        CHECK(CacheMethodTestAccess::remove(x.pc, a[3]) == 5);   /* a removal (a dead snapshot's cut) takes all below */
+        CHECK(!x.pc.indexed(a[3]) && !x.pc.indexed(a[4]) && !x.pc.indexed(a[7]));
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.resident() == 3);
+        invariants(x);
+        CHECK(l.append(8, 8, got, &more) == RAD_OK && more.added == 0);
+        x.pc.release(l.id);
+        x.kv.free_sequence(l.id);
+        CHECK(x.pc.evict_lru(64) == 3 && x.pc.resident() == 0);
+        invariants(x);
+    }
+    g_case = "a follower closing over a running publisher's head sends nothing of it to the host";
+    for (int arm = 0; arm < 6; ++arm) {    /* copy-all, overlap; the publisher closes, is cancelled or preempted */
+        const bool exclusive = arm & 1;
+        const int how = arm / 2;
+        std::unique_ptr<Cache> x;
+        if (exclusive) x = std::make_unique<Overlap>(64, 16);
+        else x = std::make_unique<Cache>(true);
+        auto tick = [&] {
+            std::vector<TierJob> v;
+            if (x->pc.writeback_waiting()) x->pc.plan_writeback(64, &v);
+            for (const TierJob& j : v) x->tiers.report(j, true);
+            invariants(*x);
+            return v;
+        };
+        auto of_a = [&](const std::vector<TierJob>& v) {
+            int n = 0;
+            for (const TierJob& j : v) n += (int)std::count(a.begin(), a.end(), j.key);
+            return n;
+        };
+        Live l(*x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        x->publish(0, 8);                            /* the follower: the same prompt, done first */
+        x->publish(1, 2);                            /* and an unrelated request */
+        const std::vector<TierJob> early = tick();
+        CHECK(of_a(early) == 0 && early.size() == 2);
+        CHECK(tick().empty());
+        if (how == 0) {
+            l.close();
+        } else {
+            if (how == 1) x->pc.release(l.id);
+            else x->pc.end_append(l.id);             /* preempted before it had anything more to publish */
+            x->kv.free_sequence(l.id);
+        }
+        CHECK(CacheMethodTestAccess::publishers(x->pc) == 0);
+        const std::vector<TierJob> after = tick();
+        CHECK(of_a(after) == 8 && after.size() == 8);
+        CHECK(tick().empty());
+    }
+    g_case = "a publisher ending joins only the entries it made, not a key another has made again";
+    for (int path = 0; path < 3; ++path) {           /* the first publisher is cancelled, preempted, closes */
+        Cache x(true);
+        x.publish(0, 3);
+        Live first(x, 0, 8), second(x, 0, 8);
+        PrefixCache::Appended one, two;
+        CHECK(first.append(0, 8, {}, &one) == RAD_OK && one.added == 5);
+        CHECK(CacheMethodTestAccess::remove(x.pc, a[3]) == 5);
+        CHECK(second.append(0, 8, {}, &two) == RAD_OK && two.added == 5);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(64, &v);
+        for (const TierJob& j : v) x.tiers.report(j, true);
+        if (path == 0) x.pc.release(first.id);
+        else if (path == 1) x.pc.end_append(first.id);
+        else CHECK(x.pc.insert(first.id, first.tokens, {}, { x.kv.block_table(first.id, 1) }, 3 * kBlock) == RAD_OK);
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 5 && x.pc.lru_order().size() == 3);
+        v.clear();
+        if (x.pc.writeback_waiting()) x.pc.plan_writeback(64, &v);
+        CHECK(v.empty());
+        invariants(x);
+        second.close();
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 8);
+        x.kv.free_sequence(first.id);
+        invariants(x);
+    }
+    g_case = "under pressure two publishers keep their own entries, others are reclaimed, and all is once they end";
+    for (int arm = 0; arm < 2; ++arm) {              /* copy-all, overlap: both with a host tier too small */
+        std::unique_ptr<Cache> x;
+        if (arm == 1) x = std::make_unique<Overlap>(4, 8);
+        else x = std::make_unique<Cache>(true, 4);
+        auto tick = [&] {
+            std::vector<TierJob> v;
+            if (x->pc.writeback_waiting()) x->pc.plan_writeback(64, &v);
+            for (const TierJob& j : v) x->tiers.report(j, true);
+            invariants(*x);
+        };
+        Live first(*x, 0, 12), second(*x, 1, 12);
+        PrefixCache::Appended one, two;
+        for (int64_t at = 0; at < 12; at += 4) {
+            PrefixCache::Appended got;
+            CHECK(first.append(at, at + 4, one, &got) == RAD_OK);
+            one = got;
+            CHECK(second.append(at, at + 4, two, &got) == RAD_OK);
+            two = got;
+            x->publish(10 + (int)at, 6);             /* short requests arrive and end beside them */
+            tick();
+            x->pc.set_demand(4, false);              /* a request waits for room: the bounded flush's plan */
+            tick();
+            x->pc.set_demand(0, false);
+            (void)x->pc.trim(4);
+            (void)x->pc.evict_lru(4);
+            invariants(*x);
+        }
+        CHECK(CacheMethodTestAccess::unlisted(x->pc) == 24);
+        for (int round = 0; round < 16 && x->pc.evict_lru(64) > 0; ++round) tick();
+        CHECK(x->pc.resident() == 24);               /* only theirs are left, and none of them was taken */
+        x->pc.end_append(first.id);                  /* preempted */
+        x->kv.free_sequence(first.id);
+        x->pc.release(second.id);                    /* cancelled */
+        x->kv.free_sequence(second.id);
+        CHECK(CacheMethodTestAccess::unlisted(x->pc) == 0);
+        for (int round = 0; round < 16 && x->pc.resident() > 0; ++round) {
+            tick();
+            (void)x->pc.trim(64);
+            (void)x->pc.evict_lru(64);
+            (void)x->pc.settle();
+        }
+        CHECK(x->pc.resident() == 0);
+        invariants(*x);
+    }
+    g_case = "an early append that runs out of memory keeps no block it cannot give back";
+    {
+        long failed = 0;
+        const int failures_before = g_failed;
+        for (long n = 0; n < 200; ++n) {
+            Cache x(true);
+            const int64_t free0 = x.kv.free_blocks(1);
+            Live l(x, 0, 6);
+            PrefixCache::Appended got;
+            bool threw = false;
+            g_fail_after = n;
+            try {
+                (void)l.append(0, 6, {}, &got);
+            } catch (const std::bad_alloc&) {
+                threw = true;
+            }
+            g_fail_after = -1;
+            if (!threw) break;
+            ++failed;
+            invariants(x);
+            x.pc.release(l.id);                        /* the publisher ends: what was made joins as usual */
+            x.kv.free_sequence(l.id);
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0);
+            x.pc.clear();
+            CHECK(x.pc.size() == 0 && x.kv.free_blocks(1) == free0);
+            if (g_failed != failures_before) break;
+        }
+        CHECK(failed > 0);
+    }
+    g_case = "running out of memory as a publisher ends stops the process: no end returns with its entries half joined";
+    for (int arm = 0; arm < 6; ++arm) {    /* copy-all, overlap; the publisher is cancelled, preempted or closes */
+        const bool exclusive = arm & 1;
+        const int how = arm / 2;
+        long stopped = 0, finished = 0;
+        for (long n = 0; n < 300 && !finished; ++n) {
+            std::unique_ptr<Cache> x;
+            if (exclusive) x = std::make_unique<Overlap>(64, 16);
+            else x = std::make_unique<Cache>(true);
+            Live first(*x, 0, 8), second(*x, 1, 6);
+            PrefixCache::Appended one, two;
+            CHECK(first.append(0, 8, {}, &one) == RAD_OK && second.append(0, 6, {}, &two) == RAD_OK);
+            x->publish(0, 8);                        /* a follower of the first, done before it */
+            const std::vector<int32_t> table = x->kv.block_table(first.id, 1);
+            const std::vector<std::vector<int32_t>> tables = { table };
+            std::fflush(stdout);
+            std::fflush(stderr);
+            const pid_t child = fork();
+            CHECK(child >= 0);
+            if (child < 0) break;
+            if (child == 0) {                        /* 0 not reached, 1 an exception came out, 2 returned regardless */
+                std::signal(SIGABRT, SIG_DFL);
+                const rlimit none{ 0, 0 };
+                (void)setrlimit(RLIMIT_CORE, &none);
+                int code = 0;
+                g_fail_after = n;
+                try {
+                    if (how == 0) x->pc.release(first.id);
+                    else if (how == 1) x->pc.end_append(first.id);
+                    else (void)x->pc.insert(first.id, first.tokens, {}, tables, 8 * kBlock);
+                    if (g_fail_after < 0) code = 2;
+                } catch (const std::bad_alloc&) {
+                    /* from outside the join: only before it began, or after it was whole */
+                    const bool whole = CacheMethodTestAccess::unlisted(x->pc) == 6 &&
+                                       CacheMethodTestAccess::publishers(x->pc) == 1;
+                    const bool untouched = CacheMethodTestAccess::unlisted(x->pc) == 14;
+                    code = whole || untouched ? 1 : 3;
+                }
+                _exit(code);
+            }
+            int status = 0;
+            CHECK(waitpid(child, &status, 0) == child);
+            if (WIFSIGNALED(status)) {
+                CHECK(WTERMSIG(status) == SIGABRT);
+                ++stopped;
+            } else {
+                CHECK(WIFEXITED(status) && (WEXITSTATUS(status) == 0 || WEXITSTATUS(status) == 1));
+                finished = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+            }
+        }
+        CHECK(finished == 1 && (stopped > 0 || how == 2));   /* a publishing close may have made its room already */
+    }
+    g_case = "a block refused part way through an entry gives back exactly what the entry had taken";
+    {
+        std::vector<KVGroupInfo> mixed = groups();
+        KVGroupInfo half = mixed[1];
+        half.name = "half";
+        half.block_size = kBlock / 2;
+        half.layers = { 2, 3 };
+        mixed.push_back(half);
+        for (int bad = 0; bad < 2; ++bad) {          /* the third entry's first or second half block is refused */
+            Cache x(false, 64, mixed);
+            const int64_t whole0 = x.kv.free_blocks(1), half0 = x.kv.free_blocks(2);
+            const std::vector<int32_t> tokens = Cache::prompt(0, 4);
+            const uint64_t id = x.next_id++;
+            CHECK(x.kv.add_sequence(id) == RAD_OK && x.kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
+            const std::vector<int32_t> full = x.kv.block_table(id, 1);
+            std::vector<int32_t> halves = x.kv.block_table(id, 2);
+            CHECK(full.size() >= 4 && halves.size() >= 8);
+            halves[(size_t)(4 + bad)] = -1;
+            PrefixCache::Appended got;
+            CHECK(x.pc.append_prompt(id, tokens.data(), (int64_t)tokens.size(), {}, { &full, &halves }, 0,
+                                     4 * kBlock, BlockHash{}, 0, &got) == RAD_OK);
+            CHECK(got.added == 2 && got.indexed == 2 * kBlock && x.pc.size() == 2);
+            x.pc.release(id);
+            x.kv.free_sequence(id);
+            CHECK(CacheMethodTestAccess::publishers(x.pc) == 0);
+            x.pc.clear();
+            CHECK(x.kv.free_blocks(1) == whole0 && x.kv.free_blocks(2) == half0);
+        }
+    }
+    g_case = "through the engine's binding an early chain is adopted under its own identity only";
+    for (int kind = 0; kind < 3; ++kind) {           /* a LoRA load, a control vector, a picture */
+        Cache x(false);
+        Live l(x, 0, 6);
+        PCBinding<PrefixCache> bound(&x.pc);
+        auto request = [&](uint64_t id, uint64_t identity) {
+            Request r;
+            r.id = id;
+            r.prompt = l.tokens;
+            if (identity == 0) return r;
+            if (kind == 0) r.lora_uid = identity;
+            if (kind == 1) { r.cvec_salt = identity; r.sp.use_control_vector = true; }
+            if (kind == 2) {
+                auto pictures = std::make_shared<mm::PromptMedia>();
+                pictures->items.resize(1);
+                auto item = std::make_shared<mm::Item>();
+                item->key_hi = identity;
+                item->key_lo = 7;
+                pictures->items[0].item = item;
+                mm::RopeLayout::Run run;
+                run.n = kBlock;
+                pictures->rope.runs.push_back(run);
+                r.media = pictures;
+            }
+            return r;
+        };
+        IPrefixCache::Appended got;
+        CHECK(bound.append_prompt(request(l.id, 11), { &x.kv.block_table(l.id, 1) }, 0, 4 * kBlock, {}, 0, &got) ==
+                  RAD_OK && got.added == 4);
+        std::vector<std::vector<int32_t>> blocks;
+        CHECK(bound.lookup(request(901, 11), &blocks, nullptr).n_attn_tokens == 4 * kBlock);
+        CHECK(bound.lookup(request(902, 12), &blocks, nullptr).n_attn_tokens == 0);
+        CHECK(bound.lookup(request(903, 0), &blocks, nullptr).n_attn_tokens == 0);
+        l.close();
+    }
+    g_case = "after a preemption a request's earlier early entries no longer count as early";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended one, two;
+        CHECK(l.append(0, 4, {}, &one) == RAD_OK);
+        /* preempted: it publishes what it has (insert), and runs again under the same id */
+        CHECK(x.pc.insert(l.id, l.tokens, {}, { x.kv.block_table(l.id, 1) }, 4 * kBlock) == RAD_OK);
+        CHECK(l.append(4, 8, one, &two) == RAD_OK && two.added == 4);
+        x.pc.note_adopted(Cache::prompt(0, 10), {}, 0, 8 * kBlock);
+        CHECK(x.pc.stats().early_admissions == 1 && x.pc.stats().early_adopted_tokens == 4 * kBlock);
+        l.close();
+        invariants(x);
+    }
+    g_case = "an early chain is found only under the identity it was published with";
+    {
+        Cache x(false);
+        Live l(x, 0, 6);
+        MMContentKey lora;
+        lora.tok_begin = 0;
+        lora.tok_end = INT32_MAX;
+        lora.hash = 0x4c6f5241ull;
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 4, {}, &got, { lora }) == RAD_OK && got.added == 4);
+        const std::vector<int32_t> longer = Cache::prompt(0, 6);
+        CHECK(x.pc.lookup(longer, {}).n_attn_tokens == 0);
+        CHECK(x.pc.lookup(longer, { lora }).n_attn_tokens == 4 * kBlock);
+        l.close();
+    }
+    g_case = "an early append refuses positions that are not whole entries of the prompt";
+    {
+        Cache x(false);
+        Live l(x, 0, 4);
+        PrefixCache::Appended got;
+        CHECK(x.pc.append_prompt(l.id, l.tokens.data(), (int64_t)l.tokens.size(), {}, { &x.kv.block_table(l.id, 1) },
+                                 kBlock / 2, 4 * kBlock, {}, 0, &got) == RAD_E_INVAL);
+        CHECK(l.append(0, 5, {}, &got) == RAD_E_INVAL);         /* past the prompt */
+        CHECK(x.pc.resident() == 0);
+    }
+}
+
 int main() {
     writeback_decisions();
     victims();
@@ -1343,6 +1810,7 @@ int main() {
     closure();
     review_fixes();
     overlap_method();
+    early_publish();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

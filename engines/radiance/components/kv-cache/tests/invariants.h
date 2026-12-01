@@ -24,6 +24,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <algorithm>
 #include <set>
 #include <string>
 #include <utility>
@@ -57,6 +58,10 @@ struct CacheMethodTestAccess {
     static void age(PrefixCache& c, const IdleTiers& t, int64_t epochs) { c.admitted_ += epochs * t.host_capacity(); }
     static size_t ghost_room(const PrefixCache& c) { return c.ghost_ring_.size(); }
     static size_t surplus(const PrefixCache& c) { return c.surplus_.size(); }
+    static int64_t unlisted(const PrefixCache& c) { return c.unlisted_; }
+    /* Publishers the cache still keeps anything for. */
+    static size_t publishers(const PrefixCache& c) { return std::max(c.early_owned_.size(), c.early_live_.size()); }
+    static int64_t remove(PrefixCache& c, const BlockHash& h) { return c.remove_subtree(h, nullptr, nullptr, nullptr); }
 
     static std::string hex(const BlockHash& h) {
         char s[40];
@@ -99,10 +104,11 @@ struct CacheMethodTestAccess {
                                  const ParentOf& parent = {}) {
         InvariantReport r;
         check_tier(t, out, &r);
-        size_t resident = 0;
+        size_t resident = 0, unlisted = 0;
         for (const auto& [key, e] : c.map_) {
             if (e.in_lru) {
-                ++resident;
+                if (e.unlisted) ++unlisted;
+                else ++resident;
                 continue;
             }
             /* Out of VRAM: only the host copy holds it, or a promotion is bringing it back. */
@@ -113,6 +119,14 @@ struct CacheMethodTestAccess {
         }
         if (resident != c.lru_.size())
             r.add("index", std::to_string(resident) + " resident entries, LRU holds " + std::to_string(c.lru_.size()));
+        /* Early entries are off the LRU only while their publisher runs (PrefixCache::early_join). */
+        if ((int64_t)unlisted != c.unlisted_)
+            r.add("index", std::to_string(unlisted) + " entries off the LRU, " + std::to_string(c.unlisted_) + " counted");
+        for (const auto& owned : c.early_owned_)
+            if (!c.early_live_.count(owned.first)) r.add("index", "entries owned by a publisher that has ended");
+        for (const auto& [key, e] : c.map_)
+            if (e.unlisted && !c.early_live_.count(e.early_from))
+                r.add("index", "entry off the LRU with no running publisher, " + hex(key));
         if (t.exclusive()) {
             size_t out_of_vram = 0;
             for (const auto& [key, e] : c.map_) {

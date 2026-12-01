@@ -574,6 +574,16 @@ def test_phase_facts_give_flush_times_and_the_entries_issued_by_step_kind():
     assert "issued_entries" not in reuse.phase_facts(snap([], None), snap([], None))
 
 
+def test_phase_facts_give_publication_times_by_position_only_where_the_engine_reports_them():
+    def snap(bands):
+        return {"stats": {"step_time_histogram": {"ratio": 1.01, "min_ns": 1000, **bands}}, "sessions": {}}
+    got = reuse.phase_facts(snap({"publish_to_8k": []}), snap({"publish_to_8k": [[400, 3]], "publish_to_32k": []}))
+    assert got["steps"]["publish_to_8k"]["steps"] == 3
+    assert got["steps"]["publish_to_32k"] == {"steps": 0}
+    assert "publish_over_128k" not in got["steps"]
+    assert not any(k.startswith("publish") for k in reuse.phase_facts(snap({}), snap({}))["steps"])
+
+
 def test_a_run_reports_step_percentiles_and_phase_costs(servers):
     cfg = small()
     fixture = reuse.make_fixture(servers().url, cfg, TEXT)

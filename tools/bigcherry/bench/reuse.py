@@ -402,6 +402,10 @@ def account(fixture: dict, rows: list[dict], block: int) -> None:
         row["share_in_flight_leader"] = leader
 
 
+#: Early prefix publications' times, by the prompt position published to; only an engine with early publication has them.
+PUBLISH_KINDS = ("publish_to_8k", "publish_to_32k", "publish_to_128k", "publish_over_128k")
+
+
 def step_percentiles(before: dict, after: dict, kind: str) -> dict | None:
     """p50/p95/p99 milliseconds of the steps of `kind` (decode, mixed, prefill) between two snapshots, from the engine's
     step-time histogram in /stats (bins of fixed relative width: each value is within that width). None without it."""
@@ -430,7 +434,8 @@ def step_percentiles(before: dict, after: dict, kind: str) -> dict | None:
 
 
 def phase_facts(before: dict, after: dict) -> dict:
-    """What a phase cost the steps and the tier: step-time percentiles by kind (and the synchronous flushes' durations),
+    """What a phase cost the steps and the tier: step-time percentiles by kind (the synchronous flushes' durations, and
+    where the engine has them the early publications' by position),
     demand flushes, bytes to and from the host tier, and the entries sent to be copied by what the step beside them was
     to carry. Snapshot data as the engine reports it; absent fields stay absent."""
     def moved(name: str) -> float:
@@ -441,7 +446,9 @@ def phase_facts(before: dict, after: dict) -> dict:
         a, b = ((s["sessions"].get("stall") or {}).get(name, 0) for s in (before, after))
         return b - a
 
-    out = {"steps": {k: step_percentiles(before, after, k) for k in ("decode", "mixed", "prefill", "flush")},
+    reported = (after.get("stats") or {}).get("step_time_histogram") or {}
+    kinds = ("decode", "mixed", "prefill", "flush", *(k for k in PUBLISH_KINDS if k in reported))
+    out = {"steps": {k: step_percentiles(before, after, k) for k in kinds},
            "flushes": stall("flushes"), "flush_ms": round(stall("flush_ms"), 3),
            "to_host_bytes": moved("copy_bytes"), "restored_tokens": moved("restored_tokens")}
     issued = [(s["sessions"].get("moved") or {}).get("issued_entries") for s in (before, after)]

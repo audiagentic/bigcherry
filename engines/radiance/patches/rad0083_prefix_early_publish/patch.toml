@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0083_prefix_early_publish"
+order = 83
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC30"]
+requires = ["rad0082_kv_cache_method"]
+conflicts = []
+tags = ["kv-cache"]
