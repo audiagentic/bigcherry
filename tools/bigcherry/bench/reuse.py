@@ -430,8 +430,9 @@ def step_percentiles(before: dict, after: dict, kind: str) -> dict | None:
 
 
 def phase_facts(before: dict, after: dict) -> dict:
-    """What a phase cost the steps and the tier: step-time percentiles by kind, demand flushes, bytes to and from the
-    host tier. Snapshot data as the engine reports it; absent fields stay absent."""
+    """What a phase cost the steps and the tier: step-time percentiles by kind (and the synchronous flushes' durations),
+    demand flushes, bytes to and from the host tier, and the entries sent to be copied by what the step beside them was
+    to carry. Snapshot data as the engine reports it; absent fields stay absent."""
     def moved(name: str) -> float:
         a, b = ((s["sessions"].get("moved") or {}).get(name, 0) for s in (before, after))
         return b - a
@@ -440,9 +441,13 @@ def phase_facts(before: dict, after: dict) -> dict:
         a, b = ((s["sessions"].get("stall") or {}).get(name, 0) for s in (before, after))
         return b - a
 
-    return {"steps": {k: step_percentiles(before, after, k) for k in ("decode", "mixed", "prefill")},
-            "flushes": stall("flushes"), "flush_ms": round(stall("flush_ms"), 3),
-            "to_host_bytes": moved("copy_bytes"), "restored_tokens": moved("restored_tokens")}
+    out = {"steps": {k: step_percentiles(before, after, k) for k in ("decode", "mixed", "prefill", "flush")},
+           "flushes": stall("flushes"), "flush_ms": round(stall("flush_ms"), 3),
+           "to_host_bytes": moved("copy_bytes"), "restored_tokens": moved("restored_tokens")}
+    issued = [(s["sessions"].get("moved") or {}).get("issued_entries") for s in (before, after)]
+    if all(isinstance(i, dict) for i in issued):
+        out["issued_entries"] = {k: n - issued[0].get(k, 0) for k, n in issued[1].items()}
+    return out
 
 
 def percentile(values: list[float], q: float) -> float:

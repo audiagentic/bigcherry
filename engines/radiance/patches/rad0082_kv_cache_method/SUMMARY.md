@@ -29,6 +29,10 @@ Tested without cards; not qualified on them. One start check on cards passed for
 - Every call to a method is made under the scheduler lock. `core/engine.cpp` now takes it for the plan that picks
   host victims too: a request cancelled on a server thread asks the method for a reclaim plan, so that plan could
   otherwise run beside it.
+- Copies beside decode: `Scheduler::next_step_held` answers, under the same lock as the copy plan, whether the step
+  beside it is decode-only, carries prompt rows, is idle or cannot be told; decode-only and cannot-tell hold back every
+  copy the front does not need. It reads the same prefill predicate and interleave hold as `step()`. `/sessions`
+  `moved.issued_entries` counts entries sent to be copied under each answer and by flushes.
 - Prefix closure (slice 2): the cache index is a tree; removing an entry for good (an eviction, expiry, a release, a
   host drop, a failed promotion or rebind) removes its subtree, settled outside the tier's lock. Write-back sources stay
   allocated until the copy reports; snapshots in use outlive their removed entry and never come back. The trace

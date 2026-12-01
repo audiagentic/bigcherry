@@ -561,6 +561,19 @@ def test_step_percentiles_come_from_the_histograms_difference():
     assert reuse.step_percentiles({"stats": {}}, after, "decode") is None
 
 
+def test_phase_facts_give_flush_times_and_the_entries_issued_by_step_kind():
+    def snap(flush, issued):
+        moved = {"copy_bytes": 0, "restored_tokens": 0}
+        if issued is not None:
+            moved["issued_entries"] = issued
+        return {"stats": {"step_time_histogram": {"ratio": 1.01, "min_ns": 1000, "flush": flush}},
+                "sessions": {"moved": moved, "stall": {"flushes": len(flush), "flush_ms": 0}}}
+    got = reuse.phase_facts(snap([], {"prefill": 4, "decode": 1}), snap([[800, 2]], {"prefill": 9, "decode": 1}))
+    assert got["steps"]["flush"]["steps"] == 2
+    assert got["issued_entries"] == {"prefill": 5, "decode": 0}
+    assert "issued_entries" not in reuse.phase_facts(snap([], None), snap([], None))
+
+
 def test_a_run_reports_step_percentiles_and_phase_costs(servers):
     cfg = small()
     fixture = reuse.make_fixture(servers().url, cfg, TEXT)
