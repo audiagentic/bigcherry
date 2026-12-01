@@ -422,11 +422,15 @@ def publish_record(
     release_receipt: Path | None = None,
     extra_inputs: dict[str, bytes] | None = None,
     invalid: list[str] | None = None,
+    session_dir: Path | None = None,
 ) -> str:
     """MRC06 new writer; historical row payloads are kept only as source blobs.
 
     The manifest's bytes must still exist at the time of capture. A historical
     path or an unverified server is not enough to claim a valid build identity.
+    `session_dir` is the native owner's run directory, where it is not the
+    manifest's (bc-serve keeps a reused stored plan's manifest in its store);
+    its session must still name the manifest.
     """
     manifest_name = row.get("manifest")
     if not manifest_name:
@@ -461,7 +465,8 @@ def publish_record(
         raise WorkloadError("build binary no longer matches build metadata")
     # Bind the measured row to the running native owner and its start seal.
     # An independent Python snapshot cannot replace a missing native receipt.
-    session_path = manifest_path.parent / "session.json"
+    owner_dir = Path(session_dir) if session_dir is not None else manifest_path.parent
+    session_path = owner_dir / "session.json"
     if session_path.is_symlink() or not session_path.is_file():
         raise WorkloadError("native owner session receipt required for measurement")
     session = json.loads(session_path.read_text(encoding="utf-8"))
@@ -470,12 +475,12 @@ def publish_record(
     ):
         raise WorkloadError("native owner session does not own the measured manifest")
     try:
-        owner_start = host_facts.read_owner_start(manifest_path.parent)
+        owner_start = host_facts.read_owner_start(owner_dir)
     except (ValueError, TypeError, KeyError) as exc:
         raise WorkloadError(f"native owner start receipt required: {exc}") from exc
     if host_snapshot is not None and host_snapshot != owner_start:
         raise WorkloadError("measured host facts differ from sealed native owner start")
-    state_path = manifest_path.parent / feature_states.FILE_NAME
+    state_path = owner_dir / feature_states.FILE_NAME
     states = feature_states.read_feature_states(state_path)
     if any(state["engine"] != engines.RADIANCE for state in states):
         raise WorkloadError("feature states and engine identity differ")
@@ -536,7 +541,7 @@ def publish_record(
             **release_inputs,
             **(extra_inputs or {}),
             "native_feature_states": state_path.read_bytes(),
-            "native_host_start": (manifest_path.parent / host_facts.START_RECEIPT_FILE).read_bytes(),
+            "native_host_start": (owner_dir / host_facts.START_RECEIPT_FILE).read_bytes(),
             "native_session": session_path.read_bytes(),
         },
         host_facts=facts, feature_states=states,

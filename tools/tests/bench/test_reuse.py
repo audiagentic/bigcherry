@@ -512,3 +512,33 @@ def test_measure_reads_the_owner_receipt_from_its_own_session(servers, tmp_path,
     assert main(command) == 2
     [run] = (tmp_path / "runs").iterdir()
     assert asked == [run / served_run.RUN_SUBDIR]
+
+
+def test_a_record_binds_a_manifest_kept_apart_from_its_owner_session(servers, tmp_path):
+    """bc-serve's reused stored plan: the manifest is in its store, the session that started the server elsewhere."""
+    cfg = small(pressure=True)
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    extra = {"fixture": tmp_path / "fixture.json"}
+    extra["fixture"].write_text(json.dumps(fixture))
+    metrics, details = workloads.execute("reuse-pressure", servers().url, tmp_path, cfg, extra=extra)
+    from .test_mrc06_producers import _manifest
+
+    owner = tmp_path / "run" / "server"
+    owner.mkdir(parents=True)
+    path, _, _ = _manifest(owner)
+    store = tmp_path / "store"
+    store.mkdir()
+    kept = store / "manifest.json"
+    kept.write_bytes(path.read_bytes())
+    path.unlink()
+    session = json.loads((owner / "session.json").read_text())
+    (owner / "session.json").write_text(json.dumps({**session, "manifest": str(kept)}))
+    details["workload_config"] = cfg
+    row = workloads.make_row("reuse-pressure", cfg, metrics, details, workloads.manifest_info(kept),
+                             run_folder=str(tmp_path / "run"), stamp="2026-11-19T12:00:00+00:00", power={})
+    start = host_facts.read_owner_start(owner)
+    with pytest.raises(workloads.WorkloadError):
+        workloads.publish_record(row, work_root=tmp_path, host_snapshot=start, extra_inputs=extra["inputs"])
+    digest = workloads.publish_record(row, work_root=tmp_path, host_snapshot=start, extra_inputs=extra["inputs"],
+                                      invalid=extra["invalid"], session_dir=owner)
+    assert run_records.RunRecordStore(tmp_path).get_record(digest)["validity"]["state"] == "invalid"

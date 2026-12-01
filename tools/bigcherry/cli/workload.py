@@ -58,6 +58,7 @@ def measure(args: argparse.Namespace, cfg: dict, url: str, manifest: Path | None
             argv=list(sys.argv),
             environment={name: os.environ[name] for name in env_keys if name in os.environ},
             host_snapshot=host_start, extra_inputs=extra.get("inputs"), invalid=invalid or None,
+            session_dir=session_dir,
         )
         (run / "record.sha256").write_text(digest + "\n")
     print(f"{args.id}@{cfg['version']} {row['row_id']} -> {run}")
