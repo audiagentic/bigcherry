@@ -29,6 +29,14 @@ TESTS_CMAKELISTS_TXT = FilePatch(path="tests/CMakeLists.txt", language="none", d
           'if(TARGET bc_kv_cache_trace_test)'),
 ))
 
+TESTS_CONFIG_TEST_CPP = FilePatch(path="tests/config_test.cpp", language="none", description="the cache-method option has a legal value in the exhaustive config test", edits=(
+    _edit('kv-cache-config-test-1',
+          '        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n',
+          '        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n'
+          '        { "--kv-cache-method", { "copy-all" } },\n',
+          '        { "--kv-cache-method", { "copy-all" } },'),
+))
+
 TESTS_SCHED_FAKES_H = FilePatch(path="tests/sched_fakes.h", language="none", description="the fake prefix cache records the adopted ranges it is asked to count; adoption can be made to fail", edits=(
     _edit('kv-cache-sched-fakes-h-tests-1',
           '    int adopt(uint64_t id, int32_t g, const std::vector<int32_t>& blocks, int64_t n) override {\n',
@@ -383,4 +391,4 @@ CORE_SERVER_DASHBOARD_CPP = FilePatch(path="core/server/dashboard.cpp", language
           '    o["cache_method"] = c.cache_method;'),
 ))
 
-PATCHES = (CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)
+PATCHES = (CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_CONFIG_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)
