@@ -27,6 +27,11 @@ models:
     # A dense model has no n-gram table to keep in RAM.
     ngram-placement: disk
     num-speculative-tokens: 3
+    # The drafter's own window KV rides in the checkpoint slots, so a prefix hit restores it instead of
+    # recomputing the last 2,048 prompt tokens. Small turns at 262-327K: tokens computed a turn 2,601 -> 891, first
+    # token 2.95 -> 1.42 s; cold prompts and lone decode unchanged; about 5 MiB more pinned host memory a slot and rank
+    # (docs/evidence/2026-11-29-rsc21-draft-window-long).
+    checkpoint-draft-window: true
     prefix-resume: nearest
     rope-scaling: none
     # The ranks exchange through host memory: this host has no peer-to-peer path.

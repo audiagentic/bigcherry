@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261201_020350_returning-to-a-cached-conversa_2572",
+  "files": [
+    "engines/radiance/configs/qwen27b-tp3-long-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q8.yaml",
+    "engines/radiance/configs/qwen27b-2xtx.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The 27B serving configs enable checkpoint-draft-window: the block drafter's window KV is kept in the checkpoint slots, so a prefix hit restores it instead of ending 2,048 tokens early and recomputing the drafter window. About 5 MiB more pinned host memory per checkpoint slot and rank. Not in the calibration key, so stored plans are reused.",
+  "timestamp-utc": "2026-12-01T02:03:50.071880Z",
+  "user-summary-candidate": "Returning to a cached conversation on the 27B configs no longer recomputes the last 2,048 prompt tokens; small turns at long context reach the first token about twice as fast."
+}
