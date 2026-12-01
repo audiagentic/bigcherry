@@ -1,15 +1,21 @@
 /* contract_test.cpp -- what the tier does with a method that answers wrongly. A scripted method is put in place of the
  * compiled one and asks for everything the mechanism must refuse: ids it was never given, one entry twice, more copies
  * than slots, drops nobody needs, the loss of an only copy where that is not allowed, a value that is no action, and an
- * exception in the middle of a plan. After every step each host slot has one owner and each record at most one job. */
+ * exception in the middle of a plan. After every step each host slot has one owner and each record at most one job.
+ * Then the mechanism's own rules (prefix closure, a write-back's source blocks) and the overlap method's. */
+#include "invariants.h"
 #include "mem/kv.h"
 #include "mem/kvtier.h"
 #include "mem/pools.h"
 #include "mem/prefix.h"
 #include "rad_internal.h"
+#include "sched/mem_iface.h"
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
+#include <new>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -31,36 +37,24 @@ const char* g_case = "";
 namespace kvc = bc::kv_cache;
 
 namespace rad {
-/* The tier's and the cache's way in (a friend of both). */
-struct CacheMethodTestAccess {
-    static void set(IdleTiers& t, std::unique_ptr<kvc::CacheMethod> m) { t.method_ = std::move(m); }
-    static void set(PrefixCache& c, std::unique_ptr<kvc::CacheMethod> m) { c.own_method_ = std::move(m); }
-
-    /* `out` holds every job planned and not yet reported. */
-    static void owners(const IdleTiers& t, const std::vector<TierJob>& out) {
-        std::set<int32_t> slots;
-        size_t owned = 0, pending = 0;
-        for (const auto& [key, r] : t.recs_) {
-            if (r.pending) ++pending;
-            if (r.host_slot >= 0) { slots.insert(r.host_slot); ++owned; }
-        }
-        std::set<std::pair<uint64_t, uint64_t>> keys;
-        for (const TierJob& j : out) {
-            CHECK(keys.insert({ j.key.lo, j.key.hi }).second);
-            const auto it = t.recs_.find(j.key);
-            CHECK(it != t.recs_.end() && it->second.pending);
-            if (j.kind == TierJob::Kind::WriteBack) {  /* the job owns its slot until it reports */
-                CHECK(j.host_slot >= 0);
-                slots.insert(j.host_slot);
-                ++owned;
-            }
-        }
-        CHECK(pending == out.size());
-        CHECK(slots.size() == owned);
-        CHECK((int64_t)owned == const_cast<IdleTiers&>(t).arena().used_slots());
-    }
-};
+/* Slot ownership and one job per record (invariants.h), as test checks. */
+void owners_of(const IdleTiers& t, const std::vector<TierJob>& out) {
+    InvariantReport r;
+    CacheMethodTestAccess::check_tier(t, out, &r);
+    CHECK(r.clean());
+    if (!r.clean()) std::fprintf(stderr, "  %s\n", r.first.c_str());
+}
 }  // namespace rad
+
+/* Allocation failure, injected: with g_fail_after at n, the n-th allocation from then on fails, once. */
+static long g_fail_after = -1;
+void* operator new(std::size_t n) {
+    if (g_fail_after >= 0 && g_fail_after-- == 0) throw std::bad_alloc();
+    if (void* p = std::malloc(n ? n : 1)) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
 
 using namespace rad;
 
@@ -75,7 +69,9 @@ std::vector<kvc::Candidate> drain(kvc::Candidates* c) {
 struct Scripted final : kvc::CacheMethod {
     std::function<void(const kvc::WritebackRequest&, kvc::WritebackPlan&)> writeback;
     std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> reclaim;
+    bool is_exclusive = false;
     std::string_view name() const override { return "scripted"; }
+    bool exclusive() const override { return is_exclusive; }
     void plan_writeback(const kvc::WritebackRequest& q, kvc::WritebackPlan& p) override {
         if (writeback) writeback(q, p);
     }
@@ -132,7 +128,7 @@ struct Tier {
             owners();
         }
     }
-    void owners() { CacheMethodTestAccess::owners(t, out); }
+    void owners() { owners_of(t, out); }
     /* `i` in the host tier only. */
     void host_only(int i, uint64_t at) {
         publish(i, at);
@@ -397,7 +393,7 @@ struct Cache {
     IdleTiers tiers;
     uint64_t next_id = 1;
 
-    explicit Cache(bool tiered) {
+    explicit Cache(bool tiered, int slots = 64) {
         cfg.vram_weights_mib = 1;
         cfg.vram_kv_mib = 1;
         cfg.gpu_headroom_mib = 1;
@@ -411,7 +407,7 @@ struct Cache {
         CHECK(pc.configure(cfg, &kv, cfg.checkpoint_interval) >= 0);
         if (!tiered) return;
         IdleTiers::Config c;
-        c.host_cap_bytes = 64 * 1024;
+        c.host_cap_bytes = (int64_t)slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
         CHECK(tiers.configure(c) >= 0 && tiers.host_on());
@@ -433,22 +429,33 @@ struct Cache {
         }
         return v;
     }
+    static std::vector<BlockHash> chain(const std::vector<int32_t>& tokens) {
+        std::vector<BlockHash> v;
+        BlockHash parent;
+        for (size_t b = 0; (b + 1) * kBlock <= tokens.size(); ++b) {
+            parent = chain_block_hash(parent, tokens.data() + b * kBlock, kBlock, nullptr, 0, (int64_t)b * kBlock);
+            v.push_back(parent);
+        }
+        return v;
+    }
     /* One conversation of `blocks` entries, published and over. */
-    void publish(int family, int blocks) {
-        const std::vector<int32_t> tokens = prompt(family, blocks);
+    void publish(int family, int blocks) { publish_tokens(prompt(family, blocks)); }
+    void publish_tokens(const std::vector<int32_t>& tokens, int64_t counted = 0) {
         const uint64_t id = next_id++;
         CHECK(kv.add_sequence(id) == RAD_OK);
         CHECK(kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
-        pc.insert(id, tokens, {}, { kv.block_table(id, 1) }, (int64_t)tokens.size());
+        pc.insert(id, tokens, {}, { kv.block_table(id, 1) }, (int64_t)tokens.size(), {}, -1, counted);
         kv.free_sequence(id);
     }
+    /* A request adopts the conversation's first `blocks` entries, as its admission reports it. */
+    void adopt(int family, int blocks) { pc.note_adopted(prompt(family, blocks), {}, 0, (int64_t)blocks * kBlock); }
     /* Every waiting entry gets its host copy. */
     void copy_to_host() {
         copy_all(tiers);
         std::vector<TierJob> v;
         tiers.plan_writeback(64, &v);
         for (const TierJob& j : v) tiers.report(j, true);
-        CacheMethodTestAccess::owners(tiers, {});
+        owners_of(tiers, {});
     }
 };
 
@@ -463,6 +470,87 @@ std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> all(kvc::Recl
             p.take.push_back({ c.id, a });
         }
     };
+}
+
+/* The candidate of this depth used least recently, evicted; nothing else. */
+std::function<void(const kvc::ReclaimRequest&, kvc::ReclaimPlan&)> evict_at(int64_t depth) {
+    return [depth](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
+        const kvc::Candidate* pick = nullptr;
+        const std::vector<kvc::Candidate> got = drain(q.resident);
+        for (const auto& c : got)
+            if (c.value.depth == depth && (!pick || c.value.used_ns < pick->value.used_ns)) pick = &c;
+        if (pick) p.take.push_back({ pick->id, kvc::ReclaimAction::Evict });
+    };
+}
+
+void invariants(const Cache& x) {
+    const InvariantReport r = CacheMethodTestAccess::check(x.tiers, x.pc, {});
+    CHECK(r.clean());
+    if (!r.clean()) std::fprintf(stderr, "  %s\n", r.first.c_str());
+}
+
+void closure() {
+    /* Two conversations sharing their first two blocks. */
+    const std::vector<int32_t> a = Cache::prompt(0, 4);
+    std::vector<int32_t> b = a;
+    for (size_t i = 2 * kBlock; i < b.size(); ++i) b[i] += 7;
+    g_case = "an evicted inner entry takes its subtree; the other branch stays";
+    {
+        Cache x(true);
+        x.publish_tokens(a);
+        x.publish_tokens(b);
+        CHECK(x.pc.size() == 6);
+        script(x.tiers)->reclaim = evict_at(2);        /* a's third block: a's end goes with it */
+        CHECK(x.pc.evict_lru(1) == 2);                 /* progress is what left VRAM */
+        CHECK(x.pc.size() == 4 && x.pc.stats().subtree == 1);
+        CHECK(x.pc.lookup(b, {}).n_attn_tokens == 3 * kBlock);
+        CHECK(!x.pc.indexed(Cache::chain(a)[3]));
+        invariants(x);
+    }
+    g_case = "a held descendant keeps its ancestor";
+    {
+        Cache x(true);
+        x.publish_tokens(a);
+        x.publish_tokens(b);
+        x.pc.hold(7, b, {});
+        script(x.tiers)->reclaim = evict_at(1);        /* the shared block: both branches hang from it */
+        CHECK(x.pc.evict_lru(1) == 0);
+        CHECK(x.pc.stats().evict_blocked == 1 && x.pc.size() == 6);
+        x.pc.release(7);
+        CHECK(x.pc.evict_lru(1) == 5);
+        CHECK(x.pc.size() == 1);
+        invariants(x);
+    }
+    g_case = "a restore whose ancestor fails and descendants land";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        x.copy_to_host();
+        CHECK(x.pc.trim(8) == 4 && x.pc.resident() == 0);
+        const std::vector<BlockHash> hs = Cache::keys(0, 4);
+        std::vector<TierJob> jobs(4);
+        for (size_t i = 0; i < 4; ++i) CHECK(x.tiers.plan_promote(hs[i], &jobs[i]));
+        std::vector<int32_t> ids;
+        CHECK(x.kv.reserve_blocks(1, 4, &ids) == 4);
+        const int64_t free_before = x.kv.free_blocks(1) + 4;
+        for (size_t i = 0; i < 4; ++i) {
+            TierJob& j = jobs[i];
+            j.started = true;
+            j.blocks = { ids[i] };
+            const bool ok = i != 1;                     /* the second block's copy fails */
+            if (!ok) {
+                x.kv.release_block(1, ids[i]);
+                j.blocks.clear();
+            }
+            x.tiers.report(j, ok, rad_mono_ns());
+            if (ok) CHECK(x.pc.rebind(j.key, j.blocks) == RAD_OK);
+        }
+        CHECK(x.pc.unsettled() == 1);
+        CHECK(x.pc.settle() == 3);                     /* the failed one and the two after it */
+        CHECK(x.pc.size() == 1 && x.pc.resident() == 1);
+        CHECK(x.kv.free_blocks(1) == free_before - 1); /* each block back once: only the first is held */
+        invariants(x);
+    }
 }
 
 void reclaim_decisions() {
@@ -497,7 +585,7 @@ void reclaim_decisions() {
         CHECK(x.pc.resident() == 4 && x.pc.stats().drops == 2);
         CHECK(x.pc.trim(100) == 4);
         CHECK(x.pc.resident() == 0 && x.pc.size() == 6 && x.pc.stats().evictions == 0);
-        CacheMethodTestAccess::owners(x.tiers, {});
+        owners_of(x.tiers, {});
     }
     g_case = "eviction where the request allows it";
     {
@@ -506,7 +594,7 @@ void reclaim_decisions() {
         script(x.tiers)->reclaim = all(kvc::ReclaimAction::Evict);
         CHECK(x.pc.evict_lru(3) == 3);
         CHECK(x.pc.size() == 1 && x.pc.stats().evictions == 3);
-        CacheMethodTestAccess::owners(x.tiers, {});
+        owners_of(x.tiers, {});
     }
     g_case = "clean when offered, not when applied";
     {
@@ -556,7 +644,7 @@ void reclaim_decisions() {
         copy_all(x.tiers);
         x.publish(1, 1);                   /* a sequence frees blocks: the loan asks again */
         CHECK(x.pc.drop_clean(0) == 4 - taken);
-        CacheMethodTestAccess::owners(x.tiers, {});
+        owners_of(x.tiers, {});
     }
     g_case = "no host tier";
     {
@@ -574,12 +662,643 @@ void reclaim_decisions() {
         CHECK(x.pc.size() == 0);
     }
 }
+
+void review_fixes() {
+    const std::vector<BlockHash> a = Cache::keys(0, 4);
+    g_case = "a held host-only descendant keeps its ancestor";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        x.copy_to_host();
+        CHECK(x.pc.trim(2) == 2);                      /* a[3] and a[2] are host-only now */
+        x.pc.hold(8, Cache::prompt(0, 4), {});         /* a waiting request holds a[0..2], a[2] off the card */
+        script(x.tiers)->reclaim = evict_at(1);
+        CHECK(x.pc.evict_lru(1) == 0);
+        CHECK(x.pc.stats().evict_blocked == 1 && x.pc.indexed(a[2]));
+        x.pc.release(8);
+        CHECK(x.pc.evict_lru(1) == 1);                 /* a[1] in VRAM; a[2], a[3] go with it from the host */
+        CHECK(!x.pc.indexed(a[2]) && !x.pc.indexed(a[3]) && x.pc.indexed(a[0]));
+        invariants(x);
+    }
+    g_case = "a failed rebind leaves the index with its subtree";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        x.copy_to_host();
+        CHECK(x.pc.trim(8) == 4);
+        std::vector<TierJob> jobs(4);
+        for (size_t i = 0; i < 4; ++i) CHECK(x.tiers.plan_promote(a[i], &jobs[i]));
+        std::vector<int32_t> ids;
+        CHECK(x.kv.reserve_blocks(1, 4, &ids) == 4);
+        const int64_t free_before = x.kv.free_blocks(1) + 4;
+        for (size_t i = 0; i < 4; ++i) {
+            jobs[i].started = true;
+            jobs[i].blocks = { ids[i] };
+            x.tiers.report(jobs[i], true, rad_mono_ns());
+        }
+        for (size_t i = 0; i < 4; ++i) {
+            /* The second's rebind fails (a shape the cache refuses): as the engine does, its reservation goes
+             * back and the entry is abandoned. */
+            const int rb = x.pc.rebind(a[i], i == 1 ? std::vector<int32_t>{} : jobs[i].blocks);
+            if (rb != RAD_OK) {
+                CHECK(i == 1);
+                x.kv.release_block(1, ids[i]);
+                x.pc.abandon(a[i]);
+            }
+        }
+        CHECK(x.pc.settle() == 3);
+        CHECK(x.pc.size() == 1 && x.pc.resident() == 1);
+        CHECK(x.kv.free_blocks(1) == free_before - 1); /* a[2], a[3] rebound, then released once by the cache */
+        invariants(x);
+    }
+    g_case = "a write-back's source blocks are kept until it reports";
+    for (const bool by_clear : { false, true }) {
+        Cache x(true);
+        x.publish(0, 4);
+        std::vector<TierJob> out;
+        copy_all(x.tiers);
+        x.tiers.plan_writeback(1, &out);               /* a[0]'s copy is out */
+        CHECK(out.size() == 1 && out[0].key == a[0]);
+        const int64_t free0 = x.kv.free_blocks(1);
+        if (by_clear) {
+            x.pc.clear();
+        } else {
+            script(x.tiers)->reclaim = evict_at(0);    /* the root: the whole chain goes */
+            CHECK(x.pc.evict_lru(4) == 4);
+        }
+        CHECK(x.pc.size() == 0);
+        CHECK(x.kv.free_blocks(1) == free0 + 3);       /* a[0]'s block is still read by the copy */
+        CHECK(x.pc.quarantined() == 1);
+        x.tiers.report(out[0], true);                  /* the copy reports (every rank): now it goes back */
+        CHECK(x.kv.free_blocks(1) == free0 + 4);
+        CHECK(x.pc.quarantined() == 0);
+        owners_of(x.tiers, {});
+    }
+
+    g_case = "an entry removed twice while one copy is out gives back both sets of blocks";
+    {
+        Cache x(true);
+        const int64_t free0 = x.kv.free_blocks(1);
+        std::vector<TierJob> out;
+        x.publish(0, 4);
+        copy_all(x.tiers);
+        x.tiers.plan_writeback(1, &out);               /* a[0]'s copy is out */
+        script(x.tiers)->reclaim = evict_at(0);
+        CHECK(x.pc.evict_lru(4) == 4);
+        x.publish(0, 4);                               /* published again, in other blocks */
+        CHECK(x.pc.evict_lru(4) == 4);                 /* and removed again, the copy still out */
+        x.tiers.report(out[0], true);
+        CHECK(x.kv.free_blocks(1) == free0);
+        CHECK(x.pc.quarantined() == 0);
+        owners_of(x.tiers, {});
+    }
+    g_case = "a removal that runs out of memory leaves the entry whole or gone";
+    for (const int how : { 0 /* eviction */, 1 /* clear */, 2 /* a drop being settled */ }) {
+        long failed = 0;
+        const int failures_before = g_failed;
+        for (long n = 0; n < 200; ++n) {
+            Cache x(true);
+            const int64_t free0 = x.kv.free_blocks(1);
+            const std::vector<int32_t> t = Cache::prompt(0, 4);
+            const uint64_t id = x.next_id++;           /* under a name: the session view goes with the chain */
+            CHECK(x.kv.add_sequence(id) == RAD_OK && x.kv.ensure(id, (int64_t)t.size()) == RAD_OK);
+            x.pc.insert(id, t, {}, { x.kv.block_table(id, 1) }, (int64_t)t.size(), "chat");
+            x.kv.free_sequence(id);
+            std::vector<TierJob> out;
+            copy_all(x.tiers);
+            x.tiers.plan_writeback(2, &out);           /* a[0] and a[1] are being read */
+            script(x.tiers)->reclaim = evict_at(0);
+            if (how == 2) x.pc.abandon(a[0]);
+            bool threw = false;
+            g_fail_after = n;
+            try {
+                if (how == 0) (void)x.pc.evict_lru(4);
+                else if (how == 1) x.pc.clear();
+                else (void)x.pc.settle();
+            } catch (const std::bad_alloc&) {
+                threw = true;
+            }
+            g_fail_after = -1;
+            if (!threw) break;
+            ++failed;
+            CHECK(x.pc.resident() == x.pc.size());     /* nothing half taken */
+            /* A second try takes everything, and once the copies report no block is missing. */
+            x.pc.clear();
+            for (const TierJob& j : out) x.tiers.report(j, true);
+            CHECK(x.pc.size() == 0 && x.pc.resident() == 0);
+            CHECK(x.kv.free_blocks(1) == free0 && x.pc.quarantined() == 0);
+            if (g_failed != failures_before) break;    /* one report is enough */
+        }
+        CHECK(how == 2 || failed > 0);                 /* settling may need no memory at all */
+    }
+    g_case = "a drop the tiers make is recorded without allocating";
+    {
+        Cache x(true);
+        const std::vector<int32_t> t = Cache::prompt(0, 4);
+        const uint64_t id = x.next_id++;
+        CHECK(x.kv.add_sequence(id) == RAD_OK && x.kv.ensure(id, (int64_t)t.size()) == RAD_OK);
+        x.pc.insert(id, t, {}, { x.kv.block_table(id, 1) }, (int64_t)t.size(), "chat");
+        x.kv.free_sequence(id);
+        x.copy_to_host();
+        CHECK(x.pc.trim(8) == 4);
+        TierJob j;
+        CHECK(x.tiers.plan_promote(a[0], &j));
+        j.started = true;                              /* a promotion that fails part way drops the entry */
+        bool threw = false;
+        g_fail_after = 0;
+        try {
+            x.tiers.report(j, false, rad_mono_ns());
+        } catch (const std::bad_alloc&) {
+            threw = true;
+        }
+        g_fail_after = -1;
+        CHECK(!threw && x.pc.unsettled() == 1);
+        CHECK(x.pc.settle() == 4 && x.pc.size() == 0);
+        invariants(x);
+    }
+    g_case = "a release keeps a held entry that is only on the host";
+    {
+        Cache x(true);
+        const std::vector<int32_t> t = Cache::prompt(0, 4);
+        const uint64_t id = x.next_id++;
+        CHECK(x.kv.add_sequence(id) == RAD_OK && x.kv.ensure(id, (int64_t)t.size()) == RAD_OK);
+        x.pc.insert(id, t, {}, { x.kv.block_table(id, 1) }, (int64_t)t.size(), "held-chat");
+        x.kv.free_sequence(id);
+        x.copy_to_host();
+        CHECK(x.pc.trim(2) == 2);                      /* a[3] and a[2] are host-only */
+        x.pc.hold(8, t, {});                           /* a waiting request holds a[0..2] */
+        SessionRelease r;
+        CHECK(x.pc.release_session("held-chat", 0, 0, &r) == RAD_OK);
+        CHECK(r.kept_live == 1 && x.pc.indexed(a[2]) && !x.pc.indexed(a[3]));
+        x.pc.release(8);
+        invariants(x);
+    }
+}
+
+/* ------------------------------------------------------------------ the overlap method */
+
+/* A cache with the overlap method, a host of `slots` entries and the scheduler's reserve set to `reserve`. */
+struct Overlap : Cache {
+    Overlap(int slots, int reserve) : Cache(true, slots) {
+        CacheMethodTestAccess::set(tiers, kvc::make_overlap());
+        pc.set_tiers(&tiers);                          /* as the engine does it: the method first */
+        pc.note_reserve(1, reserve);
+    }
+    /* The tier tick: one batch planned and landed. */
+    std::vector<TierJob> tick(int64_t batch = 64) {
+        std::vector<TierJob> v;
+        if (pc.writeback_waiting()) pc.plan_writeback(batch, &v);
+        for (const TierJob& j : v) tiers.report(j, true);
+        invariants(*this);
+        return v;
+    }
+    int64_t slots() { return tiers.arena().used_slots(); }
+    /* Every entry of a host-only chain back into VRAM, as the engine restores it. */
+    void restore(const std::vector<BlockHash>& hs) {
+        std::vector<TierJob> jobs(hs.size());
+        for (size_t i = 0; i < hs.size(); ++i) CHECK(tiers.plan_promote(hs[i], &jobs[i]));
+        std::vector<int32_t> ids;
+        CHECK(kv.reserve_blocks(1, (int64_t)hs.size(), &ids) == (int64_t)hs.size());
+        for (size_t i = 0; i < hs.size(); ++i) {
+            jobs[i].started = true;
+            jobs[i].blocks = { ids[i] };
+            tiers.report(jobs[i], true, rad_mono_ns());
+            CHECK(pc.rebind(jobs[i].key, jobs[i].blocks) == RAD_OK);
+        }
+        pc.settle();
+        invariants(*this);
+    }
+};
+
+void overlap_method() {
+    const std::vector<BlockHash> a = Cache::keys(0, 2), b = Cache::keys(1, 2), l = Cache::keys(0, 4);
+    g_case = "copies follow the order entries leave VRAM, and a trim takes the clean front";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        const std::vector<TierJob> v = x.tick(3);
+        CHECK(v.size() == 3 && v[0].key == l[3] && v[1].key == l[2] && v[2].key == l[1]);
+        CHECK(x.pc.clean_front() == 3);
+        CHECK(x.pc.trim(8) == 3);                      /* l[0] has no copy: a trim loses nothing */
+        CHECK(x.pc.resident() == 1 && x.pc.size() == 4 && x.pc.stats().evictions == 0);
+        CHECK(x.tiers.stats().front_clean == 1 && x.pc.clean_front() == 0);
+        CHECK(x.pc.trim(1) == 0 && x.tiers.stats().front_unclean == 1);
+        invariants(x);
+    }
+    g_case = "an entry in use again keeps its copy as surplus, and is clean again with no copy";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        CHECK(x.tick().size() == 4 && x.slots() == 4);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+        CHECK(x.slots() == 4 && CacheMethodTestAccess::surplus(x.pc) == 2);
+        invariants(x);
+        CHECK(x.pc.clean_front() == 4 && CacheMethodTestAccess::surplus(x.pc) == 0);
+        CHECK(x.tick().empty() && x.tiers.stats().to_host == 4);
+    }
+    g_case = "a restore keeps its host copy as surplus, counted as neither history nor overlap";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        x.tick();
+        CHECK(x.pc.trim(8) == 4 && x.slots() == 4 && x.tiers.host_only_entries() == 4);
+        x.restore(l);
+        CHECK(x.slots() == 4 && x.pc.resident() == 4 && x.tiers.host_only_entries() == 0);
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 4);
+        CHECK(x.pc.clean_front() == 4 && x.tick().empty() && x.pc.trim(8) == 4 && x.tiers.stats().to_host == 4);
+    }
+    g_case = "a copy that finds no free slot takes a surplus copy's, never history";
+    {
+        Overlap x(4, 2);                               /* history (the permanent part) holds 2 */
+        x.publish(0, 4);
+        CHECK(x.tick().size() == 4 && x.slots() == 4);
+        CHECK(x.pc.trim(2) == 2 && x.tiers.host_only_entries() == 2);      /* l[3], l[2] are history */
+        x.publish(1, 2);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);   /* l[0], l[1] behind b */
+        CHECK(x.tiers.free_slots() == 0 && CacheMethodTestAccess::surplus(x.pc) == 2);
+        CHECK(x.pc.clean_front() == 0);                /* b first, with no copy: surplus is not overlap */
+        invariants(x);
+        CHECK(x.pc.writeback_waiting());
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 2 && v[0].key != l[0] && v[0].key != l[1] && v[1].key != l[0] && v[1].key != l[1]);
+        CHECK(x.tiers.host_only_entries() == 2 && x.tiers.stats().host_drops == 0 && x.pc.stats().evictions == 0);
+        CHECK(x.slots() == 4 && CacheMethodTestAccess::surplus(x.pc) == 0 && x.pc.clean_front() == 2);
+        CHECK(!x.tiers.has_copy(l[0]) && !x.tiers.has_copy(l[1]));
+    }
+    g_case = "a surplus copy is freed only for an entry that leaves VRAM before it";
+    {
+        Overlap x(2, 2);
+        x.publish(0, 2);
+        CHECK(x.tick().size() == 2 && x.tiers.free_slots() == 0);
+        x.publish(1, 1);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+        x.publish(2, 2);                               /* b, then l's surplus, then c */
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 2 && x.pc.clean_front() == 0);
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 1 && v[0].key == Cache::keys(1, 1)[0]);   /* b takes one; c would only trade places */
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 1 && x.slots() == 2 && x.tiers.host_only_entries() == 0);
+    }
+    g_case = "a surplus copy still out is not freed; it lands as surplus";
+    {
+        Overlap x(2, 2);
+        x.publish(0, 2);
+        std::vector<TierJob> out;
+        x.pc.plan_writeback(2, &out);
+        CHECK(out.size() == 2 && x.tiers.free_slots() == 0);
+        x.publish(1, 2);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 2 && CacheMethodTestAccess::check(x.tiers, x.pc, out).clean());
+        std::vector<TierJob> none;
+        if (x.pc.writeback_waiting()) x.pc.plan_writeback(2, &none);
+        CHECK(none.empty() && x.tiers.copy_out(l[0]) && x.tiers.copy_out(l[1]));
+        for (const TierJob& j : out) x.tiers.report(j, true);
+        CHECK(x.slots() == 2 && x.tiers.has_copy(l[0]) && x.tiers.stats().to_host == 2);
+        CHECK(CacheMethodTestAccess::surplus(x.pc) == 2);
+        invariants(x);
+        CHECK(x.tick().size() == 2 && x.slots() == 2 && x.pc.clean_front() == 2 && !x.tiers.has_copy(l[0]));
+    }
+    g_case = "the bounded flush copies no further than the room asked for";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        x.publish(1, 4);
+        PCBinding<PrefixCache> binding(&x.pc);
+        int64_t copied = 0;
+        binding.flush_fn = [&x, &copied]() {
+            bool landed = false;
+            for (std::vector<TierJob> v; !(v = x.tick()).empty(); landed = true) copied += (int64_t)v.size();
+            return landed;
+        };
+        CHECK(binding.evict(2) == 2);
+        CHECK(copied == 2 && x.pc.stats().evictions == 0);
+        CHECK(x.tick().size() == 6);                   /* the bound ends with the call */
+    }
+    /* Four slots, two of them the overlap: A takes the permanent two. */
+    auto fill = [](Overlap& x) {
+        x.publish(0, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2 && x.tiers.host_only_entries() == 2);
+    };
+    g_case = "a full permanent part: a tie keeps the older; a conversation that came back replaces it";
+    {
+        Overlap x(4, 2);
+        fill(x);
+        x.publish(1, 2);
+        CHECK(x.tick().size() == 2);
+        CHECK(x.pc.trim(8) == 2);
+        CHECK(x.pc.indexed(a[0]) && x.pc.indexed(a[1]) && !x.pc.indexed(b[0]) && !x.pc.indexed(b[1]));
+        CHECK(x.slots() == 2);
+        invariants(x);
+        x.publish(1, 2);                               /* back: remembered by its keys */
+        CHECK(x.tick().size() == 2);
+        CHECK(x.pc.trim(8) == 2);
+        CHECK(x.pc.indexed(b[0]) && x.pc.indexed(b[1]) && !x.pc.indexed(a[0]) && !x.pc.indexed(a[1]));
+        CHECK(x.tiers.stats().host_drops == 2);
+        invariants(x);
+    }
+    /* A fills all four while there is no reserve; then the reserve is two. */
+    g_case = "a short front with no free slot takes room from the permanent part";
+    for (const bool restoring : { false, true }) {
+        Overlap x(4, 0);
+        x.publish(0, 4);
+        x.tick();
+        CHECK(x.pc.trim(8) == 4);
+        x.publish(1, 2);
+        CHECK(!x.pc.writeback_waiting());              /* no reserve: only free slots take copies */
+        x.pc.note_reserve(1, 2);
+        if (restoring) x.pc.set_demand(2, true);
+        const std::vector<TierJob> v = x.tick();
+        if (restoring) {                               /* a restore's room removes nothing */
+            CHECK(v.empty() && x.pc.size() == 6);
+            x.pc.set_demand(0, false);
+            continue;
+        }
+        CHECK(v.size() == 1 && !x.pc.indexed(l[3]) && x.pc.indexed(l[2]));   /* the end of the chain left first */
+        CHECK(x.tick().size() == 1 && !x.pc.indexed(l[2]));
+        CHECK(!x.pc.writeback_waiting() && x.tiers.host_only_entries() == 2);
+    }
+    g_case = "admission keeps an entry a waiting request holds";
+    {
+        Overlap x(4, 2);
+        fill(x);                                       /* A has the permanent part */
+        x.publish(1, 2);
+        x.tick();
+        x.pc.hold(8, Cache::prompt(1, 3), {});         /* a waiting request holds B */
+        CHECK(x.pc.trim(8) == 2);
+        CHECK(x.pc.indexed(b[0]) && x.pc.indexed(b[1]));
+        x.pc.release(8);
+        invariants(x);
+    }
+    /* A chain of 80 whose last block stays in VRAM: 79 host-only entries with a child each, all of them older than
+     * B, the one host-only leaf, which left after them. */
+    auto long_chain = [](Overlap& x) {
+        x.publish(0, 80);
+        while (!x.tick().empty()) {}
+        auto m = std::make_unique<Scripted>();
+        m->is_exclusive = true;
+        m->reclaim = [](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
+            std::vector<kvc::Candidate> got = drain(q.resident);
+            std::sort(got.begin(), got.end(),
+                      [](const kvc::Candidate& l, const kvc::Candidate& r) { return l.value.depth < r.value.depth; });
+            for (const auto& c : got)
+                if (c.value.depth < 79) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+        };
+        CacheMethodTestAccess::set(x.tiers, std::move(m));
+        CHECK(x.pc.trim(79) == 79 && x.pc.resident() == 1);
+        CacheMethodTestAccess::set(x.tiers, kvc::make_overlap());
+        x.publish(1, 1);
+        while (!x.tick().empty()) {}
+        m = std::make_unique<Scripted>();
+        m->is_exclusive = true;
+        m->reclaim = [](const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) {
+            for (const auto& c : drain(q.resident))
+                if (c.value.depth == 0) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+        };
+        CacheMethodTestAccess::set(x.tiers, std::move(m));
+        CHECK(x.pc.trim(1) == 1 && x.tiers.host_only_entries() == 80);
+        CacheMethodTestAccess::set(x.tiers, kvc::make_overlap());
+        invariants(x);
+    };
+    g_case = "the oldest host-only leaf is found behind any number of older entries with children";
+    {
+        Overlap x(81, 1);                              /* 80 permanent, all taken */
+        long_chain(x);
+        CHECK(x.pc.trim(1) == 1);                      /* the chain's end leaves: a tie with B, so it goes */
+        CHECK(x.pc.indexed(b[0]) && x.tiers.host_only_entries() == 80 && x.pc.size() == 80);
+        invariants(x);
+    }
+    g_case = "a short front takes its room from a leaf behind older entries with children";
+    {
+        Overlap x(81, 1);
+        long_chain(x);
+        x.pc.note_reserve(1, 2);                       /* the chain's end is the front: one clean, two wanted */
+        x.publish(2, 1);
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 1 && v[0].key == Cache::keys(2, 1)[0] && !x.pc.indexed(b[0]));
+        CHECK(x.pc.clean_front() == 2);
+    }
+    g_case = "a host-only entry gaining a child is no longer a leaf";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2);
+        TierJob j;
+        CHECK(x.tiers.plan_promote(a[1], &j));         /* in flight: publication leaves a[1] where it is */
+        x.publish(0, 4);
+        CHECK(CacheMethodTestAccess::check(x.tiers, x.pc, { j }).clean());
+        x.tiers.report(j, false);                      /* never started: it stays on the host */
+        CHECK(x.pc.settle() == 0);
+        invariants(x);
+    }
+    g_case = "an entry used while its copy is out keeps the copy when it lands";
+    for (const bool lands : { true, false }) {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(4, &v);
+        CHECK(v.size() == 4);
+        CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);   /* l[0], l[1] used */
+        for (const TierJob& j : v) x.tiers.report(j, lands);
+        CHECK(x.slots() == (lands ? 4 : 0) && x.pc.clean_front() == (lands ? 4 : 0));
+        invariants(x);
+        CHECK(x.tick().size() == (lands ? 0u : 4u) && x.pc.clean_front() == 4);   /* a failed copy is made again */
+    }
+    g_case = "two uses while the copy is out land it once";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(4, &v);
+        for (int use = 0; use < 2; ++use)
+            CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+        for (const TierJob& j : v) x.tiers.report(j, true);
+        CHECK(x.slots() == 4 && x.pc.clean_front() == 4 && x.tiers.stats().to_host == 4);
+        invariants(x);
+        CHECK(x.tick().empty() && x.slots() == 4);
+    }
+    /* Entries removed while their copies are out: removed for good, or published again under the same keys before
+     * the old copies report. */
+    for (const bool again : { false, true }) {
+        g_case = again ? "the same keys published again before an old copy reports"
+                       : "the cache cleared while copies are out";
+        for (const bool lands : { true, false }) {
+            Overlap x(64, 2);
+            const int64_t all = x.kv.free_blocks(1);
+            x.publish(0, 4);
+            std::vector<TierJob> v;
+            x.pc.plan_writeback(4, &v);
+            CHECK(v.size() == 4);
+            CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+            x.pc.clear();
+            CHECK(x.pc.size() == 0 && x.kv.free_blocks(1) == all - 4);   /* the copies still read them */
+            if (again) x.publish(0, 4);
+            for (const TierJob& j : v) x.tiers.report(j, lands);
+            x.pc.settle();
+            CHECK(x.slots() == 0 && x.pc.clean_front() == 0);
+            CHECK(x.kv.free_blocks(1) == all - (again ? 4 : 0));         /* the old blocks, once each */
+            invariants(x);
+            if (!again) continue;
+            CHECK(x.pc.resident() == 4 && x.tick().size() == 4 && x.slots() == 4 && x.pc.clean_front() == 4);
+        }
+    }
+    g_case = "an entry evicted while its copy is out";
+    for (const bool lands : { true, false }) {
+        Overlap x(64, 2);
+        const int64_t all = x.kv.free_blocks(1);
+        x.publish(0, 4);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(4, &v);
+        PCBinding<PrefixCache> binding(&x.pc);         /* no flush: the copies stay out */
+        CHECK(binding.evict(4) >= 0 && x.pc.size() == 0);
+        CHECK(x.kv.free_blocks(1) == all - 4);
+        for (const TierJob& j : v) x.tiers.report(j, lands);
+        x.pc.settle();
+        CHECK(x.slots() == 0 && x.kv.free_blocks(1) == all);
+        invariants(x);
+    }
+    g_case = "only an adoption of a cached entry counts as reuse";
+    {
+        Overlap x(64, 2);
+        auto counts = [&x, &b](uint32_t first, uint32_t second) {
+            return CacheMethodTestAccess::reuse(x.pc, b[0]) == first && CacheMethodTestAccess::reuse(x.pc, b[1]) == second;
+        };
+        x.publish(1, 2);
+        x.publish(1, 2);                               /* an identical request that ran beside it */
+        CHECK(counts(0, 0));
+        CHECK(x.pc.lookup(Cache::prompt(1, 3), {}).n_attn_tokens == 2 * kBlock);
+        CHECK(counts(0, 0));                           /* looked up, never adopted: the adoption failed */
+        x.adopt(1, 2);
+        CHECK(counts(1, 1));
+        x.pc.note_adopted(Cache::prompt(1, 2), {}, kBlock, 2 * kBlock);   /* the first was counted before */
+        CHECK(counts(1, 2));
+        x.publish_tokens(Cache::prompt(1, 2), 2 * kBlock);
+        CHECK(counts(1, 2));
+        invariants(x);
+    }
+    g_case = "a removed key gains one when another request brings it back, none when the one that had it does";
+    for (const int64_t mine : { 0, 1, 2 }) {           /* entries the publishing request had before */
+        Overlap x(4, 2);
+        fill(x);
+        x.publish(1, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2 && !x.pc.indexed(b[0]));   /* B ties with A and goes */
+        x.publish_tokens(Cache::prompt(1, 2), mine * kBlock);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == (mine > 0 ? 0u : 1u));
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[1]) == (mine > 1 ? 0u : 1u));
+    }
+    g_case = "the engine's binding counts a recompute's hit into the output, and publishes what it had";
+    {
+        Overlap x(64, 2);
+        PCBinding<PrefixCache> binding(&x.pc);
+        const std::vector<int32_t> all = Cache::prompt(1, 2);
+        Request r;
+        r.id = 77;
+        r.prompt.assign(all.begin(), all.begin() + kBlock);
+        r.output.assign(all.begin() + kBlock, all.end());
+        x.publish(1, 2);
+        r.n_cached = 2 * kBlock;
+        binding.note_adopted(r);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 1 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 1);
+        r.cache_counted = 2 * kBlock;
+        binding.note_adopted(r);                       /* nothing past what it has counted */
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 1 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 1);
+        invariants(x);
+    }
+    g_case = "the engine's binding says what a publishing request had";
+    {
+        Overlap x(4, 2);
+        PCBinding<PrefixCache> binding(&x.pc);
+        fill(x);
+        x.publish(1, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2 && !x.pc.indexed(b[0]));
+        Request r;
+        r.id = 77;
+        r.prompt = Cache::prompt(1, 2);
+        r.cache_counted = 2 * kBlock;                  /* it had published both before */
+        CHECK(x.kv.add_sequence(r.id) == RAD_OK && x.kv.ensure(r.id, 2 * kBlock) == RAD_OK);
+        CHECK(binding.insert(r, { x.kv.block_table(r.id, 1) }, 2 * kBlock) == RAD_OK);
+        x.kv.free_sequence(r.id);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 0 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 0);
+        invariants(x);
+    }
+    g_case = "a removed key's count is aged for the time it was gone";
+    for (const int epochs : { 0, 1, 8 }) {
+        Overlap x(4, 2);
+        CHECK(CacheMethodTestAccess::ghost_room(x.pc) == 4);   /* taken at the start, not at the first drop */
+        x.publish(0, 2);
+        for (int i = 0; i < 3; ++i) x.adopt(0, 2);     /* A was reused three times, B once */
+        x.tick();
+        CHECK(x.pc.trim(8) == 2);
+        x.publish(1, 2);
+        x.adopt(1, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2 && !x.pc.indexed(b[0]));
+        CacheMethodTestAccess::age(x.pc, x.tiers, epochs);
+        x.publish(1, 2);
+        const uint32_t want = (epochs == 0 ? 1u : 0u) + 1u;    /* what it had, halved per epoch, and this return */
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == want);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[1]) == want);
+    }
+    g_case = "a removed subtree is remembered whole";
+    {
+        struct ParentFirst final : kvc::CacheMethod {  /* offers a chain's first block first, and admits nothing */
+            std::string_view name() const override { return "parent-first"; }
+            void plan_writeback(const kvc::WritebackRequest&, kvc::WritebackPlan&) override {}
+            void plan_reclaim(const kvc::ReclaimRequest& q, kvc::ReclaimPlan& p) override {
+                for (const auto& c : drain(q.resident))
+                    if (c.value.depth == 0) p.take.push_back({ c.id, kvc::ReclaimAction::Demote });
+            }
+            bool exclusive() const override { return true; }
+            int64_t overlap_target(int64_t r) const override { return r; }
+            bool admits(const kvc::EntryValue&, const kvc::EntryValue&) const override { return false; }
+        };
+        Overlap x(4, 2);
+        fill(x);
+        x.publish(1, 2);
+        x.tick();
+        CacheMethodTestAccess::set(x.tiers, std::make_unique<ParentFirst>());
+        (void)x.pc.trim(1);                            /* b[0] loses to A, and b[1] goes with it */
+        CHECK(!x.pc.indexed(b[0]) && !x.pc.indexed(b[1]));
+        CacheMethodTestAccess::set(x.tiers, kvc::make_overlap());
+        x.publish(1, 2);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 1 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 1);
+        invariants(x);
+    }
+    g_case = "what an exclusive method may not ask for";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        x.tick();
+        CHECK(x.pc.trim(2) == 2);
+        x.publish(1, 4);
+        auto m = std::make_unique<Scripted>();
+        m->is_exclusive = true;
+        size_t seen = 0;
+        m->writeback = [&seen](const auto& q, auto& p) {
+            seen = drain(q.waiting).size();
+            drain(q.host_only);
+            p.victims = { 0, 1, 99 };                  /* no slot is short: nothing may be removed */
+            p.copy = { 99, 0, 0 };
+        };
+        CacheMethodTestAccess::set(x.tiers, std::move(m));
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(3, &v);
+        CHECK(seen == 3 && v.size() == 1 && x.pc.size() == 8);
+        for (const TierJob& j : v) x.tiers.report(j, true);
+        invariants(x);
+    }
+}
 }  // namespace
 
 int main() {
     writeback_decisions();
     victims();
     reclaim_decisions();
+    closure();
+    review_fixes();
+    overlap_method();
     std::printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

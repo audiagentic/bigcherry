@@ -1,0 +1,26 @@
+GPU A, commit c1871278c, 2026-12-01 AEDT. overlap at the reserve size only. Nothing was restored or promoted in any run.
+
+## Decode (180 s each), step ms median / p99
+| arm | pass 1 | pass 2 (reverse) |
+| off | 38.80 / 111.59 | 39.04 / 112.33 |
+| copy-all | 38.77 / 112.33 | 38.86 / 112.90 |
+| overlap | 38.95 / 113.26 | 38.76 / 112.07 |
+
+## Prefill (120 s each, mirrored order), tok/s
+| off | 2467.7, 2466.6 | mean 2467.15 |
+| copy-all | 2430.4, 2438.8 | mean 2434.6, -1.32% |
+| overlap | 2446.7, 2443.5 | mean 2445.1, -0.89% |
+
+## Copy counters
+| arm / run | entries to host | dropped | host drops | batches | copy s | GB | front clean/unclean |
+| decode copy-all | 9376, 9341 | 4047, 4013 | 0 | 229, 227 | 25.9, 25.9 | 7.5 | - |
+| decode overlap | 9341, 9376 | 4013, 4084 | 0 | 232, 228 | 26.5, 25.9 | 7.5 | 90/0, 91/0 |
+| prefill copy-all | 17968, 17971 | 13061, 13085 | 250, 225 | 87, 87 | 52.9, 54.9 | 14.4 | - |
+| prefill overlap | 16048, 16048 | 13220, 13220 | 0, 0 | 76, 75 | 45.2, 46.1 | 12.9 | 23/0, 23/0 |
+All runs: stall restores/flushes 0, held_back 0, transfer and verify failures 0, client errors 0.
+Tier tick time is not exposed by this build, so it was not measured on cards.
+
+## Engine step time, prefill runs (190 steps each, 181 of them prefill steps), seconds
+| off | 120.64, 120.63 |
+| copy-all | 121.87, 121.52 (+0.88% on means) |
+| overlap | 121.69, 121.58 (+0.84%) |

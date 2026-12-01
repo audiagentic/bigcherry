@@ -9,12 +9,19 @@
  * The fixtures were recorded from the tier before it had cache methods: Radiance 2.4.1 with the managed patches
  * rad0076 and rad0078-rad0081, plus golden/pre-seam-dedup.diff and nothing else. That diff is the one change the
  * seam makes to what the tier does here: a key forgotten and published again while it waited got two copy jobs.
- * To record again, build this file against that tree and run it with --record. They are the tier's behaviour; record
- * from a later tree only where a change to it is intended.
+ * Slice 2 recorded them again for prefix closure, the one intended change: removing an entry for good removes its
+ * subtree, and a drop the tiers make is settled after the reports and rebinds. The fixtures before it are kept in
+ * golden-pre-closure. They include two fixes from the closure's review (each switched off in turn to show it): GPU
+ * blocks a pending write-back still reads are kept until it reports, and a descendant held by a waiting request
+ * protects its ancestor from eviction wherever it is held. Record from a later tree only where a change of behaviour
+ * is intended.
+ *
+ * After every op the invariants (invariants.h) are checked; any violation fails the test.
  *
  * One line per op: what was done, what it returned (jobs, counts, entries the tier dropped), the tier's counters and a
  * digest of every key's state. The ops include transfers left outstanding while other ops run, whole batches that fail
  * (a failed rank), an arena smaller and larger than what is published, and a loan with stragglers. */
+#include "invariants.h"
 #include "mem/kv.h"
 #include "mem/kvtier.h"
 #include "mem/pools.h"
@@ -68,6 +75,7 @@ struct Scenario {
     int under;      /* blocks a long-lived sequence holds at the bottom of the pool (of 512): the rest is what is left */
     bool comes_and_goes;   /* that sequence ends and returns, leaving entries stranded above a loan's mark */
     int ops;
+    const char* method = "";   /* empty: the default, whose lines the fixtures hold */
 };
 
 class Run {
@@ -90,6 +98,7 @@ public:
         c.host_cap_bytes = sc_.slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
+        c.method = sc_.method;
         if (tiers_.configure(c) < 0 || !tiers_.host_on()) return false;
         pc_.set_tiers(&tiers_);
         tiers_.set_drop_sink([this](const BlockHash& h) {
@@ -100,12 +109,15 @@ public:
             const std::vector<int32_t> t = prompt_of(f, kMaxLen);
             BlockHash parent;
             for (int b = 0; (b + 1) * kBlock <= kMaxLen; ++b) {
+                const BlockHash up = parent;
                 parent = chain_block_hash(parent, t.data() + b * kBlock, kBlock, nullptr, 0, b * kBlock);
                 keys_.push_back(parent);
+                if (b > 0) parents_[{parent.lo, parent.hi}] = up;
                 names_[{parent.lo, parent.hi}] = std::to_string(f) + "." + std::to_string(b);
             }
         }
         total_ = kv_.total_blocks(G_FULL);
+        if (tiers_.exclusive()) pc_.note_reserve(G_FULL, 12);   /* an overlap smaller than most hosts here */
         if (sc_.under > 0) {
             if (kv_.add_sequence(kHolder) != RAD_OK || kv_.ensure(kHolder, (int64_t)kBlock * sc_.under) != RAD_OK)
                 return false;
@@ -168,7 +180,7 @@ public:
             for (int round = 0; round < 64; ++round) {
                 if (flying_.empty()) {
                     std::vector<TierJob> batch;
-                    tiers_.plan_writeback(8, &batch);
+                    pc_.plan_writeback(8, &batch);
                     if (batch.empty()) break;
                     flying_.push_back(std::move(batch));
                 }
@@ -215,6 +227,9 @@ public:
                 ++seen_["restored"];
             }
         }
+        /* As the engine does, after the rebinds: what a failed promotion took with it leaves the index. */
+        const int64_t settled = pc_.settle();
+        if (settled) out += " settled=" + std::to_string(settled);
         return out;
     }
 
@@ -231,8 +246,10 @@ public:
         const bool reuse = r_.below(4) != 0;
         const CacheHit hit = pc_.lookup(tokens, {}, &found);
         out += " hit=" + std::to_string(hit.n_attn_tokens);
-        if (reuse && hit.n_attn_tokens > 0 && kv_.adopt(id, G_FULL, found[0], hit.n_attn_tokens) != RAD_OK)
+        const bool adopted = reuse && hit.n_attn_tokens > 0;
+        if (adopted && kv_.adopt(id, G_FULL, found[0], hit.n_attn_tokens) != RAD_OK)
             return out + " adopt-failed";
+        if (adopted) pc_.note_adopted(tokens, {}, 0, hit.n_attn_tokens);
         int st = kv_.ensure(id, len);
         if (st == RAD_E_FULL) {
             const int64_t a = pc_.trim(8), b = pc_.evict_lru(8);
@@ -243,7 +260,8 @@ public:
             kv_.free_sequence(id);
             return out + " full";
         }
-        const int ins = pc_.insert(id, tokens, {}, {kv_.block_table(id, G_FULL)}, len);
+        const int ins = pc_.insert(id, tokens, {}, {kv_.block_table(id, G_FULL)}, len, {}, -1,
+                                   adopted ? hit.n_attn_tokens : 0);
         live_.push_back(id);
         return out + " insert=" + std::to_string(ins);
     }
@@ -272,7 +290,7 @@ public:
         if (k < 46) { /* the engine plans a batch and goes on stepping */
             if (flying_.size() >= 3) return "copy window-full";
             std::vector<TierJob> batch;
-            tiers_.plan_writeback(1 + (int64_t)r_.below(8), &batch);
+            pc_.plan_writeback(1 + (int64_t)r_.below(8), &batch);
             std::string out = "copy" + jobs(batch);
             if (!batch.empty()) flying_.push_back(std::move(batch));
             return out;
@@ -295,6 +313,7 @@ public:
                 tiers_.report(j, true);
                 ++seen_["host drop"];
             }
+            pc_.settle();
             return out;
         }
         if (k < 69) {
@@ -359,9 +378,29 @@ public:
             note_.clear();
             std::string what = step();
             lines.push_back(std::to_string(op) + " " + what + note_ + state());
+            check(op);
         }
         return lines;
     }
+
+    /* invariants.h after every op. The first violation of each kind is printed with its op. */
+    void check(int op) {
+        std::vector<TierJob> out;
+        for (const auto& batch : flying_) out.insert(out.end(), batch.begin(), batch.end());
+        const InvariantReport r = CacheMethodTestAccess::check(tiers_, pc_, out, [this](const BlockHash& h, BlockHash* p) {
+            const auto it = parents_.find({h.lo, h.hi});
+            if (it == parents_.end()) return false;
+            *p = it->second;
+            return true;
+        });
+        for (const auto& [kind, n] : r.broken) {
+            if (broken_[kind] == 0)
+                std::fprintf(stderr, "%s op %d: %s\n", sc_.name, op, r.first.c_str());
+            broken_[kind] += n;
+        }
+    }
+    /* Violations per kind over the whole trace. */
+    std::map<std::string, int64_t> broken_;
 
     std::map<std::string, int64_t> seen_;
     const IdleTiers& tiers() const { return tiers_; }
@@ -377,6 +416,7 @@ private:
     IdleTiers tiers_;
     std::vector<BlockHash> keys_;
     std::map<std::pair<uint64_t, uint64_t>, std::string> names_;
+    std::map<std::pair<uint64_t, uint64_t>, BlockHash> parents_;
     std::vector<uint64_t> live_;
     std::deque<std::vector<TierJob>> flying_;
     std::string note_;
@@ -420,7 +460,7 @@ int main(int argc, char** argv) {
     const bool record = argc > 2 && std::strcmp(argv[2], "--record") == 0;
     const bool print = argc > 2 && std::strcmp(argv[2], "--print") == 0;
     int bad = 0;
-    std::map<std::string, int64_t> seen;
+    std::map<std::string, int64_t> seen, broken;
     for (const Scenario& sc : kScenarios) {
         Run run(sc);
         if (!run.build()) {
@@ -429,6 +469,7 @@ int main(int argc, char** argv) {
         }
         const std::vector<std::string> lines = run.trace();
         for (const auto& [k, v] : run.seen_) seen[k] += v;
+        for (const auto& [k, v] : run.broken_) broken[k] += v;
         if (run.tiers().stats().held_back > 0) seen["held back"] += run.tiers().stats().held_back;
         if (print) {
             for (const std::string& l : lines) std::printf("%s %s\n", sc.name, l.c_str());
@@ -453,15 +494,37 @@ int main(int argc, char** argv) {
             ++bad;
         }
     }
+    /* The same sequences under the overlap method: no fixtures, the invariants after every op. */
+    if (!record && !print)
+        for (Scenario sc : kScenarios) {
+            sc.method = "overlap";
+            Run run(sc);
+            if (!run.build()) {
+                std::fprintf(stderr, "%s: setup failed\n", sc.name);
+                return 2;
+            }
+            (void)run.trace();
+            for (const auto& [k, v] : run.broken_) broken[k] += v;
+            const IdleTiers::Stats st = run.tiers().stats();
+            seen["overlap copied"] += st.to_host;
+            seen["overlap host drop"] += st.host_drops;
+            seen["overlap restored"] += st.promoted;
+        }
     /* A trace that never reaches a transition proves nothing about it. */
     for (const char* k : {"copied", "copy failed", "batch failed", "doomed report", "host drop", "held back",
                           "restored", "restore failed", "restore cut", "restore declined", "flush", "straggler",
-                          "expired"}) {
+                          "expired", "overlap copied", "overlap host drop", "overlap restored"}) {
+        if ((record || print) && std::strncmp(k, "overlap", 7) == 0) continue;
         std::printf("%s=%lld ", k, (long long)seen[k]);
         if (seen[k] <= 0) {
             std::fprintf(stderr, "\nno '%s' in any scenario\n", k);
             ++bad;
         }
+    }
+    std::printf("\ninvariants:");
+    for (const char* k : {"slots", "jobs", "index", "front", "closure", "quarantine", "leaves"}) {
+        std::printf(" %s=%lld", k, (long long)broken[k]);
+        if (broken[k] > 0) ++bad;
     }
     std::printf("\n%s\n", bad ? "FAIL" : record ? "recorded" : "OK");
     return bad ? 1 : 0;

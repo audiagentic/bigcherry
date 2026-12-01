@@ -1,0 +1,96 @@
+Per cell before and after the whole c1871278c change (leaf index, a use while the copy is out, aged and descendant ghost counts, ghost room taken at start); not an A/B of any one of them.
+reused tokens (whole returns); copy-all is unchanged in every cell: True
+
+host 131072, 1.5x, carousel: copy-all 0 (0/114)
+  reserve    221440 ( 25) ->    398832 ( 48)   +177392 (+23)
+  step       279072 ( 24) ->    373136 ( 36)    +94064 (+12)
+  batch      306272 ( 24) ->    338912 ( 35)    +32640 (+11)
+
+host 131072, 1.5x, hot: copy-all 679040 (95/114)
+  reserve    738720 ( 94) ->    739808 ( 95)     +1088 ( +1)
+  step       714688 ( 90) ->    711296 ( 90)     -3392 ( +0)
+  batch      734864 ( 93) ->    737568 ( 94)     +2704 ( +1)
+
+host 131072, 1.5x, zipf: copy-all 446512 (79/114)
+  reserve    517664 ( 74) ->    518800 ( 75)     +1136 ( +1)
+  step       494848 ( 69) ->    494496 ( 70)      -352 ( +1)
+  batch      522400 ( 71) ->    519856 ( 70)     -2544 ( -1)
+
+host 131072, 3x, carousel: copy-all 0 (0/225)
+  reserve    376864 ( 50) ->    376864 ( 50)        +0 ( +0)
+  step       368976 ( 42) ->    368976 ( 42)        +0 ( +0)
+  batch      376480 ( 44) ->    376480 ( 44)        +0 ( +0)
+
+host 131072, 3x, hot: copy-all 1295136 (151/225)
+  reserve   1486800 (154) ->   1493472 (155)     +6672 ( +1)
+  step      1305344 (124) ->   1305776 (123)      +432 ( -1)
+  batch     1413680 (131) ->   1407264 (131)     -6416 ( +0)
+
+host 131072, 3x, zipf: copy-all 905376 (142/225)
+  reserve    986352 (128) ->    956960 (122)    -29392 ( -6)
+  step       925104 (123) ->    917312 (119)     -7792 ( -4)
+  batch      978736 (123) ->    996336 (131)    +17600 ( +8)
+
+host 65536, 1.5x, carousel: copy-all 0 (0/75)
+  reserve    165568 ( 16) ->    166208 ( 17)      +640 ( +1)
+  step       216112 ( 22) ->    225136 ( 23)     +9024 ( +1)
+  batch      229760 ( 20) ->    215136 ( 23)    -14624 ( +3)
+
+host 65536, 1.5x, hot: copy-all 471440 (62/75)
+  reserve    482592 ( 59) ->    482592 ( 59)        +0 ( +0)
+  step       483648 ( 60) ->    483776 ( 60)      +128 ( +0)
+  batch      483056 ( 61) ->    479600 ( 59)     -3456 ( -2)
+
+host 65536, 1.5x, zipf: copy-all 214464 (46/75)
+  reserve    253872 ( 49) ->    271136 ( 51)    +17264 ( +2)
+  step       280384 ( 49) ->    262928 ( 47)    -17456 ( -2)
+  batch      265600 ( 50) ->    280944 ( 51)    +15344 ( +1)
+
+host 65536, 3x, carousel: copy-all 0 (0/147)
+  reserve    171104 ( 19) ->    171104 ( 19)        +0 ( +0)
+  step       215184 ( 23) ->    215184 ( 23)        +0 ( +0)
+  batch      212544 ( 22) ->    212544 ( 22)        +0 ( +0)
+
+host 65536, 3x, hot: copy-all 811424 (97/147)
+  reserve    907088 (101) ->    899440 (100)     -7648 ( -1)
+  step       903152 (104) ->    899904 (103)     -3248 ( -1)
+  batch      928768 (102) ->    928768 (102)        +0 ( +0)
+
+host 65536, 3x, zipf: copy-all 396208 (68/147)
+  reserve    492848 ( 66) ->    498304 ( 65)     +5456 ( -1)
+  step       557584 ( 71) ->    534544 ( 72)    -23040 ( +1)
+  batch      496288 ( 66) ->    511632 ( 66)    +15344 ( +0)
+
+host 32768, 1.5x, carousel: copy-all 224 (0/54)
+  reserve     49312 (  8) ->     50032 (  8)      +720 ( +0)
+  step       110480 ( 15) ->    110480 ( 15)        +0 ( +0)
+  batch      117488 ( 13) ->    117488 ( 13)        +0 ( +0)
+
+host 32768, 1.5x, hot: copy-all 256832 (45/54)
+  reserve    273216 ( 49) ->    273216 ( 49)        +0 ( +0)
+  step       276256 ( 49) ->    276256 ( 49)        +0 ( +0)
+  batch      276256 ( 49) ->    276256 ( 49)        +0 ( +0)
+
+host 32768, 1.5x, zipf: copy-all 119408 (27/54)
+  reserve    141232 ( 30) ->    143408 ( 31)     +2176 ( +1)
+  step       170144 ( 30) ->    173616 ( 30)     +3472 ( +0)
+  batch      175152 ( 30) ->    174528 ( 31)      -624 ( +1)
+
+host 32768, 3x, carousel: copy-all 176 (0/108)
+  reserve     48576 (  5) ->     48576 (  5)        +0 ( +0)
+  step       108928 ( 10) ->    108928 ( 10)        +0 ( +0)
+  batch       98608 ( 11) ->     98608 ( 11)        +0 ( +0)
+
+host 32768, 3x, hot: copy-all 449616 (61/108)
+  reserve    535792 ( 68) ->    550736 ( 70)    +14944 ( +2)
+  step       582336 ( 74) ->    590896 ( 74)     +8560 ( +0)
+  batch      584496 ( 73) ->    588608 ( 73)     +4112 ( +0)
+
+host 32768, 3x, zipf: copy-all 238272 (44/108)
+  reserve    275152 ( 47) ->    293328 ( 50)    +18176 ( +3)
+  step       319648 ( 49) ->    322448 ( 48)     +2800 ( -1)
+  batch      324224 ( 48) ->    331792 ( 51)     +7568 ( +3)
+reserve reused down in 2 cells, up in 11 | below copy-all reused: 0 | fewer whole than copy-all: 4
+step reused down in 6 cells, up in 7 | below copy-all reused: 0 | fewer whole than copy-all: 5
+batch reused down in 5 cells, up in 7 | below copy-all reused: 0 | fewer whole than copy-all: 6
+cells with fewer whole returns than copy-all for any size: 6

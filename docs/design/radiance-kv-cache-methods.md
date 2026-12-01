@@ -1,6 +1,7 @@
 # Host KV tier: swappable cache methods
 
-Status: agreed design (2026-12-01). Slice 1 built (the seam and `copy-all`); the rest is not. Plan: RSC30.
+Status: 2026-12-01. Slice 1 built (the seam and `copy-all`); slice 2 built (prefix closure and the `overlap` method), not
+yet qualified on cards. Plan: RSC30.
 
 ## Why
 
@@ -32,14 +33,28 @@ cannot corrupt the cache. A method gets no pointer to the arena, the transfer en
 7. Distinct reachable tokens, resumable tokens (bounded by checkpoints) and duplicate bytes are accounted
    separately.
 
-The current engine does not enforce invariant 1: expiry, capacity drops and eviction of an uncopied VRAM entry can
-leave host entries that no lookup can reach.
+Before slice 2 the engine did not enforce invariant 1: expiry, capacity drops and eviction of an uncopied VRAM entry
+left host entries that no lookup could reach (5,319 such states over the ten recorded traces). Slice 2 makes the prefix
+index a tree (parent and child links from the chained hashes at publication), and removing an entry for good removes
+its subtree. A drop the tiers make is recorded under their lock and settled under the scheduler's lock, after a capacity
+pass's reports and after a restore's rebinds, so a descendant a restore brought back is released once, by the cache; a
+failed rebind leaves the same way. An eviction is refused while a descendant it would take along is held by a
+waiting request, read by a live sequence, spared by the restore asking for room, or holds a snapshot a pass reads or
+writes; a protected entry marks its ancestral path for the rest of the reclaim, so repeated questions cost nothing. The
+entry evicted is itself never one a sequence reads or the restore spares; one only held may still go, as before closure
+(a hold keeps an entry from the expert loan's drop of clean entries, not from a trim or an eviction). A
+snapshot in use when its entry goes is dead: out of lookup's reach at once, never valid again (a later publication of
+the key does not revive it), retired when the step ends. GPU blocks a write-back still reads stay allocated until the
+copy reports on every rank. `release_session` keeps a protected entry's ancestral path, and a held entry even when it
+is only on the host, and counts every removed entry's bytes; `clear()` takes each entry the same way. A removal
+allocates what it needs before it changes anything, so running out of memory leaves an entry whole or gone; a drop the
+tiers make is recorded without allocating, in room kept for it when the entry was published.
 
 ### Interface
 
-Two decisions; publication, hits, completions and removals are mechanism bookkeeping, not callbacks. The header is
-`engines/radiance/components/kv-cache/cache_method.h`; it holds only what a registered method uses, so slice 2 adds
-what `bounded-writeback` needs (the cushion target, the residency of a candidate) with the method.
+Two decisions, and three constant answers an exclusive method gives; publication, hits, completions and removals are
+mechanism bookkeeping, not callbacks. The header is `engines/radiance/components/kv-cache/cache_method.h`; it holds only
+what a registered method uses.
 
 ```cpp
 class CacheMethod {
@@ -48,6 +63,9 @@ public:
     virtual std::string_view name() const = 0;
     virtual void plan_writeback(const WritebackRequest&, WritebackPlan&) = 0;  // copy, retry, hold, host victims
     virtual void plan_reclaim(const ReclaimRequest&, ReclaimPlan&) = 0;        // demotions and evictions, in order
+    virtual bool exclusive() const;                                       // the host holds an entry once
+    virtual int64_t overlap_target(int64_t reserve_entries) const;        // exclusive: the overlap kept
+    virtual bool admits(const EntryValue& incoming, const EntryValue& incumbent) const;  // exclusive: a full host
 };
 ```
 
@@ -83,55 +101,62 @@ registry; an unknown name fails configuration validation. The name is recorded i
 `/sessions`. There is no switching while the server runs. A new method implements the interface, registers, and
 passes the shared contract and trace tests.
 
-## The clean cushion
+## Method `overlap`
 
-The cushion is how many entries next in line to leave VRAM should already have a host copy. It comes from what the
-KV allocator already computes, with no new setting. For each cached paged group g, with B = `buf_blocks(g)` (the
-larger of the prefill-chunk floor and the recent shortfall peak), F = immediately free blocks, and P = blocks per
-cache entry: `R_g = ceil(max(0, B - F) / P)`; the cushion is `max over g of R_g`, applied to the first R
-reclaimable entries in VRAM eviction order. It applies with or without the expert loan. If the host cannot hold it,
-protect what fits and report the deficit.
+VRAM and host each hold an entry once, except for an **overlap**: the entries next to leave VRAM that already have
+their host copy, so they leave at once. The host is therefore the overlap plus a **permanent part** of entries that are
+only there, and the tier's capacity adds to VRAM's instead of repeating it.
 
-For the 27B three-way tensor-parallel layout with a 2048-token step and no free blocks this is 128 entries, about
-96 MiB across the ranks: about 7 ms of parallel transfer at the measured per-card rates (13.2 GiB/s for each
-7900 XTX, 6.4 GiB/s for the R9700), not counting the gather, submission or contention. It is an example, not a fixed
-size: the shortfall peak can raise it.
+**Overlap size.** At least the scheduler's reserve, the room admissions are promised (the cache learns it at each reserve
+trim). It is the only sizing term; there is no setting.
 
-A restore that needs more than the cushion uses the exact demand `restore_plan` already computes: clean entries
-first, then copies for that demand with the existing bounded flush, then cut or decline the restore as today. It
-never destroys another conversation just to fit. The expert loan's blocking entries are explicit reclaim targets of
-their own.
+**Running count.** The mechanism keeps `clean_front`, the number of consecutive entries with a copy from the front of
+the VRAM eviction list, and a cursor at the first entry after them. Each change to the list or to a copy updates them in
+constant time, so a tick scans nothing.
 
-## Method `bounded-writeback`
+**Copies.** From the cursor forward, at most the tick's batch, while the host has a free slot. With no slot free and the
+overlap short, one host-only entry gives up its place, as long as the permanent part keeps its size. The one that goes is
+the host-only leaf that left VRAM longest ago. A restore's own demand removes nothing here.
 
-| Copy class | Candidates, in order | Host full |
-|---|---|---|
-| Into spare room (speculative) | retention order, after cushion candidates | stop; nothing is removed |
-| Cushion | VRAM eviction order, cushion members only | release a replica outside the cushion; else drop a strictly lower-value host-only leaf; else record a refusal |
-| Explicit reclaim | the requested entries, including loan blockers | as for the cushion; may exceed it only for demand that exists, and the demotion follows |
+The cache keeps the host-only entries in two ordered sets by when they left, those without a child and those with one,
+and moves an entry between them as its first child comes and its last goes. The victim, here and in admission, is the
+first of the leaves with no job out and no protection, however many older entries have children.
 
-Retention order: newer `used_ns`, then shallower depth, then the chained hash. Replacing host-only data needs a
-strictly better recency or depth; the hash only breaks ties between victims.
+**Leaving VRAM.** A clean front entry is demoted at once. At the first entry without a copy, a request that may lose
+nothing stops, the engine lands copies for the demand (the bounded flush) and asks again; a request that may lose an
+entry takes it. `/sessions` counts both (`front_clean`, `front_unclean`).
 
-It cannot cycle: replicas are exchanged only to cover a cushion or reclaim target, so each exchange shrinks that
-deficit; a dropped host-only leaf does not come back by itself. With no new requests, maintenance reaches a fixed
-point. A refused candidate is looked at again only when something relevant changes.
+**Exclusive.** Host-only entries are ordered by when they left VRAM. A resident entry that is used again, or restored,
+keeps its host copy as *surplus* (a copy still being written lands as surplus). Surplus is neither overlap nor history:
+it counts in neither target, and holds its slot only until a copy needs one. A copy that finds no free slot takes the
+slot of the latest-used surplus copy of an entry that leaves VRAM after the one being copied, before any host-only
+entry is considered; a surplus entry the front reaches is clean with no copy. Giving the copy up on every use, as this
+method first did, copied the same entries again after every reply whenever a slot was free: 5.9 times copy-all's copies
+in a carousel trace with the same reuse.
 
-On each tick: collect finished transfers; compute the cushion; copy unclean reclaim targets, then unclean cushion
-members, using a free slot, else the rules above; with no such target, copy in retention order into free slots only.
-On VRAM pressure: demote clean entries first; then copy for the remaining demand through the bounded flush; then
-evict low-value entries (allocation), cut or decline (restore), or handle stragglers (loan). After a successful
-restore the host slot stays as a revocable replica and no new copy is queued.
+**Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
+earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays and the one
+leaving is removed, with its subtree. An entry leaving VRAM that a waiting request holds, or that has a protected
+descendant, stays whatever its count.
 
-Maintenance must run when the host is full. A deferred copy must not look like a refused one to the loan's straggler
-handling, which would drop the entry.
+**Reuse count.** One per cache record. A request counts an entry once, when its admission adopts it and can no longer
+give the hit back; a lookup, a refused admission and publishing an indexed entry count nothing. A removed key published
+again gains one. Neither counts for what the request itself published before a preemption
+(`Request::cache_counted`). Every key
+removed for room, an entry's descendants with it, is remembered with its count and the time, the latest as many as the
+host holds (that room is taken at start); its return counts too. Counts halve once for every host-capacity of
+admissions, applied when read, and a removed key's count ages the same while it is gone.
+
+**Expiry** walks the host-only entries in the order they left VRAM and stops at the first one used since the cutoff, so
+an older entry behind it expires a little late.
+
+**The expert loan** drops every clean entry when it borrows, which empties the overlap while the loan lasts.
 
 ## Metrics
 
-`cache_method`, `device_only_tokens`, `host_only_tokens`, `duplicate_bytes`, `reachable_tokens`,
-`resumable_tokens`, `cushion_target_entries`, `cushion_clean_entries`, `replica_revocations`,
-`host_unique_evictions`, `writeback_bytes`, `restore_bytes`, `flushes`, `flush_ns`. Reuse existing counters where
-they already mean the same.
+`/sessions` has `cache_method` and, under `moved`, `copy_batches`, `copy_ms`, `copy_ms_max`, `copy_bytes` (time from
+issuing a batch to every rank landing it), `front_clean` and `front_unclean`, beside the tier's earlier counters.
+Not built: `device_only_tokens`, `host_only_tokens`, `duplicate_bytes`, `reachable_tokens`, `resumable_tokens`.
 
 ## Build slices
 
@@ -156,15 +181,13 @@ refused with the engine naming the option it does not know.
    and published again while it waited two copy jobs, which the seam does not.
    `bc_kv_cache_trace_test <dir> --record` writes them. Record them again only where a change of behaviour is
    intended.
-2. **`bounded-writeback` and prefix closure.** `bounded_writeback.cpp`, contract and trace tests; a
-   read-only accessor for the allocator's per-group buffer target. Tests: copies continue with a full host; a fixed
-   point on an unchanged workload; no unique data dropped with a zero deficit; only strictly lower-value host-only
-   leaves replaced; a host smaller than the cushion; a restore larger than the cushion; removing an inner ancestor
-   removes its subtree and leaves other branches reachable; no unconditional recopy after a replica is released;
-   loan stragglers; pending and doomed transfers; a rank failure; a method that returns invalid proposals. The
-   harness drives the real mechanism with fake allocation, transfer completion and pinned memory, and reports
-   reachable and resumable tokens, duplicate bytes, copy traffic, forced waits and reusable tokens lost. After the
-   GPU qualification, `copy-all` is removed; its trace fixtures and results are kept.
+2. **Prefix closure and `overlap`.** `overlap.cpp`; contract cases for each rule above and for the closure cases;
+   the trace sequences run again under `overlap` with the invariants checked after every operation, including the clean
+   front. `tests/carousel.cpp` compares the methods with LRU and Belady bounds through the real mechanism (strict
+   carousel, zipf and hot-set returns, prompts admitted a step at a time) and `tests/cost_bench.cpp` times the tier's
+   step-thread work; both are reports, run by hand. `copy-all` is removed after `overlap` qualifies on cards; its
+   trace fixtures and results are kept. The designs tried before `overlap` are on the branch
+   `feat/rsc30-bounded-writeback` (head `f1b1479c9`), kept as the record of those experiments and not merged.
 3. **Segmented host arena (later).** Pin segments after the server is ready. One 98 GiB allocation takes about 9 s,
    the same as the same memory in chunks, so only deferring it shortens start-up.
 4. **Copy-engine transport (later).** The tier copies with compute kernels today. The engine already has a DMA copy

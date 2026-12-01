@@ -24,10 +24,12 @@
 
 namespace bc::kv_cache {
 
-/* An entry's worth: when it was last used, and its block's index in its conversation. */
+/* An entry's worth: when it was last used, its block's index in its conversation, and (where the cache says it,
+ * admits) how many requests have come back to it lately. */
 struct EntryValue {
     uint64_t used_ns = 0;
     int64_t depth = 0;
+    uint32_t reuse = 0;
 };
 
 /* Older is worth less; of two used at the same moment (a chain has one clock) the deeper one is. */
@@ -56,7 +58,10 @@ protected:
 
 /* ------------------------------------------------------------------ write-back */
 
-/* One of two questions, the other's limit 0: what to copy now, or what to drop from a full host. */
+/* A method that is not exclusive is asked one of two questions, the other's limit 0: what to copy now, or what to
+ * drop from a full host. An exclusive one is asked one: what to copy from the front of the VRAM eviction list, or,
+ * with no slot free, which host-only entry gives up its place for that (victim_limit 1, null host_only where none
+ * may go). */
 struct WritebackRequest {
     int64_t batch_limit = 0;      /* copies to decide on */
     int64_t host_free_slots = 0;
@@ -68,6 +73,12 @@ struct WritebackRequest {
     Candidates* host_only = nullptr;
     /* The copies the last plan refused for room, most valuable first (victim_limit). */
     const std::vector<EntryValue>* wanting_room = nullptr;
+    /* Exclusive methods. `waiting` is then the entries without a copy, from the front of the eviction list on, and
+     * `host_only` the host-only leaf that left VRAM longest ago. */
+    int64_t clean_front = 0;      /* consecutive entries with a copy from the front */
+    int64_t reserve_entries = 0;  /* what the scheduler keeps free for admissions */
+    int64_t host_capacity = 0;
+    int64_t host_only_entries = 0;
 };
 
 struct WritebackPlan {
@@ -113,6 +124,21 @@ public:
     virtual std::string_view name() const = 0;
     virtual void plan_writeback(const WritebackRequest& request, WritebackPlan& plan) = 0;
     virtual void plan_reclaim(const ReclaimRequest& request, ReclaimPlan& plan) = 0;
+
+    /* The host holds an entry once (IdleTiers::exclusive): copies follow the VRAM eviction order, a resident entry
+     * in use again gives up its copy, a restore keeps none, and the host-only entries are ordered by when they left
+     * VRAM. Constant. */
+    virtual bool exclusive() const { return false; }
+    /* Exclusive methods: the entries of host capacity the method keeps for copies of resident entries, given the
+     * scheduler's reserve. The rest is the permanent part. */
+    virtual int64_t overlap_target(int64_t reserve_entries) const { (void)reserve_entries; return 0; }
+    /* Exclusive methods, the permanent part full: whether the entry leaving VRAM takes the place of the host-only
+     * entry that left longest ago. The mechanism removes the other one of the two. */
+    virtual bool admits(const EntryValue& incoming, const EntryValue& incumbent) const {
+        (void)incoming;
+        (void)incumbent;
+        return true;
+    }
 };
 
 /* The compiled methods. An empty name is the default one. */
@@ -125,5 +151,6 @@ std::unique_ptr<CacheMethod> make_cache_method(std::string_view name);
 std::string cache_method_list();
 
 std::unique_ptr<CacheMethod> make_copy_all();
+std::unique_ptr<CacheMethod> make_overlap();
 
 }  // namespace bc::kv_cache

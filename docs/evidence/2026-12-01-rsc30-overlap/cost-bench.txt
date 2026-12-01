@@ -1,0 +1,79 @@
+Command: bc_kv_cache_cost_bench METHOD 400, host backend, no GPU, load average about 1-2 on 20 cores, two runs each.
+== run 1 copy-all
+method copy-all: 918528 entries planned, pool 983008 blocks, host 459264 slots
+filled: 918528 entries indexed, 918528 resident, 1.0 s
+after 400 ticks: 859360 entries indexed, 720824 resident, to_host 282624, host_drops 0
+  evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 228648
+  free blocks before the trim: median 245752, min 64464; front clean 0, not 0
+  entries lost with no host copy while making room: 0; reserve trims 17, of them short 11
+  publish+room   median     111.7 us  p99    7139.9 us  max    8219.8 us  allocs median    123 max    16773
+  tier tick      median     139.4 us  p99     177.3 us  max     501.2 us  allocs median   1289 max     1315
+  write-back     median     139.3 us  p99     177.2 us  max     501.0 us  allocs median   1289 max     1309
+  capacity       median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
+  settle         median       0.0 us  p99       0.2 us  max       0.4 us  allocs median      0 max        0
+  reserve trim   median       0.0 us  p99  171169.6 us  max  189328.2 us  allocs median      0 max    16673
+  evict(16)      median       6.4 us  p99  168983.0 us  max  188557.7 us  allocs median     26 max    82571
+  release of a deep conversation, 65568 entries over 8:
+  release        median    5905.3 us  p99    6380.7 us  max    6380.7 us  allocs median      3 max        5
+== run 1 overlap
+method overlap: 918528 entries planned, pool 983008 blocks, host 459264 slots
+filled: 918528 entries indexed, 918528 resident, 1.1 s
+after 400 ticks: 859360 entries indexed, 807904 resident, to_host 108800, host_drops 0
+  evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 108800
+  free blocks before the trim: median 115664, min 64464; front clean 800, not 400
+  entries lost with no host copy while making room: 0; reserve trims 400, of them short 400
+  publish+room   median     128.2 us  p99    5361.4 us  max    9958.2 us  allocs median    122 max    16516
+  tier tick      median      55.2 us  p99      84.9 us  max     202.0 us  allocs median    277 max      302
+  write-back     median      55.1 us  p99      84.2 us  max     201.7 us  allocs median    277 max      296
+  capacity       median       0.0 us  p99       0.1 us  max       0.3 us  allocs median      0 max        0
+  settle         median       0.0 us  p99       0.0 us  max       0.1 us  allocs median      0 max        0
+  reserve trim   median      92.4 us  p99     114.0 us  max     121.4 us  allocs median    532 max      542
+  evict(16)      median      16.3 us  p99      42.0 us  max     269.9 us  allocs median     73 max       74
+  release of a deep conversation, 65568 entries over 8:
+  release        median    7698.1 us  p99    8212.4 us  max    8212.4 us  allocs median      3 max        5
+== run 2 copy-all
+method copy-all: 918528 entries planned, pool 983008 blocks, host 459264 slots
+filled: 918528 entries indexed, 918528 resident, 1.1 s
+after 400 ticks: 859360 entries indexed, 720824 resident, to_host 282624, host_drops 0
+  evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 228648
+  free blocks before the trim: median 245752, min 64464; front clean 0, not 0
+  entries lost with no host copy while making room: 0; reserve trims 17, of them short 11
+  publish+room   median     111.0 us  p99    7005.8 us  max    7461.7 us  allocs median    123 max    16773
+  tier tick      median     137.3 us  p99     173.0 us  max     508.3 us  allocs median   1289 max     1315
+  write-back     median     137.2 us  p99     172.6 us  max     508.0 us  allocs median   1289 max     1309
+  capacity       median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
+  settle         median       0.0 us  p99       0.2 us  max       0.4 us  allocs median      0 max        0
+  reserve trim   median       0.0 us  p99  170737.7 us  max  188765.9 us  allocs median      0 max    16673
+  evict(16)      median       6.5 us  p99  169489.6 us  max  179564.5 us  allocs median     26 max    82571
+  release of a deep conversation, 65568 entries over 8:
+  release        median    5923.2 us  p99    6370.9 us  max    6370.9 us  allocs median      3 max        5
+== run 2 overlap
+method overlap: 918528 entries planned, pool 983008 blocks, host 459264 slots
+filled: 918528 entries indexed, 918528 resident, 1.1 s
+after 400 ticks: 859360 entries indexed, 807904 resident, to_host 108800, host_drops 0
+  evictions 0 (with an ancestor 0, refused for a protected descendant 0), demoted 108800
+  free blocks before the trim: median 115664, min 64464; front clean 800, not 400
+  entries lost with no host copy while making room: 0; reserve trims 400, of them short 400
+  publish+room   median     124.9 us  p99    4995.0 us  max    8446.9 us  allocs median    122 max    16516
+  tier tick      median      54.6 us  p99     106.7 us  max     188.1 us  allocs median    277 max      302
+  write-back     median      54.5 us  p99     106.4 us  max     187.9 us  allocs median    277 max      296
+  capacity       median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
+  settle         median       0.0 us  p99       0.1 us  max       0.1 us  allocs median      0 max        0
+  reserve trim   median      91.9 us  p99     144.9 us  max     196.6 us  allocs median    532 max      542
+  evict(16)      median      16.4 us  p99      29.0 us  max     283.3 us  allocs median     73 max       74
+  release of a deep conversation, 65568 entries over 8:
+  release        median    7680.9 us  p99    7927.0 us  max    7927.0 us  allocs median      3 max        5
+
+Command: bc_kv_cache_cost_bench held 430000 (code of commit 95754d007), host backend, no GPU, load average about 1.
+One-entry conversations; the oldest S held as waiting requests hold their chains; 41 single-entry admissions timed.
+admission past protected host-only leaves: 430000 host-only leaves, 41 probes each
+  held 0: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median       0.5 us  p99       3.4 us  max       3.4 us  allocs median      3 max        5
+  held 64: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median       0.7 us  p99       9.1 us  max       9.1 us  allocs median      3 max        5
+  held 1024: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median       5.2 us  p99      44.3 us  max      44.3 us  allocs median      3 max        5
+  held 16384: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median     254.2 us  p99     737.1 us  max     737.1 us  allocs median      3 max        5
+  held 430000: host-only 430001, removed 40, indexed 430000 -> 430001
+  admit one      median   24628.3 us  p99   26297.1 us  max   26297.1 us  allocs median      3 max        5

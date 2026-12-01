@@ -1,0 +1,289 @@
+Command, per cell: bc_kv_cache_carousel production 16 HOST WS PATTERN (code of this directory's commit; host in 1/1 entries).
+
+## 131072 1.5 carousel
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns carousel
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru            0     863376     0/114        -    73972       0    65780
+oracle:bel       525696     337680    23/114        -        -       -    32924
+copy-all              0     863376     0/114        0    75714       0    67530      0      0/0          1931     0.6   67530
+  per tick: entries leaving VRAM median 16 p99 16 max 16, copies median 8 p99 16 (cap 16); copy plan us median 7.7 p99 14.1; room-making us median 4.8 p99 7.0
+overlap          398880     464496    47/114        0    73092   24930     3870     70   6322/70          683     0.6   41249
+  per tick: entries leaving VRAM median 8 p99 55 max 1148, copies median 8 p99 16 (cap 16); copy plan us median 3.5 p99 10.9; room-making us median 11.4 p99 44.6
+ov-step          373872     489504    39/114        0    73190   23367     5716     56   6498/56          256     0.4   39436
+  per tick: entries leaving VRAM median 8 p99 73 max 1838, copies median 8 p99 16 (cap 16); copy plan us median 1.9 p99 8.4; room-making us median 5.6 p99 26.7
+ov-batch         384832     478544    36/114        0    73408   24052     5726     60   6415/60          258     0.3   40111
+  per tick: entries leaving VRAM median 8 p99 59 max 1846, copies median 8 p99 16 (cap 16); copy plan us median 1.7 p99 4.5; room-making us median 4.4 p99 22.4
+
+## 131072 1.5 hot
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns hot
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       694176     134448    97/114        -    44724   16310    20222
+oracle:bel       820416       8208   114/114        -        -       -    12332
+copy-all         679040     149584    95/114        0    31112   13596    22928      0      0/0          2094     0.3   22928
+  per tick: entries leaving VRAM median 16 p99 22 max 1028, copies median 8 p99 16 (cap 16); copy plan us median 3.6 p99 7.4; room-making us median 2.2 p99 110.2
+overlap          739808      88816    95/114        0    39450   14215     5441     16   3331/16          409     0.4   17761
+  per tick: entries leaving VRAM median 8 p99 32 max 1227, copies median 8 p99 16 (cap 16); copy plan us median 2.1 p99 9.0; room-making us median 5.6 p99 27.0
+ov-step          712352     116272    90/114        0    36894   10750     4190     38   3559/40          255     0.5   15859
+  per tick: entries leaving VRAM median 8 p99 24 max 998, copies median 8 p99 16 (cap 16); copy plan us median 1.9 p99 8.1; room-making us median 5.2 p99 26.9
+ov-batch         737568      91056    94/114        0    38971   14163     5233     42   3369/41          256     0.4   15608
+  per tick: entries leaving VRAM median 8 p99 46 max 990, copies median 8 p99 16 (cap 16); copy plan us median 2.6 p99 8.1; room-making us median 4.8 p99 30.9
+
+## 131072 1.5 zipf
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 18120 entries in 38 conversations (1.5x host+gpu), returns zipf
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       473216     274768    83/114        -    53728   16544    28992
+oracle:bel       674880      73104   104/114        -        -       -    16388
+copy-all         446512     301472    79/114        0    40605   14227    32421      0      0/0          2004     0.5   32421
+  per tick: entries leaving VRAM median 16 p99 16 max 1028, copies median 8 p99 16 (cap 16); copy plan us median 7.0 p99 13.2; room-making us median 4.3 p99 65.1
+overlap          518800     229184    75/114        0    53345   18380     8540      6   4418/6           626     0.6   26858
+  per tick: entries leaving VRAM median 8 p99 83 max 1199, copies median 16 p99 16 (cap 16); copy plan us median 4.2 p99 13.6; room-making us median 9.9 p99 91.8
+ov-step          513312     234672    71/114        0    50280   16524     7159     46   4493/47          255     0.5   22558
+  per tick: entries leaving VRAM median 12 p99 62 max 998, copies median 8 p99 16 (cap 16); copy plan us median 2.5 p99 9.5; room-making us median 7.3 p99 28.2
+ov-batch         519152     228832    73/114        0    51376   17647     9373     22   4423/22          257     0.3   24976
+  per tick: entries leaving VRAM median 8 p99 44 max 990, copies median 8 p99 16 (cap 16); copy plan us median 1.9 p99 5.2; room-making us median 4.4 p99 23.2
+
+## 131072 3 carousel
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru            0    1732488     0/225        -   151052       0   142860
+oracle:bel       525696    1206792    23/225        -        -       -   110004
+copy-all              0    1732488     0/225        0   152798       0   144614      0      0/0          1931     1.0  144614
+  per tick: entries leaving VRAM median 16 p99 16 max 16, copies median 8 p99 16 (cap 16); copy plan us median 8.4 p99 14.9; room-making us median 5.0 p99 7.2
+overlap          378080    1354408    50/225        0   150288   23630     3942     56  16253/56          802     0.7  119759
+  per tick: entries leaving VRAM median 8 p99 32 max 1509, copies median 8 p99 16 (cap 16); copy plan us median 2.9 p99 8.1; room-making us median 9.5 p99 23.7
+ov-step          389264    1343224    45/225        0   149788   24329     5560     70  16189/70          108     0.4  115877
+  per tick: entries leaving VRAM median 8 p99 16 max 1137, copies median 8 p99 16 (cap 16); copy plan us median 1.2 p99 3.9; room-making us median 4.6 p99 10.5
+ov-batch         388624    1343864    44/225        0   149788   24289     6141     70  16182/70          115     0.3  116956
+  per tick: entries leaving VRAM median 8 p99 32 max 1098, copies median 8 p99 16 (cap 16); copy plan us median 1.0 p99 2.7; room-making us median 3.7 p99 11.5
+
+## 131072 3 hot
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns hot
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru      1436784     384472   173/225        -   131787   64986    58609
+oracle:bel      1699712     121544   214/225        -        -       -    42176
+copy-all        1295136     526120   151/225        0    77385   54565    69201      0      0/0          2133     0.6   69201
+  per tick: entries leaving VRAM median 16 p99 177 max 1028, copies median 8 p99 16 (cap 16); copy plan us median 4.6 p99 11.0; room-making us median 3.0 p99 202.8
+overlap         1493472     327784   155/225        0   123808   59953    17039    164   8289/166         320     0.6   55166
+  per tick: entries leaving VRAM median 8 p99 140 max 1667, copies median 8 p99 16 (cap 16); copy plan us median 2.6 p99 8.5; room-making us median 7.0 p99 89.6
+ov-step         1308608     512648   127/225        0   121536   46251    14174    185   9773/188         107     0.5   52489
+  per tick: entries leaving VRAM median 12 p99 56 max 1307, copies median 8 p99 16 (cap 16); copy plan us median 1.8 p99 5.7; room-making us median 5.8 p99 19.9
+ov-batch        1398784     422472   130/225        0   123830   53277    17471    156   9014/158         109     0.4   51203
+  per tick: entries leaving VRAM median 8 p99 44 max 1315, copies median 8 p99 16 (cap 16); copy plan us median 2.0 p99 4.2; room-making us median 4.5 p99 32.4
+
+## 131072 3 zipf
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 8192 entries, working set 36356 entries in 75 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       926592     627080   148/225        -   116216   34252    73772
+oracle:bel      1353472     200200   200/225        -        -       -    47092
+copy-all         905376     648296   142/225        0    85151   31081    76916      7      0/0          1985     0.5   76924
+  per tick: entries leaving VRAM median 16 p99 16 max 1028, copies median 8 p99 16 (cap 16); copy plan us median 4.6 p99 9.6; room-making us median 3.0 p99 89.9
+overlap          954688     598984   122/225        0   118803   33425    22772      8  10314/8           574     0.6   72787
+  per tick: entries leaving VRAM median 8 p99 56 max 1251, copies median 8 p99 16 (cap 16); copy plan us median 3.0 p99 9.1; room-making us median 7.9 p99 42.8
+ov-step          908768     644904   121/225        0   110613   28449    17606     58  10726/57          109     0.5   69310
+  per tick: entries leaving VRAM median 8 p99 57 max 998, copies median 8 p99 16 (cap 16); copy plan us median 1.9 p99 6.5; room-making us median 6.1 p99 28.9
+ov-batch         978832     574840   132/225        0   112002   33717    17991     52  10136/49          116     0.4   69941
+  per tick: entries leaving VRAM median 8 p99 34 max 990, copies median 8 p99 16 (cap 16); copy plan us median 2.0 p99 4.9; room-making us median 4.8 p99 31.0
+
+## 65536 1.5 carousel
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns carousel
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru            0     569304     0/75         -    47987       0    43891
+oracle:bel       329088     240216    15/75         -        -       -    23323
+copy-all              0     569304     0/75         0    49723       0    45635      0      0/0          1866     0.2   45635
+  per tick: entries leaving VRAM median 16 p99 16 max 16, copies median 8 p99 16 (cap 16); copy plan us median 3.4 p99 5.5; room-making us median 1.9 p99 3.4
+overlap          168880     400424    19/75         0    48700   10555     1607      4   4752/4           749     0.2   34051
+  per tick: entries leaving VRAM median 8 p99 69 max 1324, copies median 8 p99 16 (cap 16); copy plan us median 1.9 p99 7.0; room-making us median 5.5 p99 47.1
+ov-step          223264     346040    25/75         0    47694   13954      977     24   4340/24          176     0.2   28899
+  per tick: entries leaving VRAM median 8 p99 82 max 1602, copies median 8 p99 16 (cap 16); copy plan us median 1.8 p99 8.1; room-making us median 5.0 p99 46.2
+ov-batch         212592     356712    23/75         0    47693   13287      810     20   4419/20          176     0.2   29774
+  per tick: entries leaving VRAM median 8 p99 74 max 1517, copies median 8 p99 16 (cap 16); copy plan us median 2.2 p99 6.9; room-making us median 5.0 p99 36.1
+
+## 65536 1.5 hot
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns hot
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       476928      93464    63/75         -    25294    7047    14151
+oracle:bel       564992       5400    75/75         -        -       -     8647
+copy-all         471440      98952    62/75         0    20453    6113    16365      0      0/0          2002     0.1   16433
+  per tick: entries leaving VRAM median 16 p99 16 max 1028, copies median 8 p99 16 (cap 16); copy plan us median 2.9 p99 5.5; room-making us median 1.5 p99 76.4
+overlap          482592      87800    59/75         0    26620    5945     3034      0   2295/0           462     0.2   14512
+  per tick: entries leaving VRAM median 8 p99 56 max 935, copies median 8 p99 16 (cap 16); copy plan us median 1.9 p99 7.8; room-making us median 5.0 p99 32.0
+ov-step          483776      86616    60/75         0    22929    5398     2564      6   2290/6           171     0.2   13372
+  per tick: entries leaving VRAM median 8 p99 22 max 895, copies median 8 p99 16 (cap 16); copy plan us median 1.5 p99 4.8; room-making us median 4.7 p99 17.3
+ov-batch         479600      90792    59/75         0    23154    5343     3133      6   2323/5           175     0.2   13690
+  per tick: entries leaving VRAM median 8 p99 32 max 730, copies median 8 p99 16 (cap 16); copy plan us median 1.8 p99 5.7; room-making us median 4.7 p99 22.5
+
+## 65536 1.5 zipf
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 4096 entries, working set 11948 entries in 25 conversations (1.5x host+gpu), returns zipf
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       270448     146024    54/75         -    29482    7950    17436
+oracle:bel       378304      38168    67/75         -        -       -    10695
+copy-all         214464     202008    46/75         0    26822    3950    22734      0      0/0          1901     0.2   22734
+  per tick: entries leaving VRAM median 16 p99 16 max 972, copies median 8 p99 16 (cap 16); copy plan us median 6.2 p99 10.8; room-making us median 3.6 p99 20.1
+overlap          271136     145336    51/75         0    30443    7422     4936      0   2744/0           671     0.3   18108
+  per tick: entries leaving VRAM median 8 p99 56 max 1186, copies median 8 p99 16 (cap 16); copy plan us median 3.3 p99 10.4; room-making us median 9.5 p99 41.6
+ov-step          262928     153544    47/75         0    28001    6748     4403      6   2814/6           172     0.3   17159
+  per tick: entries leaving VRAM median 8 p99 22 max 794, copies median 8 p99 16 (cap 16); copy plan us median 2.5 p99 8.5; room-making us median 8.7 p99 24.8
+ov-batch         280944     135528    51/75         0    28357    7775     4475      8   2677/8           178     0.2   16396
+  per tick: entries leaving VRAM median 8 p99 32 max 1017, copies median 8 p99 16 (cap 16); copy plan us median 1.9 p99 7.8; room-making us median 4.7 p99 32.5
+
+## 65536 3 carousel
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru            0    1132056     0/147        -    97566       0    93470
+oracle:bel       329088     802968    15/147        -        -       -    72902
+copy-all              0    1132056     0/147        0    99301       0    95213      0      0/0          1907     0.3   95213
+  per tick: entries leaving VRAM median 16 p99 16 max 16, copies median 8 p99 16 (cap 16); copy plan us median 3.9 p99 7.4; room-making us median 2.4 p99 4.9
+overlap          169456     962600    20/147        0    98280   10591     1688      4  11041/4           862     0.3   83602
+  per tick: entries leaving VRAM median 8 p99 38 max 834, copies median 8 p99 16 (cap 16); copy plan us median 2.1 p99 6.9; room-making us median 6.5 p99 23.7
+ov-step          205200     926856    22/147        0    97271   12825      790     22  10778/22           97     0.4   79704
+  per tick: entries leaving VRAM median 8 p99 37 max 1743, copies median 8 p99 16 (cap 16); copy plan us median 1.8 p99 8.3; room-making us median 6.2 p99 23.8
+ov-batch         204912     927144    22/147        0    97281   12807      621     20  10779/20          102     0.3   79778
+  per tick: entries leaving VRAM median 8 p99 40 max 1743, copies median 8 p99 16 (cap 16); copy plan us median 2.2 p99 6.6; room-making us median 5.3 p99 19.4
+
+## 65536 3 hot
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns hot
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       878464     278680   108/147        -    67917   23687    40134
+oracle:bel      1057600      99544   135/147        -        -       -    28938
+copy-all         811424     345720    97/147        0    50119   15819    46031      0      0/0          2015     0.2   46031
+  per tick: entries leaving VRAM median 16 p99 16 max 1028, copies median 8 p99 16 (cap 16); copy plan us median 3.5 p99 6.6; room-making us median 2.1 p99 91.8
+overlap          893392     263752    97/147        0    65998   18007     8840     10   5505/11          360     0.3   39462
+  per tick: entries leaving VRAM median 8 p99 56 max 1064, copies median 8 p99 16 (cap 16); copy plan us median 2.2 p99 9.5; room-making us median 5.8 p99 135.7
+ov-step          895120     262024   104/147        0    57958   15113     7437     45   5596/49           91     0.3   34233
+  per tick: entries leaving VRAM median 8 p99 24 max 534, copies median 8 p99 16 (cap 16); copy plan us median 1.8 p99 5.1; room-making us median 6.1 p99 16.3
+ov-batch         921056     236088   100/147        0    59836   18471     8312     38   5391/39           93     0.3   34125
+  per tick: entries leaving VRAM median 8 p99 32 max 485, copies median 8 p99 16 (cap 16); copy plan us median 2.2 p99 7.4; room-making us median 5.3 p99 26.5
+
+## 65536 3 zipf
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 4096 entries, working set 23756 entries in 49 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       508864     537176    82/147        -    75619   15233    56290
+oracle:bel       815936     230104   116/147        -        -       -    37098
+copy-all         396208     649832    68/147        0    69188    7317    65100      0      0/0          1928     0.2   65100
+  per tick: entries leaving VRAM median 16 p99 16 max 1028, copies median 8 p99 16 (cap 16); copy plan us median 3.7 p99 6.9; room-making us median 2.2 p99 47.3
+overlap          498304     547736    65/147        0    82688   13369    11280      2   7704/2           778     0.3   57697
+  per tick: entries leaving VRAM median 8 p99 56 max 1593, copies median 8 p99 16 (cap 16); copy plan us median 2.2 p99 8.3; room-making us median 6.1 p99 94.5
+ov-step          517696     528344    72/147        0    74617   14266    11538     10   7571/10           98     0.3   54940
+  per tick: entries leaving VRAM median 8 p99 79 max 913, copies median 8 p99 16 (cap 16); copy plan us median 1.8 p99 7.8; room-making us median 6.0 p99 95.3
+ov-batch         508400     537640    66/147        0    75267   13692    12389      4   7634/4           125     0.3   55936
+  per tick: entries leaving VRAM median 8 p99 38 max 994, copies median 8 p99 16 (cap 16); copy plan us median 2.3 p99 7.3; room-making us median 5.6 p99 91.5
+
+## 32768 1.5 carousel
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns carousel
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru            0     394416     0/54         -    32510       0    30462
+oracle:bel       230784     163632    11/54         -        -       -    16038
+copy-all            224     394192     0/54         0    33347       0    31307      0      0/0          1773     0.1   32167
+  per tick: entries leaving VRAM median 16 p99 16 max 44, copies median 8 p99 16 (cap 16); copy plan us median 3.3 p99 7.8; room-making us median 2.1 p99 5.6
+overlap           49856     344560     8/54         0    33221    3116        0      0   3704/0           908     0.1   28061
+  per tick: entries leaving VRAM median 8 p99 78 max 609, copies median 8 p99 16 (cap 16); copy plan us median 1.5 p99 6.8; room-making us median 4.8 p99 37.8
+ov-step          110480     283936    15/54         0    32236    6905        4      2   3234/2           129     0.1   23162
+  per tick: entries leaving VRAM median 8 p99 100 max 770, copies median 8 p99 16 (cap 16); copy plan us median 1.5 p99 8.2; room-making us median 4.5 p99 57.1
+ov-batch         108336     286080    17/54         0    32261    6771        0      2   3247/2           135     0.1   23425
+  per tick: entries leaving VRAM median 8 p99 115 max 770, copies median 8 p99 16 (cap 16); copy plan us median 1.8 p99 8.4; room-making us median 4.2 p99 66.3
+
+## 32768 1.5 hot
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns hot
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       260864      61296    46/54         -    12052     362     9642
+oracle:bel       318272       3888    54/54         -        -       -     6054
+copy-all         256832      65328    45/54         0    12511       0    10471      0      0/0          1776     0.1   11547
+  per tick: entries leaving VRAM median 16 p99 22 max 156, copies median 8 p99 16 (cap 16); copy plan us median 2.8 p99 6.4; room-making us median 1.8 p99 9.8
+overlap          273216      48944    49/54         0    14510    1024     1157      0   1388/0           615     0.1   10284
+  per tick: entries leaving VRAM median 8 p99 37 max 1037, copies median 8 p99 16 (cap 16); copy plan us median 1.4 p99 5.5; room-making us median 4.8 p99 18.1
+ov-step          276256      45904    49/54         0    11554    1214      970      0   1366/0           123     0.1    8300
+  per tick: entries leaving VRAM median 8 p99 16 max 695, copies median 8 p99 16 (cap 16); copy plan us median 1.1 p99 3.1; room-making us median 4.7 p99 12.6
+ov-batch         276256      45904    49/54         0    11645    1214      970      0   1365/0           127     0.1    8388
+  per tick: entries leaving VRAM median 8 p99 16 max 695, copies median 8 p99 16 (cap 16); copy plan us median 1.2 p99 3.0; room-making us median 4.1 p99 13.4
+
+## 32768 1.5 zipf
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 2048 entries, working set 8280 entries in 18 conversations (1.4x host+gpu), returns zipf
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       182848     147120    36/54         -    22194    5140    15006
+oracle:bel       291904      38064    46/54         -        -       -     8190
+copy-all         119408     210560    27/54         0    21242     299    19202      0      0/0          1736     0.2   20474
+  per tick: entries leaving VRAM median 16 p99 18 max 184, copies median 8 p99 16 (cap 16); copy plan us median 5.6 p99 10.2; room-making us median 3.8 p99 15.7
+overlap          136864     193104    30/54         0    24826    1399      693      0   2517/0           851     0.1   18595
+  per tick: entries leaving VRAM median 8 p99 107 max 517, copies median 8 p99 16 (cap 16); copy plan us median 2.0 p99 7.1; room-making us median 4.9 p99 48.1
+ov-step          173616     156352    30/54         0    21409    3696     1395      2   2232/2           129     0.1   15338
+  per tick: entries leaving VRAM median 8 p99 36 max 827, copies median 8 p99 16 (cap 16); copy plan us median 1.2 p99 6.9; room-making us median 4.5 p99 18.3
+ov-batch         174528     155440    31/54         0    20901    3753     1022      2   2222/2           124     0.1   15269
+  per tick: entries leaving VRAM median 8 p99 42 max 827, copies median 8 p99 16 (cap 16); copy plan us median 1.6 p99 5.3; room-making us median 4.4 p99 28.0
+
+## 32768 3 carousel
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns carousel
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru            0     844128     0/108        -    72167       0    70119
+oracle:bel       230784     613344    11/108        -        -       -    55695
+copy-all            176     843952     0/108        0    72700       0    70660      0      0/0          1849     0.2   71817
+  per tick: entries leaving VRAM median 16 p99 16 max 46, copies median 8 p99 16 (cap 16); copy plan us median 3.3 p99 6.1; room-making us median 2.2 p99 4.8
+overlap           47696     796432     5/108        0    72876    2981       11      0   8755/0           946     0.1   67853
+  per tick: entries leaving VRAM median 8 p99 28 max 1266, copies median 8 p99 16 (cap 16); copy plan us median 1.4 p99 4.0; room-making us median 4.7 p99 13.4
+ov-step          105728     738400    10/108        0    71861    6608     1036      2   8305/2            72     0.2   63159
+  per tick: entries leaving VRAM median 8 p99 32 max 1663, copies median 8 p99 16 (cap 16); copy plan us median 1.2 p99 4.0; room-making us median 4.5 p99 12.9
+ov-batch          97456     746672    11/108        0    71869    6091        0      2   8364/2            78     0.1   63692
+  per tick: entries leaving VRAM median 8 p99 34 max 1663, copies median 8 p99 16 (cap 16); copy plan us median 1.4 p99 4.3; room-making us median 4.1 p99 16.1
+
+## 32768 3 hot
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns hot
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       555200     231008    76/108        -    41862    8015    31799
+oracle:bel       695168      91040    98/108        -        -       -    23051
+copy-all         449616     336592    61/108        0    40532    1007    38488      0      0/0          1626     0.2   39601
+  per tick: entries leaving VRAM median 16 p99 16 max 572, copies median 8 p99 16 (cap 16); copy plan us median 3.4 p99 6.6; room-making us median 2.7 p99 66.0
+overlap          550736     235472    70/108        0    48615    6657     4571      0   4247/0           631     0.1   32820
+  per tick: entries leaving VRAM median 8 p99 42 max 1140, copies median 8 p99 16 (cap 16); copy plan us median 1.5 p99 4.7; room-making us median 4.6 p99 94.5
+ov-step          585056     201152    75/108        0    39599    7924     4407      7   4110/6            74     0.1   29108
+  per tick: entries leaving VRAM median 8 p99 36 max 636, copies median 8 p99 16 (cap 16); copy plan us median 1.3 p99 4.0; room-making us median 4.6 p99 17.9
+ov-batch         584000     202208    74/108        0    40684    8315     5523      4   4080/4            77     0.1   29582
+  per tick: entries leaving VRAM median 8 p99 32 max 584, copies median 8 p99 16 (cap 16); copy plan us median 1.4 p99 4.4; room-making us median 4.0 p99 88.0
+
+## 32768 3 zipf
+production geometry / 16: gpu 3680 entries (2760 usable), step 128 tokens, 16 copies a tick, 8 sequences, conversations 128/256/512/1024 entries +4 a visit, competitors 4-64 entries, 4 cycles
+
+host 2048 entries, working set 17712 entries in 36 conversations (3.1x host+gpu), returns zipf
+                 reused      fresh       whole failed  to_host    back hostlost  waits  front ok/not      dup  wall s evicted
+oracle:lru       267392     458784    51/108        -    52408    4325    46035
+oracle:bel       526592     199584    83/108        -        -       -    29835
+copy-all         238272     487904    44/108        0    50770     995    48730      0      0/0          1693     0.2   49589
+  per tick: entries leaving VRAM median 16 p99 16 max 636, copies median 8 p99 16 (cap 16); copy plan us median 3.5 p99 7.9; room-making us median 2.6 p99 45.0
+overlap          292304     433872    48/108        0    57929    4214     2522      0   5810/0           858     0.1   45200
+  per tick: entries leaving VRAM median 8 p99 95 max 675, copies median 8 p99 16 (cap 16); copy plan us median 1.4 p99 6.3; room-making us median 4.4 p99 96.9
+ov-step          327376     398800    48/108        0    49856    6083     1823      4   5643/4            82     0.1   41900
+  per tick: entries leaving VRAM median 8 p99 78 max 778, copies median 8 p99 16 (cap 16); copy plan us median 1.2 p99 6.1; room-making us median 4.4 p99 31.0
+ov-batch         331232     394944    49/108        0    50351    6366     2028      4   5584/4            86     0.1   41675
+  per tick: entries leaving VRAM median 8 p99 67 max 785, copies median 8 p99 16 (cap 16); copy plan us median 1.4 p99 5.3; room-making us median 4.0 p99 65.4
