@@ -9,8 +9,21 @@ The **one registry** is [tools/bigcherry/bench/workloads.toml](../../../tools/bi
 | `decode-1stream@1` | **Decode** finite-batch aggregate tokens/s | Existing `stream-bench`, 1 stream, calibrated 900-token prompt, seed 7, 256 output tokens, 2 reps, `temperature=0`; engine decode rate also retained when available. |
 | `decode-6stream@1` | **Decode** finite-batch aggregate tokens/s | Same stream-bench inputs, 6 simultaneous streams, 2 reps. |
 | `pwr-phases@1` | **Separate decode and prefill** tokens/s and board watts | PWR01 phase order idle-loaded / lighthouse 1024-token decode / unique-prefix 800× fox-sentence 1-token prefill / idle-after, 60 s each plus idle settling. Today's `run` is against an already-running server (no launcher/lease/power writes). Historical PWR01 used 40 s or 60 s and AMD-SMI; the new client samples read-only sysfs hwmon; the index flags phase/sensor differences. |
+| `reuse-below-pressure@1` | **Cache reuse** where the working set fits in VRAM | `reuse` kind, below. Sizes are **not yet calibrated** on cards. |
+| `reuse-pressure@1` | **Cache reuse** where it is meant not to fit | The same schedule shape at a larger size. **Not yet calibrated** on cards. |
 
 **Never call an unqualified number “prefill”.** The document-slice and PWR01 fixed-prompt rates are different workloads. Decode is separately named, never combined with prefill. Stream-bench aggregate rate is finite-batch makespan throughput, **not** instantaneous token generation rate. Cold TTFT is a latency, not prefill throughput.
+
+## The `reuse` kind
+
+Fixed traffic for comparing cache arms: no prefix cache, VRAM only, and VRAM plus host memory by each cache method. The arm is read from what the server reports, not from a label.
+
+- **Open loop.** Every request's complete prompt, earlier assistant turns included, is a token-id array fixed before the run, and leaves at a fixed offset from its phase's start whatever the earlier replies did. Mix: conversations that return after long and (a few hot ones) short gaps, unrelated one-shots, a shared system head, followers at fixed offsets after a leader, and a same-instant burst. A priming phase runs and drains first; engine counters are compared over the second phase only.
+- **Fixture.** `workload fixture` generates the earlier replies once, one request at a time on the VRAM-only arm, at temperature 0 and fixed length. Every arm of a comparison uses that one file, which the run record keeps.
+- **What the frozen replies cost.** An arm's own replies are not fed back. Where one differs from the reference, a real client would have sent the arm's reply and the server could have reused it; this trace cannot. That is reported as `prefill_reply_reuse_lost_tokens`, with the number of replies that matched exactly. It is a limit of the trace and is not corrected for.
+- **Invalid runs** are recorded as invalid with reason codes and must not be averaged: request errors, work that differs from the fixture, a late send, a turn sent before its previous turn ended, a no-cache arm that reused, host-tier activity with the tier off, tier failures, no evictions in a pressure run on the VRAM-only arm, or no host copies and restores in a pressure run on a host arm.
+- **Early prefix sharing** is reported only as upper bounds worked out from the prompts (per request against its one best other request, in whole blocks, never summed). They ignore publication, resume points, room and scheduling, and are **not** a speed claim.
+- **The unit of comparison is a whole run** from a fresh server start, with the arm order rotated between rounds. Requests in one run are not independent samples. p95 over few requests is close to the maximum (sample counts are recorded), and there is no p99.
 
 ## Commands
 
@@ -21,11 +34,18 @@ source tools/env/bigcherry-env.sh
 bigcherry workload list
 bigcherry workload run prefill-doc-44k --url http://127.0.0.1:18452
 bigcherry workload run decode-6stream --url http://127.0.0.1:18452 --manifest $BC_WORK_ROOT/flashnext/manifest-EXACT.json
+bigcherry workload fixture reuse-pressure --url http://127.0.0.1:18452 --out $BC_WORK_ROOT/results/fixtures/reuse-pressure-v1.json
+bigcherry workload measure reuse-pressure --fixture $BC_WORK_ROOT/results/fixtures/reuse-pressure-v1.json \
+    --build $BUILD --config qwen27b-tp3-long-q8 --native-config arm.yaml --model-root /work/models --wait
 bigcherry results list --engine radiance --workload prefill-doc-44k
 bigcherry results history --engine radiance --workload prefill-doc-44k --metric prefill_tps
 ```
 
-`run` requires a **running** OpenAI-compatible server; it sends inference traffic, so a lead must first arrange GPU authorisation. The CLI **does not start/stop processes, touch GPU power settings, or take leases**. Use `--manifest` when the active engine's exact manifest cannot be verified via its process command line. Never guess a build, layout, policy state or calibration key from whichever historical manifest happens to be newest.
+**Runs are recorded by default.** `--no-record` keeps the result in the run folder only.
+
+`measure` is one command for one server: it takes the GPU lease (`--lease`, `--ttl`, `--wait`; it runs itself again under `agent-lease` unless the lease is already held), starts the arm with the build's `bc-serve`, runs any registered workload, publishes the record, stops with `bc-serve stop` and releases. It applies power settings only with `--allow-power-apply`. It uses GPUs, so a lead must first arrange GPU authorisation.
+
+`run` requires a **running** OpenAI-compatible server; it sends inference traffic, so a lead must first arrange GPU authorisation. `run` **does not start/stop processes, touch GPU power settings, or take leases**. Use `--manifest` when the active engine's exact manifest cannot be verified via its process command line. Never guess a build, layout, policy state or calibration key from whichever historical manifest happens to be newest.
 
 Each completed run publishes exactly **one** immutable run record (run-record v1, see `docs/reference/tooling/TOOLING.md`) and keeps its run folder, with the workload's own result row, under `$BC_WORK_ROOT/results/workloads/<date-id-uuid>/`. Compare runs with `bigcherry results compare`, `baseline` and `history`, which read only SHA-verified records; they report differences in build, layout, kernel, policy, power, options, corpus and repetition count, and comparisons are **not** proven like-for-like unless that report says so. There is no results index file and no importer of older logs: the 138 rows of the 2026-11-11/12 runs, whose manifests were purged, are summarised in `docs/evidence/2026-11-20-retired-workload-index/`.
 
