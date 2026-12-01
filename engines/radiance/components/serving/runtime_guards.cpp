@@ -122,9 +122,13 @@ bool read_heat_proof(const fs::path& rank_file, r3::heat_publication::Proof* pro
            proof->version == r3::heat_publication::kProofVersion && proof->record_size == sizeof(*proof);
 }
 
-HistogramVerdict histogram_verdict(const fs::path& rank_file, std::chrono::system_clock::time_point now,
-                                   std::chrono::nanoseconds max_age, const HistogramExpectation& expected,
-                                   HistogramIdentity* observed, std::string* reason) {
+namespace {
+// `clock` gives the time a file's date is judged against. It is asked after each read's fstat, never before: a re-read
+// within the grace can open a pair written after the verdict began, which is not a file from the future.
+template <class Clock>
+HistogramVerdict histogram_verdict_at(const fs::path& rank_file, const Clock& clock, std::chrono::nanoseconds max_age,
+                                      const HistogramExpectation& expected, HistogramIdentity* observed,
+                                      std::string* reason) {
     using r3::moe_shm::kMaxHeatLdsBytes;
     using r3::moe_shm::kMaxLayers;
     const auto verdict = [&](HistogramVerdict v, const char* why) {
@@ -166,7 +170,7 @@ HistogramVerdict histogram_verdict(const fs::path& rank_file, std::chrono::syste
             std::chrono::duration_cast<std::chrono::nanoseconds>(expected.launched_at.time_since_epoch())
                 .count();
         const auto now_ns =
-            std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
+            std::chrono::duration_cast<std::chrono::nanoseconds>(clock().time_since_epoch()).count();
         if (modified <= launch_ns || (expected.identity && modified < expected.identity->modified_ns))
             return verdict(HistogramVerdict::unsafe, modified <= launch_ns
                                                          ? "the histogram was last written before this engine launched"
@@ -239,15 +243,32 @@ HistogramVerdict histogram_verdict(const fs::path& rank_file, std::chrono::syste
     }
     return verdict(HistogramVerdict::unsafe, "the histogram was never read consistently");
 }
+}  // namespace
+
+HistogramVerdict histogram_verdict(const fs::path& rank_file, std::chrono::system_clock::time_point now,
+                                   std::chrono::nanoseconds max_age, const HistogramExpectation& expected,
+                                   HistogramIdentity* observed, std::string* reason) {
+    // The caller's time, moved on by what the verdict itself has taken.
+    const auto began = std::chrono::steady_clock::now();
+    const auto clock = [&] {
+        return now + std::chrono::duration_cast<std::chrono::system_clock::duration>(std::chrono::steady_clock::now() -
+                                                                                    began);
+    };
+    return histogram_verdict_at(rank_file, clock, max_age, expected, observed, reason);
+}
 
 HistogramVerdict histogram_verdict_startup(const fs::path& rank_file, std::chrono::nanoseconds max_age,
                                            const HistogramExpectation& expected, std::chrono::nanoseconds wait,
                                            HistogramIdentity* observed, std::string* reason) {
     const auto give_up = std::chrono::steady_clock::now() + wait;
-    auto verdict = histogram_verdict(rank_file, std::chrono::system_clock::now(), max_age, expected, observed, reason);
+    const auto read = [&] {
+        return histogram_verdict_at(
+            rank_file, [] { return std::chrono::system_clock::now(); }, max_age, expected, observed, reason);
+    };
+    auto verdict = read();
     while (verdict == HistogramVerdict::pending && std::chrono::steady_clock::now() < give_up) {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        verdict = histogram_verdict(rank_file, std::chrono::system_clock::now(), max_age, expected, observed, reason);
+        verdict = read();
     }
     return verdict;
 }

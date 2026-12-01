@@ -39,7 +39,8 @@ struct HistogramExpectation {
     // mismatch is re-read for this long before it is called unsafe; the guards derive it from the declared period.
     std::chrono::nanoseconds proof_grace{std::chrono::milliseconds(100)};
 };
-// `reason`, when given, names the check that decided a non-fresh verdict (the refusal text carries it).
+// `reason`, when given, names the check that decided a non-fresh verdict (the refusal text carries it). `now` is the
+// caller's time as the call begins; a file's date is judged against it moved on by what the call has taken by then.
 HistogramVerdict histogram_verdict(const std::filesystem::path& rank_file,
                                    std::chrono::system_clock::time_point now, std::chrono::nanoseconds max_age,
                                    const HistogramExpectation& expected, HistogramIdentity* observed = nullptr,
