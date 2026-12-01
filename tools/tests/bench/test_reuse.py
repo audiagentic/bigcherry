@@ -334,18 +334,27 @@ def test_returning_conversations_spread_over_age():
     assert reuse.returning(3, 96) == [0, 1, 2] and reuse.returning(5, 0) == [0, 1, 2, 3, 4]
 
 
+TIERED = dict(method="overlap", moved={"to_host": 1, "restored_tokens": 16})
+
+
 @pytest.mark.parametrize("server, want", [
     (dict(pool=1000), []),
     (dict(pool=999), ["POOL_DIFFERS"]),
-    (dict(pool=1000, host_mib=1, method="overlap", moved={"to_host": 1, "restored_tokens": 16}),
-     ["HOST_SIZE_DIFFERS"]),
+    (dict(pool=1001), ["POOL_DIFFERS"]),
+    # a host tier takes its staging out of VRAM: a smaller pool is its cost, a larger one another cap
+    (dict(pool=960, host_mib="HOST", **TIERED), []),
+    (dict(pool=1001, host_mib="HOST", **TIERED), ["POOL_DIFFERS"]),
+    (dict(pool=1000, host_mib=1, **TIERED), ["HOST_SIZE_DIFFERS"]),
 ])
 def test_a_sized_run_must_have_the_pool_and_host_tier_it_was_sized_for(servers, server, want):
     cfg = sized(pressure=False)
     fixture = reuse.make_fixture(servers(pool=1000).url, cfg, TEXT)
+    if server.get("host_mib") == "HOST":
+        server = {**server, "host_mib": fixture["derived"]["host_kv_mib"]}
     _, details, _, reasons = reuse.run(servers(**server).url, cfg, fixture)
     assert [r for r in reasons if r in ("POOL_DIFFERS", "HOST_SIZE_DIFFERS")] == want
     assert details["derived"] == fixture["derived"]
+    assert details["tier"]["pool_tokens"] == server["pool"] and details["tier"]["pool_tokens_fixture"] == 1000
 
 
 def test_the_structural_bound_is_the_best_other_prompt():
