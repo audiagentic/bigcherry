@@ -74,26 +74,34 @@ settle_s = 2.0
 request_timeout_s = 900.0
 
 [workload.reuse-pressure]
-version = 1
+version = 2
 kind = "reuse"
-description = "The reuse schedule with a working set meant not to fit in VRAM."
+description = "The reuse schedule under VRAM pressure, sized from the server: short conversations, twice the VRAM pool in all, a sample of them coming back."
 pressure = true
 seed = 3101
-conversations = 24
-passes = 2
-shared_tokens = 2048
-first_tokens = 20480
+# Sized from the reference server (reuse.derive): conversations make the working set pool_multiple x the VRAM pool;
+# the RAM-tier arms need the host tier the fixture states (host_kv_mib) to hold it within ram_fraction of VRAM and RAM;
+# intervals are what the no-cache arm needs per turn at the measured prefill rate, times the margins.
+pool_multiple = 2.0
+ram_fraction = 0.7
+prime_margin = 1.1
+send_margin = 1.5
+# The share of a reply's decode time a turn adds to the server's busy time, replies overlapping in a batch.
+decode_share = 0.25
+return_sample = 96
+passes = 1
+shared_tokens = 1024
+first_tokens = 3072
 turn_tokens = 512
 reply_tokens = 128
 oneshot_every = 4
-oneshot_tokens = 4096
+oneshot_tokens = 2048
 hot = 3
 hot_gap = 3
-task_tokens = 2048
-tail_tokens = 512
+task_tokens = 1024
+tail_tokens = 256
 follower_offsets_s = [0.2, 1.0, 6.0]
 burst = 4
-send_interval_s = 6.0
 send_jitter_limit_ms = 250.0
 settle_s = 2.0
-request_timeout_s = 900.0
+request_timeout_s = 1800.0

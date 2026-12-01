@@ -9,6 +9,12 @@ reply differs from the reference, a real client would have sent that arm's reply
 this trace sends the reference's, so the reference tokens past the first difference cannot be reused. That loss is
 reported per turn and per run (``reply_reuse_lost_tokens``), next to how many replies matched exactly.
 
+A workload sized from the server (``pool_multiple``) takes its conversation count from the reference server's VRAM
+pool, its send intervals from the prefill rate the reference generation measured, and states the host tier the
+RAM-tier arms need so that the working set stays within ``ram_fraction`` of VRAM and RAM together (``derive``). The
+fixture keeps those derived values; a run on a server with another pool, or a RAM-tier arm with another host size, is
+invalid.
+
 Early prefix sharing is reported only as upper bounds from the prompts themselves: the longest head each request has in
 common with one other request, in whole cache blocks. Per request the maximum over the other requests, never their sum.
 It ignores publication, resume points, room and scheduling, and is not a speed claim.
@@ -17,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import random
 import re
 import statistics
@@ -28,7 +35,8 @@ from typing import Any, Callable
 
 from .served_model import served_model
 
-FIXTURE_SCHEMA = "bigcherry.reuse-fixture.v1"
+FIXTURE_SCHEMA = "bigcherry.reuse-fixture.v2"
+MIB = 1 << 20
 RETURN_KINDS = ("return", "hot-return")
 
 
@@ -38,11 +46,28 @@ class ReuseError(ValueError):
 
 # --- the schedule: a pure function of the workload's parameters ---
 
-def plan(cfg: dict) -> list[dict]:
+def returning(conversations: int, sample: int) -> list[int]:
+    """`sample` conversations spread evenly over the order they were primed in, oldest first; all if 0."""
+    if not sample or sample >= conversations:
+        return list(range(conversations))
+    return sorted({round(i * (conversations - 1) / (sample - 1)) for i in range(sample)})
+
+
+def plan(cfg: dict, derived: dict | None = None) -> list[dict]:
     """The turns in sending order. Each is its parent's prompt and reply (if it has a parent) followed by `segments`,
-    (name, tokens) pairs: a name used twice is the same tokens, which is what requests share."""
+    (name, tokens) pairs: a name used twice is the same tokens, which is what requests share. A workload sized from
+    the server takes its conversation count and intervals from `derived` (see derive); turn ids do not depend on the
+    intervals."""
+    sized = "pool_multiple" in cfg
+    if sized and derived is None:
+        raise ReuseError("a workload sized from the server needs its derived values")
+    src = derived if sized else cfg
     rng = random.Random(cfg["seed"])
-    interval = float(cfg["send_interval_s"])
+    interval = float(src["send_interval_s"])
+    prime_interval = float(src.get("prime_interval_s", interval))
+    conversations = int(src["conversations"])
+    back_again = returning(conversations, int(cfg.get("return_sample", 0)))
+    hot = set(back_again[:int(cfg["hot"])])
     turns: list[dict] = []
     last: dict[int, str] = {}
 
@@ -54,8 +79,8 @@ def plan(cfg: dict) -> list[dict]:
         return turn_id
 
     system = ("system", int(cfg["shared_tokens"]))
-    for c in range(cfg["conversations"]):
-        last[c] = add("prime", c * interval, "first", [system, (f"conv{c}", int(cfg["first_tokens"]))], c)
+    for c in range(conversations):
+        last[c] = add("prime", c * prime_interval, "first", [system, (f"conv{c}", int(cfg["first_tokens"]))], c)
     slot = 0
 
     def back(c: int, kind: str) -> None:
@@ -64,7 +89,7 @@ def plan(cfg: dict) -> list[dict]:
         slot += 1
 
     for p in range(cfg["passes"]):
-        order = list(range(cfg["conversations"]))
+        order = list(back_again)
         rng.shuffle(order)
         for i, c in enumerate(order):
             back(c, "return")
@@ -72,7 +97,7 @@ def plan(cfg: dict) -> list[dict]:
                 add("return", slot * interval, "oneshot", [(f"oneshot{len(turns)}", int(cfg["oneshot_tokens"]))])
                 slot += 1
             # a hot conversation comes back again after a short gap, once a pass
-            if i >= cfg["hot_gap"] and order[i - cfg["hot_gap"]] < cfg["hot"]:
+            if i >= cfg["hot_gap"] and order[i - cfg["hot_gap"]] in hot:
                 back(order[i - cfg["hot_gap"]], "hot-return")
         # one head, requests that arrive at fixed offsets after the first of them
         start = slot * interval
@@ -126,6 +151,54 @@ def block_tokens(snap: dict) -> int:
     return int(value)
 
 
+def pool_tokens(snap: dict) -> int:
+    value = metric(snap, "radiance:kv_cache_max_tokens")
+    if not value or value < 1:
+        raise ReuseError("the server reports no VRAM pool size (radiance:kv_cache_max_tokens)")
+    return int(value)
+
+
+def host_bytes_per_token(snap: dict, block: int) -> float:
+    """What one token of cache takes in the host tier: the cache's bytes over the blocks it holds, on every rank."""
+    sessions = snap["sessions"]
+    blocks = sum((sessions.get("blocks_sum_overlapping") or {}).values())
+    held = sessions.get("bytes_sum_overlapping") or 0
+    if blocks < 1 or held < 1:
+        raise ReuseError("the server reports no cache bytes and blocks to size the host tier from")
+    return held / blocks / block
+
+
+# --- sizing from the server ---
+
+def conversation_count(cfg: dict, pool: int) -> int:
+    """Enough conversations that the working set (the shared head once, each conversation's own prompt and reply)
+    is `pool_multiple` times the VRAM pool."""
+    own = int(cfg["first_tokens"]) + int(cfg["reply_tokens"])
+    return max(1, math.ceil((float(cfg["pool_multiple"]) * pool - int(cfg["shared_tokens"])) / own))
+
+
+def derive(cfg: dict, *, pool: int, conversations: int, prefill_tps: float, reply_s: float,
+           bytes_per_token: float, turns: list[dict]) -> dict:
+    """The values a workload sized from the server runs with. Intervals are what the slowest arm (no cache: every
+    prompt computed in full) needs per turn, with a margin: a turn's prefill plus its share of a reply's decode time.
+    The host tier is what keeps the working set within `ram_fraction` of VRAM and RAM together."""
+    def mean_prompt(phase: str) -> float:
+        lengths = [len(t["prompt"]) for t in turns if t["phase"] == phase]
+        return sum(lengths) / len(lengths)
+
+    def per_turn(phase: str, margin: float) -> float:
+        return margin * (mean_prompt(phase) / prefill_tps + float(cfg["decode_share"]) * reply_s)
+
+    working = int(cfg["shared_tokens"]) + conversations * (int(cfg["first_tokens"]) + int(cfg["reply_tokens"]))
+    host_tokens = max(0.0, working / float(cfg["ram_fraction"]) - pool)
+    return {"pool_tokens": pool, "conversations": conversations, "working_set_tokens": working,
+            "prefill_tps": round(prefill_tps, 1), "reply_s": round(reply_s, 3),
+            "host_bytes_per_token": round(bytes_per_token, 1),
+            "host_kv_mib": math.ceil(host_tokens * bytes_per_token / MIB),
+            "prime_interval_s": round(per_turn("prime", float(cfg["prime_margin"])), 3),
+            "send_interval_s": round(per_turn("return", float(cfg["send_margin"])), 3)}
+
+
 def completion(url: str, model: str, prompt: list[int], reply_tokens: int, timeout: float) -> dict:
     result = post(url, "/v1/completions",
                   {"model": model, "prompt": prompt, "max_tokens": reply_tokens, "temperature": 0,
@@ -155,8 +228,17 @@ def corpus_ids(url: str, model: str, text: str, need: int, timeout: float = 120.
 
 def make_fixture(url: str, cfg: dict, text: str, *, timeout: float = 900.0,
                  progress: Callable[[str], None] = lambda _: None) -> dict:
-    """The reference generation: every turn once, one at a time, in sending order."""
-    turns = plan(cfg)
+    """The reference generation: every turn once, one at a time, in sending order. A workload sized from the server
+    sizes itself from this server first and measures its prefill rate on the primes; the turns keep their ids and get
+    the derived intervals at the end."""
+    sized = "pool_multiple" in cfg
+    derived = None
+    if sized:
+        start = snapshot(url)
+        pool = pool_tokens(start)
+        # provisional intervals: the ids and prompts do not depend on them
+        derived = {"conversations": conversation_count(cfg, pool), "send_interval_s": 1.0, "prime_interval_s": 1.0}
+    turns = plan(cfg, derived)
     sizes: dict[str, int] = {}
     for turn in turns:
         for name, count in turn["segments"]:
@@ -169,11 +251,20 @@ def make_fixture(url: str, cfg: dict, text: str, *, timeout: float = 900.0,
         at += count
     done: dict[str, dict] = {}
     out = []
+    computed = prefill_s = reply_s = 0.0
+    primes = 0
     for turn in turns:
         parent = done.get(turn["parent"])
         prompt = (parent["prompt"] + parent["reply"] if parent else []) + [
             t for name, _ in turn["segments"] for t in segments[name]]
+        began = time.monotonic()
         got = completion(url, model, prompt, cfg["reply_tokens"], timeout)
+        took = time.monotonic() - began
+        if turn["phase"] == "prime" and got["ttft_ms"]:
+            computed += got["prompt_tokens"] - got["cached_tokens"]
+            prefill_s += got["ttft_ms"] / 1e3
+            reply_s += max(0.0, took - got["ttft_ms"] / 1e3)
+            primes += 1
         if got["prompt_tokens"] != len(prompt) or len(got["reply"]) != cfg["reply_tokens"]:
             raise ReuseError(f"{turn['id']}: server counted {got['prompt_tokens']} prompt tokens of {len(prompt)}, "
                              f"replied {len(got['reply'])} of {cfg['reply_tokens']}")
@@ -181,7 +272,23 @@ def make_fixture(url: str, cfg: dict, text: str, *, timeout: float = 900.0,
                             "prompt": prompt, "reply": got["reply"]}
         out.append(done[turn["id"]])
         progress(f"reference {len(out)}/{len(turns)} {turn['kind']} {len(prompt)} tokens")
-    return {"schema": FIXTURE_SCHEMA, "model": model, "workload_config": cfg, "turns": out}
+    fixture = {"schema": FIXTURE_SCHEMA, "model": model, "workload_config": cfg, "turns": out}
+    if not sized:
+        return fixture
+    if not primes or prefill_s <= 0 or computed <= 0:
+        raise ReuseError("the reference server reported no prefill time to size the intervals from")
+    end = snapshot(url)
+    derived = derive(cfg, pool=pool, conversations=derived["conversations"], prefill_tps=computed / prefill_s,
+                     reply_s=reply_s / primes, bytes_per_token=host_bytes_per_token(end, block_tokens(end)),
+                     turns=out)
+    if pool_tokens(end) != pool:
+        raise ReuseError(f"the server's pool changed during the reference generation ({pool} -> {pool_tokens(end)})")
+    timed = {t["id"]: t for t in plan(cfg, derived)}
+    for turn in out:
+        turn["offset_s"] = timed[turn["id"]]["offset_s"]
+    out.sort(key=lambda t: (t["phase"] != "prime", t["offset_s"], t["id"]))
+    progress(f"derived {json.dumps(derived)}")
+    return {**fixture, "derived": derived}
 
 
 def load_fixture(path: Path, cfg: dict) -> tuple[dict, bytes]:
@@ -259,7 +366,14 @@ def account(fixture: dict, rows: list[dict], block: int) -> None:
     def whole(n: int) -> int:
         return n - n % block
 
-    for row in rows:
+    # The longest head a prompt has in common with any other is with a neighbour in sorted order.
+    ordered = sorted(range(len(rows)), key=lambda i: turns[rows[i]["id"]]["prompt"])
+    longest = [0] * len(rows)
+    for a, b in zip(ordered, ordered[1:]):
+        n = common_prefix(turns[rows[a]["id"]]["prompt"], turns[rows[b]["id"]]["prompt"])
+        longest[a], longest[b] = max(longest[a], n), max(longest[b], n)
+
+    for i, row in enumerate(rows):
         turn = turns[row["id"]]
         prompt = turn["prompt"]
         row["prompt_sha256"] = hashlib.sha256(json.dumps(prompt).encode()).hexdigest()
@@ -272,14 +386,14 @@ def account(fixture: dict, rows: list[dict], block: int) -> None:
             row["reply_reuse_lost_tokens"] = whole(had + len(before["reply"])) - whole(had + parent["reply_match_tokens"])
             row["whole_return"] = row["cached_tokens"] >= whole(had)
             row["parent_unfinished"] = parent["end_s"] > row["sent_s"] and parent["phase"] == row["phase"]
-        structural, flight, leader = 0, 0, None
+        structural = whole(min(longest[i], len(prompt) - 1))
+        flight, leader = 0, None
         for other in rows:
-            if other is row:
+            if (other is row or other["phase"] != row["phase"] or other["end_s"] <= row["sent_s"]
+                    or (other["sent_s"], other["id"]) >= (row["sent_s"], row["id"])):
                 continue
             shared = whole(min(common_prefix(prompt, turns[other["id"]]["prompt"]), len(prompt) - 1))
-            structural = max(structural, shared)
-            if (other["phase"] == row["phase"] and (other["sent_s"], other["id"]) < (row["sent_s"], row["id"])
-                    and other["end_s"] > row["sent_s"] and shared > flight):
+            if shared > flight:
                 first = None if other["error"] or other["ttft_ms"] is None else other["sent_s"] + other["ttft_ms"] / 1e3
                 flight, leader = shared, "unknown" if first is None else (
                     "reading" if first > row["sent_s"] else "writing")
@@ -348,6 +462,7 @@ def run(url: str, cfg: dict, fixture: dict) -> tuple[dict, dict, dict[str, bytes
         raise ReuseError(f"the fixture is for {fixture['model']}, the server serves {model}")
     start = snapshot(url)
     block = block_tokens(start)
+    sized = fixture.get("derived")
     rows: list[dict] = []
     snaps = {"start": start}
     for phase in ("prime", "return"):
@@ -372,6 +487,11 @@ def run(url: str, cfg: dict, fixture: dict) -> tuple[dict, dict, dict[str, bytes
     # Cache behaviour is judged over the measured phase; priming is left out of it.
     facts = tier_facts(snaps["prime"], snaps["return"])
     reasons += arm_reasons(facts, measured, bool(cfg["pressure"]))
+    if sized:
+        if pool_tokens(start) != sized["pool_tokens"]:
+            reasons.append("POOL_DIFFERS")
+        if facts["host_mib"] and facts["host_mib"] != sized["host_kv_mib"]:
+            reasons.append("HOST_SIZE_DIFFERS")
 
     metrics: dict[str, dict] = {}
 
@@ -404,7 +524,7 @@ def run(url: str, cfg: dict, fixture: dict) -> tuple[dict, dict, dict[str, bytes
     put("prefill_reply_reuse_lost_tokens", sum(r["reply_reuse_lost_tokens"] for r in good), "tokens", "lower")
 
     details = {
-        "block_tokens": block, "tier": facts, "requests": rows,
+        "block_tokens": block, "tier": facts, "requests": rows, "derived": sized,
         "replies_exact": sum(bool(r.get("reply_exact")) for r in rows), "replies": len(rows),
         "share_bound": "upper bounds from the prompts alone, per request against one other request; not a speed claim",
         "share_structural_bound_tokens": sum(r["share_structural_bound_tokens"] for r in measured),
