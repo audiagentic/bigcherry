@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <memory>
 #include <new>
 #include <set>
 #include <stdexcept>
@@ -1502,6 +1503,176 @@ void early_publish() {
         x.kv.free_sequence(l.id);
         CHECK(x.pc.evict_lru(64) == 3 && x.pc.resident() == 0);
         invariants(x);
+    }
+    g_case = "a follower closing over a running publisher's head sends nothing of it to the host";
+    for (int arm = 0; arm < 4; ++arm) {              /* copy-all, overlap; the publisher closes or is cancelled */
+        const bool exclusive = arm & 1, cancel = arm & 2;
+        std::unique_ptr<Cache> x;
+        if (exclusive) x = std::make_unique<Overlap>(64, 16);
+        else x = std::make_unique<Cache>(true);
+        auto tick = [&] {
+            std::vector<TierJob> v;
+            if (x->pc.writeback_waiting()) x->pc.plan_writeback(64, &v);
+            for (const TierJob& j : v) x->tiers.report(j, true);
+            invariants(*x);
+            return v;
+        };
+        auto of_a = [&](const std::vector<TierJob>& v) {
+            int n = 0;
+            for (const TierJob& j : v) n += (int)std::count(a.begin(), a.end(), j.key);
+            return n;
+        };
+        Live l(*x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        x->publish(0, 8);                            /* the follower: the same prompt, done first */
+        x->publish(1, 2);                            /* and an unrelated request */
+        const std::vector<TierJob> early = tick();
+        CHECK(of_a(early) == 0 && early.size() == 2);
+        CHECK(tick().empty());
+        if (cancel) {
+            x->pc.release(l.id);
+            x->kv.free_sequence(l.id);
+        } else {
+            l.close();
+        }
+        const std::vector<TierJob> after = tick();
+        CHECK(of_a(after) == 8 && after.size() == 8);
+        CHECK(tick().empty());
+    }
+    g_case = "a publisher ending joins only the entries it made, not a key another has made again";
+    for (int path = 0; path < 3; ++path) {           /* the first publisher is cancelled, preempted, closes */
+        Cache x(true);
+        x.publish(0, 3);
+        Live first(x, 0, 8), second(x, 0, 8);
+        PrefixCache::Appended one, two;
+        CHECK(first.append(0, 8, {}, &one) == RAD_OK && one.added == 5);
+        CHECK(CacheMethodTestAccess::remove(x.pc, a[3]) == 5);
+        CHECK(second.append(0, 8, {}, &two) == RAD_OK && two.added == 5);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(64, &v);
+        for (const TierJob& j : v) x.tiers.report(j, true);
+        if (path == 0) x.pc.release(first.id);
+        else if (path == 1) x.pc.end_append(first.id);
+        else CHECK(x.pc.insert(first.id, first.tokens, {}, { x.kv.block_table(first.id, 1) }, 3 * kBlock) == RAD_OK);
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 5 && x.pc.lru_order().size() == 3);
+        v.clear();
+        if (x.pc.writeback_waiting()) x.pc.plan_writeback(64, &v);
+        CHECK(v.empty());
+        invariants(x);
+        second.close();
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 8);
+        x.kv.free_sequence(first.id);
+        invariants(x);
+    }
+    g_case = "under pressure two publishers keep their own entries, others are reclaimed, and all is once they end";
+    for (int arm = 0; arm < 2; ++arm) {              /* copy-all, overlap: both with a host tier too small */
+        std::unique_ptr<Cache> x;
+        if (arm == 1) x = std::make_unique<Overlap>(4, 8);
+        else x = std::make_unique<Cache>(true, 4);
+        auto tick = [&] {
+            std::vector<TierJob> v;
+            if (x->pc.writeback_waiting()) x->pc.plan_writeback(64, &v);
+            for (const TierJob& j : v) x->tiers.report(j, true);
+            invariants(*x);
+        };
+        Live first(*x, 0, 12), second(*x, 1, 12);
+        PrefixCache::Appended one, two;
+        for (int64_t at = 0; at < 12; at += 4) {
+            PrefixCache::Appended got;
+            CHECK(first.append(at, at + 4, one, &got) == RAD_OK);
+            one = got;
+            CHECK(second.append(at, at + 4, two, &got) == RAD_OK);
+            two = got;
+            x->publish(10 + (int)at, 6);             /* short requests arrive and end beside them */
+            tick();
+            x->pc.set_demand(4, false);              /* a request waits for room: the bounded flush's plan */
+            tick();
+            x->pc.set_demand(0, false);
+            (void)x->pc.trim(4);
+            (void)x->pc.evict_lru(4);
+            invariants(*x);
+        }
+        CHECK(CacheMethodTestAccess::unlisted(x->pc) == 24);
+        for (int round = 0; round < 16 && x->pc.evict_lru(64) > 0; ++round) tick();
+        CHECK(x->pc.resident() == 24);               /* only theirs are left, and none of them was taken */
+        x->pc.end_append(first.id);                  /* preempted */
+        x->kv.free_sequence(first.id);
+        x->pc.release(second.id);                    /* cancelled */
+        x->kv.free_sequence(second.id);
+        CHECK(CacheMethodTestAccess::unlisted(x->pc) == 0);
+        for (int round = 0; round < 16 && x->pc.resident() > 0; ++round) {
+            tick();
+            (void)x->pc.trim(64);
+            (void)x->pc.evict_lru(64);
+            (void)x->pc.settle();
+        }
+        CHECK(x->pc.resident() == 0);
+        invariants(*x);
+    }
+    g_case = "an early append that runs out of memory keeps no block it cannot give back";
+    {
+        long failed = 0;
+        const int failures_before = g_failed;
+        for (long n = 0; n < 200; ++n) {
+            Cache x(true);
+            const int64_t free0 = x.kv.free_blocks(1);
+            Live l(x, 0, 6);
+            PrefixCache::Appended got;
+            bool threw = false;
+            g_fail_after = n;
+            try {
+                (void)l.append(0, 6, {}, &got);
+            } catch (const std::bad_alloc&) {
+                threw = true;
+            }
+            g_fail_after = -1;
+            if (!threw) break;
+            ++failed;
+            invariants(x);
+            x.pc.release(l.id);                        /* the publisher ends: what was made joins as usual */
+            x.kv.free_sequence(l.id);
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0);
+            x.pc.clear();
+            CHECK(x.pc.size() == 0 && x.kv.free_blocks(1) == free0);
+            if (g_failed != failures_before) break;
+        }
+        CHECK(failed > 0);
+    }
+    g_case = "through the engine's binding an early chain is adopted under its own identity only";
+    for (int kind = 0; kind < 3; ++kind) {           /* a LoRA load, a control vector, a picture */
+        Cache x(false);
+        Live l(x, 0, 6);
+        PCBinding<PrefixCache> bound(&x.pc);
+        auto request = [&](uint64_t id, uint64_t identity) {
+            Request r;
+            r.id = id;
+            r.prompt = l.tokens;
+            if (identity == 0) return r;
+            if (kind == 0) r.lora_uid = identity;
+            if (kind == 1) { r.cvec_salt = identity; r.sp.use_control_vector = true; }
+            if (kind == 2) {
+                auto pictures = std::make_shared<mm::PromptMedia>();
+                pictures->items.resize(1);
+                auto item = std::make_shared<mm::Item>();
+                item->key_hi = identity;
+                item->key_lo = 7;
+                pictures->items[0].item = item;
+                mm::RopeLayout::Run run;
+                run.n = kBlock;
+                pictures->rope.runs.push_back(run);
+                r.media = pictures;
+            }
+            return r;
+        };
+        IPrefixCache::Appended got;
+        CHECK(bound.append_prompt(request(l.id, 11), { &x.kv.block_table(l.id, 1) }, 0, 4 * kBlock, {}, 0, &got) ==
+                  RAD_OK && got.added == 4);
+        std::vector<std::vector<int32_t>> blocks;
+        CHECK(bound.lookup(request(901, 11), &blocks, nullptr).n_attn_tokens == 4 * kBlock);
+        CHECK(bound.lookup(request(902, 12), &blocks, nullptr).n_attn_tokens == 0);
+        CHECK(bound.lookup(request(903, 0), &blocks, nullptr).n_attn_tokens == 0);
+        l.close();
     }
     g_case = "after a preemption a request's earlier early entries no longer count as early";
     {
