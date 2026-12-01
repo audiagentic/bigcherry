@@ -158,6 +158,7 @@ public:
         /* Admitted and published, or not: reuse counts only for a request that completed. */
         bool done = kv_.add_sequence(id) == RAD_OK;
         if (done && hit.n_attn_tokens > 0 && kv_.adopt(id, G, found[0], hit.n_attn_tokens) != RAD_OK) done = false;
+        if (done && hit.n_attn_tokens > 0) pc_.note_adopted(t, {}, 0, hit.n_attn_tokens);
         if (done) {
             /* As the scheduler does: room for what the request is short of, until it fits or nothing more can go. With
              * `chunked_`, the prompt is admitted a step (--max-num-batched-tokens) at a time with a tier tick between
@@ -181,7 +182,8 @@ public:
                 step();
                 upto = std::min<int64_t>(len, upto + cfg_.max_tok);
             }
-            done = st == RAD_OK && pc_.insert(id, t, {}, { kv_.block_table(id, G) }, (int64_t)t.size()) == RAD_OK;
+            done = st == RAD_OK && pc_.insert(id, t, {}, { kv_.block_table(id, G) }, (int64_t)t.size(), {}, -1,
+                                              hit.n_attn_tokens) == RAD_OK;
         }
         /* With `concurrent_` sequences, a request keeps its blocks while the next ones run (the pool they share). */
         if (kv_.has_sequence(id)) {

@@ -25,14 +25,14 @@ Sums over the 18 cells:
 | Method (overlap size) | Reused tokens | Whole returns | Front entry clean / not | Room calls that waited |
 |---|---|---|---|---|
 | `copy-all` | 6,284,128 | 917 | - | 7 |
-| `overlap` (reserve) | 8,332,816 | 1,069 | 109,243 / 346 (0.32% not) | 343 |
-| `overlap` (step) | 8,375,088 | 1,034 | 109,529 / 622 (0.56% not) | 608 |
-| `overlap` (batch) | 8,592,320 | 1,056 | 107,633 / 508 (0.47% not) | 512 |
+| `overlap` (reserve) | 8,318,160 | 1,065 | 109,389 / 343 (0.31% not) | 340 |
+| `overlap` (step) | 8,372,672 | 1,050 | 109,517 / 591 (0.54% not) | 583 |
+| `overlap` (batch) | 8,587,104 | 1,061 | 107,624 / 510 (0.47% not) | 512 |
 
 - Every size reuses at least as many tokens as `copy-all` in all 18 cells.
 - **Whole returns are fewer than `copy-all`'s in 6 cells** for at least one size. At the reserve size, in 4: host 131,072
   1.5x zipf 75 against 79 and 3x zipf 122 against 142; host 65,536 1.5x hot 59 against 62 and 3x zipf 65 against 68. The
-  largest gap at any size is host 131,072 3x hot at the step size, 123 against 151 (155 at the reserve size).
+  largest gap at any size is host 131,072 3x hot at the step size, 127 against 151 (155 at the reserve size).
 - One cause, checked on three cells (host 131,072: 3x hot, 1.5x zipf, 3x zipf) with a temporary counter: none of
   `copy-all`'s partial returns is short by 8 entries (two turns) or less, while 17 of 70, 10 of 39 and 25 of 103 of
   `overlap`'s (reserve size) are. A conversation's newest turn has never been come back to; with the permanent part full
@@ -41,8 +41,8 @@ Sums over the 18 cells:
   of those missed over half the history). The admission rule is left as it is.
 - Which size reuses most depends on the cell. With the two smaller hosts the smaller sizes reuse more on strict carousel,
   more than twice as much at host 32,768, and mostly on zipf. At host 131,072 the step size reuses less than the reserve
-  in all six cells and the copy-batch size in four of them. The smaller sizes leave the entry next to go without a copy
-  1.5 to 1.8 times as often, still under 0.6% of reclaims.
+  in five of the six cells and the copy-batch size in three. The smaller sizes leave the entry next to go without a copy
+  1.5 to 1.7 times as often, still under 0.6% of reclaims.
 - The invariant checks found nothing broken, including prefix closure (no chain has a missing middle). In these grid runs
   they are **sampled**, about 40 times a cell, not run after every change; the recorded traces, run under `overlap`, check
   after each operation, and the contract cases at the points they name. Closure does not mean host memory holds every entry that left VRAM:
@@ -54,30 +54,31 @@ The first grid of this slice looked for the host's oldest leaf among only its 64
 entries with children hid every victim: admission then skipped the comparison and a short front got no room. It also
 kept the copy of an entry used while that copy was out. c1871278c fixed both and, in the same commit, aged and widened
 the memory of removed keys. The file compares each cell before and after that **whole commit**; it does not separate
-the changes. `copy-all`'s retention figures are unchanged in every cell. The sums rose at all three sizes (reserve
+the changes, and its figures predate the reuse-count change below. `copy-all`'s retention figures are unchanged in every cell. The sums rose at all three sizes (reserve
 +208,624 tokens), but not in every cell: reused tokens fell in 2 cells at the reserve size, 6 at the step size and 5 at
 the copy-batch size. The largest change is host 131,072 1.5x strict carousel, 221,440 to 398,832 at the reserve size.
 
 ### What the reuse count counts (`carousel-reuse-count-variants.txt`)
 
-The count is **not** taken from cache hits. It rises when a request **publishes**, at its close or at a preemption, an
-entry the index already has, or a removed key it remembers; a lookup counts nothing. So:
-- a hit counts only if that request goes on to publish;
-- a preempted request counts its own entries when it publishes them again;
-- two identical requests running at once count each other without either having hit the cache.
+A request counts a cached entry **once, when it adopts it**: at the admission's point of no return, so a hit that is
+looked up and then refused or given back counts nothing. A removed key that is published again gains one. Neither
+happens for what the request itself published before a preemption (`Request::cache_counted` keeps how far it has got).
+Publishing an entry the index already has counts nothing.
 
-The design's intent is a count of real reuse. Counting once when a request adopts an entry was measured in a scratch
-copy, with and without counting a removed key's return. Neither is a retention gain in the carousel: at the reserve
-size reused tokens move by -1.1% without the return and -0.2% with it, mixed by cell. The carousel has none of the
-second and third cases above, so it cannot show what those variants fix. The code is unchanged.
+Up to 95754d007 the count rose at publication instead, so a hit by a request that never published was missed, a
+preempted request counted its own entries again, and identical requests running at once counted each other. The change
+is **not a retention gain**: at the reserve size the carousel reuses 0.18% fewer tokens (whole returns 1,069 to 1,065;
+7 cells down, 3 up), mixed at the other sizes. It is taken because the old count measured something other than reuse.
+Counting adoption only, without the removed key's return, did worse (-1.1% at the reserve size) and would leave a
+refused conversation unable to raise its count by coming back.
 
 ### Against the earlier experiment figures (`carousel-vs-experiment.txt`)
 
 **`overlap` is not shown equal to `owner+stable`.** The experiment's figures were measured with an overlap sized by the
 **prefill step**, not by the scheduler's reserve that `overlap` uses; it counted reuse at lookup, where `overlap` counts
-publications of an entry already indexed; and its test program planned copies without asking whether any were waiting,
+adoptions; and its test program planned copies without asking whether any were waiting,
 which the engine does ask. So the two are not a controlled comparison. Summed over the same cells it reused 8,695,280
-tokens, against 8,332,816 for `overlap` at the reserve size (4.2% less) and 8,592,320 at the copy-batch size (1.2% less),
+tokens, against 8,318,160 for `overlap` at the reserve size (4.3% less) and 8,587,104 at the copy-batch size (1.2% less),
 the gap at the reserve size split about evenly between the strict carousel and the hot and zipf cells. Single cells differ
 by more in both directions (host 32,768 strict carousel at the reserve size: about half).
 
@@ -87,7 +88,7 @@ Those figures come from commit `9d5734441`, rebuilt here and matching exactly. T
 ## Step-thread cost, no GPU (`cost-bench.txt`)
 
 `tests/cost_bench.cpp`: about 860,000 indexed entries, host half that size, 400 ticks, two runs. Neither method removed
-an entry.
+an entry. Measured at c1871278c, before the reuse-count change.
 
 | Per call, median / p99 | `copy-all` | `overlap` |
 |---|---|---|
@@ -118,6 +119,9 @@ may already hold some of them and have forgotten older ones. That changes later 
 block or host slot.
 
 ## Cards: `overlap` against `off` and `copy-all`, cost only (`gpu-a-c1871278c.txt`)
+
+Run on c1871278c, before the reuse-count change. These runs restored nothing; how the change affects cost on cards was
+not measured.
 
 Commit `c1871278c`, three cards (two gfx1100, one gfx1201), `qwen27b-tp3-long-q8` scaled to 1/8 (`max-model-len`
 114,688, `gpu-headroom-mib` 10240), host tier 12,288 MiB, the arms differing only in the tier being off or its method.

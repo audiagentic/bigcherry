@@ -36,7 +36,8 @@ Tested without cards; not qualified on them. One start check on cards passed for
   Three were recorded again after a fix: blocks kept for a copy of an entry removed twice while it was out are now all
   returned when it reports.
 - `overlap`: the cache keeps the count of copied entries at the front of the eviction list, orders host-only entries by
-  when they left VRAM, drops a copy when its entry is used again or restored, and keeps the reuse counts admission uses.
+  when they left VRAM, drops a copy when its entry is used again or restored, and keeps the reuse counts admission uses. The scheduler reports each adoption once, at admission
+  (`IPrefixCache::note_adopted`); a request's own publications never count.
   `/sessions` also reports copy batches, their time and bytes, and how often the front entry had its copy.
 - The engine compiles the component through `-DBC_KV_CACHE_CMAKE` (`engine.toml` `repo-paths`).
 - Design: `docs/design/radiance-kv-cache-methods.md`. Part of `experiment.tier-offload` until the tier patches are

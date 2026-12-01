@@ -135,11 +135,10 @@ earliest-left host-only leaf only if its reuse count is strictly greater; on a t
 leaving is removed, with its subtree. An entry leaving VRAM that a waiting request holds, or that has a protected
 descendant, stays whatever its count.
 
-**Reuse count.** One per cache record, counted when a request publishes an entry the index already has. A lookup does
-not count: the scheduler also looks up to price a preemption and retries admissions, so lookups are not requests.
-Publication stands in for reuse imperfectly: a hit by a request that never publishes is missed, a preempted request
-counts its own entries again, and identical requests running at once count each other. Counting at adoption is not yet
-done (see the RSC30 slice 2 evidence). Every key
+**Reuse count.** One per cache record. A request counts an entry once, when its admission adopts it and can no longer
+give the hit back; a lookup, a refused admission and publishing an indexed entry count nothing. A removed key published
+again gains one. Neither counts for what the request itself published before a preemption
+(`Request::cache_counted`). Every key
 removed for room, an entry's descendants with it, is remembered with its count and the time, the latest as many as the
 host holds (that room is taken at start); its return counts too. Counts halve once for every host-capacity of
 admissions, applied when read, and a removed key's count ages the same while it is gone.

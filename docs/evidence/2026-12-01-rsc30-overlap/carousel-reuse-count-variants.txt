@@ -1,8 +1,11 @@
-Reused tokens / whole returns per cell for three ways of counting reuse, measured in a scratch copy of the engine;
-only A is in the code. A: counted when a request publishes an entry the index already has, and when a removed key is
-published again. B: counted once when a request adopts the entry; nothing at publication; a removed key returns with its
-aged count only. C: as B, and a removed key's return adds one. The test program has no preemption and runs no two
-identical requests at once, the cases where A counts what was not a reuse.
+Reused tokens / whole returns per cell for three ways of counting reuse, first measured in a scratch copy of the
+engine. A: counted when a request publishes an entry the index already has, and when a removed key is published again
+(the code up to 95754d007). B: counted once when a request adopts the entry; nothing at publication; a removed key
+returns with its aged count only. C: as B, and a removed key's return adds one, unless the publishing request had it
+before. **C is the code now**; its grid (carousel-grid.txt) equals the scratch C columns in all 18 cells. Against A, C is
+slightly down at the reserve size: reused -14,656 tokens (-0.18%), whole returns 1,069 to 1,065, 7 cells down and 3 up.
+It was taken because A counts things that are not reuse, not for retention. The test program has no preemption and runs
+no two identical requests at once, so it cannot show those cases; contract and scheduler cases hold them.
 
 A reproduces the committed grid (reused, whole) in 18 of 18 cells
 copy-all identical under B and C: True

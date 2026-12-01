@@ -246,8 +246,10 @@ public:
         const bool reuse = r_.below(4) != 0;
         const CacheHit hit = pc_.lookup(tokens, {}, &found);
         out += " hit=" + std::to_string(hit.n_attn_tokens);
-        if (reuse && hit.n_attn_tokens > 0 && kv_.adopt(id, G_FULL, found[0], hit.n_attn_tokens) != RAD_OK)
+        const bool adopted = reuse && hit.n_attn_tokens > 0;
+        if (adopted && kv_.adopt(id, G_FULL, found[0], hit.n_attn_tokens) != RAD_OK)
             return out + " adopt-failed";
+        if (adopted) pc_.note_adopted(tokens, {}, 0, hit.n_attn_tokens);
         int st = kv_.ensure(id, len);
         if (st == RAD_E_FULL) {
             const int64_t a = pc_.trim(8), b = pc_.evict_lru(8);
@@ -258,7 +260,8 @@ public:
             kv_.free_sequence(id);
             return out + " full";
         }
-        const int ins = pc_.insert(id, tokens, {}, {kv_.block_table(id, G_FULL)}, len);
+        const int ins = pc_.insert(id, tokens, {}, {kv_.block_table(id, G_FULL)}, len, {}, -1,
+                                   adopted ? hit.n_attn_tokens : 0);
         live_.push_back(id);
         return out + " insert=" + std::to_string(ins);
     }

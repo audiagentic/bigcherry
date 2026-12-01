@@ -440,13 +440,15 @@ struct Cache {
     }
     /* One conversation of `blocks` entries, published and over. */
     void publish(int family, int blocks) { publish_tokens(prompt(family, blocks)); }
-    void publish_tokens(const std::vector<int32_t>& tokens) {
+    void publish_tokens(const std::vector<int32_t>& tokens, int64_t counted = 0) {
         const uint64_t id = next_id++;
         CHECK(kv.add_sequence(id) == RAD_OK);
         CHECK(kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
-        pc.insert(id, tokens, {}, { kv.block_table(id, 1) }, (int64_t)tokens.size());
+        pc.insert(id, tokens, {}, { kv.block_table(id, 1) }, (int64_t)tokens.size(), {}, -1, counted);
         kv.free_sequence(id);
     }
+    /* A request adopts the conversation's first `blocks` entries, as its admission reports it. */
+    void adopt(int family, int blocks) { pc.note_adopted(prompt(family, blocks), {}, 0, (int64_t)blocks * kBlock); }
     /* Every waiting entry gets its host copy. */
     void copy_to_host() {
         copy_all(tiers);
@@ -1102,15 +1104,82 @@ void overlap_method() {
         CHECK(x.slots() == 0 && x.kv.free_blocks(1) == all);
         invariants(x);
     }
+    g_case = "only an adoption of a cached entry counts as reuse";
+    {
+        Overlap x(64, 2);
+        auto counts = [&x, &b](uint32_t first, uint32_t second) {
+            return CacheMethodTestAccess::reuse(x.pc, b[0]) == first && CacheMethodTestAccess::reuse(x.pc, b[1]) == second;
+        };
+        x.publish(1, 2);
+        x.publish(1, 2);                               /* an identical request that ran beside it */
+        CHECK(counts(0, 0));
+        CHECK(x.pc.lookup(Cache::prompt(1, 3), {}).n_attn_tokens == 2 * kBlock);
+        CHECK(counts(0, 0));                           /* looked up, never adopted: the adoption failed */
+        x.adopt(1, 2);
+        CHECK(counts(1, 1));
+        x.pc.note_adopted(Cache::prompt(1, 2), {}, kBlock, 2 * kBlock);   /* the first was counted before */
+        CHECK(counts(1, 2));
+        x.publish_tokens(Cache::prompt(1, 2), 2 * kBlock);
+        CHECK(counts(1, 2));
+        invariants(x);
+    }
+    g_case = "a removed key gains one when another request brings it back, none when the one that had it does";
+    for (const int64_t mine : { 0, 1, 2 }) {           /* entries the publishing request had before */
+        Overlap x(4, 2);
+        fill(x);
+        x.publish(1, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2 && !x.pc.indexed(b[0]));   /* B ties with A and goes */
+        x.publish_tokens(Cache::prompt(1, 2), mine * kBlock);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == (mine > 0 ? 0u : 1u));
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[1]) == (mine > 1 ? 0u : 1u));
+    }
+    g_case = "the engine's binding counts a recompute's hit into the output, and publishes what it had";
+    {
+        Overlap x(64, 2);
+        PCBinding<PrefixCache> binding(&x.pc);
+        const std::vector<int32_t> all = Cache::prompt(1, 2);
+        Request r;
+        r.id = 77;
+        r.prompt.assign(all.begin(), all.begin() + kBlock);
+        r.output.assign(all.begin() + kBlock, all.end());
+        x.publish(1, 2);
+        r.n_cached = 2 * kBlock;
+        binding.note_adopted(r);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 1 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 1);
+        r.cache_counted = 2 * kBlock;
+        binding.note_adopted(r);                       /* nothing past what it has counted */
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 1 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 1);
+        invariants(x);
+    }
+    g_case = "the engine's binding says what a publishing request had";
+    {
+        Overlap x(4, 2);
+        PCBinding<PrefixCache> binding(&x.pc);
+        fill(x);
+        x.publish(1, 2);
+        x.tick();
+        CHECK(x.pc.trim(8) == 2 && !x.pc.indexed(b[0]));
+        Request r;
+        r.id = 77;
+        r.prompt = Cache::prompt(1, 2);
+        r.cache_counted = 2 * kBlock;                  /* it had published both before */
+        CHECK(x.kv.add_sequence(r.id) == RAD_OK && x.kv.ensure(r.id, 2 * kBlock) == RAD_OK);
+        CHECK(binding.insert(r, { x.kv.block_table(r.id, 1) }, 2 * kBlock) == RAD_OK);
+        x.kv.free_sequence(r.id);
+        CHECK(CacheMethodTestAccess::reuse(x.pc, b[0]) == 0 && CacheMethodTestAccess::reuse(x.pc, b[1]) == 0);
+        invariants(x);
+    }
     g_case = "a removed key's count is aged for the time it was gone";
     for (const int epochs : { 0, 1, 8 }) {
         Overlap x(4, 2);
         CHECK(CacheMethodTestAccess::ghost_room(x.pc) == 4);   /* taken at the start, not at the first drop */
-        for (int i = 0; i < 4; ++i) x.publish(0, 2);   /* A came back three times, B once */
+        x.publish(0, 2);
+        for (int i = 0; i < 3; ++i) x.adopt(0, 2);     /* A was reused three times, B once */
         x.tick();
         CHECK(x.pc.trim(8) == 2);
         x.publish(1, 2);
-        x.publish(1, 2);
+        x.adopt(1, 2);
         x.tick();
         CHECK(x.pc.trim(8) == 2 && !x.pc.indexed(b[0]));
         CacheMethodTestAccess::age(x.pc, x.tiers, epochs);
