@@ -488,7 +488,13 @@ def run(url: str, cfg: dict, fixture: dict) -> tuple[dict, dict, dict[str, bytes
     facts = tier_facts(snaps["prime"], snaps["return"])
     reasons += arm_reasons(facts, measured, bool(cfg["pressure"]))
     if sized:
-        if pool_tokens(start) != sized["pool_tokens"]:
+        # Every arm has the same VRAM cap. A host tier takes its copy staging out of VRAM, so a host-tier arm's pool is
+        # smaller than the reference's: that is part of what the tier costs, recorded, not made up. Without a host
+        # tier the pool must be the reference's exactly; with one it must not be larger.
+        facts["pool_tokens"] = pool_tokens(start)
+        facts["pool_tokens_fixture"] = sized["pool_tokens"]
+        if (facts["pool_tokens"] > sized["pool_tokens"]
+                or (not facts["host_mib"] and facts["pool_tokens"] != sized["pool_tokens"])):
             reasons.append("POOL_DIFFERS")
         if facts["host_mib"] and facts["host_mib"] != sized["host_kv_mib"]:
             reasons.append("HOST_SIZE_DIFFERS")

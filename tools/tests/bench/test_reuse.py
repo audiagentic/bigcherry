@@ -334,18 +334,27 @@ def test_returning_conversations_spread_over_age():
     assert reuse.returning(3, 96) == [0, 1, 2] and reuse.returning(5, 0) == [0, 1, 2, 3, 4]
 
 
+TIERED = dict(method="overlap", moved={"to_host": 1, "restored_tokens": 16})
+
+
 @pytest.mark.parametrize("server, want", [
     (dict(pool=1000), []),
     (dict(pool=999), ["POOL_DIFFERS"]),
-    (dict(pool=1000, host_mib=1, method="overlap", moved={"to_host": 1, "restored_tokens": 16}),
-     ["HOST_SIZE_DIFFERS"]),
+    (dict(pool=1001), ["POOL_DIFFERS"]),
+    # a host tier takes its staging out of VRAM: a smaller pool is its cost, a larger one another cap
+    (dict(pool=960, host_mib="HOST", **TIERED), []),
+    (dict(pool=1001, host_mib="HOST", **TIERED), ["POOL_DIFFERS"]),
+    (dict(pool=1000, host_mib=1, **TIERED), ["HOST_SIZE_DIFFERS"]),
 ])
 def test_a_sized_run_must_have_the_pool_and_host_tier_it_was_sized_for(servers, server, want):
     cfg = sized(pressure=False)
     fixture = reuse.make_fixture(servers(pool=1000).url, cfg, TEXT)
+    if server.get("host_mib") == "HOST":
+        server = {**server, "host_mib": fixture["derived"]["host_kv_mib"]}
     _, details, _, reasons = reuse.run(servers(**server).url, cfg, fixture)
     assert [r for r in reasons if r in ("POOL_DIFFERS", "HOST_SIZE_DIFFERS")] == want
     assert details["derived"] == fixture["derived"]
+    assert details["tier"]["pool_tokens"] == server["pool"] and details["tier"]["pool_tokens_fixture"] == 1000
 
 
 def test_the_structural_bound_is_the_best_other_prompt():
@@ -476,3 +485,60 @@ def test_measure_is_one_command_and_no_record_publishes_nothing(servers, tmp_pat
     (tmp_path / "calls").unlink()
     without = [a for a in command if a not in ("--fixture", str(fixture))]
     assert main(without) == 2 and not (tmp_path / "calls").exists()
+
+
+def test_measure_reads_the_owner_receipt_from_its_own_session(servers, tmp_path, monkeypatch):
+    """A reused stored plan's manifest lives in bc-serve's store; the receipt is in the session bc-serve ran."""
+    cfg = small()
+    fixture = tmp_path / "fixture.json"
+    fixture.write_text(json.dumps(reuse.make_fixture(servers().url, cfg, TEXT)))
+    root = build(tmp_path, servers().server.server_address[1])
+    store = tmp_path / "store"
+    store.mkdir()
+    (store / "manifest.json").write_text("{}")
+    asked = []
+
+    def receipt(folder):
+        asked.append(Path(folder))
+        raise ValueError("checked")
+
+    monkeypatch.setattr(workloads, "catalog", lambda: {"reuse-small": cfg})
+    monkeypatch.setattr(served_run.lease, "held_by_this_process", lambda _: True)
+    monkeypatch.setattr(workloads, "live_info", lambda *a: {"manifest": str(store / "manifest.json")})
+    monkeypatch.setattr(workloads.host_facts, "read_owner_start", receipt)
+    command = ["workload", "measure", "reuse-small", "--build", str(root), "--config", "c", "--native-config",
+               str(tmp_path / "arm.yaml"), "--model-root", str(tmp_path), "--fixture", str(fixture),
+               "--work-root", str(tmp_path / "work"), "--runs-root", str(tmp_path / "runs")]
+    assert main(command) == 2
+    [run] = (tmp_path / "runs").iterdir()
+    assert asked == [run / served_run.RUN_SUBDIR]
+
+
+def test_a_record_binds_a_manifest_kept_apart_from_its_owner_session(servers, tmp_path):
+    """bc-serve's reused stored plan: the manifest is in its store, the session that started the server elsewhere."""
+    cfg = small(pressure=True)
+    fixture = reuse.make_fixture(servers().url, cfg, TEXT)
+    extra = {"fixture": tmp_path / "fixture.json"}
+    extra["fixture"].write_text(json.dumps(fixture))
+    metrics, details = workloads.execute("reuse-pressure", servers().url, tmp_path, cfg, extra=extra)
+    from .test_mrc06_producers import _manifest
+
+    owner = tmp_path / "run" / "server"
+    owner.mkdir(parents=True)
+    path, _, _ = _manifest(owner)
+    store = tmp_path / "store"
+    store.mkdir()
+    kept = store / "manifest.json"
+    kept.write_bytes(path.read_bytes())
+    path.unlink()
+    session = json.loads((owner / "session.json").read_text())
+    (owner / "session.json").write_text(json.dumps({**session, "manifest": str(kept)}))
+    details["workload_config"] = cfg
+    row = workloads.make_row("reuse-pressure", cfg, metrics, details, workloads.manifest_info(kept),
+                             run_folder=str(tmp_path / "run"), stamp="2026-11-19T12:00:00+00:00", power={})
+    start = host_facts.read_owner_start(owner)
+    with pytest.raises(workloads.WorkloadError):
+        workloads.publish_record(row, work_root=tmp_path, host_snapshot=start, extra_inputs=extra["inputs"])
+    digest = workloads.publish_record(row, work_root=tmp_path, host_snapshot=start, extra_inputs=extra["inputs"],
+                                      invalid=extra["invalid"], session_dir=owner)
+    assert run_records.RunRecordStore(tmp_path).get_record(digest)["validity"]["state"] == "invalid"
