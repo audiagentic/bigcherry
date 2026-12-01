@@ -2,6 +2,8 @@
  *
  *   bc_kv_cache_cost_bench [method] [ticks]        method: copy-all (default) or overlap
  *   bc_kv_cache_cost_bench held [entries]          overlap's admission with the oldest host-only leaves protected
+ *   bc_kv_cache_cost_bench append                  early publication (--prefix-cache-early-publish): one checkpoint's
+ *                                                  append (4,096 tokens) at prompt depths of 4K, 64K and 262K
  *   bc_kv_cache_cost_bench steps METHOD POOL HOST [TURNS [QUIET]]   the reuse workload's shape (conversations of 64
  *                                                  shared and 192 own entries, twice the pool) at POOL and HOST
  *                                                  entries: each turn a conversation returns and grows, then QUIET
@@ -167,6 +169,45 @@ int held_leaves(int n) {
     }
     return 0;
 }
+/* One request prefilling a 262K-token prompt publishes early at every 4,096 tokens (PrefixCache::append_prompt): the
+ * cost of each append, which should follow the 256 new entries and not the depth. */
+int early_appends() {
+    constexpr int64_t kTokens = 262144, kStep = 4096;
+    Config cfg;
+    cfg.max_seqs = 4;
+    cfg.prefix_cache = true;
+    cfg.checkpoint_interval = 0;
+    cfg.checkpoint_slots = 0;
+    cfg.host_pool_mib = 0;
+    cfg.vram_weights_mib = 1;
+    cfg.gpu_headroom_mib = 1;
+    cfg.vram_kv_mib = (kTokens / kBlock + 1024) * (2 * 1 * 2 * 2 * kBlock) / (1 << 20) + 1;
+    Pools pools;
+    KVManager kv;
+    PrefixCache pc;
+    if (pools.configure(cfg, 0, &rad_malloc_allocator(), &rad_malloc_allocator()) < 0 ||
+        kv.configure(groups(), cfg, pools.kv()) < 0 || pc.configure(cfg, &kv, 0) < 0)
+        return 2;
+    const std::vector<int32_t> t = tokens_of(7, 0, 0, (int)(kTokens / kBlock));
+    if (kv.add_sequence(1) != RAD_OK || kv.ensure(1, kTokens) != RAD_OK) return 2;
+    const std::vector<const std::vector<int32_t>*> tables = { &kv.block_table(1, G) };
+    PrefixCache::Appended had;
+    std::printf("early appends of %lld tokens up to %lld\n", (long long)kStep, (long long)kTokens);
+    for (int64_t at = 0; at < kTokens; at += kStep) {
+        PrefixCache::Appended got;
+        const uint64_t a0 = g_allocs.load(std::memory_order_relaxed);
+        const auto t0 = std::chrono::steady_clock::now();
+        const int rc = pc.append_prompt(1, t.data(), kTokens, {}, tables, at, at + kStep, had.tail, had.tail_gen, &got);
+        const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+        if (rc != RAD_OK || got.indexed != at + kStep) return 3;
+        if (at + kStep == 4096 || at + kStep == 65536 || at + kStep == kTokens)
+            std::printf("  at %7lld tokens: %7.1f us, %llu allocations, %lld entries made\n", (long long)(at + kStep),
+                        us, (unsigned long long)(g_allocs.load(std::memory_order_relaxed) - a0), (long long)got.added);
+        had = got;
+    }
+    return 0;
+}
+
 /* The decode steps of a served workload: between turns the tier tick runs once a step with nothing published. */
 int decode_steps(const char* method, int64_t pool, int64_t host, int turns, int quiet) {
     constexpr int kHead = 64, kOwn = 192, kTurn = 32;
@@ -290,6 +331,7 @@ int decode_steps(const char* method, int64_t pool, int64_t host, int turns, int 
 
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "held") return held_leaves(argc > 2 ? std::atoi(argv[2]) : 430000);
+    if (argc > 1 && std::string(argv[1]) == "append") return early_appends();
     if (argc > 4 && std::string(argv[1]) == "steps")
         return decode_steps(argv[2], std::atoll(argv[3]), std::atoll(argv[4]), argc > 5 ? std::atoi(argv[5]) : 400,
                             argc > 6 ? std::atoi(argv[6]) : 64);

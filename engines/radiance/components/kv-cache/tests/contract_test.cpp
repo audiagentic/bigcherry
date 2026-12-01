@@ -1348,9 +1348,16 @@ void early_publish() {
             CHECK(c.kv.add_sequence(id) == RAD_OK);
             CHECK(c.kv.ensure(id, (int64_t)tokens.size()) == RAD_OK);
         }
-        int append(int64_t from, int64_t upto, const PrefixCache::Appended& had, PrefixCache::Appended* out) {
-            return c.pc.append_prompt(id, tokens.data(), (int64_t)tokens.size(), {}, { c.kv.block_table(id, 1) },
+        int append(int64_t from, int64_t upto, const PrefixCache::Appended& had, PrefixCache::Appended* out,
+                   const std::vector<MMContentKey>& mm = {}) {
+            return c.pc.append_prompt(id, tokens.data(), (int64_t)tokens.size(), mm, { &c.kv.block_table(id, 1) },
                                       from * kBlock, upto * kBlock, had.tail, had.tail_gen, out);
+        }
+        /* Its close: publishes as the scheduler does, then gives its blocks back. */
+        void close() {
+            CHECK(c.pc.insert(id, tokens, {}, { c.kv.block_table(id, 1) }, (int64_t)tokens.size()) == RAD_OK);
+            c.pc.release(id);
+            c.kv.free_sequence(id);
         }
     };
     const std::vector<BlockHash> a = Cache::keys(0, 8);
@@ -1423,12 +1430,114 @@ void early_publish() {
         invariants(x);
         x.kv.free_sequence(l.id);
     }
+    g_case = "early entries stay off the eviction list while their publisher runs, and join it when it ends";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        CHECK(x.pc.resident() == 8 && CacheMethodTestAccess::unlisted(x.pc) == 8 && x.pc.lru_order().empty());
+        invariants(x);
+        l.close();
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 8);
+        CHECK(x.pc.lru_order().back() == a[0]);        /* in chain order, the head most recent */
+        CHECK(x.pc.evict_lru(64) == 8 && x.pc.resident() == 0);   /* pressure after it ends reclaims them */
+        invariants(x);
+    }
+    g_case = "a completed request's entries are copied while a long one still publishes early";
+    {
+        Overlap x(64, 2);
+        Live l(x, 0, 8);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK);
+        x.publish(1, 2);                               /* B, done */
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 2 && x.pc.clean_front() == 2);   /* B copied, A's entries not in the way */
+        for (const TierJob& j : v) CHECK(j.key != a[0] && j.key != a[7]);
+        invariants(x);
+        l.close();
+        CHECK(x.tick().size() == 8);                   /* A's entries once it ended */
+        invariants(x);
+    }
+    g_case = "early entries join the list on every end of their publisher";
+    for (int path = 0; path < 4; ++path) {   /* release with no publication (cancel, failure), reset, close, preemption */
+        Cache x(false);
+        Live l(x, 0, 6);
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 6, {}, &got) == RAD_OK && CacheMethodTestAccess::unlisted(x.pc) == 6);
+        if (path == 0) {
+            x.pc.release(l.id);
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 6);
+            x.kv.free_sequence(l.id);
+            CHECK(x.pc.evict_lru(64) == 6);
+        } else if (path == 1) {
+            x.pc.clear();
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.resident() == 0);
+            x.kv.free_sequence(l.id);
+        } else if (path == 2) {
+            l.close();
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 6);
+        } else {
+            x.pc.end_append(l.id);                  /* a preemption that publishes nothing */
+            CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.lru_order().size() == 6);
+            x.kv.free_sequence(l.id);
+            CHECK(x.pc.evict_lru(64) == 6);
+        }
+        invariants(x);
+    }
+    g_case = "removing an ancestor takes a running publisher's entries below it with it";
+    {
+        Cache x(false);
+        x.publish(0, 4);                                /* done: listed */
+        Live l(x, 0, 8);
+        PrefixCache::Appended got, more;
+        CHECK(l.append(0, 8, {}, &got) == RAD_OK && got.added == 4 && CacheMethodTestAccess::unlisted(x.pc) == 4);
+        CHECK(x.pc.evict_lru(64) == 0);                 /* pressure leaves a head a running publisher hangs on */
+        CHECK(CacheMethodTestAccess::remove(x.pc, a[3]) == 5);   /* a removal (a dead snapshot's cut) takes all below */
+        CHECK(!x.pc.indexed(a[3]) && !x.pc.indexed(a[4]) && !x.pc.indexed(a[7]));
+        CHECK(CacheMethodTestAccess::unlisted(x.pc) == 0 && x.pc.resident() == 3);
+        invariants(x);
+        CHECK(l.append(8, 8, got, &more) == RAD_OK && more.added == 0);
+        x.pc.release(l.id);
+        x.kv.free_sequence(l.id);
+        CHECK(x.pc.evict_lru(64) == 3 && x.pc.resident() == 0);
+        invariants(x);
+    }
+    g_case = "after a preemption a request's earlier early entries no longer count as early";
+    {
+        Cache x(false);
+        Live l(x, 0, 8);
+        PrefixCache::Appended one, two;
+        CHECK(l.append(0, 4, {}, &one) == RAD_OK);
+        /* preempted: it publishes what it has (insert), and runs again under the same id */
+        CHECK(x.pc.insert(l.id, l.tokens, {}, { x.kv.block_table(l.id, 1) }, 4 * kBlock) == RAD_OK);
+        CHECK(l.append(4, 8, one, &two) == RAD_OK && two.added == 4);
+        x.pc.note_adopted(Cache::prompt(0, 10), {}, 0, 8 * kBlock);
+        CHECK(x.pc.stats().early_admissions == 1 && x.pc.stats().early_adopted_tokens == 4 * kBlock);
+        l.close();
+        invariants(x);
+    }
+    g_case = "an early chain is found only under the identity it was published with";
+    {
+        Cache x(false);
+        Live l(x, 0, 6);
+        MMContentKey lora;
+        lora.tok_begin = 0;
+        lora.tok_end = INT32_MAX;
+        lora.hash = 0x4c6f5241ull;
+        PrefixCache::Appended got;
+        CHECK(l.append(0, 4, {}, &got, { lora }) == RAD_OK && got.added == 4);
+        const std::vector<int32_t> longer = Cache::prompt(0, 6);
+        CHECK(x.pc.lookup(longer, {}).n_attn_tokens == 0);
+        CHECK(x.pc.lookup(longer, { lora }).n_attn_tokens == 4 * kBlock);
+        l.close();
+    }
     g_case = "an early append refuses positions that are not whole entries of the prompt";
     {
         Cache x(false);
         Live l(x, 0, 4);
         PrefixCache::Appended got;
-        CHECK(x.pc.append_prompt(l.id, l.tokens.data(), (int64_t)l.tokens.size(), {}, { x.kv.block_table(l.id, 1) },
+        CHECK(x.pc.append_prompt(l.id, l.tokens.data(), (int64_t)l.tokens.size(), {}, { &x.kv.block_table(l.id, 1) },
                                  kBlock / 2, 4 * kBlock, {}, 0, &got) == RAD_E_INVAL);
         CHECK(l.append(0, 5, {}, &got) == RAD_E_INVAL);         /* past the prompt */
         CHECK(x.pc.resident() == 0);

@@ -19,6 +19,11 @@ its close or preemption.
   existing entry is kept as it is, never rebound.
 - VRAM index only: no tier note, host copy, session row or reuse count until the close, whose `insert()` runs as
   before. What a request indexed counts as its own (`Request::cache_counted`).
+- Off the eviction list while the publisher runs (`Entry::unlisted`): lookup and adoption see the entries, but
+  eviction, demotion and an exclusive method's copy front never reach them, so a completed request's entries behind
+  them are copied as usual. They join the LRU on every end of the publisher: its publication at close or preemption
+  (`insert()`), a release without one (cancel, failure), a preemption whether or not it publishes (`end_append`), a
+  reset, or their removal with an ancestor. While it runs, pressure eviction also leaves a prefix its entries hang on.
 - Counters: `radiance:prefix_cache_early_published_total`, `..._early_admissions_total` (admissions that adopted an
   entry whose publisher still ran) and `..._early_adopted_tokens_total`.
 
@@ -29,11 +34,14 @@ its close or preemption.
 positions and the entry it indexed last. A request keeps that cursor in `SchedReq` (`early_indexed`, `early_tail`,
 `early_gen`) and resets it when a preemption takes it back below; `early_off` ends early publication for it when its
 chain changed. Entries a request published early carry `Entry::early_from`, and `note_adopted` counts an adoption of
-one as early while that request still runs. Off, none of this runs: the commit marks nothing and the engine makes no
+one as early while that request still runs and in the same run (a publication epoch, so entries from before a
+preemption no longer count). The block tables are read in place. Off, none of this runs: the commit marks nothing and the engine makes no
 call.
 
 ## Outcome
 
 Card-free tests only: the component's contract cases (append mechanics, parent checks, early adoption counts, no
-reuse count), mem_test (indexed only up to a committed snapshot on a hybrid cache) and sched_test (a running prefill
-publishes up to each committed checkpoint, nothing with the option off). Not run on cards.
+reuse count, off the list until every end of the publisher, a completed request copied while one publishes early,
+the publication epoch after a preemption, ancestor removal, identity), mem_test (indexed only up to a committed snapshot on a hybrid cache) and sched_test (a running prefill
+publishes up to each committed checkpoint, nothing with the option off). Cost bench (`append`): one checkpoint's
+append costs 43-76 us at prompt depths of 4K, 64K and 262K, 256 entries each. Not run on cards.
