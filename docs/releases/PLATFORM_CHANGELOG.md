@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.9.0...bc-platform-2.10.0) (2026-12-01)
+
+
+### New and changed
+
+* **tools:** recorder snapshot contract, generic validation and projection (MRC09 S0) ([#2007](https://github.com/audiagentic/bigcherry/issues/2007)) ([e3d4fd1](https://github.com/audiagentic/bigcherry/commit/e3d4fd160eaaa51f11ef593849d882e6ade40ee3))
+
 ## [2.9.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.8.1...bc-platform-2.9.0) (2026-11-30)
 
 
