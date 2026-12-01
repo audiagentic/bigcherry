@@ -925,6 +925,22 @@ void overlap_method() {
         CHECK(x.slots() == 4 && CacheMethodTestAccess::surplus(x.pc) == 0 && x.pc.clean_front() == 2);
         CHECK(!x.tiers.has_copy(l[0]) && !x.tiers.has_copy(l[1]));
     }
+    g_case = "a surplus copy is kept while the front holds the overlap, and given up when it falls short";
+    {
+        Overlap x(4, 2);                               /* the overlap: 2 */
+        x.publish(0, 2);
+        CHECK(x.tick().size() == 2);                   /* l: the clean front */
+        x.publish(1, 2);
+        CHECK(x.tick().size() == 2 && x.tiers.free_slots() == 0);   /* b too: every slot holds a copy */
+        x.publish(2, 2);                               /* c, no copy */
+        CHECK(x.pc.lookup(Cache::prompt(1, 3), {}).n_attn_tokens == 2 * kBlock);   /* b used again: surplus, behind c */
+        CHECK(x.pc.clean_front() == 2 && CacheMethodTestAccess::surplus(x.pc) == 2);
+        CHECK(!x.pc.writeback_waiting() && x.tick().empty() && CacheMethodTestAccess::surplus(x.pc) == 2);
+        CHECK(x.pc.trim(1) == 1 && x.pc.clean_front() == 1);       /* the front falls below the overlap */
+        const std::vector<TierJob> v = x.tick();
+        CHECK(v.size() == 1 && CacheMethodTestAccess::surplus(x.pc) == 1 && x.pc.clean_front() == 2);
+        invariants(x);
+    }
     g_case = "a surplus copy is freed only for an entry that leaves VRAM before it";
     {
         Overlap x(2, 2);
