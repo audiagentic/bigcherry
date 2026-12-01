@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.2.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.2.1...bc-radiance-2041.2.2) (2026-12-01)
+
+
+### Fixes
+
+* **serving:** judge a heat file's date against the time it was read, not the time the check began ([#2022](https://github.com/audiagentic/bigcherry/issues/2022)) ([bc91f6e](https://github.com/audiagentic/bigcherry/commit/bc91f6eeb87ee5db3c9cec839a0c23070032a801))
+
 ## [2041.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.2.0...bc-radiance-2041.2.1) (2026-12-01)
 
 

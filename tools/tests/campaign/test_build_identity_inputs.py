@@ -49,7 +49,13 @@ class BuildIdentityInputsTests(unittest.TestCase):
     def test_radiance_declares_the_files_its_components_read_outside_their_directories(self) -> None:
         cache = ROOT / "engines/radiance/components/kv-cache"
         sources = {p.relative_to(ROOT).as_posix() for p in cache.iterdir() if p.is_file()}
-        self.assertEqual(set(RADIANCE.repo_inputs), {"engines/radiance/archs.yaml"} | sources)
+        recorder = ROOT / "engines/radiance/components/recorder"
+        recorder_sources = {
+            p.relative_to(ROOT).as_posix() for p in recorder.rglob("*")
+            if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+        }
+        self.assertEqual(set(RADIANCE.repo_inputs),
+                         {"engines/radiance/archs.yaml"} | sources | recorder_sources)
 
     def test_every_out_of_tree_read_is_a_component_a_declared_input_or_test_only(self) -> None:
         components = {f"engines/radiance/components/{name}" for name in (p.name for p in (ROOT / "engines/radiance/components").iterdir() if p.is_dir())}

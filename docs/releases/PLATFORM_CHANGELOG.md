@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.11.1...bc-platform-2.11.2) (2026-12-01)
+
+
+### Fixes
+
+* **serving:** judge a heat file's date against the time it was read, not the time the check began ([#2022](https://github.com/audiagentic/bigcherry/issues/2022)) ([bc91f6e](https://github.com/audiagentic/bigcherry/commit/bc91f6eeb87ee5db3c9cec839a0c23070032a801))
+
 ## [2.11.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.11.0...bc-platform-2.11.1) (2026-12-01)
 
 
