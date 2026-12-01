@@ -1,0 +1,80 @@
+Reused tokens / whole returns per cell for three ways of counting reuse, measured in a scratch copy of the engine;
+only A is in the code. A: counted when a request publishes an entry the index already has, and when a removed key is
+published again. B: counted once when a request adopts the entry; nothing at publication; a removed key returns with its
+aged count only. C: as B, and a removed key's return adds one. The test program has no preemption and runs no two
+identical requests at once, the cases where A counts what was not a reuse.
+
+A reproduces the committed grid (reused, whole) in 18 of 18 cells
+copy-all identical under B and C: True
+
+== overlap (reserve)   reused / whole
+host ws pattern              copy-all      A current        B adopt   C adopt+return
+131072 1.5 carousel            0/0        398832/48       401024/47       398880/47  
+131072 1.5 zipf           446512/79       518800/75       506240/74       518800/75  
+131072 1.5 hot            679040/95       739808/95       738720/94       739808/95  
+131072 3 carousel              0/0        376864/50       381200/51       378080/50  
+131072 3 zipf             905376/142      956960/122      942048/124      954688/122 
+131072 3 hot             1295136/151     1493472/155     1483424/149     1493472/155 
+65536 1.5 carousel             0/0        166208/17       170016/19       168880/19  
+65536 1.5 zipf            214464/46       271136/51       252400/49       271136/51  
+65536 1.5 hot             471440/62       482592/59       482592/59       482592/59  
+65536 3 carousel               0/0        171104/19       171632/23       169456/20  
+65536 3 zipf              396208/68       498304/65       479712/65       498304/65  
+65536 3 hot               811424/97       899440/100      897104/100      893392/97  
+32768 1.5 carousel           224/0         50032/8         49856/8         49856/8   
+32768 1.5 zipf            119408/27       143408/31       144560/30       136864/30  
+32768 1.5 hot             256832/45       273216/49       273216/49       273216/49  
+32768 3 carousel             176/0         48576/5         47696/5         47696/5   
+32768 3 zipf              238272/44       293328/50       277440/47       292304/48  
+32768 3 hot               449616/61       550736/70       544448/70       550736/70  
+A: sum 8,332,816 / 1069; cells under copy-all: reused 0, whole 4
+B: sum 8,243,328 / 1063; cells under copy-all: reused 0, whole 6; vs A reused up 5 down 11, whole up 4 down 7
+C: sum 8,318,160 / 1065; cells under copy-all: reused 0, whole 4; vs A reused up 3 down 7, whole up 2 down 4
+
+== overlap (step)   reused / whole
+host ws pattern              copy-all      A current        B adopt   C adopt+return
+131072 1.5 carousel            0/0        373136/36       386864/39       373872/39  
+131072 1.5 zipf           446512/79       494496/70       502160/72       513312/71  
+131072 1.5 hot            679040/95       711296/90       720768/91       712352/90  
+131072 3 carousel              0/0        368976/42       392320/41       389264/45  
+131072 3 zipf             905376/142      917312/119      925728/121      908768/121 
+131072 3 hot             1295136/151     1305776/123     1296784/124     1308608/127 
+65536 1.5 carousel             0/0        225136/23       223264/25       223264/25  
+65536 1.5 zipf            214464/46       262928/47       266768/50       262928/47  
+65536 1.5 hot             471440/62       483776/60       483648/60       483776/60  
+65536 3 carousel               0/0        215184/23       205200/22       205200/22  
+65536 3 zipf              396208/68       534544/72       551776/70       517696/72  
+65536 3 hot               811424/97       899904/103      894240/103      895120/104 
+32768 1.5 carousel           224/0        110480/15       110480/15       110480/15  
+32768 1.5 zipf            119408/27       173616/30       183200/32       173616/30  
+32768 1.5 hot             256832/45       276256/49       276256/49       276256/49  
+32768 3 carousel             176/0        108928/10       105728/10       105728/10  
+32768 3 zipf              238272/44       322448/48       316768/47       327376/48  
+32768 3 hot               449616/61       590896/74       585392/73       585056/75  
+A: sum 8,375,088 / 1034; cells under copy-all: reused 0, whole 5
+B: sum 8,427,344 / 1044; cells under copy-all: reused 0, whole 5; vs A reused up 8 down 8, whole up 8 down 5
+C: sum 8,372,672 / 1050; cells under copy-all: reused 0, whole 5; vs A reused up 6 down 7, whole up 8 down 1
+
+== overlap (batch)   reused / whole
+host ws pattern              copy-all      A current        B adopt   C adopt+return
+131072 1.5 carousel            0/0        338912/35       394672/42       384832/36  
+131072 1.5 zipf           446512/79       519856/70       494336/72       519152/73  
+131072 1.5 hot            679040/95       737568/94       734864/93       737568/94  
+131072 3 carousel              0/0        376480/44       383392/40       388624/44  
+131072 3 zipf             905376/142      996336/131      971408/127      978832/132 
+131072 3 hot             1295136/151     1407264/131     1386624/132     1398784/130 
+65536 1.5 carousel             0/0        215136/23       212592/23       212592/23  
+65536 1.5 zipf            214464/46       280944/51       263072/49       280944/51  
+65536 1.5 hot             471440/62       479600/59       483056/61       479600/59  
+65536 3 carousel               0/0        212544/22       204912/22       204912/22  
+65536 3 zipf              396208/68       511632/66       521136/67       508400/66  
+65536 3 hot               811424/97       928768/102      921056/100      921056/100 
+32768 1.5 carousel           224/0        117488/13       108336/17       108336/17  
+32768 1.5 zipf            119408/27       174528/31       180512/32       174528/31  
+32768 1.5 hot             256832/45       276256/49       276256/49       276256/49  
+32768 3 carousel             176/0         98608/11        97456/11        97456/11  
+32768 3 zipf              238272/44       331792/51       323904/48       331232/49  
+32768 3 hot               449616/61       588608/73       581600/71       584000/74  
+A: sum 8,592,320 / 1056; cells under copy-all: reused 0, whole 6
+B: sum 8,539,184 / 1056; cells under copy-all: reused 0, whole 6; vs A reused up 5 down 12, whole up 7 down 7
+C: sum 8,587,104 / 1061; cells under copy-all: reused 0, whole 6; vs A reused up 2 down 11, whole up 5 down 3

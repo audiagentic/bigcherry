@@ -1,7 +1,8 @@
 # RSC30 slice 2: the overlap cache method
 
 2026-12-01. Plan RSC30, design `docs/design/radiance-kv-cache-methods.md`. Patch `rad0082_kv_cache_method` in
-`experiment.tier-offload`. `overlap` is not yet run on cards; `copy-all` stays the default.
+`experiment.tier-offload`. `overlap` has run on cards for its cost to decode and prefill only, not for retention;
+`copy-all` stays the default.
 
 The designs tried before `overlap` (`bounded-writeback`, `owner`, `owner+stable`, `owner+gate`, `owner:1xres`) are on
 branch `feat/rsc30-bounded-writeback`, head `f1b1479c9`, the record of those experiments with their remaining result
@@ -25,7 +26,7 @@ Sums over the 18 cells:
 |---|---|---|---|---|
 | `copy-all` | 6,284,128 | 917 | - | 7 |
 | `overlap` (reserve) | 8,332,816 | 1,069 | 109,243 / 346 (0.32% not) | 343 |
-| `overlap` (step) | 8,375,088 | 1,034 | 109,534 / 622 (0.56% not) | 608 |
+| `overlap` (step) | 8,375,088 | 1,034 | 109,529 / 622 (0.56% not) | 608 |
 | `overlap` (batch) | 8,592,320 | 1,056 | 107,633 / 508 (0.47% not) | 512 |
 
 - Every size reuses at least as many tokens as `copy-all` in all 18 cells.
@@ -47,14 +48,28 @@ Sums over the 18 cells:
   after each operation, and the contract cases at the points they name. Closure does not mean host memory holds every entry that left VRAM:
   admission by reuse count refuses some.
 
-### The retention fixes (`carousel-grid-retention-fixes.txt`)
+### What c1871278c changed (`carousel-grid-c1871278c-change.txt`)
 
 The first grid of this slice looked for the host's oldest leaf among only its 64 oldest entries, so a long run of
 entries with children hid every victim: admission then skipped the comparison and a short front got no room. It also
-kept the copy of an entry used while that copy was out. With both fixed, per cell before and after is in the file;
-`copy-all` is unchanged in every cell. The sums rose at all three sizes (reserve +208,624 tokens), but not in every cell:
-reused tokens fell in 2 cells at the reserve size, 6 at the step size and 5 at the copy-batch size. The largest change is
-host 131,072 1.5x strict carousel, 221,440 to 398,832 at the reserve size.
+kept the copy of an entry used while that copy was out. c1871278c fixed both and, in the same commit, aged and widened
+the memory of removed keys. The file compares each cell before and after that **whole commit**; it does not separate
+the changes. `copy-all`'s retention figures are unchanged in every cell. The sums rose at all three sizes (reserve
++208,624 tokens), but not in every cell: reused tokens fell in 2 cells at the reserve size, 6 at the step size and 5 at
+the copy-batch size. The largest change is host 131,072 1.5x strict carousel, 221,440 to 398,832 at the reserve size.
+
+### What the reuse count counts (`carousel-reuse-count-variants.txt`)
+
+The count is **not** taken from cache hits. It rises when a request **publishes**, at its close or at a preemption, an
+entry the index already has, or a removed key it remembers; a lookup counts nothing. So:
+- a hit counts only if that request goes on to publish;
+- a preempted request counts its own entries when it publishes them again;
+- two identical requests running at once count each other without either having hit the cache.
+
+The design's intent is a count of real reuse. Counting once when a request adopts an entry was measured in a scratch
+copy, with and without counting a removed key's return. Neither is a retention gain in the carousel: at the reserve
+size reused tokens move by -1.1% without the return and -0.2% with it, mixed by cell. The carousel has none of the
+second and third cases above, so it cannot show what those variants fix. The code is unchanged.
 
 ### Against the earlier experiment figures (`carousel-vs-experiment.txt`)
 
@@ -86,8 +101,48 @@ an entry.
 so their p99s are over different events. `copy-all`'s milliseconds are its walk of every resident entry for copied ones;
 `main` before prefix closure (`c67672b69`) measured about 160 ms median for it under an earlier form of this bench that
 trimmed every tick. The index of host-only leaves costs `overlap` an allocation for each entry that leaves VRAM: with it
-the release rose from about 6.3 to 7.7 ms and publication's median from about 108 to 126 us. The bench is a synthetic
+the release rose from about 6.3 to 7.7 ms and publication's median from about 108 to 126 us. That release is one call
+under the scheduler lock, and larger subtrees take proportionally longer. The bench is a synthetic
 pressure pattern, so these are costs of the code paths, not a prediction of step time on cards.
+
+**Admission past protected leaves.** Each entry leaving VRAM for a full host walks past every older host-only leaf
+that is protected (held by a waiting request, spared by a restore, a snapshot being saved) or has a job out. These
+protections are checked before the tier's lock is taken. At 430,000 host-only leaves, per entry, median / p99: none
+held 0.5 / 3.4 us, 64 held 0.7 / 9.1 us, 1,024 held 5 / 44 us, 16,384 held 254 / 737 us, all held 25 / 26 ms. A
+chain has at most one leaf at its end, so the number skipped grows with the chains in use, not with the host's size;
+the last row is not a state requests can produce at ordinary queue lengths. The cost is per entry leaving VRAM. No
+further index is added.
+
+**If allocation fails** while a removed subtree is being remembered, nothing is removed, but the memory of removed keys
+may already hold some of them and have forgotten older ones. That changes later admission decisions only; it holds no
+block or host slot.
+
+## Cards: `overlap` against `off` and `copy-all`, cost only (`gpu-a-c1871278c.txt`)
+
+Commit `c1871278c`, three cards (two gfx1100, one gfx1201), `qwen27b-tp3-long-q8` scaled to 1/8 (`max-model-len`
+114,688, `gpu-headroom-mib` 10240), host tier 12,288 MiB, the arms differing only in the tier being off or its method.
+`overlap` at the reserve size.
+
+- Decode (8 streams for 180 s, one client sending new 8,000-token prompts), two passes in opposite orders. Neither
+  method's median differs from `off` by more than `off`'s own two runs differ (0.24 ms). p99 means are about 0.65 ms
+  above `off`'s for both, less than `off`'s own spread (0.74 ms).
+- Prefill (that client alone for 120 s), order off, copy-all, overlap, overlap, copy-all, off. Median per-prompt rate:
+  `copy-all` 1.3% and `overlap` 0.9% below `off`. By the engine's total time for the same 190 steps they are the same:
+  +0.88% and +0.84%. So both cost about 1% of prefill; **these runs do not show one cheaper than the other**.
+- `overlap` moved 12.9 GB to the host against `copy-all`'s 14.4 GB in the prefill runs, with no host drops against 225
+  and 250. The entry next to leave VRAM had its copy every time it was reclaimed (90, 91, 23, 23 times).
+- No request errors, transfer or verify failures, and no restore or flush waited on a copy.
+- **Limits:** nothing was restored or promoted in any run, so this says nothing about benefit; one overlap size; two
+  runs an arm; the tier tick's own time is not reported by the engine and was not measured on cards; per-step times
+  were not recorded.
+
+**`copy_ms` and `copy_ms_max`** (`/sessions`) run from just before a copy batch is queued on each card's transfer
+stream, ordered after everything already queued on its compute stream, to the moment the step loop sees every card's
+copy done. It looks once an iteration without waiting, so usually at a step's end. They therefore include waiting
+behind compute and the delay in noticing, and are **not** transfer time or time anything stalled: batches averaged
+about 0.6 s in the prefill runs, whose prefill steps averaged about 0.67 s, and 0.11 s while decoding. The longest was
+2.2 s. Only the flush that makes room waits for a copy; no run had one. With per-step times not recorded, the longest
+batch cannot be placed against a particular step.
 
 ## Cards: the earlier methods (`gpu-decode-prefill.txt`)
 
@@ -103,4 +158,4 @@ gfx1201), `qwen27b-tp3-long-q8` scaled to 1/8 (`max-model-len` 114,688, `gpu-hea
   prefill rate: off 2,468.8 and 2,471.5 tokens/s; `copy-all` 1.2% lower, `owner+stable` 1.1%, `owner:1xres` 1.4%.
   Copy batches were in flight for 38 to 58 s of each 120 s.
 - Every run: no request errors, transfer failures or verify failures.
-- No retention run on cards yet.
+- No retention run on cards yet, for these or for `overlap`.

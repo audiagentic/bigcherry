@@ -136,7 +136,10 @@ leaving is removed, with its subtree. An entry leaving VRAM that a waiting reque
 descendant, stays whatever its count.
 
 **Reuse count.** One per cache record, counted when a request publishes an entry the index already has. A lookup does
-not count: the scheduler also looks up to price a preemption and retries admissions, so lookups are not requests. Every key
+not count: the scheduler also looks up to price a preemption and retries admissions, so lookups are not requests.
+Publication stands in for reuse imperfectly: a hit by a request that never publishes is missed, a preempted request
+counts its own entries again, and identical requests running at once count each other. Counting at adoption is not yet
+done (see the RSC30 slice 2 evidence). Every key
 removed for room, an entry's descendants with it, is remembered with its count and the time, the latest as many as the
 host holds (that room is taken at start); its return counts too. Counts halve once for every host-capacity of
 admissions, applied when read, and a removed key's count ages the same while it is gone.

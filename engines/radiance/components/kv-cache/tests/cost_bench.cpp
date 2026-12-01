@@ -1,6 +1,7 @@
 /* cost_bench.cpp -- step-thread CPU cost of the host KV tier at about a million cache entries, card-free.
  *
  *   bc_kv_cache_cost_bench [method] [ticks]        method: copy-all (default) or overlap
+ *   bc_kv_cache_cost_bench held [entries]          overlap's admission with the oldest host-only leaves protected
  *
  * The cache is filled with deep chains (64 conversations of 8,192 entries) and wide trees (16 shared heads of 64
  * entries with 128 branches of 192 entries each), about 860,000 entries in a pool a little larger and a host tier half
@@ -87,9 +88,84 @@ std::vector<int32_t> tokens_of(int head, int branch, int head_blocks, int blocks
     }
     return t;
 }
+
+/* The admission of one entry leaving VRAM to a full host walks past every older host-only leaf that is protected.
+ * `n` one-entry conversations fill the host's permanent part, then the oldest S of them are held, as waiting
+ * requests hold their chains, and newcomers leave VRAM one at a time. S = n is every leaf protected: no incumbent,
+ * and the whole set walked. */
+int held_leaves(int n) {
+    constexpr int kOverlap = 64, kProbes = 41;
+    std::printf("admission past protected host-only leaves: %d host-only leaves, %d probes each\n", n, kProbes);
+    for (const int held : { 0, 64, 1024, 16384, n }) {
+        Config cfg;
+        cfg.max_seqs = 4;
+        cfg.prefix_cache = true;
+        cfg.checkpoint_interval = 0;
+        cfg.checkpoint_slots = 0;
+        cfg.host_pool_mib = 0;
+        cfg.vram_weights_mib = 1;
+        cfg.gpu_headroom_mib = 1;
+        cfg.vram_kv_mib = 4;
+        Pools pools;
+        KVManager kv;
+        PrefixCache pc;
+        IdleTiers tiers;
+        if (pools.configure(cfg, 0, &rad_malloc_allocator(), &rad_malloc_allocator()) < 0 ||
+            kv.configure(groups(), cfg, pools.kv()) < 0 || pc.configure(cfg, &kv, 0) < 0)
+            return 2;
+        IdleTiers::Config c;
+        c.entry_bytes = 64;
+        c.host_cap_bytes = (int64_t)(n + kOverlap) * c.entry_bytes;
+        c.block_tokens = kBlock;
+        c.method = "overlap";
+        if (tiers.configure(c) < 0 || !tiers.host_on()) return 2;
+        pc.set_tiers(&tiers);
+        tiers.set_drop_sink([&pc](const BlockHash& h) { pc.drop_offdevice(h); });
+        pc.note_reserve(G, kOverlap);
+        std::vector<TierJob> jobs;
+        auto tick = [&] {
+            jobs.clear();
+            if (pc.writeback_waiting()) pc.plan_writeback(256, &jobs);
+            for (const TierJob& j : jobs) tiers.report(j, true);
+        };
+        auto publish = [&](int i) {
+            const std::vector<int32_t> t = tokens_of(i, 0, 0, 1);
+            const uint64_t id = (uint64_t)i + 1;
+            if (kv.add_sequence(id) != RAD_OK || kv.ensure(id, kBlock) != RAD_OK) return false;
+            pc.insert(id, t, {}, { kv.block_table(id, G) }, kBlock);
+            kv.free_sequence(id);
+            return true;
+        };
+        int next = 0;
+        for (; next < n; ++next) {
+            if (!publish(next)) return 2;
+            tick();
+            (void)pc.trim(1);
+        }
+        for (int i = 0; i < held; ++i) {
+            std::vector<int32_t> t = tokens_of(i, 0, 0, 1);
+            t.push_back(0);                            /* hold() takes the blocks before the last token */
+            pc.hold(1000000000ull + (uint64_t)i, t, {});
+        }
+        Phase p{ "admit one", {}, {} };
+        const int64_t evicted = pc.stats().evictions, indexed = pc.size();
+        for (int k = 0; k < kProbes; ++k, ++next) {
+            if (!publish(next)) return 2;
+            tick();
+            timed(p, [&] { (void)pc.trim(1); });
+        }
+        std::printf("  held %d: host-only %lld, removed %lld, indexed %lld -> %lld\n", held,
+                    (long long)tiers.host_only_entries(), (long long)(pc.stats().evictions - evicted),
+                    (long long)indexed, (long long)pc.size());
+        p.print();
+        if (held >= n) break;
+    }
+    return 0;
+}
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "held") return held_leaves(argc > 2 ? std::atoi(argv[2]) : 430000);
     const char* method = argc > 1 ? argv[1] : "copy-all";
     const int ticks = argc > 2 ? std::atoi(argv[2]) : 400;
     struct Conv { int head, branch, head_blocks, blocks; };

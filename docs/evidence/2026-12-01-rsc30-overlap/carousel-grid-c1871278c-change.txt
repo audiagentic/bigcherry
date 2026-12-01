@@ -1,4 +1,4 @@
-Per cell, before -> after the two retention fixes (any-leaf victim search; a copy not kept after a use).
+Per cell before and after the whole c1871278c change (leaf index, a use while the copy is out, aged and descendant ghost counts, ghost room taken at start); not an A/B of any one of them.
 reused tokens (whole returns); copy-all is unchanged in every cell: True
 
 host 131072, 1.5x, carousel: copy-all 0 (0/114)

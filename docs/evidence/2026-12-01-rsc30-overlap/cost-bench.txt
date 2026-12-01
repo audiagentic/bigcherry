@@ -63,3 +63,17 @@ after 400 ticks: 859360 entries indexed, 807904 resident, to_host 108800, host_d
   evict(16)      median      16.4 us  p99      29.0 us  max     283.3 us  allocs median     73 max       74
   release of a deep conversation, 65568 entries over 8:
   release        median    7680.9 us  p99    7927.0 us  max    7927.0 us  allocs median      3 max        5
+
+Command: bc_kv_cache_cost_bench held 430000 (code with this file's commit), host backend, no GPU, load average about 1.
+One-entry conversations; the oldest S held as waiting requests hold their chains; 41 single-entry admissions timed.
+admission past protected host-only leaves: 430000 host-only leaves, 41 probes each
+  held 0: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median       0.5 us  p99       3.4 us  max       3.4 us  allocs median      3 max        5
+  held 64: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median       0.7 us  p99       9.1 us  max       9.1 us  allocs median      3 max        5
+  held 1024: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median       5.2 us  p99      44.3 us  max      44.3 us  allocs median      3 max        5
+  held 16384: host-only 430000, removed 41, indexed 430000 -> 430000
+  admit one      median     254.2 us  p99     737.1 us  max     737.1 us  allocs median      3 max        5
+  held 430000: host-only 430001, removed 40, indexed 430000 -> 430001
+  admit one      median   24628.3 us  p99   26297.1 us  max   26297.1 us  allocs median      3 max        5

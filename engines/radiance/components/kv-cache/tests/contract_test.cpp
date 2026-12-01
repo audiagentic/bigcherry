@@ -1049,6 +1049,59 @@ void overlap_method() {
         invariants(x);
         CHECK(x.tick().size() == (lands ? 2u : 4u) && x.pc.clean_front() == 4);   /* copied again in turn */
     }
+    g_case = "two uses while the copy is out give its slot back once";
+    {
+        Overlap x(64, 2);
+        x.publish(0, 4);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(4, &v);
+        for (int use = 0; use < 2; ++use)
+            CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+        for (const TierJob& j : v) x.tiers.report(j, true);
+        CHECK(x.slots() == 2 && x.pc.clean_front() == 2);
+        invariants(x);
+        CHECK(x.tick().size() == 2 && x.slots() == 4);
+    }
+    /* Entries removed while their copies are out: removed for good, or published again under the same keys before
+     * the old copies report. */
+    for (const bool again : { false, true }) {
+        g_case = again ? "the same keys published again before an old copy reports"
+                       : "the cache cleared while copies are out";
+        for (const bool lands : { true, false }) {
+            Overlap x(64, 2);
+            const int64_t all = x.kv.free_blocks(1);
+            x.publish(0, 4);
+            std::vector<TierJob> v;
+            x.pc.plan_writeback(4, &v);
+            CHECK(v.size() == 4);
+            CHECK(x.pc.lookup(Cache::prompt(0, 3), {}).n_attn_tokens == 2 * kBlock);
+            x.pc.clear();
+            CHECK(x.pc.size() == 0 && x.kv.free_blocks(1) == all - 4);   /* the copies still read them */
+            if (again) x.publish(0, 4);
+            for (const TierJob& j : v) x.tiers.report(j, lands);
+            x.pc.settle();
+            CHECK(x.slots() == 0 && x.pc.clean_front() == 0);
+            CHECK(x.kv.free_blocks(1) == all - (again ? 4 : 0));         /* the old blocks, once each */
+            invariants(x);
+            if (!again) continue;
+            CHECK(x.pc.resident() == 4 && x.tick().size() == 4 && x.slots() == 4 && x.pc.clean_front() == 4);
+        }
+    }
+    g_case = "an entry evicted while its copy is out";
+    for (const bool lands : { true, false }) {
+        Overlap x(64, 2);
+        const int64_t all = x.kv.free_blocks(1);
+        x.publish(0, 4);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(4, &v);
+        PCBinding<PrefixCache> binding(&x.pc);         /* no flush: the copies stay out */
+        CHECK(binding.evict(4) >= 0 && x.pc.size() == 0);
+        CHECK(x.kv.free_blocks(1) == all - 4);
+        for (const TierJob& j : v) x.tiers.report(j, lands);
+        x.pc.settle();
+        CHECK(x.slots() == 0 && x.kv.free_blocks(1) == all);
+        invariants(x);
+    }
     g_case = "a removed key's count is aged for the time it was gone";
     for (const int epochs : { 0, 1, 8 }) {
         Overlap x(4, 2);
