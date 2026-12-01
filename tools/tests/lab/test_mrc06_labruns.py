@@ -100,6 +100,7 @@ def make_run(root: Path, *, state="running", events=None):
                     }
                 ],
                 "errors": [],
+                "recorder": {"status": "unavailable", "reason": "capture_incomplete"},
             }
         )
     )

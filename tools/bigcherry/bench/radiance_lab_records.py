@@ -483,6 +483,7 @@ def publish_probe(
         feature_states=c["feature_states"],
         validity={"state": "unverified", "reason_codes": ["VA25_NOT_ATTESTED"]},
         session_id=c["run_id"],
+        recorder_run_dir=c["run_dir"],
     )
 
 
@@ -613,6 +614,7 @@ def publish_rsc02_arm(
             "state": "unverified",
             "reason_codes": ["VA25_NOT_ATTESTED"],
         },
+        recorder_run_dir=run_dir,
     )
 
 
@@ -651,4 +653,5 @@ def publish_native_lab(run_dir: Path, sidecar: Path, *,
         host_facts=_host(host_snapshot), feature_states=c["feature_states"],
         validity={"state": "unverified", "reason_codes": ["VA25_NOT_ATTESTED"]},
         session_id=c["run_id"],
+        recorder_run_dir=c["run_dir"],
     )

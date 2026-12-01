@@ -81,6 +81,7 @@ def _manifest(root: Path):
     start_file.write_text(json.dumps(start))
     (root / "session.json").write_text(json.dumps({
         "schema_version": 1, "state": "running", "manifest": str(path),
+        "recorder": {"status": "unavailable", "reason": "capture_incomplete"},
         "started_at": "2026-11-19T11:59:58Z",
         "host_facts_start_sha256": hashlib.sha256(start_file.read_bytes()).hexdigest(),
     }))
