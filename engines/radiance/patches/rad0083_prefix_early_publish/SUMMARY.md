@@ -19,6 +19,11 @@ its close or preemption.
   existing entry is kept as it is, never rebound.
 - VRAM index only: no tier note, host copy, session row or reuse count until the close, whose `insert()` runs as
   before. What a request indexed counts as its own (`Request::cache_counted`).
+- A request that closes over a publisher's entries tells the tiers nothing of them: they learn them, once, when the
+  publisher ends. A publisher joins only the entries it made, matched by key and generation, so a key removed and
+  made again by another publisher stays that one's.
+- `append_prompt` makes an entry's list of blocks and does its other allocation before the entry takes its blocks,
+  so a failed allocation leaves neither a block it cannot give back nor an empty entry in the index.
 - Off the eviction list while the publisher runs (`Entry::unlisted`): lookup and adoption see the entries, but
   eviction, demotion and an exclusive method's copy front never reach them, so a completed request's entries behind
   them are copied as usual. They join the LRU on every end of the publisher: its publication at close or preemption
@@ -42,6 +47,14 @@ call.
 
 Card-free tests only: the component's contract cases (append mechanics, parent checks, early adoption counts, no
 reuse count, off the list until every end of the publisher, a completed request copied while one publishes early,
-the publication epoch after a preemption, ancestor removal, identity), mem_test (indexed only up to a committed snapshot on a hybrid cache) and sched_test (a running prefill
+the publication epoch after a preemption, ancestor removal, identity; a follower closing over a running publisher's
+head under both methods; a key made again after a cut, with the first publisher cancelled, preempted and closing;
+LoRA, control-vector and picture identity through the engine's binding, each of which fails if its key is left out;
+two publishers with a host tier too small, under demand, trim and eviction; each allocation of an early append
+failing), mem_test (indexed only up to a committed snapshot on a hybrid cache) and sched_test (a running prefill
 publishes up to each committed checkpoint, nothing with the option off). Cost bench (`append`): one checkpoint's
-append costs 43-76 us at prompt depths of 4K, 64K and 262K, 256 entries each. Not run on cards.
+append costs 43-76 us at prompt depths of 4K, 64K and 262K, 256 entries each; it measures the cache's append alone, with one KV group and no checkpoints. The cost of the
+scheduler's publication on real geometry is to be read from rad0084's publication bands on cards; prompts of 262K
+need a full-size run. Not driven card-free: the scheduler's own admission and preemption loops with early entries
+under memory pressure. Per-rank ordering of a follower's read behind the publisher's writes is not shown. Not run on
+cards.
