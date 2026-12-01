@@ -1,30 +1,25 @@
-# rad0085_recorder — MRC09
+# rad0085_recorder
 
-**State:** Experimental only; host-only card-free composition verified. GPU
-performance qualification is outstanding.
+**Status:** untested
+**Plan item:** MRC09
 
-Managed native integration of the typed recorder from
-`engines/radiance/components/recorder`. The patch is selected exclusively by
-`experiment.tier-offload` after rad0084. The fixed-declaration registry and
-providers are constructed and frozen before the model is ready and remain
-owned by that model's serving lifecycle. Its process generation and sanitized
-served-model identity come from the engine, not an HTTP request.
+## Summary
 
-`GET /admin/recorder/snapshot` is model-directed, guarded like other admin
-routes, never wakes a parked model, never reuses a cached `/sessions`
-response, and returns `Cache-Control: no-store`. There is no background
-collector, timer, scheduler-step hook or per-request worker thread.
+Features register typed fields with a recorder (BigCherry's `engines/radiance/components/recorder`), and
+`GET /admin/recorder/snapshot` returns them on request. Adding a feature's figures needs only a new provider. Two
+providers exist: the host KV tier (rank 0; always registered, `host_on` false with zeros when the tier is off; capped
+ticks and issued entries by the kind of step beside them) and the scheduler's published step counts and queue gauges.
+Step-time histograms stay on `/stats`.
 
-The host-KV provider always registers, reads rank 0 only, reports
-`host_on=false` with zeros when disabled, and includes capped *ticks* under
-`paced_ticks` and issued *entries* by idle/prefill/decode/unknown/flush
-step kind. `host_bytes` and `copy_ns_max` are gauges. Scheduler step counts
-and queue gauges use `Scheduler::observed_metrics()`, which reads published
-state; histogram bins stay on `/stats` and are not projected as v1 metrics.
+## Outcome
 
-The recorder's maximum JSON size is computed from immutable declarations.
-No unsupported transport or owner byte ceiling is imposed. Native and Python
-wire-contract tests, keyed-HTTP and Front routing tests, build-input tests,
-and package/recipe selection tests are card-free; see the designated S1b
-report for commands and results. GPU throughput and prefill/decode
-non-regression must be measured before promotion.
+Card-free only: registry, wire format checked by the platform validator, and the route (operator access, API key,
+model selection, a parked model is not woken, no cached or stored response). Not run on cards; its effect on decode and
+prefill speed, with the route unused and used, is not measured, so it stays experimental.
+
+## Detail
+
+The registry and providers are built and frozen before the model is ready and live as long as the serving model. There
+is no background collector, timer, step hook or per-request thread: nothing runs unless the route is requested. The
+scheduler provider reads published state only. The largest possible snapshot size follows from the fixed declarations
+and is logged at start; no other size limit is imposed.

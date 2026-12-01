@@ -8,4 +8,4 @@ backend = "agnostic"
 plan-ids = ["MRC09"]
 requires = ["rad0084_step_time_histogram"]
 conflicts = []
-tags = ["recorder"]
+tags = []
