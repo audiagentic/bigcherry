@@ -148,6 +148,13 @@ CORE_SCHED_MEM_IFACE_H = FilePatch(path="core/sched/mem_iface.h", language="none
           '    void note_reserve(int32_t group, int64_t blocks) override { m->note_reserve(group, blocks); }'),
 ))
 
+CORE_SCHED_SCHEDULER_H = FilePatch(path="core/sched/scheduler.h", language="none", description="Scheduler::beside_decode_only: whether the step beside a tier copy is decode-only", edits=(
+    _edit('kv-cache-scheduler-h-1',
+          '    SchedMetrics         observed_metrics() const;\n',
+          '    SchedMetrics         observed_metrics() const;\n    /* The step a tier copy planned now runs beside carries only decode rows: one issued ahead (always decode-only),\n     * or the next one when no running prompt has prefill left and none waits. False when idle. */\n    bool                 beside_decode_only() const;\n',
+          '    /* The step a tier copy planned now runs beside carries only decode rows: one issued ahead (always decode-only),'),
+))
+
 CORE_SCHED_SCHEDULER_CPP = FilePatch(path="core/sched/scheduler.cpp", language="none", description="the reserve trim reports its reserve to the prefix cache", edits=(
     _edit('kv-cache-scheduler-cpp-1',
           '        const int64_t reserve = total / 4;          /* a quarter of the pool stays free */\n',
@@ -352,4 +359,4 @@ CORE_SERVER_DASHBOARD_CPP = FilePatch(path="core/server/dashboard.cpp", language
           '    o["cache_method"] = c.cache_method;'),
 ))
 
-PATCHES = (CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)
+PATCHES = (CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)
