@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261201_212525_a-served-session-now-records-t_3793",
+  "files": [
+    "engines/radiance/components/serving/recorder_capture.cpp",
+    "engines/radiance/components/serving/recorder_capture.h",
+    "engines/radiance/components/serving/session.cpp",
+    "tools/bigcherry/core/recorder.py",
+    "tools/bigcherry/core/measurement_producers.py"
+  ],
+  "plan-item-ids": [
+    "MRC09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve reads the engine's recorder snapshot once before it stops the engine and writes it as one bounded file in the run folder, referenced from session.json; a failed start, early exit, timeout, missing endpoint or write failure is recorded as unavailable with a reason, never as zeros. Waits use the existing health and stop-grace timings. Run records ingest it generically with a numeric projection. MRC09 S2.",
+  "timestamp-utc": "2026-12-01T21:25:25.097498Z",
+  "user-summary-candidate": "A served session now records the engine's end-of-run recorder totals, or says why they are unavailable."
+}

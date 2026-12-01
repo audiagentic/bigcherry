@@ -545,6 +545,7 @@ def publish_record(
             "native_session": session_path.read_bytes(),
         },
         host_facts=facts, feature_states=states,
+        recorder_run_dir=owner_dir,
         validity={"state": "invalid", "reason_codes": invalid} if invalid else
         {"state": "unverified", "reason_codes": ["ATTESTATION_MISSING"]},
     )

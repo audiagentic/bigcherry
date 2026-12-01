@@ -7,6 +7,7 @@
 // socket only, inherited configuration never reaches a child.
 #include "power_transaction.h"
 #include "session.h"
+#include "recorder_capture.h"
 #include "test_native_session_fixture.h"
 
 #include <regex>
@@ -26,6 +27,7 @@
 #include <set>
 #include <sstream>
 #include <thread>
+#include <latch>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -2070,6 +2072,195 @@ void premeasurement_manifest_hook_integration() {
     }
 }
 
+// MRC09 S2: card-free integration with the same owner stop path as production.
+Json recorder_fixture() {
+    const Json field = {
+        {"name", "counter"}, {"type", "i64"}, {"unit", "entries"},
+        {"kind", "counter"}, {"phase", "decode"}, {"better", "higher"},
+        {"comparable", true},
+    };
+    return {
+        {"recorder_schema", 1}, {"engine_instance", 17},
+        {"process", {{"start_mono_ns", 1}, {"generation", 1},
+                     {"model_instance", "TestModel"}, {"clock_domain", "steady"}}},
+        {"capture", {{"sequence", 1}, {"start_mono_ns", 2},
+                     {"end_mono_ns", 3}, {"final", false}}},
+        {"complete", true},
+        {"providers", Json::array({
+            {{"namespace", "first_provider"}, {"data_version", 1},
+             {"status", "ok"}, {"fields", Json::array({field})},
+             {"values", {{"counter", 22}}}},
+            {{"namespace", "second_provider"}, {"data_version", 1},
+             {"status", "ok"}, {"fields", Json::array({field})},
+             {"values", {{"counter", 3}}}}
+        })},
+    };
+}
+
+void recorder_capture_contract_rejects_ambiguous_json() {
+    namespace rc = bc::serving::session::recorder_capture;
+    Json fixture = recorder_fixture();
+    const std::string raw = fixture.dump();
+    assert(rc::prepare(raw).receipt.at("complete") == true);
+    std::string duplicate = raw;
+    const auto at = duplicate.find("\"recorder_schema\":1");
+    assert(at != std::string::npos);
+    duplicate.replace(at, std::strlen("\"recorder_schema\":1"),
+                      "\"recorder_schema\":1,\"recorder_schema\":1");
+    bool rejected = false;
+    try { (void)rc::prepare(duplicate); } catch (const std::exception&) { rejected = true; }
+    assert(rejected);
+    fixture["process"]["model_instance"] = "unsupported model path";
+    rejected = false;
+    try { (void)rc::prepare(fixture.dump()); } catch (const std::exception&) { rejected = true; }
+    assert(rejected);
+}
+
+void recorder_sigint_timeout_keeps_end_capture() {
+    Case c("recorder-sigint-timeout");
+    c.behaviour["ignore_sigint"] = true;
+    c.behaviour["recorder_snapshot"] = recorder_fixture();
+    const pid_t owner = c.owner();
+    c.wait_state({"running"});
+    const auto result = ss::control(c.run, "stop", 10s);
+    assert(result && result->value("ok", false));
+    assert(exit_code(owner) == 0);
+    assert(c.record().at("recorder").at("status") == "available");
+    assert(Json::parse(text(c.run / "recorder.snapshot.v1.json")) == recorder_fixture());
+}
+
+void recorder_parallel_endpoint_pulls_then_final_owner_snapshot() {
+    Case c("recorder-parallel-pulls");
+    c.behaviour["recorder_snapshot"] = recorder_fixture();
+    const pid_t owner = c.owner();
+    c.wait_state({"running"});
+    std::latch start(1);
+    std::vector<std::thread> callers;
+    for (int i = 0; i < 6; ++i) {
+        callers.emplace_back([&] {
+            start.wait();
+            const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+            assert(fd >= 0);
+            sockaddr_in addr{};
+            addr.sin_family = AF_INET;
+            addr.sin_port = htons(static_cast<uint16_t>(c.port));
+            addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            assert(::connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof addr) == 0);
+            const std::string request =
+                "GET /admin/recorder/snapshot?model=TestModel HTTP/1.1\r\n"
+                "Host: 127.0.0.1\r\nConnection: close\r\n\r\n";
+            assert(::send(fd, request.data(), request.size(), MSG_NOSIGNAL) ==
+                   static_cast<ssize_t>(request.size()));
+            std::string result;
+            char buffer[1024];
+            for (ssize_t n; (n = ::recv(fd, buffer, sizeof buffer, 0)) > 0;)
+                result.append(buffer, static_cast<std::size_t>(n));
+            ::close(fd);
+            assert(result.rfind("HTTP/1.1 200", 0) == 0);
+            const auto split = result.find("\r\n\r\n");
+            assert(split != std::string::npos);
+            assert(Json::parse(result.substr(split + 4)) == recorder_fixture());
+        });
+    }
+    start.count_down();
+    for (auto& caller : callers) caller.join();
+    assert(ss::control(c.run, "stop", 10s)->value("ok", false));
+    assert(exit_code(owner) == 0);
+    assert(c.record().at("recorder").at("status") == "available");
+    assert(Json::parse(text(c.run / "recorder.snapshot.v1.json")) == recorder_fixture());
+}
+
+void recorder_normal_stop_and_concurrent_validation() {
+    Case c("recorder-stop");
+    c.behaviour["recorder_snapshot"] = recorder_fixture();
+    const pid_t owner = c.owner();
+    c.wait_state({"running"});
+    assert(c.record().at("recorder").at("status") == "unavailable");
+    assert(c.record().at("recorder").at("reason") == "capture_incomplete");
+    assert(ss::control(c.run, "stop", 10s)->value("ok", false));
+    assert(exit_code(owner) == 0);
+    const auto receipt = c.record().at("recorder");
+    assert(receipt.at("status") == "available");
+    assert(receipt.at("captured_before_stop") == true);
+    assert(receipt.at("complete") == true);
+    const std::string raw = text(c.run / receipt.at("file").get<std::string>());
+    assert(raw.size() == receipt.at("size_bytes").get<std::size_t>());
+    assert(Json::parse(raw) == recorder_fixture());
+    assert(raw.size() <= bc::serving::session::recorder_capture::prepare(raw).maximum_bytes);
+    std::vector<std::thread> readers;
+    for (int i = 0; i < 8; ++i)
+        readers.emplace_back([&] {
+            for (int j = 0; j < 30; ++j)
+                assert(bc::serving::session::recorder_capture::prepare(raw).receipt.at("complete") == true);
+        });
+    for (auto& reader : readers) reader.join();
+}
+
+void recorder_partial_and_missing_provider() {
+    Case c("recorder-partial");
+    Json snapshot = recorder_fixture();
+    snapshot["complete"] = false;
+    snapshot["providers"][0]["status"] = "unavailable";
+    snapshot["providers"][0]["reason"] = "not_ready";
+    snapshot["providers"][0]["values"] = Json::object();
+    c.behaviour["recorder_snapshot"] = snapshot;
+    const pid_t owner = c.owner();
+    c.wait_state({"running"});
+    assert(ss::control(c.run, "stop", 10s)->value("ok", false));
+    assert(exit_code(owner) == 0);
+    const auto receipt = c.record().at("recorder");
+    assert(receipt.at("status") == "available" && receipt.at("complete") == false);
+    assert(receipt.at("providers")[0]["status"] == "unavailable");
+    assert(receipt.at("providers")[1]["status"] == "ok");
+    assert(!Json::parse(text(c.run / "recorder.snapshot.v1.json"))["providers"][0]["values"].size());
+}
+
+void recorder_early_exit_no_fake_totals() {
+    Case c("recorder-exit");
+    c.behaviour["recorder_snapshot"] = recorder_fixture();
+    c.behaviour["die_after_ms"] = 1200;
+    const pid_t owner = c.owner();
+    c.wait_state({"running"});
+    c.wait_state({"failed"});
+    assert(exit_code(owner) != 0);
+    const auto receipt = c.record().at("recorder");
+    assert(receipt.at("status") == "unavailable");
+    assert(receipt.at("reason") == "process_exited");
+    assert(!fs::exists(c.run / "recorder.snapshot.v1.json"));
+}
+
+void recorder_timeout_and_write_failure() {
+    for (const bool blocked_write : {false, true}) {
+        Case c(blocked_write ? "recorder-write-fail" : "recorder-timeout");
+        c.behaviour["recorder_snapshot"] = recorder_fixture();
+        if (!blocked_write) c.behaviour["recorder_delay_ms"] = 350;
+        const pid_t owner = c.owner();
+        c.wait_state({"running"});
+        if (blocked_write)
+            assert(fs::create_directory(c.run / "recorder.snapshot.v1.json.tmp"));
+        assert(ss::control(c.run, "stop", 10s)->value("ok", false));
+        assert(exit_code(owner) == 0);
+        const auto receipt = c.record().at("recorder");
+        assert(receipt.at("status") == "unavailable");
+        assert(receipt.at("reason") == (blocked_write ? "snapshot_error" : "timeout"));
+        assert(!fs::is_regular_file(c.run / "recorder.snapshot.v1.json"));
+    }
+}
+
+void recorder_owner_death_stays_incomplete() {
+    Case c("recorder-owner-dies");
+    c.behaviour["recorder_snapshot"] = recorder_fixture();
+    const pid_t owner = c.owner();
+    c.wait_state({"running"});
+    const int engine = c.engine_pid();
+    ::kill(owner, SIGKILL);
+    assert(exit_code(owner) != 0);
+    assert(c.record().at("recorder").at("status") == "unavailable");
+    assert(c.record().at("recorder").at("reason") == "capture_incomplete");
+    assert(!fs::exists(c.run / "recorder.snapshot.v1.json"));
+    ::kill(engine, SIGKILL);
+}
+
 int test_main(int argc, char** argv) {
     if (argc == 6 && std::string(argv[1]) == "--owner") {
         // owner mode for start_detached_runs_and_stops: `bc-serve start` re-runs `serve`, which plans in the owner
@@ -2116,7 +2307,12 @@ int test_main(int argc, char** argv) {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
         {native_only_planning_refusals, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
-        {native_config_inspector_invalid_report_refused, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
+        {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
+         recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
+         recorder_normal_stop_and_concurrent_validation, recorder_partial_and_missing_provider,
+         recorder_early_exit_no_fake_totals, recorder_timeout_and_write_failure,
+         recorder_owner_death_stays_incomplete,
+         native_config_inspector_invalid_report_refused, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
     };
     size_t first = 0, last = groups.size();
     if (!group.empty()) {

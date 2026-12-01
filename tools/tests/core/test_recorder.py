@@ -301,3 +301,127 @@ def test_publish_extensions_and_original_snapshot_as_sha_bound_input(tmp_path):
     ):
         with pytest.raises(run_records.RecordError):
             measurement_producers.publish(**kwargs, extensions=invalid)
+
+
+def owner_s2_fixture(run_dir, snapshot=None):
+    sample = fixture() if snapshot is None else snapshot
+    raw = json.dumps(sample, separators=(",", ":")).encode()
+    statuses = [
+        {k: entry[k] for k in ("namespace", "status", "reason") if k in entry}
+        for entry in recorder.validate_snapshot(raw)["providers"]
+    ]
+    receipt = {
+        "status": "available", "file": "recorder.snapshot.v1.json",
+         "size_bytes": len(raw), "complete": sample["complete"],
+        "providers": statuses, "captured_before_stop": True,
+    }
+    session = {"recorder": receipt}
+    (run_dir / "session.json").write_text(json.dumps(session))
+    (run_dir / receipt["file"]).write_bytes(raw)
+    return session, raw
+
+
+def test_owner_s2_final_snapshot_ingestion_and_provider_projection(tmp_path):
+    session, raw = owner_s2_fixture(tmp_path)
+    extension, source, metrics, specs = recorder.read_owner_snapshot(
+        tmp_path, session, required=("experiment.tier-offload", "scheduler.steps")
+    )
+    assert source == raw
+    assert extension["schema_version"] == 1
+    assert extension["data"]["status"] == "available"
+    assert len(extension["data"]["providers"]) == 2
+    assert metrics["prefill"] and metrics["decode"]
+    assert all(not s["gated"] for fields in specs.values() for s in fields.values())
+
+    # The regular MRC01 producer binds the exact bytes with its existing blob
+    # writer; no secondary digest, producer registry or metrics-field switch.
+    kwargs = {
+        "work_root": tmp_path, "run_id": "recorder-s2",
+        "recorded_at": "2026-12-02T00:00:00Z",
+        "identity": {
+            "engine": "engine-a", "build_id": "build",
+            "binary_sha256": "a" * 64, "source_revision": "rev",
+            "model": "model", "layout": "single",
+        },
+        "workload": {"name": "fixture", "definition": {}},
+        "metrics": {"decode": {}, "prefill": {}, "ttft": {}},
+        "effective_config": b"config", "argv": ["engine", "--run"],
+        "environment": {}, "power_settings": {},
+        "inputs": {}, "host_facts": {}, "feature_states": [],
+        "metric_specs": {"decode": {}, "prefill": {}, "ttft": {}},
+        "recorder_run_dir": tmp_path,
+        "required_recorder_providers": ("scheduler.steps",),
+    }
+    digest = measurement_producers.publish(**kwargs)
+    store = run_records.RunRecordStore(tmp_path)
+    doc = store.get_record(digest)
+    assert doc["extensions"]["engine_recorder"] == extension
+    assert doc["metrics"]["decode"] == metrics["decode"]
+    assert doc["metric_specs"]["prefill"] == specs["prefill"]
+    ref = next(item["blob"] for item in doc["provenance"]["inputs"]
+               if item["role"] == "engine_recorder_snapshot")
+    assert store.get_blob(ref) == raw
+
+
+def test_owner_s2_failed_optional_provider_is_not_a_missing_required_zero(tmp_path):
+    sample = fixture()
+    sample["providers"][0].update(
+        status="unavailable", reason="not_ready", values={}
+    )
+    sample["complete"] = False
+    session, raw = owner_s2_fixture(tmp_path, sample)
+    extension, source, metrics, _ = recorder.read_owner_snapshot(
+        tmp_path, session, required=("scheduler.steps",)
+    )
+    assert source == raw
+    assert extension["data"]["complete"] is False
+    assert len(metrics["decode"]) == 1
+    assert not metrics["prefill"]
+    with pytest.raises(recorder.RecorderError, match="required recorder provider"):
+        recorder.read_owner_snapshot(
+            tmp_path, session, required=("experiment.tier-offload",)
+        )
+
+
+def test_owner_s2_failure_receipts_and_atomic_write_refusals(tmp_path):
+    session, raw = owner_s2_fixture(tmp_path)
+    for reason in ("not_ready", "process_exited", "timeout",
+                   "capture_incomplete", "snapshot_error"):
+        unavailable = {"recorder": {"status": "unavailable", "reason": reason}}
+        extension, source, metrics, specs = recorder.read_owner_snapshot(
+            tmp_path, unavailable
+        )
+        assert source is None and metrics == {} and specs == {}
+        assert extension["data"]["reason"] == reason
+        with pytest.raises(recorder.RecorderError, match="required recorder"):
+            recorder.read_owner_snapshot(
+                tmp_path, unavailable, required=("scheduler.steps",)
+            )
+    file_path = tmp_path / "recorder.snapshot.v1.json"
+    file_path.write_bytes(raw[:-1])
+    with pytest.raises(recorder.RecorderError, match="size differs"):
+        recorder.read_owner_snapshot(tmp_path, session)
+    file_path.unlink()
+    with pytest.raises(recorder.RecorderError, match="missing or unsafe"):
+        recorder.read_owner_snapshot(tmp_path, session)
+    other = tmp_path / "backing"
+    other.write_bytes(raw)
+    file_path.symlink_to(other)
+    with pytest.raises(recorder.RecorderError, match="missing or unsafe"):
+        recorder.read_owner_snapshot(tmp_path, session)
+    file_path.unlink()
+    file_path.write_bytes(raw)
+    tampered = json.loads(json.dumps(session))
+    tampered["recorder"]["providers"][0]["status"] = "error"
+    with pytest.raises(recorder.RecorderError, match="differs"):
+        recorder.read_owner_snapshot(tmp_path, tampered)
+
+
+def test_owner_s2_concurrent_snapshot_reads_are_stable(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    session, raw = owner_s2_fixture(tmp_path)
+    def read():
+        return recorder.read_owner_snapshot(tmp_path, session)[1]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert list(pool.map(lambda _: read(), range(50))) == [raw] * 50

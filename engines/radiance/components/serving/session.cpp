@@ -7,6 +7,7 @@
 #include "helper_vram.h"
 #include "live_policy_ingest.h"
 #include "calibration_watch.h"
+#include "recorder_capture.h"
 #include "engine_admission.h"
 #include "manifest_writer.h"
 #include "v2/helper_settings.h"
@@ -1251,7 +1252,7 @@ class Owner {
             fs::remove(s_.run_dir / "session.sock", ec);
         record_ = {{"schema_version", 1},    {"owner_pid", ::getpid()}, {"started_at", utc_now()},
                    {"state", "created"},     {"events", Json::array()}, {"processes", Json::array()},
-                   {"errors", Json::array()}};
+                   {"errors", Json::array()}, {"recorder", recorder_capture::unavailable("not_ready")}};
         event("created");
         if (save_failed_) {
             std::cerr << "bc-serve: no session starts without its record ("
@@ -1506,7 +1507,9 @@ class Owner {
                     event("runtime_guard_ready");
                 }
                 report_kv_capacity();
-                event("running");
+                recorder_ready_ = true;
+                record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
+                event("running"); // One atomic journal write, even across owner death.
                 start_calibration_watch();
                 while (service(s_.timing.poll)) {
                     poll_calibration_watch();
@@ -1576,6 +1579,10 @@ class Owner {
             if (code == 0)
                 code = 1;
         }
+        // Read the model-directed, uncached recorder before the engine gets SIGINT.
+        // Missing end totals are evidence of absence, never a zero-filled snapshot.
+        if (recorder_ready_)
+            capture_final_recorder();
         // Stop every child, the engine first, each bounded; a survivor is never reported stopped.
         bool exited = true;
         if (!children_.empty()) {
@@ -1689,6 +1696,7 @@ class Owner {
     bool stop_ = false;
     bool power_attempted_ = false;
     bool power_admitted_ = false;
+    bool recorder_ready_ = false;
     std::string handoff_shm_;
     fs::path engine_log_;
     std::vector<fs::path> helper_logs_;
@@ -1700,6 +1708,82 @@ class Owner {
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
     Json record_;
+
+    // Require the PID/start-tick pair this owner registered, not merely any
+    // process that happens to answer on its port after an unclean exit.
+    bool owns_live_engine() const {
+        for (const auto& entry : record_["processes"]) {
+            if (!entry.is_object() || entry.value("role", "") != "engine" ||
+                !entry.contains("pid") || !entry.contains("start_time"))
+                continue;
+            const auto now = start_time(entry.at("pid").get<pid_t>());
+            return now && *now == entry.at("start_time").get<uint64_t>();
+        }
+        return false;
+    }
+
+    // End-only capture: one pull of the engine's registered providers, no polling.
+    void capture_final_recorder() {
+        const auto mark = [this](const char* reason) {
+            record_["recorder"] = recorder_capture::unavailable(reason);
+        };
+        try {
+            if (!owns_live_engine()) {
+                mark("process_exited");
+                save();
+                return;
+            }
+            const auto timeout = std::min(s_.timing.health_interval, s_.timing.stop_grace);
+            const auto models = http(plan_.port, "GET", "/v1/models", "", timeout);
+            if (!models) {
+                mark("timeout");
+                save();
+                return;
+            }
+            if (models->status != 200) throw std::invalid_argument("model listing unavailable");
+            const Json listing = Json::parse(models->body);
+            if (!listing.is_object() || !listing.contains("data") ||
+                !listing["data"].is_array() || listing["data"].size() != 1 ||
+                !listing["data"][0].is_object() || !listing["data"][0].contains("id") ||
+                !listing["data"][0]["id"].is_string())
+                throw std::invalid_argument("recorder cannot select a unique owned model");
+            const std::string model = listing["data"][0]["id"].get<std::string>();
+            std::string query;
+            static constexpr char hex[] = "0123456789ABCDEF";
+            for (const unsigned char c : model) {
+                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                    (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.') {
+                    query.push_back(static_cast<char>(c));
+                } else {
+                    query.push_back('%');
+                    query.push_back(hex[c >> 4]);
+                    query.push_back(hex[c & 15]);
+                }
+            }
+            if (query.empty()) throw std::invalid_argument("empty recorder model");
+            const auto response = http(plan_.port, "GET",
+                                       "/admin/recorder/snapshot?model=" + query, "", timeout);
+            if (!response) mark("timeout");
+            else if (response->status == 404) mark("not_registered");
+            else if (response->status != 200) mark("snapshot_error");
+            else if (!owns_live_engine()) mark("process_exited");
+            else {
+                const auto prepared = recorder_capture::prepare(response->body);
+                try {
+                    write_atomic(s_.run_dir / prepared.receipt.at("file").get<std::string>(),
+                                 response->body);
+                    record_["recorder"] = prepared.receipt;
+                } catch (const std::exception&) {
+                    mark("snapshot_error");
+                }
+            }
+        } catch (const std::exception&) {
+            mark("invalid_payload");
+        } catch (...) {
+            mark("snapshot_error");
+        }
+        save(); // Durable reference before child teardown, including failures.
+    }
 
     // The engine's start-up report of what its KV cache really holds (rad0074), repeated where the owner starts the
     // session and kept in the record for `start` and `status`.
