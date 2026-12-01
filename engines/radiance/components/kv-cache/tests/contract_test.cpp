@@ -925,6 +925,34 @@ void overlap_method() {
         CHECK(x.slots() == 4 && CacheMethodTestAccess::surplus(x.pc) == 0 && x.pc.clean_front() == 2);
         CHECK(!x.tiers.has_copy(l[0]) && !x.tiers.has_copy(l[1]));
     }
+    g_case = "beside a decode-only step only the copies the front needs go: to the overlap, or to the demand";
+    {
+        Overlap x(64, 2);                              /* the overlap: 2 */
+        x.publish(0, 4);
+        auto plan = [&](bool decode_only) {
+            std::vector<TierJob> v;
+            if (x.pc.writeback_waiting()) x.pc.plan_writeback(64, &v, decode_only);
+            for (const TierJob& j : v) x.tiers.report(j, true);
+            return v.size();
+        };
+        CHECK(plan(true) == 2 && x.pc.clean_front() == 2);
+        CHECK(plan(true) == 0 && x.tiers.stats().paced == 2);
+        x.pc.set_demand(4, false);
+        CHECK(plan(true) == 2 && x.pc.clean_front() == 4);
+        x.pc.set_demand(0, false);
+        invariants(x);
+    }
+    g_case = "beside a decode-only step copy-all copies nothing but for a demand";
+    {
+        Cache x(true);
+        x.publish(0, 4);
+        std::vector<TierJob> v;
+        x.pc.plan_writeback(64, &v, true);
+        CHECK(v.empty() && x.tiers.stats().paced == 1);
+        x.pc.plan_writeback(64, &v, false);
+        CHECK(v.size() == 4);
+        for (const TierJob& j : v) x.tiers.report(j, true);
+    }
     g_case = "a surplus copy is kept while the front holds the overlap, and given up when it falls short";
     {
         Overlap x(4, 2);                               /* the overlap: 2 */

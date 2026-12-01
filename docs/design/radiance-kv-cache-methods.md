@@ -136,6 +136,14 @@ front reaches is clean with no copy. Giving the copy up on every use, as this
 method first did, copied the same entries again after every reply whenever a slot was free: 5.9 times copy-all's copies
 in a carousel trace with the same reuse.
 
+**Copies beside decode.** Tier copies cross the same host link the ranks' exchange uses (no peer-to-peer), and a step
+with only decode rows is the one they slow. The scheduler tells the tier tick whether the step a copy planned now will
+run beside is decode-only (`Scheduler::beside_decode_only`): a step issued ahead always is, and the next one is when no
+running prompt has prefill left and none waits. Beside such a step only the copies the front needs go: to the demand,
+or with an exclusive method to the overlap; a method that copies on publication (copy-all) copies nothing until a
+step with prefill rows or an idle tick. The bounded flush for a request that waits for room is never held back.
+`/sessions` counts the ticks that held copies back (`moved.paced`).
+
 **Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
 earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays and the one
 leaving is removed, with its subtree. An entry leaving VRAM that a waiting request holds, or that has a protected

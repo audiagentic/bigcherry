@@ -100,6 +100,21 @@ reserve size, against lazy release as merged: copies fall 0.1% to 8.3% (64 ticks
 `copy-all`'s 187,899), reused tokens and whole returns are unchanged or up by one, and waits are unchanged or fewer. The
 prefill-step overlap size, which exists only in this program, reuses 5.1% less at one tick on the grid.
 
+### On cards after it, and copies paced beside decode-only steps (`carousel-copy-pacing.txt`)
+
+With surplus given up only for needed copies (#2015, its lane), reuse-pressure@2 on the same arms, C D D C, all valid:
+in the return phase `overlap` decoded 21.226-21.235 ms a step and `copy-all` 21.231-21.238 (VRAM only earlier
+21.21-21.23), `overlap` moving 5.40-5.41 GiB to the host in that phase instead of 7.60; whole returns (39 and 26),
+computed tokens and return p95 unchanged; no demand flush in any run. While priming, both methods still decode at
+21.67-21.72 ms against VRAM only's 21.40-21.42, copying 5.5-5.7 GiB.
+
+Copies beside a decode-only step are then held to what the front needs (design, "Copies beside decode"). In the
+carousel, with 64 reply ticks after each request as decode-only steps: `overlap`'s reuse, whole returns, waits and
+unclean fronts are unchanged and its copies 0.1% fewer; `copy-all` reuses 8.1% more on the grid and 9.0% more on the
+roomy cells (whole returns 847 to 917 and 460 to 494) with fewer copies, the same as it does with no reply ticks: its
+eager copies between turns had been filling the host with entries it then gave up. `copy-all` makes 7 room calls that
+wait, all on the grid, as it does with no reply ticks.
+
 ### What c1871278c changed (`carousel-grid-c1871278c-change.txt`)
 
 The first grid of this slice looked for the host's oldest leaf among only its 64 oldest entries, so a long run of
