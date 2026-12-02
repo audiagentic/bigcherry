@@ -49,7 +49,7 @@ x-bigcherry:
   schema: 1
   description: "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: about 624,000 tokens, no cache rounding"
   variant-of: "qwen27b-tp3-long-q8"
-  differs: ["models.qwen27b.kv-cache-dtype"]
+  differs: ["models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish", "x-bigcherry.memory.host-kv-mib"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

@@ -50,7 +50,7 @@ x-bigcherry:
   schema: 1
   description: "qwen27b-tp3-long-q8 with an fp8 cache: the larger pool, about 1.44 M tokens against 942 K"
   variant-of: "qwen27b-tp3-long-q8"
-  differs: ["models.qwen27b.kv-cache-dtype"]
+  differs: ["models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish", "x-bigcherry.memory.host-kv-mib"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

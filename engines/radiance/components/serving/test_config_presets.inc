@@ -227,7 +227,7 @@
         p.tp_wire = "wht6";
         p.ranks.push_back({"gfx1100", 2});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=8192");
         p.sets.push_back("service.max_sessions=6");
         p.sets.push_back("engine.max_num_batched_tokens=4096");
@@ -252,7 +252,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
@@ -281,7 +281,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
@@ -339,7 +339,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
@@ -426,7 +426,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
@@ -455,7 +455,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=8192");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
@@ -482,7 +482,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=262144");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");
@@ -509,7 +509,7 @@
         p.ranks.push_back({"gfx1100", 2});
         p.ranks.push_back({"gfx1201", 1});
         p.memory["host-pool-mib"] = 0;
-        p.memory["host-kv-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
         p.sets.push_back("service.max_context=8192");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=4096");

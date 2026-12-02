@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261202_072351_the-host-ram-kv-cache-and-earl_6728",
+  "files": [
+    "engines/radiance/configs/qwen27b-tp3-long-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-long-q6.yaml",
+    "engines/radiance/configs/qwen27b-tp3-long-q4bc.yaml",
+    "engines/radiance/configs/qwen27b-tp3-long-q6bc.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q8-capacity.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q8.yaml",
+    "engines/radiance/configs/qwen27b-tp3-q6bc.yaml",
+    "engines/radiance/configs/qwen27b-2xtx.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC30"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC30: the eight shipped Qwen3.8-27B configs with a measured KV size per token (bf16/int8 KV) turn the host RAM KV tier on: memory.host-kv-mib auto (bc-serve sizes it from the measured plan and the host's room), kv-cache-method overlap (rad0082) and prefix-cache-early-publish true (rad0083, enabled at the owner's direction without an on-card run). The bf16, fp8 and flashnext configs stay off. Resolver presets regenerated; variants list the new keys in their differs.",
+  "timestamp-utc": "2026-12-02T07:23:51.755801Z",
+  "user-summary-candidate": "The host RAM KV cache and early block publication are on in the shipped Qwen3.8-27B configs: long conversations that return are restored from host memory instead of recomputed, and requests sharing a head reuse each other's finished blocks sooner."
+}
