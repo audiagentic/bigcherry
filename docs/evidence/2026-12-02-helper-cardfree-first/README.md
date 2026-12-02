@@ -1,0 +1,31 @@
+# GPU-free helper-first implementation sequence
+
+Base 48e796468, upstream Radiance fe12b49a610b6b7f57f747a84369441a258fabe3 ABI46, installed bc-radiance-2041.3.0 composed ABI47, slice 0f1438dc763c1b404af4b7a05baeddba. Planning and metadata preparation only; no GPU acquisition, runtime changes or new builds.
+
+Native tooling validated: tools/CMakeLists.txt:24 links whole rad_core; core/build/startup.cpp:248/393/460 owns plugin loading, container source and declaration. tests/CMakeLists.txt:130-159 masks ROCR_VISIBLE_DEVICES=99 for unit tests, RAD_TEST_STRICT=1. RAD_WITH_HIP=OFF gives host build; explicit GPU_TARGETS permits later compilation without GPU execution. Native rad-kbench --skeleton returns before plugin loading; --record uses seeded weights, not model payload (tools/rad_kbench.cpp:2552-2559,2224-2248,2607-2655). Specify --num-speculative-tokens 0 and --mm-max-patches 0; defaults may declare drafter/media. Neither host references nor compiled rows establish device support.
+
+## F0 actual preparation
+Same-slice rad-kbench from build plan 2e7367ddc9e584ed0c8c84021eb98019, GPU masks 99, OMP_NUM_THREADS=2. Ran native --skeleton for three actual files, all exit 0. Outputs in task scratch helper-cardfree-first (not in Git).
+| Model | Logical bytes | Allocated bytes |
+|---|---:|---:|
+| Qwen35 IQ8R | 37625835520 | 11718656 |
+| Flash-Next HCBF16 W4 | 122598637568 | 19279872 |
+| DeepSeek IQ2 | 278197639056 | 13250560 |
+
+Total physical 44249088 bytes (42.20 MiB). Sparse files preserve directory only; MUST NOT serve or use for real weights. Actual source receipts, prior #2045 parser and inventory retained. Qwen/DeepSeek verified prior receipts, no rehash of 416+ GB payloads. F0 baseline freeze and full legacy deletion register still pending, not a completed F gate.
+
+## Offline delivery gates
+| Gate | Owner | Output |
+|---|---|---|
+| F0 | RUM19/RUM17 | Pin/model/qualified baseline receipts, deletion inventory; skeletons ready |
+| F1 | RUM19 | Matched native host with real shared routed declaration and issue, red/green host tests; no duplicate compute |
+| F2 | RUM14 | Single production selected loader exercised by engine/refill/helper; bounded real-payload bytes/layout and failures |
+| F3 | RUM19 | Static ticket/ownership/transport and native context integration, host event and exact merge tests |
+| F4 | RUM17/RCS27 | Actual metadata declarations, native reference fixtures, compile/row/layout/activation/plane receipts and explicit missing coverage |
+| F5 | RHP12/RUM19 | Independent review, reproducible test commands, paired schedule/metrics and resource budget, GPU handoff |
+
+F1/F2 sequential; F0 model evidence and F4 independent declaration prep overlap. F3 requires F1/F2 interfaces. F5 review all affected static cells before GPU. No silent pass for missing host/device row; unresolved cells explicitly blocked, independent supported cells proceed. Source-only proof and CPU issue separate from device parity.
+## Hardware handoff (not executed)
+W4 baseline static cutover -> Qwen IQ8R native and helper -> DeepSeek text IQ2 independently if admitted. Use existing RHP12 gates, RCS27 exact rows, 180 GB host limit, no forced fourth card, measured per-BDF allocations and PCIe pressure; speculation/vision off initially. Later DSpark/vision and dynamic moves retain independent gates. Delete legacy active path after parity; matched-bundle rollback and upgrade/shared-kernel proof. No unrelated provider, serving, TP or KV refactors. Preserve all earlier acceptance criteria and C06/LTX02 later hardware work.
+
+Resource discipline: no device initialization or GPU lease in offline stages; strict CPU-only build and masked tests, separate task build/scratch, cap jobs/OMP and bounded payload windows, avoid large model mappings being touched and heavy work beside active soak. Compile-only device candidate checks with explicit targets; no running GPU test binaries. Save logs and exit/skip status. Do not alter installed runtime or shared build trees.

@@ -95,6 +95,8 @@ RV4934 readiness roadmap: main 28559ae2a rad0090 experimental off; installed 204
 
 Owner helper-first direction 2026-12-02: Delivery A is the sole MoE enablement critical path. Earlier wording to prioritize broad RUM16-S/RHP01 or provider adoption is superseded as a prerequisite. Keep original S1-3, patch contraction register, RCS29, policy and dynamic migration criteria as separately scheduled later work, not removed. Static serving must not depend on live migration qualification; disable live policy/actuation in first release, preserve existing safety gates for any enabled behavior. No blanket waiver or new umbrella.
 
+GPU-free first (owner 2026-12-02): A0-F0 freeze inputs, F1 RUM19 native host declare/issue proof, F2 RUM14 selected loader, F3 RUM19 static transport/ownership integration, F4 RUM17 actual-model declarations and RCS27 reference/compile coverage, F5 RHP12 offline replay/metric harness and independent review. RUM17 metadata work can overlap F1; F2 consumes stable native handle contract; F3 consumes F1/F2. Each F gate publishes PASS/FAIL/BLOCKED receipts and exact outstanding hardware questions; no GPU lease, allocation or probe in F stages. GPU verification begins only after F5 reviewed. Deliver W4 then IQ8R then independently IQ2, no unrelated refactor. Preserve separate later B/C scopes. See docs/evidence/2026-12-02-helper-cardfree-first/README.md.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -133,3 +135,4 @@ Owner helper-first direction 2026-12-02: Delivery A is the sole MoE enablement c
 - 2026-12-02T06:00:25.172819+00:00 (updated-by): Updated: section:notes
 - RV4936
 - 2026-12-02T06:05:56.164571+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T06:22:27.060655+00:00 (updated-by): Updated: section:notes
