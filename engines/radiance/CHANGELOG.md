@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.6.1...bc-radiance-2041.7.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** rad0091 experimental native BF16 routed-expert host test for RUM19 F1 ([#2075](https://github.com/audiagentic/bigcherry/issues/2075)) ([6afa270](https://github.com/audiagentic/bigcherry/commit/6afa270cac158b0c01cbacc7cd0bf08339d666ca))
+
 ## [2041.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.6.0...bc-radiance-2041.6.1) (2026-12-02)
 
 
