@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-Independent model admission prerequisite for RUM16/RHP01/09/11/12/13 and RUM14. Use actual RAD containers, not GGUF approximations. Own missing encoding/provider/architecture capabilities only; reuse native architecture, weight materialisation, kernel ABI/row selection and remote backend. No new placement loop or transaction protocol. No release/default enablement; DeepSeek not a prerequisite for Qwen or existing helper qualification.
+Independent model/role admission for consolidated Radiance placement. Admit each actual RAD checkpoint, encoding/layout, role, GPU architecture, selected native row and TP form before using that cell. Unsupported cells blocked, not programme-wide prerequisites. RUM14 owns loading, RHP01 observations, RHP09 policy, RHP11 migration, RHP12 qualification, RHP13 deferred cross-owner actuation, RCS27 kernel oracles. No new release gate, duplicate registry/loader or architecture-specific mover. DeepSeek does not block Qwen or existing W4/FP8 qualification.
 
 ## Steps
 
@@ -24,6 +24,8 @@ A inventory pinned model revisions, hashes, exact container metadata and planes,
 ## Detailed Solution & Technical Design
 
 Installed 2041.3.0 receipt: pin fe12b49a610b6b7f57f747a84369441a258fabe3, source slice 0f1438dc763c1b404af4b7a05baeddba, plan c6f243cf55914c129ebbcbb125403424. Inspect matching composed tree, not publisher WIP. All three architectures share MoeQ (qwen35_fp8.cpp:104, qwen4exp_fp8.cpp:144, deepseek41.cpp:325); existing bc_remote declare/publish/after_route/merge seam. moe_backend.h supports only W4NL64/block FP8; archs.yaml gfx1100/1201 both, gfx1030 W4 only. Extend descriptor/probe/actual row capability, never select unsupported owner or silently requant. Native libr4d/r4d_ds41_ggml{.inc,_layout.cpp} has IQ2_XXS/IQ1_S layouts and BF16 grouped GEMM rows; native row existence is not remote eligibility. BcMoeRemote::declare_publish/after_route currently passes BF16 plus E4M3 group-128; verify IQ8R rotated INT8 and IQ2 BF16 activation contracts, not W4 assumptions. Use native layout/relayout and RUM14 source extents; validate gu/down geometry, code/scale planes, group widths, padding and slot stride; reject incompatible destination before ownership. DeepSeek lw/MoeQ::probe refuse retired MXFP4/block FP8, so disabling speculation is a probe not proof. No grafted WIP fork; smallest generic missing seam.
+
+RV4930 actual local RAD2 inventory: Qwen35 IQ8R/FP8 40 layers, hidden2048, intermediate512, 256 routed, top8, one shared. IQ8R routed gu/down i8 FWHT128 group128 BF16 scale; trunk group256 u8+BF16 scale2, not one format. Flash-Next 48 layers,512/top10; W4NL64 E4M3 plus f32 scale2, protected BF16. rad-info built from installed slice 0f1438dc (tool build 2e7367dd). moe_backend.h W4/blockFP8 only, worker_residency.h four-plane mask, not generic format support. Require declared plane roles/layout/activation, native rows and exact same-checkpoint oracle. DeepSeek actual assembled inventory pending; DSpark MXFP4, vision and Engram distinct; text first. Native RDNA4 rows not remote eligibility.
 
 ## Code Samples & Guidance
 
@@ -36,6 +38,8 @@ arch/{qwen35_fp8,qwen35moe_w8a8,qwen4exp_fp8,deepseek41}; arch/common/{rad_block
 ## Validation
 
 Card-free first: hash/size and rad-info inventory, all tensor roles and declared rows, native-vs-helper materialisation byte/scale/layout oracle, actual activation representation and grouped/one-row/tail formats, TP exact-once including protected/shared/draft and norm/HC combine. Wrong format, row, scale, shape or device refused before allocation/ownership; disabled handoff unchanged. GPU under lease only: native R9700 and XTX controls, constrained local tier, supported remote helper, then cross-owner only under RHP13 gate. RCS27 owns affected kernel oracle/coverage; RAD08/RHP12 quality and latency thresholds unchanged. Compare fixed checkpoint same-token logits, routes and independent reference; no cross-checkpoint KLD equivalence. No unsupported fallback or skipped row passes.
+
+RV4930: pin checkpoint hash -> rad-info planes/offsets -> native declarations and selected row/layout/activation -> whole/rank materialisation oracle -> role-specific GPU reference. Refuse incompatible geometry/scale/plane/format before reserve. Qwen verified metadata, not serving; DeepSeek not assembled at review; no claim of GPU compatibility.
 
 ## Effort & Risk
 
@@ -63,3 +67,10 @@ Pinned model receipts: StillDeadcode/qwen3.6-35b-a3b-iq8r@38301fafc3e711759dfd20
 - 2026-12-02T02:07:03.588087+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T02:07:38.904677+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:07:46.814032+00:00 (updated-by): Updated: section:standards
+
+## Reviews
+
+- RV4930
+- 2026-12-02T02:47:41.687842+00:00 (updated-by): Updated: section:description
+- 2026-12-02T02:47:49.785301+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T02:47:57.755293+00:00 (updated-by): Updated: section:validation

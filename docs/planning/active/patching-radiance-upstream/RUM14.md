@@ -34,6 +34,8 @@ Conceptual generic ContainerLoadBatch (name is illustrative, not an API commitme
 
 Extend native seam design with future RHP13 selected expert destination use: Engine::load_weights/refill_weights already share plan_container_weight, RelayoutPool, sweep_container, native weight_share and provider layout. Extract only necessary batch selection/destination contract, move/delete duplicate source planning; support complete expert versus rank shards, all planes and exact quant/layout, protected and previously skipped metadata, bounded staging and atomic readiness. Audit worker_container/worker_move_slots/worker_residency for reuse as later consumer; do not assume helper representation matches engine, do not introduce public ABI unless needed. Current C06 acceptance remains first.
 
+RV4928 readiness: installed 2.4.1 Residency::init sizes slots from Program weights. No dynamic handle insertion; lookup can fall back to WeightInfo::ptr; skip-owned mapped placeholder is never-readable. First prove all future engine operands are predeclared on all TP ranks and have eligible native slots. Reuse plan_container_weight (engine_bringup.cpp:4457), weight_share, RelayoutPool and sweep_container for selected destination; preflight ranges/layout/size, publish after complete copy. No second writer or forced table on all-VRAM path. RHP13 owns reservation/publication; LTX02 owns C06. IQ8R routed group128 BF16 vs group256 two-level trunk scales require actual tensor declarations.
+
 ## Code Samples & Guidance
 
 RadFile + frozen Program and WeightInfo + validated rank-share + declared destination -> native production plan_container_weight / RelayoutPool / sweep_container -> identity or native IQ8R relayout + upload -> RadCtx. LTX02 owns only next Act/Lin/attn_core issue and TP1 reference. Explicitly forbidden: independent LTX plane reader/rectangle gather, raw copy of nonidentity rad.planes, second transport or per-step loader.
@@ -47,6 +49,8 @@ Frozen Radiance core: core/engine.h, core/engine_bringup.cpp, core/format/radfil
 Host red/green mutation-sensitive: actual real IQ8R plane byte extents and 24 relayouts/12 rank-modality-split cases, stale layout/missing source/wrong rank/short plane/cancel, no pointer publication on error. Existing native CTests C05 issued QK, C06 native weight-share, C06 host instance rendezvous. Source-pinned patch-rebase-check + component compile + production serving/refill/SSD/host/VRAM regression. For any production loader change a leased installed unchanged-config three-card smoke and both native AQL orders, evidence exact source/build/model hashes and abort behavior. No GPU needed for design-only step, no TP1 or generation claim until actually issued.
 
 Prove original load/refill/C06 exactness and error rollback first; selected subset tests with native complete/sharded expert and nonidentity relayout, compare old helper bytes and capability; retire duplicate helper loader only after all consumers and performance qualify.
+
+RV4928 after C06: selected whole/shard oracle, sentinel and exact native bytes; wrong plane/shape/stride, absent handle, mapped placeholder, insufficient destination, stale epoch, partial/cancelled transfer. Unselected handles and all-VRAM path unchanged. Re-read exact approved 2.4.1 build; prior ABI44 anchors historical, no repin or stale backport. All original C06 and canary gates retained.
 
 ## Effort & Risk
 
@@ -92,3 +96,6 @@ RV4926: exercise selected materialisation with Qwen35 IQ8R rotated code/scale pl
 - 2026-12-02T01:04:38.054830+00:00 (updated-by): Updated: section:notes
 - RV4926
 - 2026-12-02T02:10:40.336677+00:00 (updated-by): Updated: section:notes
+- RV4928
+- 2026-12-02T02:47:25.897710+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T02:47:34.003223+00:00 (updated-by): Updated: section:validation
