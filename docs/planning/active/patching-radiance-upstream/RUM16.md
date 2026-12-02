@@ -33,6 +33,8 @@ RV4910: native Engine::plan/VramFacts and final rank split own physical capacity
 
 RV4932: manifest_writer.cpp:170 charges host_pool_mib per rank; host_ledger checks MemAvailable/cgroups/pin cap/memlock, separate residence classes. Use actual native per-BDF plan. Distinct copies charged once each, aliases once, reclaimable file pages separate from pinned/pageable. Old+new committed/reserved/copying/retiring and scratch <= physical limit; final steady state leaves staging headroom. Native Mover owns KV/arena loans; keep rad0011 refit/admission until equivalent. Single-model bypasses Fleet broker. Shared-link copy admission by path/direction: demand, safe recall and correctness progress first, defer optional transfers without tier/epoch lock. RSC30 retains KV lifecycle, not merged state machine.
 
+RUM19 Code Samples & Guidance contains the source-anchored E4M3/INT8 activation contract, F1C/F3 native operand and transport seam, F0/H3 shared fast-kernel recipe, and RCS27/RHP12 evidence matrix. Block-FP8 expert weights are distinct from live E4M3 activation, scale and cache contracts. No blanket FP8 retirement. RUM23 independently audits native KV quantisation; no Delivery A dependency.
+
 ## Code Samples & Guidance
 
 Serving slice S1: consume native Engine::plan / VramFacts / final rank split; keep rad0011 refit_serving_pools and terminal admission until equivalent native receipt proves BDF order, rounding and shortfall. S2: consolidate typed native Config/Fleet settings and defaults with existing serving v2/manifest/plan_cache; preserve helper role/lifecycle, power restore and explicit overrides. S3: delete duplicate consumers only after native-vs-managed exact values and cold/cached/failed-admission tests, compiled plan flags and installed baseline. Keep rad0070 managed entry. Dynamic runtime accounting belongs to RHP13; do not delay S on RHP13.
@@ -66,6 +68,8 @@ High coupling: rad0048–54 (219 anchors) depends on rad0025 ABI; schedule one A
 ## Acceptance Criteria
 
 Delivery A closure: RUM19 W4 and IQ8R shared native execution with RUM14 selected materialisation and RUM17 affected static model receipts; optimised legacy W4 performance preserved, all RHP12/RCS27 applicable gates pass, native shared provider rows and both-role upgrade proof, no active legacy duplicate executor/loader/format registry. Actual deletion register and rollback, no default/capability change without qualification. Full C06/LTX02, RUM22 IQ2 and any blocked model cells remain with RUM14/RUM17/RUM22; no claim of qualification. Serving S1-S3 and original RSC29 acceptance transferred to RUM20; remaining patch families and original parity/footprint acceptance transferred to RUM21. Historical detail above is design source, not closure prerequisite. RHP13 holds unchanged.
+
+Apply the RUM19 activation/kernel preservation recipe before H5: existing native winners need not be ported when proven equivalent or better; missing native fast paths block affected cells until shared-provider implementation qualifies. Preserve live E4M3 consumers and both-role shared kernel proof.
 
 ## Notes
 
@@ -146,3 +150,4 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 - 2026-12-02T21:24:43.816447+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T21:24:51.505237+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T21:26:22.373345+00:00 (updated-by): Updated: section:description
+- 2026-12-02T22:55:12.296049+00:00 (updated-by): Updated: section:detailed_solution, section:acceptance_criteria
