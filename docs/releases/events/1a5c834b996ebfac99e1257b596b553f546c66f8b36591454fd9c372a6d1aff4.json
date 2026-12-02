@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_221217_clarify-observed-f2s-regressio_2953",
+  "files": [
+    "engines/radiance/patches/rad0093_f2s_device_routed_test/README.md",
+    "engines/radiance/patches/rad0093_f2s_device_routed_test/SUMMARY.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Qualify rad0093 gather causation as a source-based hypothesis and scope recorded failures to upstream libr3d at fe12b49a610b; deployed libr3 was not exercised. Preserve payload unchanged and integrate current main documentation without committing.",
+  "timestamp-utc": "2026-12-02T22:12:17.621327Z",
+  "user-summary-candidate": "Clarify observed F2s regression evidence, gather hypothesis and untested deployed-provider scope."
+}

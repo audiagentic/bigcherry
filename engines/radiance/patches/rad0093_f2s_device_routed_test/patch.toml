@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0093_f2s_device_routed_test"
+order = 93
+state = "untested"
+kind = "diagnostic"
+origin = "local"
+backend = "hip"
+plan-ids = ["RUM19"]
+requires = []
+conflicts = []
+tags = ["moe-routing"]
