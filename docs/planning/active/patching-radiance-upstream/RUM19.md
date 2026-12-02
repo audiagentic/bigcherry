@@ -47,6 +47,8 @@ F1 test matrix: real native libref/libavx eligible row selection, M=1/2/8/16/64 
 
 F1 boundary: use bounded synthetic weights bound to actual native Program handles to exercise real reference execution; selected checkpoint payload materialisation is F2, not a prerequisite to F1. Prefer plain BF16 smallest native proof, then actual W4 native reference forms. libref/ref_registry.cpp:3322 has codebook moe_gemm_q; host_experts_test.cpp may skip missing gated_had_quant_i8g, and IQ2 host row depends on REF_HAVE_GGML. Validate actual rows and declared fallback chains; BF16-only proof never qualifies W4/IQ8R/IQ2. rad_tools_declare invokes the whole architecture plugin; for helper-only use native Builder and the SAME extracted routed declarations, not full model graph. F4 metadata-only calls instances=false (startup.h:131-137), never initialize GPU rows; actual F1 issue needs initialized host rows. Registry plugin set is process-global (startup.cpp:248 onward), so fresh process per hierarchy/home for reproducible comparisons.
 
+Native kernel selection audit: upstream PLUGIN.md sections 2-5/9/11/13, core/plugin/select.cpp scan_rows/resolve and issue.cpp:1284 prove first eligible library wins, priority only within library, tune chooses axes of selected row, negative launch aborts (not automatic next-row fallback). F0/F3 preserve W4 winners by declaring narrowly constrained existing-op rows in managed native provider, actual band and operand extents, correct per-ISA layout/scratch/init/concurrent contract. Never carry legacy dispatch or private launch chain as native selector. Replaces is an oracle equivalence, not automatic graph rewrite: fused op must be requested by common declaration with native split fallback. Native AQL launch restrictions and redzones required; test tail views M129. F5 prove actual installed hierarchy and selected/issued row on both roles, including negative ineligible shapes and upstream fallback, no unconditional priority promotion. Evidence docs/evidence/2026-12-03-native-kernel-selection-review/README.md.
+
 ## Effort & Risk
 
 High coupling: native MoeQ mixes route/scatter, weight tables, shared/protected branches, TP/norm/HC, row policy and expert issue. The proof must isolate external routed compute without altering arithmetic/order or forcing whole-engine replication, and preserve prequeued lanes and memory residency. If native standalone execution cannot be expressed, design the smallest core-owned reusable declaration/issue seam; stop for review before creating another executor.
@@ -119,3 +121,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - RV4939
 
 - 2026-12-02T21:27:00.379141+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:38:42.868330+00:00 (updated-by): Updated: section:validation
+- RV4940
