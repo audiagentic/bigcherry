@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_204412_add-partial-route-contract-tes_8273",
+  "files": [
+    "engines/radiance/components/moe-remote/mailbox_route_contract.h",
+    "engines/radiance/components/moe-remote/f3_route_contract_test.cpp",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extract existing route bounds, bitwise weight, CAS-result and merge-source scalar predicates into a host/device constexpr header; retain production CAS, traps and statement order. Add serial contract tests with copied-header mutation validation. CPU transport tests pass; HIP compile and optimized ISA equivalence remain unverified while a measurement lease is held. Full runtime-bundle component-tests gate unavailable in this standalone build.",
+  "timestamp-utc": "2026-12-02T20:44:12.843418Z",
+  "user-summary-candidate": "Add partial route-contract test coverage. Production still has no missing-route completeness check; full F3 acceptance remains open."
+}
