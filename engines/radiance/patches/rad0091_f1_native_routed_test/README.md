@@ -1,4 +1,17 @@
-# RUM19 F1 slice 1
+# rad0091_f1_native_routed_test
+
+**Status:** untested
+**Plan item:** RUM19
+
+## Summary
+
+Adds the bounded BF16 external-route native MoeQ host test (RUM19 F1 slice 1) and registers it for whole-core linkage. A host-only proof that the engine's own routed-expert declaration and issue run on the host backend from external route ids and weights, against an independent oracle.
+
+## Outcome
+
+Experimental and GPU-unqualified; selected only by the f1-native-routed experiment, in no production set. libref is the strict bit-exact gate with eight mutations that must fail; libavx resolves and issues and records its documented fast-silu divergence without gating. Mixed expert classes, local-versus-helper result slots, the quantised routed arm and device execution are not covered.
+
+## Detail
 
 Experimental host test on the pinned Radiance source. The payload preserves the reviewed final F1 test verbatim. Native CMake glob discovery registers the executable; the whole-core list supplies rad_core linkage and exports for provider DSOs.
 
