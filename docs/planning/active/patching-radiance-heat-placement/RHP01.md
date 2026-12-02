@@ -58,11 +58,11 @@ Risk: a lossless drain may require bounded backpressure under unlimited CPU run-
 ## Acceptance Criteria
 
 - Diagnose the reported >98% uncredited prefill case using timestamps/counters, distinguishing pending, credited and dropped. Reconcile issued = credited + overwritten + pending per rank/phase after finite drain; completed is a status subset. Credit once, in order, with reports weights exactly once.
-- Representative 7K/32K prefill reaches >=99% completed-report coverage after drain, or measured justified bounded loss with automatic moves disabled (RHP16). Reuse compatible 2K/4K/131K evidence; explicitly account for 8K OOM, actual 64-row verification and applicable non-mirrored rank coverage.
+- Representative 7K/32K prefill reaches >=99% completed-report coverage after drain, or measured justified bounded loss with automatic moves disabled (RHP09). Reuse compatible 2K/4K/131K evidence; explicitly account for 8K OOM, actual 64-row verification and applicable non-mirrored rank coverage.
 - Transferred RHP08: compare coherent engine/route oracle and helper histogram for the SAME remote-admitted passes, model, rank, step/window, layer, expert IDs, ownership epoch or frozen map, phase and MTP multiplicity. Verify per-layer/expert counts and actual tail-owned subset on held-out cold/document/long-context workloads; explain static-profile bias and any unmatched domains. Unaligned totals are not parity.
 - Retain current live HistogramFileSource, no duplicate production GPU collector, observer revival or forced GPU waits. No output/quality or paired throughput regression; RHP09 owns cost and RHP12 regression.
 
-Transferred RHP03: bounded phase/rank observed/credited/dropped/pending/age and route-share metrics, local VRAM hit and helper request counts where available. Reconcile with matched HeatEngine and transform traces. Test status reads during load, stop and epoch change; no per-expert metric labels, per-request polling or extra GPU waits. Disabled path identical. RHP11 owns generation snapshots; RHP16 owns policy effect state.
+Transferred RHP03: bounded phase/rank observed/credited/dropped/pending/age and route-share metrics, local VRAM hit and helper request counts where available. Reconcile with matched HeatEngine and transform traces. Test status reads during load, stop and epoch change; no per-expert metric labels, per-request polling or extra GPU waits. Disabled path identical. RHP11 owns generation snapshots; RHP09 owns policy effect state.
 
 ## Notes
 
@@ -81,6 +81,8 @@ MEASURED 2026-11-04 (production layout flashnext-4gpu: R9700 engine, two 7900 XT
 RV4904 incorporated into design and validation.
 
 Reuse native xstats and credited histogram observation boundary; see RV4904 for exact design and parity/deletion gates.
+
+RV4917: RHP09 absorbs RHP16 and is sole observation consumer/policy owner. Native Ctx/Engine credited histogram remains the producer. worker_credited_heat_source.h explicitly describes an inactive reader, not an active collector; do not enable it based on existence. Compare rank/phase/sequence/report multiplicity and model-global protected/remote IDs against current worker source and rad0043/44/45 evidence before replacing. Keep ordered route capture separate from aggregate heat. RHP09 shadow work depends on coverage parity, not new transport.
 
 ## Staged plan (GPT analysis 2026-11-13)
 
@@ -212,3 +214,6 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - 2026-12-02T00:42:08.559758+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-02T00:42:14.211431+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-02T00:46:03.956534+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
+- RV4917
+- 2026-12-02T01:04:14.919131+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T01:11:00.416465+00:00 (updated-by): Updated: section:acceptance_criteria

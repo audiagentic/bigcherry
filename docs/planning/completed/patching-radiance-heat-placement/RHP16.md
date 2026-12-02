@@ -2,7 +2,7 @@
 id: RHP16
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-11-03T00:02:23.382624+00:00'
 breadth: ''
 skill: advanced
@@ -113,6 +113,8 @@ RESULTS 2026-11-10 (fresh calibration through the supported path after #801/#802
 2026-11-30 RV4802: use RAD08 (absorbs RAD39) numerical methodology, but retain RHP22 deterministic four-GPU forced-churn p99 +0.234 vs +0.2 FAIL and no waiver. Frozen warmed placement and real mid-scoring moves remain separate gates; exact policy state and reference required. Diagnostic sensitivity cannot promote the policy.
 
 2026-11-30 RV4819 controlling scope absorbs RHP07/21, RHP20 policy/calibration and RHP03 decision observability. RHP01 current admitted histogram, not deprecated RHP02; RHP11 owns all migration receipts. RSC27 owns ordinary start wiring and current release; this item is broader backlog only. Historical ON states not permission to enable unqualified automatic moves. RHP22 FAIL unchanged.
+
+RV4914 disposition: superseded by RHP09, not completed; all validation/acceptance copied verbatim and verified through Planning API, detailed design transferred, historical derivation tables, measurements, ledger and evidence retained here. No live movement or default approval.
 
 ## Status 2026-11-19 (live policy works natively on flashnext-4gpu)
 
@@ -694,3 +696,6 @@ Merge: off by default (no record in the production store). Enabling waits on the
 - 2026-11-30T04:58:12.243476+00:00 (updated-by): Updated: section:acceptance_criteria
 - RV4908
 - 2026-12-02T00:35:49.139425+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria
+- RV4914
+- 2026-12-02T01:06:23.476669+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T01:08:53.776287+00:00 (state-transition): State: pending → superseded

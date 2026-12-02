@@ -2,7 +2,7 @@
 id: RSC29
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-11-30T04:23:22.692283+00:00'
 breadth: ''
 skill: ''
@@ -61,6 +61,8 @@ Coordinate rad0011 exclusively here with RUM16, no duplicate work; no full delet
 
 2026-11-30 candidate slice: relocate engine-independent bc_plan_check.h/cpp from rad0011 generated files into owned serving, byte-identical, add one source-list entry within existing rad0070 CMake hook. Leave native-dependent bc_plan_memory wrapper in patch. 2 fewer created edits, 13,822 fewer inserted patch bytes; upstream anchors unchanged. rad0070 reap anchor accepts indentation on both reviewed pins, exact unique match; 4 managed entry mechanics tests now pass (old fixture had stale indentation). 8 plan memory mechanics + 8 component coupling tests pass; full composed tree differs only by CMake line and relocation, final native rewrite gate passes. No changes to admission, ledger or runtime behavior by design. Full compiled plan flags test and runtime qualification outstanding; no heavy build while R9700 lease held. No trace demotion.
 
+RV4915 disposition: superseded by active RUM16 serving workstream S1–3; all design/files/validation/acceptance copied and verified. RHP13 owns only deferred dynamic placement accounting. Historical candidate and pending compiled/runtime evidence retained; no release gate changes.
+
 ## Change Log
 
 - 2026-11-30T04:23:22.692283+00:00 (created-by): Created by agent
@@ -73,3 +75,6 @@ Coordinate rad0011 exclusively here with RUM16, no duplicate work; no full delet
 
 - RV4910
 - 2026-12-02T00:42:20.066173+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- RV4915
+- 2026-12-02T01:06:31.272923+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T01:09:01.166361+00:00 (state-transition): State: pending → superseded
