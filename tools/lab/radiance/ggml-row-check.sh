@@ -4,9 +4,10 @@
 # stated by the kernels) against a lane build's libr3.so on ONE 7900 XTX under a short per-card lease. No model, no engine.
 #
 # Usage: B=<radiance lane build dir with the ggml rows in libr3.so> bash tools/lab/radiance/ggml-row-check.sh
-#   Env: TTL (lease, default 45m; one unit), CARD (gpu index to lease; default the first gfx1100 of the host inventory),
-#        GATE_UP_N GATE_UP_K DOWN_N DOWN_K NE TOPK ROUTE_SCALE (the expert geometry and router scale; default the
-#        DeepSeek-V4.1-Flash text values of the RUM22 S1 scope: 4608 5120 5120 2304 384 6 1.5), TOKENS_A/TOKENS_B (default 1,2,16,17,48,49 / 129,2048), SMOKE_N/SMOKE_K (default 200/512),
+#   Env: MODEL (required: the DeepSeek IQ2 .rad container; its metadata gives the geometry, see below), TTL (lease, default 45m; one unit),
+#        CARD (gpu index to lease; default the first gfx1100 of the host inventory), RAD_INFO (default $B/bin/rad-info, else the build prefix's),
+#        N_EMBD N_FF NE TOPK ROUTE_SCALE (override the metadata), TOKENS_A/TOKENS_B (default 1,2,16,17,band-edge,band-edge+1 / 129,2048),
+#        SMOKE_N/SMOKE_K (default 200/512),
 #        ROUTER_ROWS_A/ROUTER_ROWS_B (default 1,4,5 / 2048), OUT (default $BC_WORK_ROOT/runs/rum22-ggml-row-check/<stamp>).
 # Order: rows present, selftest (card-free), then on the card stage A (the cheap decode-band cases) and, only if it passed, stage B, each in two
 # processes. Card-free stages first (rows present in the plugin, the checker's own selftest; CHECK_ONLY_FREE=1 stops after them), then the card stage twice
@@ -55,13 +56,26 @@ if [ ! -x "$BIN/ggml-row-check" ]; then
 fi
 CHK=$BIN/ggml-row-check
 
-GU_N=${GATE_UP_N:-4608}; GU_K=${GATE_UP_K:-5120}; DN_N=${DOWN_N:-5120}; DN_K=${DOWN_K:-2304}
-NE=${NE:-384}; TOPK=${TOPK:-6}; SCALE=${ROUTE_SCALE:-1.5}
+# The expert geometry and the router scale come from the model's own container (its metadata), never from literals here: rad-info of the DeepSeek
+# IQ2 container (MODEL, the .rad file) gives n_embd, moe_intermediate_size, n_routed_experts, num_experts_per_tok and routed_scaling_factor.
+# gate_up is the fused gate and up projection of the swiglu expert, 2 x moe_intermediate_size rows of n_embd; down is n_embd rows of
+# moe_intermediate_size (the declaration's gu * n_ff_exp, arch/common/rad_block_moe_q.h). Each value may be overridden by an env var of the same
+# meaning, but there is no default: without MODEL (or all of them) the run stops.
+RAD_INFO=${RAD_INFO:-$B/bin/rad-info}; [ -x "$RAD_INFO" ] || RAD_INFO=$PREFIX/bin/rad-info
+if [ -n "${MODEL:-}" ]; then
+  [ -x "$RAD_INFO" ] || { echo "no rad-info at $RAD_INFO (set RAD_INFO)" >&2; exit 1; }
+  INFO=$(ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 "$RAD_INFO" "$MODEL" 2>/dev/null)
+  meta() { printf '%s\n' "$INFO" | awk -v k="$1" '$1==k{print $2; exit}'; }
+  N_EMBD=${N_EMBD:-$(meta n_embd)}; N_FF=${N_FF:-$(meta moe_intermediate_size)}
+  NE=${NE:-$(meta n_routed_experts)}; TOPK=${TOPK:-$(meta num_experts_per_tok)}; SCALE=${ROUTE_SCALE:-$(meta routed_scaling_factor)}
+fi
+for v in N_EMBD N_FF NE TOPK SCALE; do [ -n "${!v:-}" ] || { echo "geometry: $v is not set; give MODEL=<the DeepSeek IQ2 container file> (read with rad-info) or set $v" >&2; exit 1; }; done
+GU_N=$((2 * N_FF)); GU_K=$N_EMBD; DN_N=$N_EMBD; DN_K=$N_FF
 SM_N=${SMOKE_N:-200}; SM_K=${SMOKE_K:-512}   # a small ragged-N shape (N not a multiple of 128): reference bound only, no exactness promises
-NE=${NE:-384}; TOPK=${TOPK:-6}; SCALE=${ROUTE_SCALE:-1.5}
-# Cheapest decode-band cases first (stage A: 1..49 tokens, straddling the band edge kMdMaxT = 288 sorted rows at top-6: 48 tokens = 288 rows in,
-# 49 = 294 out), small router rows, then the larger passes (stage B).
-TOK_A=${TOKENS_A:-1,2,16,17,48,49}; TOK_B=${TOKENS_B:-129,2048}; RR_A=${ROUTER_ROWS_A:-1,4,5}; RR_B=${ROUTER_ROWS_B:-2048}
+# Cheapest decode-band cases first (stage A: the gemv band edge 16/17 tokens and the decode band edge kMdMaxT sorted rows, i.e. BAND / top_k tokens
+# in the band and one more out), small router rows, then the larger passes (stage B).
+EDGE=$((BAND / TOPK))
+TOK_A=${TOKENS_A:-1,2,16,17,$EDGE,$((EDGE + 1))}; TOK_B=${TOKENS_B:-129,2048}; RR_A=${ROUTER_ROWS_A:-1,4,5}; RR_B=${ROUTER_ROWS_B:-2048}
 common=(--lib "$LIB" --moe-shapes "gate_up:$GU_N:$GU_K:token,down:$DN_N:$DN_K:sorted,smoke:$SM_N:$SM_K:token:ref" --n-expert "$NE" --top-k "$TOPK"
         --decode-band-rows "$BAND" --router-n-expert "$NE" --router-top-k "$TOPK" --route-scale "$SCALE")
 ARGS_A=("${common[@]}" --tokens "$TOK_A" --router-rows "$RR_A")

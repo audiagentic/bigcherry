@@ -346,7 +346,7 @@ its stock numeric cases.
 `ggml-row-check.cpp` and `ggml-row-check.sh` check libr3's IQ2_XXS expert row (`moe_gemm_ggml_qk256_gemv` and `_tiled`, DeepSeek's gate_up and
 down geometry, 384 experts, top 6) and its scored-router row (`router_scored_topk_f32`, `sqrtsoftplus`) on one gfx1100 card through the plugin's
 own ABI. Question: are the rows libr3 now compiles in (the `r4d_declaration.cmake` fix) correct on RDNA3? Inputs: a lane build with the rows in
-`radiance_home/kernels/libr3.so`, seeded inputs (no model). Outputs: `$BC_WORK_ROOT/runs/rum22-ggml-row-check/<stamp>/` (`summary.txt`, `rows.txt`,
+`radiance_home/kernels/libr3.so`, the DeepSeek IQ2 container named by `MODEL` (read with `rad-info` for the expert geometry, the expert count and top-k, and the router scale: no model literal lives in the runner; the weights themselves are not read), seeded inputs. Outputs: `$BC_WORK_ROOT/runs/rum22-ggml-row-check/<stamp>/` (`summary.txt`, `rows.txt`,
 `selftest.txt`, `run1.txt`, `run2.txt`, two hash files). Runtime: the card stage takes a per-card lease on the host's first gfx1100 (`--ttl 45m`),
 holds no model and never touches power. Safety: read-only on the build, writes only its output folder and a per-digest build under
 `$BC_WORK_ROOT/builds-rum22/`; no loop kernels, a 30-minute `timeout` per run. Owner: bigcherry. Disposition: TRANSITIONAL, retired with RUM22 S1.
