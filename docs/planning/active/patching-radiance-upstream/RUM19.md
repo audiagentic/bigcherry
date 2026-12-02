@@ -67,6 +67,8 @@ Migration of the compute architecture is mandatory; lack of an eligible DeepSeek
 
 F5 ordering clarification: common F1/F2/F3 implementation and static safety review required before any GPU work. F4/F5 model-cell receipts may complete independently; missing DeepSeek/other ISA row is BLOCKED for that cell, not a global dependency for otherwise eligible W4/Qwen. No GPU before common F5 gate or for an unreviewed cell. Host reference, compile-only, static transport and device qualification evidence remain separate. Keep matched old worker bundle rollback until device parity.
 
+2026-12-02 plan adjustment (owner direction: reshape order and detail while the objective is met; early tests allowed). (1) F1 slice 1 is a bounded proof of the bare BF16 external-route arm on the host (libref bit-exact, libavx within a derived bound, mutation-sensitive); it is not the whole engine or helper graph. F1 part C (quantised routed host issue on the libavx rows moe_gemm_q i8a8h and w4nl64a8i8h, gated_quant_fp8, which the F4 declaration receipts show resolve on host) and the mixed-class and local-versus-helper result-slot cells move to part C and F3. (2) New step F2s, an early leased spike on ONE card after F1 is accepted and F2 is reviewed: a standalone process creates a native Ctx on the device backend with a synthetic routed-expert Program, runs one routed step with external routes, and compares with the host oracle; it records the native stream and event behaviour, the in-place gather (y==x) and the done_sequence release the retained join waits on (lane_publish_done, moe_lane_reduce.h:158). Short lease on one card, XTX power untouched, R9700 at standard voltage; production is stopped only for the window and the lead schedules it. (3) F5 stays the review gate before the W4 and IQ8R cutovers; F2s is a risk spike and qualifies nothing. (4) DeepSeek IQ2 is fitted in VRAM and RAM with a very small SSD tier (owner decision), not blocked.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -93,3 +95,4 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-02T06:48:34.422576+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T06:48:42.388964+00:00 (updated-by): Updated: section:notes
 - RV4938
+- 2026-12-02T10:54:49.292922+00:00 (updated-by): Updated: section:notes

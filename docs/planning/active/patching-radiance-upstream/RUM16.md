@@ -99,6 +99,8 @@ GPU-free first (owner 2026-12-02): A0-F0 freeze inputs, F1 RUM19 native host dec
 
 REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs this programme and supersedes older NEXT_EXECUTION_ROADMAP.md ordering for affected Radiance helper/placement items only. Third review RV4938 tightens native build target and offline-vs-device evidence; no new milestone or unrelated refactor. Baseline freeze must distinguish installed current release, older measured candidate and exact W4 checkpoint; if no exact compatible runtime evidence prepare measured comparison for leased phase after F5.
 
+2026-12-02 (owner direction: plans may be reshaped while the objective is met). RUM16 now closes with Delivery A (the helper-first migration through RUM19, RUM14 F2 and RUM17 declarations/qualification). Delivery B moved to RUM20 and Delivery C to RUM21; their wording above is kept as the source and each has its own acceptance. RHP13 stays deferred. Order inside Delivery A is no longer strictly GPU-free-first: one early leased single-card spike (RUM19 step F2s) tests the riskiest claim, a detached process hosting a native expert context on a card, as soon as F1 is accepted and F2 reviewed, because host-only proofs cannot show it.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -141,3 +143,4 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 - 2026-12-02T06:32:55.837486+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T06:33:08.870664+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T06:49:24.444977+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T10:54:44.283214+00:00 (updated-by): Updated: section:notes
