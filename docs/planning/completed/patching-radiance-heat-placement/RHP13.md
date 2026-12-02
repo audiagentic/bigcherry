@@ -77,6 +77,8 @@ RV4921: RUM17 gates each checkpoint/format and role before dynamic placement; RH
 
 RV4934 current dependencies override historical RHP04/06/16: RHP09 policy, RHP11 mechanics, RHP12 independent gate, RUM14 loader, RUM17 per-role admission, RUM16 static admission. One decision authority with existing physical allocators satisfies owner intent. Deferred, no execution or measured-need/owner re-entry waiver.
 
+RUM19 shared native execution is mandatory prerequisite for re-entry, in addition to measured need, RHP09/11/12 and owner approval. Location/ownership changes must not change expert implementation; native declarations, provider-selected rows, RUM14 materialisation and participant physical allocators on both sides. No custom helper compute or second pointer registry. Deferred status unchanged.
+
 ## Change Log
 
 - 2026-11-01T22:51:59.877467+00:00 (created-by): Created by agent
@@ -104,3 +106,4 @@ RV4934 current dependencies override historical RHP04/06/16: RHP09 policy, RHP11
 - 2026-12-02T02:49:03.492453+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:49:11.312557+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T02:49:19.023160+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T05:08:12.873486+00:00 (updated-by): Updated: section:notes

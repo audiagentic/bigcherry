@@ -73,8 +73,11 @@ Separate items to raise (IDs to be reconciled with the planning index): W3A8 ker
 
 BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed disposition "MERGE correctness/soak and fairness into RHP12; keep narrow regression cases" was NOT applied; this item stays open. Why: RHP12.md:18-43,57-59 gates layout baselines, retained-session behaviour and placement regressions, not RAD10.md:24-27,44's cross-session greedy identity, cancellation, captured replay, 100 session start/stop cycles, fairness or aggregation. RCS10.md:56 references stream-bench only as calibration validation. Active items that reference this one: BCOP313, BCOP315, BCOP322, PRBE18, PRVP05, RAD11, RAD12, RCS10, RHP07, RNX02. Keep RAD10 as the owner of unfinished concurrent-session correctness, fairness, replay and cancellation tests; reuse RHP12 for layout regressions.
 
+RUM19 native shared expert execution migration: retain multistream transport, lane, queue and completion tests; qualify native contexts and shared provider scheduling under concurrent requests, no duplicate expert execution implementation or helper-only compute optimisations. Existing concurrency and quality gates remain.
+
 ## Change Log
 
 - 2026-10-18T13:15:19.382833+00:00 (created-by): Created by agent
 - 2026-10-18T14:07:22.367325+00:00 (updated-by): Updated: section:notes
 - 2026-11-04T04:23:46.501600+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T05:08:59.169010+00:00 (updated-by): Updated: section:notes

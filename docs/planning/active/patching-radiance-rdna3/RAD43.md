@@ -66,6 +66,8 @@ CORRECTION 2026-11-04: the earlier note that MEN21 were absorbed into this item 
 
 2026-11-30 RAD49 closure audit: RAD49 remaining native integer expert candidate/replay belongs here only if actual provider/row and ENG01 exposed cost justify it. Current unit_families moe_w4a8i8 exists; no blanket plain-i4 conversion or revival of old formats. Current supported codebook and activation semantics, exact captured oracle RCS27 and independent RAD46/RAD08/MEN05 quality; candidate NO-GO if absent benefit. VTP37 owns shared HC/trunk path, RAD23 gather/reduction.
 
+Owner RUM19 correction: expert GEMM, activation, gated quant, gather math and row optimisations must live in shared native Radiance providers and be usable by eligible engine and helper roles, with RCS27 both-role evidence. Retain only genuine mailbox/transport operations here; no new helper-only expert kernel or tuning fork. Preserve performance gates and existing evidence.
+
 ## Change Log
 
 - 2026-11-01T11:26:24.954166+00:00 (created-by): Created by agent
@@ -101,3 +103,4 @@ ms a head request, the heads being last on 62% of prefill layers.
 - 2026-11-30T03:50:50.490744+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:56:00.639598+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:13:23.524378+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-02T05:08:36.135122+00:00 (updated-by): Updated: section:notes
