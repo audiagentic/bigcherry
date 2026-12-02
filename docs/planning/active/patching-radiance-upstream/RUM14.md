@@ -87,6 +87,8 @@ F2 managed package handoff: experimental rad0092_selected_load carries the suppl
 
 2026-12-03 F2 status (host level DONE; RUM14 itself stays open). Shipped as experimental patch rad0092_selected_load (#2079), not in the production set. One shared core function execute_container_batch around the existing plan_container_weight, RelayoutPool and sweep, called by Engine::load_weights, Engine::refill_weights and a selected-batch entry; checked arithmetic preflight (including the zero-extent overflow case an independent review found), an explicit refill clip requirement, host tests with real quantised containers written by the production writer and a declared W4 Program receipt, 17 source mutations that must fail at their expected assertions, host call-through of Engine container load, sidecar load and refill. Independent review (Codex read-only) required five changes, all made. PROVED: selected subsets materialise with exact bytes; failure atomicity for valid, exclusive host buffers on ordinary returned errors and cancellation before commit. NOT PROVED: transactional startup and refill (mapped publication and live pointer assignment still precede batch success), cancellation during commit, simultaneous multi-buffer visibility, checkpoint delivery end to end, helper migration to this path, any device behaviour, C06 and LTX02 criteria. The F3 interface questions it leaves (reservation and release ownership, readiness publication, stale-result handling, replacement of live startup and refill destinations, native stream and event completion, Program receipt lifetimes) are answered in the F3 design and carried by RUM19.
 
+F3 integration must extend selected host materialisation into actual native destination/reservation and completion with exact native layout/stride and all declared operand readiness, not the fixed four-plane mask in worker_residency. Staging/commit lifetime and exclusive destination constraints remain; native loader not transactional engine startup/refill. Device tests/rollback required, C06/LTX02 full closure remains independent. No duplicate loader or extra copy without measured proof.
+
 ## Change Log
 
 - 2026-11-22T08:21:43.996915+00:00 (created-by): Created by gpt-6
@@ -116,3 +118,4 @@ F2 managed package handoff: experimental rad0092_selected_load carries the suppl
 - 2026-12-02T06:48:51.308846+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T13:02:49.860810+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T20:56:02.077496+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:25:14.713757+00:00 (updated-by): Updated: section:notes
