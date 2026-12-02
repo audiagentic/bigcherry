@@ -15,11 +15,11 @@ work: S
 
 ## Description
 
-Absorbs ENG08. One current-build policy-ON depth sweep with a shared fixed depth-3 reference and targeted depth-3/4 decision. Current policy calibration key v3 is ordered card architecture/VRAM, model and version; it excludes speculation depth. Measurement conditions and plan identity separate. No duplicate calibration record or arbitrary key extension. RHP12/RHP16 qualify actual policy ON, RSC27 owns first-run calibration, VTP40 dense speculation separate. Historical OFF and adaptive-window results are not ON acceptance.
+Absorbs ENG08. One current-build policy-ON depth sweep with a shared fixed depth-3 reference and targeted depth-3/4 decision. Current policy calibration key v3 is ordered card architecture/VRAM, model and version; it excludes speculation depth. Measurement conditions and plan identity separate. No duplicate calibration record or arbitrary key extension. RHP12/RHP09 qualify actual policy ON, RSC27 owns first-run calibration, VTP40 dense speculation separate. Historical OFF and adaptive-window results are not ON acceptance.
 
 ## Steps
 
-1. Verify native calibration reader, actual source/model/plan and matching ON feature state. Reuse valid current record for both depths; fail closed or route exact blocker to RHP16/RSC27, no second store. 2. Test fixed depths 0..5 on established prompts, 1/6 streams, fresh launches and shared depth3 baseline. Depth3/4 ABBA at least two launches per arm, 8 sessions/256K plus cold27K and doc44K TTFT. 3. Verify replay above depth1, proposed/accepted distribution, ms/step, target tokens/step, throughput, wall time, prefill/TTFT, VRAM, heat/admission and MEN05 quality. 4. Change only flashnext-4gpu native YAML depth if measured ON benefit exceeds noise without regression; otherwise retain3 or record missing ON proof. Do not rerun closed adaptive ceiling experiment.
+1. Verify native calibration reader, actual source/model/plan and matching ON feature state. Reuse valid current record for both depths; fail closed or route exact blocker to RHP09/RSC27, no second store. 2. Test fixed depths 0..5 on established prompts, 1/6 streams, fresh launches and shared depth3 baseline. Depth3/4 ABBA at least two launches per arm, 8 sessions/256K plus cold27K and doc44K TTFT. 3. Verify replay above depth1, proposed/accepted distribution, ms/step, target tokens/step, throughput, wall time, prefill/TTFT, VRAM, heat/admission and MEN05 quality. 4. Change only flashnext-4gpu native YAML depth if measured ON benefit exceeds noise without regression; otherwise retain3 or record missing ON proof. Do not rerun closed adaptive ceiling experiment.
 
 ## Detailed Solution & Technical Design
 
@@ -99,8 +99,6 @@ Tables for policy-ON depths 0,1,2,3,5 across the established prompts with source
 
 A current policy-ON result supports the targeted depth choice across multiple prompts and one-/six-stream workloads, with MTP activation and acceptance distribution verified. Depth 4 is decided only through ENG08's separate calibrated A/B. Historical policy-OFF tables remain clearly labelled and cannot satisfy this item.
 
-
-
 ## Result 2026-11-11 (flashnext-4gpu, live policy OFF for every arm, 6 one-stream and 3 six-stream seeds)
 
 | Depth | 1-stream tok/s | acceptance | ms/step | 6-stream tok/s | acceptance |
@@ -127,3 +125,4 @@ Depth 5 is clearly worse. Depth 4 is +5% over depth 3 on one stream and +1% on s
 - 2026-11-30T03:49:32.185015+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
 - 2026-11-30T03:49:39.660392+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:56:40.482039+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T01:11:38.721669+00:00 (updated-by): Updated: section:description, section:steps

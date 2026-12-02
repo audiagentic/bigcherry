@@ -51,9 +51,14 @@ bounded-writeback retains more distinct reachable tokens than copy-all on the sa
 
 ## Notes
 
-
+RV4911: follow-up only after existing bounded-writeback gates. Investigate common deferrable transfer admission with RHP13 via native Mover/stager and IdleTiers copy pacing, not a new scheduler or merged KV/weight state machines. Demand progress and required reclaim are mandatory. Measure PCIe contention, no lock-held waiting, reject before mutation or safely abandon. Separate replay/hardware gate; existing acceptance unchanged.
 
 ## Change Log
 
 - 2026-11-30T16:54:36.487499+00:00 (created-by): Created by agent
 - 2026-11-30T16:54:50.895878+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+
+## Reviews
+
+- RV4911
+- 2026-12-02T00:42:25.754238+00:00 (updated-by): Updated: section:notes

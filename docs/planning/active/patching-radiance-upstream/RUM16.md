@@ -15,27 +15,41 @@ priority: P1
 
 ## Description
 
-REL02 preflight RV4854 records native overlap; finish larger reductions after first qualified 2.4.x. Distinct from provider and serving migration; no new scheduler/allocator or format feature.
+Master native-first consolidation and coordination programme, after qualified REL02 baseline. Owns patch contraction, native serving/config/admission (absorbs RSC29) and native execution seams; RHP01/09/11/12/13 and RUM14 own placement implementation and qualification. No duplicate scheduler, allocator, provider registry or config parser. No new release prerequisites.
 
 ## Steps
 
-1. Freeze exact qualified REL02 candidate and reconcile latest main; resolve stock, diagnostic, all catalog and experiments, regenerate footprint. Carry first candidate slice (rad0022 include, rad0023 diagnostic-only, empty groups) only after its required compile/runtime gates. 2. After baseline: screen rad0055 diagnostic separation with explicit capability refusal, rad0016 native RowFilter/fixed-point reuse and rad0022 narrow tuning carrier; retain if counterexample. 3. Contract KV layout0/retained descriptor seams rad0048–54; coordinate rad0025 ABI dependency; preserve supported formats, exact bytes and capability. 4. Contract rad0020/25/26/27/30 around native prefill; keep TP3, mixed and INT8 delta; rad0036 governor separately. 5. rad0011 only in RSC29 measured-plan slice; preserve rad0070 and RSC26/28 boundaries. 6. For each slice use existing parity gates, archive source/evidence and measure true upstream footprint.
+0. Freeze exact qualified REL02 candidate/receipt and reconcile main. Do not change release carry or add baseline prerequisites. 1. Run independent foundations: RHP01 observations, RUM14 materialisation, S1–3 native serving consolidation (below). 2. RHP11/RHP12 close existing helper migration failures; RHP09 can measure/replay/shadow in parallel, only qualify live policy with owner approval. 3. After RHP13 re-entry, implement inventory, reservations, materialisation, forced cross-owner epochs, then adaptive actuation. 4. Optional transfer admission after RSC30, only on measured contention. 5. Native execution contraction separately: rad0055 diagnostics, rad0016 RowFilter/fixed point, rad0022 tuning; KV rad0048–54 with rad0025 ABI dependency; prefill rad0020/25/26/27/30 and rad0036 governor; preserve TP3/mixed/INT8. 6. Retire only proven redundant code per family, not entire packages merely for overlap. For each PR record exact native successor, remaining delta, affected consumers, parity, actual anchor/LOC reduction and rollback. Keep rad0070 and RSC26/28 boundaries. Workstreams may overlap only with disjoint ownership and one ABI change at a time.
 
 ## Detailed Solution & Technical Design
 
 RV4895 and docs/evidence/2026-11-30-rel02-patch-reduction/README.md are the implementation-level audit, including native code references, counterexamples, exact KV bytes, patch closure, consumer trace, ordering and validation per slice. Owned kernels are not a target in this plan; actual upstream hook reduction matters, not merging package IDs.
 
+RV4912 consolidation register: freeze 2.4.1 fe12b49a610b6b7f57f747a84369441a258fabe3 upstream ABI46/composed47, exact stock/diagnostic/experiment closure/hashes. REL02 CANONICAL-BUILD.md records 891ab4799176f7b47f7391f6dc9405ae (slice d63324372ee4746a3f51c8795350292f); verify current package hashes before retirement. Prioritize RHP01 native credited route observation, RUM14 selected-weight materialiser, RHP13 MoveUnit/Mover/HeatEngine/provider seam, RUM16-S native VramFacts and plan receipt, post-RSC30 optional transfer admission. Retain rad0002 common MoeQ/FP8 handoff, rad0012 typed helper config and rad0046 row restoration until equivalent native contracts. Keep rad0010/0043/0044/0045 coverage, protected identity and ordered replay until verified; audit rad0039 selection. Existing KV 0048-54, pipeline 0020/25/26/27/30/36, rank 0016, tuning 0022, trace 0055 and plan 0011 audit remains. Record each native symbol, unsupported delta, actual anchor/LOC deletion, consumers, counterexample, build/ABI/parity gates. Upstream generic seam and isolate BC provider; no second registry, scheduler, allocator or config parser.
+
+RSC29 transferred serving workstream: RUM16 source review, evidence docs/evidence/2026-11-30-rel02-patch-reduction/README.md section E: native Engine::plan already computes real facts, but rad0011 is not just a report; it mutates the expert/KV split via refit_serving_pools, publishes rank receipt and verifies admission before weights. Keep typed measurement and check protocol, minimal hooks; use native values where equivalent, never substitute log parsing or a parallel budget. RSC24 owns current runtime-data changes; preserve them.
+
+RV4910: native Engine::plan/VramFacts and final rank split own physical capacity. Extend existing ledger receipts to per-rank expert pools, helper reservations, retained backing, loan/staging/retiring bytes, Engram and KV headroom. Single-model fleet bypasses broker; no unused grant hook or new budget model.
+
 ## Code Samples & Guidance
 
-
+Serving slice S1: consume native Engine::plan / VramFacts / final rank split; keep rad0011 refit_serving_pools and terminal admission until equivalent native receipt proves BDF order, rounding and shortfall. S2: consolidate typed native Config/Fleet settings and defaults with existing serving v2/manifest/plan_cache; preserve helper role/lifecycle, power restore and explicit overrides. S3: delete duplicate consumers only after native-vs-managed exact values and cold/cached/failed-admission tests, compiled plan flags and installed baseline. Keep rad0070 managed entry. Dynamic runtime accounting belongs to RHP13; do not delay S on RHP13.
 
 ## Files
 
 engines/radiance/patches, recipes.toml, upstream abi/core/libr4d; existing parity guide, RCS26/27 and MEN17/24.
 
+RSC29 transferred serving workstream: components/serving/{v2,native_fleet_config.cpp,plan_cache.cpp,live_policy*}; moe-remote/worker_policy*, worker_heat*; rad0011/0070; upstream core/config, engine_bringup, place, server.
+
 ## Validation
 
 Use docs/evidence/2026-11-30-rel02-patch-reduction/README.md per-slice proofs and existing parity guide. Same-pin native-vs-retained comparison, full composed-source diff, all recipe/experiment closures, rebase/guard/lint and idempotence, rewrite/syntax/compile, actual ABI/row/chain and native owner contract tests, independent correctness/quality and affected performance; no skip passes. Count stock AND union upstream anchors/files and patch-created bytes, not package count alone. Installed Gate E and rollback to matched qualified bundle.
+
+Per slice verify source identity and patch closure, exact-source reapply, stock and diagnostic builds, consumer migration, capability refusal and disabled path parity, actual anchor/LOC delta; never infer safe retirement from similar symbols or merged package IDs.
+
+RSC29 transferred serving workstream: Native vs managed config/plan values, all shipped YAML, cache invalidation, failed admission, helper exact-once and drain, power restore, matched installed baseline.
+
+Cold/cached plans, changed topology/ownership and reserves, actual per-rank host/VRAM and helper transient peak; no double subtraction or overcommit.
 
 ## Effort & Risk
 
@@ -48,6 +62,8 @@ High coupling: rad0048–54 (219 anchors) depends on rad0025 ABI; schedule one A
 ## Acceptance Criteria
 
 Each reduction has native successor/remaining delta and exact evidence, archive intact, no changed default or capability without approval, lower actual maintained footprint. Only source-proven small reductions join initial bump.
+
+RSC29 transferred serving workstream: Single authority per fact and policy, no new manifest or compatibility path, measurable source reduction with no feature or safety loss. RSC23–27 and RHP09 retain own acceptance.
 
 ## Notes
 
@@ -63,6 +79,10 @@ Owner direction 2026-11-30: prioritize engine patch obligations over independent
 
 RV4903: bounded bump contraction complete as implementation: 36->34 production patches, 46 stock anchors removed; actual canonical build and 520 syntax checks pass, no rewrite drift. Source-equivalent edits retain exact native and owned paths. Stock trace refusal tested, diagnostic activation evidence remains separate; use RCS27/MEN17 final affected proof. Stop further patch work for baseline. Broader native reuse stays this existing follow-on scope after release; don't close prematurely.
 
+RV4915/RV4916: RSC29 scope and all gates transferred here; static config/admission and rad0011 remain active post-baseline regardless of deferred RHP13. Archive holds prior candidate evidence and linked reviews; full compiled plan flags test/runtime qualification still outstanding. RSC23–27/RCS29 and REL02 gates independent.
+
+MASTER ROADMAP (RV4916): 0 REL02 qualified baseline/identity (no new release gates); 1 RHP01 native observations, RUM14 native materialiser, RUM16-S serving facts in parallel; 2 RHP11/RHP12 close existing helper quality/latency failures; 3 RHP09 cost/derive/replay/shadow, then qualified helper-only; 4 RHP13 re-entry only on measured need, all ranks materialise and reserve; 5 forced then adaptive cross-owner epochs; 6 optional shared transfer admission after RSC30; 7 contract proven redundant code per family. RHP15/media, RSC27 first start, RSC30 KV and RCS29 provider migration independent. RUM16 owns native execution (KV/prefill/TP) and native serving (former RSC29) contraction, but not RHP implementation. Workstream PRs disjoint, one ABI change at a time; baseline and acceptance remain mandatory. Each slice has named owner, code/evidence, measured removal and rollback; update this roadmap rather than create umbrella work item.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -77,3 +97,10 @@ RV4903: bounded bump contraction complete as implementation: 36->34 production p
 - 2026-11-30T06:35:46.023803+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:42:26.756302+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:39:56.873829+00:00 (updated-by): Updated: section:notes
+- RV4912
+- 2026-12-02T00:45:01.078724+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- RV4916
+- 2026-12-02T01:01:19.624851+00:00 (updated-by): Updated: section:detailed_solution, section:files, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-02T01:02:00.305790+00:00 (updated-by): Updated: section:notes, section:code_samples
+- 2026-12-02T01:02:58.608192+00:00 (updated-by): Updated: section:steps, section:description
+- 2026-12-02T01:11:51.483002+00:00 (updated-by): Updated: section:detailed_solution, section:acceptance_criteria
