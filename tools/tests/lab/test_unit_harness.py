@@ -18,6 +18,11 @@ REC = dict.fromkeys(uh.RESOURCE_KEYS, 0)
 
 
 class HarnessTests(unittest.TestCase):
+    def test_gdn_recurrent_link_has_its_dimension_provider(self):
+        family = uh.families()["gdn_state"]
+        self.assertIn("r4d_keyed", family["support_units"])
+        self.assertIn("r4d_gdn_chunk_scan_k128_v128_c64_bf16", family["support_units"])
+
     def test_resource_diff(self):
         ref = {"a_iqr": [{**REC, "vgpr_count": 100}], "b_iqr": [dict(REC)], "c_other": [dict(REC), {**REC, "vgpr_count": 5}]}
         cand = {"a_iqr": [{**REC, "vgpr_count": 101}], "new_iqr": [dict(REC)], "c_other": [dict(REC), {**REC, "vgpr_count": 5}]}
@@ -27,6 +32,45 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(diff["removed"], ["b_iqr"])
         self.assertEqual(diff["changed"], {"a_iqr": {"vgpr_count": [[100], [101]]}})
         self.assertEqual(diff["unchanged"], 1)
+
+    def test_resource_diff_with_unequal_code_object_multiplicity(self):
+        ref = {"shared": [{**REC, "vgpr_count": i} for i in range(5)]}
+        cand = {"shared": [{**REC, "vgpr_count": i} for i in range(2)]}
+        delta = uh.diff_records(ref, cand, re.compile("shared"))
+        self.assertEqual(len(delta["changed"]["shared"]["ref"]), 5)
+        self.assertEqual(len(delta["changed"]["shared"]["cand"]), 2)
+        summary = uh.resource_summary(delta, cand)
+        self.assertIn("resource-record multiplicity 5->2", summary)
+        self.assertIn("vgpr_count [1]->[2]", uh.resource_delta_summary(
+            {"vgpr_count": [[1], [2]]}))
+
+    def test_all_family_specs_parse_and_plan_without_a_card(self):
+        specs = uh.families()  # Exercise every real family, not a hand-picked matrix.
+        self.assertTrue(specs)
+        inventory = {u: "configured" for fam in specs.values()
+                     for u in [*fam["units"], *fam.get("support_units", [])]}
+        for name, fam in specs.items():
+            with self.subTest(family=name):
+                self.assertTrue(fam["units"])
+                self.assertTrue(fam["case"])
+                self.assertTrue(fam["rows"])
+                re.compile(fam["kernels"])
+                cases = uh.hash_cases(fam["hash"])
+                self.assertTrue(all(
+                    len(entry.split(":")) in (3, 8) and
+                    all(v.isdecimal() for v in entry.split(":"))
+                    for entry in cases.split(",") if entry))
+                planned = uh.resolve_group_plan(
+                    inventory, set(), specs, {}, [], list(fam["units"]))
+                self.assertIn(name, [r["name"] for r in planned["runs"]])
+                self.assertFalse(planned["uncovered_units"])
+                if "replay" in fam:
+                    points = uh.replay_points(fam["replay"])
+                    self.assertTrue(points)
+                    uh.replay_command(fam["replay"], points[0], 15, points[0]["mode"])
+        for bad in (["M=1..640,ctx=128..20000"], ["1:2:3:4:5"], ["recurrent_decode"], [42]):
+            with self.subTest(bad=bad), self.assertRaises(uh.HarnessError):
+                uh.hash_cases({"cases": bad})
 
     def test_hash_comparison(self):
         got = uh.compare_hashes({"x": "1", "y": "2", "z": "3"}, {"x": "1", "y": "9", "w": "4"})
@@ -86,8 +130,14 @@ class HarnessTests(unittest.TestCase):
                 + uh.RUN_WINDOW_ANCHOR + "}\nstatic void after_iqr() {}\n" + uh.RUN_FORMS_ANCHOR
                 + uh.V4_PLANES_SIG + uh.V4_PLANES_RUN_ANCHOR + "}\nstatic void after_v4() {}\n"
                 + uh.GATED_SIG + uh.GATED_NAME_ANCHOR + uh.GATED_PLANES_ANCHOR
-                + uh.W2A8_FUNC_ANCHOR + uh.W2A8_CASES_ANCHOR)
-        edited = uh.inject_selftest(text)
+                + uh.W2A8_FUNC_ANCHOR + uh.W2A8_CASES_ANCHOR
+                + "static void run_case() {\n" + uh.DET_GENERIC_ANCHOR + "}\n"
+                + "static void sample_argmax_case() {\n" + uh.DET_SAMPLE_ANCHOR + "}\n"
+                + "static void attn_numeric_case() {\n" + uh.DET_ATTN_NUMERIC_ANCHOR + "}\n"
+                + "static void attn_split_case() {\n" + uh.DET_ATTN_SPLIT_ANCHOR + "}\n"
+                + uh.DET_GATHER_ANCHOR + uh.DET_SCATTER_ANCHOR)
+        with patch.object(uh, "inject_hammer", side_effect=lambda t: t):
+            edited = uh.inject_selftest(text)
         self.assertIn(uh.VOCAB_PART_FUNC + uh.VOCAB_PART_FUNC_ANCHOR, edited)
         self.assertNotIn(uh.PERFVOCAB_ROWS_ANCHOR, edited)
         self.assertIn(uh.PERFVOCAB_TIMED, edited)
@@ -123,6 +173,12 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("sub=%d top_k", edited)                       # the MoE case's per-form output hash                      # the IQ8R case's extra shapes and output hash
         self.assertIn("UNITHASH", edited)
         self.assertIn("UH_HASH_CASES", edited)
+        self.assertIn("UNITHASH sample_argmax_f32 M=5", edited)
+        self.assertIn("UNITHASH %s call=%d", edited)
+        self.assertIn("UNITHASH gather_rows_u8 M=5", edited)
+        self.assertIn("UNITHASH scatter_rows_u8 M=5", edited)
+        self.assertIn("UNITHASH %s M=%lld ctx=%lld bs=%lld", edited)
+        self.assertIn("UNITHASH %s mode=%d", edited)
         self.assertIn("UH_TOLERATE_ABSENT", edited)
         self.assertIn("UH_ROW_PREFIX", edited)
         self.assertIn("UH_TIME_ITERS", edited)
@@ -396,6 +452,140 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(env["HIP_VISIBLE_DEVICES"],"1")
         with self.assertRaises(uh.HarnessError):
             uh.selftest_env("gfx1100",("1","0000:03:00.0"),{"UH_EXPECT_BDF":"wrong"})
+
+
+    def test_determinism_matrix_matches_every_case_in_every_process(self):
+        a = ("UNITHASH gemm M=1 N=32 K=64 0123456789abcdef\n"
+             "UNITHASH gemm M=16 N=32 K=64 deadbeef01234567\n")
+        b = a.replace("deadbeef01234567", "feedbeef01234567")
+        good = uh.determinism_matrix([a, a, a])
+        self.assertTrue(good["identical"])
+        self.assertEqual([c["row_count"] for c in good["cases"]], [1, 16])
+        self.assertEqual(len(good["cases"]), 2)
+        changed = uh.determinism_matrix([a, b, a])
+        self.assertFalse(changed["identical"])
+        self.assertEqual([c["case"] for c in changed["cases"] if c["status"] == "different"],
+                         ["gemm M=16 N=32 K=64"])
+        missing = uh.determinism_matrix([a, a.splitlines()[0] + "\n"])
+        self.assertFalse(missing["identical"])
+        self.assertEqual(missing["cases"][1]["status"], "missing")
+        self.assertFalse(uh.determinism_matrix(["", ""])["identical"])
+        with self.assertRaises(uh.HarnessError):
+            uh.determinism_matrix([a])
+
+    def test_determinism_fails_on_bad_output_oracle_duplicate_or_skip(self):
+        line = "UNITHASH x M=3 0123456789abcdef\n"
+        for broken in (line + "FAIL bad oracle\n", line + line,
+                       line + "skip required case\n", line + "UNITHASH malformed\n"):
+            with self.subTest(broken=broken):
+                self.assertFalse(uh.determinism_matrix([line, broken])["identical"])
+        permitted = uh.determinism_matrix([line + "skip known contract\n",
+                                           line + "skip known contract\n"], ["known contract"])
+        self.assertTrue(permitted["identical"])
+
+    def test_cross_arch_differences_only_informational(self):
+        a = uh.determinism_matrix(["UNITHASH k M=1 0123456789abcdef\n"] * 2)
+        b = uh.determinism_matrix(["UNITHASH k M=1 fedcba9876543210\n"] * 2)
+        self.assertTrue(a["identical"])
+        self.assertTrue(b["identical"])
+        self.assertEqual(uh.cross_arch_determinism(a, b)["different"], ["k M=1"])
+
+    def test_determinism_stage_repeats_separate_processes_and_persists(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            state = {"family": "iq8r", "arch": "gfx1100"}
+            for key in ("plugin", "reference_plugin", "selftest"):
+                path = out / key
+                path.write_bytes(key.encode())
+                state[key] = str(path)
+            state["artifact_sha256"] = uh.artifact_identity(state)
+            (out / "build.json").write_text(json.dumps(state))
+            invocations = []
+            def fake_run(binary, plugin, args, env, timeout):
+                invocations.append((binary, plugin, args, env["UH_EXPECT_BDF"]))
+                return "UNITHASH gemm M=1 N=64 K=64 0123456789abcdef\n"
+            with patch.object(uh, "device_index", return_value="2"), patch.object(
+                    uh, "run_selftest", side_effect=fake_run):
+                result = uh.stage_determinism(out, bdf="0000:03:00.0", repeats=3)
+            self.assertEqual(result["completed_repeats"], 3)
+            self.assertTrue(result["matrix"]["identical"])
+            self.assertEqual(len(invocations), 3)
+            self.assertTrue(all(args == ["--case", "gemm_iq8r_tiled"] for _, _, args, _ in invocations))
+            self.assertEqual([v[3] for v in invocations], ["0000:03:00.0"] * 3)
+            self.assertTrue((out / "determinism-run-03.log").is_file())
+            self.assertEqual(json.loads((out / "determinism.json").read_text())["status"], "complete")
+            with self.assertRaisesRegex(uh.HarnessError, "already exists"):
+                uh.stage_determinism(out, bdf="0000:03:00.0", repeats=2)
+            with self.assertRaisesRegex(uh.HarnessError, "between 2 and 100"):
+                uh.stage_determinism(out, bdf="0000:03:00.0", repeats=1)
+
+
+    def test_determinism_matrix_matches_every_case_in_every_process(self):
+        a = ("UNITHASH gemm M=1 N=32 K=64 0123456789abcdef\n"
+             "UNITHASH gemm M=16 N=32 K=64 deadbeef01234567\n")
+        b = a.replace("deadbeef01234567", "feedbeef01234567")
+        good = uh.determinism_matrix([a, a, a])
+        self.assertTrue(good["identical"])
+        self.assertEqual([c["row_count"] for c in good["cases"]], [1, 16])
+        self.assertEqual(len(good["cases"]), 2)
+        changed = uh.determinism_matrix([a, b, a])
+        self.assertFalse(changed["identical"])
+        self.assertEqual([c["case"] for c in changed["cases"] if c["status"] == "different"],
+                         ["gemm M=16 N=32 K=64"])
+        missing = uh.determinism_matrix([a, a.splitlines()[0] + "\n"])
+        self.assertFalse(missing["identical"])
+        self.assertEqual(missing["cases"][1]["status"], "missing")
+        self.assertFalse(uh.determinism_matrix(["", ""])["identical"])
+        with self.assertRaises(uh.HarnessError):
+            uh.determinism_matrix([a])
+
+    def test_determinism_fails_on_bad_output_oracle_duplicate_or_skip(self):
+        line = "UNITHASH x M=3 0123456789abcdef\n"
+        for broken in (line + "FAIL bad oracle\n", line + line,
+                       line + "skip required case\n", line + "UNITHASH malformed\n"):
+            with self.subTest(broken=broken):
+                self.assertFalse(uh.determinism_matrix([line, broken])["identical"])
+        permitted = uh.determinism_matrix([line + "skip known contract\n",
+                                           line + "skip known contract\n"], ["known contract"])
+        self.assertTrue(permitted["identical"])
+
+    def test_cross_arch_differences_only_informational(self):
+        a = uh.determinism_matrix(["UNITHASH k M=1 0123456789abcdef\n"] * 2)
+        b = uh.determinism_matrix(["UNITHASH k M=1 fedcba9876543210\n"] * 2)
+        self.assertTrue(a["identical"])
+        self.assertTrue(b["identical"])
+        self.assertEqual(uh.cross_arch_determinism(a, b)["different"], ["k M=1"])
+
+    def test_determinism_stage_repeats_separate_processes_and_persists(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            state = {"family": "iq8r", "arch": "gfx1100"}
+            for key in ("plugin", "reference_plugin", "selftest"):
+                path = out / key
+                path.write_bytes(key.encode())
+                state[key] = str(path)
+            state["artifact_sha256"] = uh.artifact_identity(state)
+            (out / "build.json").write_text(json.dumps(state))
+            invocations = []
+            def fake_run(binary, plugin, args, env, timeout):
+                invocations.append((binary, plugin, args, env["UH_EXPECT_BDF"]))
+                return "UNITHASH gemm M=1 N=64 K=64 0123456789abcdef\n"
+            with patch.object(uh, "device_index", return_value="2"), patch.object(
+                    uh, "run_selftest", side_effect=fake_run):
+                result = uh.stage_determinism(out, bdf="0000:03:00.0", repeats=3)
+            self.assertEqual(result["completed_repeats"], 3)
+            self.assertTrue(result["matrix"]["identical"])
+            self.assertEqual(len(invocations), 3)
+            self.assertTrue(all(args == ["--case", "gemm_iq8r_tiled"] for _, _, args, _ in invocations))
+            self.assertEqual([v[3] for v in invocations], ["0000:03:00.0"] * 3)
+            self.assertTrue((out / "determinism-run-03.log").is_file())
+            self.assertEqual(json.loads((out / "determinism.json").read_text())["status"], "complete")
+            with self.assertRaisesRegex(uh.HarnessError, "already exists"):
+                uh.stage_determinism(out, bdf="0000:03:00.0", repeats=2)
+            with self.assertRaisesRegex(uh.HarnessError, "between 2 and 100"):
+                uh.stage_determinism(out, bdf="0000:03:00.0", repeats=1)
 
 
 if __name__ == "__main__":
