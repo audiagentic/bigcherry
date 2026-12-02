@@ -17,7 +17,7 @@ libr4d is upstream's gfx12 kernel library source; libr3d is upstream's own nativ
 Native gfx11 attention defaults on through the typed serving manifest's
 `spec.processes.engine.kernels.attn_native` setting. The former
 `R3_ATTN_NATIVE` environment switch is no longer read; see the
-[current model pages](../../../../docs/reference/engines/radiance/README.md#current-pin-throughput)
+[current model pages](../../../../docs/reference/engines/radiance/README.md#radiance-v241-benchmarks)
 for measured throughput. The setting selects the native form for both the plain and the KV-split prefill
 launches. GQA6 supplies bf16 and int8 KV rows. Both convert their native accumulator to the
 partial-store layout before a KV split. The int8 row uses upstream's scale-aware cache decoder.

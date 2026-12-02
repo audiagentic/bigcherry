@@ -10,7 +10,7 @@
 
 | Document | What it is | When to read it |
 | --- | --- | --- |
-| [architecture/OVERVIEW.md](architecture/OVERVIEW.md) | Phases, status, principles, verification | Understanding scope and progress |
+| [architecture/OVERVIEW.md](architecture/OVERVIEW.md) | Radiance build, install, serving and validation | Understanding scope and progress |
 | [architecture/MULTI_GPU_DISPATCH.md](architecture/MULTI_GPU_DISPATCH.md) | Layer split vs tensor split; RCCL/internal/META reduction provider selection and fail-closed policy | Understanding what runs on multi-GPU, or debugging a heterogeneous-topology issue |
 | [architecture/FAMILY_MODEL.md](architecture/FAMILY_MODEL.md) | Six families, identity rules, rejected proposals | Designing a new family or candidate identity |
 | [architecture/DESIGN_DECISIONS.md](architecture/DESIGN_DECISIONS.md) | Architecture decisions + operational gotchas | Understanding why something is shaped a certain way; avoiding traps |
