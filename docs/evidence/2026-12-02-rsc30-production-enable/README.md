@@ -39,8 +39,8 @@ differing token 12; repeat requests 0 and 2 at equal cached counts, first differ
 the cause, the same four requests were run twice on the live server (early publication on in both, prefix cache reset between). That on-on
 baseline also differs at equal cached counts: 4 of 8 pairs (staggered 0 at token 12, staggered 1 at 44, repeat 0 at 5, repeat 3 at 93), and
 the first differing tokens recur (12, 5). Where the on and off arms cached different amounts (staggered 1 to 3), their replies were identical.
-So the differences are run-to-run variation under concurrent batching at temperature 0, present with early publication on against on, and
-there is no evidence that early publication changes replies. The live runs overlapped other traffic (3 to 4 requests running), so their cached
+So run-to-run variation under concurrent batching at temperature 0 exists with early publication on against on. That does not establish
+that every on-against-off difference has that cause: no isolated early-publication effect on replies was established, in either direction. The live runs overlapped other traffic (3 to 4 requests running), so their cached
 counts are not comparable for the reuse benefit. The shipped key stays on. What varies the replies under concurrency is not isolated here.
 
 ## Not established
