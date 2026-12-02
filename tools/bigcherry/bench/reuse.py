@@ -403,41 +403,90 @@ def account(fixture: dict, rows: list[dict], block: int) -> None:
 
 
 #: Early prefix publications' times, by the prompt position published to; only an engine with early publication has them.
+#: All-step totals plus mutually exclusive overlap classes (when emitted by the tier experiment).
 PUBLISH_KINDS = ("publish_to_8k", "publish_to_32k", "publish_to_128k", "publish_over_128k")
+OVERLAP_KINDS = ("copy", "restore", "both")
+TAIL_THRESHOLDS_MS = (40, 45)
 
 
-def step_percentiles(before: dict, after: dict, kind: str) -> dict | None:
-    """p50/p95/p99 milliseconds of the steps of `kind` (decode, mixed, prefill) between two snapshots, from the engine's
-    step-time histogram in /stats (bins of fixed relative width: each value is within that width). None without it."""
-    hist = [(s.get("stats") or {}).get("step_time_histogram") for s in (before, after)]
-    if not all(isinstance(h, dict) for h in hist):
+def histogram_bins(before: dict, after: dict, kind: str,
+                   field: str = "step_time_histogram") -> list[list[int]] | None:
+    """Sparse 1%-width bins for a phase, not cumulative totals. None means not instrumented."""
+    raw = [(s.get("stats") or {}).get(field) for s in (before, after)]
+    if not all(isinstance(h, dict) for h in raw) or kind not in raw[1]:
         return None
-    ratio, min_ns = float(hist[1]["ratio"]), float(hist[1]["min_ns"])
-    counts = {int(b): int(n) for b, n in hist[1].get(kind, [])}
-    for b, n in hist[0].get(kind, []):
-        counts[int(b)] = counts.get(int(b), 0) - int(n)
-    bins = sorted((b, n) for b, n in counts.items() if n > 0)
+    if kind not in raw[0] and raw[1][kind]:
+        return None
+    if any(h.get("ratio") != raw[0].get("ratio") or h.get("min_ns") != raw[0].get("min_ns")
+           for h in raw[1:]):
+        raise ReuseError(f"{field} changed bin geometry during phase")
+    counts: dict[int, int] = {}
+    for hist, sign in ((raw[0], -1), (raw[1], 1)):
+        for b, n in hist.get(kind, []):
+            counts[int(b)] = counts.get(int(b), 0) + sign * int(n)
+    if any(n < 0 for n in counts.values()):
+        raise ReuseError(f"{field}/{kind} counters went backwards")
+    return [[b, n] for b, n in sorted(counts.items()) if n]
+
+
+def histogram_percentiles(bins: list[list[int]], ratio: float, min_ns: float, *, include_max: bool = False) -> dict:
+    """Geometric-middle approximation, consistent with the original step percentile calculation."""
     total = sum(n for _, n in bins)
     if not total:
         return {"steps": 0}
-    out: dict = {"steps": total}
+    out = {"steps": total}
     for q in (0.50, 0.95, 0.99):
-        seen, want = 0, q * total
+        seen = 0
         for b, n in bins:
             seen += n
-            if seen >= want:
-                # the bin's geometric middle; bin 0 is everything under min_ns
+            if seen >= q * total:
                 ns = min_ns * ratio ** (b - 0.5) if b > 0 else min_ns
                 out[f"p{round(q * 100)}_ms"] = round(ns / 1e6, 4)
                 break
+    # Last occupied bin midpoint is an estimate, not an exact observed maximum.
+    if include_max:
+        b = bins[-1][0]
+        out["max_bin_ms"] = round((min_ns * ratio ** (b - 0.5) if b > 0 else min_ns) / 1e6, 4)
     return out
 
 
+def step_percentiles(before: dict, after: dict, kind: str) -> dict | None:
+    bins = histogram_bins(before, after, kind)
+    if bins is None:
+        return None
+    h = after["stats"]["step_time_histogram"]
+    return histogram_percentiles(bins, float(h["ratio"]), float(h["min_ns"]))
+
+
+def _tail_count(bins: list[list[int]], threshold_ms: int, ratio: float, min_ns: float) -> int:
+    """Count bins entirely above threshold. A straddling bin is excluded (conservative)."""
+    cutoff_ns = threshold_ms * 1e6
+    return sum(n for b, n in bins
+               if (min_ns * ratio ** (b - 1) if b > 0 else 0) > cutoff_ns)
+
+
+def _decode_overlap(before: dict, after: dict, bins: dict) -> dict | None:
+    all_bins = bins.get("decode")
+    if all_bins is None or not all(f"decode_{kind}" in bins for kind in OVERLAP_KINDS):
+        return None
+    counts = {int(b): int(n) for b, n in all_bins}
+    for kind in OVERLAP_KINDS:
+        for b, n in bins[f"decode_{kind}"]:
+            counts[b] = counts.get(b, 0) - n
+    if any(n < 0 for n in counts.values()):
+        raise ReuseError("overlap histogram exceeds all-decode histogram")
+    classes = {"none": [[b, n] for b, n in sorted(counts.items()) if n],
+               **{kind: bins[f"decode_{kind}"] for kind in OVERLAP_KINDS}}
+    h = after["stats"]["step_time_histogram"]
+    ratio, min_ns = float(h["ratio"]), float(h["min_ns"])
+    return {kind: {"bins": raw, **histogram_percentiles(raw, ratio, min_ns),
+                   "over_ms": {str(ms): _tail_count(raw, ms, ratio, min_ns)
+                               for ms in TAIL_THRESHOLDS_MS}}
+            for kind, raw in classes.items()}
+
+
 def phase_facts(before: dict, after: dict) -> dict:
-    """What a phase cost the steps and the tier: step-time percentiles by kind (the synchronous flushes' durations, and
-    where the engine has them the early publications' by position),
-    demand flushes, bytes to and from the host tier, and the entries sent to be copied by what the step beside them was
-    to carry. Snapshot data as the engine reports it; absent fields stay absent."""
+    """Per-phase raw histograms, derived overlap tails, occupancy and tier counter deltas."""
     def moved(name: str) -> float:
         a, b = ((s["sessions"].get("moved") or {}).get(name, 0) for s in (before, after))
         return b - a
@@ -447,13 +496,48 @@ def phase_facts(before: dict, after: dict) -> dict:
         return b - a
 
     reported = (after.get("stats") or {}).get("step_time_histogram") or {}
-    kinds = ("decode", "mixed", "prefill", "flush", *(k for k in PUBLISH_KINDS if k in reported))
+    kinds = ("decode", "mixed", "prefill", "flush",
+             *(k for k in PUBLISH_KINDS if k in reported),
+             *(f"{base}_{kind}" for base in ("decode", "mixed")
+               for kind in (*OVERLAP_KINDS, "issued") if f"{base}_{kind}" in reported))
+    bins = {kind: got for kind in kinds if (got := histogram_bins(before, after, kind)) is not None}
     out = {"steps": {k: step_percentiles(before, after, k) for k in kinds},
+           "step_bins": bins,
            "flushes": stall("flushes"), "flush_ms": round(stall("flush_ms"), 3),
            "to_host_bytes": moved("copy_bytes"), "restored_tokens": moved("restored_tokens")}
+    overlap = _decode_overlap(before, after, bins)
+    if overlap is not None:
+        out["decode_overlap"] = overlap
     issued = [(s["sessions"].get("moved") or {}).get("issued_entries") for s in (before, after)]
     if all(isinstance(i, dict) for i in issued):
         out["issued_entries"] = {k: n - issued[0].get(k, 0) for k, n in issued[1].items()}
+
+    occupancy = [(s.get("stats") or {}).get("occupancy") or {} for s in (before, after)]
+    out["occupancy"] = {k: {"before": occupancy[0][k], "after": occupancy[1][k]}
+                        for k in ("host_bytes", "host_cap_bytes")
+                        if k in occupancy[0] and k in occupancy[1]}
+    # All fields sourced from the same /stats and /sessions snapshots as the step bins.
+    for key, path in (("host_drops", ("sessions", "moved", "host_drops")),
+                      ("held_back", ("sessions", "moved", "held_back")),
+                      ("paced", ("sessions", "moved", "paced")),
+                      ("store_full", ("stats", "linear", "evictions", "store_full"))):
+        values = []
+        for snap in (before, after):
+            value = snap
+            for item in path:
+                value = value.get(item, {}) if isinstance(value, dict) else {}
+            values.append(value if isinstance(value, (int, float)) else None)
+        if all(v is not None for v in values):
+            out[key] = {"before": values[0], "after": values[1], "delta": values[1] - values[0]}
+
+    window = ((after.get("sessions") or {}).get("moved") or {}).get("copy_ms_max_window")
+    if isinstance(window, (int, float)):
+        out["copy_ms_max"] = window
+    landed = histogram_bins(before, after, "restore_landed", "restore_landed_hist")
+    if landed is not None:
+        h = after["stats"]["restore_landed_hist"]
+        out["restore_landed"] = {"bins": landed, **histogram_percentiles(
+            landed, float(h["ratio"]), float(h["min_ns"]), include_max=True)}
     return out
 
 
@@ -577,6 +661,21 @@ def run(url: str, cfg: dict, fixture: dict) -> tuple[dict, dict, dict[str, bytes
             for q in ("p50", "p95", "p99"):
                 put(f"{name}_{q}_ms", got[f"{q}_ms"], "ms", "lower", got["steps"])
 
+    # Return phase overlap tails are comparable across arms. Unsupported older engines
+    # leave these keys absent (never replace missing telemetry with zero).
+    phase_return = phase_facts(snaps["prime"], snaps["return"])
+    if "decode_overlap" in phase_return:
+        all_bins = phase_return["step_bins"]["decode"]
+        h = snaps["return"]["stats"]["step_time_histogram"]
+        for ms in TAIL_THRESHOLDS_MS:
+            count = _tail_count(all_bins, ms, float(h["ratio"]), float(h["min_ns"]))
+            put(f"decode_step_over_{ms}ms", count, "steps", "lower")
+        for kind, values in phase_return["decode_overlap"].items():
+            if values["steps"]:
+                put(f"decode_step_{kind}_p99_ms", values["p99_ms"], "ms", "lower",
+                    values["steps"])
+            for ms, count in values["over_ms"].items():
+                put(f"decode_step_{kind}_over_{ms}ms", count, "steps", "lower")
     steps = delta("radiance:engine_steps_decode_total")
     if steps:
         put("decode_ms_per_step", 1e3 * delta("radiance:engine_step_seconds_decode_total") / steps, "ms", "lower",

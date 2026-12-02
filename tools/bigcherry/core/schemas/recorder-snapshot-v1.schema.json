@@ -106,7 +106,8 @@
             "i64",
             "u64",
             "f64",
-            "bool"
+            "bool",
+            "bins1p"
           ]
         },
         "unit": {
@@ -135,6 +136,10 @@
         },
         "comparable": {
           "type": "boolean"
+        },
+        "max_items": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },

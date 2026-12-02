@@ -425,3 +425,28 @@ def test_owner_s2_concurrent_snapshot_reads_are_stable(tmp_path):
         return recorder.read_owner_snapshot(tmp_path, session)[1]
     with ThreadPoolExecutor(max_workers=8) as pool:
         assert list(pool.map(lambda _: read(), range(50))) == [raw] * 50
+
+
+def test_fixed_width_histogram_wire_contract_and_computed_bound():
+    source = fixture()
+    decl = field("restore_landed_hist", typ="bins1p", unit="batches")
+    decl["max_items"] = 4
+    source["providers"][0]["data_version"] = 2
+    source["providers"][0]["fields"].append(decl)
+    source["providers"][0]["values"]["restore_landed_hist"] = [0, 2, 0, 7]
+    validated = recorder.validate_snapshot(source)
+    assert validated["providers"][0]["values"]["restore_landed_hist"] == [0, 2, 0, 7]
+    encoded = json.dumps(validated, separators=(",", ":")).encode()
+    assert len(encoded) < recorder.worst_case_serialized_size(encoded)
+
+    for invalid in ([0, 2, 0], [0, 2, 0, -1], [0, 2, 0, 1 << 64],
+                    [0, True, 0, 7], "0,2,0,7", 5):
+        wrong = copy.deepcopy(source)
+        wrong["providers"][0]["values"]["restore_landed_hist"] = invalid
+        assert recorder.validate_snapshot(wrong)["providers"][0]["status"] == "error"
+    bad = copy.deepcopy(source)
+    del bad["providers"][0]["fields"][-1]["max_items"]
+    assert recorder.validate_snapshot(bad)["providers"][0]["status"] == "error"
+    bad = copy.deepcopy(source)
+    bad["providers"][0]["fields"][0]["max_items"] = 2
+    assert recorder.validate_snapshot(bad)["providers"][0]["status"] == "error"

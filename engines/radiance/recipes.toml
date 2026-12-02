@@ -150,7 +150,7 @@ patches = ["rad0076_tier_kernels_per_rank"]
 
 [experiment.tier-offload]
 description = "RSC26: mixed-card RAM offload work: rad0076 tier kernels per rank, rad0078 /sessions age and fresh reads, rad0079 lost rebinds cut and counted, rad0080 host-restored tokens per request, rad0081 restore verify option, rad0082 cache-method seam (RSC30), rad0083 early prefix publication, off unless asked (RSC30), rad0084 step-time histogram (RSC30), rad0085 recorder (MRC09)."
-patches = ["rad0076_tier_kernels_per_rank", "rad0078_sessions_fresh", "rad0079_tier_rebind_lost", "rad0080_tier_host_tokens", "rad0081_tier_verify", "rad0082_kv_cache_method", "rad0083_prefix_early_publish", "rad0084_step_time_histogram", "rad0085_recorder"]
+patches = ["rad0076_tier_kernels_per_rank", "rad0078_sessions_fresh", "rad0079_tier_rebind_lost", "rad0080_tier_host_tokens", "rad0081_tier_verify", "rad0082_kv_cache_method", "rad0083_prefix_early_publish", "rad0084_step_time_histogram", "rad0085_recorder", "rad0086_tier_tail_attribution"]
 
 [experiment.tier-karg-shadow]
 description = "RSC26: rad0076 plus a host shadow of each launch's kernel arguments, compared when a queue faults (rad0077)."

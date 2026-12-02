@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0086_tier_tail_attribution"
+order = 86
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC30"]
+requires = ["rad0085_recorder"]
+conflicts = []
+tags = []

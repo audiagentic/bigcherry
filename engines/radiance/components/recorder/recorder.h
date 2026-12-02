@@ -10,7 +10,7 @@
 
 namespace bc::recorder {
 
-enum class Type { I64, U64, F64, Bool };
+enum class Type { I64, U64, F64, Bool, Bins1p };
 enum class Kind { Counter, Gauge };
 enum class Phase { Prefill, Decode, Other };
 enum class Better { Higher, Lower, Neutral };
@@ -29,6 +29,7 @@ struct FieldDecl {
     Phase phase;
     Better better;
     bool comparable = false;
+    std::size_t max_items = 0; // Only for fixed-length 1%-width u64 histogram bins.
 };
 
 struct ProviderDecl {
@@ -37,7 +38,7 @@ struct ProviderDecl {
     std::vector<FieldDecl> fields;
 };
 
-using Value = std::variant<int64_t, uint64_t, double, bool>;
+using Value = std::variant<int64_t, uint64_t, double, bool, std::vector<uint64_t>>;
 
 struct Outcome {
     Status status = Status::Ok;

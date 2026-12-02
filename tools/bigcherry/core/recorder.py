@@ -107,6 +107,8 @@ def _provider(provider: dict, schema: dict) -> dict:
         raise RecorderError("duplicate declared field")
     if any(f["kind"] == "counter" and f["type"] == "bool" for f in fields):
         raise RecorderError("boolean counter is not meaningful")
+    if any((f["type"] == "bins1p") != ("max_items" in f) for f in fields):
+        raise RecorderError("histogram max_items required only for bins1p")
     if not isinstance(values, dict):
         raise RecorderError("provider values must be an object")
     if provider["status"] == "ok":
@@ -120,7 +122,12 @@ def _provider(provider: dict, schema: dict) -> dict:
         if not isinstance(name, str) or not _NAME.fullmatch(name) or name not in decls:
             raise RecorderError("value absent from field declarations")
         field_type = decls[name]["type"]
-        if field_type == "bool":
+        if field_type == "bins1p":
+            max_items = decls[name].get("max_items")
+            valid = (type(max_items) is int and max_items > 0 and type(value) is list
+                     and len(value) == max_items and all(type(n) is int and 0 <= n <= _U64_MAX
+                                                         for n in value))
+        elif field_type == "bool":
             valid = type(value) is bool
         elif field_type == "i64":
             valid = type(value) is int and _I64_MIN <= value <= _I64_MAX
@@ -268,6 +275,8 @@ def worst_case_serialized_size(raw: bytes | str | dict) -> int:
                 value = _U64_MAX
             elif kind == "bool":
                 value = False
+            elif kind == "bins1p":
+                value = [_U64_MAX] * field["max_items"]
             else:
                 value = -sys.float_info.max
                 extra_float_bytes += max(0, float_width - len(json.dumps(value)))
