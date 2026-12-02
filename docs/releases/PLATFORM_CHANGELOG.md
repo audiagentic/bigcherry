@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.14.0...bc-platform-2.15.0) (2026-12-02)
+
+
+### New and changed
+
+* **radiance:** the measured Qwen3.8-27B configs turn the host RAM KV tier on (auto, overlap) with early publication ([#2064](https://github.com/audiagentic/bigcherry/issues/2064)) ([ecc81ec](https://github.com/audiagentic/bigcherry/commit/ecc81ec4f28eee378eba2adbefe6ef1b94ccf512))
+
 ## [2.14.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.13.0...bc-platform-2.14.0) (2026-12-02)
 
 
