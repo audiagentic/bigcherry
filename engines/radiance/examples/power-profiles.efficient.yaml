@@ -26,11 +26,11 @@ profiles:
       - role: engine
         arch: gfx1201
         evidence: docs/evidence/2026-12-02-rsc30-reply-stability/README.md
-        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -75, power_cap_w: 210}
+        settings: {sclk_offset_mhz: -300, power_cap_w: 210}
       - role: "helper*"
         arch: gfx1201
         evidence: docs/evidence/2026-12-02-rsc30-reply-stability/README.md
-        settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -75, power_cap_w: 210}
+        settings: {sclk_offset_mhz: -300, power_cap_w: 210}
   default: {extends: efficient}
   # A tweak of an inherited profile: no power cap on the R9700 engine rank, everything else as efficient.
   # efficient-uncapped:
@@ -41,5 +41,5 @@ profiles:
   # card only, e.g. a card that needs more voltage than its siblings.
 # devices:
 #   "0000:09:00.0":
-#     settings: {sclk_offset_mhz: -300, vddgfx_offset_mv: -75, power_cap_w: 210}
+#     settings: {sclk_offset_mhz: -300, power_cap_w: 210}
 #     evidence: docs/evidence/2026-11-30-r9700-undervolt-hang
