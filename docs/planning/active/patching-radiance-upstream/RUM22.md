@@ -51,9 +51,10 @@ DeepSeek IQ2 text runs on the XTX pair layout through the native shared expert p
 
 ## Notes
 
-
+2026-12-03 S1 status. The gfx11 ggml rows were not missing as kernels: libr3 read only the first R4D_DECLARATION block of libr4d, so R4D_HAVE_GGML and the ggml layout and libquant sources never reached the gfx11 units and the 14 ggml rows (gemm_nt, moe_gemm, logits_gemm, embed_lookup in qk256 and qk32 gemv and tiled forms) were compiled out (fix #2084; libr3 rows 814 to 828; router_scored_topk_f32 was already present). The fix is gated on a variable only libr3 sets (libr2 includes the same file and is unchanged) and copies the libquant ggml sources into the build tree so their object paths survive the lane's compiler launcher. The owned lab test ggml-row-check (#2085, independently reviewed, findings fixed, geometry read from the model container) passed on one gfx1100 card against a libr3 built with the fix: rows present, 547 and 8,286 checks, 0 failed, two processes with identical output hashes; worst |y-ref|/bound 0.965 to 0.967, which the evidence page analyses as the bf16 output rounding term and not a used-up accumulation bound (not separable from accumulation error without a ulp-distance diagnostic, listed open). Evidence: docs/evidence/2026-12-03-rum22-s1-gfx11-ggml-rows. S1 is done at the row-correctness level. NOT proved: DeepSeek model execution, performance, S2 (IQ2 helper through the native shared path after RUM19) and S3 (measured leased fit).
 
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
 - 2026-12-02T17:28:08.876436+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-02T20:10:33.833509+00:00 (updated-by): Updated: section:notes
