@@ -79,6 +79,8 @@ RV4934 current dependencies override historical RHP04/06/16: RHP09 policy, RHP11
 
 RUM19 shared native execution is mandatory prerequisite for re-entry, in addition to measured need, RHP09/11/12 and owner approval. Location/ownership changes must not change expert implementation; native declarations, provider-selected rows, RUM14 materialisation and participant physical allocators on both sides. No custom helper compute or second pointer registry. Deferred status unchanged.
 
+Helper-first: deferred ownership refactor remains after RUM19 static model release, measured need and RHP09/11/12 plus owner approval. No unified owner movement, helper host/CPU or global transfer scheduling in initial native helper migration.
+
 ## Change Log
 
 - 2026-11-01T22:51:59.877467+00:00 (created-by): Created by agent
@@ -107,3 +109,4 @@ RUM19 shared native execution is mandatory prerequisite for re-entry, in additio
 - 2026-12-02T02:49:11.312557+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T02:49:19.023160+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T05:08:12.873486+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:02:04.292413+00:00 (updated-by): Updated: section:notes

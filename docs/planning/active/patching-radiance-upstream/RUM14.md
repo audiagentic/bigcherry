@@ -82,6 +82,8 @@ RV4920: retain C06 as first independent materialisation gate. In canonical 2.4.1
 
 RV4926: exercise selected materialisation with Qwen35 IQ8R rotated code/scale planes and native IQ2_XXS GGML blocks from RUM17 after C06. Reuse plan_container_weight/RelayoutPool/sweep_container and declared native layout; test fused gate/up and down separately, per-rank shares vs complete expert, physical stride, padding, split-block alignment, exact bytes against independent native oracle. Do not expand RUM14 into kernel implementation or introduce alternative quant conversion; unsupported forms refuse before owner selection.
 
+Helper-first scheduling: selected native full expert materialisation is RUM19 H2 dependency; reuse C06 tests and generic loader extraction, not entire unrelated LTX media qualification or broad refactor. Keep C06 original acceptance for RUM14 closure; helper slice can be delivered independently with native byte/layout oracle, all planes and rank shares, lifetime and refusal. No parallel reader.
+
 ## Change Log
 
 - 2026-11-22T08:21:43.996915+00:00 (created-by): Created by gpt-6
@@ -102,3 +104,4 @@ RV4926: exercise selected materialisation with Qwen35 IQ8R rotated code/scale pl
 - 2026-12-02T02:47:25.897710+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:47:34.003223+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T05:07:42.136010+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T06:01:14.161955+00:00 (updated-by): Updated: section:notes

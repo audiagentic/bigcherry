@@ -80,6 +80,8 @@ RV4919: RHP09 replaces RHP16 as policy owner, retaining all historical tests and
 
 RV4925: qualification matrix is per checkpoint/hash and format, not across different quantisations. Qwen35 IQ8R/FP8 smaller-model constrained pools for development, Flash-Next existing qualified controls and outstanding forced churn/latency gates, DeepSeek text-only capacity on admitted roles after RUM17; vision and DSpark separate. Match open-loop arrivals, fixed context/power/seeds, route parity, same-checkpoint logits/KLD, actual rows, bytes/token, peak pinned RAM and VRAM. No compare modified DeepSeek against unmodified checkpoint as equivalence. Missing format or GPU cell is BLOCKED, not PASS. All existing thresholds and hold unchanged.
 
+Owner helper-first: separate static native-helper release cohort from dynamic migration/adaptive cohorts. RUM19/RUM17 must pass applicable static numerical, exact-once, memory and latency gates including W4 regression and affected roles. Live moves off; unresolved RHP22/#1855/RAD46 failures remain blockers for affected dynamic/unsafe cells, never waive static failures. Full moving/soak/adaptive work later; do not require full RHP12 closure for independently qualified static cells.
+
 ## Change Log
 
 - 2026-11-01T22:51:55.015234+00:00 (created-by): Created by agent
@@ -111,3 +113,4 @@ RV4925: qualification matrix is per checkpoint/hash and format, not across diffe
 - 2026-12-02T02:48:06.169554+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:48:13.910711+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T05:07:57.444648+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T06:01:29.828233+00:00 (updated-by): Updated: section:notes

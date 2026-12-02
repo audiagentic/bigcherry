@@ -97,6 +97,8 @@ RV4929 review closes the design boundary only. RHP06/20 mechanics already transf
 
 RUM19 owns migration from custom execution to native graph/provider. Existing ticket, epoch, reserve/ready/active/retiring/drain/rollback remain; use native handle readiness, layout/footprint and completion for all declared planes, not fixed four-plane helper contract. No new format-specific movement or duplicated native writer. Safety/quality holds unchanged; validate static native-helper before requalifying dynamic churn.
 
+Helper-first sequencing: use sealed static ownership and native readiness/transport safety in RUM19 now; keep live moves disabled. Existing dynamic migration fault and latency resolution, all-plane moving reservation and churn follow static cutover, with existing owner holds. Do not gate static enablement on unrelated moving-policy implementation.
+
 ## Current evidence reconciliation (2026-11-10)
 
 Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
@@ -159,3 +161,4 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - RV4929
 - 2026-12-02T02:46:27.667874+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
 - 2026-12-02T05:07:49.757786+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:01:38.821392+00:00 (updated-by): Updated: section:notes

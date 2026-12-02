@@ -137,6 +137,8 @@ RV4903: stock composition 520/520 host/device syntax, exact ABI47 and 6 native l
 
 RV4927: RUM17 owns model and backend admission, this item owns affected-row qualification only. Resolve actual installed native/remote model graph to kernel rows including Qwen35 IQ8R rotated INT8, block FP8, Flash-Next W4NL64, DeepSeek IQ2_XXS BF16 and lookup/attention; prove provider/arch, selected row and geometry, reference oracle, materialisation and activation contracts. Native RDNA4 IQ2 rows in libr4d/r4d_ds41_ggml are not proof of RDNA3/2 or remote support. No new test registry or promotion based on mere architecture plugin presence.
 
+Helper-first qualification: run only affected actual W4/IQ8R/IQ2 native row/chain/layout/role cells for RUM19/RUM17 initial delivery, including shared kernel upgrade proof; retain full unrelated provider/kernel inventory later. Missing destination rows refused, no skipped passes. KAB01 and existing unit_harness reuse, no extra harness or complete libr3d migration requirement.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -178,3 +180,4 @@ RV4927: RUM17 owns model and backend admission, this item owns affected-row qual
 - RV4927
 - 2026-12-02T02:10:48.472480+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T05:08:20.501230+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-02T06:02:12.578316+00:00 (updated-by): Updated: section:notes
