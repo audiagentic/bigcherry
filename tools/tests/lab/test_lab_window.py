@@ -32,6 +32,24 @@ case "$1" in
   serve)
     echo "serve $*" >> "$FAKE_LOG"; echo $$ >> "$FAKE_PIDS"
     [ "${FAKE_SERVE_DIES:-0}" = 1 ] && exit 3
+    if [ "${FAKE_NO_REAP:-0}" = 1 ]; then
+      # a non-bash parent that never waits: the engine dies on its first health request and STAYS a zombie, parent alive
+      exec python3 - "$FAKE_PORT" "$FAKE_PIDS" "$*" <<'PYEOF'
+import json, os, subprocess, sys, time
+port, pids, args = sys.argv[1], sys.argv[2], sys.argv[3].split()
+rd = args[args.index('--run-dir') + 1]
+srv = subprocess.Popen([sys.executable, '-c', """
+import http.server,sys,os
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        s.send_response(200); s.end_headers(); s.wfile.write(b'ok'); s.wfile.flush(); os._exit(0)
+    def log_message(*a): pass
+http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()""", port])
+open(pids, 'a').write(f"{os.getpid()}\n{srv.pid}\n")
+json.dump({"state": "running", "owner_pid": os.getpid(), "events": [{"kind": "started", "pid": srv.pid, "role": "engine"}, {"kind": "running"}]}, open(rd + '/session.json', 'w'))
+time.sleep(30)
+PYEOF
+    fi
     python3 -c "
 import http.server,sys,os
 class H(http.server.BaseHTTPRequestHandler):
@@ -43,7 +61,15 @@ http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()" "$FAKE
     child=$!; echo $child >> "$FAKE_PIDS"
     trap 'kill $child 2>/dev/null; exit 0' TERM INT
     while [ "${1:-}" != --run-dir ]; do shift; done; rd=$2
-    if [ "${FAKE_NO_SESSION:-0}" != 1 ]; then
+    if [ "${FAKE_FLICKER:-0}" = 1 ]; then
+      # A: running with an engine pid that is NOT ours; B: stopping with our real engine. Never ready in either snapshot, but a
+      # reader that reads the file twice can combine A's state with B's engine.
+      ( while :; do
+          printf '{"state":"running","events":[{"kind":"started","pid":1,"role":"engine"},{"kind":"running"}]}' > "$rd/s.tmp"; mv "$rd/s.tmp" "$rd/session.json"; sleep 0.01
+          printf '{"state":"stopping","events":[{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"},{"kind":"stopping"}]}' "$child" > "$rd/s.tmp"; mv "$rd/s.tmp" "$rd/session.json"; sleep 0.01
+        done ) &
+      echo $! >> "$FAKE_PIDS"
+    elif [ "${FAKE_NO_SESSION:-0}" != 1 ]; then
       printf '{"state":"%s","owner_pid":%s,"events":[{"kind":"created"},{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"}%s]}' "${FAKE_SESSION_STATE:-running}" $$ "$child" "$([ "${FAKE_SESSION_STATE:-running}" = stopping ] && echo ',{"kind":"stopping"}')" > "$rd/session.json"
     fi
     wait $child; sleep 4 ;;     # the wrapper outlives a dead engine for a moment, as a real one does while it cleans up
@@ -341,6 +367,28 @@ class LabWindowTests(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertNotIn("restarted", r.stdout)
 
+    def test_unreaped_zombie_engine_with_live_parent_is_not_ready(self) -> None:
+        r = self.run_window("--health-timeout", "10", FAKE_NO_REAP="1")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn("restarted", r.stdout)
+        self.assertIn("engine or session changed", r.stderr)
+
+    def test_session_file_that_changes_between_reads_is_judged_as_one_snapshot(self) -> None:
+        r = self.run_window("--health-timeout", "4", FAKE_FLICKER="1")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn("restarted", r.stdout)
+
+    def alive_function(self, shadow: str) -> subprocess.CompletedProcess:
+        fn = subprocess.run(["sed", "-n", "/^alive() {/,/^}/p", str(SCRIPT)], capture_output=True, text=True).stdout
+        self.assertIn("alive()", fn)
+        return subprocess.run(["bash", "-c", f"{shadow}\n{fn}\nalive $$"], capture_output=True, text=True)
+
+    def test_alive_rejects_an_empty_or_failed_status_read(self) -> None:
+        self.assertEqual(self.alive_function("true").returncode, 0)                       # the real read: this shell is alive
+        self.assertNotEqual(self.alive_function("sed() { return 0; }").returncode, 0)     # empty output
+        self.assertNotEqual(self.alive_function("sed() { return 1; }").returncode, 0)     # failed read
+        self.assertNotEqual(self.alive_function("sed() { echo Z; }").returncode, 0)       # zombie
+
     # ---- Gate E must be real, or visibly substituted, and must leave a PASS receipt
     def test_gate_e_that_exits_0_without_a_receipt_fails(self) -> None:
         r = self.run_window(*self.gate(), FAKE_GATE_NOOP="1")
@@ -363,9 +411,28 @@ class LabWindowTests(unittest.TestCase):
         self.assertNotIn("LAB_WINDOW_GATE_E", SCRIPT.read_text())
 
     # ---- interruption
+    def test_group_leader_launch_still_restarts(self) -> None:
+        # the window leads its own process group, so setsid must fork: the holder pid must still be the real holder
+        p = subprocess.Popen(self.base_args(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env,
+                             start_new_session=True)
+        out, err = p.communicate(timeout=60)
+        self.assertEqual(p.returncode, 0, out + err)
+        self.assertIn("restarted", out)
+        self.assertEqual(int((self.run_dir / "lease.pid").read_text()), int(self.pids.read_text().split()[0]))
+
+    def test_interrupt_in_the_callers_group_does_not_signal_the_caller(self) -> None:
+        self.run_interrupt(new_session=False)
+        os.kill(os.getpid(), 0)                                    # this test process is in that group and is still here
+
+    def test_interrupt_when_the_window_leads_its_group(self) -> None:
+        self.run_interrupt(new_session=True)
+
     def test_interrupt_during_startup_stops_what_was_launched(self) -> None:
+        self.run_interrupt(new_session=False)
+
+    def run_interrupt(self, new_session: bool) -> None:
         p = subprocess.Popen(self.base_args("--health-timeout", "60"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                             env=dict(self.env, FAKE_LEASE_DELAY="30"))
+                             env=dict(self.env, FAKE_LEASE_DELAY="30"), start_new_session=new_session)
         pidfile = self.run_dir / "lease.pid"
         for _ in range(100):
             if pidfile.exists() and pidfile.read_text().strip():

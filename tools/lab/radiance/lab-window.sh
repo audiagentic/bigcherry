@@ -124,7 +124,11 @@ cleanup_start() {
     echo "lab-window: interrupted during startup: stopping the server this window launched" >&2
     "$RELEASE/radiance_home/bin/bc-serve" stop --run-dir "$RUNDIR" >> "$LOGDIR/start.log" 2>&1
     # the holder leads its own session (setsid), so its process group holds the lease program, bc-serve and their children
-    if [ -n "$HOLDER" ] && kill -0 "$HOLDER" 2>/dev/null; then kill -- "-$HOLDER" 2>/dev/null || kill "$HOLDER" 2>/dev/null; fi
+    [ -n "$HOLDER" ] || HOLDER=$(cat "$RUNDIR/lease.pid" 2>/dev/null)
+    if [ -n "$HOLDER" ] && kill -0 "$HOLDER" 2>/dev/null; then
+      if [ "$(ps -o pgid= -p "$HOLDER" 2>/dev/null | tr -d ' ')" = "$HOLDER" ]; then kill -- "-$HOLDER" 2>/dev/null
+      else kill "$HOLDER" 2>/dev/null; fi        # never signal a group the holder does not lead (it could be the caller's)
+    fi
     rec "interrupted-during-startup holder=${HOLDER:-none} $(stamp)"
   fi
   exit 130
@@ -188,16 +192,24 @@ if [ -e "$RUNDIR" ]; then
 fi
 mkdir -p "$RUNDIR" || fail start 1
 STARTING=1
-setsid nohup agent-lease acquire "$LRES" --ttl "$LTTL" --purpose "lab-window $NAME" -- \
+# The holder records its OWN pid (exec keeps it), so the pid is right whether or not setsid had to fork (it forks when this script
+# leads its process group, and then `$!` would name the launcher, not the holder).
+setsid nohup bash -c 'echo $$ > "$1" || exit 1; shift; exec "$@"' lab-window "$RUNDIR/lease.pid" \
+  agent-lease acquire "$LRES" --ttl "$LTTL" --purpose "lab-window $NAME" -- \
   "$BSTART" serve "$NAME" --native-config "$CONFIG" --model-root "$MODELROOT" --run-dir "$RUNDIR" --work-root "$WORKROOT" \
   > "$LOGDIR/start.log" 2>&1 < /dev/null &
-HOLDER=$!
-printf '%s\n' "$HOLDER" > "$RUNDIR/lease.pid" || { kill "$HOLDER" 2>/dev/null; fail lease-pid 1; }
+for _ in $(seq 1 100); do
+  HOLDER=$(cat "$RUNDIR/lease.pid" 2>/dev/null); [ -n "$HOLDER" ] && break
+  zzz 0.1
+done
+[ -n "$HOLDER" ] || { STARTING=0; fail lease-pid 1; }
 
 # readiness of THIS start: holder alive + session.json `running` + live engine pid under the holder + /health
 alive() {     # alive PID: exists and is not a zombie (a dead child waiting to be reaped still answers kill -0)
+  local st
   kill -0 "$1" 2>/dev/null || return 1
-  [ "$(sed -n 's/^State:[[:space:]]*\(.\).*/\1/p' "/proc/$1/status" 2>/dev/null)" != Z ]
+  st=$(sed -n 's/^State:[[:space:]]*\(.\).*/\1/p' "/proc/$1/status" 2>/dev/null) || return 1
+  [ -n "$st" ] && [ "$st" != Z ]           # a failed or empty status read is "not alive", never "alive"
 }
 descends() {   # descends PID ANCESTOR: ANCESTOR is PID or one of its parents
   local p=$1 i=0
@@ -210,24 +222,21 @@ descends() {   # descends PID ANCESTOR: ANCESTOR is PID or one of its parents
 owner_ok() {
   local sj=$RUNDIR/session.json eng
   [ -f "$sj" ] || return 1
-  python3 - "$sj" <<'PY' || return 1
+  # ONE read of session.json: the state and the engine pid come from the same snapshot. The CURRENT state must be running (a
+  # stopping or stopped session with a historical running event is not ready).
+  eng=$(python3 - "$sj" <<'PY'
 import json, sys
 try:
     d = json.load(open(sys.argv[1]))
     ev = d.get("events", [])
 except (OSError, ValueError):
     sys.exit(1)
-# the CURRENT state must be running: a stopping/stopped session with a historical running event is not ready
-sys.exit(0 if d.get("state") == "running" and any(e.get("kind") == "running" for e in ev) else 1)
-PY
-  eng=$(python3 - "$sj" <<'PY'
-import json, sys
-try:
-    ev = json.load(open(sys.argv[1])).get("events", [])
-except (OSError, ValueError):
+if d.get("state") != "running" or not any(e.get("kind") == "running" for e in ev):
     sys.exit(1)
 pids = [e["pid"] for e in ev if e.get("kind") == "started" and e.get("role") == "engine" and isinstance(e.get("pid"), int)]
-print(pids[-1] if pids else "")
+if not pids:
+    sys.exit(1)
+print(pids[-1])
 PY
   ) || return 1
   [ -n "$eng" ] && alive "$eng" && descends "$eng" "$HOLDER"
