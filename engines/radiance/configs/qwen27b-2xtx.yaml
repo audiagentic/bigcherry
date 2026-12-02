@@ -31,6 +31,12 @@ models:
     # token 2.95 -> 1.42 s; cold prompts and lone decode unchanged; about 5 MiB more pinned host memory a slot and rank
     # (docs/evidence/2026-11-29-rsc21-draft-window-long).
     checkpoint-draft-window: true
+    # The host RAM KV tier's method (rad0082, RSC30): a host copy of an entry still in VRAM stays reclaimable, so host memory
+    # mainly adds capacity (docs/evidence/2026-12-02-rsc30-ram-cache-fullsize, -scaled-soak).
+    kv-cache-method: overlap
+    # Early prefix publication (rad0083, RSC30): a prompt still prefilling indexes its whole entries up to each committed checkpoint, so a
+    # request with the same head adopts them before the first one ends. Enabled at the owner's direction without an on-card A/B.
+    prefix-cache-early-publish: true
     prefix-resume: nearest
     rope-scaling: none
     p2p: "off"
@@ -42,4 +48,5 @@ x-bigcherry:
   description: "Qwen3.8-27B IQ8R, two RDNA3 engine ranks with host-memory wht6 all-reduce"
   ranks:
     - {arch: "gfx1100", count: 2}
-  memory: {host-pool-mib: 0, host-kv-mib: 0}
+  # The host KV tier is sized by bc-serve from the measured plan and the host's room (host-kv-mib: auto).
+  memory: {host-pool-mib: 0, host-kv-mib: auto}
