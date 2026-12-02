@@ -19,7 +19,7 @@ Owner direction 2026-12-01: the host KV tier policy becomes a swappable cache me
 
 ## Steps
 
-1. Seam with behaviour unchanged (owned kv-cache component, small managed patch, differential trace test, native key kv_cache_method). 2. bounded-writeback with mechanism-owned prefix closure and the contract and trace tests; GPU qualification; remove copy-all. 3. Decide tier default-on from the qualification (with RSC26 step 4's sizing). Later, separately: pin the arena after ready; DMA copy-list transport after an A/B.
+Done: 1. seam with behaviour unchanged. 2. bounded-writeback / overlap with prefix closure, copy pacing, reused-first admission, recorder provider (MRC09 S1), restore correctness at stock and at the shipped power setting (evidence: docs/evidence/2026-12-02-rsc30-ram-cache-fullsize). REMAINING FOR PRODUCTION QUALIFICATION (nothing else gates it): (a) soak: 8 self-contained segments, each 4 cold 138K-token primes with planted facts, enough cold pushers to exceed the VRAM pool, 4 returns with a recall check, decode stream throughout, kv-tier-verify all, at the shipped power setting; stop at first hang, fault, verify failure, swap or wrong reply. (b) explain or accept the +6 ms decode p99 (counters in progress, one run), then the final tier off against overlap B D D B at the shipped power setting for the promotion record. (c) choose host KV size, overlap size and prefix-cache TTL from the runtime rule and the memory gate on MemFree (derived, not constants). (d) remove copy-all, enable the tier in the production config, ledger event. Everything else moved to RSC31 (slot sizing, early publication A/B and stage 2, restore cap at snapshots, attribution beyond the gate, MemFree-aware sizing, arena pin, DMA transport).
 
 ## Detailed Solution & Technical Design
 
@@ -65,3 +65,4 @@ RV4911: follow-up only after existing bounded-writeback gates. Investigate commo
 - RV4911
 - 2026-12-02T00:42:25.754238+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:13:05.408251+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T02:30:16.899639+00:00 (updated-by): Updated: section:steps
