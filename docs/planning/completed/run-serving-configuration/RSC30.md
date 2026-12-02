@@ -2,7 +2,7 @@
 id: RSC30
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-11-30T16:54:36.487499+00:00'
 breadth: ''
 skill: ''
@@ -55,6 +55,8 @@ RV4911: follow-up only after existing bounded-writeback gates. Investigate commo
 
 2026-12-02 status (evidence: docs/evidence/2026-12-02-rsc30-ram-cache-fullsize and docs/evidence/2026-12-02-rsc30-reply-stability). Done: copy pacing (#2020) and rad0084 histogram merged; early prefix publication stage 1 (#2016, rad0083) merged, default off, NOT yet run on cards (off against on A/B with staggered same-head arrivals, per-rank order, scheduler-hook cost, 262K check still to do). Full-size runs: restore correctness PASSED at stock and at XTX-only efficient power (6 restores, 436,352 tokens restored, 82,428 verify checks, 0 failures, 18/18 later replies identical at equal cached counts; return first token 4.0 s at 231K against about 143 s recomputed). B D D B (reuse-pressure-72, verify off): returning conversations first token 60 s -> 1.25 s median, tokens recomputed 984,267 -> 20,811, decode step p50 28.39 -> 28.11 ms, p95 inside spread, p99 42.5 -> 48.9 ms (about +6 ms, repeats in both on arms; cause not shown: records keep only p50/p95/p99, attribution design in the evidence page, needs a split histogram by copy/restore in flight). Limit found: 72 snapshot slots (max-num-seqs x (retention ladder + 1)) cap which conversations are resumable, probably also in production with the tier off; slot sizing from memory not designed. Reply differences seen during these runs were NOT caused by the tier (see PWR12 and the reply-stability evidence). Not done: soak (60 prompts >= 130K beside continuous decode, verify all), attribution run, slot sizing, copy-all removal, production default-on.
 
+2026-12-02 closed by owner decision after enabling in production (bc-radiance 2041.6.0: rad0076, 0078-0083 promoted; the 27B configs with measured slot bytes use host-kv auto, overlap and early prefix publication; evidence docs/evidence/2026-12-02-rsc30-production-enable). Accepted gaps, moved to RSC31 and PWR19 or recorded: decode p99 about 6 ms longer with the tier (cause not shown; counters in rad0086, experimental); the soak was scaled (58K-token pool, 600 returns, 0 failures), not the 98 GiB size; the tier was never run to completion above 61,440 MiB; early publication had a single quick on/off check only; copy-all is still in the code (removal in RSC31); admission uses MemAvailable (a start swapped 2,208 MiB of idle memory); restore was verified at 231K tokens at stock and XTX-only power, not at the shipped R9700 setting; bf16, fp8 and Flash-Next configs stay tier-off.
+
 ## Change Log
 
 - 2026-11-30T16:54:36.487499+00:00 (created-by): Created by agent
@@ -66,3 +68,5 @@ RV4911: follow-up only after existing bounded-writeback gates. Investigate commo
 - 2026-12-02T00:42:25.754238+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:13:05.408251+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:30:16.899639+00:00 (updated-by): Updated: section:steps
+- 2026-12-02T08:25:48.400842+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T08:25:53.480801+00:00 (state-transition): State: pending → completed
