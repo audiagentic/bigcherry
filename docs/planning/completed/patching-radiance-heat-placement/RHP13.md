@@ -19,7 +19,7 @@ Owner direction 2026-11-01: heat-map allocation must drive placement in all scen
 
 ## Steps
 
-2026-12-02 design-only sequence (RV4912, state remains deferred): A inventory native MoveUnit/ResidencyTable/HeatEngine and helper ACTIVE map; B cost replay with RHP09/16; C budget/transfer coordination with RSC29 and post-RSC30; D selected expert materialisation via RUM14; E engine participant in existing RHP11 epoch; F forced cross-owner tests; G adaptive trials only after RHP12; H optional helper host/CPU tier only on measured need. First prove static TP2 + helpers on supported model. No implementation until existing hold and measured re-entry gate pass.
+A (design only while deferred): inventory native MoveUnit/SlabClass/ResidencyTable, helper ACTIVE owner map and physical bytes; no movement. B: reservation receipts, source/destination peak, KV/arena loan reclaim; RUM16-S owns static admission. C: RUM14 selected materialisation for all TP shards and complete helper expert; no owner change until exact byte/layout tests pass. D: extend existing engine participant to reserve/ready/abort/retire; keep local-owner prohibition until complete. E: forced both directions with all-rank readiness, old tickets drained, fault injection at each transition; independent RHP12. F: adapt from RHP09 cost replay only after forced qualification and owner approval. G: optional shared background transfer admission after RSC30, measured contention required. H: helper host/CPU tier only if measured remaining need. Each slice is an independent PR with predecessor acceptance, tests and rollback; allocate formal child IDs at execution re-entry, not while deferred. First prove static TP2+helpers on supported model. Existing measured need and RHP11/RHP12/RHP09 re-entry gates remain.
 
 ## Detailed Solution & Technical Design
 
@@ -43,11 +43,11 @@ Add card-free native materialiser subset/whole/shard parity, no-op plugin parity
 
 ## Effort & Risk
 
-
+High: dynamic materialisation changes rank allocation and execution ownership, not just pointers. Independently qualify each slice and retain old static placement as rollback; never undo committed epoch while old readers survive. No helper-side allocator replacement without measured equivalence.
 
 ## Standards
 
-
+Use native ResidencyTable lookup/epoch/changes, MoveUnit/SlabClass, Mover quarantine/loan, RUM14 selected materialiser and existing worker_epoch coordinator; no second pointer registry, scheduler or allocator. Snapshot/readiness APIs remain versioned and bounded, no hot-path host waits or new device copies. RUM16 owns patch contraction; RHP12 owns gates.
 
 ## Acceptance Criteria
 
@@ -66,6 +66,8 @@ Astra RV4229 supersedes the initial migration reservation suggestion in RV4226: 
 2026-11-30 RV4817: defer, not abandon owner direction. RUM05 admission does not deliver live tier moves. Retain all original design and acceptance, plus RHP07 conditional host cache and CPU-vs-copy admission design. Reopen only with measured capacity or critical-path need after RHP11/RHP12/RHP16 safety/quality gates, reuse native HeatEngine and epoch authority, no duplicate allocator or unused Fleet grant hooks. RSC26/RSC27 release scope unchanged.
 
 RV4912 review covers design refinement for deferred RHP13 (no new active review on deferred parent). Stage A/B may be planned and card-free research under active owners; do not interpret design as permission to enable movement.
+
+RV4915/RV4916: RSC29 static config, native plan receipt and admission consolidation transfer to active RUM16; RHP13 owns only dynamic expert/helper reservations, residency and ownership. RHP09 now owns calibration and adaptive policy (formerly RHP16). No scope or state change to RSC30; no live ownership until RHP11/RHP12 and measured need.
 
 ## Change Log
 
@@ -88,3 +90,5 @@ RV4912 review covers design refinement for deferred RHP13 (no new active review 
 - 2026-12-02T00:44:02.769141+00:00 (updated-by): Updated: section:steps, section:files
 - 2026-12-02T00:44:21.655377+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
 - 2026-12-02T00:44:41.153431+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
+- 2026-12-02T01:01:38.261967+00:00 (updated-by): Updated: section:notes, section:effort_risk, section:standards
+- 2026-12-02T01:05:11.345647+00:00 (updated-by): Updated: section:steps

@@ -1,17 +1,18 @@
-# RHP - live heat-driven expert placement roadmap
+# RHP - native-first hardware-aware expert placement roadmap
 
-## Current owners (2026-11-30)
+## Current owners (2026-12-02)
 
 - RHP01: routing evidence and coverage telemetry.
-- RHP09: measured topology and costs, derived defaults and calibration reuse (absorbs RCS10); RSC27 ordinary first-start live-traffic gate remains independent.
+- RHP09: topology, critical-path cost, calibration, adaptive policy (absorbs RCS10/RHP16); RSC27 ordinary first-start live-traffic gate remains independent.
 - RHP11: live epoch/slot migration, snapshot recovery and layout eligibility; owner hold retained.
 - RHP12: independent baseline, quality and migration latency gates.
 - RHP15: media encoder admission defect.
-- RHP16: derived policy, calibration and adaptation; RSC27 separately owns first normal start for REL01.
 
-RHP03/06/07/20/21 superseded; RHP13/14 deferred. RHP02/17 deprecated; RHP04/05/08 superseded; RHP10/18/19/22 complete. See archived items and reviews.
+RHP03/06/07/16/20/21 superseded; RHP13/14 deferred. RHP02/17 deprecated; RHP04/05/08 superseded; RHP10/18/19/22 complete. See archived items and reviews.
 
 Reuse current native collector, coordinator and policy; no second implementation. RHP22 p99 FAIL (+0.234 vs +0.2); migration p95 +31.1% vs 5% and p50 +3.4% vs 2% FAIL. Unqualified automatic movement remains off. RHP13 reopens only on measured need; historical 131 swaps are not full stress proof.
+
+Master sequence: [RUM16](../patching-radiance-upstream/RUM16.md). Native observations RHP01, materialisation RUM14 and static serving RUM16-S can proceed independently after the applicable baseline. RHP11/12 qualify existing helper moves; RHP09 measures, replays and shadows policy. RHP13 stays deferred until measured need and safety/quality gates; its A–H slices then run in order. RSC30 is independent.
 
 See [operator guide](../../../reference/engines/radiance/LIVE_PLACEMENT.md).
 

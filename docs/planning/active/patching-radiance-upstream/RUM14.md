@@ -72,6 +72,8 @@ Prove original load/refill/C06 exactness and error rollback first; selected subs
 
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. Stage 6 optional video lane, or earlier if generic production correctness requires. Existing C06 issued self-attention but temporary test staging persists; extract single native production load/refill/materialization seam, delete duplicate staging with same failure ownership. Keep LTX numerical/issue gates under LTX02, RUM15 precision independent. No generic new graph/loader.
 
+RV4920: retain C06 as first independent materialisation gate. In canonical 2.4.1 engine_bringup.cpp:4455 plan_container_weight, :4508 load_weights and :4872 refill_weights share native plan; extract selected weight/destination batch only if required. Reuse kernel layout/relayout, source extents, rank shares, staged sweep, no duplicate loader or ABI change just for tests. Later RHP13 whole expert/all-rank shard consumers must prove representation and bounded reserve before reuse; helper path deletion remains RUM16 disposition after parity.
+
 ## Change Log
 
 - 2026-11-22T08:21:43.996915+00:00 (created-by): Created by gpt-6
@@ -84,3 +86,5 @@ Prove original load/refill/C06 exactness and error rollback first; selected subs
 - 2026-11-25T18:52:48.071581+00:00 (updated-by): Updated: section:notes
 - RV4909
 - 2026-12-02T00:36:06.355770+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria
+- RV4920
+- 2026-12-02T01:04:38.054830+00:00 (updated-by): Updated: section:notes
