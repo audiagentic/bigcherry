@@ -178,3 +178,10 @@ temporary power profiles were removed from the work root's power profile file af
 before the stage only in the two R9700 voltage lines (-100 to -75). Run-to-run sensitivity varied between days: the known-bad setting
 deviated in 5 of 5 starts one day and in 1 of 2 starts of the full driver later, so a clean result for a candidate does not show a
 setting is safe.
+
+## Decision: the R9700 runs at its standard voltage (2026-12-02)
+
+On the owner's instruction the shipped efficient profile no longer applies a voltage offset to the R9700 (gfx1201). It keeps the -300 MHz
+core offset and the 210 W cap; the two 7900 XTX cards keep 2,500 MHz and -125 mV. Reason: replies at temperature 0 vary run to run under
+concurrent batching and the undervolt could not be cleared as a contributor (the -75 mV setting passed six start checks, which is below the
+ten-start rule; -100 mV is known to change replies). The next start applies this profile; a running server keeps the setting it started with.
