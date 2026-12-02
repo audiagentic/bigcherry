@@ -74,6 +74,8 @@ Prove original load/refill/C06 exactness and error rollback first; selected subs
 
 RV4920: retain C06 as first independent materialisation gate. In canonical 2.4.1 engine_bringup.cpp:4455 plan_container_weight, :4508 load_weights and :4872 refill_weights share native plan; extract selected weight/destination batch only if required. Reuse kernel layout/relayout, source extents, rank shares, staged sweep, no duplicate loader or ABI change just for tests. Later RHP13 whole expert/all-rank shard consumers must prove representation and bounded reserve before reuse; helper path deletion remains RUM16 disposition after parity.
 
+RV4926: exercise selected materialisation with Qwen35 IQ8R rotated code/scale planes and native IQ2_XXS GGML blocks from RUM17 after C06. Reuse plan_container_weight/RelayoutPool/sweep_container and declared native layout; test fused gate/up and down separately, per-rank shares vs complete expert, physical stride, padding, split-block alignment, exact bytes against independent native oracle. Do not expand RUM14 into kernel implementation or introduce alternative quant conversion; unsupported forms refuse before owner selection.
+
 ## Change Log
 
 - 2026-11-22T08:21:43.996915+00:00 (created-by): Created by gpt-6
@@ -88,3 +90,5 @@ RV4920: retain C06 as first independent materialisation gate. In canonical 2.4.1
 - 2026-12-02T00:36:06.355770+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria
 - RV4920
 - 2026-12-02T01:04:38.054830+00:00 (updated-by): Updated: section:notes
+- RV4926
+- 2026-12-02T02:10:40.336677+00:00 (updated-by): Updated: section:notes
