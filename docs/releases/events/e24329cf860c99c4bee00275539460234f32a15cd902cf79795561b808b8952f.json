@@ -1,0 +1,20 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_223803_add-experimental-iq8r-native-r_4430",
+  "files": [
+    "engines/radiance/patches/rad0094_f1c_iq8r_host_test",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_rad0094_f1c_iq8r_host_test.py",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/active/patching-radiance-upstream/reviews/RUM19/RV4941.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add unpromoted experimental rad0094 native MoeQ IQ8R i8a8h routed host test on seven real libavx rows. Integer-dot/dequantisation oracle derives f32 scale/reduction and BF16 rounding bounds, conditioned on actual quantised activations. Baseline 883 checks/2 cases; oracle, scale, projection-plane, route and 1.01-scale mutation reds. Empty routes, M1/2/16/64/65 and changed-route reuse; fixture-owned stale view admission refuses before reserve. No production source edits. W4/mixed/helper/device/performance and independent SiLU/quantisation validation remain open; independent review pending.",
+  "timestamp-utc": "2026-12-02T22:38:03.159867Z",
+  "user-summary-candidate": "Add experimental IQ8R native routed host correctness test; first F1C cell only."
+}
