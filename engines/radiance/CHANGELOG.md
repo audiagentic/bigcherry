@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.6.0...bc-radiance-2041.6.1) (2026-12-02)
+
+
+### Fixes
+
+* **power:** the R9700 efficient setting applies no voltage offset ([#2071](https://github.com/audiagentic/bigcherry/issues/2071)) ([fa62ee7](https://github.com/audiagentic/bigcherry/commit/fa62ee76ac47e8b796a151e3794df9075c7417a7))
+
 ## [2041.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.5.0...bc-radiance-2041.6.0) (2026-12-02)
 
 
