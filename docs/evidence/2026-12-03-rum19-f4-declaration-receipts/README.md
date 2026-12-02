@@ -1,7 +1,7 @@
 # RUM17 / RUM19 F4: declaration receipts, GPU-free (preserved from task scratch)
 
 Recorded 2026-12-02/03. Source: the scratch receipt of the F4 declaration run, kept verbatim below apart from path placeholders (`<f4>` is its
-scratch folder, `<dev-root>`, `<work-root>` the machine's roots) and the correction block. The raw outputs are not stored here; the commands are in the text.
+scratch folder, `<dev-root>`, `<work-root>` the machine's roots) and the correction block. The raw outputs are stored here as gzip-compressed receipts with sha256 inventories (see the receipts section); the commands are in the text.
 
 # RUM17 F4 declaration receipts (GPU-free, declaration only)
 
@@ -120,7 +120,7 @@ DSpark/vision/MTP/encoder check: no weight or op in the declared Program matches
 - Attention/index ops (`index_topk`, hyper-connection, sparse attention) resolved on host rows too; they are outside the expert-projection scope of this table.
 
 ## Flash-Next notes
-- Three of the layers (`protect=` variants) hold experts as dense bf16 `moe_gemm` for the protected expert subset (n_expert 2 or 4 per layer) next to a quantised `moe_gemm_q` for the rest (n_expert 508/510): both host rows resolved; weight encoding bf16/plain vs `affine:...u4...table...fwht128` (layout `rad.planes`).
+- Four of the layers (`protect=` variants) hold experts as dense bf16 `moe_gemm` for the protected expert subset (n_expert 2 or 4 per layer) next to a quantised `moe_gemm_q` for the rest (n_expert 508/510): both host rows resolved; weight encoding bf16/plain vs `affine:...u4...table...fwht128` (layout `rad.planes`).
 - W4NL64: codes u4 + fp8_e4m3 scale per 64 + f32 second-level scale + 16-entry f32 table, Hadamard-128 rotated; activation i8 (`w4nl64a8i8h`). The reference/host row accepts the layout hook (`rad.planes`); numerical equality with the device row is NOT established by this receipt.
 
 ## Device candidates (SOURCE-LEVEL ONLY; not resolved, not compiled here)
