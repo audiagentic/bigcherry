@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (58)
+## Engine patches (59)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -71,6 +71,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0085_recorder](../../../../engines/radiance/patches/rad0085_recorder/SUMMARY.md) | `untested` | Features register typed fields with a recorder (BigCherry's `engines/radiance/components/recorder`), and `GET /admin/recorder/snapshot` returns them on request. Adding a feature's figures needs only a new provider. Two providers exist: the host KV tier (rank 0; always registered, `host_on` false with zeros when the tier is off; capped ticks and issued entries by the kind of step beside them) and the scheduler's published step counts and queue gauges. Step-time histograms stay on `/stats`. |
 | [rad0086_tier_tail_attribution](../../../../engines/radiance/patches/rad0086_tier_tail_attribution/SUMMARY.md) | `untested` | Experimental tier-offload step histograms split decode and mixed steps by transfer overlap and copy-issue marker, plus restore completion histogram and windowed copy peak. |
 | [rad0090_step_probe](../../../../engines/radiance/patches/rad0090_step_probe/SUMMARY.md) | `untested` | Opt-in, per-rank, per-step hashes of explicitly selected persistent Radiance buffers. A native model-specific `--step-probe` setting enables bounded device-to-pinned-host copies before next-step issue; no environment variables or extra stream synchronization inside the step. |
+| [rad0092_selected_load](../../../../engines/radiance/patches/rad0092_selected_load/SUMMARY.md) | `untested` | Core-owned bounded selected weight materialization reuses the container planner, reader and relayout pool. Shared arithmetic preflight also protects startup and refill; host refill requires explicit clips. |
 
 ## Components (6)
 
