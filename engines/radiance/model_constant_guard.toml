@@ -581,3 +581,27 @@ path = "tools/lab/radiance/unit_families.toml"
 anchor = "\"2560:640:2560:640:1:16:1:8\""
 category = "B"
 reason = "lab harness input: the Flash-Next expert down geometry the moe_w4a8i8 family is hashed at, not an execution path of the product"
+
+[[allow]]
+path = "tools/lab/radiance/unit_families.toml"
+anchor = "cases = [\"4608:5120:4608:5120:1:384:0:1\""
+category = "B"
+reason = "lab harness input: the DeepSeek IQ2 expert geometry (gate_up and down, 384 experts) from the F4 declaration receipt, the gate_up cases of the ggml_iq2_moe family's hash matrix; test data, not an execution path of the product"
+
+[[allow]]
+path = "tools/lab/radiance/unit_families.toml"
+anchor = "\"5120:2304:5120:2304:1:384:1:1\""
+category = "B"
+reason = "lab harness input: the down cases of the ggml_iq2_moe family's hash matrix at the DeepSeek IQ2 geometry from the F4 declaration receipt; test data, not an execution path of the product"
+
+[[allow]]
+path = "tools/lab/radiance/unit_families.toml"
+anchor = "\"5120:2304:5120:2304:1:384:1:2048\"]"
+category = "B"
+reason = "lab harness input: the 2048-row down case of the ggml_iq2_moe family's hash matrix at the DeepSeek IQ2 geometry; test data, not an execution path of the product"
+
+[[allow]]
+path = "tools/lab/radiance/unit_families.toml"
+anchor = "cases = [\"384:6:1\""
+category = "B"
+reason = "lab harness input: the router_scored family's hash matrix at DeepSeek's expert count and top-k (384 experts, top 6) from the F4 declaration receipt; test data, not an execution path of the product"

@@ -160,6 +160,43 @@ expected_skips = ["no run map past 512 experts, so no aligned launch"]
 cases = ["1280:2560:1280:2560:2:16:0:8", "1280:2560:1280:2560:2:16:0:64", "1280:2560:1280:2560:2:16:0:600",
          "2560:640:2560:640:1:16:1:8", "2560:640:2560:640:1:16:1:64", "2560:640:2560:640:1:16:1:600"]
 
+# DeepSeek IQ2_XXS experts on gfx11 (RUM22 S1): the libr4d `moe_gemm_ggml` rows over llama.cpp's own IQ2_XXS blocks, compiled for
+# gfx1100 by libr3 (R4D_HAVE_GGML, r4d_declaration.cmake). DeepSeek's expert geometry: gate_up 4608 x 5120 (token rows) and down
+# 5120 x 2304 (sorted rows), 384 experts, top 6.
+# Harness scope: `build` (resource records, no card) works. The upstream selftest has no iq2_xxs `moe_gemm_ggml` or
+# `router_scored_topk` case (r4d_selftest.cpp has only the gemm_nt_ggml --mrcheck), so `moe_gemm_ggml_iq2` and `router_scored_topk` below name
+# cases that do not exist and the harness' hash/replay stages cannot run on them. The correctness gate is the owned test
+# tools/lab/radiance/ggml-row-check.{cpp,sh} (libref's definition as the oracle, bounds derived per element, one XTX, short lease). The
+# shipped libr3 has no ggml rows, so the "same bytes as the shipped plugin" stage has no reference side either.
+[family.ggml_iq2_moe]
+units = ["r4d_ds41_ggml", "r4d_ggml_wmma", "r4d_ds41_ggml_mr"]
+support_units = ["r4d_keyed"]
+# the device kernels of these units (names read from r4d_ds41_ggml.hip, r4d_ggml_wmma.hip, r4d_ds41_ggml_mr.hip): the IQ2/Q8 decode-band WMMA kernels, the multi-row
+# form, the tiled/gemv/md forms. Verified against the records of a gfx1100 libr3 (330 records match).
+kernels = "iq2w_kernel|iq2w_moe_kernel|q8w_kernel|gg_mr_kernel|gg_md_kernel|gg_wm_kernel|gg_tiled_kernel|gg_gemv_kernel|gg_embed_kernel"
+case = "moe_gemm_ggml_iq2"
+rows = ["moe_gemm_ggml_qk256_gemv", "moe_gemm_ggml_qk256_tiled"]
+
+[family.ggml_iq2_moe.hash]
+# "N0:K0:N1:K1:parts:experts:sorted:tokens" as moe_w4a8i8: gate_up (token rows) then down (sorted rows), 384 experts; tokens at
+# decode (1), a speculative verify (16), a tile edge (128, 129) and the 2048-row prefill chunk, so both rows (gemv, tiled) run.
+cases = ["4608:5120:4608:5120:1:384:0:1", "4608:5120:4608:5120:1:384:0:16", "4608:5120:4608:5120:1:384:0:129",
+         "5120:2304:5120:2304:1:384:1:1", "5120:2304:5120:2304:1:384:1:16", "5120:2304:5120:2304:1:384:1:129",
+         "5120:2304:5120:2304:1:384:1:2048"]
+
+# DeepSeek's router (router_scored_topk, f32, sqrtsoftplus, 384 experts, top 6, norm, route_scale 1.5): libr4d's
+# `router_scored_topk_f32` through libr3 (already a gfx1100 row). Same status as ggml_iq2_moe: the selftest has no case.
+[family.router_scored]
+units = ["r4d_ds41_elem"]
+support_units = []
+kernels = "router_scored_kernel"
+case = "router_scored_topk"
+rows = ["router_scored_topk_f32"]
+
+[family.router_scored.hash]
+# "n_expert:top_k:M": rows at one, a block edge (4 rows a block), a ragged count and the prefill chunk.
+cases = ["384:6:1", "384:6:4", "384:6:5", "384:6:2048"]
+
 # Overlays: an owned plugin whose rows are listed ahead of the base library. The harness builds the plugin, runs the base's
 # selftest case through the overlay row (selftest rows are found by `row-prefix` + name), and compares with the base alone.
 [overlay.iqr_embed]
