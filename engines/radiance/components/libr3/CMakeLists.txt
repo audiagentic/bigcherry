@@ -102,6 +102,8 @@ if(NOT device)
   message(FATAL_ERROR "libr3: no unit to build")
 endif()
 
+# libr3 declares the llama.cpp-block (ggml) rows; libr2, which includes the same file, does not set this.
+set(R3_DECLARE_GGML ON)
 include(${CMAKE_CURRENT_SOURCE_DIR}/r4d_declaration.cmake)
 # libr4d's registry exports become r4d_up_*; libr3's own (r3_registry.cpp) take their place
 # Keep libr4d's gfx12-only open hook private to the upstream registry.
@@ -114,6 +116,10 @@ rad_add_plugin(libr3 kernels
   GPU_TARGETS ${R3_TARGETS}
   INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(libr3 PRIVATE R3_TARGETS="${R3_TARGETS}")
+if(r4d_have_ggml)
+  target_compile_definitions(libr3 PRIVATE R4D_HAVE_GGML=1)
+  target_include_directories(libr3 PRIVATE ${RADIANCE_SRC}/libquant)
+endif()
 # Compile a family without linking a partial plugin or making missing-unit stubs.
 # Object dependencies are identical to those of the canonical libr3 plugin.
 if(CMAKE_GENERATOR MATCHES "Ninja")
