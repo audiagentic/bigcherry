@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.9.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.9.0...bc-radiance-2041.9.1) (2026-12-02)
+
+
+### Fixes
+
+* **libr3:** read the ggml declaration block so gfx11 ggml rows are compiled in ([#2084](https://github.com/audiagentic/bigcherry/issues/2084)) ([535d246](https://github.com/audiagentic/bigcherry/commit/535d2463aa83b6db982d2dca8b5362fbeb5a62c9))
+
 ## [2041.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.8.0...bc-radiance-2041.9.0) (2026-12-02)
 
 
