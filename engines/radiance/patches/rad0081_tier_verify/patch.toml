@@ -6,6 +6,6 @@ kind = "enhancement"
 origin = "local"
 backend = "agnostic"
 plan-ids = ["RSC26"]
-requires = []
+requires = ["rad0076_tier_kernels_per_rank", "rad0079_tier_rebind_lost", "rad0080_tier_host_tokens"]
 conflicts = []
 tags = ["kv-cache"]
