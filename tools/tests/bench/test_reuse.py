@@ -593,3 +593,63 @@ def test_a_run_reports_step_percentiles_and_phase_costs(servers):
     assert "decode_mixed_step_p50_ms" not in metrics
     assert set(details["phases"]) == {"prime", "return"}
     assert details["phases"]["return"]["steps"]["decode"]["steps"] == metrics["decode_step_p50_ms"]["samples"]
+
+
+# --- long conversations and a stated host tier (RSC30 reuse-pressure-72) ---
+
+def long_cfg(**changed) -> dict:
+    base = dict(pressure=True, pool_multiple=1.5, ram_fraction=0.7, prime_margin=1.1, send_margin=1.5, decode_share=0.25,
+                return_sample=0, long_conversations=2, long_fraction=0.9, passes=1)
+    return small(**{**base, **changed})
+
+
+def test_long_conversations_spread_past_the_hot_ones_and_too_few_conversations_are_refused():
+    cfg = {"long_conversations": 3, "hot": 2}
+    picked = reuse.long_conversations(cfg, 11)
+    assert picked == sorted(set(picked)) and min(picked) >= cfg["hot"] and max(picked) < 11
+    assert reuse.long_conversations({"hot": 1}, 5) == []
+    with pytest.raises(reuse.ReuseError):
+        reuse.long_conversations({"long_conversations": 4, "hot": 2}, 5)
+
+
+def test_a_long_conversation_has_its_own_first_prompt_and_always_comes_back():
+    cfg = long_cfg(return_sample=2)
+    derived = {"conversations": 6, "long_tokens": 300, "send_interval_s": 1.0, "prime_interval_s": 1.0}
+    turns = reuse.plan(cfg, derived)
+    long_ones = set(reuse.long_conversations(cfg, 6))
+    firsts = {t["conv"]: t for t in turns if t["kind"] == "first"}
+    for c, turn in firsts.items():
+        own = [n for name, n in turn["parts"] if name == f"conv{c}"] if "parts" in turn else None
+        if own is not None:
+            assert own == [300 if c in long_ones else cfg["first_tokens"]]
+    back = {t["conv"] for t in turns if t["kind"] in ("return", "hot-return")}
+    assert long_ones <= back
+
+
+def test_sizing_counts_long_conversations_and_a_stated_host_tier_replaces_the_rule():
+    cfg = long_cfg()
+    pool = 10000
+    n = reuse.conversation_count(cfg, pool, 3000)
+    own = cfg["first_tokens"] + cfg["reply_tokens"]
+    working = cfg["shared_tokens"] + (n - 2) * own + 2 * (3000 + cfg["reply_tokens"])
+    assert working >= cfg["pool_multiple"] * pool and working - own < cfg["pool_multiple"] * pool
+    assert reuse.long_tokens(cfg, 1000) == 900 and reuse.long_tokens(small(), 1000) == 0
+    turns = [{"phase": "prime", "prompt": [0] * 100}, {"phase": "return", "prompt": [0] * 100}]
+    args = dict(pool=pool, conversations=n, prefill_tps=1000.0, reply_s=1.0, bytes_per_token=1000.0, turns=turns, long_first=3000)
+    by_rule = reuse.derive(cfg, **args)
+    assert by_rule["long_tokens"] == 3000 and by_rule["working_set_tokens"] == working and "host_kv_mib_by_rule" not in by_rule
+    stated = reuse.derive({**cfg, "host_kv_mib": 123}, **args)
+    assert stated["host_kv_mib"] == 123 and stated["host_kv_mib_by_rule"] == by_rule["host_kv_mib"]
+
+
+def test_the_longest_session_comes_from_the_models_listing(monkeypatch):
+    monkeypatch.setattr(reuse, "get_text", lambda url, path: json.dumps({"data": [{"id": "m", "max_model_len": 4096}]}))
+    assert reuse.served_max_tokens("http://x") == 4096
+    monkeypatch.setattr(reuse, "get_text", lambda url, path: json.dumps({"data": [{"id": "m"}]}))
+    with pytest.raises(reuse.ReuseError):
+        reuse.served_max_tokens("http://x")
+
+
+def test_the_catalog_has_the_full_size_72_slot_workload():
+    cfg = workloads.catalog()["reuse-pressure-72"]
+    assert cfg["kind"] == "reuse" and cfg["pressure"] and cfg["long_conversations"] == 3 and cfg["host_kv_mib"] == 61440
