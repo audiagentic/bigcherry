@@ -25,14 +25,18 @@ and then follow the [build and serving runbook](RUNBOOK.md). See the
 
 ## Radiance v2.4.1 benchmarks
 
-The [REL02 evidence](../../../evidence/2026-11-30-rel02-2.4.1-regression/README.md)
-describes the candidate build, not a fresh benchmark of the latest release artifact.
+These are the recorded results for the current **upstream pin**. They come
+from the [REL02 candidate](../../../evidence/2026-11-30-rel02-2.4.1-regression/README.md),
+not the [bc-radiance-2041.10.0 release bundle](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2041.10.0).
+No end-to-end benchmark was found for that bundle.
 
-- [Qwen3.8-27B](models/qwen3.8-27b.md): 2,286 tok/s at 44K prefill,
-  121.8 tok/s single-stream and 290.1 tok/s across six streams under the
-  former R9700 undervolt. Separate BF16 comparison: 0.000836 mean KLD
-  and 97.852% top-1 agreement.
-- [Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md): 3,707 tok/s document
-  prefill, 2,424 tok/s Long-7 and 2,481 tok/s Long-8 at stock power with
-  live placement off. Decode measurements are step latency.
-- [Qwen3.6-35B-A3B](models/qwen3.6-35b-a3b.md): no end-to-end v2.4.1 benchmark to report.
+| Model and workload | Recorded result |
+| --- | ---: |
+| [27B](models/qwen3.8-27b.md), 44K document prefill | 2,286 tok/s |
+| 27B, output (one stream / six streams aggregate) | 121.8 / 290.1 tok/s |
+| 27B, quality against BF16 (separate run) | 0.000836 mean KLD; 97.852% top-1 |
+| [Flash-Next](models/qwen3.8-flash-next.md), document / Long-7 / Long-8 prefill | 3,707 / 2,424 / 2,481 tok/s |
+| Flash-Next, decode step (one stream / six streams) | 24.58 / 48.88 ms |
+
+27B speed used the former R9700 undervolt. Flash-Next ran at stock power
+with live placement off. Decode step latency is not output throughput.

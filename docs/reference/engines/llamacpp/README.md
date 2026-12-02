@@ -1,6 +1,6 @@
 # llama.cpp (parked)
 
-BigCherry's b11552-pinned llama.cpp work is parked. Radiance is the active
+BigCherry's llama.cpp work (pinned to `b11552`) is parked. Radiance is the active
 focus. The HIP dispatch, tuning and multi-GPU work below remains available
 for reference.
 
