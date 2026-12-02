@@ -1,42 +1,21 @@
 # Radiance GPU layouts
 
-BigCherry can split one Radiance engine and its routed MoE experts across
-different AMD GPU generations. The current four-card Flash-Next layout
-uses the RDNA4 R9700 for the engine, two RDNA3 RX 7900 XTX cards for
-frequently used experts and the RDNA2 RX 6900 XT for colder experts.
+Start with a [shipped config](../../../../engines/radiance/configs/README.md)
+that matches the model and cards available. Layouts are native Radiance
+YAML: engine ranks run the model; optional helpers run selected MoE experts.
+`bc-serve init` can suggest a compatible config.
 
-## Configuration sources
+| Example | Engine ranks | Helpers |
+| --- | --- | --- |
+| [Flash-Next, four GPUs](../../../../engines/radiance/configs/flashnext-4gpu.yaml) | One R9700 | RX 7900 XTX pair for hot experts and an RX 6900 XT for the tail |
+| [27B, three GPUs](../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml) | Two RX 7900 XTX cards and one R9700 | None; this is a dense model |
 
-| File | Defines |
-| --- | --- |
-| `engines/radiance/archs.toml` | Architecture roles, kernel library, supported weight formats and VRAM reserve |
-| `engines/radiance/configs/NAME.yaml` (or `BIGCHERRY_CONFIGS`) | One native Radiance YAML per serving config, with a closed `x-bigcherry` section: rank architectures, helper groups, memory overrides, handoff and helper settings; read at run time. Format: [configs README](../../../../engines/radiance/configs/README.md). It names groups, expert budgets, ownership order and head/tail placement |
-| `engines/radiance/recipes.toml` | Pinned engine, patch selection and build/experiment source |
+GPU addresses come from host discovery, not from a config. Layouts name
+card architectures and roles; actual memory budgets depend on the matched
+model and measured plan. Use `bc-serve explain` to inspect a layout without
+starting a server. See the [runbook](RUNBOOK.md) for configuration and launch.
 
-The host inventory supplies the available GPU identities. Configs do not
-assume a fixed device index. The resolver rejects missing cards,
-unsupported roles and budgets exceeding the available memory.
-
-## Measured Flash-Next layout
-
-| Card | Role | Expert budget |
-| --- | --- | ---: |
-| Radeon PRO R9700 (gfx1201) | Engine | Engine-local experts and KV |
-| 2 × RX 7900 XTX (gfx1100) | Heat-ranked helper group | 22 GiB each |
-| RX 6900 XT (gfx1030) | Cold-expert tail helper | 14 GiB |
-
-The `flashnext-4gpu` layout uses helper-row combine. Chunked combine
-overlaps partial-result reductions with the helpers' output. Its measured
-eight-session prefill is 2,513 tokens/s for 1.04M prompt tokens;
-see the [Flash-Next result](models/qwen3.8-flash-next.md).
-
-The shared-memory protocol supports up to **four helper processes**;
-combine accepts two to four. The current engine path uses one engine
-rank. Not every card can perform every role or weight format; check
-`archs.toml` and the component manifests.
-
-## Manifest
-
-A serving config is its native YAML; the owner seals it and writes an edition 3 serving manifest from it, and the engine and helpers read that
-manifest ([the spec](../../../design/serving-manifest-v2/spec.md)). Follow the config schema and the manifest, rather than copying launcher
-environment variables into new interfaces. See the [serving manifest guide](SERVING_MANIFEST.md) for usage.
+`bc-serve` writes the [serving manifest](SERVING_MANIFEST.md) and passes
+sealed admission to the engine and role-specific settings to helpers.
+See the [benchmark table](README.md#radiance-v241-benchmarks) for results
+with the exact build, layout and settings recorded.
