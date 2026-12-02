@@ -1,0 +1,97 @@
+/* RSC30 level-1 step probe: strict native grammar and card-free formatting. */
+#pragma once
+#include "rad_builder.h"
+#include <charconv>
+#include <cstdint>
+#include <iomanip>
+#include <limits>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace rad {
+
+struct StepProbeSpec {
+    std::vector<std::string> buffers;
+    int64_t rows = 0;
+    int64_t bytes = 0;
+
+    // All five fields must be present, in this order. No silent defaults or unknown keys.
+    static bool parse(std::string_view s, StepProbeSpec* out, std::string* why) {
+        auto fail = [&](const char* reason) {
+            if (why) *why = reason;
+            return false;
+        };
+        if (!out) return fail("missing result");
+        StepProbeSpec v;
+        std::vector<std::string_view> fields;
+        while (!s.empty()) {
+            auto end = s.find(';');
+            fields.push_back(s.substr(0, end));
+            if (end == std::string_view::npos) break;
+            s.remove_prefix(end + 1);
+            if (s.empty()) return fail("trailing separator");
+        }
+        if (fields.size() != 5 ||
+            fields[0].substr(0, 8) != "buffers=" ||
+            fields[1].substr(0, 5) != "rows=" ||
+            fields[2].substr(0, 6) != "bytes=" ||
+            fields[3] != "ranks=all" ||
+            fields[4] != "steps=log")
+            return fail("expected buffers=N[,N];rows=POSITIVE;bytes=POSITIVE;ranks=all;steps=log");
+        std::string_view names = fields[0].substr(8);
+        if (names.empty()) return fail("buffers must not be empty");
+        while (!names.empty()) {
+            const auto end = names.find(',');
+            const auto name = names.substr(0, end);
+            if (name.empty()) return fail("empty buffer name");
+            for (char c : name) {
+                if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                      (c >= '0' && c <= '9') || c == '_' || c == '.'))
+                    return fail("buffer names must contain only ASCII letters, digits, underscore or dot");
+            }
+            for (const auto& prior : v.buffers)
+                if (prior == name) return fail("duplicate buffer name");
+            v.buffers.emplace_back(name);
+            if (end == std::string_view::npos) break;
+            names.remove_prefix(end + 1);
+            if (names.empty()) return fail("trailing buffer separator");
+        }
+        auto positive = [&](std::string_view str, int64_t* dst) {
+            if (str.empty() || str.front() == '+' || str.front() == '-') return false;
+            int64_t n = 0;
+            const auto r = std::from_chars(str.data(), str.data() + str.size(), n);
+            if (r.ec != std::errc{} || r.ptr != str.data() + str.size() || n <= 0) return false;
+            *dst = n;
+            return true;
+        };
+        if (!positive(fields[1].substr(5), &v.rows)) return fail("rows must be positive decimal");
+        if (!positive(fields[2].substr(6), &v.bytes)) return fail("bytes must be positive decimal");
+        *out = std::move(v);
+        if (why) why->clear();
+        return true;
+    }
+};
+
+// Persistent, device-resident buffers have dedicated, non-aliased arena storage.
+// TRANSIENT (shared) and DERIVED are deliberately rejected.
+inline bool step_probe_persistent(int kind, int domain) {
+    return kind == RAD_BUF_PERSIST && domain == RAD_DOMAIN_DEVICE;
+}
+
+inline std::string step_probe_line(int step, const std::string& phase, int64_t n_seq,
+                                   int64_t n_tok, const std::string& seqs, int rank,
+                                   const std::string& buf, const std::string& dtype,
+                                   int64_t rows, int64_t n, uint64_t hash) {
+    std::ostringstream o;
+    o << "probe step=" << step << " phase=" << phase
+      << " n_seq=" << n_seq << " n_tok=" << n_tok
+      << " seqs=[" << seqs << "] rank=" << rank
+      << " buf=" << buf << " dtype=" << dtype
+      << " rows=" << rows << " n=" << n << " hash="
+      << std::hex << std::setw(16) << std::setfill('0') << hash;
+    return o.str();
+}
+
+} // namespace rad

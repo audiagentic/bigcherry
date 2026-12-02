@@ -55,8 +55,11 @@ Related: RSC30 (host KV tier; first provider), MRC08 (portable benchmark summari
 
 Related: RSC30 (first provider), MRC08 (portable summaries; reconcile default recording there), cache-reuse workload (#2005, reads before/after snapshots whole so it can move to providers). Owner questions deferred to S4: retention of event data, event ring and disk budget.
 
+2026-12-02: S2 merged (#2028; bc-radiance 2041.3.0, Gate E passed with archive c6f243cf): bc-serve reads the engine recorder snapshot once before it stops the engine and writes one bounded run-folder file referenced from session.json; failed start, early exit, timeout, missing endpoint and write failure are recorded as unavailable with a reason. No feature-specific extractor was deleted because none was proved redundant. Not tested on cards beyond Gate E starts and stops. Open for S3: start snapshot and per-run deltas (reset-safe counters), recording by default with --no-record against an owned server, comparison identity checks, the cost check with the endpoint unused and used, a keyed-engine retrieval path (a keyed engine rejects the owner's request today and the record says unavailable), snapshot finality (taken just before SIGINT). The B D D B attribution design (split step histogram by copy or restore in flight, copy_ms_max, paced, host bytes, store_full, drops) is a provider and runner change for S3 and later; the workload runner still reads the old monitoring views.
+
 ## Change Log
 
 - 2026-12-01T00:49:38.700193+00:00 (created-by): Created by agent
 - 2026-12-01T00:49:53.278862+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-01T01:17:16.322810+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
+- 2026-12-02T02:13:20.849433+00:00 (updated-by): Updated: section:notes
