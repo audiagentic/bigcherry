@@ -1,41 +1,67 @@
-"""Card-free checks of tools/lab/radiance/lab-window.sh against fake bc-serve, bc-release, agent-lease and gate-e programs:
-a failed stop/install/gate/run step ends the window with nothing after it; the previous run directory is renamed, never deleted;
-"restarted" needs /health to answer while the holder is alive."""
+"""Card-free checks of tools/lab/radiance/lab-window.sh against fake bc-serve, bc-release, gate-e and agent-lease programs.
+
+Covered: option arity; a failed stop / install / Gate E / run step ends the window with nothing after it (the transition reached is
+asserted from the step record); an install and Gate E that really run; the previous run directory is renamed, never deleted;
+readiness is tied to THIS start (an unrelated HTTP responder on the port with a denied, stale or failing lease is never "restarted";
+a delayed lease still is); an interrupt during startup stops what the window launched."""
 from __future__ import annotations
 
+import io
 import os
+import signal
 import socket
 import stat
 import subprocess
+import tarfile
 import tempfile
+import threading
+import time
+import http.server
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "lab" / "radiance" / "lab-window.sh"
 
+# fake bc-serve: `stop` exits $FAKE_STOP_RC. `serve` runs the server as a CHILD (never exec), writes session.json for this run with
+# the child's pid as the engine, and answers /health on $FAKE_PORT. FAKE_SERVE_DIES=1 exits at once; FAKE_NO_SESSION=1 serves
+# without writing a session; FAKE_PIDS lists every process the fakes start so the test can reap them.
 FAKE_SERVE = r'''#!/bin/bash
-# fake bc-serve: stop exits $FAKE_STOP_RC; serve answers /health on $FAKE_PORT (or exits at once when FAKE_SERVE_DIES=1)
 case "$1" in
   stop) echo stop >> "$FAKE_LOG"; exit "${FAKE_STOP_RC:-0}" ;;
-  serve) echo "serve $*" >> "$FAKE_LOG"
-         [ "${FAKE_SERVE_DIES:-0}" = 1 ] && exit 3
-         exec python3 -c "
+  serve)
+    echo "serve $*" >> "$FAKE_LOG"; echo $$ >> "$FAKE_PIDS"
+    [ "${FAKE_SERVE_DIES:-0}" = 1 ] && exit 3
+    python3 -c "
 import http.server,sys
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b'ok')
     def log_message(*a): pass
-http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()" "$FAKE_PORT" ;;
+http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()" "$FAKE_PORT" &
+    child=$!; echo $child >> "$FAKE_PIDS"
+    trap 'kill $child 2>/dev/null; exit 0' TERM INT
+    while [ "${1:-}" != --run-dir ]; do shift; done; rd=$2
+    if [ "${FAKE_NO_SESSION:-0}" != 1 ]; then
+      printf '{"events":[{"kind":"created"},{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"}]}' "$child" > "$rd/session.json"
+    fi
+    wait $child ;;
 esac
 '''
-FAKE_LEASE = '#!/bin/bash\nwhile [ "$1" != -- ]; do shift; done; shift; exec "$@"\n'
+# fake lease: after $FAKE_LEASE_DELAY seconds, mode ok runs the command as a child; deny exits 1 without launching it; stale never
+# launches it and never exits.
+FAKE_LEASE = r'''#!/bin/bash
+echo $$ >> "$FAKE_PIDS"
+while [ "$1" != -- ]; do shift; done; shift
+sleep "${FAKE_LEASE_DELAY:-0}"
+case "${FAKE_LEASE_MODE:-ok}" in
+  deny) echo "lease denied" >&2; exit 1 ;;
+  stale) sleep 600; exit 1 ;;
+esac
+"$@" &
+c=$!; trap 'kill $c 2>/dev/null; exit 0' TERM INT; wait $c
+'''
 FAKE_RELEASE = '#!/bin/bash\necho "release $*" >> "$FAKE_LOG"; exit "${FAKE_INSTALL_RC:-0}"\n'
-
-
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+FAKE_GATE = '#!/bin/bash\necho "gate-e $*" >> "$FAKE_LOG"; echo "$1 | x | 1 s | 1 s | PASS" >> "$4"; exit "${FAKE_GATE_RC:-0}"\n'
 
 
 def _exe(path: Path, text: str) -> None:
@@ -44,48 +70,115 @@ def _exe(path: Path, text: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
 
+def _runs_executables(d: Path) -> bool:
+    probe = d / "probe.sh"
+    try:
+        probe.write_text("#!/bin/sh\nexit 0\n")
+        probe.chmod(0o755)
+        ok = subprocess.run([str(probe)]).returncode == 0
+    except OSError:
+        ok = False
+    finally:
+        probe.unlink(missing_ok=True)
+    return ok
+
+
+def _exec_base() -> Path:
+    """A directory that can run scripts: the default temp dir may be mounted noexec."""
+    cands = [Path(tempfile.gettempdir())]
+    if os.environ.get("BC_WORK_ROOT"):
+        cands.append(Path(os.environ["BC_WORK_ROOT"]))
+    cands.append(ROOT / ".lab-window-test")
+    for c in cands:
+        try:
+            c.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            continue
+        if _runs_executables(c):
+            return c
+    raise unittest.SkipTest("no directory that can run scripts")
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 class LabWindowTests(unittest.TestCase):
     def setUp(self) -> None:
-        base = os.environ.get("BC_WORK_ROOT") or None
-        self.tmp = tempfile.TemporaryDirectory(dir=base)
+        self.tmp = tempfile.TemporaryDirectory(dir=_exec_base())
         self.addCleanup(self.tmp.cleanup)
-        t = Path(self.tmp.name)
-        self.t = t
+        t = self.t = Path(self.tmp.name)
         self.rel = t / "release"
         _exe(self.rel / "radiance_home/bin/bc-serve", FAKE_SERVE)
         _exe(t / "bin/agent-lease", FAKE_LEASE)
+        _exe(t / "gate-e.sh", FAKE_GATE)
         self.port = _free_port()
         self.cfg = t / "lab.yaml"
         self.cfg.write_text(f"server:\n  host: 127.0.0.1\n  port: {self.port}\n")
-        self.log = t / "fake.log"
-        self.run_dir = t / "run"
-        self.logs = t / "logs"
+        self.log, self.pids = t / "fake.log", t / "pids"
+        self.pids.write_text("")
+        self.run_dir, self.logs = t / "run", t / "logs"
         self.env = dict(os.environ, ROCM_PATH="/rocm", PATH=f"{t / 'bin'}:{os.environ['PATH']}", FAKE_LOG=str(self.log),
-                        FAKE_PORT=str(self.port), LAB_WINDOW_SETTLE="0", LAB_WINDOW_POLL="0.2")
+                        FAKE_PIDS=str(self.pids), FAKE_PORT=str(self.port), LAB_WINDOW_SETTLE="0", LAB_WINDOW_POLL="0.2",
+                        LAB_WINDOW_GATE_E=str(t / "gate-e.sh"))        # never the real gate-e.sh (it would reach the network)
+        self.addCleanup(self.reap)
 
-    def run_window(self, *extra: str, **env: str) -> subprocess.CompletedProcess:
-        args = ["bash", str(SCRIPT), "--release-root", str(self.rel), "--config", str(self.cfg), "--run-dir", str(self.run_dir),
+    def reap(self) -> None:
+        for pid in self.pids.read_text().split():
+            try:
+                os.kill(int(pid), signal.SIGKILL)
+            except (OSError, ValueError):
+                pass
+
+    def base_args(self, *extra: str) -> list[str]:
+        return ["bash", str(SCRIPT), "--release-root", str(self.rel), "--config", str(self.cfg), "--run-dir", str(self.run_dir),
                 "--work-root", str(self.t / "w"), "--model-root", str(self.t / "m"), "--log-dir", str(self.logs),
                 "--health-timeout", "20", *extra]
-        r = subprocess.run(args, capture_output=True, text=True, timeout=120, env=dict(self.env, **env))
-        pid = self.run_dir / "lease.pid"
-        if pid.exists():                      # stop the fake server this test started, by its own recorded pid
-            try:
-                os.kill(int(pid.read_text()), 15)
-            except OSError:
-                pass
-        return r
+
+    def run_window(self, *extra: str, timeout: int = 120, **env: str) -> subprocess.CompletedProcess:
+        return subprocess.run(self.base_args(*extra), capture_output=True, text=True, timeout=timeout, env=dict(self.env, **env))
 
     def fake_log(self) -> str:
         return self.log.read_text() if self.log.exists() else ""
 
+    def steps(self) -> str:
+        return (self.logs / "steps").read_text()
+
+    def make_bundle(self, name: str = "bundle") -> Path:
+        b = self.t / name
+        b.mkdir()
+        data = FAKE_RELEASE.encode()
+        with tarfile.open(b / "a.tar.gz", "w:gz") as tf:
+            ti = tarfile.TarInfo("radiance_home/bin/bc-release")
+            ti.size, ti.mode = len(data), 0o755
+            tf.addfile(ti, io.BytesIO(data))
+        (b / "a.receipt.json").write_text("{}")
+        return b
+
+    def install_args(self, b: Path) -> list[str]:
+        return ["--install-bundle", str(b), "--install-tag", "tag1", "--install-root", str(self.t / "ir")]
+
+    def gate(self) -> list[str]:
+        return ["--gate-e", "tag1", "--gate-e-result", str(self.t / "res")]
+
+    # ---- arguments
     def test_parses_and_usage(self) -> None:
         self.assertEqual(subprocess.run(["bash", "-n", str(SCRIPT)]).returncode, 0)
-        r = subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True, env=self.env)
+        r = subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True, env=self.env, timeout=30)
         self.assertEqual(r.returncode, 2)
         self.assertIn("lab-window.sh", r.stderr)
 
-    def test_success_archives_previous_run_and_waits_for_health(self) -> None:
+    def test_option_without_value_is_refused_not_looped(self) -> None:
+        r = subprocess.run(["bash", str(SCRIPT), "--release-root"], capture_output=True, text=True, env=self.env, timeout=30)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("needs a value", r.stderr)
+        r = subprocess.run(self.base_args("--run"), capture_output=True, text=True, env=self.env, timeout=30)
+        self.assertEqual(r.returncode, 2)
+
+    # ---- the normal path and every failing transition
+    def test_success_archives_previous_run_and_waits_for_this_start(self) -> None:
         self.run_dir.mkdir()
         (self.run_dir / "old-evidence.txt").write_text("keep me")
         r = self.run_window()
@@ -94,7 +187,12 @@ class LabWindowTests(unittest.TestCase):
         prev = [p for p in self.t.iterdir() if p.name.startswith("run.prev-")]
         self.assertEqual(len(prev), 1)
         self.assertEqual((prev[0] / "old-evidence.txt").read_text(), "keep me")
-        self.assertIn("health=ok", (self.logs / "steps").read_text())
+        self.assertIn("owner=verified health=ok", self.steps())
+
+    def test_delayed_lease_is_waited_for(self) -> None:
+        r = self.run_window(FAKE_LEASE_DELAY="2")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("restarted", r.stdout)
 
     def test_failed_stop_ends_window_and_keeps_run_dir(self) -> None:
         self.run_dir.mkdir()
@@ -104,33 +202,131 @@ class LabWindowTests(unittest.TestCase):
         self.assertNotIn("serve", self.fake_log())
         self.assertTrue((self.run_dir / "x").exists())
         self.assertIn("NOT restarted", r.stderr)
+        self.assertNotIn("install", self.steps())
 
-    def test_failed_install_stops_before_gate_and_start(self) -> None:
-        bundle = self.t / "bundle"
-        bundle.mkdir()
-        (bundle / "a.tar.gz").write_bytes(b"")
-        (bundle / "a.receipt.json").write_text("{}")
-        r = self.run_window("--install-bundle", str(bundle), "--install-tag", "t", "--install-root", str(self.t / "ir"),
-                            "--gate-e", "t", "--gate-e-result", str(self.t / "res"))
+    def test_install_and_gate_e_really_run_then_the_server_starts(self) -> None:
+        r = self.run_window(*self.install_args(self.make_bundle()), *self.gate())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        log = self.fake_log()
+        self.assertIn("release install --tag tag1", log)
+        self.assertIn("gate-e tag1 --wait --result", log)
+        order = [ln.split()[0] for ln in self.steps().splitlines()[1:]]
+        self.assertEqual(order[:3], ["stop", "install", "gate-e"])
+        self.assertIn("serve", log)
+
+    def test_failed_install_stops_at_install(self) -> None:
+        r = self.run_window(*self.install_args(self.make_bundle()), *self.gate(), FAKE_INSTALL_RC="5")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("release install", self.fake_log())
+        self.assertIn("install rc=5", self.steps())
+        self.assertNotIn("gate-e", self.fake_log())
+        self.assertNotIn("serve", self.fake_log())
+
+    def test_failed_gate_e_leaves_production_down(self) -> None:
+        r = self.run_window(*self.install_args(self.make_bundle()), *self.gate(), FAKE_GATE_RC="1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("gate-e tag1", self.fake_log())
+        self.assertIn("gate-e rc=1", self.steps())
+        self.assertNotIn("serve", self.fake_log())
+        self.assertIn("production stays down", r.stderr)
+
+    def test_bundle_path_with_spaces_is_accepted(self) -> None:
+        r = self.run_window(*self.install_args(self.make_bundle("bundle with space")))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("release install", self.fake_log())
+
+    def test_bundle_needs_exactly_one_archive(self) -> None:
+        b = self.make_bundle()
+        (b / "b.tar.gz").write_bytes(b"")
+        r = self.run_window(*self.install_args(b))
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("serve", self.fake_log())
-        self.assertNotIn("gate-e", (self.logs / "steps").read_text())
 
     def test_failed_run_command_ends_window(self) -> None:
         r = self.run_window("--run", "exit 7")
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("serve", self.fake_log())
-        self.assertIn("run rc=7", (self.logs / "steps").read_text())
+        self.assertIn("run rc=7", self.steps())
+
+    def test_no_restart_leaves_server_down(self) -> None:
+        r = self.run_window("--run", "true", "--no-restart")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("serve", self.fake_log())
+
+    # ---- readiness is tied to this start
+    def with_unrelated_responder(self):
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(s):
+                s.send_response(200)
+                s.end_headers()
+                s.wfile.write(b"someone else")
+
+            def log_message(*a):
+                pass
+
+        srv = http.server.HTTPServer(("127.0.0.1", self.port), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        self.addCleanup(srv.server_close)
+
+    def test_unrelated_responder_with_failing_lease_is_not_restarted(self) -> None:
+        self.with_unrelated_responder()
+        r = self.run_window(FAKE_LEASE_MODE="deny", FAKE_LEASE_DELAY="1")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("restarted", r.stdout)
+        self.assertNotIn("serve", self.fake_log())
+
+    def test_unrelated_responder_with_stale_lease_times_out(self) -> None:
+        self.with_unrelated_responder()
+        r = self.run_window("--health-timeout", "3", FAKE_LEASE_MODE="stale")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("restarted", r.stdout)
+        self.assertIn("not ready within", r.stderr)
+
+    def test_unrelated_responder_and_server_without_a_session_is_not_ready(self) -> None:
+        self.with_unrelated_responder()
+        r = self.run_window("--health-timeout", "3", FAKE_NO_SESSION="1")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("restarted", r.stdout)
 
     def test_server_that_dies_is_not_reported_restarted(self) -> None:
         r = self.run_window(FAKE_SERVE_DIES="1")
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("restarted", r.stdout)
 
-    def test_no_restart_leaves_server_down(self) -> None:
-        r = self.run_window("--run", "true", "--no-restart")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn("serve", self.fake_log())
+    def test_stale_session_file_from_an_earlier_run_does_not_count(self) -> None:
+        self.run_dir.mkdir()
+        (self.run_dir / "session.json").write_text('{"events":[{"kind":"started","pid":1,"role":"engine"},{"kind":"running"}]}')
+        self.with_unrelated_responder()
+        r = self.run_window("--health-timeout", "3", FAKE_LEASE_MODE="stale")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("restarted", r.stdout)
+
+    # ---- interruption
+    def test_interrupt_during_startup_stops_what_was_launched(self) -> None:
+        p = subprocess.Popen(self.base_args("--health-timeout", "60"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env=dict(self.env, FAKE_LEASE_DELAY="30"))
+        pidfile = self.run_dir / "lease.pid"
+        for _ in range(100):
+            if pidfile.exists() and pidfile.read_text().strip():
+                break
+            time.sleep(0.1)
+        holder = int(pidfile.read_text())
+        p.send_signal(signal.SIGINT)
+        out, err = p.communicate(timeout=60)
+        self.assertEqual(p.returncode, 130, out + err)
+        self.assertEqual(self.fake_log().count("stop"), 2)          # the window's own stop, then the interrupt's
+        time.sleep(0.3)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(holder, 0)
+        self.assertIn("interrupted-during-startup", self.steps())
+
+
+def tearDownModule() -> None:
+    try:
+        (ROOT / ".lab-window-test").rmdir()          # the fallback directory, when it was used and is empty
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":

@@ -34,39 +34,43 @@
 # Environment: ROCM_PATH must name the ROCm SDK (HIP_PATH defaults to it); LD_LIBRARY_PATH and BC_WORK_ROOT are used as set;
 # AGENT_INSTANCE is exported by the instance supervisor.
 #
+# Failed Gate E policy: a failed install or Gate E leaves production DOWN (the window stops; the candidate is never started
+# automatically). Start the server by hand, or rerun with --skip-stop and without --gate-e, once you accept the state.
+#
+# Readiness is tied to THIS start. The run directory is new (the old one was renamed) and the lease holder PID is recorded in
+# RUN_DIR/lease.pid. "restarted" needs all of: the holder alive; RUN_DIR/session.json (written only by the bc-serve that was
+# started under that holder) holding a `running` event; an `engine` started-event PID that is alive and descends from the holder;
+# and /health answering. A different process answering the port, or a lease that was denied, delayed past the timeout or
+# stale, never satisfies it. On SIGINT/SIGTERM during startup the window stops the server it launched (`bc-serve stop`, then the
+# holder if still alive) so no detached startup is left behind; after a health timeout the holder is left running on purpose
+# (its PID is in lease.pid) for inspection.
+#
 # The previous run directory is never deleted: before the start it is renamed to RUN_DIR.prev-<UTC timestamp>.
 # Records: LOG_DIR/steps (one line per step with its exit code and UTC time), stop.log, install.log, gate-e.log, run.log, start.log.
 # The server runs detached under `agent-lease acquire`; its holder PID is written to RUN_DIR/lease.pid. "restarted" is printed only
 # after /health answered while that holder was still alive.
 set -u
 
-usage() { sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,51p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "lab-window: $*" >&2; exit "${2:-2}"; }
 
 RELEASE="" CONFIG="" RUNDIR="" WORKROOT="" MODELROOT="" LOGDIR="" NAME="" STOPROOT="" SKIPSTOP=0
 IBUNDLE="" ITAG="" IROOT="" GATE="" GATERES="" RUNCMD="" RUNTO=3300 PORT="" LRES=gpu LTTL=12h HTO=1800 NORESTART=0
+# every value option needs its value: checked before the shift, so a missing value is an error, never a loop
+takes() { [ "$1" -ge 2 ] || { echo "lab-window: option $2 needs a value" >&2; usage; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
-    --release-root) RELEASE=${2:-}; shift 2 ;;
-    --config) CONFIG=${2:-}; shift 2 ;;
-    --run-dir) RUNDIR=${2:-}; shift 2 ;;
-    --work-root) WORKROOT=${2:-}; shift 2 ;;
-    --model-root) MODELROOT=${2:-}; shift 2 ;;
-    --log-dir) LOGDIR=${2:-}; shift 2 ;;
-    --name) NAME=${2:-}; shift 2 ;;
-    --stop-root) STOPROOT=${2:-}; shift 2 ;;
+    --release-root|--config|--run-dir|--work-root|--model-root|--log-dir|--name|--stop-root|--install-bundle|--install-tag|--install-root|--gate-e|--gate-e-result|--run|--run-timeout|--port|--lease-resource|--lease-ttl|--health-timeout)
+      takes $# "$1"
+      case "$1" in
+        --release-root) RELEASE=$2 ;; --config) CONFIG=$2 ;; --run-dir) RUNDIR=$2 ;; --work-root) WORKROOT=$2 ;;
+        --model-root) MODELROOT=$2 ;; --log-dir) LOGDIR=$2 ;; --name) NAME=$2 ;; --stop-root) STOPROOT=$2 ;;
+        --install-bundle) IBUNDLE=$2 ;; --install-tag) ITAG=$2 ;; --install-root) IROOT=$2 ;; --gate-e) GATE=$2 ;;
+        --gate-e-result) GATERES=$2 ;; --run) RUNCMD=$2 ;; --run-timeout) RUNTO=$2 ;; --port) PORT=$2 ;;
+        --lease-resource) LRES=$2 ;; --lease-ttl) LTTL=$2 ;; --health-timeout) HTO=$2 ;;
+      esac
+      shift 2 ;;
     --skip-stop) SKIPSTOP=1; shift ;;
-    --install-bundle) IBUNDLE=${2:-}; shift 2 ;;
-    --install-tag) ITAG=${2:-}; shift 2 ;;
-    --install-root) IROOT=${2:-}; shift 2 ;;
-    --gate-e) GATE=${2:-}; shift 2 ;;
-    --gate-e-result) GATERES=${2:-}; shift 2 ;;
-    --run) RUNCMD=${2:-}; shift 2 ;;
-    --run-timeout) RUNTO=${2:-}; shift 2 ;;
-    --port) PORT=${2:-}; shift 2 ;;
-    --lease-resource) LRES=${2:-}; shift 2 ;;
-    --lease-ttl) LTTL=${2:-}; shift 2 ;;
-    --health-timeout) HTO=${2:-}; shift 2 ;;
     --no-restart) NORESTART=1; shift ;;
     -h|--help) usage ;;
     *) echo "lab-window: unknown option: $1" >&2; usage ;;
@@ -81,7 +85,8 @@ export ROCM_PATH HIP_PATH=${HIP_PATH:-$ROCM_PATH}
 [ -f "$CONFIG" ] || die "config not found: $CONFIG"
 [ -n "$NAME" ] || NAME=$(basename "$CONFIG" .yaml)
 [ -n "$STOPROOT" ] || STOPROOT=$RELEASE
-case "$HTO$RUNTO" in *[!0-9]*|"") die "--health-timeout and --run-timeout must be positive integers" ;; esac
+case "$HTO" in *[!0-9]*|"") die "--health-timeout must be a positive integer" ;; esac
+case "$RUNTO" in *[!0-9]*|"") die "--run-timeout must be a positive integer" ;; esac
 [ "$HTO" -gt 0 ] && [ "$RUNTO" -gt 0 ] || die "--health-timeout and --run-timeout must be positive integers"
 if [ -n "$IBUNDLE$ITAG$IROOT" ]; then
   [ -n "$IBUNDLE" ] && [ -n "$ITAG" ] && [ -n "$IROOT" ] || die "--install-bundle, --install-tag and --install-root go together"
@@ -93,14 +98,32 @@ fi
 [ -n "$PORT" ] || die "no port: give --port or a port: line in the config"
 case "$PORT" in *[!0-9]*) die "bad --port" ;; esac
 
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || die "cannot resolve the script directory"
+GATE_E_SCRIPT=${LAB_WINDOW_GATE_E:-$HERE/gate-e.sh}      # an override exists for the card-free tests
 mkdir -p "$LOGDIR" || die "cannot create $LOGDIR"
 STEPS=$LOGDIR/steps
 stamp() { date -u +%Y%m%dT%H%M%SZ; }
-step() { echo "$1 rc=$2 $(stamp)" >> "$STEPS"; }
+# the step record is the execution record: a write that fails ends the window
+rec() { printf '%s\n' "$1" >> "$STEPS" || { echo "lab-window: cannot write $STEPS" >&2; exit 1; }; }
+step() { rec "$1 rc=$2 $(stamp)"; }
 fail() { step "$1" "$2"; echo "lab-window: step '$1' failed (rc $2); window stopped, nothing after it ran. See $LOGDIR" >&2
-         [ "$NORESTART" -eq 1 ] || echo "lab-window: the server was NOT restarted" >&2; exit 1; }
-echo "window $(stamp)" >> "$STEPS"
+         [ "$NORESTART" -eq 1 ] || echo "lab-window: the server was NOT restarted (production stays down)" >&2; exit 1; }
+zzz() { sleep "$1" || { echo "lab-window: sleep failed" >&2; exit 1; }; }
+rec "window $(stamp)"
+HOLDER=""
+STARTING=0
+cleanup_start() {
+  # An interrupt during startup: stop what this window launched, so nothing detached is left behind.
+  trap - INT TERM
+  if [ "$STARTING" -eq 1 ]; then
+    echo "lab-window: interrupted during startup: stopping the server this window launched" >&2
+    "$RELEASE/radiance_home/bin/bc-serve" stop --run-dir "$RUNDIR" >> "$LOGDIR/start.log" 2>&1
+    if [ -n "$HOLDER" ] && kill -0 "$HOLDER" 2>/dev/null; then kill "$HOLDER" 2>/dev/null; fi
+    rec "interrupted-during-startup holder=${HOLDER:-none} $(stamp)"
+  fi
+  exit 130
+}
+trap cleanup_start INT TERM
 
 # 1. stop
 if [ "$SKIPSTOP" -eq 0 ]; then
@@ -109,13 +132,16 @@ if [ "$SKIPSTOP" -eq 0 ]; then
   "$BSTOP" stop --run-dir "$RUNDIR" > "$LOGDIR/stop.log" 2>&1; rc=$?
   [ $rc -eq 0 ] || fail stop $rc
   step stop 0
-  sleep "${LAB_WINDOW_SETTLE:-8}"
+  zzz "${LAB_WINDOW_SETTLE:-8}"
 fi
 
 # 2. install and Gate E
 if [ -n "$IBUNDLE" ]; then
-  ARC=$(ls "$IBUNDLE"/*.tar.gz 2>/dev/null); REC=$(ls "$IBUNDLE"/*.receipt.json 2>/dev/null)
-  [ "$(echo "$ARC" | wc -w)" -eq 1 ] && [ "$(echo "$REC" | wc -w)" -eq 1 ] || { echo "lab-window: $IBUNDLE needs exactly one *.tar.gz and one *.receipt.json" > "$LOGDIR/install.log"; fail install 2; }
+  ARCS=("$IBUNDLE"/*.tar.gz); RECS=("$IBUNDLE"/*.receipt.json)
+  if [ "${#ARCS[@]}" -ne 1 ] || [ ! -f "${ARCS[0]}" ] || [ "${#RECS[@]}" -ne 1 ] || [ ! -f "${RECS[0]}" ]; then
+    echo "lab-window: $IBUNDLE needs exactly one *.tar.gz and one *.receipt.json" > "$LOGDIR/install.log"; fail install 2
+  fi
+  ARC=${ARCS[0]}; REC=${RECS[0]}
   X=$(mktemp -d "$LOGDIR/extract.XXXXXX") || fail install 1
   ( tar -xzf "$ARC" -C "$X" && "$X/radiance_home/bin/bc-release" install --tag "$ITAG" --record "$REC" --archive "$ARC" \
       --root "$IROOT" --sdk "$ROCM_PATH" ) > "$LOGDIR/install.log" 2>&1; rc=$?
@@ -124,7 +150,7 @@ if [ -n "$IBUNDLE" ]; then
   step install 0
 fi
 if [ -n "$GATE" ]; then
-  timeout 1500 bash "$HERE/gate-e.sh" "$GATE" --wait --result "$GATERES" > "$LOGDIR/gate-e.log" 2>&1; rc=$?
+  timeout 1500 bash "$GATE_E_SCRIPT" "$GATE" --wait --result "$GATERES" > "$LOGDIR/gate-e.log" 2>&1; rc=$?
   [ $rc -eq 0 ] || fail gate-e $rc
   step gate-e 0
 fi
@@ -146,21 +172,60 @@ if [ -e "$RUNDIR" ]; then
   step "archive-run-dir -> $(basename "$PREV")" 0
 fi
 mkdir -p "$RUNDIR" || fail start 1
+STARTING=1
 setsid nohup agent-lease acquire "$LRES" --ttl "$LTTL" --purpose "lab-window $NAME" -- \
   "$BSTART" serve "$NAME" --native-config "$CONFIG" --model-root "$MODELROOT" --run-dir "$RUNDIR" --work-root "$WORKROOT" \
   > "$LOGDIR/start.log" 2>&1 < /dev/null &
 HOLDER=$!
-echo "$HOLDER" > "$RUNDIR/lease.pid"
+printf '%s\n' "$HOLDER" > "$RUNDIR/lease.pid" || { kill "$HOLDER" 2>/dev/null; fail lease-pid 1; }
+
+# readiness of THIS start: holder alive + session.json `running` + live engine pid under the holder + /health
+descends() {   # descends PID ANCESTOR: ANCESTOR is PID or one of its parents
+  local p=$1 i=0
+  while [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null && [ $i -lt 64 ]; do
+    [ "$p" = "$2" ] && return 0
+    p=$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$p/status" 2>/dev/null); i=$((i + 1))
+  done
+  return 1
+}
+owner_ok() {
+  local sj=$RUNDIR/session.json eng
+  [ -f "$sj" ] || return 1
+  python3 - "$sj" <<'PY' || return 1
+import json, sys
+try:
+    ev = json.load(open(sys.argv[1])).get("events", [])
+except (OSError, ValueError):
+    sys.exit(1)
+sys.exit(0 if any(e.get("kind") == "running" for e in ev) else 1)
+PY
+  eng=$(python3 - "$sj" <<'PY'
+import json, sys
+try:
+    ev = json.load(open(sys.argv[1])).get("events", [])
+except (OSError, ValueError):
+    sys.exit(1)
+pids = [e["pid"] for e in ev if e.get("kind") == "started" and e.get("role") == "engine" and isinstance(e.get("pid"), int)]
+print(pids[-1] if pids else "")
+PY
+  ) || return 1
+  [ -n "$eng" ] && kill -0 "$eng" 2>/dev/null && descends "$eng" "$HOLDER"
+}
 t0=$SECONDS
 while :; do
   if ! kill -0 "$HOLDER" 2>/dev/null; then
-    echo "lab-window: the lease/server process exited before /health answered (see $LOGDIR/start.log)" >&2; fail health 1
+    echo "lab-window: the lease/server process exited before this start was ready (denied or stale lease, or bc-serve failed; see $LOGDIR/start.log)" >&2
+    STARTING=0; fail health 1
   fi
-  if curl -fsS -m 5 "http://127.0.0.1:$PORT/health" > /dev/null 2>&1; then break; fi
-  [ $((SECONDS - t0)) -lt "$HTO" ] || { echo "lab-window: /health did not answer within ${HTO}s; the holder (pid $HOLDER) is left running for inspection" >&2; fail health 1; }
-  sleep "${LAB_WINDOW_POLL:-5}"
+  if owner_ok && curl -fsS -m 5 "http://127.0.0.1:$PORT/health" > /dev/null 2>&1; then break; fi
+  if [ $((SECONDS - t0)) -ge "$HTO" ]; then
+    echo "lab-window: this start was not ready within ${HTO}s (no running session of this run, or no /health); the holder (pid $HOLDER) is left running for inspection, pid in $RUNDIR/lease.pid" >&2
+    STARTING=0; fail health 1
+  fi
+  zzz "${LAB_WINDOW_POLL:-5}"
 done
-kill -0 "$HOLDER" 2>/dev/null || fail health 1
-step "start holder=$HOLDER health=ok after $((SECONDS - t0))s" 0
+kill -0 "$HOLDER" 2>/dev/null || { STARTING=0; fail health 1; }
+STARTING=0
+step "start holder=$HOLDER owner=verified health=ok after $((SECONDS - t0))s" 0
 echo "lab-window: restarted $NAME on port $PORT (holder pid $HOLDER, run dir $RUNDIR)"
 exit 0

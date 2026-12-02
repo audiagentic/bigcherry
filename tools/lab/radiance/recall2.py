@@ -29,7 +29,7 @@ NEEDLES = [  # (depth %, form, question form) -> code in the sentence
     (90, "For locker {room} use {code}.", "What is the code to use for locker {room}?"),
 ]
 DECOY_DEPTHS = (25, 65, 97)
-HEX = re.compile(r"\b[0-9a-f]{8}\b")
+HEX = re.compile(r"\b[0-9a-fA-F]{8}\b")          # any case: an uppercase code is still another code
 
 def facts():
     """Three needles and three decoys (near-miss rooms), all codes distinct. Fixed seed."""
@@ -85,7 +85,7 @@ def final_answer(msg: dict) -> tuple[str, int]:
     return content.strip(), 0
 
 def score(ask, expected: dict, final: str) -> dict:
-    codes = set(HEX.findall(final))
+    codes = {c.lower() for c in HEX.findall(final)}
     if ask == "none":
         return {"correct": ("not found" in final.lower()) and not codes, "codes_in_answer": sorted(codes)}
     exp = expected["code"]
@@ -111,20 +111,40 @@ def schedule(gate, sizes):
     s.append((max(sizes), 10, 1))
     return s
 
+def resume_keys(path, gate):
+    """Finished (size, depth, rep) keys to skip on a rerun. A gate record that was scored wrong is NOT finished: the gate is
+    rerun, so a resumed run can never move past a failed gate on the strength of its old record."""
+    keys = set()
+    if os.path.exists(path):
+        for line in open(path):
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if "error" in r or "skipped" in r or "prompt_tokens" not in r:
+                continue
+            if r.get("size") in gate and r.get("correct") is not True:
+                continue
+            keys.add((r.get("size"), r.get("depth"), r.get("rep")))
+    return keys
+
 def run(url, model, out, gate, sizes, max_len, max_tokens, timeout, reset_cache):
     try:
         max_len = max_len or R.served_max_len(url, 30)
     except R.ServerError as e:
         R.emit(out, {"error": str(e)}); return 2
     limit = max_len - R.MARGIN - max_tokens
-    done = R.done_keys(out)
+    done = resume_keys(out, gate)
     cal: dict[int, tuple[int, dict]] = {}
     try:
         for size, depth, rep in schedule(gate, sizes):
             if (size, depth, rep) in done:
                 continue
             if size > limit:
-                R.emit(out, {"size": size, "depth": depth, "rep": rep, "skipped": f"size {size} > max_model_len {max_len} - {R.MARGIN} - {max_tokens}"}); continue
+                R.emit(out, {"size": size, "depth": depth, "rep": rep, "skipped": f"size {size} > max_model_len {max_len} - {R.MARGIN} - {max_tokens}"})
+                if size in gate:                              # a gate request that is not sent proves nothing
+                    R.emit(out, {"error": f"GATE NOT RUN: size {size} does not fit max_model_len {max_len}"}); return 4
+                continue
             if size not in cal:
                 cal[size] = R.calibrate(lambda n: chat(url, model, build_messages(n, 50)[0], 1, timeout)["prompt_tokens"], size, limit)
             n, info = cal[size]
@@ -215,10 +235,24 @@ def selftest() -> int:
     H.mode = "reasoning_field"; o3 = out + ".rf"
     rc = run(url, "qwen27b", o3, [3000], [6000], None, 4096, 30, False)
     check("reasoning_content field mode passes", rc == 0)
+    check("hex codes are found in any case", score(10, {"code": "aaaaaaaa"}, "aaaaaaaa or BBBBBBBB")["correct"] is False
+          and score(10, {"code": "aaaaaaaa"}, "AAAAAAAA")["correct"] and not score("none", {}, "NOT FOUND ABCDEF12")["correct"])
+    H.mode = "recency"; o4 = out + ".resume"
+    rc1 = run(url, "qwen27b", o4, [3000], [6000], None, 4096, 30, False)
+    n1 = len(open(o4).readlines())
+    rc2 = run(url, "qwen27b", o4, [3000], [6000], None, 4096, 30, False)
+    r4 = [json.loads(l) for l in open(o4)]
+    check("failed gate: a rerun reruns it (rc 4 again, no large size sent)", rc1 == 4 and rc2 == 4 and len(r4) > n1 and not any(r.get("size") == 6000 for r in r4 if "size" in r))
+    H.mode = "good"
+    rc3 = run(url, "qwen27b", o4, [3000], [6000], None, 4096, 30, False)
+    check("failed gate: a good server passes it on the rerun and goes on", rc3 == 0 and any(r.get("size") == 6000 and r.get("correct") for r in map(json.loads, open(o4))))
+    o5 = out + ".small"
+    rc = run(url, "qwen27b", o5, [3000], [6000], 5000, 4096, 30, False)
+    check("a gate size that does not fit is a gate failure (rc 4), not a skip", rc == 4 and not any(r.get("correct") for r in map(json.loads, open(o5)) if "correct" in r))
     srv.shutdown()
     rc = run("http://127.0.0.1:9", "qwen27b", out + ".err", [3000], [6000], 450560, 4096, 2, False)
     check("server error -> rc 2", rc == 2)
-    for suf in ("", ".recency", ".unclosed", ".rf", ".err"):
+    for suf in ("", ".recency", ".unclosed", ".rf", ".err", ".resume", ".small"):
         try: os.unlink(out + suf)
         except OSError: pass
     print("SELFTEST", "PASS" if ok else "FAIL")
