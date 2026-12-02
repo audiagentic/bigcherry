@@ -65,6 +65,8 @@ Owner correction: prior instructions to extend legacy backend and retain block-F
 
 Second validation: DeepSeek verified.json confirms assembled pinned SHA256/278197639056 bytes; #2045 actual directory inventory includes six-plane IQ2 matrices and separate MXFP4 DSpark. Prior pending-download statement is historical. Native deepseek41.cpp:582-585,1551-1554 and MoeQ:786 explicitly refuse retired weight encodings; prove actual text-only declaration excludes drafter, do not infer from parser. Native libr4d/r4d_ds41_ggml.inc:135-175 provides IQ2 BF16 rows; destination-specific support not guaranteed. RUM19 static helper cutover is primary. Vision/DSpark separate from text admission, explicit unresolved cells remain; no invented claim of support.
 
+2026-12-03 F4 status (GPU-free declaration receipts DONE for world 1; RUM17 stays open). Qwen35 IQ8R (1,326 ops), Flash-Next W4NL64 (1,538) and DeepSeek IQ2 (1,725) declared through the native startup path (rad_tools_declare and rad_container_sources, max_spec 0, mm_max_patches 0, context 2048, instances=false, fresh process each) from the sparse skeletons, all exit 0, every op and every expert op host-resolved to libavx rows (moe_gemm_q i8a8h and w4nl64a8i8h, moe_gemm_ggml iq2_xxs, router, scatter, gather, gated_quant_fp8) with weight encodings and layouts; no vision, DSpark or MTP ops. The DeepSeek ggml row exists only because the build had the ggml option on (per-build condition). BLOCKED, not faked: TP2 declaration of Qwen35 and Flash-Next fails in a host-only build (no ar_* collective ops); every DEVICE cell is not evaluated (HIP off). Correction to the first reading: the gfx11 'ggml missing' was a CMake declaration bug in libr3 (rows compiled out), fixed by #2084; the gfx1100 ggml expert and scored-router rows then passed the RUM22 lab gate on a card (docs/evidence/2026-12-03-rum22-s1-gfx11-ggml-rows). DeepSeek IQ2 helper execution is a separate item (RUM22 S2 after RUM19). F5 leased recipe exists (H3 W4 static cutover with ABBA against the installed 2041.x control, H4a IQ8R, H4b DeepSeek now unblocked by RUM22). NOT done: independent F5 review of the whole GPU-free set, any leased W4 or IQ8R cutover, matched W4 baseline.
+
 ## Change Log
 
 - 2026-12-02T02:05:17.091326+00:00 (created-by): Created by agent
@@ -95,3 +97,4 @@ Second validation: DeepSeek verified.json confirms assembled pinned SHA256/27819
 - 2026-12-02T06:23:06.485784+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T06:23:14.781077+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T06:48:59.729950+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T20:56:07.096288+00:00 (updated-by): Updated: section:notes

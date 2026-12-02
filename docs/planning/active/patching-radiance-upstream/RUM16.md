@@ -101,6 +101,8 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 
 2026-12-02 (owner direction: plans may be reshaped while the objective is met). RUM16 now closes with Delivery A (the helper-first migration through RUM19, RUM14 F2 and RUM17 declarations/qualification). Delivery B moved to RUM20 and Delivery C to RUM21; their wording above is kept as the source and each has its own acceptance. RHP13 stays deferred. Order inside Delivery A is no longer strictly GPU-free-first: one early leased single-card spike (RUM19 step F2s) tests the riskiest claim, a detached process hosting a native expert context on a card, as soon as F1 is accepted and F2 reviewed, because host-only proofs cannot show it.
 
+2026-12-03 Delivery A progress. Done and merged: F0 draft register; F1 slice 1 (rad0091); F2 host level (rad0092); F2s early device spike (device Ctx, native events, y==x, 20 clean cycles; gather tail overrun finding); F3 slice 1 (host contract tests); F4 world-1 declaration receipts for Qwen IQ8R, Flash-Next W4 and DeepSeek IQ2; F5 leased recipe; RUM22 S1 (gfx11 ggml rows enabled and passed on a card). Production now runs the local 27B on a 2x450,560-token config (static YaRN x4, recall verified to 400K with a corrected test) from release 2041.9.1; Gate E passed on 2041.9.0 and 2041.9.1. In progress: F3 slice 2 (route contract). Open before RUM16 can close: F3 remainder (empty and split chunks, worker exit and restart, exact merge, missing-route completeness requirement), F5 independent review, H3 W4 static cutover and H4 IQ8R under leases (production window scheduled by the lead), H5 deletion of the legacy executor, loader and format switch after parity, H6 matched-upgrade and shared-kernel proof. Process rules in force: every slice gets an independent GPT review before it is called done; plans and evidence are updated as slices land.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -144,3 +146,4 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 - 2026-12-02T06:33:08.870664+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T06:49:24.444977+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T10:54:44.283214+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T20:56:32.331091+00:00 (updated-by): Updated: section:notes
