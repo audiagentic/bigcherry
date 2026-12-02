@@ -1,6 +1,6 @@
 # rad0080_tier_host_tokens
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC26
 
 ## Summary

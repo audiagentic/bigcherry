@@ -1,6 +1,6 @@
 # rad0081_tier_verify
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC26
 
 ## Summary

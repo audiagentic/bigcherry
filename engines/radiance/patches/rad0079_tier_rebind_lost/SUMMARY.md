@@ -1,6 +1,6 @@
 # rad0079_tier_rebind_lost
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC26
 
 ## Summary

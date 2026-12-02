@@ -1,6 +1,6 @@
 # rad0078_sessions_fresh
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC26
 
 ## Summary
