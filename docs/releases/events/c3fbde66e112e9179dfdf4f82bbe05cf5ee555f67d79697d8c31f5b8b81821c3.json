@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261202_070459_early-block-publication-a-req_5713",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0083_prefix_early_publish/patch.toml"
+  ],
+  "plan-item-ids": [
+    "RSC30"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC30: rad0083 (early prefix publication, off by default, models.<id>.prefix-cache-early-publish) joins the production serving-core patch set at the owner's direction, without an on-card run. The measured RAM-tier runs were on a build without it. Enabled in the shipped qwen27b configs by the following PR.",
+  "timestamp-utc": "2026-12-02T07:04:59.391402Z",
+  "user-summary-candidate": "Early block publication: a request still prefilling lets later requests with the same head reuse its finished blocks sooner (enabled in the shipped Qwen3.8-27B configs)."
+}

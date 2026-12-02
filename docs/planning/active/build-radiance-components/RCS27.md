@@ -133,9 +133,13 @@ No replay: the family's kernel code is identical to the release, and there is no
 
 2026-11-30: apply shared campaign roadmap. Source-proven unaffected unit/row can reuse exact independent oracle; changed dependency, layout, ABI, provider or reference invalidates dependent proof. No blanket GPU sweep, no auto-pass for unsupported or missing row. Preserve actual issue and separate integrated release receipt.
 
-RV4903: stock composition 520/520 host/device syntax, exact ABI47 and 6 native linked CTests passed (prior host build), not numerical or activation proof. Reuse existing graph/issue/unit harness; map each shipped layout to observed provider/row/shape/phase/rank and independent oracle. Prior validated reference and actual scope govern minimal replay; no blanket sweep or duplicate engine load. rad0080/81 experimental and not in stock, tier safety belongs RSC26/28.
+the REL02 carry review: stock composition 520/520 host/device syntax, exact ABI47 and 6 native linked CTests passed (prior host build), not numerical or activation proof. Reuse existing graph/issue/unit harness; map each shipped layout to observed provider/row/shape/phase/rank and independent oracle. Prior validated reference and actual scope govern minimal replay; no blanket sweep or duplicate engine load. rad0080/81 experimental and not in stock, tier safety belongs RSC26/28.
 
 RV4927: RUM17 owns model and backend admission, this item owns affected-row qualification only. Resolve actual installed native/remote model graph to kernel rows including Qwen35 IQ8R rotated INT8, block FP8, Flash-Next W4NL64, DeepSeek IQ2_XXS BF16 and lookup/attention; prove provider/arch, selected row and geometry, reference oracle, materialisation and activation contracts. Native RDNA4 IQ2 rows in libr4d/r4d_ds41_ggml are not proof of RDNA3/2 or remote support. No new test registry or promotion based on mere architecture plugin presence.
+
+Helper-first qualification: run only affected actual W4/IQ8R/IQ2 native row/chain/layout/role cells for RUM19/RUM17 initial delivery, including shared kernel upgrade proof; retain full unrelated provider/kernel inventory later. Missing destination rows refused, no skipped passes. KAB01 and existing unit_harness reuse, no extra harness or complete libr3d migration requirement.
+
+F4 card-free-first: reuse native rad-kbench --skeleton/--record/--strict/--all-rows and unit_harness for affected expert op families only, actual pinned metadata and explicit text-only bounds, recorded host reference plus per-row source/compile schema and layout receipts. Do not interpret host fixture parity or HIP compile as device support. Mark missing rows/host reference skips, no fake passes. Defer timing-only/device replay to leased sequence after F5.
 
 ## Change Log
 
@@ -178,3 +182,5 @@ RV4927: RUM17 owns model and backend admission, this item owns affected-row qual
 - RV4927
 - 2026-12-02T02:10:48.472480+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T05:08:20.501230+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-02T06:02:12.578316+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:23:22.831991+00:00 (updated-by): Updated: section:notes

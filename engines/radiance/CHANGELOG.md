@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.3.0...bc-radiance-2041.4.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** promote rad0076_tier_kernels_per_rank, rad0078_sessions_fresh, rad0079_tier_rebind_lost, rad0080_tier_host_tokens, rad0081_tier_verify, rad0082_kv_cache_method ([#2055](https://github.com/audiagentic/bigcherry/issues/2055)) ([d594dfd](https://github.com/audiagentic/bigcherry/commit/d594dfdd4cb4d5aee40abde577d78714381c1c87))
+
 ## [2041.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.2.2...bc-radiance-2041.3.0) (2026-12-01)
 
 

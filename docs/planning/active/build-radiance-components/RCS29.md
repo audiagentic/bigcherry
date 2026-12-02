@@ -55,6 +55,8 @@ Owner direction 2026-11-30: do not replace working owned kernels just to remove 
 
 RCS30 disposition: retain bc-gfx12 in 2.4.1 baseline; own any later native provider replacement/retirement here, based on actual winning rows and measured equivalence, not YAML grep. No new plan or independent pre-bump GPU requirement.
 
+Owner 2026-12-02 helper-first: broad libr3d/libhalo adoption, private-symbol removal and provider shrink remain later P2; retain RCS15-18 historical nonadoption, RCS23 overlays, KAB01/RCS27 tools. Only actual missing or incompatible native rows blocking RUM19/RUM17 static W4/IQ8R/IQ2 may be addressed early, with affected oracle/performance. Existing qualified libr3/libr2/libbciqr/libbcgfx12 rows can serve shared native runtime if eligible. No blanket native provider substitution or rebuild of all families as helper gate.
+
 ## Change Log
 
 - 2026-11-30T04:22:54.499538+00:00 (created-by): Created by agent
@@ -62,3 +64,4 @@ RCS30 disposition: retain bc-gfx12 in 2.4.1 baseline; own any later native provi
 - 2026-11-30T05:42:39.910511+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:44:48.645589+00:00 (updated-by): Updated: priority='P2'
 - 2026-11-30T07:23:17.187077+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:01:22.091441+00:00 (updated-by): Updated: section:notes

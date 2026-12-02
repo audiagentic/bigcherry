@@ -90,6 +90,8 @@ RV4922: add Qwen35MoE IQ8R/FP8, qwen4exp Flash-Next and deepseek41 observation p
 
 RUM19: one native route/weight identity and observation source across local and helper execution; transport consumption remains separately accountable exactly once. Do not add a parallel helper routing or kernel observation registry. Preserve pre-mask route accounting and native credited reports.
 
+Helper-first: only minimum native route identity, pre-mask accounting and exactly-once checks needed for RUM19 static handoff now. Expanded observation consolidation, diagnostic replay and policy coverage follow as separate RUM16-B work; no full RHP01 closure prerequisite.
+
 ## Staged plan (GPT analysis 2026-11-13)
 
 The diagnostics already exist: managed `rad0010_routing_evidence` (`patch.py`, `bc_moe_remote_evidence.h`) reports issued/produced/completed/credited/overwritten/pending, weighted pass counts, source step and phase, oldest-uncredited age in steps, delay p50/p95, ring high-water and stale/duplicate/order/overflow anomalies. Do not add a second counter, a stream wait, an unbounded queue or a new package. Keep the 32-bank ring and HeatEngine unchanged unless measured loss says otherwise.
@@ -227,3 +229,4 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - 2026-12-02T02:10:06.878485+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:46:47.980442+00:00 (updated-by): Updated: section:standards
 - 2026-12-02T05:11:05.242238+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:01:47.698888+00:00 (updated-by): Updated: section:notes

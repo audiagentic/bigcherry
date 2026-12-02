@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.14.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.13.0...bc-platform-2.14.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** promote rad0083_prefix_early_publish ([#2059](https://github.com/audiagentic/bigcherry/issues/2059)) ([b4178bd](https://github.com/audiagentic/bigcherry/commit/b4178bd9a96598c02f646283cd027d446b65099c))
+
+## [2.13.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.12.0...bc-platform-2.13.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** promote rad0076_tier_kernels_per_rank, rad0078_sessions_fresh, rad0079_tier_rebind_lost, rad0080_tier_host_tokens, rad0081_tier_verify, rad0082_kv_cache_method ([#2055](https://github.com/audiagentic/bigcherry/issues/2055)) ([d594dfd](https://github.com/audiagentic/bigcherry/commit/d594dfdd4cb4d5aee40abde577d78714381c1c87))
+
 ## [2.12.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.11.2...bc-platform-2.12.0) (2026-12-01)
 
 

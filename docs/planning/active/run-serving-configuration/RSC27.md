@@ -57,7 +57,7 @@ From an empty work root, ordinary use produces a stored record without a calibra
 
 ## Notes
 
-RV4903: #1974 explicitly moves first-run calibration to REL02, overriding earlier 2.3 wording. Reuse existing in-session collector/store; normal start missing matching record must be nonblocking, status and terminal receipt distinguish collecting/stored/in-use, incomplete record not reused. Use fake-engine tests, then combine empty-work-root FlashNext start/ordinary traffic/restart with final installed checks where possible. Preserve exact model/device/placement and effective seed identity.
+the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, overriding earlier 2.3 wording. Reuse existing in-session collector/store; normal start missing matching record must be nonblocking, status and terminal receipt distinguish collecting/stored/in-use, incomplete record not reused. Use fake-engine tests, then combine empty-work-root FlashNext start/ordinary traffic/restart with final installed checks where possible. Preserve exact model/device/placement and effective seed identity.
 
 ## Change Log
 

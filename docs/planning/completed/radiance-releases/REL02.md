@@ -2,7 +2,7 @@
 id: REL02
 order: 0
 plan: radiance-releases
-state: in_progress
+state: completed
 created-at: '2026-11-30T00:08:47.380009+00:00'
 breadth: ''
 skill: ''
@@ -114,6 +114,8 @@ Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad
 
 2026-12-02 roadmap reconciliation: RSC29 is superseded into RUM16-S; RHP16 into RHP09, with former carry candidate scope unchanged and not approved by this edit. No new release prerequisite, no change to remaining Gate E/RSC24/26/27/28.
 
+2026-12-02 closed by owner decision. Initial release delivered: bc-radiance 2041.x for upstream 2.4.1 (2041.2.2 and 2041.3.0 installed natively, Gate E passed on both, docs/evidence/2026-11-24-gate-e-runs). Quality and performance against the 2.3 line: docs/evidence/2026-11-30-rel02-2.4.1-regression (27B KL identical to every digit, 97.852% top-1; decode-1stream -0.3%, decode-6stream -1.5% inside the old spread, prefill-doc-44k -0.1%, cold-27k-ttft -0.2%; run-record SHA-256s in summary.json). Footprint and dispositions: docs/evidence/2026-11-30-rel02-patch-reduction. Caveat: those performance runs used the efficient profile as it then was (R9700 -100 mV), which was later found to make served replies deviate silently; the shipped R9700 setting is now -75 mV (docs/evidence/2026-12-02-rsc30-reply-stability, PWR19), and speed was not re-measured at -75 mV (the same workloads would show any cost; PWR19 step 2). Follow-on plans stay separate with their own acceptance: RCS29, RSC29, RUM16, residual RCS30, RSC27, RSC28, RCS24.
+
 ## Change Log
 
 - 2026-11-30T00:08:47.380009+00:00 (created-by): Created by agent
@@ -163,3 +165,5 @@ Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad
 - 2026-11-30T16:10:49.667115+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T01:09:44.760103+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T01:10:41.771860+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:24:46.021601+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:30:55.936640+00:00 (state-transition): State: in_progress → completed

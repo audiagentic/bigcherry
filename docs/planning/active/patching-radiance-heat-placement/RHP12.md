@@ -80,6 +80,12 @@ RV4919: RHP09 replaces RHP16 as policy owner, retaining all historical tests and
 
 RV4925: qualification matrix is per checkpoint/hash and format, not across different quantisations. Qwen35 IQ8R/FP8 smaller-model constrained pools for development, Flash-Next existing qualified controls and outstanding forced churn/latency gates, DeepSeek text-only capacity on admitted roles after RUM17; vision and DSpark separate. Match open-loop arrivals, fixed context/power/seeds, route parity, same-checkpoint logits/KLD, actual rows, bytes/token, peak pinned RAM and VRAM. No compare modified DeepSeek against unmodified checkpoint as equivalence. Missing format or GPU cell is BLOCKED, not PASS. All existing thresholds and hold unchanged.
 
+Owner helper-first: separate static native-helper release cohort from dynamic migration/adaptive cohorts. RUM19/RUM17 must pass applicable static numerical, exact-once, memory and latency gates including W4 regression and affected roles. Live moves off; unresolved RHP22/#1855/RAD46 failures remain blockers for affected dynamic/unsafe cells, never waive static failures. Full moving/soak/adaptive work later; do not require full RHP12 closure for independently qualified static cells.
+
+F5 GPU-free preparation: freeze exact same-checkpoint prompt/token/route/offered-arrival fixture, ABBA ordering, exclusions/noise rules, existing thresholds and measured resource receipt schema; exercise log join, missing/duplicate/stale and budget-negative cases with existing harness. Review actual baseline identity and affected static cells. No new GPU run until offline F1-F4 pass/review; then leased static W4/IQ8R/IQ2 cohorts. Moving/adaptive failures remain later gates.
+
+F0/F5 provenance: REL02 2.4.1 Flash-Next parity used candidate slice d63324372ee4746a3f51c8795350292f and 4gpu stock/policy-off config, not necessarily current 2041.3.0 matched static candidate. Reuse only exact compatible checkpoint/config/build/row/power evidence. Historical 27B quality is not MoE parity; RHP22 four-card quality and #1855 dynamic failures remain. REL02 efficient R9700 -100 mV later caused silent reply deviation; use current qualified stock or verified shipped setting (-75 mV) with recorded receipts. Do not use unsafe power or four-card requirement to recreate baseline. Mark mismatched baseline pending leased same-session A/B after F5, not an offline blocker or PASS.
+
 ## Change Log
 
 - 2026-11-01T22:51:55.015234+00:00 (created-by): Created by agent
@@ -111,3 +117,6 @@ RV4925: qualification matrix is per checkpoint/hash and format, not across diffe
 - 2026-12-02T02:48:06.169554+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:48:13.910711+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T05:07:57.444648+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T06:01:29.828233+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:23:30.951843+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:49:08.095176+00:00 (updated-by): Updated: section:notes

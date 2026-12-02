@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261202_063228_the-host-ram-kv-cache-overlap_9542",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0076_tier_kernels_per_rank/patch.toml",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.toml"
+  ],
+  "plan-item-ids": [
+    "RSC30"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC30: rad0076, rad0078, rad0079, rad0080, rad0081 and rad0082 (the host-RAM KV tier's per-rank copy kernels, fresh /sessions reads, lost-rebind counting, host-restored token counts, kv-tier-verify and the cache-method seam with the overlap method) join the production serving-core patch set. Evidence: off against overlap comparison at full size, restore correctness at stock and shipped power, eight scaled soak segments with verify all (docs/evidence/2026-12-02-rsc30-ram-cache-fullsize, -scaled-soak). Behaviour with the tier off is unchanged; the tier is enabled by the shipped config change in the following PR.",
+  "timestamp-utc": "2026-12-02T06:32:28.215494Z",
+  "user-summary-candidate": "The host RAM KV cache (overlap method) is part of the production engine; returning long conversations are restored from host memory instead of recomputed."
+}
