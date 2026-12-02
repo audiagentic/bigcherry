@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_114025_the-helper-migration-plan-now_9213",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM19 notes record corrections found by an independent read of the plans: the current installed identity (2041.6.1, same archive as 2041.6.0), the F2s exception to no-GPU-before-F5, the F1 matrix split into slice 1, part C and F3, the definitions of the H0 to H6 labels, the 13-member Runner register and the F2 audit result.",
+  "timestamp-utc": "2026-12-02T11:40:25.579617Z",
+  "user-summary-candidate": "The helper migration plan now states the current installed identity, the early-spike exception, the stage labels and what each F-stage covers."
+}
