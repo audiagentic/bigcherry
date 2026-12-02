@@ -17,9 +17,18 @@ def main(exe):
     assert [p["namespace"] for p in first["providers"]] == ["host_kv_tier", "scheduler_steps"]
     assert first["providers"][0]["values"]["issued_flush_entries"] == 5
     assert first["providers"][0]["values"]["paced_ticks"] == 3
+    if first["providers"][0]["data_version"] == 2:
+        assert first["providers"][0]["values"]["paced"] == 3
+        assert first["providers"][0]["values"]["store_full"] == 7
+        assert len(first["providers"][0]["values"]["restore_landed_hist"]) == 1900
+        assert first["providers"][0]["values"]["restore_landed_hist"][900] == 2
+    else:
+        assert first["providers"][0]["data_version"] == 1
+        assert "restore_landed_hist" not in first["providers"][0]["values"]
     assert first["providers"][1]["values"]["steps_decode"] == 7
     assert off["providers"][0]["values"]["host_on"] is False
-    assert all(v == 0 for k, v in off["providers"][0]["values"].items() if k != "host_on")
+    assert all((all(n == 0 for n in v) if isinstance(v, list) else v == 0)
+               for k, v in off["providers"][0]["values"].items() if k != "host_on")
     assert error["providers"][0]["status"] == "error"
     assert error["providers"][0]["values"] == {}
     assert error["providers"][1]["status"] == "ok"

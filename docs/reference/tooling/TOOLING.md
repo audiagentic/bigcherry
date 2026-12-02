@@ -579,3 +579,22 @@ fresh runs, `flashnext-parity.sh baseline`) when the reference release changes.
 summary files were not run-record baselines (their manifest and heat bytes were never
 captured), could not be read by `compare`, and were removed rather than kept behind a
 reader.
+
+
+### Experimental RSC30 RAM-tier tail attribution
+
+Only experiment.tier-offload selects managed rad0086_tier_tail_attribution, after
+the step-time histogram (rad0084) and recorder (rad0085). The /stats
+step_time_histogram keeps all-step decode/mixed bins plus exclusive
+copy/restore/both overlap bins and a copy-issued marker. The /stats
+restore_landed_hist is a separate 1%-width latency histogram. The /sessions
+moved.copy_ms_max_window is a consuming observation window (an intervening
+observer can reset it). The host_kv_tier typed recorder provider data version
+2 declares a fixed-length bins1p histogram; the envelope schema remains v1
+and bounds are computed from the field declaration.
+
+The reuse benchmark keeps phase-delta sparse bins in
+details.phases.<phase>.step_bins, derives conservative >40/>45 ms tail
+counts, keeps host occupancy/store-full/drops, and exposes per-class record
+metrics. Transfer correlation does not prove causation. No production recipe
+enables the telemetry. Card-free compose and unit tests do not qualify GPU behavior.

@@ -14,7 +14,7 @@ PACKAGE = RADIANCE / "patches" / NAME
 def test_experiment_only_not_production():
     recipes = tomllib.loads((RADIANCE / "recipes.toml").read_text())
     tier = recipes["experiment"]["tier-offload"]["patches"]
-    assert tier[-3:] == ["rad0084_step_time_histogram", "rad0085_recorder", NAME]
+    assert tier[-3:] == ["rad0085_recorder", "rad0086_tier_tail_attribution", NAME]
     for kind in ("patch-set", "experiment"):
         for key, block in recipes[kind].items():
             if (kind, key) != ("experiment", "tier-offload"):
@@ -51,7 +51,7 @@ def test_serving_native_schema_and_identity():
     assert 'path = "/spec/processes/engine/tuning/step_probe"' in contract
     assert 'radiance_option = "--step-probe"' in contract
     serving = (RADIANCE / "components/serving/native_fleet_config.cpp").read_text()
-    assert '{"step_probe", stated("--step-probe", cfg.step_probe)}' in serving
+    assert '{"step_probe", stated("--step-probe", authored_step_probe(cfg))}' in serving
     assert '"step_probe"' in (RADIANCE / "components/serving/native_tuning_fields.h").read_text()
     regression = (RADIANCE / "components/serving/manifest_writer_v3_test.cpp").read_text()
     assert 'step-probe enablement / copy bounds did not alter the native plan key' in regression

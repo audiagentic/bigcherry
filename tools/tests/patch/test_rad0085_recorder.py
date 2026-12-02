@@ -12,7 +12,8 @@ PREFIX = ROOT / "engines/radiance"
 def test_recorder_is_only_in_tier_offload_experiment():
     recipes = tomllib.loads((PREFIX / "recipes.toml").read_text())
     chosen = recipes["experiment"]["tier-offload"]["patches"]
-    assert chosen[-3:-1] == ["rad0084_step_time_histogram", "rad0085_recorder"]
+    assert chosen[-4:-1] == ["rad0084_step_time_histogram", "rad0085_recorder",
+                             "rad0086_tier_tail_attribution"]
     assert all(
         "rad0085_recorder" not in block.get("patches", ())
         for category, blocks in recipes.items()

@@ -51,7 +51,7 @@ bool valid_model(std::string_view s) {
 
 template<class Enum> bool known(Enum) { return false; }
 template<> bool known(Type t) {
-    return t == Type::I64 || t == Type::U64 || t == Type::F64 || t == Type::Bool;
+    return t == Type::I64 || t == Type::U64 || t == Type::F64 || t == Type::Bool || t == Type::Bins1p;
 }
 template<> bool known(Kind k) { return k == Kind::Counter || k == Kind::Gauge; }
 template<> bool known(Phase p) {
@@ -78,6 +78,7 @@ std::string_view literal(Type t) {
         case Type::U64: return "u64";
         case Type::F64: return "f64";
         case Type::Bool: return "bool";
+        case Type::Bins1p: return "bins1p";
     }
     throw std::logic_error("unknown type");
 }
@@ -138,6 +139,7 @@ bool matches(Type type, const Value& value) noexcept {
             return std::holds_alternative<double>(value) &&
                    std::isfinite(std::get<double>(value));
         case Type::Bool: return std::holds_alternative<bool>(value);
+        case Type::Bins1p: return std::holds_alternative<std::vector<uint64_t>>(value);
     }
     return false;
 }
@@ -166,6 +168,13 @@ void add_value(std::string& out, const Value& v) {
                                        std::numeric_limits<double>::max_digits10 - 1);
         if (ec != std::errc{}) throw std::runtime_error("f64 encoding failure");
         out.append(buf, last);
+    } else if (const auto* bins = std::get_if<std::vector<uint64_t>>(&v)) {
+        out.push_back('[');
+        for (size_t i = 0; i < bins->size(); ++i) {
+            if (i) out.push_back(',');
+            add_uint(out, (*bins)[i]);
+        }
+        out.push_back(']');
     } else {
         add(out, std::get<bool>(v) ? "true" : "false");
     }
@@ -230,6 +239,9 @@ std::string render(const std::vector<RenderedProvider>& providers,
             add(out, ",\"phase\":"); quoted(out, literal(field.phase));
             add(out, ",\"better\":"); quoted(out, literal(field.better));
             add(out, ",\"comparable\":"); add(out, field.comparable ? "true" : "false");
+            if (field.type == Type::Bins1p) {
+                add(out, ",\"max_items\":"); add_uint(out, field.max_items);
+            }
             out.push_back('}');
         }
         add(out, "],\"values\":{");
@@ -250,6 +262,14 @@ std::string render(const std::vector<RenderedProvider>& providers,
                             // Python's worst_case_serialized_size uses 24.
                             add(out, "-1.7976931348623157e+308"); break;
                         case Type::Bool: add(out, "false"); break;
+                        case Type::Bins1p:
+                            out.push_back('[');
+                            for (size_t j = 0; j < field.max_items; ++j) {
+                                if (j) out.push_back(',');
+                                add(out, "18446744073709551615");
+                            }
+                            out.push_back(']');
+                            break;
                     }
                 } else {
                     add_value(out, *(*entry.values)[i]);
@@ -271,7 +291,9 @@ SnapshotWriter::SnapshotWriter(const ProviderDecl& declaration)
 bool SnapshotWriter::set(std::size_t index, Value value) noexcept {
     if (!valid_) return false;
     if (index >= values_.size() || values_[index].has_value() ||
-        !matches(declaration_.fields[index].type, value)) {
+        !matches(declaration_.fields[index].type, value) ||
+        (declaration_.fields[index].type == Type::Bins1p &&
+         std::get<std::vector<uint64_t>>(value).size() != declaration_.fields[index].max_items)) {
         valid_ = false;
         return false;
     }
@@ -299,7 +321,8 @@ void Registry::register_provider(Provider& provider) {
         if (!valid_name(field.name) || !valid_unit(field.unit) ||
             !known(field.type) || !known(field.kind) || !known(field.phase) ||
             !known(field.better) ||
-            (field.type == Type::Bool && field.kind == Kind::Counter))
+            (field.type == Type::Bool && field.kind == Kind::Counter) ||
+            (field.type == Type::Bins1p ? field.max_items == 0 : field.max_items != 0))
             throw std::invalid_argument("invalid recorder field declaration");
         for (const auto& prior : decl.fields) {
             if (&prior == &field) break;

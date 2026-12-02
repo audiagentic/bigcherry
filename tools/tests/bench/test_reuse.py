@@ -595,6 +595,77 @@ def test_a_run_reports_step_percentiles_and_phase_costs(servers):
     assert details["phases"]["return"]["steps"]["decode"]["steps"] == metrics["decode_step_p50_ms"]["samples"]
 
 
+def test_tier_overlap_histogram_phase_bins_are_mutually_exclusive_and_slow_tail_is_retained():
+    keys = ("decode", "mixed", "prefill", "flush", "decode_copy", "decode_restore",
+            "decode_both", "decode_issued")
+    def sample(n):
+        bins = {k: [] for k in keys}
+        if n:
+            bins.update({"decode": [[1010, 96], [1080, 2], [1110, 2]],
+                         "decode_copy": [[1080, 2]],
+                         "decode_restore": [[1110, 1]],
+                         "decode_both": [[1110, 1]],
+                         "decode_issued": [[1080, 1]]})
+        return {"stats": {
+            "step_time_histogram": {"ratio": 1.01, "min_ns": 1000, **bins},
+            "restore_landed_hist": {"ratio": 1.01, "min_ns": 1000,
+                                    "restore_landed": [[1030, n]] if n else []},
+            "occupancy": {"host_bytes": 20*n, "host_cap_bytes": 200},
+            "linear": {"evictions": {"store_full": 3*n}}},
+            "sessions": {"moved": {"copy_bytes": 50*n, "restored_tokens": 5*n,
+                                   "host_drops": n, "held_back": 2*n,
+                                   "paced": 4*n, "copy_ms_max_window": 6.1*n},
+                         "stall": {"flushes": n, "flush_ms": 0.3*n}}}
+    before, after = sample(0), sample(1)
+    phase = reuse.phase_facts(before, after)
+    assert phase["step_bins"]["decode"] == [[1010, 96], [1080, 2], [1110, 2]]
+    overlap = phase["decode_overlap"]
+    assert overlap["none"]["steps"] == 96
+    assert overlap["copy"]["bins"] == [[1080, 2]]
+    assert overlap["restore"]["bins"] == [[1110, 1]]
+    assert overlap["both"]["bins"] == [[1110, 1]]
+    assert phase["step_bins"]["decode_issued"] == [[1080, 1]]
+    assert overlap["none"]["over_ms"]["40"] == 0
+    assert overlap["copy"]["over_ms"]["40"] == 2
+    assert overlap["both"]["over_ms"]["45"] == 1
+    assert overlap["copy"]["p99_ms"] > overlap["none"]["p99_ms"]
+    assert phase["occupancy"]["host_bytes"] == {"before": 0, "after": 20}
+    assert phase["occupancy"]["host_cap_bytes"] == {"before": 200, "after": 200}
+    assert phase["host_drops"]["delta"] == 1
+    assert phase["held_back"]["delta"] == 2
+    assert phase["paced"]["delta"] == 4
+    assert phase["store_full"]["delta"] == 3
+    assert phase["copy_ms_max"] == 6.1
+    assert phase["restore_landed"]["steps"] == 1
+    assert phase["restore_landed"]["max_bin_ms"] > 0
+
+
+def test_tier_overlap_invalid_bin_delta_and_mismatched_geometry_rejected():
+    def snap(hist):
+        return {"stats": {"step_time_histogram": hist}, "sessions": {}}
+    a = {"ratio": 1.01, "min_ns": 1000, "decode": [[12, 5]]}
+    b = {**a, "decode": [[12, 4]]}
+    with pytest.raises(reuse.ReuseError, match="backwards"):
+        reuse.histogram_bins(snap(a), snap(b), "decode")
+    with pytest.raises(reuse.ReuseError, match="geometry"):
+        reuse.histogram_bins(snap(a), snap({**a, "ratio": 1.02}), "decode")
+    with pytest.raises(reuse.ReuseError, match="exceeds"):
+        reuse.phase_facts(snap({**a, "decode": [], "decode_copy": [],
+            "decode_restore": [], "decode_both": []}),
+            snap({**a, "decode": [[12, 1]], "decode_copy": [[12, 2]],
+            "decode_restore": [], "decode_both": []}))
+
+
+def test_old_step_histogram_has_no_misleading_overlap_categories():
+    def snap(d):
+        return {"stats": {"step_time_histogram": {"ratio": 1.01, "min_ns": 1000,
+                                                   "decode": d}}, "sessions": {}}
+    facts = reuse.phase_facts(snap([]), snap([[1000, 5]]))
+    assert facts["step_bins"]["decode"] == [[1000, 5]]
+    assert "decode_overlap" not in facts
+    assert "restore_landed" not in facts
+
+
 # --- long conversations and a stated host tier (RSC30 reuse-pressure-72) ---
 
 def long_cfg(**changed) -> dict:
