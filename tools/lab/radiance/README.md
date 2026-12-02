@@ -340,3 +340,30 @@ unit as well as `r4d_keyed`: the chunk-scan unit defines
 function, dimensions remain zero, and the kernel returns
 `RAD_E_SHAPE` (`rc=-1`). Rebuild this family too before validating
 its stock numeric cases.
+
+## ggml expert and scored-router rows on gfx11 (RUM22 S1)
+
+`ggml-row-check.cpp` and `ggml-row-check.sh` check libr3's IQ2_XXS expert row (`moe_gemm_ggml_qk256_gemv` and `_tiled`, DeepSeek's gate_up and
+down geometry, 384 experts, top 6) and its scored-router row (`router_scored_topk_f32`, `sqrtsoftplus`) on one gfx1100 card through the plugin's
+own ABI. Question: are the rows libr3 now compiles in (the `r4d_declaration.cmake` fix) correct on RDNA3? Inputs: a lane build with the rows in
+`radiance_home/kernels/libr3.so`, seeded inputs (no model). Outputs: `$BC_WORK_ROOT/runs/rum22-ggml-row-check/<stamp>/` (`summary.txt`, `rows.txt`,
+`selftest.txt`, `run1.txt`, `run2.txt`, two hash files). Runtime: the card stage takes a per-card lease on the host's first gfx1100 (`--ttl 45m`),
+holds no model and never touches power. Safety: read-only on the build, writes only its output folder and a per-digest build under
+`$BC_WORK_ROOT/builds-rum22/`; no loop kernels, a 30-minute `timeout` per run. Owner: bigcherry. Disposition: TRANSITIONAL, retired with RUM22 S1.
+
+Card-free stages that run on any machine with the build: `--rows-only` (lists the required rows in the plugin, exit 3 if one is missing: the shipped
+libr3 before the fix fails it), `--selftest` (the checkers against hand-computed dequant values, a known-good f32 evaluation and deliberately
+corrupted outputs), and `--fake` (the whole pipeline against a host stand-in, with `--fake-fault N` flipping one output bit). `CHECK_ONLY_FREE=1`
+stops the runner after them.
+
+Judging, all derived from each element's own inputs or exact promises of the rows. Experts: `|y - ref| <= u16 (|ref| + g l1) + g l1` against the
+exact double sum (g the K-term f32 chain bound, u16 the bf16 unit), on a global-stride sample of the live rows plus a second sample of sparse rows
+(every fourth activation row has at most 16 nonzeros: a dense row's bound under cancellation allows about 2% at K = 5120 and cannot show a 1% coefficient
+error, a sparse one's bound is a fraction of a percent); no unwritten rows, dropped slots zero (the dropped slot is the stable identity token 0 / last
+slot), three launches identical, and in the decode band (`kMdMaxT`, read from the build's source) of an aligned shape: the same bits for every shared live
+row whatever the pass holds, and equal to gemm_nt_ggml's rows. A shape given with `:ref` (the ragged-N smoke) gets the reference bound only. Router: the
+device's score error is derived (libr4d's settled exp and log1p, then sqrt: 3u + 2^-37 relative) and propagated through selection and through the
+normalisation (score in numerator and denominator); identical-input ties go to the lower expert exactly; NaN is never chosen. Not covered: the plane
+layout / relayout / pointer-table path, and ties between different inputs that round to the same f32 rank. Cross-arch comparison against libr4d on the R9700
+is a separate leased run. The checker rejects an unknown mode, empty matrices, `top_k > n_expert`, zero budgets, a K that is not a multiple of 256 and an
+unopenable hash file, and a run that checked nothing fails.
