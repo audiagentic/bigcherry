@@ -48,6 +48,8 @@ Retain all existing thresholds and failed KL p99 +0.234 vs +0.2, migration p95 +
 
 RUM19 static cutover has its own paired cohort: identical checkpoint/route/phase and eligible same-ISA row, local vs native-helper and qualified legacy W4 reference; compare actual native row, operand/layout, same-ISA exactness, heterogeneous oracle, exactly-once TP contribution, prefill/decode/verify, queue latency, memory/link peaks. Demonstrate shared native kernel improvement in both roles and matched-pin upgrade, no legacy fallback passes. Existing stricter gates unchanged.
 
+RUM19 performance-preservation cohort: retain exact optimised W4H2 + actual GEMV window, winning rows and fused transport as legacy A, not disabled/slow control. Native candidate B same checkpoint/owner map, identical eligible BDF topology, current safe power (XTX shipped efficient unchanged; R9700 no voltage offset per #2071), matched model/TP/spec/batch/cache/offered arrivals. >=4 clean paired ABBA; decode 1/2/4/6 streams, 8-session prefill, 42K and retained sessions, both gate/up/down at actual small/tail/large bands. Report per-row, full compute chain, launch/queue, transport bytes/token, event/release wait, layer critical path, p50/p95/p99 and throughput; separate trace overhead. Native graph fixed overhead measured (idle <=1% median, <=2% p95), unchanged kernels <=2%, prefill chunk <=2%, existing static step thresholds and quality gates; noisy/inconclusive not pass. Deliberately worse control proves sensitivity. IQ8R new capability has no legacy helper comparator; native-local same-checkpoint independent oracle plus matched row/chain replay and per-layout baseline, no old FP8 performance equivalence. Do not ship a slower migration on convenience grounds; fix/retain winning native row or explicit owner decision without calling it parity.
+
 ## Effort & Risk
 
 
@@ -120,3 +122,4 @@ F0/F5 provenance: REL02 2.4.1 Flash-Next parity used candidate slice d63324372ee
 - 2026-12-02T06:01:29.828233+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:23:30.951843+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:49:08.095176+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:24:04.063204+00:00 (updated-by): Updated: section:validation
