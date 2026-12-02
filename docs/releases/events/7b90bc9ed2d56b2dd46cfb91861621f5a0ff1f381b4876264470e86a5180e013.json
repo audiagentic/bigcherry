@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_230537_the-radiance-docs-now-report-v_2806",
+  "files": [
+    "README.md",
+    "docs/reference/engines/radiance/README.md",
+    "docs/reference/engines/radiance/models/qwen3.8-27b.md",
+    "docs/reference/engines/radiance/models/qwen3.8-flash-next.md",
+    "docs/reference/engines/radiance/models/qwen3.6-35b-a3b.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Replace stale Radiance benchmark tables with v2.4.1 candidate measurements and precise power, metric and build provenance; leave older evidence untouched.",
+  "timestamp-utc": "2026-12-02T23:05:37.632215Z",
+  "user-summary-candidate": "The Radiance docs now report verified v2.4.1 benchmark measurements for Qwen3.8-27B and Flash-Next."
+}

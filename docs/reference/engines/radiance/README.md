@@ -6,7 +6,7 @@ expert placement adapted to differing GPU memory and bandwidth.
 
 ## Patches and extensions at a glance
 
-BigCherry maintains **44 current engine patch packages** and **7 components** for Radiance.
+The catalogue tracks engine patch packages and six BigCherry components.
 Each description says what the package is for, not that it is enabled or
 performance-qualified. **Validated** means package-level evidence exists;
 **untested** means qualification is not established; **diagnostic** is for
@@ -77,20 +77,18 @@ and any remaining acceptance gaps. HIP phase traces observe pass kinds
 and timings, not replay hashes or actual `RadArgs`; evidence must not
 claim argument equality from trace rows alone.
 
-## Current-pin measured prefill
+## Radiance v2.4.1 benchmarks
 
-The paired RUM09 release gate measured engine-side prefill on the
-**Radiance v2.2.0** Flash-Next four-GPU layout (R9700, two RX 7900 XTX
-and RX 6900 XT). Both arms used the same prompts, seed, topology,
-262,144-token context, eight sessions and stock power profile.
+The [REL02 evidence](../../../evidence/2026-11-30-rel02-2.4.1-regression/README.md)
+describes the candidate build, not a fresh benchmark of the latest release artifact.
 
-| Workload | Baseline: v1.17.0 tokens/s | Best recorded: v2.2.0 tokens/s |
-| --- | ---: | ---: |
-| Document prefill | 3,254 | **3,662** |
-| Long-7 prefill | 2,207 | **2,453** |
-| Long-8 prefill | 2,099 | **2,430** |
+- [Qwen3.8-27B](models/qwen3.8-27b.md): 2,286 tok/s at 44K prefill,
+  121.8 tok/s single-stream and 290.1 tok/s across six streams under the
+  former R9700 undervolt. Separate BF16 comparison: 0.000836 mean KLD
+  and 97.852% top-1 agreement.
+- [Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md): 3,707 tok/s document
+  prefill, 2,424 tok/s Long-7 and 2,481 tok/s Long-8 at stock power with
+  live placement off. Decode measurements are step latency.
+- [Qwen3.6-35B-A3B](models/qwen3.6-35b-a3b.md): no end-to-end v2.4.1 benchmark to report.
 
-The [paired RUM09 gate](../../../evidence/radiance-latest-bump/RUM09-GATE-D.md)
-used two launches per arm in November 2026. These are BigCherry
-cross-version measurem
 Retired n-gram GPU gather: [archived source, experiment and re-entry notes](../../../../tools/lab/radiance/archive/ngram-helper/RETIREMENT.md). Native n-gram placement remains supported.

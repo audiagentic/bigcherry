@@ -33,25 +33,19 @@ Package counts include experimental, superseded and rejected work, not only
 patches selected for production. Radiance has 43 validated patches;
 llama.cpp has 70.
 
-## Current-pin performance
+## Radiance v2.4.1 benchmarks
 
-The [Flash-Next four-GPU release gate](docs/evidence/radiance-latest-bump/RUM09-GATE-D.md)
-measured engine-side prefill on Radiance v2.2.0 with a 262,144-token
-context, eight sessions, matched prompts and topology, and stock power.
-These are not client-output or aggregate decode rates.
+The [REL02 candidate](docs/evidence/2026-11-30-rel02-2.4.1-regression/README.md)
+was tested on these layouts. The results are for that build and setup.
 
-| Workload | Baseline (v1.17.0), tokens/s | Best recorded (v2.2.0), tokens/s |
-| --- | ---: | ---: |
-| Document prefill | 3,254 | **3,662** |
-| Long-7 prefill | 2,207 | **2,453** |
-| Long-8 prefill | 2,099 | **2,430** |
-
-See the [Flash-Next model record](docs/reference/engines/radiance/models/qwen3.8-flash-next.md)
-for the measurement conditions and limits. The other model layouts
-lack qualified current-pin output throughput; their
-[27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) and
-[35B](docs/reference/engines/radiance/models/qwen3.6-35b-a3b.md)
-records do not claim historical results as current measurements.
+- [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md):
+  2,286 tok/s at 44K document prefill, 121.8 tok/s single-stream and
+  290.1 tok/s across six streams. Speed was measured under the former R9700
+  undervolt. A separate BF16 comparison measured 0.000836 mean KLD and
+  97.852% top-1 agreement.
+- [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md):
+  3,707 tok/s document prefill, 2,424 tok/s Long-7 and 2,481 tok/s Long-8
+  at stock power with live placement off.
 
 [Build and use](GETTING_STARTED.md) ·
 [Technical reference](docs/reference/README.md) ·
