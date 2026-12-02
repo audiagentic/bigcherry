@@ -2,7 +2,7 @@
 id: RSC26
 order: 0
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-11-29T23:35:27.767892+00:00'
 breadth: ''
 skill: ''
@@ -66,6 +66,8 @@ Actual 2.4.1 rebase after #1973: rad0081_tier_verify fails only docs/GUIDE.md ti
 
 2026-12-02 consolidation: the card-combination checks are done or stated (mixed gfx1100 x2 + gfx1201: restore verified; gfx1030: helper role only per archs.yaml, tier unsupported by config; the hang class traces to the R9700 efficient undervolt, tracked in PWR19). The one thing left is the stability soak on the mixed cards, which is RSC30's gate (a): close RSC26 when that soak passes with its record.
 
+2026-12-02 closed by owner decision (home system, no further qualification runs). What is established: mixed-card restore (gfx1100 x2 + gfx1201, TP3 27B) verified equal at stock and at XTX-only efficient power (6 restores, 436,352 tokens, 82,428 verify checks, 0 failures, 18/18 later replies identical at equal cached counts); a scaled soak of 8 segments, 600 returns, 434 restores, 5,186,624 restored tokens, 1,209,471 verify checks, 0 failures, 0 engine errors, 0 hangs (docs/evidence/2026-12-02-rsc30-ram-cache-fullsize). The hang class traces to the R9700 efficient undervolt, not the tier (docs/evidence/2026-12-02-rsc30-reply-stability, tracked in PWR19). gfx1030 cannot run the engine (helper role only per archs.yaml), so the tier is unsupported there by configuration. NOT done and accepted: the validation line asking for repeated restores per layout including one with the gfx1030 helper active was not run; the soak was scaled (58K-token pool), not the 60 GiB size; RSC28 keeps RDNA2 RAM offload.
+
 ## Change Log
 
 - 2026-11-29T23:35:27.767892+00:00 (created-by): Created by agent
@@ -78,3 +80,5 @@ Actual 2.4.1 rebase after #1973: rad0081_tier_verify fails only docs/GUIDE.md ti
 - 2026-11-30T10:42:24.732331+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:13:10.775649+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T02:30:21.959999+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:03:47.576528+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:03:52.853581+00:00 (state-transition): State: pending → completed
