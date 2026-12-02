@@ -149,8 +149,8 @@ an idle engine, and compared against a stock-power baseline run of the same tool
 |---|---|---|---|
 | Steady kernel hammer (IQ8R and I8A8 GEMM, long-context i8 prefill and decode attention, 4 workers, 10 minutes) | PASS twice, mean 299 W of the 300 W cap, about 1,300 to 1,400 checks | 2 runs with usable data, 0 mismatches, mean 209 W of the 210 W cap | does not detect it |
 | Burst mode (decode-shaped 28.4 ms period, duty 0.71, plus the other kernels of one step and 1 MiB link copies) | PASS twice, mean 267 W, about 21,000 checks | 3 runs, 0 mismatches, mean 204 W | does not detect it |
-| Slim serving screen (first 9 requests of the reply-stability driver, pass A) | 0 deviations | 1 of 5 starts deviated (at request 5 and 8) | too insensitive; not validated |
-| Full serving driver, known-bad setting, no sampler (today) | n/a | deviates in some starts, not in others | the problem is less reliable to reproduce than the earlier 5 of 5 starts |
+| Slim serving screen (first 9 requests of the reply-stability driver, pass A, with a 1 Hz power sampler beside it) | not run | 1 of 5 starts deviated (requests 5 and 8, 95 and 120 s in); 0 of 9 in the other four | too insensitive; not validated |
+| Full serving driver, known-bad setting, no sampler (later the same day) | n/a | 1 of 2 starts deviated (start 2, pass A: 5 of 36 turns, one conversation); start 1 clean | the problem is less reliable to reproduce than the earlier 5 of 5 starts |
 
 Notes for picking this up: the kernel stress tools passed the known-bad setting, so a clean result from them proves nothing about a
 voltage; the serving-level driver stays the only detector. Deviations in the known-bad serving runs were found in conversations 0, 2 and 5
@@ -169,3 +169,12 @@ build-identity check because its family settings were edited during the run (cou
   profile and needs `gpu-headroom-mib` on the card (otherwise the child cannot allocate).
 - Lease visibility: under a `gpu0,gpu1` lease bc-serve strips ROCR_VISIBLE_DEVICES, so the engine enumerates card 2 (no queues or
   VRAM on it); to be filed.
+
+## Verification of the shipped setting
+
+A start with no power key resolved `default` to `efficient` and applied the R9700 at 210 W, -75 mV, -300 MHz and the XTX pair at
+-125 mV, 2500 MHz (serve.log apply line and the engine log's per-card lines); the stop restored stock on all four cards. The
+temporary power profiles were removed from the work root's power profile file afterwards; the file then differs from its copy from
+before the stage only in the two R9700 voltage lines (-100 to -75). Run-to-run sensitivity varied between days: the known-bad setting
+deviated in 5 of 5 starts one day and in 1 of 2 starts of the full driver later, so a clean result for a candidate does not show a
+setting is safe.
