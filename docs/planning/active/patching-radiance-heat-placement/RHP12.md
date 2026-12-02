@@ -84,6 +84,8 @@ Owner helper-first: separate static native-helper release cohort from dynamic mi
 
 F5 GPU-free preparation: freeze exact same-checkpoint prompt/token/route/offered-arrival fixture, ABBA ordering, exclusions/noise rules, existing thresholds and measured resource receipt schema; exercise log join, missing/duplicate/stale and budget-negative cases with existing harness. Review actual baseline identity and affected static cells. No new GPU run until offline F1-F4 pass/review; then leased static W4/IQ8R/IQ2 cohorts. Moving/adaptive failures remain later gates.
 
+F0/F5 provenance: REL02 2.4.1 Flash-Next parity used candidate slice d63324372ee4746a3f51c8795350292f and 4gpu stock/policy-off config, not necessarily current 2041.3.0 matched static candidate. Reuse only exact compatible checkpoint/config/build/row/power evidence. Historical 27B quality is not MoE parity; RHP22 four-card quality and #1855 dynamic failures remain. REL02 efficient R9700 -100 mV later caused silent reply deviation; use current qualified stock or verified shipped setting (-75 mV) with recorded receipts. Do not use unsafe power or four-card requirement to recreate baseline. Mark mismatched baseline pending leased same-session A/B after F5, not an offline blocker or PASS.
+
 ## Change Log
 
 - 2026-11-01T22:51:55.015234+00:00 (created-by): Created by agent
@@ -117,3 +119,4 @@ F5 GPU-free preparation: freeze exact same-checkpoint prompt/token/route/offered
 - 2026-12-02T05:07:57.444648+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T06:01:29.828233+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:23:30.951843+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:49:08.095176+00:00 (updated-by): Updated: section:notes

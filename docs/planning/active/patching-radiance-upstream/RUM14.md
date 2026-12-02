@@ -49,6 +49,8 @@ Prove original load/refill/C06 exactness and error rollback first; selected subs
 
 RV4928 after C06: selected whole/shard oracle, sentinel and exact native bytes; wrong plane/shape/stride, absent handle, mapped placeholder, insufficient destination, stale epoch, partial/cancelled transfer. Unselected handles and all-VRAM path unchanged. Re-read exact approved 2.4.1 build; prior ABI44 anchors historical, no repin or stale backport. All original C06 and canary gates retained.
 
+F2 depends on stable F1 native Program/handle interface, not full model inference. In F1 prebind bounded synthetic native operands through existing test fixture only; do not create a temporary competing loader. F2 must replace that fixture source staging where applicable with production selected loader and exercise real payloads. Preserve original full C06, refill/SSD, installed canary and ownership criteria for later closure.
+
 ## Effort & Risk
 
 P1; medium-high or large, first API/design slice bounded. Main risk: a claimed tiny public helper forks engine_bringup source reading, data layout, cancellation, tier ownership and refill. If no safe shared extraction reducing code/path count is found, STOP with source-proven evidence and change the RUM14 design, not the production ABI. Do not enable LTX TP3 or add a hotpath check.
@@ -107,3 +109,4 @@ F2 follows F1 native Program/handle proof; supersedes older after-C06 wording as
 - 2026-12-02T06:32:16.555966+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T06:32:29.237677+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T06:32:42.348209+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-02T06:48:51.308846+00:00 (updated-by): Updated: section:validation

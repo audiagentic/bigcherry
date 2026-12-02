@@ -43,6 +43,8 @@ RV4930: pin checkpoint hash -> rad-info planes/offsets -> native declarations an
 
 Offline distinction: sparse skeleton metadata and rad-kbench --record seeded fixtures prove declaration/reference only; they contain no real weight data. RUM14 real source-backed selected bytes separate. Use host-only native resolver and compiled-row constraints to predict candidate device coverage; actual per-device code-object loading, kernel issue, plan and memory fit remain hardware gates. Set spec=0 and mm=0 explicitly; do not use native tool defaults that auto-declare draft/media. Include graph absence proof and projected memory charge, not parser-only success. No large full-model CPU load; bounded subsets and peak limits.
 
+F4 declaration-only: use native rad_tools_declare(..., instances=false) or Builder::set_instances(false); no device plugin initialisation/real card discovery. Use host-only build and actual metadata; device coverage inferred from compiled rows is candidate evidence, not actual resolution on BDF. Record model/role/phase, exact graph absence of DSpark/vision, actual host rows or misses, layout/operand planes, and projected footprint. Registry is process-global; isolate each hierarchy/home. Do not require all model cells to pass before unrelated eligible W4/Qwen hardware handoff after common F5.
+
 ## Effort & Risk
 
 
@@ -92,3 +94,4 @@ Second validation: DeepSeek verified.json confirms assembled pinned SHA256/27819
 - 2026-12-02T06:06:22.544880+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T06:23:06.485784+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T06:23:14.781077+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T06:48:59.729950+00:00 (updated-by): Updated: section:validation
