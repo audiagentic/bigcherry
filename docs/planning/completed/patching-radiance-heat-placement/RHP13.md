@@ -27,6 +27,8 @@ The allocator distinguishes execution owner, physical residency and the immutabl
 
 Separate global (model, layer, expert) execution owner from per-rank physical residency and immutable file backing. Export immutable versioned snapshot with slot stride, tier, valid copies, reservations, in-flight/retiring allocations, loan type, measured costs and eligible kernel/row capabilities. Reuse native HeatEngine fast local policy; slow cost controller proposes owner changes and local envelopes, not a second allocator. Native Mover::issue/promote_to/drop/retire handles shadow/quarantine: permanent host promotions may release backing; flex loans retain backing, copyless reclaim; D2H only when unique source requires it. Use native weight declarations + RUM14 loader for whole helper expert or all TP shards; do not treat a skip-owned mapped placeholder as resident. Stage bounded destination slots before commit, verify every plane/all ranks, reserve budget against old+new and retire source only after old StepTickets drain. Reuse worker_epoch journal, change local-owner prohibition only after capability and readiness proof, and publish native residency and owner generation at same admitted boundary; abort before commit, recover forward after. No hot-path virtual dispatch or new HIP sync.
 
+RV4928/4929/4932/4934: one placement authority coordinates native participant allocators; no second pointer map. Residency fixed Program handles; skip placeholder never readable. C requires all-rank declared slots, RUM14 selected materialiser and RUM17 actual format/role admission. Serialize native Mover/recall with existing rank writer and epoch. Reserve actual old+new physical charges, abort full-capacity exchange without staging, readiness every plane/rank; commit journal then mark old RETIRING, reclaim only after old consumption and genuine reopened_exactly ACK. Postcommit recover forward. G optional copy admission after RSC30/measurements, KV lifecycle independent.
+
 ## Code Samples & Guidance
 
 Conceptual only: snapshot = native_residency_view + owner_generation + physical_budget_receipts; intent = (expert_key, expected_epoch, owner_to, placement_to, bytes, gain); reserve -> materialise -> ready(all ranks) -> quiesce -> commit -> retire -> reopen. Extend existing structs, never duplicate pointer map or journal.
@@ -40,6 +42,8 @@ Native core/place/{planner,heat,mover,stager}.*, core/runtime/residency.h, core/
 Card-free allocator tests across tiers; replay of moves helper->engine and back with exact routing identity; RHP06-style forced churn across tiers; RHP12 gate on every declared layout.
 
 Add card-free native materialiser subset/whole/shard parity, no-op plugin parity, physical slots/backing charge/loan recall, stale generation and phase/report loss, all-rank reserve and readiness, failure injection at reserve/upload/quiesce/commit/retire, exactly-once route contribution and poisoned retired slots. GPU arms static/local mover vs helper-only vs shadow vs forced vs adaptive; fixed arrivals, equal capacity, matched kernels, P50/P95/P99, KLD, PCIe bytes/token and peak RAM. Reuse RHP12 thresholds, do not relax failures.
+
+RV4929/4932: full occupancy refusal, bounded staged cycle, partial reserve rollback, all-rank selected load, stale candidate/local mover conflict, delayed readers and lost reopen ACK; exact charge/ptr generation, no stale/duplicate contribution; existing RHP12 gates.
 
 ## Effort & Risk
 
@@ -71,6 +75,8 @@ RV4915/RV4916: RSC29 static config, native plan receipt and admission consolidat
 
 RV4921: RUM17 gates each checkpoint/format and role before dynamic placement; RHP09 cost calibration, RUM14 materialiser and RHP12 qualification reused. Design for Qwen35 IQ8R/FP8, Flash-Next W4 and DeepSeek IQ2_XXS. Native table/stride and all TP shards vs complete helper weight are separate representations; do not hardcode model geometry or copy quant codes as though layouts interchangeable. Keep Engine/host/helper residency generic; separate immutable Engram backing and KV/activation transfers, budget measured peak. No new implementation or release dependency; deferred state/hold unchanged.
 
+RV4934 current dependencies override historical RHP04/06/16: RHP09 policy, RHP11 mechanics, RHP12 independent gate, RUM14 loader, RUM17 per-role admission, RUM16 static admission. One decision authority with existing physical allocators satisfies owner intent. Deferred, no execution or measured-need/owner re-entry waiver.
+
 ## Change Log
 
 - 2026-11-01T22:51:59.877467+00:00 (created-by): Created by agent
@@ -95,3 +101,6 @@ RV4921: RUM17 gates each checkpoint/format and role before dynamic placement; RH
 - 2026-12-02T01:01:38.261967+00:00 (updated-by): Updated: section:notes, section:effort_risk, section:standards
 - 2026-12-02T01:05:11.345647+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T02:11:07.138713+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T02:49:03.492453+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T02:49:11.312557+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T02:49:19.023160+00:00 (updated-by): Updated: section:notes

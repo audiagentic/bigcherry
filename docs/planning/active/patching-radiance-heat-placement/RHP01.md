@@ -55,6 +55,8 @@ Risk: a lossless drain may require bounded backpressure under unlimited CPU run-
 - Follow `engines/radiance/recipes.toml` and `components/libr3/component.toml`; runtime profiles set ONLY non-defaults. Use existing BigCherry quality/ABBA/campaign/evidence facilities; no parallel scheduler, telemetry backend, loader, or compatibility alias. Disabled behaviour byte/quality/performance equivalent.
 - Related active work: `RAD02` (R9700 trunk + 2 XTX helpers), `RAD03` (GPU mailbox), `RAD06` (prefill MoE), `RAD09` (merge/reconcile helper and rad0002). Integration depends on verified `RAD09` baseline. Do not overwrite another agent's branch or modify a shared patch without merging latest main.
 
+RV4934: original 1.3.0 source pin/anchors and old RAD09 dependency are historical, not active implementation targets. Use exact current approved 2.4.1 installed/candidate composition (installed slice 0f1438dc763c1b404af4b7a05baeddba reviewed); record ABI, model, build and patch identity. Recheck native credited report lifecycle and compare pre-mask route oracle including protected/remote IDs, no new collector. RUM17 per-model/role admission applies to new cells, not existing Flash-Next source diagnosis.
+
 ## Acceptance Criteria
 
 - Diagnose the reported >98% uncredited prefill case using timestamps/counters, distinguishing pending, credited and dropped. Reconcile issued = credited + overwritten + pending per rank/phase after finite drain; completed is a status subset. Credit once, in order, with reports weights exactly once.
@@ -221,3 +223,4 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - 2026-12-02T01:11:00.416465+00:00 (updated-by): Updated: section:acceptance_criteria
 - RV4922
 - 2026-12-02T02:10:06.878485+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T02:46:47.980442+00:00 (updated-by): Updated: section:standards

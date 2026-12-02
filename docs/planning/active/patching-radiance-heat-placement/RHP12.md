@@ -30,6 +30,8 @@ Baselines under the work root (never in git): $BC_WORK_ROOT/baselines/<layout-fi
 
 Add a separate qualification cohort for native consolidation and cross-owner designs after existing gates pass. Freeze production 2.4.1 recipe+ABI, model/quant/layout/power/seed/arrival identity, baseline static ownership + native mover; compare no-op hooks, helper-only, shadow, forced then adaptive. Test same-expert bit parity, cross-path logits/KL and routing identity, matched open-loop/replayed arrivals, workload shift, long prefill, decode/verify/mixed, KV pressure, peak pinned RAM and PCIe bytes/token; report latency tails and migration stalls independently. Include TP2 XTX plus R9700 and optional 6900 only if kernel eligible.
 
+RV4931 causal design: scripts/agentreplay.py waits for each reply, appends output, and uses SystemRandom nonce independent of seed. Closed-loop agent workload is secondary user-level evidence, not a matched causal arm. Freeze same-checkpoint prompts/token IDs/transcript/nonce and offered monotonic arrivals; record actual admission, queue, completion, phase/rows/routes/epochs/cache. Offline policy uses identical route traces; GPU arms freeze requests and report changed routing/output separately. ABBA >=4 clean pairs; predeclare exclusions/timeout/metric, report paired variation and inconclusive noise. Separate idle, forced, policy-rate, cold/warmed/retained and contention cohorts; match power, batching, speculation, context, background load. Never average stalls away. Extend existing managed benchmark/records, no second framework.
+
 ## Code Samples & Guidance
 
 
@@ -59,6 +61,8 @@ Baselines exist for every declared layout available on the host; the gate comman
 Transferred RHP06/20: preserve stricter idle-framework median <=1% and p95 <=2%, migration median <=2% and p95 <=5% limits, paired 8-session prefill, 6-stream decode and 42K probes, retained-session cohort and resource limits. Distinguish client event gap and engine step time; #1855 ABBA migration p95 +31.1% and p50 +3.4% are FAIL, actual policy-rate untested. Compare real eligible layouts and restore known baseline, record rejected cells; no waiver or new default from stress alone. RHP22 four-GPU numerical FAIL stays failed; require same-ISA identity and heterogeneous quality, warmed frozen map and mid-scoring movements. RHP09 cold/soak gates remain; exact compatible evidence reuse only.
 
 Retain all existing thresholds and failed KL p99 +0.234 vs +0.2, migration p95 +31.1% vs 5% and p50 +3.4% vs 2% as blockers until rerun passes; no feature promotion from card-free or hit-rate evidence.
+
+RV4931 authoritative reconciliation: idle framework median <=1%, p95 <=2%; migration median <=2%, p95 <=5%; prefill chunk <=2%, unchanged kernels <=2%; cache-hit startup <0.5 s; zero stale/missing/duplicate work or budget breach. helper-kld.json increases: mean <=0.02, median <=0.01, p99 <=0.2, p99.9 <=0.5, top1 drop <=1 percentage point, PPL ratio <=0.05 increase. Same checkpoint, preserve stricter same-ISA identity. compare_records spread is diagnostic, not waiver; noisy results INCONCLUSIVE. RHP22 +0.234 KL p99, #1855 +31.1% p95/+3.4% median, RAD46 tail p99.9 FAIL separate. Retain all 8-session prefill, 6-stream decode, 42K, retained-session, >=1000 churn, RHP09 cold/soak gates. Record actual move rate and frozen vs mid-scoring. Unsupported cells BLOCKED, not PASS.
 
 ## Notes
 
@@ -101,3 +105,6 @@ RV4925: qualification matrix is per checkpoint/hash and format, not across diffe
 - 2026-12-02T01:11:25.583581+00:00 (updated-by): Updated: section:acceptance_criteria
 - RV4925
 - 2026-12-02T02:10:32.117894+00:00 (updated-by): Updated: section:notes
+- RV4931
+- 2026-12-02T02:48:06.169554+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T02:48:13.910711+00:00 (updated-by): Updated: section:acceptance_criteria

@@ -31,6 +31,8 @@ RSC29 transferred serving workstream: RUM16 source review, evidence docs/evidenc
 
 RV4910: native Engine::plan/VramFacts and final rank split own physical capacity. Extend existing ledger receipts to per-rank expert pools, helper reservations, retained backing, loan/staging/retiring bytes, Engram and KV headroom. Single-model fleet bypasses broker; no unused grant hook or new budget model.
 
+RV4932: manifest_writer.cpp:170 charges host_pool_mib per rank; host_ledger checks MemAvailable/cgroups/pin cap/memlock, separate residence classes. Use actual native per-BDF plan. Distinct copies charged once each, aliases once, reclaimable file pages separate from pinned/pageable. Old+new committed/reserved/copying/retiring and scratch <= physical limit; final steady state leaves staging headroom. Native Mover owns KV/arena loans; keep rad0011 refit/admission until equivalent. Single-model bypasses Fleet broker. Shared-link copy admission by path/direction: demand, safe recall and correctness progress first, defer optional transfers without tier/epoch lock. RSC30 retains KV lifecycle, not merged state machine.
+
 ## Code Samples & Guidance
 
 Serving slice S1: consume native Engine::plan / VramFacts / final rank split; keep rad0011 refit_serving_pools and terminal admission until equivalent native receipt proves BDF order, rounding and shortfall. S2: consolidate typed native Config/Fleet settings and defaults with existing serving v2/manifest/plan_cache; preserve helper role/lifecycle, power restore and explicit overrides. S3: delete duplicate consumers only after native-vs-managed exact values and cold/cached/failed-admission tests, compiled plan flags and installed baseline. Keep rad0070 managed entry. Dynamic runtime accounting belongs to RHP13; do not delay S on RHP13.
@@ -50,6 +52,8 @@ Per slice verify source identity and patch closure, exact-source reapply, stock 
 RSC29 transferred serving workstream: Native vs managed config/plan values, all shipped YAML, cache invalidation, failed admission, helper exact-once and drain, power restore, matched installed baseline.
 
 Cold/cached plans, changed topology/ownership and reserves, actual per-rank host/VRAM and helper transient peak; no double subtraction or overcommit.
+
+RV4932: test old+new, alias vs copy, unequal stride, scratch/headroom, all host constraints, overflow/rounding and recall/abort receipts. Match native plan to measured peak per-BDF allocation, pinned host/RSS/file cache and H2D/D2H/TP contention before runtime promotion. RHP09 owns costs; RHP13 only after re-entry.
 
 ## Effort & Risk
 
@@ -85,6 +89,8 @@ MASTER ROADMAP (RV4916): 0 REL02 qualified baseline/identity (no new release gat
 
 RV4921: RUM17 owns model-specific RAD admission and missing expert-format/provider enablement. Stage 1 first admit Qwen3.6-35B IQ8R native and retain FP8 control; Flash-Next W4NL64 remains primary performance/old-gate model. DeepSeek IQ2_XXS capacity branch independent, not a dependency for RHP01/09/11/12 or REL02. All share MoeQ; verify actual installed slice 0f1438dc763c1b404af4b7a05baeddba, not old canonical candidate. Extend native RadLayout/kernel selection and existing remote provider only for missing capabilities. Track actual code removal under RUM16; no generic architecture-specific mover. RUM17 eligibility gates each new model before remote qualification.
 
+RV4934 readiness roadmap: main 28559ae2a rad0090 experimental off; installed 2041.3.0 slice 0f1438dc remains measured baseline, recheck identities per slice. No repin. RUM17 per-model/role only. RHP01 observations, RUM14 card-free materialiser, RUM16-S native serving and RHP09 offline shadow proceed in disjoint slices. Existing RHP11/12 failure resolution under owner restrictions; RHP13 re-entry requires measured need, RHP09/11/12 and owner approval. MET10/11 llama.cpp GGUF concepts only, no cross-engine code. RCS27 row oracle; RAD46 tail gate separate. No new umbrella, release gate or forced fourth card.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -108,3 +114,8 @@ RV4921: RUM17 owns model-specific RAD admission and missing expert-format/provid
 - 2026-12-02T01:11:51.483002+00:00 (updated-by): Updated: section:detailed_solution, section:acceptance_criteria
 - RV4921
 - 2026-12-02T02:09:58.435256+00:00 (updated-by): Updated: section:notes
+- RV4932
+- RV4934
+- 2026-12-02T02:48:21.917023+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T02:48:30.853366+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T02:48:39.952381+00:00 (updated-by): Updated: section:notes
