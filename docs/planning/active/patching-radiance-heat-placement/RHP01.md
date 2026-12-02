@@ -84,6 +84,8 @@ Reuse native xstats and credited histogram observation boundary; see RV4904 for 
 
 RV4917: RHP09 absorbs RHP16 and is sole observation consumer/policy owner. Native Ctx/Engine credited histogram remains the producer. worker_credited_heat_source.h explicitly describes an inactive reader, not an active collector; do not enable it based on existence. Compare rank/phase/sequence/report multiplicity and model-global protected/remote IDs against current worker source and rad0043/44/45 evidence before replacing. Keep ordered route capture separate from aggregate heat. RHP09 shadow work depends on coverage parity, not new transport.
 
+RV4922: add Qwen35MoE IQ8R/FP8, qwen4exp Flash-Next and deepseek41 observation parity on admitted cells under RUM17. All share MoeQ but router activation, protected/shared IDs, rank mirroring and draft/main domains vary. Compare pre-mask ids/weights against credited counts per layer/phase, model-global expert identities and coverage; never assume Flash-Next geometry. No new collector or re-enable inactive reader. DeepSeek blocked cells do not block existing Flash-Next coverage.
+
 ## Staged plan (GPT analysis 2026-11-13)
 
 The diagnostics already exist: managed `rad0010_routing_evidence` (`patch.py`, `bc_moe_remote_evidence.h`) reports issued/produced/completed/credited/overwritten/pending, weighted pass counts, source step and phase, oldest-uncredited age in steps, delay p50/p95, ring high-water and stale/duplicate/order/overflow anomalies. Do not add a second counter, a stream wait, an unbounded queue or a new package. Keep the 32-bank ring and HeatEngine unchanged unless measured loss says otherwise.
@@ -217,3 +219,5 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - RV4917
 - 2026-12-02T01:04:14.919131+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T01:11:00.416465+00:00 (updated-by): Updated: section:acceptance_criteria
+- RV4922
+- 2026-12-02T02:10:06.878485+00:00 (updated-by): Updated: section:notes

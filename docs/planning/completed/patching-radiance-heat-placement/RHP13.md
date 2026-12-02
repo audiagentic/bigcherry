@@ -69,6 +69,8 @@ RV4912 review covers design refinement for deferred RHP13 (no new active review 
 
 RV4915/RV4916: RSC29 static config, native plan receipt and admission consolidation transfer to active RUM16; RHP13 owns only dynamic expert/helper reservations, residency and ownership. RHP09 now owns calibration and adaptive policy (formerly RHP16). No scope or state change to RSC30; no live ownership until RHP11/RHP12 and measured need.
 
+RV4921: RUM17 gates each checkpoint/format and role before dynamic placement; RHP09 cost calibration, RUM14 materialiser and RHP12 qualification reused. Design for Qwen35 IQ8R/FP8, Flash-Next W4 and DeepSeek IQ2_XXS. Native table/stride and all TP shards vs complete helper weight are separate representations; do not hardcode model geometry or copy quant codes as though layouts interchangeable. Keep Engine/host/helper residency generic; separate immutable Engram backing and KV/activation transfers, budget measured peak. No new implementation or release dependency; deferred state/hold unchanged.
+
 ## Change Log
 
 - 2026-11-01T22:51:59.877467+00:00 (created-by): Created by agent
@@ -92,3 +94,4 @@ RV4915/RV4916: RSC29 static config, native plan receipt and admission consolidat
 - 2026-12-02T00:44:41.153431+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
 - 2026-12-02T01:01:38.261967+00:00 (updated-by): Updated: section:notes, section:effort_risk, section:standards
 - 2026-12-02T01:05:11.345647+00:00 (updated-by): Updated: section:steps
+- 2026-12-02T02:11:07.138713+00:00 (updated-by): Updated: section:notes

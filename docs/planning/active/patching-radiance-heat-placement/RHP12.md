@@ -72,6 +72,8 @@ RV4754: reuse existing baseline/noise evidence and matched candidate records for
 
 RV4919: RHP09 replaces RHP16 as policy owner, retaining all historical tests and thresholds. Independent gate sequence: unchanged baseline and no-op hooks, helper forced churn (with explicit approval), frozen warmed map and actual mid-scoring movement, policy-rate matched A/B, then any new RHP13 cross-owner cohort. Existing p99 KL +0.234 vs +0.2, p95 +31.1% vs 5%, p50 +3.4% vs 2% remain FAIL. No implementation owner may waive them.
 
+RV4925: qualification matrix is per checkpoint/hash and format, not across different quantisations. Qwen35 IQ8R/FP8 smaller-model constrained pools for development, Flash-Next existing qualified controls and outstanding forced churn/latency gates, DeepSeek text-only capacity on admitted roles after RUM17; vision and DSpark separate. Match open-loop arrivals, fixed context/power/seeds, route parity, same-checkpoint logits/KLD, actual rows, bytes/token, peak pinned RAM and VRAM. No compare modified DeepSeek against unmodified checkpoint as equivalence. Missing format or GPU cell is BLOCKED, not PASS. All existing thresholds and hold unchanged.
+
 ## Change Log
 
 - 2026-11-01T22:51:55.015234+00:00 (created-by): Created by agent
@@ -97,3 +99,5 @@ RV4919: RHP09 replaces RHP16 as policy owner, retaining all historical tests and
 - RV4919
 - 2026-12-02T01:04:30.616797+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T01:11:25.583581+00:00 (updated-by): Updated: section:acceptance_criteria
+- RV4925
+- 2026-12-02T02:10:32.117894+00:00 (updated-by): Updated: section:notes
