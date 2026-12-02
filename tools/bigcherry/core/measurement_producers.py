@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import calibration_records, engines, feature_registry, run_records
+from . import calibration_records, engines, feature_registry, recorder, run_records
 from . import host_facts as host_capture
 
 
@@ -49,6 +49,8 @@ def publish(
     session_id: str | None = None,
     calibration_selection: dict[str, Any] | None = None,
     extensions: dict[str, dict[str, Any]] | None = None,
+    recorder_run_dir: Path | None = None,
+    required_recorder_providers: tuple[str, ...] = (),
 ) -> str:
     """Publish one complete immutable record, verifying every source blob."""
     if not isinstance(effective_config, bytes) or not effective_config:
@@ -74,6 +76,40 @@ def publish(
     # Only registered producer engines have a native feature-state contract.
     if identity["engine"] in feature_registry.FEATURES:
         feature_registry.require_coverage(identity["engine"], feature_states)
+    # A serving owner publishes one explicit final status and (if captured)
+    # one raw file. Ingest it generically, while MRC01 continues to own the
+    # only SHA binding and content-addressed storage implementation.
+    recorder_extension = None
+    recorder_raw = None
+    if recorder_run_dir is not None:
+        run_dir = Path(recorder_run_dir).resolve(strict=True)
+        receipt = run_dir / "session.json"
+        if receipt.is_symlink() or not receipt.is_file():
+            raise run_records.RecordError("native recorder owner receipt missing")
+        try:
+            owner_session = json.loads(receipt.read_text(encoding="utf-8"))
+            recorder_extension, recorder_raw, projected, projected_specs = (
+                recorder.read_owner_snapshot(
+                    run_dir, owner_session, required=required_recorder_providers
+                )
+            )
+        except (recorder.RecorderError, OSError, ValueError, KeyError, TypeError) as exc:
+            raise run_records.RecordError(f"invalid native recorder evidence: {exc}") from exc
+        metrics = {k: dict(v) for k, v in metrics.items()}
+        metric_specs = {k: dict(v) for k, v in metric_specs.items()}
+        for phase, fields in projected.items():
+            values = metrics.setdefault(phase, {})
+            specs = metric_specs.setdefault(phase, {})
+            if set(values) & set(fields):
+                raise run_records.RecordError("recorder projected metric collides with workload metric")
+            values.update(fields)
+            specs.update(projected_specs[phase])
+        extensions = dict(extensions or {})
+        if "engine_recorder" in extensions:
+            raise run_records.RecordError("recorder extension is owned by the platform")
+        extensions["engine_recorder"] = recorder_extension
+    elif required_recorder_providers:
+        raise run_records.RecordError("required recorder providers need native owner evidence")
     store = run_records.RunRecordStore(work_root)
 
     def source_blob(source: bytes | Path) -> dict:
@@ -82,6 +118,11 @@ def publish(
         if source.is_symlink() or not source.is_file():
             raise run_records.RecordError(f"unsafe provenance source: {source}")
         return store.put_blob_file(source)
+    provenance_inputs = dict(inputs)
+    if recorder_raw is not None:
+        if "engine_recorder_snapshot" in provenance_inputs:
+            raise run_records.RecordError("recorder blob role already used")
+        provenance_inputs["engine_recorder_snapshot"] = recorder_raw
     record: dict[str, Any] = {
         "schema_version": 1,
         "run_id": run_id,
@@ -96,7 +137,7 @@ def publish(
             "power_settings": store.put_blob(canonical_blob(power_settings)),
             "inputs": [
                 {"role": key, "blob": source_blob(raw)}
-                for key, raw in sorted(inputs.items())
+                for key, raw in sorted(provenance_inputs.items())
             ],
         },
         "host_facts": host_facts,

@@ -32,6 +32,8 @@ The core issue is NOT a missing collective: C05 native RadCtx already passed 2,0
 
 Conceptual generic ContainerLoadBatch (name is illustrative, not an API commitment): accept already-validated native Program weights and rank destination pointers, use exactly the production planner and pool, publish only after complete success. Engine remains the sole placement, host memory tier, device code and checkpoint identity authority. Host native tests are bounded consumers of that shared loader, NOT a second file reader or IQ8R layout algorithm. If moving the whole pool would add maintenance paths or duplicate 500+ lines, stop and redesign. No wrapper that simply calls the same callback on test-only gathered plane bytes qualifies. Preserve native ABI and ownership, no per-step lock/allocation. Reuse the frozen current-source patch conventions.
 
+Extend native seam design with future RHP13 selected expert destination use: Engine::load_weights/refill_weights already share plan_container_weight, RelayoutPool, sweep_container, native weight_share and provider layout. Extract only necessary batch selection/destination contract, move/delete duplicate source planning; support complete expert versus rank shards, all planes and exact quant/layout, protected and previously skipped metadata, bounded staging and atomic readiness. Audit worker_container/worker_move_slots/worker_residency for reuse as later consumer; do not assume helper representation matches engine, do not introduce public ABI unless needed. Current C06 acceptance remains first.
+
 ## Code Samples & Guidance
 
 RadFile + frozen Program and WeightInfo + validated rank-share + declared destination -> native production plan_container_weight / RelayoutPool / sweep_container -> identity or native IQ8R relayout + upload -> RadCtx. LTX02 owns only next Act/Lin/attn_core issue and TP1 reference. Explicitly forbidden: independent LTX plane reader/rectangle gather, raw copy of nonidentity rad.planes, second transport or per-step loader.
@@ -43,6 +45,8 @@ Frozen Radiance core: core/engine.h, core/engine_bringup.cpp, core/format/radfil
 ## Validation
 
 Host red/green mutation-sensitive: actual real IQ8R plane byte extents and 24 relayouts/12 rank-modality-split cases, stale layout/missing source/wrong rank/short plane/cancel, no pointer publication on error. Existing native CTests C05 issued QK, C06 native weight-share, C06 host instance rendezvous. Source-pinned patch-rebase-check + component compile + production serving/refill/SSD/host/VRAM regression. For any production loader change a leased installed unchanged-config three-card smoke and both native AQL orders, evidence exact source/build/model hashes and abort behavior. No GPU needed for design-only step, no TP1 or generation claim until actually issued.
+
+Prove original load/refill/C06 exactness and error rollback first; selected subset tests with native complete/sharded expert and nonidentity relayout, compare old helper bytes and capability; retire duplicate helper loader only after all consumers and performance qualify.
 
 ## Effort & Risk
 
@@ -56,6 +60,8 @@ BigCherry docs/reference/agents/WORKFLOW.md and docs/standards/ARCHITECTURE_STAN
 
 There is a single, engine-owned native production weight-materialization path called by ordinary Engine load/refill and by the bounded C06 declared-Program test; source shares and kernel layouts are native. All 10 C06 weights per rank resident including the two IQ8R nonidentity scales, source extents checked, no partially published output on error, and test-only duplicate read/relayout staging removed. Production refactor demonstrably reduces competing paths and adds no per-step work; exact 2.2 component, layout, refill, source-replay and installed canary tests pass. LTX02 thereafter proves complete issued self-attention, TP1 parity and fault gates separately. TP3 serving remains refused.
 
+Prove original load/refill/C06 exactness and error rollback first; selected subset tests with native complete/sharded expert and nonidentity relayout, compare old helper bytes and capability; retire duplicate helper loader only after all consumers and performance qualify.
+
 ## Notes
 
 2026-11-22 source audit against main 06d5831a0 / bc-radiance 2020.1.1. Existing LTX C05 full three-card Q/K 2,088,960/2,088,960 BF16 exact is seeded activation with real gain, not TP1 captured; C06 host 24 IQ8R relayout hook calls and 4 graph groups / 108 initialized AQL instances per device order, no resident checkpoint C06 or generated video. Scope split: RUM14 generic source loader only; LTX02 (active) model-specific issue/parity; RUM13/RUM06 completed. Details in docs/evidence/2026-11-22-rum14-native-container-weight-seam/README.md.
@@ -65,6 +71,8 @@ There is a single, engine-owned native production weight-materialization path ca
 2026-11-25 second integration review: docs/design/radiance-integration-review-20261125.md is the exact-source review and controls conflicting earlier wording. Shipping pin remains b6b8751 (2.2.0), upstream observed main 1c104de4 is a development candidate, 119 commits and 327 changed files; no automatic repin or backport. No new compatibility layer, launch manifest, bump driver or identity machinery. Candidate 7244cef0/1c3584a8/5aa5fa0f changes core/engine_bringup.cpp staging completion, host-only bounded reconstruction/refill and failure lifetime. Before extraction re-read approved target native loader and existing APIs, avoid backport/clone stale 2.2.0 sweep code; preserve copy completion and host/refill accounting. Existing native LTX C06 consumer and safety gates unchanged; no dependency on optional provider adoption.
 
 2026-11-26 next execution roadmap (docs/planning/NEXT_EXECUTION_ROADMAP.md; main 725bd8951). Assumes native YAML serving cutover and initial min-cap qualification accepted; does not claim they are done. Stage 6 optional video lane, or earlier if generic production correctness requires. Existing C06 issued self-attention but temporary test staging persists; extract single native production load/refill/materialization seam, delete duplicate staging with same failure ownership. Keep LTX numerical/issue gates under LTX02, RUM15 precision independent. No generic new graph/loader.
+
+RV4920: retain C06 as first independent materialisation gate. In canonical 2.4.1 engine_bringup.cpp:4455 plan_container_weight, :4508 load_weights and :4872 refill_weights share native plan; extract selected weight/destination batch only if required. Reuse kernel layout/relayout, source extents, rank shares, staged sweep, no duplicate loader or ABI change just for tests. Later RHP13 whole expert/all-rank shard consumers must prove representation and bounded reserve before reuse; helper path deletion remains RUM16 disposition after parity.
 
 ## Change Log
 
@@ -76,3 +84,7 @@ There is a single, engine-owned native production weight-materialization path ca
 - RV4648
 - 2026-11-25T02:48:37.694195+00:00 (updated-by): Updated: section:notes
 - 2026-11-25T18:52:48.071581+00:00 (updated-by): Updated: section:notes
+- RV4909
+- 2026-12-02T00:36:06.355770+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria
+- RV4920
+- 2026-12-02T01:04:38.054830+00:00 (updated-by): Updated: section:notes

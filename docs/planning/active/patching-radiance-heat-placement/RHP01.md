@@ -29,6 +29,8 @@ Radiance already asynchronously records each MoE router's `expert_count`, but `c
 
 The GPU already produces per-layer integer `expert_count` and `route_flush()` transfers banked contiguous rows to pinned host storage. Host later calls `Ctx::next_histogram(...)` and `HeatEngine::observe(..., reports)`. A 30-minute ownership policy tolerates stale heat; exact one-time accounting and bounded memory are more important than freshness. Run the old diagnostic `R3_MOE_WORKER_HISTOGRAM` only as a **temporary parity oracle**. Test that a bank cannot be overwritten while logically uncredited without an explicit loss counter; the correct fix may be retirement accounting, a larger ring or a deferred queue, determined from measurement.
 
+Reuse native xstats.h and credited observation boundary in Engine::tiering_dispatch/Ctx; RV4904 specifies source mapping, protected and remote IDs, phase/report coverage, bounded stream, diagnostic parity and retirement gates. Never duplicate GPU observation producer.
+
 ## Code Samples & Guidance
 
 
@@ -40,6 +42,8 @@ Pinned upstream `core/runtime/ctx.{h,cpp}`, `core/engine{,_priv}.h/.cpp`, `core/
 ## Validation
 
 Card-free deterministic tests for same-step multi-pass, missed/late events, ring overwrite, output ordering, reconnect/restart, all-VRAM static mode, deterministic mode and overflow counters. Hardware: no new per-router H2D/D2H; no mandatory device/stream synchronisation; histogram coverage and lag by phase measured; existing output/KLD unchanged; A/B throughput no meaningful regression.
+
+Compare pre-mask ordered route recording to native aggregate counts, deduplicate mirrored TP ranks; assert loss and stale coverage disable movement, zero added GPU transfers/events/stores.
 
 ## Effort & Risk
 
@@ -54,11 +58,11 @@ Risk: a lossless drain may require bounded backpressure under unlimited CPU run-
 ## Acceptance Criteria
 
 - Diagnose the reported >98% uncredited prefill case using timestamps/counters, distinguishing pending, credited and dropped. Reconcile issued = credited + overwritten + pending per rank/phase after finite drain; completed is a status subset. Credit once, in order, with reports weights exactly once.
-- Representative 7K/32K prefill reaches >=99% completed-report coverage after drain, or measured justified bounded loss with automatic moves disabled (RHP16). Reuse compatible 2K/4K/131K evidence; explicitly account for 8K OOM, actual 64-row verification and applicable non-mirrored rank coverage.
+- Representative 7K/32K prefill reaches >=99% completed-report coverage after drain, or measured justified bounded loss with automatic moves disabled (RHP09). Reuse compatible 2K/4K/131K evidence; explicitly account for 8K OOM, actual 64-row verification and applicable non-mirrored rank coverage.
 - Transferred RHP08: compare coherent engine/route oracle and helper histogram for the SAME remote-admitted passes, model, rank, step/window, layer, expert IDs, ownership epoch or frozen map, phase and MTP multiplicity. Verify per-layer/expert counts and actual tail-owned subset on held-out cold/document/long-context workloads; explain static-profile bias and any unmatched domains. Unaligned totals are not parity.
 - Retain current live HistogramFileSource, no duplicate production GPU collector, observer revival or forced GPU waits. No output/quality or paired throughput regression; RHP09 owns cost and RHP12 regression.
 
-Transferred RHP03: bounded phase/rank observed/credited/dropped/pending/age and route-share metrics, local VRAM hit and helper request counts where available. Reconcile with matched HeatEngine and transform traces. Test status reads during load, stop and epoch change; no per-expert metric labels, per-request polling or extra GPU waits. Disabled path identical. RHP11 owns generation snapshots; RHP16 owns policy effect state.
+Transferred RHP03: bounded phase/rank observed/credited/dropped/pending/age and route-share metrics, local VRAM hit and helper request counts where available. Reconcile with matched HeatEngine and transform traces. Test status reads during load, stop and epoch change; no per-expert metric labels, per-request polling or extra GPU waits. Disabled path identical. RHP11 owns generation snapshots; RHP09 owns policy effect state.
 
 ## Notes
 
@@ -73,6 +77,12 @@ MEASURED 2026-11-04 (production layout flashnext-4gpu: R9700 engine, two 7900 XT
 2026-11-30 RV4820: RHP03 coverage telemetry transfers here; RHP11 owns coherent generation/snapshot, RHP16 decision state. Preserve live collector and matched-domain parity.
 
 2026-11-30 RV4861: absorbs VTP45 step5. rad0043_expert_stats_protected remains diagnostic-only (recipe rad0043-diagnostic; v1.17 receipt 1,998,240 counted selections). Revalidate exact current protected-expert counts and tensor labels used by expert-profile before lightweight promotion through MEN17; remove obsolete RADIANCE_DEBUG_ROUTING hooks only after native route record parity and RCS12 env guard tests. No second collector, no diagnostic-to-production pass assumed.
+
+RV4904 incorporated into design and validation.
+
+Reuse native xstats and credited histogram observation boundary; see RV4904 for exact design and parity/deletion gates.
+
+RV4917: RHP09 absorbs RHP16 and is sole observation consumer/policy owner. Native Ctx/Engine credited histogram remains the producer. worker_credited_heat_source.h explicitly describes an inactive reader, not an active collector; do not enable it based on existence. Compare rank/phase/sequence/report multiplicity and model-global protected/remote IDs against current worker source and rad0043/44/45 evidence before replacing. Keep ordered route capture separate from aggregate heat. RHP09 shadow work depends on coverage parity, not new transport.
 
 ## Staged plan (GPT analysis 2026-11-13)
 
@@ -198,3 +208,12 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - 2026-11-30T01:58:22.365342+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:00:23.255047+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:50:35.467978+00:00 (updated-by): Updated: section:notes
+- RV4904
+- 2026-12-02T00:39:03.508643+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T00:41:52.506993+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T00:42:08.559758+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-02T00:42:14.211431+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-02T00:46:03.956534+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes
+- RV4917
+- 2026-12-02T01:04:14.919131+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T01:11:00.416465+00:00 (updated-by): Updated: section:acceptance_criteria

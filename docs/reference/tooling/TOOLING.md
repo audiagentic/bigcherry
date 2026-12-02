@@ -162,10 +162,26 @@ window counter deltas/end gauges, and projects directional comparable numeric
 fields into ungated phase metrics/specs; neutral and bool diagnostics stay raw.
 Windows refuse counter reset, identity, unit or version changes.
 
-`measurement_producers.publish(extensions=...)` uses the existing namespaced
-`{schema_version, data}` record contract. Attach original recorder JSON bytes
-as a SHA-verified input (`inputs={"recorder_snapshot_v1": raw_bytes}`); the
-extension is not a replacement for raw evidence.
+S2: the native serving owner takes one model-directed HTTP snapshot before it
+signals its engine to stop. It verifies that the registered engine PID and
+start-tick pair is still alive, checks the declared schema/size bound,
+then atomically writes `recorder.snapshot.v1.json` inside its run directory.
+`session.json.recorder` contains either a typed unavailable reason or a
+receipt (file, byte count, completeness and provider statuses).
+Owner death and failures never synthesize zero totals. The raw engine pull
+currently carries `capture.final=false`; its owner receipt separately proves
+it was taken before shutdown, not a same-process benchmark window.
+
+`measurement_producers.publish(recorder_run_dir=...)` verifies this owner
+receipt and stored raw bytes, then writes `extensions.engine_recorder` and the
+exact `provenance.inputs.engine_recorder_snapshot` blob using the existing
+MRC01 content-addressed store. Comparably directed numeric fields are
+projected generically with version/unit/aggregation metadata; optional failed
+providers remain explicitly absent, while
+`required_recorder_providers=(...)` makes their absence a publication error.
+The extension is not a substitute for raw evidence. Callers of the generic
+`measurement_producers.publish(extensions=...)` still own their own typed
+extensions and can attach unrelated raw source inputs.
 
 For non-metric data that needs a structured owner-specific contract, records
 may include `extensions.<namespace> = {schema_version, data}`. Namespaces and

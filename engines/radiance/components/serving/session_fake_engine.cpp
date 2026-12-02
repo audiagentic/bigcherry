@@ -663,6 +663,11 @@ int main(int argc, char** argv) {
             reply(fd, Clock::now() >= healthy_at ? 200 : 503, "{}");
         } else if (req.rfind("GET /v1/models", 0) == 0) {
             reply(fd, 200, json({{"object", "list"}, {"data", json::array({{{"id", served_model}}})}}).dump());
+        } else if (req.rfind("GET /admin/recorder/snapshot?model=", 0) == 0) {
+            if (m.value("recorder_delay_ms", 0) > 0)
+                std::this_thread::sleep_for(std::chrono::milliseconds(m.at("recorder_delay_ms").get<int>()));
+            if (!m.contains("recorder_snapshot")) reply(fd, 404, "{}");
+            else reply(fd, 200, m.at("recorder_snapshot").dump());
         } else if (req.rfind("POST /v1/completions", 0) == 0) {
             // Like the native front: only the model the file names (and its aliases, none here) is served.
             const size_t body_at = req.find("\r\n\r\n");

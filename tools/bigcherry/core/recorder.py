@@ -277,6 +277,70 @@ def worst_case_serialized_size(raw: bytes | str | dict) -> int:
     return len(encoded) + extra_float_bytes
 
 
+def read_owner_snapshot(
+    run_dir: Path, session: dict, *, required: tuple[str, ...] = (),
+) -> tuple[dict, bytes | None, dict, dict]:
+    """Ingest the exact bounded native owner file, without an engine-specific key map.
+
+    The owner records an explicit unavailable status even on failed starts.
+    No missing file, invalid payload or required-provider failure becomes zero.
+    Bytes returned here are passed through the ordinary MRC01 blob writer.
+    """
+    if not isinstance(session, dict) or not isinstance(session.get("recorder"), dict):
+        raise RecorderError("native session lacks recorder status")
+    receipt = session["recorder"]
+    status = receipt.get("status")
+    if not isinstance(required, tuple) or any(
+        not isinstance(ns, str) or not _NAMESPACE.fullmatch(ns) for ns in required
+    ):
+        raise RecorderError("invalid required recorder provider declarations")
+    if status == "unavailable":
+        if set(receipt) != {"status", "reason"} or receipt["reason"] not in _REASONS:
+            raise RecorderError("invalid unavailable recorder receipt")
+        if required:
+            raise RecorderError("required recorder snapshot unavailable: " + receipt["reason"])
+        return ({"schema_version": 1, "data": dict(receipt)}, None, {}, {})
+    if status != "available":
+        raise RecorderError("unknown recorder receipt status")
+    if set(receipt) != {
+        "status", "file", "size_bytes", "complete", "providers",
+        "captured_before_stop"
+    } or receipt["file"] != "recorder.snapshot.v1.json":
+        raise RecorderError("invalid recorder file receipt")
+    if type(receipt["size_bytes"]) is not int or receipt["size_bytes"] <= 0:
+        raise RecorderError("invalid recorder file size")
+    if type(receipt["complete"]) is not bool or receipt["captured_before_stop"] is not True:
+        raise RecorderError("recorder final capture status invalid")
+    run_dir = Path(run_dir).resolve(strict=True)
+    source = run_dir / receipt["file"]
+    if source.is_symlink() or not source.is_file():
+        raise RecorderError("recorder file is missing or unsafe")
+    if source.stat().st_size != receipt["size_bytes"]:
+        raise RecorderError("recorder file size differs from owner receipt")
+    raw = source.read_bytes()
+    snap = validate_snapshot(raw)
+    if len(raw) > worst_case_serialized_size(snap):
+        raise RecorderError("recorder exceeded registered provider size bound")
+    statuses = [
+        {k: p[k] for k in ("namespace", "status", "reason") if k in p}
+        for p in snap["providers"]
+    ]
+    if (snap["complete"] != receipt["complete"]
+            or statuses != receipt["providers"]):
+        raise RecorderError("recorder file differs from native owner receipt")
+    by_namespace = {p["namespace"]: p for p in snap["providers"]}
+    for ns in required:
+        if ns not in by_namespace or by_namespace[ns]["status"] != "ok":
+            raise RecorderError(f"required recorder provider unavailable: {ns}")
+    metrics, specs = project_metrics(snap)
+    metadata = {
+        "status": "available", "complete": snap["complete"],
+        "providers": statuses, "capture": dict(snap["capture"]),
+        "process": dict(snap["process"]),
+    }
+    return ({"schema_version": 1, "data": metadata}, raw, metrics, specs)
+
+
 def window_delta(start: bytes | str | dict, end: bytes | str | dict) -> dict:
     """Produce counter differences and end gauges for one process window.
 

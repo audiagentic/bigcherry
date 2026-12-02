@@ -19,35 +19,41 @@ Owner direction 2026-11-01: heat-map allocation must drive placement in all scen
 
 ## Steps
 
-
+A (design only while deferred): inventory native MoveUnit/SlabClass/ResidencyTable, helper ACTIVE owner map and physical bytes; no movement. B: reservation receipts, source/destination peak, KV/arena loan reclaim; RUM16-S owns static admission. C: RUM14 selected materialisation for all TP shards and complete helper expert; no owner change until exact byte/layout tests pass. D: extend existing engine participant to reserve/ready/abort/retire; keep local-owner prohibition until complete. E: forced both directions with all-rank readiness, old tickets drained, fault injection at each transition; independent RHP12. F: adapt from RHP09 cost replay only after forced qualification and owner approval. G: optional shared background transfer admission after RSC30, measured contention required. H: helper host/CPU tier only if measured remaining need. Each slice is an independent PR with predecessor acceptance, tests and rollback; allocate formal child IDs at execution re-entry, not while deferred. First prove static TP2+helpers on supported model. Existing measured need and RHP11/RHP12/RHP09 re-entry gates remain.
 
 ## Detailed Solution & Technical Design
 
 The allocator distinguishes execution owner, physical residency and the immutable weight source. The engine mover keeps providing local host<->VRAM mechanics; helper movers (RHP06) keep remote host->VRAM uploads; the common allocator decides both, and RHP11 epochs govern execution-site changes. The engine side must allocate weights its original skip-owned plan never loaded, accounting for the KV-cache and activation-arena slot loans. Changes to radiance core/place (incl. bc_moe_remote_place.h) go through a package-only bigcherry patch.
 
+Separate global (model, layer, expert) execution owner from per-rank physical residency and immutable file backing. Export immutable versioned snapshot with slot stride, tier, valid copies, reservations, in-flight/retiring allocations, loan type, measured costs and eligible kernel/row capabilities. Reuse native HeatEngine fast local policy; slow cost controller proposes owner changes and local envelopes, not a second allocator. Native Mover::issue/promote_to/drop/retire handles shadow/quarantine: permanent host promotions may release backing; flex loans retain backing, copyless reclaim; D2H only when unique source requires it. Use native weight declarations + RUM14 loader for whole helper expert or all TP shards; do not treat a skip-owned mapped placeholder as resident. Stage bounded destination slots before commit, verify every plane/all ranks, reserve budget against old+new and retire source only after old StepTickets drain. Reuse worker_epoch journal, change local-owner prohibition only after capability and readiness proof, and publish native residency and owner generation at same admitted boundary; abort before commit, recover forward after. No hot-path virtual dispatch or new HIP sync.
+
 ## Code Samples & Guidance
 
-
+Conceptual only: snapshot = native_residency_view + owner_generation + physical_budget_receipts; intent = (expert_key, expected_epoch, owner_to, placement_to, bytes, gain); reserve -> materialise -> ready(all ranks) -> quiesce -> commit -> retire -> reopen. Extend existing structs, never duplicate pointer map or journal.
 
 ## Files
 
-
+Native core/place/{planner,heat,mover,stager}.*, core/runtime/residency.h, core/engine.cpp tiering_dispatch, engine_bringup.cpp, expert_memory.h; BC rad0002 bc_moe_remote_place.h / abi/bc_moe_remote.h, moe-remote worker_epoch.h, engine_rank_coordinator.h, worker_move_slots.h, worker_policy_*; serving ledger/manifest; RUM14/RUM16. Use managed patches only.
 
 ## Validation
 
 Card-free allocator tests across tiers; replay of moves helper->engine and back with exact routing identity; RHP06-style forced churn across tiers; RHP12 gate on every declared layout.
 
+Add card-free native materialiser subset/whole/shard parity, no-op plugin parity, physical slots/backing charge/loan recall, stale generation and phase/report loss, all-rank reserve and readiness, failure injection at reserve/upload/quiesce/commit/retire, exactly-once route contribution and poisoned retired slots. GPU arms static/local mover vs helper-only vs shadow vs forced vs adaptive; fixed arrivals, equal capacity, matched kernels, P50/P95/P99, KLD, PCIe bytes/token and peak RAM. Reuse RHP12 thresholds, do not relax failures.
+
 ## Effort & Risk
 
-
+High: dynamic materialisation changes rank allocation and execution ownership, not just pointers. Independently qualify each slice and retain old static placement as rollback; never undo committed epoch while old readers survive. No helper-side allocator replacement without measured equivalence.
 
 ## Standards
 
-
+Use native ResidencyTable lookup/epoch/changes, MoveUnit/SlabClass, Mover quarantine/loan, RUM14 selected materialiser and existing worker_epoch coordinator; no second pointer registry, scheduler or allocator. Snapshot/readiness APIs remain versioned and bounded, no hot-path host waits or new device copies. RUM16 owns patch contraction; RHP12 owns gates.
 
 ## Acceptance Criteria
 
 Experts move between engine and helpers without restart with correct budget accounting (including KV and arena loans); one allocator decides all tiers; RHP12 gate passes.
+
+One authority per execution owner and physical allocator; measured reduction in critical path or capacity with no safety/quality/latency regression. Existing hold and deferred state stay until measured need plus RHP11/12/16 gates; no RSC30 or REL01 scope expansion. Prove retirements via RUM16 actual deleted anchors/LOC and disabled equivalence.
 
 ## Notes
 
@@ -58,6 +64,10 @@ Target-version coordination (RV4226, November 18): RUM05 implements this item's 
 Astra RV4229 supersedes the initial migration reservation suggestion in RV4226: target single-model Fleet bypasses its broker. RUM05 preserves existing measured per-BDF admission, exact ordered child-local devices in normal/offline paths and disjoint engine/helper cards. Do not add unused Fleet::grant hooks. RHP13 dynamic tier moves retain their own scope and gates; shared fleet reservations/reclaim are optional RUM10 after a real co-residency requirement.
 
 2026-11-30 RV4817: defer, not abandon owner direction. RUM05 admission does not deliver live tier moves. Retain all original design and acceptance, plus RHP07 conditional host cache and CPU-vs-copy admission design. Reopen only with measured capacity or critical-path need after RHP11/RHP12/RHP16 safety/quality gates, reuse native HeatEngine and epoch authority, no duplicate allocator or unused Fleet grant hooks. RSC26/RSC27 release scope unchanged.
+
+RV4912 review covers design refinement for deferred RHP13 (no new active review on deferred parent). Stage A/B may be planned and card-free research under active owners; do not interpret design as permission to enable movement.
+
+RV4915/RV4916: RSC29 static config, native plan receipt and admission consolidation transfer to active RUM16; RHP13 owns only dynamic expert/helper reservations, residency and ownership. RHP09 now owns calibration and adaptive policy (formerly RHP16). No scope or state change to RSC30; no live ownership until RHP11/RHP12 and measured need.
 
 ## Change Log
 
@@ -77,3 +87,8 @@ Astra RV4229 supersedes the initial migration reservation suggestion in RV4226: 
 - RV4817
 - 2026-11-30T01:59:57.012749+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T02:04:20.609869+00:00 (state-transition): State: pending → deferred
+- 2026-12-02T00:44:02.769141+00:00 (updated-by): Updated: section:steps, section:files
+- 2026-12-02T00:44:21.655377+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
+- 2026-12-02T00:44:41.153431+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
+- 2026-12-02T01:01:38.261967+00:00 (updated-by): Updated: section:notes, section:effort_risk, section:standards
+- 2026-12-02T01:05:11.345647+00:00 (updated-by): Updated: section:steps
