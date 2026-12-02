@@ -1,0 +1,84 @@
+# EXPERIMENTAL local lab config, not shipped (it lives in examples/, not configs/; no release bundles it).
+#
+# Two sessions of 450,560 tokens each on the qwen27b-tp3-q8 layout (cards 0, 1, 2), with static YaRN x4 (rope-scaling yarn:4).
+#   - The model is trained to 262,144 tokens. Quality beyond that was checked ONLY by the long-context recall fixture
+#     (tools/lab/radiance/recall2.py, needles at 10/50/90 %, decoys, a not-in-text control) up to about 412,700 prompt tokens:
+#     18 of 18 requests correct. That is one fixture; it says nothing about general long-context quality or about two
+#     full-length sessions running at once.
+#   - The GPU KV cache holds about 2.13 sessions of this length, so two full sessions fit with little room for a third prompt
+#     or for cached prefixes.
+#   - The host KV tier turns itself off at this size (host-kv-mib: auto sizes it from the measured plan and the host's room).
+#
+# Start it (a GPU lease is held while it runs; see tools/lab/radiance/README.md, "Lab serving windows"):
+#   bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engines/radiance/examples/qwen27b-tp3-2x440k.yaml \
+#        --run-dir RUN_DIR --work-root WORK_ROOT --model-root MODEL_ROOT --log-dir LOG_DIR
+# Check it with: python3 tools/lab/radiance/recall2.py http://127.0.0.1:18401 --out recall.jsonl
+#
+cards: [0, 1, 2]
+server:
+  host: 127.0.0.1
+  port: 18401
+  kernels: libbciqr,libr3,libr4d,libref
+models:
+  qwen27b:
+    model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
+    tp: 3
+    tp-wire: exact
+    max-model-len: 450560
+    max-num-seqs: 2
+    max-num-batched-tokens: 2048
+    checkpoint-interval: 4096
+    placement: expert_tiered
+    # bf16 keys, int8 values (rad0038): the standard 27B cache (owner, 2026-11-29). Against fp8 on IQ8R and IQR-V4: lower KL
+    # against bf16, first token at 256K about 11% sooner, decode ms/step level, 35% fewer pool tokens
+    # (docs/evidence/2026-11-29-kv-bf16i8-standard).
+    kv-cache-dtype: bf16_i8
+    # Qwen3.8's chat template takes xhigh, medium and low; a client that sends OpenAI's top level (high, or max) would get
+    # a 400, so both reach the template's top level.
+    reasoning-effort-map: high=xhigh,max=xhigh
+    # A dense model has no n-gram table to keep in RAM.
+    ngram-placement: disk
+    num-speculative-tokens: 3
+    # The drafter's own window KV rides in the checkpoint slots, so a prefix hit restores it instead of
+    # recomputing the last 2,048 prompt tokens. Small turns at 262-327K: tokens computed a turn 2,601 -> 891, first
+    # token 2.95 -> 1.42 s; cold prompts and lone decode unchanged; about 5 MiB more pinned host memory a slot and rank
+    # (docs/evidence/2026-11-29-rsc21-draft-window-long).
+    checkpoint-draft-window: true
+    # The host RAM KV tier's method (rad0082, RSC30): a host copy of an entry still in VRAM stays reclaimable, so host memory
+    # mainly adds capacity (docs/evidence/2026-12-02-rsc30-ram-cache-fullsize, -scaled-soak).
+    kv-cache-method: overlap
+    # Early prefix publication (rad0083, RSC30): a prompt still prefilling indexes its whole entries up to each committed checkpoint, so a
+    # request with the same head adopts them before the first one ends. Enabled at the owner's direction without an on-card A/B.
+    prefix-cache-early-publish: true
+    prefix-resume: nearest
+    rope-scaling: yarn:4
+    # The ranks exchange through host memory: this host has no peer-to-peer path.
+    p2p: "off"
+    # The pipelined prefill on an int8 trunk is opt-in (rad0030): "on", not "auto", which keeps such a trunk serial.
+    pipelined-prefill: "on"
+    # The narrowest pipelined step (VTP31 experiment 12).
+    pipelined-prefill-min-rows: 256
+    # Prefill governor (VTP42): prompt left in flight held within 1.5x the largest request (262,144 -> 393k tokens) and
+    # free KV; prompts within 16k tokens are never held back; prefill work goes to the prompt with least left; a prompt
+    # still waiting to start after 120 s reserves its place against later long prompts. Eight 100k prompts plus 4k / 8k /
+    # 16k requests arriving mid-run (-long-bf16): 100k mean first token 299 -> 228 s and last 477 -> 390 s against the
+    # VTP39/VTP41 cap of two, mid-size 5-8 / 11-16 / 19-28 s (unchanged), no preemptions. Evidence:
+    # docs/evidence/2026-11-16-vtp42-prefill-governor/README.md (and the VTP39/VTP41 evidence it builds on).
+    prefill-governor: "kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000"
+    prefill-interleave: 2
+    tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
+    # The all-reduce grid and two-shot form (rad0022, rad0032, rad0033): time to first token -13 / -24 / -22% at 512 / 2048 /
+    # 6144 tokens, 4/6/8 streams +7.6 / +10.9 / +13.9%, bit-identical output (VTP31, VTP36).
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
+x-bigcherry:
+  power: {profile: efficient}
+  schema: 1
+  description: "two sessions of 450,560 tokens each (static YaRN x4; the model is trained to 262,144), the long-q8 layout otherwise; local lab config"
+  recommended: true
+  variant-of: "qwen27b-tp3-q8"
+  differs: ["models.qwen27b.max-model-len", "models.qwen27b.max-num-seqs", "models.qwen27b.rope-scaling", "models.qwen27b.prefill-governor", "models.qwen27b.prefill-interleave", "models.qwen27b.max-num-batched-tokens"]
+  ranks:
+    - {arch: "gfx1100", count: 2}
+    - {arch: "gfx1201", count: 1}
+  # The host KV tier is sized by bc-serve from the measured plan and the host's room (host-kv-mib: auto).
+  memory: {host-pool-mib: 0, host-kv-mib: auto}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.9.1...bc-radiance-2041.10.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** rad0093 experimental device spike test that preserves the M=129 regression ([#2098](https://github.com/audiagentic/bigcherry/issues/2098)) ([f9ca1f1](https://github.com/audiagentic/bigcherry/commit/f9ca1f174c0c2c55c92956f1ae570a7b4d95bb7b))
+
 ## [2041.9.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.9.0...bc-radiance-2041.9.1) (2026-12-02)
 
 

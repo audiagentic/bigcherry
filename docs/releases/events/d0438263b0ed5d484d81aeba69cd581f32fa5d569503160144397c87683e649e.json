@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_231240_the-bigcherry-readme-and-quick_5836",
+  "files": [
+    "README.md",
+    "GETTING_STARTED.md",
+    "docs/reference/README.md",
+    "docs/reference/START_HERE.md",
+    "docs/reference/engines/llamacpp/BUILD.md",
+    "docs/reference/engines/llamacpp/README.md",
+    "docs/reference/engines/radiance/README.md",
+    "docs/reference/engines/radiance/IMPLEMENTATION_NOTES.md",
+    "docs/reference/engines/radiance/RUNBOOK.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Put Radiance and BigCherry extensions first across public entry points, move parked llama.cpp instructions into reference, and retain historical Radiance details in implementation notes.",
+  "timestamp-utc": "2026-12-02T23:12:40.567169Z",
+  "user-summary-candidate": "The BigCherry README and quickstart now guide new users to Radiance."
+}

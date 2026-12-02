@@ -1,0 +1,581 @@
+/* RUM19 F2s compile-only preparation; device execution requires a lease.
+ * Production declarations and issue are MoeQ::declare/step; the arithmetic below is
+ * an independent test oracle. The independent oracle is copied from the F1 fixture.
+ */
+#include "rad_test.h"
+#include "build/rad_build.h"
+#include "plugin/registry.h"
+#include "runtime/ctx.h"
+#include "rad_internal.h"
+#include <arch/rad_block_moe_q.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <limits>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace rad;
+using namespace rad::arch;
+
+namespace {
+constexpr int E = 4, K = 2, D = 128, F = 256, MAX_M = 129;
+
+uint16_t pack(float x) {
+    uint32_t v;
+    std::memcpy(&v, &x, 4);
+    v += 0x7fffu + ((v >> 16) & 1u);
+    return (uint16_t)(v >> 16);
+}
+float unpack(uint16_t h) {
+    uint32_t v = (uint32_t)h << 16;
+    float x;
+    std::memcpy(&x, &v, 4);
+    return x;
+}
+
+std::string selected_provider() {
+    const char* x = std::getenv("F2S_PROVIDER");
+    return x ? x : "libr3d";
+}
+
+/* Native mapped checkpoint names; only source geometries are supplied here. */
+int sources(const std::string& name, const Program&, WeightSource* out) {
+    if (name.rfind("synthetic.", 0) != 0) return RAD_E_NOTFOUND;
+    const bool gate = name.find(".gate_proj.weight") != std::string::npos;
+    const bool up   = name.find(".up_proj.weight") != std::string::npos;
+    const bool dn   = name.find(".down_proj.weight") != std::string::npos;
+    if (!gate && !up && !dn) return RAD_E_NOTFOUND;
+    out->rank = 2;
+    out->shape[0] = dn ? D : F;
+    out->shape[1] = dn ? F : D;
+    out->enc = rad_enc_plain(RAD_BF16);
+    return RAD_OK;
+}
+
+RadModelMeta meta() {
+    RadModelMeta m{};
+    m.arch_id = "f2s_device_experts";
+    m.name = "f2s_device_experts";
+    m.n_layers = 1;
+    m.n_embd = D;
+    m.n_expert = E;
+    return m;
+}
+RadBuildCtx build_ctx() {
+    RadBuildCtx d{};
+    d.rank = 0; d.world_size = 1;
+    d.max_tok = MAX_M;
+    d.max_seqs = MAX_M;
+    d.max_ctx = 128;
+    d.scope = "";
+    return d;
+}
+
+struct Fixture;
+Fixture* active = nullptr;
+void arch_step(RadCtx* c, const RadBatch* b);
+
+struct Fixture {
+    struct Weights {
+        std::vector<void*> ptr;
+        ~Weights() { for (void* p : ptr) rad_dev_free(p, RAD_MEM_DEVICE); }
+    } device_weights;
+    ~Fixture() { if (ctx.stream()) rad_stream_sync(ctx.stream()); }
+    Registry registry;
+    MoeQ block;
+    Program program;
+    Ctx ctx;
+    RadBatch batch{};
+    rad_buf x = 0, ids = 0, ew = 0, y = 0;
+    int error = RAD_OK;
+    bool missing = false;
+    std::string miss;
+    std::vector<std::string> rows;
+    std::vector<std::vector<uint16_t>> storage;
+    std::vector<std::vector<uint16_t>> oracle_gu, oracle_dn;
+    int steps = 0;
+    int ctx_init_calls = 0;
+    bool finish_reached = false;
+    int finish_status = RAD_E_STATE;
+
+    int init() {
+        int rc = registry.load_plugin(home() + "/kernels/" + selected_provider() + ".so", 0);
+        if (rc != RAD_OK) return rc;
+        if ((rc = registry.load_plugin(home() + "/kernels/libref.so", 0)) != RAD_OK) return rc;
+        if ((rc = registry.load_plugin(home() + "/kernels/libavx.so", 0)) != RAD_OK) return rc;
+        Builder b(registry, meta(), build_ctx());
+        b.set_sources(sources);
+        Names nm;
+        Geom g{};
+        g.n_layer = 1;
+        g.n_embd = D;
+        g.n_ff = g.n_ff_all = F;
+        g.max_tok = MAX_M;
+        g.max_seqs = MAX_M;
+        g.max_ctx = 128;
+        g.dtype = "bf16";
+        g.act_dtype = RAD_BF16;
+        g.w_bf16 = true;
+        g.rank = 0;
+        g.world = 1;
+
+        MoeQ::Config mc{};
+        mc.n_expert = mc.n_expert_all = E;
+        mc.top_k = K;
+        mc.n_ff_exp = F;
+        mc.n_ff_shared = 0;
+        mc.rows = 64;
+        mc.expert_bf16 = 1;
+        mc.ext_router = 1;
+        MoeQ::Src ms{};
+        ms.cfg = mc;
+        ms.experts = "synthetic";
+
+        auto pers = [&](const char* n, uint32_t type, std::initializer_list<int64_t> shape) {
+            return decl_b(&b, nm.f("%s", n), type, shape, RAD_BUF_PERSIST);
+        };
+        auto temp = [&](const char* n, uint32_t type, std::initializer_list<int64_t> shape) {
+            return decl_b(&b, nm.f("%s", n), type, shape);
+        };
+        MoeQ::Wire w{};
+        x = w.h.x = pers("f1.input", RAD_BF16, {MAX_M, D});
+        ids = w.ids = pers("f1.ids", RAD_I32, {MAX_M, K});
+        ew = w.ew = pers("f1.weights", RAD_BF16, {MAX_M, K});
+        w.eoff = temp("f1.offset", RAD_I32, {E + 1});
+        w.ecnt = pers("f1.count", RAD_I32, {E});
+        w.sorted = temp("f1.sorted", RAD_I32, {64 * K});
+        w.egu = temp("f1.gate_up", RAD_BF16, {64 * K, 2 * F});
+        w.eff.x = temp("f1.gated", RAD_BF16, {64 * K, F});
+        w.edn = temp("f1.down", RAD_BF16, {64 * K, D});
+        y = w.h.x; /* native gather writes h.x as the result */
+        if (!x || !ids || !ew || !w.eoff || !w.ecnt || !w.sorted ||
+            !w.egu || !w.eff.x || !w.edn) return RAD_E_INVAL;
+
+        rc = block.declare(&b, nm, g, 0, w, ms, false, false, kArNone, false);
+        if (rc != RAD_OK) {
+            for (const auto& s : b.errors()) std::fprintf(stderr, "F2S declare: %s\n", s.c_str());
+            return rc;
+        }
+        finish_reached = true;
+        rc = b.finish();
+        finish_status = rc;
+        if (rc != RAD_OK) {
+            for (const auto& s : b.errors()) std::fprintf(stderr, "F2S finish: %s\n", s.c_str());
+            return rc;
+        }
+        /* Refuse before Ctx allocation if any device band is missing. */
+        for (size_t op = 1; op < b.program().ops.size(); ++op) {
+            const OpInfo& oi = b.program().ops[op];
+            for (const Band& band : oi.bands) {
+                const Resolved& device = band.dom[RAD_DOMAIN_DEVICE];
+                if (device.row && device.row->info && oi.schema) {
+                    const auto* info = device.row->info;
+                    for (int j = 0; j < oi.schema->n_operands; ++j) {
+                        const RadOperandSpec& arg = oi.schema->operands[j];
+                        RadOpdDesc desc{};
+                        const int shape_rc = info->opd_shape
+                            ? info->opd_shape(device.geom.params(), device.geom.n_params(), j, &desc)
+                            : RAD_E_UNSUPPORTED;
+                        if (shape_rc == RAD_OK)
+                            std::fprintf(stderr,
+                                "F2S OPD op=%s band=%lld slot=%d name=%s role=%d optional=%d "
+                                "dtype=%u rank=%u shape=%lldx%lld flags=%u\n",
+                                oi.op.c_str(), (long long)band.hi, j,
+                                arg.name, arg.role, arg.optional,
+                                desc.dtype, desc.rank, (long long)desc.shape[0],
+                                (long long)desc.shape[1], desc.flags);
+                        else
+                            std::fprintf(stderr,
+                                "F2S OPD op=%s band=%lld slot=%d name=%s role=%d optional=%d "
+                                "shape_rc=%d\n", oi.op.c_str(), (long long)band.hi,
+                                j, arg.name, arg.role, arg.optional, shape_rc);
+                    }
+                }
+                if (!device.row || !device.row->info) {
+                    missing = true;
+                    miss += oi.op + " M<=" + std::to_string(band.hi) + " " +
+                            band.miss[RAD_DOMAIN_DEVICE] + "; ";
+                } else {
+                    rows.push_back(oi.op + " M<=" + std::to_string(band.hi) +
+                                   " plugin=" + device.row->plugin +
+                                   " row=" + device.row->info->name);
+                }
+            }
+        }
+        if (missing) return RAD_E_UNSUPPORTED;
+        program = std::move(b.program());
+
+        storage.resize(program.weights.size());
+        oracle_gu.resize(E);
+        oracle_dn.resize(E);
+        for (int e = 0; e < E; ++e) {
+            const rad_weight gu = block.w_gu[(size_t)e];
+            const rad_weight dn = block.w_dn[(size_t)e];
+            if (!gu || !dn) return RAD_E_INVAL;
+            std::fprintf(stderr,
+                "F2S WEIGHT e=%d gu=%d %s [%lld,%lld] dn=%d %s [%lld,%lld]\n",
+                e, (int)gu, program.weights[gu].name.c_str(),
+                (long long)program.weights[gu].decl.shape[0],
+                (long long)program.weights[gu].decl.shape[1],
+                (int)dn, program.weights[dn].name.c_str(),
+                (long long)program.weights[dn].decl.shape[0],
+                (long long)program.weights[dn].decl.shape[1]);
+            oracle_gu[e].resize(2 * F * D);
+            oracle_dn[e].resize(D * F);
+            for (int i = 0; i < 2 * F; ++i)
+                for (int j = 0; j < D; ++j) {
+                    const float v = (i < F ? 0.009f : 0.013f) +
+                        e * (i < F ? 0.003f : 0.002f) +
+                        ((i * 7 + j * 3 + e) % 9) * 0.0004f;
+                    oracle_gu[e][(size_t)i * D + j] = pack(v);
+                }
+            for (int i = 0; i < D; ++i)
+                for (int j = 0; j < F; ++j) {
+                    const float v = 0.011f + e * 0.005f +
+                        ((i * 3 + j * 5 + e) % 11) * 0.0003f;
+                    oracle_dn[e][(size_t)i * F + j] = pack(v);
+                }
+            storage[(size_t)gu] = oracle_gu[e];
+            storage[(size_t)dn] = oracle_dn[e];
+
+        }
+        for (size_t h = 1; h < storage.size(); ++h) {
+            if (storage[h].empty()) continue;
+            auto& wi = program.weights[h];
+            const void* source = storage[h].data();
+            int64_t bytes = storage[h].size() * sizeof(uint16_t);
+            std::vector<uint8_t> laid;
+            if (!wi.identity) {
+                const auto& r = program.ops[wi.lay_op].bands[wi.lay_band].dom[wi.lay_dom];
+                RadTensor planes[RAD_ENC_MAX_PLANES]{};
+                size_t offset = 0;
+                for (int i = 0; i < wi.n_sel; ++i) {
+                    planes[i].dtype = RAD_BF16;
+                    planes[i].rank = 2;
+                    planes[i].shape[0] = wi.sel_rows[i];
+                    planes[i].shape[1] = wi.sel_cols[i];
+                    rad_tensor_pack(&planes[i]);
+                    planes[i].data = storage[h].data() + offset;
+                    offset += wi.sel_rows[i] * wi.sel_cols[i];
+                }
+                if (offset != storage[h].size() || !r.row->info->relayout) return RAD_E_SHAPE;
+                laid.resize(wi.stored_bytes);
+                rc = r.row->info->relayout(r.geom.params(), r.geom.n_params(), wi.lay_operand,
+                    &wi.enc, wi.sel, planes, wi.n_sel, laid.data(), laid.size());
+                if (rc != RAD_OK) return rc;
+                source = laid.data(); bytes = laid.size();
+            }
+            void* dst = rad_dev_alloc(bytes, RAD_MEM_DEVICE);
+            if (!dst) return RAD_E_NOMEM;
+            device_weights.ptr.push_back(dst);
+            RadStream upload = nullptr;
+            if ((rc = rad_stream_create(&upload, 0)) != RAD_OK) return rc;
+            rc = rad_memcpy_async(dst, source, bytes, upload);
+            int sync = rad_stream_sync(upload);
+            rad_stream_destroy(upload);
+            if (rc != RAD_OK || sync != RAD_OK) return rc != RAD_OK ? rc : sync;
+            wi.ptr = dst;
+        }
+
+        CtxDesc cd{};
+        cd.program = &program;
+        cd.registry = &registry;
+        cd.arch_step = arch_step;
+        cd.record_passes = false; /* external ids/weights differ between steps */
+        cd.rank = 0;
+        cd.world_size = 1;
+        ++ctx_init_calls;
+        rc = ctx.init(cd);
+        if (rc != RAD_OK) return rc;
+        for (size_t op = 1; op < program.ops.size(); ++op) {
+            rc = ctx.set_op_domain((rad_op)op, RAD_DOMAIN_DEVICE);
+            if (rc != RAD_OK) return rc;
+        }
+        return RAD_OK;
+    }
+
+    static uint16_t input(int t, int j, int variant) {
+        const float v = 0.35f + (t % 13) * 0.013f + (j % 7) * 0.007f;
+        return pack(variant == 8 && ((t + j) % 3 == 0) ? -v : v);
+    }
+    static int route(int t, int k, int variant, int n) {
+        if (variant == 2 && (t % 3 == 0)) return -1; /* empty-token route */
+        if (variant == 3 && k == K - 1 && (t % 2 == 0)) return -1; /* one-slot missing */
+        if (variant == 4 && t == n - 1 && k == K - 1) return E - 1;
+        if (variant == 5 && k == K - 1 && (t % 2 == 0)) return E;
+        if (variant == 7 && t == n - 1 && k == K - 1) return (t + 2) % E;
+        return (t + k + variant) % E;
+    }
+    static uint16_t route_weight(int t, int k, int variant, int n) {
+        if (route(t, k, variant, n) < 0) return pack(0.0f);
+        if (variant == 6 && k == K - 1) return pack(0.0f);
+        if (variant == 7 && t == n - 1 && k == K - 1) return pack(0.625f);
+        return pack(k == 0 ? 0.75f : 0.25f);
+    }
+
+    /* Completely independent scalar C++ BF16 MoE oracle, not a product executor. */
+    std::vector<uint16_t> expected(int n, int variant) const {
+        std::vector<uint16_t> result((size_t)n * D);
+        for (int t = 0; t < n; ++t) {
+            std::vector<float> sum(D, 0.0f);
+            for (int s = 0; s < K; ++s) {
+                const int ex = route(t, s, variant, n);
+                if (ex < 0 || ex >= E) continue;
+                std::vector<uint16_t> intermediate(F);
+                for (int f = 0; f < F; ++f) {
+                    float gate = 0, up = 0;
+                    for (int j = 0; j < D; ++j) {
+                        const float a = unpack(input(t, j, variant));
+                        gate += a * unpack(oracle_gu[ex][(size_t)f * D + j]);
+                        up += a * unpack(oracle_gu[ex][(size_t)(f + F) * D + j]);
+                    }
+                    gate = unpack(pack(gate));
+                    up = unpack(pack(up));
+                    intermediate[f] = pack((gate / (1.0f + std::exp(-gate))) * up);
+                }
+                for (int j = 0; j < D; ++j) {
+                    float partial = 0;
+                    for (int f = 0; f < F; ++f)
+                        partial += unpack(intermediate[f]) *
+                                   unpack(oracle_dn[ex][(size_t)j * F + f]);
+                    sum[j] += unpack(pack(partial)) *
+                              unpack(route_weight(t, s, variant, n));
+                }
+            }
+            for (int j = 0; j < D; ++j)
+                result[(size_t)t * D + j] = pack(sum[j]);
+        }
+        return result;
+    }
+
+    // Absolute forward-error envelope, independently propagated through the graph.
+    // u_b=2^-8 (BF16 RTNE); u_f=2^-24. Two evaluation orders each
+    // contribute gamma_(2L) sum|a*b| to an L-term float dot product.
+    // BF16 roundoff <= u_b*|v|/(1-u_b); SiLU is globally 2-Lipschitz.
+    // Allows elementary SiLU error gamma_(2D)*|gate|, in addition to
+    // input sensitivity. Assumes exp/div error is within that float envelope;
+    // a provider with a weaker approximation contract must be reviewed separately.
+    std::vector<double> error_bounds(int n, int variant) const {
+        const double ub = std::ldexp(1.0, -8), uf = std::ldexp(1.0, -24);
+        auto gamma = [=](int l) { return (2*l*uf)/(1-2*l*uf); };
+        auto round = [=](double v, double e) { return e + 2*ub*(std::abs(v)+e)/(1-ub); };
+        std::vector<double> out((size_t)n*D);
+        for (int t=0;t<n;++t) {
+            std::vector<double> err(D), magnitude(D);
+            for (int s=0;s<K;++s) {
+                int ex=route(t,s,variant,n); if(ex<0 || ex>=E) continue;
+                std::vector<double> mid(F), me(F);
+                for(int f=0;f<F;++f) {
+                    double g=0,u=0,ag=0,au=0;
+                    for(int j=0;j<D;++j) {
+                        double x=unpack(input(t,j,variant));
+                        double a=x*unpack(oracle_gu[ex][f*D+j]);
+                        double b=x*unpack(oracle_gu[ex][(f+F)*D+j]);
+                        g+=a;u+=b;ag+=std::abs(a);au+=std::abs(b);
+                    }
+                    double ge=round(g,2*gamma(D)*ag), ue=round(u,2*gamma(D)*au);
+                    double sil=g/(1+std::exp(-g));
+                    double se=2*ge + gamma(D)*(std::abs(g)+ge);
+                    mid[f]=sil*u;
+                    me[f]=round(mid[f], std::abs(sil)*ue+std::abs(u)*se+se*ue);
+                }
+                double w=unpack(route_weight(t,s,variant,n));
+                for(int j=0;j<D;++j) {
+                    double value=0,e=0,abs_sum=0;
+                    for(int f=0;f<F;++f) {
+                        double d=unpack(oracle_dn[ex][j*F+f]);
+                        value+=mid[f]*d;abs_sum+=std::abs(mid[f]*d);e+=me[f]*std::abs(d);
+                    }
+                    e=round(value,e+2*gamma(F)*(abs_sum+e));
+                    err[j]+=std::abs(w)*e;
+                    magnitude[j]+=std::abs(w)*(std::abs(value)+e);
+                }
+            }
+            for(int j=0;j<D;++j)
+                out[t*D+j]=round(magnitude[j],err[j]+2*gamma(K)*magnitude[j]);
+        }
+        return out;
+    }
+
+    int run(int n, int variant, double* worst, int* n_bad, double* allowed_max) {
+        std::vector<uint16_t> hx(MAX_M * D), hw(MAX_M * K);
+        std::vector<int32_t> hi(MAX_M * K);
+        auto* xx = hx.data(); auto* ri = hi.data(); auto* rw = hw.data();
+        if (!xx || !ri || !rw) return RAD_E_INVAL;
+        /* Poison all persistent external slots, including tails outside n:
+         * a reused native context must not consume old ids, weights or x. */
+        std::fill(xx, xx + (size_t)MAX_M * D, pack(-0.5f));
+        std::fill(ri, ri + (size_t)MAX_M * K, E + 7);
+        std::fill(rw, rw + (size_t)MAX_M * K, pack(0.875f));
+        for (int t = 0; t < n; ++t) {
+            for (int j = 0; j < D; ++j) xx[(size_t)t * D + j] = input(t, j, variant);
+            for (int s = 0; s < K; ++s) {
+                const size_t at = (size_t)t * K + s;
+                int id = route(t, s, variant, n);
+                ri[at] = id;
+                rw[at] = route_weight(t, s, variant, n);
+            }
+        }
+        if (variant == 5 && ri[K - 1] != E)
+            return RAD_E_INVAL; /* assert nonnegative nonlocal ID was supplied */
+        if (variant == 4 && ri[(size_t)(n - 1) * K + (K - 1)] != E - 1)
+            return RAD_E_INVAL; /* assert last-token/last-slot survives setup */
+        int transfer = rad_memcpy_async(ctx.buf_ptr(x), xx, hx.size()*2, ctx.stream());
+        if (transfer != RAD_OK) return transfer;
+        transfer = rad_memcpy_async(ctx.buf_ptr(ids), ri, hi.size()*4, ctx.stream());
+        if (transfer != RAD_OK) return transfer;
+        transfer = rad_memcpy_async(ctx.buf_ptr(ew), rw, hw.size()*2, ctx.stream());
+        if (transfer != RAD_OK) return transfer;
+        transfer = rad_stream_sync(ctx.stream());
+        if (transfer != RAD_OK) return transfer;
+        const auto want = expected(n, variant);
+        batch = RadBatch{};
+        batch.phase = n > 1 ? RAD_PHASE_PREFILL : RAD_PHASE_DECODE;
+        batch.n_tok = n;
+        batch.n_seq = 1;
+        batch.step = ++steps;
+        active = this;
+        error = RAD_OK;
+        int rc = ctx.run_step(&batch);
+        active = nullptr;
+        if (rc != RAD_OK) return rc;
+        if (error != RAD_OK) return error;
+        RadEvent done = nullptr;
+        RadStream consumer = nullptr;
+        if ((rc = rad_event_create(&done)) != RAD_OK) return rc;
+        if ((rc = rad_stream_create(&consumer, 0)) != RAD_OK) { rad_event_destroy(done); return rc; }
+        rc = rad_event_record(done, ctx.stream());
+        int before = rad_event_query(done);
+        if (rc == RAD_OK) rc = rad_event_wait(consumer, done);
+        std::vector<uint16_t> output(want.size());
+        if (rc == RAD_OK) rc = rad_memcpy_async(output.data(), ctx.buf_ptr(y), output.size()*2, consumer);
+        if (rc == RAD_OK) rc = rad_stream_sync(consumer);
+        int after = rad_event_query(done);
+        std::fprintf(stderr, "F2S EVENT backend=%s native_stream_not_hipStream_t=1 query_before=%d query_after=%d rc=%d\n",
+            device_backend_name(), before, after, rc);
+        rad_stream_destroy(consumer); rad_event_destroy(done);
+        if (rc != RAD_OK) return rc;
+        if (before < 0 || after != 1) return RAD_E_STATE;
+        auto* got = output.data();
+        if (n == 8 && variant == 0)
+            std::fprintf(stderr, "F2S SAMPLE ref=%g native=%g (nonzero operand check)\n",
+                         unpack(want[0]), unpack(got[0]));
+        if (n == 1 && variant == 0 && (want[0] & uint16_t{0x7fff}) == 0)
+            return RAD_E_INVAL; /* independently expected nonzero BF16 value */
+        *worst = 0;
+        *allowed_max = 0;
+        *n_bad = 0;
+        // Compare every cell with the propagated BF16/f32 envelope below.
+        const auto bounds = error_bounds(n, variant);
+        int first_bad_row = -1, last_bad_row = -1, bad_rows = 0;
+        for (size_t j = 0; j < want.size(); ++j) {
+            const double ref = unpack(want[j]);
+            const double actual = unpack(got[j]);
+            const double diff = std::abs(actual - ref);
+            const double bound = bounds[j];
+            if (!std::isfinite(ref) || !std::isfinite(actual) ||
+                !std::isfinite(diff) || !std::isfinite(bound)) {
+                if (last_bad_row != (int)(j / D)) ++bad_rows;
+                last_bad_row = (int)(j / D);
+                if (first_bad_row < 0) first_bad_row = last_bad_row;
+                ++*n_bad;
+                *worst = std::numeric_limits<double>::infinity();
+                continue;
+            }
+            *worst = std::max(*worst, diff);
+            *allowed_max = std::max(*allowed_max, bound);
+            if (diff > bound) {
+                if (last_bad_row != (int)(j / D)) ++bad_rows;
+                last_bad_row = (int)(j / D);
+                if (first_bad_row < 0) first_bad_row = last_bad_row;
+                ++*n_bad;
+            }
+        }
+        if (*n_bad)
+            std::fprintf(stderr, "F2S BAD_ROWS M=%d variant=%d first=%d last=%d count=%d zero_based=1\n",
+                         n, variant, first_bad_row, last_bad_row, bad_rows);
+        return RAD_OK;
+    }
+};
+void arch_step(RadCtx* c, const RadBatch* b) {
+    if (active) active->block.step(c, b);
+}
+} // namespace
+
+int main() {
+    RadDeviceProps props{};
+    const int count = rad_dev_count();
+    if (count < 0) { std::fprintf(stderr, "F2S FAIL device inventory rc=%d\n", count); return 1; }
+    if (count > 0 && rad_dev_props(0, &props) != RAD_OK) {
+        std::fprintf(stderr, "F2S FAIL device properties\n"); return 1;
+    }
+    if (count == 0 || props.is_host_backend) {
+        std::fprintf(stderr, "F2S SKIP no visible device; no device proof (exit 77)\n"); return 77;
+    }
+    if (std::strcmp(props.arch, "gfx1100") != 0) {
+        std::fprintf(stderr, "F2S SKIP requires gfx1100 build (exit 77)\n"); return 77;
+    }
+    if (selected_provider() != "libr3d" && selected_provider() != "libr4d") return 1;
+    const int64_t event_baseline = rad_dev_live_events();
+    int64_t baseline[4]{}, counts[4]{};
+    for(int k=0;k<4;++k) rad_dev_alloc_totals(k, &baseline[k], &counts[k]);
+    int64_t arena = -1;
+    int failures = 0, cell_failures = 0, cells = 0, init_failures = 0;
+    for(int cycle=0;cycle<20;++cycle) {
+        {
+            Fixture f;
+            const int init_rc=f.init();
+            if(init_rc != RAD_OK) {
+                std::fprintf(stderr,"F2S FAIL init cycle=%d rc=%d miss=%s\n",cycle,init_rc,f.miss.c_str());
+                ++failures; ++init_failures;
+            } else {
+                if(f.y!=f.x) ++failures;
+                for(const auto& row:f.rows) std::fprintf(stderr,"F2S DEVICE ROW %s\n",row.c_str());
+                if(arena<0) arena=f.ctx.arena_bytes();
+                if(f.ctx.arena_bytes()!=arena) {
+                    std::fprintf(stderr,"F2S FAIL arena cycle=%d actual=%lld expected=%lld\n",
+                        cycle,(long long)f.ctx.arena_bytes(),(long long)arena);
+                    ++failures;
+                }
+                std::fprintf(stderr,"F2S ARENA cycle=%d live=%lld y_eq_x=%d record_passes=0\n",
+                    cycle,(long long)f.ctx.arena_bytes(),f.y==f.x);
+            }
+            auto cell = [&](int n, int v, const char* phase) {
+                double worst=0,allowed=0; int bad=0;
+                // An unusable fixture still gets a result for every scheduled cell.
+                const int rc=init_rc==RAD_OK ? f.run(n,v,&worst,&bad,&allowed) : init_rc;
+                const bool failed=rc!=RAD_OK || bad || !std::isfinite(worst);
+                ++cells;
+                if(failed) { ++failures; ++cell_failures; }
+                std::fprintf(stderr,"F2S MATRIX cycle=%d M=%d variant=%d rc=%d max_err=%g envelope=%g bad=%d phase=%s failed=%d\n",
+                    cycle,n,v,rc,worst,allowed,bad,phase,failed);
+            };
+            for(int n : {1,2,8,16,63,64,65,66,127,128,129})
+                for(int v : {0,1,2,3,4,5,6,7,8}) cell(n,v,"matrix");
+            for(auto nv : {std::pair<int,int>{65,4},{1,3},{65,7},{2,5},{65,0},
+                           {129,4},{1,3},{129,7},{2,5},{129,0}})
+                cell(nv.first,nv.second,"reuse");
+        }
+        for(int k=0;k<4;++k) {
+            int64_t bytes=0,count=0;rad_dev_alloc_totals(k,&bytes,&count);
+            std::fprintf(stderr,"F2S DESTROY cycle=%d kind=%d bytes=%lld cumulative_alloc_calls=%lld baseline_bytes=%lld initial_alloc_calls=%lld\n",cycle,k,(long long)bytes,(long long)count,(long long)baseline[k],(long long)counts[k]);
+            // Only live bytes return to baseline; allocation call counts are cumulative.
+            // Live events are checked separately below.
+            if(bytes!=baseline[k]) ++failures;
+        }
+        const int64_t events=rad_dev_live_events();
+        std::fprintf(stderr,"F2S DESTROY_EVENTS cycle=%d live=%lld baseline=%lld\n",
+            cycle,(long long)events,(long long)event_baseline);
+        if(events!=event_baseline) ++failures;
+    }
+    std::fprintf(stderr,"F2S %s cycles=20 cells=%d cell_failures=%d init_failures=%d failures=%d device_oracle=1 events=1; qualifies_nothing=1 done_sequence_UNTESTED=1\n",
+        failures ? "FAIL" : "PASS",cells,cell_failures,init_failures,failures);
+    return failures ? 1 : 0;
+}

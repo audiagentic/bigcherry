@@ -1,16 +1,10 @@
-# Reference — by concern
+# BigCherry reference
 
-Organized into topical subfolders. Cross-cutting/auto-generated docs stay
-at the top level.
+## Radiance
 
-## Engines
-
-- [Radiance](engines/radiance/README.md) — primary target: heterogeneous
-  AMD kernel components, remote MoE and the [patch and component catalogue](engines/radiance/ENHANCEMENTS.md).
-- [llama.cpp](engines/llamacpp/README.md) — active secondary engine: HIP
-  measured dispatch and the [patch catalogue](engines/llamacpp/PATCHES.md).
-- [Per-change documentation format](DOC_STRUCTURE.md) — owning Summary,
-  Outcome and Detail pages, with generated indexes.
+- [Overview and benchmarks](engines/radiance/README.md)
+- [Build and serving runbook](engines/radiance/RUNBOOK.md)
+- [Patch and component catalogue](engines/radiance/ENHANCEMENTS.md)
 
 ## Architecture
 
@@ -26,7 +20,6 @@ at the top level.
 | Document | What it is | When to read it |
 | --- | --- | --- |
 | [build/BUILD.md](build/BUILD.md) | Environment, recipes, cmake configuration | Building on hardware |
-| [build/PIN_BUMP.md](build/PIN_BUMP.md) | Bumping the pinned llama.cpp revision | Moving the pin forward |
 
 ## Testing
 
@@ -82,7 +75,7 @@ do not add compatibility redirect files under `docs/reference/`.
 
 | Document | What it is | When to read it |
 | --- | --- | --- |
-| [START_HERE.md](START_HERE.md) | Technical map of the two engines, extension points and evidence | Finding the relevant architecture or component reference |
+| [START_HERE.md](START_HERE.md) | Short guide to the Radiance reference | Finding the relevant architecture or component reference |
 | [CANDIDATES.md](CANDIDATES.md) | Auto-generated candidate inventory | Looking up a specific candidate's config |
 | [FINDINGS.md](FINDINGS.md) | Bugs and results notable outside bigcherry — kernel/llama.cpp/ROCm bugs, exceptional tunes | You just found something a stranger to this project would want to know about |
 | [TUNING-DETAIL.md](TUNING-DETAIL.md) | Pointer to archived generated report | Consult the tuning DB or `artifacts/reports/` for current numbers |
@@ -95,3 +88,8 @@ improvements, and coverage numbers.
 Historical originals are in [`docs/archive/`](../archive/) for provenance only;
 they are not current implementation or status guidance.
 
+
+## Parked work
+
+[llama.cpp](engines/llamacpp/README.md) is parked. Its [build notes](engines/llamacpp/BUILD.md),
+[patch catalogue](engines/llamacpp/PATCHES.md) and [pin procedure](build/PIN_BUMP.md) remain available.
