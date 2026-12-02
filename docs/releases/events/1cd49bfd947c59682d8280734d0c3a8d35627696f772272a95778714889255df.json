@@ -1,0 +1,16 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261202_102947_the-r9700-now-runs-at-its-stan_2507",
+  "files": [
+    "engines/radiance/examples/power-profiles.efficient.yaml",
+    "tools/tests/hardware/test_power_profiles.py",
+    "docs/evidence/2026-12-02-rsc30-reply-stability/README.md"
+  ],
+  "plan-item-ids": [
+    "PWR19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The shipped efficient power profile example and its test no longer apply a voltage offset to the R9700 (gfx1201). The core offset of -300 MHz and the 210 W cap stay; the two 7900 XTX cards are unchanged. Replies at temperature 0 vary under concurrent batching and the undervolt could not be cleared as a contributor.",
+  "timestamp-utc": "2026-12-02T10:29:47.386973Z",
+  "user-summary-candidate": "The R9700 now runs at its standard voltage in the efficient power profile, keeping its clock offset and power cap."
+}
