@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.11.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.10.0...bc-radiance-2041.11.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** rad0094 experimental native IQ8R quantised routed-expert host test (F1C cell 1) ([#2104](https://github.com/audiagentic/bigcherry/issues/2104)) ([ba63cfe](https://github.com/audiagentic/bigcherry/commit/ba63cfe773742bc689fadc795160195465b70f12))
+
 ## [2041.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.9.1...bc-radiance-2041.10.0) (2026-12-02)
 
 

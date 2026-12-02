@@ -1,0 +1,25 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_233219_radiance-runbooks-and-architec_8012",
+  "files": [
+    "docs/archive/radiance/PARITY-v1.14.0.md",
+    "docs/reference/README.md",
+    "docs/reference/architecture/FAMILY_MODEL.md",
+    "docs/reference/architecture/LLAMACPP_OVERVIEW.md",
+    "docs/reference/architecture/OVERVIEW.md",
+    "docs/reference/build/RELEASES.md",
+    "docs/reference/engines/llamacpp/README.md",
+    "docs/reference/engines/radiance/IMPLEMENTATION_NOTES.md",
+    "docs/reference/engines/radiance/LAYOUTS.md",
+    "docs/reference/engines/radiance/PARITY.md",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md",
+    "engines/radiance/README.md",
+    "engines/radiance/components/libr3/README.md",
+    "engines/radiance/configs/README.md",
+    "tools/env/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Bring maintained architecture, release, layout, serving, parity and tooling docs into line with Radiance v2.4.1; preserve older measurements and parked llama.cpp architecture; repair relative links.",
+  "timestamp-utc": "2026-12-02T23:32:19.566413Z",
+  "user-summary-candidate": "Radiance runbooks and architecture now match the shipped configuration and serving flow."
+}

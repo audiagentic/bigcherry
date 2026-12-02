@@ -7,8 +7,8 @@ operator authors is one native Radiance YAML per serving config ([configs README
 [radiance-native-config-x-bigcherry.md](../../../design/radiance-native-config-x-bigcherry.md)); the manifest is what the owner writes from it.
 This page is how to use them.
 
-**One configuration method.** A manifest is the whole configuration of an engine or helper start: what to serve, how, and (for a
-serving start) the memory plan it must admit. It embeds the exact bytes of the native YAML it was made from (`spec.native_config`:
+**One configuration method.** Author the native YAML; the serving owner records the admitted start in a manifest.
+The manifest describes what to serve, how to place it and the memory plan. It embeds the exact bytes of the native YAML it was made from (`spec.native_config`:
 the file, its SHA-256 and the resolution root), so a change to either half changes the plan key and the stored-manifest identity.
 Direct engine flags (`--tp`, `--kernels`, `--no-prefix-cache`, ...) are retired in favour of it. There is no v2 reader, no TOML
 catalogue of layouts and no `--set` on a managed start.
@@ -28,7 +28,7 @@ The owner makes it; an operator does not write one by hand.
 ```bash
 bc-serve start CONFIG --model-root DIR --run-dir DIR [--configs DIR] [--site SITE.toml] [--engine-binary PATH]
 bc-serve start CONFIG --native-config NAME.yaml --model-root DIR --run-dir DIR     # a YAML file other than the bundled one
-bc-serve explain CONFIG --native-config NAME.yaml --model-root DIR                 # the same admission, offline: no engine, helper or GPU
+bc-serve explain CONFIG --native-config NAME.yaml --model-root DIR                 # the same admission, offline: inspect without starting a server
 ```
 
 - `CONFIG` is the file name without `.yaml`: of `--configs DIR` (else `BIGCHERRY_CONFIGS`) when that source holds it,
@@ -36,7 +36,7 @@ bc-serve explain CONFIG --native-config NAME.yaml --model-root DIR              
   which is sealed like any config. The site file keeps machine facts, power and calibration; it carries no engine options.
 - The owner seals the YAML, asks the matched engine to inspect it (`radiance --bc-inspect-native-config`), reconciles the result with the
   `x-bigcherry` section and writes the manifest. The manifest is written in-process by the owner (there is no `--write-manifest` command). A manifest is immutable: an existing file is refused, and the result is read
-  back through the same strict reader the engine uses.
+  back through the owner's strict reader.
 - A serving manifest carries a **measured plan**. A named `serve` or `start` reuses the stored startup measurement for its reuse key from the
   work root's store (`--work-root`; the key is the model, the ordered cards with their VRAM and the memory-shaping engine settings; the full
   list is in the serving component's README). With nothing else changed the stored manifest is replayed; with another build, name, power
