@@ -82,6 +82,8 @@ RV4925: qualification matrix is per checkpoint/hash and format, not across diffe
 
 Owner helper-first: separate static native-helper release cohort from dynamic migration/adaptive cohorts. RUM19/RUM17 must pass applicable static numerical, exact-once, memory and latency gates including W4 regression and affected roles. Live moves off; unresolved RHP22/#1855/RAD46 failures remain blockers for affected dynamic/unsafe cells, never waive static failures. Full moving/soak/adaptive work later; do not require full RHP12 closure for independently qualified static cells.
 
+F5 GPU-free preparation: freeze exact same-checkpoint prompt/token/route/offered-arrival fixture, ABBA ordering, exclusions/noise rules, existing thresholds and measured resource receipt schema; exercise log join, missing/duplicate/stale and budget-negative cases with existing harness. Review actual baseline identity and affected static cells. No new GPU run until offline F1-F4 pass/review; then leased static W4/IQ8R/IQ2 cohorts. Moving/adaptive failures remain later gates.
+
 ## Change Log
 
 - 2026-11-01T22:51:55.015234+00:00 (created-by): Created by agent
@@ -114,3 +116,4 @@ Owner helper-first: separate static native-helper release cohort from dynamic mi
 - 2026-12-02T02:48:13.910711+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T05:07:57.444648+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T06:01:29.828233+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:23:30.951843+00:00 (updated-by): Updated: section:notes

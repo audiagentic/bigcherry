@@ -19,7 +19,7 @@ Model/role admission and qualification of native shared execution under RUM19. Q
 
 ## Steps
 
-A verify pinned model receipts and actual inventory from #2045, independent native admission. B Qwen35 IQ8R native static gfx1201/gfx1100, exact rows and constrained pools. C freeze Flash-Next W4 baseline and qualify RUM19 static cutover. D after RUM19 shared host/materialiser qualify Qwen IQ8R remote via native rows, RCS27 affected oracles; RCS29 only necessary row gaps. E DeepSeek text-only, spec=0, vision off, disk Engram, measured native plan and text inference; inspect draft exclusion, DSpark MXFP4 refusal and all real encodings. F native IQ2 helper on supported destination; independent same-checkpoint parity and capacity under 180 GB constraint; no need to wait for Qwen or W4 once eligible. G static release cells and explicit refusals; independent DSpark/vision qualification if supported, no forced fourth GPU. Moving/adaptive tests remain RHP11/12/09 later, not static admission dependency. No retired FP8 weight gate, no custom runner extension.
+F0 GPU-free verify actual pinned model receipts/inventory, native rad-kbench sparse skeletons and existing parser refusal evidence. F4 declare actual model metadata using matched native core/build/startup.cpp rad_tools_declare/rad_container_sources with explicit max_spec=0, mm_max_patches=0, context 2048, max_tok bands, rank/world and native provider hierarchy; save per-projection row/layout/activation/plane/geometry receipts, distinguish host available vs device candidate vs missing. Include exact Flash-Next W4 control, Qwen IQ8R TP1/TP2, DeepSeek IQ2 text/disk Engram; verify no DSpark/vision declarations. RUM14 selected real-payload tests and RUM19 shared native execution, RCS27 reference fixtures/compile only. Refuse unsupported rows/encodings, no custom runner or positive block FP8 gate. F5 review offline evidence and prepare measured admission/start/stop commands, fixed checkpoint prompts/routes and budget table. Only later lease GPU: W4 static cutover, Qwen native local and helper, DeepSeek independent text native/helper if fit, separate DSpark/vision. No forced fourth card/live moves; full model/role acceptance retained.
 
 ## Detailed Solution & Technical Design
 
@@ -40,6 +40,8 @@ arch/{qwen35_fp8,qwen35moe_w8a8,qwen4exp_fp8,deepseek41}; arch/common/{rad_block
 Card-free first: hash/size and rad-info inventory, all tensor roles and declared rows, native-vs-helper materialisation byte/scale/layout oracle, actual activation representation and grouped/one-row/tail formats, TP exact-once including protected/shared/draft and norm/HC combine. Wrong format, row, scale, shape or device refused before allocation/ownership; disabled handoff unchanged. GPU under lease only: native R9700 and XTX controls, constrained local tier, supported remote helper, then cross-owner only under RHP13 gate. RCS27 owns affected kernel oracle/coverage; RAD08/RHP12 quality and latency thresholds unchanged. Compare fixed checkpoint same-token logits, routes and independent reference; no cross-checkpoint KLD equivalence. No unsupported fallback or skipped row passes.
 
 RV4930: pin checkpoint hash -> rad-info planes/offsets -> native declarations and selected row/layout/activation -> whole/rank materialisation oracle -> role-specific GPU reference. Refuse incompatible geometry/scale/plane/format before reserve. Qwen verified metadata, not serving; DeepSeek assembled since RV4930, native declaration/inference still pending; no claim of GPU compatibility.
+
+Offline distinction: sparse skeleton metadata and rad-kbench --record seeded fixtures prove declaration/reference only; they contain no real weight data. RUM14 real source-backed selected bytes separate. Use host-only native resolver and compiled-row constraints to predict candidate device coverage; actual per-device code-object loading, kernel issue, plan and memory fit remain hardware gates. Set spec=0 and mm=0 explicitly; do not use native tool defaults that auto-declare draft/media. Include graph absence proof and projected memory charge, not parser-only success. No large full-model CPU load; bounded subsets and peak limits.
 
 ## Effort & Risk
 
@@ -88,3 +90,5 @@ Second validation: DeepSeek verified.json confirms assembled pinned SHA256/27819
 - 2026-12-02T06:01:05.935444+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:06:09.420644+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T06:06:22.544880+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T06:23:06.485784+00:00 (updated-by): Updated: section:steps
+- 2026-12-02T06:23:14.781077+00:00 (updated-by): Updated: section:validation

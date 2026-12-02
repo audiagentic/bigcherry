@@ -19,7 +19,7 @@ Owner correction 2026-12-02: helpers must execute native Radiance expert graphs,
 
 ## Steps
 
-H0 pin exact upstream and installed source, freeze existing W4 baseline, record active legacy deletion register and native interface proof. H1 build smallest matched-source native rad_core host (tools/CMakeLists.txt precedent), reuse Registry/Builder/Program/Ctx and device APIs; prove external routed compute with actual native declaration and issue, no full model, router or KV. H2 RUM14 selected materialisation and native readiness, preserve static ownership and transport tickets; bridge native AQL streams safely, no raw HIP event/stream cast. H3 static Flash-Next W4 cutover, disabled live moves, exact-once and affected RHP12 quality/latency. H4 Qwen IQ8R then independently DeepSeek IQ2 text, RUM17/RCS27; only native row gaps needed for these roles via RCS29, no global provider refactor. H5 delete active legacy compute/loader/format mapping and redundant conversion after parity, keep matched old bundle rollback. H6 prove upgraded native rows and shared kernel change consumed by both roles; release static supported models. Dynamic migration, general provider adoption, serving/TP/KV cleanup are later RUM16-B/C, not H1-H6 blockers. Unsupported model/arch cell explicit refusal; no waiver of model-level acceptance.
+GPU-free execution first: F0 freeze exact pin/ABI, model hashes, W4 known baseline and deletion inventory. F1 native rad_core host: RAD_WITH_HIP=OFF, use tools/startup native declarations, Registry/Builder/Program/Ctx; issue actual host reference routed subgraph with externally supplied routes, no model duplication. Compare engine and helper through same declaration/issue function; if host row absent, record named block, use native existing reference, do not implement separate math. F2 RUM14 selected loader with real bounded source slices. F3 integrate static ownership/transport using host backend native streams/events, test actual shared buffers/tickets, failures, cancellation and exact merge. F4 RUM17 real-model sparse declarations/row receipts, RCS27 compile and fixture checks (no card); F5 independent review and runnable leased test recipe. Then H3-H6 leased W4 cutover, IQ8R and independently DeepSeek IQ2, deletion after parity and matched-upgrade/shared-kernel proof. No GPU during F0-F5, no live moves, no general provider/serving/TP/KV cleanup. Keep old matched bundle rollback.
 
 ## Detailed Solution & Technical Design
 
@@ -38,6 +38,8 @@ Native core/build/rad_build.h, core/rad_core.h, core/runtime/ctx.h, issue.cpp, R
 ## Validation
 
 Card-free native declaration and row/operand/layout receipts; per-arch capability refusal before reserve, draft/shared/protected exclusion, RUM14 weight oracle. GPU: same-checkpoint, same-ISA identity where required, RCS27 independent row oracle, TP exactly-once, paired frozen-map and mixed-row prefill/decode, queue concurrency, resource peaks and cancellation. RHP12 strict existing gates and rollback. Two matched compositions prove a changed native row or supported encoding is consumed by both roles without a helper mapping; one shared kernel improvement exercises both roles.
+
+F1 test matrix: real native libref/libavx eligible row selection, M=1/2/8/16/64 and tail, empty route, mixed expert classes, GU/down group/shape, external route IDs and weights, protected/shared/draft exclusions, local vs helper result slots, repeat changed routes (recording disabled), missing row refusal before reserve. Use native tests/host_experts_test.cpp and runtime_test.cpp, core/build/startup.{h,cpp} rad_tools_declare/rad_container_sources (not another parser). Host reference equality is not device parity. F3 reuse mailbox_completion, owner_generation, generation_close, combine_epoch/pool, hook identity/retire, admission_ledger, moe_shm and segment_version tests; add actual CPU native context transport red/green tests, no fake positive result. Replay delayed/stale ticket, cancellation, duplicate/missing route, empty/split chunks, worker exit and repeated restart. Compile matched HIP targets without running them; report compiler/ABI, symbols, row/schema and unsupported bands. CPU stream tests do not prove AQL IPC or performance. No runtime-device entry until F5 review.
 
 ## Effort & Risk
 
@@ -75,3 +77,9 @@ Migration of the compute architecture is mandatory; lack of an eligible DeepSeek
 - 2026-12-02T06:00:33.161534+00:00 (updated-by): Updated: section:steps
 - 2026-12-02T06:00:42.560648+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T06:00:50.482343+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-02T06:22:34.824478+00:00 (updated-by): Updated: section:steps
+- 2026-12-02T06:22:42.593177+00:00 (updated-by): Updated: section:validation
+
+## Reviews
+
+- RV4937

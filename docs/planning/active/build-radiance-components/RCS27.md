@@ -139,6 +139,8 @@ RV4927: RUM17 owns model and backend admission, this item owns affected-row qual
 
 Helper-first qualification: run only affected actual W4/IQ8R/IQ2 native row/chain/layout/role cells for RUM19/RUM17 initial delivery, including shared kernel upgrade proof; retain full unrelated provider/kernel inventory later. Missing destination rows refused, no skipped passes. KAB01 and existing unit_harness reuse, no extra harness or complete libr3d migration requirement.
 
+F4 card-free-first: reuse native rad-kbench --skeleton/--record/--strict/--all-rows and unit_harness for affected expert op families only, actual pinned metadata and explicit text-only bounds, recorded host reference plus per-row source/compile schema and layout receipts. Do not interpret host fixture parity or HIP compile as device support. Mark missing rows/host reference skips, no fake passes. Defer timing-only/device replay to leased sequence after F5.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -181,3 +183,4 @@ Helper-first qualification: run only affected actual W4/IQ8R/IQ2 native row/chai
 - 2026-12-02T02:10:48.472480+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T05:08:20.501230+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T06:02:12.578316+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:23:22.831991+00:00 (updated-by): Updated: section:notes
