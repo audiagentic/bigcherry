@@ -105,3 +105,41 @@ burst = 4
 send_jitter_limit_ms = 250.0
 settle_s = 2.0
 request_timeout_s = 1800.0
+
+[workload.reuse-pressure-72]
+version = 1
+kind = "reuse"
+description = "RSC30 full-size comparison within the production 72 snapshot slots: 3 conversations near the longest session and 6 of 120K, 1.55 x the VRAM pool, every one returning once after push-out."
+pressure = true
+seed = 3101
+# Sized from the reference server (reuse.derive): conversations make the working set pool_multiple x the VRAM pool;
+# the RAM-tier arms need the host tier the fixture states (host_kv_mib) to hold it within ram_fraction of VRAM and RAM;
+# intervals are what the no-cache arm needs per turn at the measured prefill rate, times the margins.
+pool_multiple = 1.5
+ram_fraction = 0.7
+# Departs from the rule (about 84,000 MiB here): pinning that much made the host swap while page cache held its free
+# memory (2026-12-01). 61,440 MiB still holds what the working set leaves outside VRAM.
+host_kv_mib = 61440
+prime_margin = 1.1
+send_margin = 1.5
+# The share of a reply's decode time a turn adds to the server's busy time, replies overlapping in a batch.
+decode_share = 0.25
+return_sample = 0
+long_conversations = 3
+long_fraction = 0.9
+passes = 1
+shared_tokens = 1024
+first_tokens = 120000
+turn_tokens = 512
+reply_tokens = 128
+oneshot_every = 4
+oneshot_tokens = 2048
+hot = 2
+hot_gap = 2
+task_tokens = 1024
+tail_tokens = 256
+follower_offsets_s = [0.2, 1.0, 6.0]
+burst = 4
+send_jitter_limit_ms = 250.0
+settle_s = 2.0
+request_timeout_s = 1800.0
