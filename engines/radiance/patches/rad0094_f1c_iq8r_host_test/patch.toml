@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0094_f1c_iq8r_host_test"
+order = 94
+state = "untested"
+kind = "diagnostic"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM19"]
+requires = []
+conflicts = []
+tags = ["moe-routing"]
