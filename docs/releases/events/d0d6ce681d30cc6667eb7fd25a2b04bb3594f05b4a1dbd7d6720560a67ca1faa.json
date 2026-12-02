@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_105453_the-rum16-roadmap-is-reshaped_4604",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/active/patching-radiance-upstream/RUM20.md",
+    "docs/planning/active/patching-radiance-upstream/RUM21.md"
+  ],
+  "plan-item-ids": [
+    "RUM16",
+    "RUM19",
+    "RUM20",
+    "RUM21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM16 now closes with Delivery A; Delivery B and C are split into RUM20 and RUM21. RUM19 records the F1 slice-1 scope (bare BF16 external-route arm), moves quantised routed host issue and the mixed-class and helper result-slot cells to part C and F3, and adds an early leased single-card spike (F2s) to test a detached native expert context on a card before the F5 gate.",
+  "timestamp-utc": "2026-12-02T10:54:53.488236Z",
+  "user-summary-candidate": "The RUM16 roadmap is reshaped: the helper migration closes it, the rest is split into two follow-on plans, and an early single-card test of the riskiest claim is added."
+}
