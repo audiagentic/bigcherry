@@ -1,5 +1,8 @@
 # RUM19 F2s: device spike of the routed expert block on gfx1100 - rows, native events and arena lifetime pass; the M=129 tail fails
 
+> **Provider note (2026-12-03).** The run's log shows `F2S_PROVIDER=libr3d`: the rows came from upstream's separate native RDNA3 library `libr3d`, loaded from a development build, not from `libr3`, the library BigCherry deploys for gfx1100 (which compiles libr4d's units and re-exports them). The result therefore describes libr3d's rows and says nothing about production gfx1100 serving; whether libr3's `moe_scatter`, `moe_gemm` and `moe_gather` rows show the same M = 129 tail failure was not run: UNVERIFIED. Counts: 2,180 cells, 2,000 exact, 180 failures, all M = 129 and always output row 128; the verdict line ends `qualifies_nothing=1 done_sequence_UNTESTED=1`.
+
+
 2026-12-03, one `gpu` lease on one 7900 XTX (gfx1100), production stopped for the window, about one minute of test time. The test is the private `f2s_device_routed_test` (a fixture around the real routed-expert block declaration, `block.step`, on the native AQL backend, HIP-on, gfx1100 only; compiled from a private tree and not committed). Its own verdict line says `qualifies_nothing=1`: it is a spike, not a qualification. Inputs: 4 experts, hidden 128, expert width 256 (gate/up 512x128, down 128x256), arena 228 KiB charged to the VRAM budget. The source diagnosis of the failure is `codex-f2s/f2s-tail-report.md` (private scratch); this page cites its conclusions and marks them as inference.
 
 ## What ran

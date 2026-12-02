@@ -1,0 +1,194 @@
+I device: host backend, 1 device(s) [0:host]
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E declare: no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+E     no loaded kernel plugin declares op 'ar_hc_write'; did you mean 'hc_write'?
+declare rc=-8 ops=18446744073709551615 weights=18446744073709551615

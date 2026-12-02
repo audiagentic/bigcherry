@@ -1,0 +1,8 @@
+q35 exit 0
+fn exit 0
+ds exit 0
+q35 tp2 rank0 exit 1
+q35 tp2 rank1 exit 1
+fn tp2 rank0 exit 1
+fn tp2 rank1 exit 1
+ds-bytes exit 0
