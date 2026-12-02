@@ -28,6 +28,7 @@ build consumes promoted winners from a cache, rather than benchmarking
 during inference.
 
 See the [dispatch architecture](../../architecture/MMQ_CATALOG.md),
+[parked architecture overview](../../architecture/LLAMACPP_OVERVIEW.md),
 [patch system](../../patches/PATCH_SYSTEM.md) and
 [build reference](../../build/BUILD.md) for the implementation and
 validation boundaries.
