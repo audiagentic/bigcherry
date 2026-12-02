@@ -367,3 +367,36 @@ normalisation (score in numerator and denominator); identical-input ties go to t
 layout / relayout / pointer-table path, and ties between different inputs that round to the same f32 rank. Cross-arch comparison against libr4d on the R9700
 is a separate leased run. The checker rejects an unknown mode, empty matrices, `top_k > n_expert`, zero budgets, a K that is not a multiple of 256 and an
 unopenable hash file, and a run that checked nothing fails.
+
+## Long-context recall check
+
+`recall.py` (v1, completion style) and `recall2.py` (v2, chat endpoint with reasoning left on) ask a served model for a code buried in a deterministic filler of distinct sentences, at a target prompt size, and score the reply. Question: does the model still retrieve a fact at a given prompt length, on this build and config? It says nothing about general long-context quality, and one request at a time says nothing about several full-length sessions at once.
+
+```sh
+# a server is up (see the next section); BASE_URL is its address. Hours at 400K: run it detached.
+python3 tools/lab/radiance/recall2.py BASE_URL --out recall.jsonl --gate-sizes 4000,20000 --sizes 100000,250000,400000 --reset-cache
+python3 tools/lab/radiance/recall.py  BASE_URL --out recall-v1.jsonl --sizes 100000,250000,400000
+python3 tools/lab/radiance/recall2.py --selftest        # offline: prompts, calibration and scoring against an in-process fake server
+```
+
+v2 plants three needles (10, 50, 90 % of the prompt, three different sentence forms) and three decoys with near-miss rooms (25, 65, 97 %, the last after every needle), then asks for one needle, or for a room that is not in the text (expected answer `NOT FOUND`). Only the final answer scores (after the reasoning): correct means the asked code is in it and no other code or 8-hex string is; the not-in-text control is correct only when the answer says `NOT FOUND` with no code. The gate sizes (small prompts, four questions each) must all be correct or the run stops with exit 4 before any large size. Prompt length is calibrated from the server's own `prompt_tokens` and never exceeds `max_model_len - 2000 - max_tokens`; a size that cannot fit is recorded as skipped, never sent.
+
+**Result format.** One JSON object per line, appended and flushed, in `--out`. v2 fields: `size` (target), `depth` (10, 50, 90 or `none`), `rep`, `prompt_tokens` (server count), `ttft` and `wall_s` (seconds), `finish_reason`, `completion_tokens`, `correct`, `codes_in_answer`, `expected`, `final` (the scored answer), `think_chars`, `cached_tokens`, `target_error` (calibrated length against the target, fraction). A server fault writes an error line and exits 2. The file is resumable: finished (size, depth, rep) keys are skipped on a rerun. Exit codes: 0 done, 2 server error, 3 bad arguments or cannot size, 4 gate failed (v2). Keep the JSON lines with the result; an evidence page quotes the counts and the largest `prompt_tokens`.
+
+## Lab serving windows (`lab-window.sh`)
+
+`lab-window.sh` runs one window for a locally served native config: stop the running server, optionally install a release bundle and run Gate E, optionally run one command on the freed cards, then start the config again under an `agent-lease acquire` (default resource `gpu`, TTL 12 h) and wait for `/health`. It is the one script for what ad-hoc window and start scripts did, with these rules:
+
+- every transition (stop, install, Gate E, the command, the start, the health wait) is checked; the first failure ends the window, nothing after it runs, and a failed window says the server was not restarted;
+- the previous run directory is never deleted: it is renamed `RUN_DIR.prev-<UTC timestamp>` before the start;
+- "restarted" is printed only after `/health` answered while the lease holder process was alive; the holder's PID is in `RUN_DIR/lease.pid`;
+- no release path, host path or identity is built in: releases, config, run, work and model roots, and the log directory are arguments; `ROCM_PATH` comes from the environment.
+
+```sh
+bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engines/radiance/examples/qwen27b-tp3-2x440k.yaml \
+     --run-dir RUN_DIR --work-root WORK_ROOT --model-root MODEL_ROOT --log-dir LOG_DIR \
+     [--stop-root OLD_RELEASE_DIR] [--install-bundle DIR --install-tag TAG --install-root DIR] [--gate-e TAG --gate-e-result FILE] \
+     [--run 'COMMAND'] [--no-restart]
+```
+
+`LOG_DIR/steps` has one line per step with its exit code and UTC time. `engines/radiance/examples/qwen27b-tp3-2x440k.yaml` is an EXPERIMENTAL local lab config (2 x 450,560 tokens, static YaRN x4, trained context 262,144); its header states what was and was not verified. It is not a shipped config.
