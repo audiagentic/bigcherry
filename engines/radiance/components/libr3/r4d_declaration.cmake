@@ -21,9 +21,10 @@ list(APPEND declaration ${r4d_simd_objects})
 # R4D_DECLARATION and defines R4D_HAVE_GGML only when libquant sits beside it, and r4d_ds41_ggml.inc declares the
 # gemm_nt/moe_gemm/logits_gemm/embed_lookup ggml rows only under that definition. The first-block read above sees
 # neither, so without this the kernels were built for gfx11 but their rows were compiled out. Same condition and
-# same file list as libr4d, read from its own CMakeLists.txt.
+# same file list as libr4d, read from its own CMakeLists.txt. Opt-in: only a component that sets R3_DECLARE_GGML before including this file (libr3)
+# gets it; libr2 includes this file too and keeps exactly the declaration it had.
 set(r4d_have_ggml OFF)
-if(EXISTS ${RADIANCE_SRC}/libquant/lq_ggml_planes.cpp)
+if(R3_DECLARE_GGML AND EXISTS ${RADIANCE_SRC}/libquant/lq_ggml_planes.cpp)
   string(REGEX MATCH "if\\(EXISTS \\$\\{R4D_GGML_DIR\\}/lq_ggml_planes\\.cpp\\)[ \t\r\n]*list\\(APPEND R4D_DECLARATION([^)]*)\\)" _ "${r4d_cmake}")
   string(REGEX REPLACE "[ \t\r\n]+" ";" r4d_ggml_decl "${CMAKE_MATCH_1}")
   list(FILTER r4d_ggml_decl INCLUDE REGEX "\\.cpp$")
