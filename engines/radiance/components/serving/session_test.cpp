@@ -27,7 +27,7 @@
 #include <set>
 #include <sstream>
 #include <thread>
-#include <latch>
+#include <future>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -2134,11 +2134,12 @@ void recorder_parallel_endpoint_pulls_then_final_owner_snapshot() {
     c.behaviour["recorder_snapshot"] = recorder_fixture();
     const pid_t owner = c.owner();
     c.wait_state({"running"});
-    std::latch start(1);
+    std::promise<void> release;
+    const std::shared_future<void> go = release.get_future().share();
     std::vector<std::thread> callers;
     for (int i = 0; i < 6; ++i) {
         callers.emplace_back([&] {
-            start.wait();
+            go.get();
             const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
             assert(fd >= 0);
             sockaddr_in addr{};
@@ -2162,7 +2163,7 @@ void recorder_parallel_endpoint_pulls_then_final_owner_snapshot() {
             assert(Json::parse(result.substr(split + 4)) == recorder_fixture());
         });
     }
-    start.count_down();
+    release.set_value();
     for (auto& caller : callers) caller.join();
     assert(ss::control(c.run, "stop", 10s)->value("ok", false));
     assert(exit_code(owner) == 0);
