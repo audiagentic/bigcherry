@@ -1,82 +1,36 @@
-# Build and use BigCherry
+# Get started with BigCherry
 
-Radiance is BigCherry's primary target for mixed-generation AMD GPUs.
-llama.cpp remains an active secondary engine. See the
-[Radiance overview](docs/reference/engines/radiance/README.md) and
-[llama.cpp overview](docs/reference/engines/llamacpp/README.md).
+Start with Radiance. BigCherry packages it with AMD kernel libraries, remote
+expert workers and serving tools for supported model and GPU layouts.
 
-The examples use the `bigcherry` CLI from the repository root
-(`PYTHONPATH=tools`). Build lanes and patch selections are declared in
-`engines/<engine>/recipes.toml`.
+## Use a release
 
-## Radiance
+Open [GitHub Releases](https://github.com/audiagentic/bigcherry/releases)
+and look for a `bc-radiance` release. The
+[install instructions](docs/reference/engines/radiance/RUNBOOK.md#install-a-verified-release)
+show how to verify and install the runtime. Check the
+[configuration examples](engines/radiance/configs/README.md) for model,
+memory and GPU requirements before choosing a layout. After installation,
+`bc-serve init` can suggest a config for your cards and print the launch
+command. See [configuration setup](docs/reference/engines/radiance/RUNBOOK.md#a-config-for-a-new-host).
 
-```bash
-PYTHONPATH=tools python -m bigcherry build \
-  --lane radiance:stock:linux-radiance
-```
+## Build from source
 
-Radiance builds its engine and kernel libraries; BigCherry installs its
-additional components into the runtime bundle. The
-[Radiance runbook](docs/reference/engines/radiance/RUNBOOK.md) covers build
-lanes and A/B measurement. The [component catalogue](docs/reference/engines/radiance/ENHANCEMENTS.md)
-links to implementation and evidence for each extension.
-
-The strict C++ serving loader and engine manifest entry point are present.
-Helper manifest consumption and process supervision are still being
-implemented. The [serving component](engines/radiance/components/serving/README.md)
-describes the implemented interface.
-
-## llama.cpp
+From the repository root, build the standard Linux Radiance lane:
 
 ```bash
-PYTHONPATH=tools python -m bigcherry --engine llamacpp patches
-PYTHONPATH=tools python -m bigcherry --engine llamacpp pull --ref <upstream-revision>
-PYTHONPATH=tools python -m bigcherry --engine llamacpp audit
-PYTHONPATH=tools python -m bigcherry apply --source bigcherry
-PYTHONPATH=tools python -m bigcherry generate --arch all
+PYTHONPATH=tools python -m bigcherry build --lane radiance:stock:linux-radiance
 ```
 
-`pull` selects an upstream revision; `audit` checks the unpatched tree
-before the overlay and anchored patches are applied. `generate` produces
-measured-dispatch candidate artefacts. See the
-[pin and rebase reference](docs/reference/build/PIN_BUMP.md).
+The lane builds the pinned engine, kernel libraries and BigCherry components
+into a runtime bundle. See the [Radiance runbook](docs/reference/engines/radiance/RUNBOOK.md)
+for prerequisites and other build lanes.
 
-Builds select a source, build profile and platform:
+## Next steps
 
-```bash
-PYTHONPATH=tools python -m bigcherry build \
-  --lane <source>:<build>:<platform> \
-  --binary-relative-path bin/llama-server
-```
-
-Record and tune builds use a candidate inventory. Replay builds also need
-a winners cache. The selected recipe specifies those requirements.
-See the [build reference](docs/reference/build/BUILD.md) and
-[patch catalogue](docs/reference/engines/llamacpp/PATCHES.md).
-
-### HIP dispatch
-
-| Build mode | Input | Behaviour |
-| --- | --- | --- |
-| Native | — | Upstream kernel selection |
-| Record | `GGML_HIP_DISPATCH_DB` | Records operation signatures |
-| Tune | `GGML_HIP_DISPATCH_DB` | Measures eligible kernels |
-| Replay | `GGML_HIP_DISPATCH_CACHE` | Uses promoted winners; falls back to native on a miss |
-
-Record, tune and replay are separate compile-time modes, not runtime switches.
-Tune mode needs additional GPU memory for measurements. Record and tune data
-is flushed on clean process exit.
-
-## Validation
-
-```bash
-PYTHONPATH=tools python -m bigcherry doctor
-PYTHONPATH=tools python -m bigcherry check --default
-python -m pytest tools/tests -q
-```
-
-These checks cover repository and tooling behaviour; kernel performance
-and numerical quality require evidence from the model, workload and device
-under test. See [patch validation](docs/reference/testing/PATCH_VALIDATION.md)
-and the [experiment contract](docs/reference/experiments/EXPERIMENT_CONTRACT.md).
+- [Radiance overview](docs/reference/engines/radiance/README.md):
+  how the extensions fit together and what has been measured.
+- [Patch and component catalogue](docs/reference/engines/radiance/ENHANCEMENTS.md):
+  what each package does and its validation status.
+- [Testing reference](docs/reference/testing/README.md):
+  how to check a build or qualify a change.

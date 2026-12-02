@@ -744,6 +744,11 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/lab/radiance/iq6r_v4_verify_grams.py` | **TRANSITIONAL** | IQ6R-V4 lane (XDP10/XDP11): card-free sample audit of converted Grams against source Hessians; experiment-only. |
 | `tools/lab/radiance/hip_wrong_arch/launch_probe.hip` | **TRANSITIONAL** | IQ6R-V4 lane (XDP10/XDP11): HIP launch probe that must error, not SIGSEGV, on a wrong-architecture build; experiment-only. |
 | `tools/lab/radiance/hip_wrong_arch/run_matrix.py` | **TRANSITIONAL** | IQ6R-V4 lane (XDP10/XDP11): isolated ROCm HIP wrong-architecture A/B under an exclusive GPU lease; experiment-only. |
+| `tools/lab/radiance/recall.py` | **TRANSITIONAL** | `radiance` lab topic file; long-context needle recall check against a served model (completion style, three depths, calibrated prompt sizes, resumable JSON lines); offline selftest. |
+| `tools/lab/radiance/recall2.py` | **TRANSITIONAL** | `radiance` lab topic file; long-context recall v2 (chat endpoint, thinking on, decoys, a not-in-text control, a small-size gate before large sizes); imports recall.py; offline selftest. |
+| `tools/lab/radiance/lab-window.sh` | **TRANSITIONAL** | `radiance` lab topic file; one lab serving window: checked stop, optional install and Gate E, optional card command, restart with /health wait; never deletes the previous run directory. |
+| `tools/tests/lab/test_recall_tool.py` | **TRANSITIONAL** | Card-free tests of recall.py and recall2.py (their selftests against an in-process fake server). |
+| `tools/tests/lab/test_lab_window.py` | **TRANSITIONAL** | Card-free tests of lab-window.sh against fake bc-serve/bc-release/agent-lease programs. |
 | `tools/lab/rad42-bar-push/chunk_contract.py` | **TRANSITIONAL** | RAD42 CPU-only chunk-contract model and replay fixture; lab-only. |
 | `tools/lab/rad42-bar-push/critical_path_model.py` | **TRANSITIONAL** | RAD42 CPU-only stage/critical-path timing model; lab-only. |
 | `tools/lab/rad42-bar-push/test_chunk_contract.py` | **TRANSITIONAL** | RAD42 card-free chunk-contract regression checks; lab-only. |

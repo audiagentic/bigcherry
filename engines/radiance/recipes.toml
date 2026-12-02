@@ -231,3 +231,7 @@ cxx-compiler = "${RADIANCE_HOST_CXX}"
 [experiment.selected-load]
 description = "RUM14 F2 selected host loader seam; experimental only."
 patches = ["rad0092_selected_load"]
+
+[experiment.f2s-device-routed]
+description = "RUM19 F2s preserved failing device regression; experimental only, never promoted."
+patches = ["rad0093_f2s_device_routed_test"]

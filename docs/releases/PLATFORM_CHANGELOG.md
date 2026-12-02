@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.18.0...bc-platform-2.19.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** rad0093 experimental device spike test that preserves the M=129 regression ([#2098](https://github.com/audiagentic/bigcherry/issues/2098)) ([f9ca1f1](https://github.com/audiagentic/bigcherry/commit/f9ca1f174c0c2c55c92956f1ae570a7b4d95bb7b))
+
 ## [2.18.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.17.0...bc-platform-2.18.0) (2026-12-02)
 
 

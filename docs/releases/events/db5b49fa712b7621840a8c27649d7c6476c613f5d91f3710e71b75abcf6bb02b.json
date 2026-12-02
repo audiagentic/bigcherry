@@ -1,0 +1,22 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_212935_preserve-the-failing-f2s-regre_7609",
+  "files": [
+    "engines/radiance/patches/rad0093_f2s_device_routed_test/patch.toml",
+    "engines/radiance/patches/rad0093_f2s_device_routed_test/patch.py",
+    "engines/radiance/patches/rad0093_f2s_device_routed_test/f2s_device_routed_test.cpp.src",
+    "engines/radiance/patches/rad0093_f2s_device_routed_test/README.md",
+    "engines/radiance/patches/rad0093_f2s_device_routed_test/SUMMARY.md",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_rad0093_f2s_device_routed_test.py",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "README.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Package final RUM19 F2s test as experimental rad0093. Preserve 2180 cells, derived error bounds, exit-77 skip and failing M=129 regression. Correct cumulative allocation-call diagnostics; add minimal GPU CMake registration and fail-closed mechanics tests. Production compose check passes. HIP build pending resource availability; no device run or promotion.",
+  "timestamp-utc": "2026-12-02T21:29:35.634839Z",
+  "user-summary-candidate": "Preserve the failing F2s regression as an opt-in experimental managed patch, without a production fix or qualification."
+}
