@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0091_f1_native_routed_test"
+order = 91
+state = "untested"
+kind = "diagnostic"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM19"]
+requires = []
+conflicts = []
+tags = ["moe-routing"]

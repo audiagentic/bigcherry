@@ -151,6 +151,10 @@ needs = []
 # Experiments contain only unpromoted patches; promotion retires their memberships. Earlier experiments'
 # patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
 
+[experiment.f1-native-routed]
+description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
+patches = ["rad0091_f1_native_routed_test"]
+
 [experiment.tier-rank-kernels]
 description = "RSC21: the KV tiers resolve their copy kernels for each rank's card (rad0076)."
 patches = []
