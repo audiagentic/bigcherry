@@ -37,6 +37,8 @@ See docs/design/radiance-kernel-composition.md; extend existing owners.
 
 Synthetic groups, malformed/partial inventory, missing coverage, zero hashes, stale/failed reference, skipped and unconverged replay. Actual selected build, then discrete GPU tests under bounded lease.
 
+Kernel promotion gate: use current public ABI rad_add_plugin, rad_kernel_at, exact existing op schema, geometry/domain/device facts/weight layout and accurate live operand bounds, scratch and state/concurrency declarations. Prefer narrow overlay on proven winning cells; internal variant axes via RadTunable/tune_valid and native rad-tune, not helper env dispatch. Registry first-library-wins means no cross-library speed ranking. Use existing kbench_ab.py / rad-kbench --all-rows --bench with checked independent reference, redzones, cold/warm and real route shapes; exact fusion chain and layout inverse/shape hooks, no skip or timing-only pass. Prove hierarchy including base fallback on nonwinning cells, actual /graph plus issued/timed row, not metadata or priority alone. Native tuning cache candidate is not provider promotion. Promote only measured winning eligible cells under owner gate; revalidate on pin/ABI/source/device/config change. No new selector/registry/harness.
+
 ## Effort & Risk
 
 
@@ -187,3 +189,4 @@ RUM19 H3/H4a preservation register is a required affected-row input. Include leg
 - 2026-12-02T06:02:12.578316+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:23:22.831991+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:24:11.709463+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:38:50.940932+00:00 (updated-by): Updated: section:validation
