@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.13.0...bc-platform-2.14.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** promote rad0083_prefix_early_publish ([#2059](https://github.com/audiagentic/bigcherry/issues/2059)) ([b4178bd](https://github.com/audiagentic/bigcherry/commit/b4178bd9a96598c02f646283cd027d446b65099c))
+
 ## [2.13.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.12.0...bc-platform-2.13.0) (2026-12-02)
 
 
