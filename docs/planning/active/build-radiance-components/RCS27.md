@@ -37,6 +37,8 @@ See docs/design/radiance-kernel-composition.md; extend existing owners.
 
 Synthetic groups, malformed/partial inventory, missing coverage, zero hashes, stale/failed reference, skipped and unconverged replay. Actual selected build, then discrete GPU tests under bounded lease.
 
+Kernel promotion gate: use current public ABI rad_add_plugin, rad_kernel_at, exact existing op schema, geometry/domain/device facts/weight layout and accurate live operand bounds, scratch and state/concurrency declarations. Prefer narrow overlay on proven winning cells; internal variant axes via RadTunable/tune_valid and native rad-tune, not helper env dispatch. Registry first-library-wins means no cross-library speed ranking. Use existing kbench_ab.py / rad-kbench --all-rows --bench with checked independent reference, redzones, cold/warm and real route shapes; exact fusion chain and layout inverse/shape hooks, no skip or timing-only pass. Prove hierarchy including base fallback on nonwinning cells, actual /graph plus issued/timed row, not metadata or priority alone. Native tuning cache candidate is not provider promotion. Promote only measured winning eligible cells under owner gate; revalidate on pin/ABI/source/device/config change. No new selector/registry/harness.
+
 ## Effort & Risk
 
 
@@ -141,6 +143,8 @@ Helper-first qualification: run only affected actual W4/IQ8R/IQ2 native row/chai
 
 F4 card-free-first: reuse native rad-kbench --skeleton/--record/--strict/--all-rows and unit_harness for affected expert op families only, actual pinned metadata and explicit text-only bounds, recorded host reference plus per-row source/compile schema and layout receipts. Do not interpret host fixture parity or HIP compile as device support. Mark missing rows/host reference skips, no fake passes. Defer timing-only/device replay to leased sequence after F5.
 
+RUM19 H3/H4a preservation register is a required affected-row input. Include legacy W4H2 gate/up and down (real small and 9-32 token window), accurate W4 rows, native W4/i8a8h activation and layout chains, fused route/scatter, gated quant, gather and true transport. Compare same-ISA same-operands where compatible, otherwise independent dequantised/reference and whole-chain A/B with conversions. Native row wrappers must respect actual view extents and native streams, no raw HIP cast. Test both engine/helper selection; prove shared winning row not a separate helper kernel. Retain prior quality failures and no-regression; RCS29 broad adoption later.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -184,3 +188,5 @@ F4 card-free-first: reuse native rad-kbench --skeleton/--record/--strict/--all-r
 - 2026-12-02T05:08:20.501230+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T06:02:12.578316+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:23:22.831991+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:24:11.709463+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:38:50.940932+00:00 (updated-by): Updated: section:validation
