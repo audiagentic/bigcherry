@@ -53,6 +53,8 @@ bounded-writeback retains more distinct reachable tokens than copy-all on the sa
 
 RV4911: follow-up only after existing bounded-writeback gates. Investigate common deferrable transfer admission with RHP13 via native Mover/stager and IdleTiers copy pacing, not a new scheduler or merged KV/weight state machines. Demand progress and required reclaim are mandatory. Measure PCIe contention, no lock-held waiting, reject before mutation or safely abandon. Separate replay/hardware gate; existing acceptance unchanged.
 
+2026-12-02 status (evidence: docs/evidence/2026-12-02-rsc30-ram-cache-fullsize and docs/evidence/2026-12-02-rsc30-reply-stability). Done: copy pacing (#2020) and rad0084 histogram merged; early prefix publication stage 1 (#2016, rad0083) merged, default off, NOT yet run on cards (off against on A/B with staggered same-head arrivals, per-rank order, scheduler-hook cost, 262K check still to do). Full-size runs: restore correctness PASSED at stock and at XTX-only efficient power (6 restores, 436,352 tokens restored, 82,428 verify checks, 0 failures, 18/18 later replies identical at equal cached counts; return first token 4.0 s at 231K against about 143 s recomputed). B D D B (reuse-pressure-72, verify off): returning conversations first token 60 s -> 1.25 s median, tokens recomputed 984,267 -> 20,811, decode step p50 28.39 -> 28.11 ms, p95 inside spread, p99 42.5 -> 48.9 ms (about +6 ms, repeats in both on arms; cause not shown: records keep only p50/p95/p99, attribution design in the evidence page, needs a split histogram by copy/restore in flight). Limit found: 72 snapshot slots (max-num-seqs x (retention ladder + 1)) cap which conversations are resumable, probably also in production with the tier off; slot sizing from memory not designed. Reply differences seen during these runs were NOT caused by the tier (see PWR12 and the reply-stability evidence). Not done: soak (60 prompts >= 130K beside continuous decode, verify all), attribution run, slot sizing, copy-all removal, production default-on.
+
 ## Change Log
 
 - 2026-11-30T16:54:36.487499+00:00 (created-by): Created by agent
@@ -62,3 +64,4 @@ RV4911: follow-up only after existing bounded-writeback gates. Investigate commo
 
 - RV4911
 - 2026-12-02T00:42:25.754238+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T02:13:05.408251+00:00 (updated-by): Updated: section:notes

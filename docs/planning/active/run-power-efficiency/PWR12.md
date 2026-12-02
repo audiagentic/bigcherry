@@ -136,6 +136,8 @@ Floor-free mixed resident cohort completed both XTXs: 8/8 pass, 1614848 verified
 
 2026-11-29: back to pending because the owner delayed it. The delay is not evidence of completion; the stock-efficient-stock qualification and soak remain.
 
+2026-12-02 finding (docs/evidence/2026-12-02-rsc30-reply-stability): the shipped efficient profile on the R9700 (-100 mV, -300 MHz, 210 W) made served temperature-0 replies deviate silently (no fault) in 4 of 5 production-release starts and 5 of 5 starts of the isolated arm; -100 mV alone 1 of 5, cap alone 0 of 5, clock alone 0 of 5, stock 0 of 10, XTX pair efficient 0 of 5, R9700 at -75 mV with cap and clock 0 of 6 full-driver starts (shipped since 2026-12-02 by owner decision, ten-start rule not met). The existing hang-stress runs missed it, so a screening method must compare outputs. Kernel-level screening tried and failed to detect it: steady hammer of IQ8R/I8A8 GEMM and i8 attention at the power cap (mean 209 W of 210 W), burst mode with the other step kernels and link copies; slim serving screen (9 requests) caught the known-bad setting in 1 of 5 starts. The serving-level repeat driver (6 conversations of about 40K tokens, compare each reply with a stock run at equal cached counts) is the only working detector, about 4.5 min a start for pass A, deviating turns first appear 95 to 124 s after the first request. A model-free `with-profile PROFILE -- CHILD` operation in bc-serve does not exist (tools had to run beside an idle engine, needing gpu-headroom-mib). The rad0090 step probe (experimental, off) and the unit harness determinism and stress modes exist for the next attempt; level 2 per-operation hashes are not built.
+
 ## Change Log
 
 - 2026-11-25T22:42:31.992985+00:00 (created-by): Created by agent
@@ -185,3 +187,4 @@ Floor-free mixed resident cohort completed both XTXs: 8/8 pass, 1614848 verified
 - 2026-11-27T03:00:20.135494+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:41:57.644805+00:00 (updated-by): Updated: section:notes
 - 2026-11-29T02:42:36.542108+00:00 (state-transition): State: in_progress → pending
+- 2026-12-02T02:13:15.842459+00:00 (updated-by): Updated: section:notes

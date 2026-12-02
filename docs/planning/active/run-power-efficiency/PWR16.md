@@ -85,6 +85,8 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 
 2026-11-30 RV4897: PWR01 superseded here; whole-system measurement already explicitly bound to PWR16, not another launch matrix. Prior four-card idle result historical (5-6W each XTX, 6W tail, 20W R9700, 1.1% CPU). Existing ENG09 efficient-parity receipts may satisfy compatible throughput cells, not energy/stability/restore on their own. Preserve PWR17 ordinary-start source/status observation independent and PWR12 platform screen; no new profile or power writes.
 
+2026-12-02: the R9700 shipped efficient setting changed from -100 mV to -75 mV (with -300 MHz and 210 W) by owner decision after served replies deviated silently at -100 mV (docs/evidence/2026-12-02-rsc30-reply-stability). Acceptance for this model must include an output-comparison check against a stock run at equal cached counts, not only hang stress; 6 clean full-driver starts at -75 mV, ten-start rule and candidates -85/-90 mV not run. See PWR12 for the detectors tried.
+
 ## Change Log
 
 - 2026-11-26T08:12:38.552070+00:00 (created-by): Created by agent
@@ -109,3 +111,4 @@ Owner requested model selection: all 18 shipped native YAMLs select efficient as
 - 2026-11-29T02:42:41.364092+00:00 (state-transition): State: in_progress → pending
 - 2026-11-30T05:56:07.523366+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:56:15.447963+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T02:13:37.701636+00:00 (updated-by): Updated: section:notes

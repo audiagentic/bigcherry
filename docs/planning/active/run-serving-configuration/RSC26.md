@@ -62,6 +62,8 @@ RV4903: #1974 keeps latest steps 2-3 in REL01, carries only step 4 default/deriv
 Actual 2.4.1 rebase after #1973: rad0081_tier_verify fails only docs/GUIDE.md tier-verify-GUIDE-1 (expected one anchor, zero). 51/52 catalogue, 38/39 tier-offload, 34/34 stock clean. Narrow documentation anchor reconciliation and rerun full experiment before any tier test. No stock impact.
 - 2026-11-30 steps (1)-(3) done (bigcherry-2): (1) rad0081 `kv-tier-verify off|sample|all`, default off (#1973). (2) The failing load with the tier on, verify all, at the new efficient: clean twice (600 s each, 8 long prompts each). (3) Same build, tier on vs off, on the pushed-out 57K-token return: 3.37 s with all 56,704 tokens restored, verify_checked 10,632, verify_failed 0, same reply ids, against 26.76 s recomputed with the tier off (docs/evidence/2026-11-30-rsc26-tier-verify-gpu). Step (4), the default, is the owner's: the tier stays off by default in 2.3 (lead, 2026-11-30).
 
+2026-12-02: mixed-card restore (two gfx1100 ranks plus the gfx1201 rank, TP3) verified once: 6 restores, 436,352 tokens, verify 82,428 checked 0 failed, later replies identical to a tier-off reference at equal cached counts, at stock power and at XTX-only efficient power (docs/evidence/2026-12-02-rsc30-ram-cache-fullsize). The earlier hang class and the reply differences are tied to the R9700 efficient undervolt (-100 mV with the 210 W cap and -300 MHz), not to the host tier (docs/evidence/2026-12-02-rsc30-reply-stability); shipped efficient is now -75 mV by owner decision on limited evidence. RDNA2 (gfx1030) cannot run the engine: archs.yaml gives it the helper role and one format only, so a tier on it is stated unsupported from the config, not tested. Not done: stability soak on mixed cards at the shipped power setting.
+
 ## Change Log
 
 - 2026-11-29T23:35:27.767892+00:00 (created-by): Created by agent
@@ -72,3 +74,4 @@ Actual 2.4.1 rebase after #1973: rad0081_tier_verify fails only docs/GUIDE.md ti
 - 2026-11-30T10:19:34.419045+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:41:06.864255+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:42:24.732331+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T02:13:10.775649+00:00 (updated-by): Updated: section:notes
