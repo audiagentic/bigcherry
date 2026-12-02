@@ -1,6 +1,6 @@
 # rad0082_kv_cache_method
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC30
 
 ## Summary

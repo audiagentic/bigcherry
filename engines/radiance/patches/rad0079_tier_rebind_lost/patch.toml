@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0079_tier_rebind_lost"
 order = 79
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"

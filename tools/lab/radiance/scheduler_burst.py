@@ -175,6 +175,9 @@ def main() -> None:
     serving = root / "component/engines/radiance/components/serving"
     copy_snapshot(source, tree)
     copy_snapshot(component, serving)
+    # RSC30: the cache methods are a component too (rad0082 requires -DBC_KV_CACHE_CMAKE), copied beside the serving one.
+    kv_cache = root / "component/engines/radiance/components/kv-cache"
+    copy_snapshot(args.component_repo.resolve(strict=True) / "engines/radiance/components/kv-cache", kv_cache)
     if components.load(serving, "radiance").content_digest() != before:
         raise ValueError("component snapshot differs")
     # Recheck the live source once copied; do not build against a moving cache.
@@ -193,6 +196,7 @@ def main() -> None:
                  f"-DCMAKE_C_COMPILER={args.cc}", f"-DCMAKE_CXX_COMPILER={args.cxx}",
                  "-DCMAKE_C_COMPILER_LAUNCHER=ccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache",
                  f"-DBC_SERVING_V2_CMAKE={serving / 'bc_serving_v2.cmake'}",
+                 f"-DBC_KV_CACHE_CMAKE={kv_cache / 'CMakeLists.txt'}",
                  f"-DCMAKE_PREFIX_PATH={args.prefix_path}"]
     receipt = {"kind": "native-host-scheduler-screen", "source_slice_id": a.source_slice_id,
                "source_tree_oid": a.tree_oid, "source_revision": a.upstream_revision,
