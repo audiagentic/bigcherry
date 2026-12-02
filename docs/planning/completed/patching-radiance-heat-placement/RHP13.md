@@ -19,23 +19,27 @@ Owner direction 2026-11-01: heat-map allocation must drive placement in all scen
 
 ## Steps
 
-
+2026-12-02 design-only sequence (RV4912, state remains deferred): A inventory native MoveUnit/ResidencyTable/HeatEngine and helper ACTIVE map; B cost replay with RHP09/16; C budget/transfer coordination with RSC29 and post-RSC30; D selected expert materialisation via RUM14; E engine participant in existing RHP11 epoch; F forced cross-owner tests; G adaptive trials only after RHP12; H optional helper host/CPU tier only on measured need. First prove static TP2 + helpers on supported model. No implementation until existing hold and measured re-entry gate pass.
 
 ## Detailed Solution & Technical Design
 
 The allocator distinguishes execution owner, physical residency and the immutable weight source. The engine mover keeps providing local host<->VRAM mechanics; helper movers (RHP06) keep remote host->VRAM uploads; the common allocator decides both, and RHP11 epochs govern execution-site changes. The engine side must allocate weights its original skip-owned plan never loaded, accounting for the KV-cache and activation-arena slot loans. Changes to radiance core/place (incl. bc_moe_remote_place.h) go through a package-only bigcherry patch.
 
+Separate global (model, layer, expert) execution owner from per-rank physical residency and immutable file backing. Export immutable versioned snapshot with slot stride, tier, valid copies, reservations, in-flight/retiring allocations, loan type, measured costs and eligible kernel/row capabilities. Reuse native HeatEngine fast local policy; slow cost controller proposes owner changes and local envelopes, not a second allocator. Native Mover::issue/promote_to/drop/retire handles shadow/quarantine: permanent host promotions may release backing; flex loans retain backing, copyless reclaim; D2H only when unique source requires it. Use native weight declarations + RUM14 loader for whole helper expert or all TP shards; do not treat a skip-owned mapped placeholder as resident. Stage bounded destination slots before commit, verify every plane/all ranks, reserve budget against old+new and retire source only after old StepTickets drain. Reuse worker_epoch journal, change local-owner prohibition only after capability and readiness proof, and publish native residency and owner generation at same admitted boundary; abort before commit, recover forward after. No hot-path virtual dispatch or new HIP sync.
+
 ## Code Samples & Guidance
 
-
+Conceptual only: snapshot = native_residency_view + owner_generation + physical_budget_receipts; intent = (expert_key, expected_epoch, owner_to, placement_to, bytes, gain); reserve -> materialise -> ready(all ranks) -> quiesce -> commit -> retire -> reopen. Extend existing structs, never duplicate pointer map or journal.
 
 ## Files
 
-
+Native core/place/{planner,heat,mover,stager}.*, core/runtime/residency.h, core/engine.cpp tiering_dispatch, engine_bringup.cpp, expert_memory.h; BC rad0002 bc_moe_remote_place.h / abi/bc_moe_remote.h, moe-remote worker_epoch.h, engine_rank_coordinator.h, worker_move_slots.h, worker_policy_*; serving ledger/manifest; RUM14/RUM16. Use managed patches only.
 
 ## Validation
 
 Card-free allocator tests across tiers; replay of moves helper->engine and back with exact routing identity; RHP06-style forced churn across tiers; RHP12 gate on every declared layout.
+
+Add card-free native materialiser subset/whole/shard parity, no-op plugin parity, physical slots/backing charge/loan recall, stale generation and phase/report loss, all-rank reserve and readiness, failure injection at reserve/upload/quiesce/commit/retire, exactly-once route contribution and poisoned retired slots. GPU arms static/local mover vs helper-only vs shadow vs forced vs adaptive; fixed arrivals, equal capacity, matched kernels, P50/P95/P99, KLD, PCIe bytes/token and peak RAM. Reuse RHP12 thresholds, do not relax failures.
 
 ## Effort & Risk
 
@@ -49,6 +53,8 @@ Card-free allocator tests across tiers; replay of moves helper->engine and back 
 
 Experts move between engine and helpers without restart with correct budget accounting (including KV and arena loans); one allocator decides all tiers; RHP12 gate passes.
 
+One authority per execution owner and physical allocator; measured reduction in critical path or capacity with no safety/quality/latency regression. Existing hold and deferred state stay until measured need plus RHP11/12/16 gates; no RSC30 or REL01 scope expansion. Prove retirements via RUM16 actual deleted anchors/LOC and disabled equivalence.
+
 ## Notes
 
 Depends on RHP11, RHP06 and RHP04 stage 3. Plan source: GPT staged plan 2026-11-01. Supersedes the tiered host-cache part of RHP07.
@@ -58,6 +64,8 @@ Target-version coordination (RV4226, November 18): RUM05 implements this item's 
 Astra RV4229 supersedes the initial migration reservation suggestion in RV4226: target single-model Fleet bypasses its broker. RUM05 preserves existing measured per-BDF admission, exact ordered child-local devices in normal/offline paths and disjoint engine/helper cards. Do not add unused Fleet::grant hooks. RHP13 dynamic tier moves retain their own scope and gates; shared fleet reservations/reclaim are optional RUM10 after a real co-residency requirement.
 
 2026-11-30 RV4817: defer, not abandon owner direction. RUM05 admission does not deliver live tier moves. Retain all original design and acceptance, plus RHP07 conditional host cache and CPU-vs-copy admission design. Reopen only with measured capacity or critical-path need after RHP11/RHP12/RHP16 safety/quality gates, reuse native HeatEngine and epoch authority, no duplicate allocator or unused Fleet grant hooks. RSC26/RSC27 release scope unchanged.
+
+RV4912 review covers design refinement for deferred RHP13 (no new active review on deferred parent). Stage A/B may be planned and card-free research under active owners; do not interpret design as permission to enable movement.
 
 ## Change Log
 
@@ -77,3 +85,6 @@ Astra RV4229 supersedes the initial migration reservation suggestion in RV4226: 
 - RV4817
 - 2026-11-30T01:59:57.012749+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T02:04:20.609869+00:00 (state-transition): State: pending → deferred
+- 2026-12-02T00:44:02.769141+00:00 (updated-by): Updated: section:steps, section:files
+- 2026-12-02T00:44:21.655377+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
+- 2026-12-02T00:44:41.153431+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes

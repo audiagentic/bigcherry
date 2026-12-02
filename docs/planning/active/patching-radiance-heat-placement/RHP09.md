@@ -24,7 +24,7 @@ Absorbs RCS10 shared measurement/default/cache integration. Preserve native devi
 
 ## Detailed Solution & Technical Design
 
-
+Extend existing topology/cost calibration, not new solver/store: measure per-format, row bucket, phase, device BDF and link contention domain; local VRAM/host streaming, remote compute + activation handoff + combine, demand staging, migration and queue/critical-path costs. Use existing RHP09 calibration identity and RHP16 policy replay; estimate layer max/barrier and co-occurrence from bounded sampled route records, not summed expert time. Reserve capacity from native plan (RSC29); distinguish pinned host physical charge from logical weight bytes and migration overlap. Validate 2x gfx1100 engine + gfx1201/gfx1030 helpers against TP2 and R9700-engine controls; no fixed rank order or tail assumption.
 
 ## Code Samples & Guidance
 
@@ -37,6 +37,8 @@ Absorbs RCS10 shared measurement/default/cache integration. Preserve native devi
 ## Validation
 
 Card-free: synthetic PCI graphs, missing device, shared uplink, budget overflow, cache keys. Hardware: link repeatability within 10% idle; calibration picks today's W4H2 + 32-row configuration for XTX decode unless measurement says otherwise; predictor within 10% p50 / 20% p95 of held-out 24-row decode and 2048-row prefill layer completions; last-helper prediction correct on >=80% of well-separated cases.
+
+Held-out phase/row/topology prediction and uncertainty bounds; no move when unsupported or uncertainty exceeds gain. Record measured H2D/D2H contention with KV and TP traffic, actual bytes and critical path; leave automatic policy disabled until RHP12.
 
 ## Effort & Risk
 
@@ -55,6 +57,8 @@ Transferred RHP07: measured per-tier expert-row compute/transfer/queue cost, act
 Transferred RCS10: audit actual model/flags/device/shape-derived lane capacity versus actual_rows, row crossover and kernel choice, MTP/prefill/ubatch/slots/queue, memory/KV/host-pool/checkpoint/ngram budgets via existing native admission. Native typed YAML overrides only for actual choice, explain derived/override/skip and redundant override check, no hand-coded models, no getenv knobs. Derive classes from max sequences x (1+draft depth) with capacity/overflow bounds, actual_rows published before sequence; 4-row in 24-row lane within ~3% of 4-row helper time; no extra armed queue/poll. Preserve RAD12 four-class no-go and prior promoted RT128 evidence; only change on measured opportunity. Deterministic seeded shape/route replay (heat when present), optional bounded seconds/hard-cap calibration using existing helper replay, no extra engine/server or mandatory blocking ordinary start. Exact model/container/build/arch/topology/provider/control evidence validity, reuse existing store and inspect/clear/record hit or fresh, second start cache hit <0.5s or explicit reason; stale/incompatible fail closed. Flash-Next matched lane A/B within noise or better, second unseen synthetic shape without hand config, output identity, no unqualified default change.
 
 Retained original measurement: stable device identity/arch/backend/usable expert budget and PCIe path, measured link bandwidth and contention groups, concurrent size sweep 4KiB-21MiB (one card, two XTX, XTX+engine, tail+XTX, BAR push+GPU read where relevant and safe); p50/p95; reuse HL02 and real helper stage act/GEMM/write/queue/wake. Separate GPU-event and host-observed timing, piecewise serial + max rank critical path, no cross-clock subtraction. Default-on bounded calibration with opt-out per owner, defer if resources unavailable, no blocking ordinary RSC27 start. Held-out original p50 10%/p95 20% and last-helper >=80%, repeatability and cache budgets unchanged; preserve declared role/memory/capability constraints.
+
+Held-out phase/row/topology prediction and uncertainty bounds; no move when unsupported or uncertainty exceeds gain. Record measured H2D/D2H contention with KV and TP traffic, actual bytes and critical path; leave automatic policy disabled until RHP12.
 
 ## Notes
 
@@ -79,8 +83,6 @@ Owns measurement and cost-model validity for every layout; RCS10 owns default-on
 
 1. Reconfirm exact current Radiance source/ABI, recipe and RUM migration state; the 1.14.0/protocol-v19 references in historical notes are not the calibration target. Bind discovery to stable physical device identity and current native owner/resource admission receipts.
 2. Write the protocol, experiment or collector against current source; preserve one shared calibration schema/store and existing run-record integration. Card-free tests precede any GPU measurement, which requires the exclusive gpu lease.
-
-
 
 ## Change Log
 
@@ -107,3 +109,5 @@ Owns measurement and cost-model validity for every layout; RCS10 owns default-on
 - 2026-11-30T04:58:04.402399+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T05:03:42.276615+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:04:18.952833+00:00 (updated-by): Updated: section:notes
+- RV4905
+- 2026-12-02T00:34:58.585884+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria

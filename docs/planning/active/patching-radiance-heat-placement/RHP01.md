@@ -29,6 +29,8 @@ Radiance already asynchronously records each MoE router's `expert_count`, but `c
 
 The GPU already produces per-layer integer `expert_count` and `route_flush()` transfers banked contiguous rows to pinned host storage. Host later calls `Ctx::next_histogram(...)` and `HeatEngine::observe(..., reports)`. A 30-minute ownership policy tolerates stale heat; exact one-time accounting and bounded memory are more important than freshness. Run the old diagnostic `R3_MOE_WORKER_HISTOGRAM` only as a **temporary parity oracle**. Test that a bank cannot be overwritten while logically uncredited without an explicit loss counter; the correct fix may be retirement accounting, a larger ring or a deferred queue, determined from measurement.
 
+Reuse native xstats.h and credited observation boundary in Engine::tiering_dispatch/Ctx; RV4904 specifies source mapping, protected and remote IDs, phase/report coverage, bounded stream, diagnostic parity and retirement gates. Never duplicate GPU observation producer.
+
 ## Code Samples & Guidance
 
 
@@ -40,6 +42,8 @@ Pinned upstream `core/runtime/ctx.{h,cpp}`, `core/engine{,_priv}.h/.cpp`, `core/
 ## Validation
 
 Card-free deterministic tests for same-step multi-pass, missed/late events, ring overwrite, output ordering, reconnect/restart, all-VRAM static mode, deterministic mode and overflow counters. Hardware: no new per-router H2D/D2H; no mandatory device/stream synchronisation; histogram coverage and lag by phase measured; existing output/KLD unchanged; A/B throughput no meaningful regression.
+
+Compare pre-mask ordered route recording to native aggregate counts, deduplicate mirrored TP ranks; assert loss and stale coverage disable movement, zero added GPU transfers/events/stores.
 
 ## Effort & Risk
 
@@ -73,6 +77,10 @@ MEASURED 2026-11-04 (production layout flashnext-4gpu: R9700 engine, two 7900 XT
 2026-11-30 RV4820: RHP03 coverage telemetry transfers here; RHP11 owns coherent generation/snapshot, RHP16 decision state. Preserve live collector and matched-domain parity.
 
 2026-11-30 RV4861: absorbs VTP45 step5. rad0043_expert_stats_protected remains diagnostic-only (recipe rad0043-diagnostic; v1.17 receipt 1,998,240 counted selections). Revalidate exact current protected-expert counts and tensor labels used by expert-profile before lightweight promotion through MEN17; remove obsolete RADIANCE_DEBUG_ROUTING hooks only after native route record parity and RCS12 env guard tests. No second collector, no diagnostic-to-production pass assumed.
+
+RV4904 incorporated into design and validation.
+
+Reuse native xstats and credited histogram observation boundary; see RV4904 for exact design and parity/deletion gates.
 
 ## Staged plan (GPT analysis 2026-11-13)
 
@@ -198,3 +206,9 @@ No routing evidence is lost or overwritten; `upstream_dropped=0`, delay p95 2 st
 - 2026-11-30T01:58:22.365342+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:00:23.255047+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:50:35.467978+00:00 (updated-by): Updated: section:notes
+- RV4904
+- 2026-12-02T00:39:03.508643+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T00:41:52.506993+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T00:42:08.559758+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-02T00:42:14.211431+00:00 (updated-by): Updated: section:detailed_solution, section:validation
+- 2026-12-02T00:46:03.956534+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes

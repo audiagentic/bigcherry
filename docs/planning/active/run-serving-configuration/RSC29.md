@@ -25,6 +25,8 @@ REL02 follow-on; RSC11 native launch already delivered, do not repeat. Audit dup
 
 RUM16 source review, evidence docs/evidence/2026-11-30-rel02-patch-reduction/README.md section E: native Engine::plan already computes real facts, but rad0011 is not just a report; it mutates the expert/KV split via refit_serving_pools, publishes rank receipt and verifies admission before weights. Keep typed measurement and check protocol, minimal hooks; use native values where equivalent, never substitute log parsing or a parallel budget. RSC24 owns current runtime-data changes; preserve them.
 
+RV4910: native Engine::plan/VramFacts and final rank split own physical capacity. Extend existing ledger receipts to per-rank expert pools, helper reservations, retained backing, loan/staging/retiring bytes, Engram and KV headroom. Single-model fleet bypasses broker; no unused grant hook or new budget model.
+
 ## Code Samples & Guidance
 
 
@@ -36,6 +38,8 @@ components/serving/{v2,native_fleet_config.cpp,plan_cache.cpp,live_policy*}; moe
 ## Validation
 
 Native vs managed config/plan values, all shipped YAML, cache invalidation, failed admission, helper exact-once and drain, power restore, matched installed baseline.
+
+Cold/cached plans, changed topology/ownership and reserves, actual per-rank host/VRAM and helper transient peak; no double subtraction or overcommit.
 
 ## Effort & Risk
 
@@ -64,3 +68,8 @@ Coordinate rad0011 exclusively here with RUM16, no duplicate work; no full delet
 - 2026-11-30T05:41:11.561483+00:00 (updated-by): Updated: section:detailed_solution, section:notes
 - 2026-11-30T05:43:15.333995+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-11-30T06:13:41.136444+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4910
+- 2026-12-02T00:42:20.066173+00:00 (updated-by): Updated: section:detailed_solution, section:validation
