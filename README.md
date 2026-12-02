@@ -1,53 +1,23 @@
 # BigCherry
 
-BigCherry builds, patches and tests LLM inference engines against pinned
-upstream releases. The main focus is **Radiance** on heterogeneous AMD
-systems: RDNA2 and RDNA3 GPUs run alongside RDNA4, with remote MoE experts
-distributed across cards. **llama.cpp** remains an active secondary engine.
+BigCherry builds and tests inference engines for AMD GPUs. The focus is
+**Radiance on mixed-generation Radeon systems**: an RDNA4 card can run the
+model while RDNA2 and RDNA3 cards handle selected experts.
 
-## Engines and changes
+## What BigCherry adds
 
-| Engine | Upstream pin | Catalogued changes | Main additions |
-| --- | --- | --- | --- |
-| [Radiance](docs/reference/engines/radiance/README.md) | **v2.4.1** | **61 patches**, 6 components | RDNA2/3/4 kernels, remote experts, placement and serving manifest |
-| [llama.cpp](docs/reference/engines/llamacpp/README.md) | **b11552** | **150 patches** | HIP kernel tuning, measured dispatch, multi-GPU reductions |
+- **AMD kernels:** additional matrix, attention, quantisation and reduction
+  kernels for RDNA2, RDNA3 and RDNA4.
+- **Remote experts:** run selected parts of a mixture-of-experts model on
+  helper GPUs, with placement that accounts for each card's memory and bandwidth.
+- **Serving:** pick a model and GPU layout, check that it fits, and keep a
+  record of the configuration that ran.
 
-**Radiance.** The `libr2`, `libr3`, `bc-gfx12` and `bc-iqr` components add kernels
-for different AMD generations. Remote-MoE workers exchange routed expert
-results with the engine over pinned host memory. The main validated engine
-patches provide the remote hand-off and a HyperConn up-mix kernel selector.
-The released bc-radiance 2041.x line uses upstream Radiance v2.4.1 and
-native Radiance YAML. The admitted configuration and device/helper plan are
-recorded for replay; matched multi-card quality and performance qualification
-remains outstanding.
-[Components and patches](docs/reference/engines/radiance/ENHANCEMENTS.md).
+See [what each patch and component does](docs/reference/engines/radiance/ENHANCEMENTS.md).
+The catalogue distinguishes validated packages from experiments and diagnostics.
 
-**llama.cpp.** BigCherry records real HIP matrix operations, measures kernel
-candidates and replays selected implementations, falling back to upstream
-dispatch on a miss. Patch packages add dispatch hooks, kernel geometry
-controls, adaptive AllReduce and selected AMD kernel fixes.
-[Main changes](docs/reference/engines/llamacpp/README.md) ·
-[Patch catalogue](docs/reference/engines/llamacpp/PATCHES.md).
+## Get started
 
-Package counts include experimental, superseded and rejected work, not only
-patches selected for production. Radiance has 43 validated patches;
-llama.cpp has 70.
-
-## Radiance v2.4.1 benchmarks
-
-The [REL02 candidate](docs/evidence/2026-11-30-rel02-2.4.1-regression/README.md)
-was tested on these layouts. The results are for that build and setup.
-
-- [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md):
-  2,286 tok/s at 44K document prefill, 121.8 tok/s single-stream and
-  290.1 tok/s across six streams. Speed was measured under the former R9700
-  undervolt. A separate BF16 comparison measured 0.000836 mean KLD and
-  97.852% top-1 agreement.
-- [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md):
-  3,707 tok/s document prefill, 2,424 tok/s Long-7 and 2,481 tok/s Long-8
-  at stock power with live placement off.
-
-[Build and use](GETTING_STARTED.md) ·
-[Technical reference](docs/reference/README.md) ·
-[Evidence](docs/evidence/) ·
-[Current designs](docs/planning/)
+1. [Choose a release or build Radiance](GETTING_STARTED.md).
+2. [See the Radiance layouts and v2.4.1 benchmarks](docs/reference/engines/radiance/README.md).
+3. [Find detailed build, serving and test documentation](docs/reference/README.md).
