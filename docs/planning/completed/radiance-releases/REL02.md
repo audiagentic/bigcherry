@@ -2,7 +2,7 @@
 id: REL02
 order: 0
 plan: radiance-releases
-state: in_progress
+state: completed
 created-at: '2026-11-30T00:08:47.380009+00:00'
 breadth: ''
 skill: ''
@@ -166,3 +166,4 @@ Main f68091143 reconciled (release metadata and prior Gate E evidence only). rad
 - 2026-12-02T01:09:44.760103+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T01:10:41.771860+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:24:46.021601+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:30:55.936640+00:00 (state-transition): State: in_progress → completed
