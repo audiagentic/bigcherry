@@ -2,6 +2,7 @@
 
 // Lane route inverse, token reduce and publish kernels (pure move of moe_remote_gpu.h, RCS02).
 #include "moe_lane_common.h"
+#include "lane_publish_contract.h"
 
 namespace r3_moe_gpu {
 
@@ -157,7 +158,7 @@ __global__ void lane_stage_stamp(r3::moe_shm::Request* q, uint32_t i) {
 
 __global__ void lane_publish_done(r3::moe_shm::Request* q, uint32_t* done_sequence, uint32_t sequence,
                                   const uint32_t* publish_limit) {
-    if (blockIdx.x || threadIdx.x || sequence > __atomic_load_n(publish_limit, __ATOMIC_RELAXED)) return;
+    if (blockIdx.x || threadIdx.x || !r3::lane_publish::permitted(sequence, __atomic_load_n(publish_limit, __ATOMIC_RELAXED))) return;
     q->trace[4] = wall_clock64();   /* R3_MOE_WORKER_TRACE: this device's clock */
     /* No Request completion words: the GPU engine proves completion by the lane's done_sequence alone, and each mapped
      * store here would sit between the helper's work and the release the engine waits on. The lane's epoch/slot are for

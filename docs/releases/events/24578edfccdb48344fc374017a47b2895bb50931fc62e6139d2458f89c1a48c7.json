@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_172808_a-plan-now-covers-making-deeps_3773",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM22.md"
+  ],
+  "plan-item-ids": [
+    "RUM22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New plan item RUM22 records the owner decision to make DeepSeek IQ2 text runnable on the XTX pair: gfx11 native IQ2 expert and scored-router rows (libr3, unit-harness proof), then IQ2 helper execution through the native shared path after RUM19, then a measured leased fit.",
+  "timestamp-utc": "2026-12-02T17:28:08.914819Z",
+  "user-summary-candidate": "A plan now covers making DeepSeek IQ2 run on the two 7900 XTX cards, starting with the missing gfx11 kernel rows."
+}

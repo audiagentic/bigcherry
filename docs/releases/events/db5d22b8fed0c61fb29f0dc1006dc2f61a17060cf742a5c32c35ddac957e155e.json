@@ -1,0 +1,19 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_173921_add-host-transport-ownership-t_2619",
+  "files": [
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/f3_completion_contract_test.cpp",
+    "engines/radiance/components/moe-remote/f3_ticket_contract_test.cpp",
+    "engines/radiance/components/moe-remote/f3_cancel_contract_test.cpp",
+    "engines/radiance/components/moe-remote/lane_publish_contract.h",
+    "engines/radiance/components/moe-remote/moe_lane_reduce.h"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add three host-only retained-transport contract tests for completion/quiescence, delayed ticket replay/generation refusal, and cancellation around residency/admission ownership transitions. Share only the unchanged publish-limit eligibility predicate with lane_publish_done. Component CPU build and 15 selected CTest tests pass; fourteen copied-header mutations and two fixture negative controls fail as expected. Stop before duplicate/missing route boundary extraction, which exceeds the permitted small seam. No native expert execution, device memory ordering, GPU qualification or materialization-commit cancellation claim.",
+  "timestamp-utc": "2026-12-02T17:39:21.995409Z",
+  "user-summary-candidate": "Add host transport ownership tests; native integration and device qualification remain pending."
+}

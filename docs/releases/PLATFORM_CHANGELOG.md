@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.18.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.17.0...bc-platform-2.18.0) (2026-12-02)
+
+
+### New and changed
+
+* **lab:** ggml-row-check, the correctness gate for the gfx11 ggml rows ([#2085](https://github.com/audiagentic/bigcherry/issues/2085)) ([000472a](https://github.com/audiagentic/bigcherry/commit/000472ad33459fe73feb525743f7b2d7ac88c679))
+
 ## [2.17.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.16.0...bc-platform-2.17.0) (2026-12-02)
 
 
