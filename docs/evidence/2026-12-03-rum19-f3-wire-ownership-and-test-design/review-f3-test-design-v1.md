@@ -1,6 +1,6 @@
-# Review: f3-test-design.md (claude27b-3, F3 host-only transport test design)
+# Review: f3-test-design.md (F3 host-only transport test design)
 
-Reviewer: claude27b-rev, 2026-12-02. Read-only; no GPU, no builds.
+Review of 2026-12-02 (independent). Read-only; no GPU, no builds.
 
 ## Method
 
@@ -11,7 +11,7 @@ Reviewer: claude27b-rev, 2026-12-02. Read-only; no GPU, no builds.
   offsets 600-615, 1290-1310 only; moe_mailbox_ops.hip 1,988 lines — ten cited ranges totalling ~950 lines).
 - Checked the required-case coverage against RUM19.md:44 (Validation, F3 paragraph) and the lead's case list.
 - Checked the red-mutation naming per test and the card requirement per test.
-- Claims the design marks **[via wire doc] / [via ownership doc]** inherit bigcherry-2's verification; I
+- Claims the design marks **[via wire doc] / [via ownership doc]** inherit the verification notes; I
   directly re-checked every via-doc claim in the table below that I could (all 7 held). Claims I could not
   open are listed in §E, not silently passed.
 
@@ -188,7 +188,7 @@ Also worth noting (not a defect): D1's "bit-for-bit release/system-scope semanti
 
 ## E. Unverified register (not read by me this round)
 
-- **Via wire/ownership doc (inherit bigcherry-2's verification):** `moe_remote_hook.cpp:52-53,574,587,593,606-619,776,1199,1244,1250,1259`; `moe_remote_gpu.h:61-74,715-722,1350-1363`; `worker_epoch.h:974-976,1124-1125`; `worker_container.h:12`; `worker_bootstrap.h`; `bc_moe_remote_block.h:74-78,86-87,95-112,231`; `rad_block_moe_q.h:1739-1740,2232,2380-2395,323-327,343`; `moe_remote_shm.h:488-518`. **Every via-doc claim I did re-check (7: #47, 48, 50, 51, 52, 53, 54) held.**
+- **Via wire/ownership doc (inherit the verification notes):** `moe_remote_hook.cpp:52-53,574,587,593,606-619,776,1199,1244,1250,1259`; `moe_remote_gpu.h:61-74,715-722,1350-1363`; `worker_epoch.h:974-976,1124-1125`; `worker_container.h:12`; `worker_bootstrap.h`; `bc_moe_remote_block.h:74-78,86-87,95-112,231`; `rad_block_moe_q.h:1739-1740,2232,2380-2395,323-327,343`; `moe_remote_shm.h:488-518`. **Every via-doc claim I did re-check (7: #47, 48, 50, 51, 52, 53, 54) held.**
 - **Outside moe-remote (native core):** `rad_types.h:341`, `rad_device.h:17,19,55-59,62-77`, `dispatch.cpp:933-934` (the FX2 HOST_WAIT-event claim).
 - **Test bodies I did not open:** `mailbox_completion_test.cpp:132-181`; `owner_generation_test.cpp` (all cited ranges); `generation_close_test.cpp` (all); `hook_identity_test.cpp`, `hook_retire_test.cpp`; `moe_remote_epoch_test.cpp` (all); `forced_move_test.cpp` (all); `moe_mailbox_lifetime_test.cpp:19-30`; `moe_v26_gpu_contract_test.cpp:142-199`; `ticket_replay_test.hip` (all, incl. the header quote in §3); `route_compact_test.hip`; `tp_exactly_once_test.cpp:109-417,494-542`; `combine_epoch_test.cpp:28-307`; `moe_remote_shm_test.cpp:29-186,235-239`.
 - The design's own §5 honestly marks the same set (it names `combine_f16.h`, the combine test bodies, and the worker-side files as UNVERIFIED there too). Its honesty markers are consistent with what I found.

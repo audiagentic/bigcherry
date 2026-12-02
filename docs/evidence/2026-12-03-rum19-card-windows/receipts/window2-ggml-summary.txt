@@ -1,0 +1,18 @@
+== rows present in the plugin
+moe_gemm_ggml_qk256_gemv       present
+moe_gemm_ggml_qk256_tiled      present
+gemm_nt_ggml_qk256_gemv        present
+gemm_nt_ggml_qk256_tiled       present
+router_scored_topk_f32         present
+== checker selftest
+  selftest-routing                                          1 checks    0 failed
+  selftest-sparse-bound-tight                               1 checks    0 failed
+  selftest-sparse-rows                                      1 checks    0 failed
+== card stage (lease held; the command sees only its card)
+stage A process 1 rc=0: SUMMARY 547 checks, 0 failed RESULT PASS 
+stage B process 1 rc=0: SUMMARY 8286 checks, 0 failed RESULT PASS 
+stage A process 2 rc=0: SUMMARY 547 checks, 0 failed RESULT PASS 
+stage B process 2 rc=0: SUMMARY 8286 checks, 0 failed RESULT PASS 
+stage A: two processes, identical output hashes (93 cases)
+stage B: two processes, identical output hashes (22 cases)
+RESULT PASS (read runA-1.txt and runB-1.txt for the |y-ref|/bound ratios; every ratio must stay <= 1)

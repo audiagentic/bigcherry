@@ -57,6 +57,8 @@ RCS30 disposition: retain bc-gfx12 in 2.4.1 baseline; own any later native provi
 
 Owner 2026-12-02 helper-first: broad libr3d/libhalo adoption, private-symbol removal and provider shrink remain later P2; retain RCS15-18 historical nonadoption, RCS23 overlays, KAB01/RCS27 tools. Only actual missing or incompatible native rows blocking RUM19/RUM17 static W4/IQ8R/IQ2 may be addressed early, with affected oracle/performance. Existing qualified libr3/libr2/libbciqr/libbcgfx12 rows can serve shared native runtime if eligible. No blanket native provider substitution or rebuild of all families as helper gate.
 
+Native plugin audit: libbciqr is registered via rad_add_plugin, has origin/exclusion ownership, but dlsym private layout/launch and mangled split-counter/narrow helpers couples it to libr3/libr4d. Both overlays return concurrent=0, several IQR rows lack opd_shape; quantify lost overlap and fixture gaps, never flip concurrency without state isolation proof. libbcgfx12 installed but absent from checked shipped YAML hierarchies; no assumed pickup. Audit actual effective settings/graph and delegation, avoid broad first-library match or private fallback that masks winner. Native callbacks/shared provider source or minimal managed patch if private shared state essential. Broad cleanup later; only affected W4/IQ8R blockers now. Preserve owned faster rows, origin integration and archive/rollback.
+
 ## Change Log
 
 - 2026-11-30T04:22:54.499538+00:00 (created-by): Created by agent
@@ -65,3 +67,4 @@ Owner 2026-12-02 helper-first: broad libr3d/libhalo adoption, private-symbol rem
 - 2026-11-30T05:44:48.645589+00:00 (updated-by): Updated: priority='P2'
 - 2026-11-30T07:23:17.187077+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:01:22.091441+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:38:58.751573+00:00 (updated-by): Updated: section:notes

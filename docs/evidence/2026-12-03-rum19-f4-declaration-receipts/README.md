@@ -65,18 +65,22 @@ DSpark/vision/MTP/encoder check: no weight or op in the declared Program matches
 
 
 ## Qwen3.8-Flash-Next W4NL64 (arch plugin qwen4exp_fp8; 512 experts, top-10, 1 shared)
+Routing rows are split by geometry: 44 layers without a `protect=` list and four layers that carry one (protected experts), whose geometry string differs only by that list. `router_topk`, `moe_gather` and `gated_quant_fp8` have no protected variant (48 each).
 Declared 1538 ops, world 1 rank 0, context 2048. Plugins loaded: libavx, libref, deepseek41, qwen35_w8a8, qwen35moe_exl3, qwen35moe_fp8, qwen35moe_w8a8, qwen4exp_fp8, libquant.
 
 | op | geometry (incl. activation dtype) | count | host row (band) | weight source encoding -> layout, stored dtype, planes | status |
 |---|---|---:|---|---|---|
 | router_topk | n_expert=512 top_k=10 norm=1 dtype=bf16 | 48 | libavx/avx_router_topk (M <= 2048) | no weights | HOST-RESOLVED; device NOT EVALUATED |
-| moe_scatter | n_expert=512 top_k=10 expert_base=0 | 48 | libavx/avx_moe_scatter (M <= 2048) | no weights | HOST-RESOLVED; device NOT EVALUATED |
-| router_topk_scatter | n_expert=512 n_local=512 top_k=10 norm=1 dtype=bf16 expert_base=0 | 48 | libavx/avx_router_topk_scatter (M <= 102) | no weights | HOST-RESOLVED; device NOT EVALUATED |
+| moe_scatter | n_expert=512 top_k=10 expert_base=0 | 44 | libavx/avx_moe_scatter (M <= 2048) | no weights | HOST-RESOLVED; device NOT EVALUATED |
+| moe_scatter | n_expert=512 top_k=10 expert_base=0 + `protect=<list>` | 4 (one each: `protect=122,143,399,445`, `290,392`, `292,350`, `407,496`) | libavx/avx_moe_scatter (M <= 2048) | no weights | HOST-RESOLVED; device NOT EVALUATED |
+| router_topk_scatter | n_expert=512 n_local=512 top_k=10 norm=1 dtype=bf16 expert_base=0 | 44 | libavx/avx_router_topk_scatter (M <= 102) | no weights | HOST-RESOLVED; device NOT EVALUATED |
+| router_topk_scatter | n_expert=512 n_local=512 top_k=10 norm=1 dtype=bf16 expert_base=0 + `protect=<list>` | 4 (one each: `protect=122,143,399,445`, `290,392`, `292,350`, `407,496`) | libavx/avx_router_topk_scatter (M <= 102) | no weights | HOST-RESOLVED; device NOT EVALUATED |
 | moe_gemm_q | N=1280 K=2560 n_expert=512 top_k=10 group=128 a_order=token dtype=w4nl64a8i8h N_odd=1280 K_odd=2560 parts=2 a_group=128 | 44 | libavx/avx_moe_gemm_q (M <= 2048) | `blk.#.ffn_gate_up_exps.#.weight`: affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 -> rad.planes, u4, planes `codes,table` | HOST-RESOLVED; device NOT EVALUATED |
 | moe_gemm_q | N=2560 K=640 n_expert=512 top_k=10 group=128 a_order=sorted dtype=w4nl64a8i8h N_odd=2560 K_odd=640 parts=1 a_group=128 | 44 | libavx/avx_moe_gemm_q (M <= 2048) | `blk.#.ffn_down_exps.#.weight`: affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 -> rad.planes, u4, planes `codes,table` | HOST-RESOLVED; device NOT EVALUATED |
 | moe_gather | n=2560 top_k=10 dtype=bf16 act=sigmoid | 48 | libavx/avx_moe_gather (M <= 2048) | no weights | HOST-RESOLVED; device NOT EVALUATED |
 | gated_quant_fp8 | n=640 group=128 dtype=bf16 act=silu | 48 | libavx/avx_gated_quant_fp8 (M <= 2048) | no weights | HOST-RESOLVED; device NOT EVALUATED |
-| router_gemm_topk_scatter | K=2560 n_expert=512 n_local=512 top_k=10 norm=1 dtype=bf16 expert_base=0 | 48 | libavx/avx_router_gemm_topk_scatter (M <= 64) | `blk.#.ffn_gate_inp.weight`: bf16 -> as declared, bf16, planes ``<br>`blk.#.ffn_gate_shexp.weight`: bf16 -> as declared, bf16, planes `` | HOST-RESOLVED; device NOT EVALUATED |
+| router_gemm_topk_scatter | K=2560 n_expert=512 n_local=512 top_k=10 norm=1 dtype=bf16 expert_base=0 | 44 | libavx/avx_router_gemm_topk_scatter (M <= 64) | `blk.#.ffn_gate_inp.weight`: bf16 -> as declared, bf16, planes ``<br>`blk.#.ffn_gate_shexp.weight`: bf16 -> as declared, bf16, planes `` | HOST-RESOLVED; device NOT EVALUATED |
+| router_gemm_topk_scatter | K=2560 n_expert=512 n_local=512 top_k=10 norm=1 dtype=bf16 expert_base=0 + `protect=<list>` | 4 (one each: `protect=122,143,399,445`, `290,392`, `292,350`, `407,496`) | libavx/avx_router_gemm_topk_scatter (M <= 64) | `blk.#.ffn_gate_inp.weight`: bf16 -> as declared, bf16, planes ``<br>`blk.#.ffn_gate_shexp.weight`: bf16 -> as declared, bf16, planes `` | HOST-RESOLVED; device NOT EVALUATED |
 | moe_gemm_q | N=1280 K=2560 n_expert=510 top_k=10 group=128 a_order=token dtype=w4nl64a8i8h N_odd=1280 K_odd=2560 parts=2 a_group=128 | 3 | libavx/avx_moe_gemm_q (M <= 2048) | `blk.#.ffn_gate_up_exps.#.weight`: affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 -> rad.planes, u4, planes `codes,table` | HOST-RESOLVED; device NOT EVALUATED |
 | moe_gemm_q | N=2560 K=640 n_expert=510 top_k=10 group=128 a_order=sorted dtype=w4nl64a8i8h N_odd=2560 K_odd=640 parts=1 a_group=128 | 3 | libavx/avx_moe_gemm_q (M <= 2048) | `blk.#.ffn_down_exps.#.weight`: affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 -> rad.planes, u4, planes `codes,table` | HOST-RESOLVED; device NOT EVALUATED |
 | moe_gemm | N=1280 K=2560 n_expert=2 top_k=10 a_order=token dtype=bf16 | 3 | libavx/avx_moe_gemm (M <= 2048) | `blk.#.ffn_gate_up_exps.#.weight`: bf16 -> as declared, bf16, planes `` | HOST-RESOLVED; device NOT EVALUATED |
@@ -131,3 +135,32 @@ SUPERSEDED reading (see the correction above): this section names upstream's sep
 - NOT RUN (no model/skeleton for it): DeepSeek IQ2 TP2, Qwen35 IQ8R TP1 on the 27B dense, drafter/DSpark/vision declarations (deliberately off: max_spec 0, mm_max_patches 0; the program holds no such weights/ops).
 - NOT EVALUATED: every device cell; planner placement/tier/site; Engram disk placement; numerical equality of any host row with its device counterpart.
 - The sampler chain is not declared (tool passes no `also`); the earlier rad-kbench route declares it.
+
+## Raw receipts (stored here, gzip, deterministic)
+
+The raw declaration receipts and graph dumps are 0.5 to 1.8 MB each, so they are stored gzip-compressed. `gzip -dc receipts/NAME.json.gz | sha256sum` must give the raw hash. Totals in the tables above (1,326 / 1,538 / 1,725 ops) were counted from the `*.receipt.json` files.
+
+| File | Raw bytes | sha256 of the raw JSON | sha256 of the .gz |
+|---|---:|---|---|
+| `receipts/ds-bytes.graph.json.gz` | 622,098 | `0654e3d483b3b7dc052fe706f594bbd8761649becebad300f3d837741f937c58` | `2a5be5bd4f4b8ec03d7f0e45d464bf06ccd81bc25ece3cc3d6b254a94bd21de2` |
+| `receipts/ds-bytes.receipt.json.gz` | 1,777,722 | `b867d1243caec5e09a9d8c3d09303295d2b8a15ab4347f0b3a18e5593775499d` | `2f505f08d905d9772965c79a2ea21c518b4261754bf65407a9335b1570284087` |
+| `receipts/ds.graph.json.gz` | 622,098 | `0654e3d483b3b7dc052fe706f594bbd8761649becebad300f3d837741f937c58` | `2a5be5bd4f4b8ec03d7f0e45d464bf06ccd81bc25ece3cc3d6b254a94bd21de2` |
+| `receipts/ds.receipt.json.gz` | 1,770,622 | `e73310285e2a0ebe2a2612be9feea4ab8dd24e63c472083756f59fe8aa3eaf72` | `044a655eb1c88e1f303857526e4076ee3a24d55c69124134111591bb7f6dfcb1` |
+| `receipts/fn.graph.json.gz` | 1,723,726 | `943a34670de89e3cd2195ba6b57667dd2be2b65d20c9e1a25288cce171e64bd9` | `5e0707a594b0750c5d2432c1f2535e4a4a0d87a1df76de6950aac288b20e3071` |
+| `receipts/fn.receipt.json.gz` | 1,849,188 | `70618c695e64693e39f1573ba4ec87530c1bfe8a5923d5ecf6193e91824ede68` | `d1177073a457f4bc88bc7721458729d663af37dcd0576bb28fc34b7f2fd28675` |
+| `receipts/q35.graph.json.gz` | 553,879 | `34bdb52e2e4d8874824de07583a624e7083ca6100130aac74f1e9f0a1dc99456` | `4afb9eec2eeaa1bcd478a345a02192fc6f9278ba3b4a904474db96f18921091c` |
+| `receipts/q35.receipt.json.gz` | 1,427,128 | `d272887c51d25331a2024a97fdcc60f87f9a4715d917fc323ccbb9d5cb0fe497` | `66488c752e247861ff7891fd5e19eba55cf049a6f37db8b58a5b5528926685e9` |
+
+Logs and exit codes (stored verbatim, the `.log` files under `.txt` names because logs are not tracked):
+
+| File | sha256 |
+|---|---|
+| `receipts/ds-bytes.txt` | `9dd7bed4c97a6133d8699c72847df04bcf22195dd3c7da878c2581e91cea22ba` |
+| `receipts/ds.txt` | `9dd7bed4c97a6133d8699c72847df04bcf22195dd3c7da878c2581e91cea22ba` |
+| `receipts/fn-tp2r0.txt` | `eb3a5d215c021a67e001604fed3cfc70132b9fa70fa45be0818b31148b81c69e` |
+| `receipts/fn-tp2r1.txt` | `eb3a5d215c021a67e001604fed3cfc70132b9fa70fa45be0818b31148b81c69e` |
+| `receipts/fn.txt` | `468beea857ab34407ca588b640f9bf5d317ba86ccd1f9512d847f507ee345a2b` |
+| `receipts/q35-tp2r0.txt` | `7a12cfb77496ac7edde8bf6109ae19a973313e13eca4bd40bfc1e37cd7c28da5` |
+| `receipts/q35-tp2r1.txt` | `7a12cfb77496ac7edde8bf6109ae19a973313e13eca4bd40bfc1e37cd7c28da5` |
+| `receipts/q35.txt` | `475ed5c32e3d99ec5a7735cce2a00b32183bbf24f9b5ac4c8a4226a0399da258` |
+| `receipts/exitcodes.txt` | `ee9e9a3688a79d75645749813202a9eaa712eeb914e8110b5658c7e00dd0cb05` |

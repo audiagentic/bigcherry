@@ -24,7 +24,7 @@ Window 2 note: the F2s step exited 1 because the spike reported failures, and th
 | `receipts/gate-e-2041.9.0.txt` | `96e44f512f2648b4e18f449735fa3edf1e6805e2700b12e675c759b1656e48ef` |
 | `receipts/gate-e-2041.9.1.txt` | `6fe5bbd6e22b951582c2d7f9c6eb12efe6e4c7eba2baf6cadfea7f6eb08c51fd` |
 | `receipts/release-2041.9.1.receipt.json` | `aeb8c9526c0b1a6b1bb9f94858c1062ecae2daab2f9507075da4a9b73cfb7521` |
-| `receipts/window2-ggml.log` | `3f8b04197541b14f8c879223e9d36d4e837305d9b64f7c4d2ab2386e98f07084` |
+| `receipts/window2-ggml-summary.txt` | `3f8b04197541b14f8c879223e9d36d4e837305d9b64f7c4d2ab2386e98f07084` |
 | `receipts/window2-steps.txt` | `ec252418e0024ea96791adcc4a19006ea10e1654515533c3423e1dac8895c594` |
 | `receipts/window3-steps.txt` | `1cfec01bd599968218586e76287a2880ec6fed0b8904458d823bcfc82e27ed7f` |
 | `receipts/window4-steps.txt` | `611a803f2b8208516e560f58857c2a2cb434f05215d593c12602ed2e99c93aaf` |

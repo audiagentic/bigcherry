@@ -1,0 +1,7 @@
+I device: host backend, 1 device(s) [0:host]
+E declare: no loaded kernel plugin declares op 'ar_rmsnorm_quant_fp8'; did you mean 'rmsnorm_quant_fp8'?
+radiance: declare: invalid argument, from rad_block_gdn_q.h:264
+radiance: declare: invalid argument, from qwen35_fp8.cpp:1355
+E qwen35moe_w8a8: rad_arch_declare returned invalid argument
+E     no loaded kernel plugin declares op 'ar_rmsnorm_quant_fp8'; did you mean 'rmsnorm_quant_fp8'?
+declare rc=-12 ops=18446744073709551615 weights=18446744073709551615

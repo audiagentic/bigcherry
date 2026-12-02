@@ -1,8 +1,8 @@
 # Review: f3-test-design-v2.md (RUM19 F3 host-only transport tests)
 
-Reviewed 2026-12-03 by claude27b-big (plan librarian/reviewer), for bigcherry-1 (lead).
+Reviewed 2026-12-03 (independent plan review), for the task lead.
 Reviewed doc: `<dev-root>/tmp/rum19-f0-f1/lib/f3-test-design-v2.md` ("F3v2",
-claude27b-3). Source checked against the implementation worktree
+the F3 design author). Source checked against the implementation worktree
 `<dev-root>/worktrees/rum19-f3-host-tests/engines/radiance/
 components/moe-remote/` (per the lead's instruction). Read-only; nothing run.
 
@@ -10,7 +10,7 @@ Method: opened 9 moe-remote files at the cited line ranges and compared each cla
 I did **not** re-verify: (i) F2-tree `core/engine_bringup.cpp` anchors (§0.1, §4 Q1/Q2/Q6 — these
 live in `codex-f2w/src`, author-verified, not the impl worktree); (ii) the `*_test.cpp` bodies the
 doc itself marks UNVERIFIED (§6); (iii) upstream Radiance `rad_device.h`/`rad_types.h`/`dispatch.cpp`
-([via ownership doc]). The `review #N` pointers refer to `lib/review-f3-test-design.md` (claude27b-rev,
+([via ownership doc]). The `review #N` pointers refer to `lib/review-f3-test-design.md` (the first review,
 v1) — I treat those as carried.
 
 ## (a) Every test names a mutation that turns it red — PASS

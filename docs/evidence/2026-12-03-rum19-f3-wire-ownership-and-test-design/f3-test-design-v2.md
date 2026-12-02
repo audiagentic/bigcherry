@@ -1,16 +1,16 @@
 # RUM19 F3 — host-only (no card) red/green test list for the native-context transport, v2
 
-Author: claude27b-3 (F3 transport specialist), 2026-12-03. Read-only analysis; nothing edited or run.
+Author: F3 transport analysis, 2026-12-03. Read-only analysis; nothing edited or run.
 Revises `lib/f3-test-design.md` (v1, 2026-12-02), applying:
-- the independent review `lib/review-f3-test-design.md` (claude27b-rev, 2026-12-02): the 4 PARTIAL and 1 WRONG
+- the independent review `lib/review-f3-test-design.md` (first independent review, 2026-12-02): the 4 PARTIAL and 1 WRONG
   citation items are fixed (§2 notes where), and C5, E2, E4, F2 now each name an explicit red mutation (review §C);
 - the facts established by 2026-12-03 (lead RESUME): F1 slice 1 shipped as patch **rad0091**, F2 done at host level
   (**execute_container_batch**), and the F2s-recorded facts — native stream/event behaviour, the in-place gather
   (y==x), the `done_sequence` release after the native gather (`lane_publish_done`, `moe_lane_reduce.h:158`) and the
   RAD20 park limit.
 
-Companion evidence: `f3/f3-wire-verified.md`, `f3/f3-ownership-verified.md` (bigcherry-2; cited "wire doc" /
-"ownership doc"), `lib/review-f3-test-design.md` (claude27b-rev; cited "review"), `f3-test-catalogue.md` (claude27b,
+Companion evidence: `f3/f3-wire-verified.md`, `f3/f3-ownership-verified.md` (read-only verification notes; cited "wire doc" /
+"ownership doc"), `lib/review-f3-test-design.md` (first independent review; cited "review"), `f3-test-catalogue.md` (an earlier catalogue,
 IN PROGRESS — cross-reference only, not relied on).
 
 ## 0. Scope, proof rules, what is established
@@ -54,8 +54,8 @@ decision, which the review (its §D.2) confirms as the design's principal open r
 
 Citation convention: `R` = `engines/radiance/components/moe-remote/` in the composed tree
 `<dev-root>/worktrees/rum19-f0-f1/`. Lines read directly this session or in
-the v1 session are cited bare; `[via wire doc]` / `[via ownership doc]` = bigcherry-2 verified; `[review-reverified]`
-= claude27b-rev re-checked against source (review §A); `UNVERIFIED` = not read by either.
+the v1 session are cited bare; `[via wire doc]` / `[via ownership doc]` = the verification notes verified; `[review-reverified]`
+= the first review re-checked against source (review §A); `UNVERIFIED` = not read by either.
 
 ## 1. Shared fixtures (F3 harness)
 
@@ -795,9 +795,9 @@ test bodies remain UNVERIFIED as listed.
   :5151, :5203); `moe_remote_shm_test.cpp` :308-347; rad0091 `patch.toml`, `README.md`, `SUMMARY.md` + payload grep
   (:3, :50, :55, :108, :240-270, :317-341, :609); RUM19.md :45-94; `admission_ledger.h` method-line grep (:122, :140,
   :176, :222, :231, :271). v1-session direct reads still stand (v1 §6 first paragraph).
-- **[review-reverified]** (claude27b-rev §A, all held): `moe_remote_shm.h:63-69,85`; `moe_remote_gpu.h:607,
+- **[review-reverified]** (first review §A, all held): `moe_remote_shm.h:63-69,85`; `moe_remote_gpu.h:607,
   1298-1302`; `worker_lanes.h:332,334`; `moe_remote_hook.cpp:107-114`; `worker_segment.h:32,37,92-96`.
-- **[via wire/ownership doc]** (bigcherry-2; review §A re-checked 7 of them, all held): `moe_remote_shm.h:29,36,57,
+- **[via wire/ownership doc]** (verification notes; review §A re-checked 7 of them, all held): `moe_remote_shm.h:29,36,57,
   488-518,1191-1203` (names corrected per review #49: `publish_done_identity` 1191-1203, `lane_quiesced` from 1207);
   `bc_moe_remote_block.h:74-78,86-87,95-112,231`; `rad_block_moe_q.h:1739-1740,2232,2380-2395,323-327,343`;
   `moe_remote_hook.cpp:52-53,574,587,593,606-619,776,1199,1244,1250,1259`; `moe_remote_gpu.h:61-74,715-722,

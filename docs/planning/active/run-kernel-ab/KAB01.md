@@ -61,6 +61,8 @@ Managed tooling under tools/ with card-free tests; GPU measurement under the gpu
 
 Helper-first: reuse available rad-kbench fixture/replay and existing evidence for affected shared expert rows now. Broad libr3d/libhalo vs libr3 dense and all-family adoption follows under RCS29 after static MoE enablement; do not treat old 1.16 MXFP4 fixtures as current model oracle.
 
+Use implemented tools/lab/radiance/kbench_ab.py for native override qualification: correctness plus converged paired timing on same fixture and exact op geometry/operands; --all-rows and separate hierarchy A/B because first library wins, not fastest. Compare real routed replay and full chains, actual provider/issue receipt, warm/cold, tail and mixed classes; no timing-only correctness claim. Record explicit per-cell win/loss/unsupported and reject broad overrides where baseline faster. RCS27 owns affected promotion, no second harness.
+
 ## Change Log
 
 - 2026-11-04T08:36:20.555693+00:00 (created-by): Created by agent
@@ -73,3 +75,4 @@ Helper-first: reuse available rad-kbench fixture/replay and existing evidence fo
 - chg_20261104_110929_a-tool-now-runs-and-compares-k_4952
 - 2026-11-04T11:09:33.611568+00:00 (updated-by): Updated: section:ledger-events
 - 2026-12-02T06:02:21.261988+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T21:39:06.059388+00:00 (updated-by): Updated: section:notes

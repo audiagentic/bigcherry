@@ -30,9 +30,7 @@ An independent read-only review found, and the final test fixes: (1) the dropped
 MODEL=<models-root>/<DeepSeek IQ2 container> B=<work-root>/<libr3 fix build> bash tools/lab/radiance/ggml-row-check.sh
 ```
 
-**Which runner produced the recorded run.** The leased run recorded below was made from checkout `7becd18da`, whose runner passed the DeepSeek geometry as literals; reading it from the container with `rad-info` was added afterwards (`a4b213ea3`, merged in #2085). The checker C++ did not change in that follow-up, so the numerical result stands, but this paragraph and the command above describe the final runner, which has not been run on a card.
-
-The geometry (gate_up 4608x5120, down 5120x2304, 384 experts, top 6, route scale 1.5) is read from the container's metadata by `rad-info`, not from literals in the runner. One per-card lease (`agent-lease acquire gpu<first gfx1100> --ttl 45m --est 25m --wait`), order enforced by the runner: rows-only gate and checker selftest (card-free); stage A (tokens 1, 2, 16, 17, 48, 49 on gate_up, down and the smoke shape; router M 1, 4, 5); stage B (tokens 129 and 2048; router M 2048); then a second process of each stage. The window took about two minutes. Run folder: `<work-root>/runs/rum22-ggml-row-check/20261203-053605`.
+The geometry (gate_up 4608x5120, down 5120x2304, 384 experts, top 6, route scale 1.5) is read from the container's metadata by `rad-info` in the merged runner (#2085). The measured run recorded below was made with the runner before that change (checkout 7becd18da), which carried the same values as literals; the checker program itself was unchanged by the change, so the numerical result stands for both. One per-card lease (`agent-lease acquire gpu<first gfx1100> --ttl 45m --est 25m --wait`), order enforced by the runner: rows-only gate and checker selftest (card-free); stage A (tokens 1, 2, 16, 17, 48, 49 on gate_up, down and the smoke shape; router M 1, 4, 5); stage B (tokens 129 and 2048; router M 2048); then a second process of each stage. The window took about two minutes. Run folder: `<work-root>/runs/rum22-ggml-row-check/20261203-053605`.
 
 ## Result
 

@@ -2,6 +2,9 @@
 
 # RUM17/RUM19 F5 leased test recipe (document only; nothing here has been run)
 
+> **Correction (2026-12-03), applies to every gfx11 statement below.** Where this recipe says a gfx11 (7900 XTX) cell has "no row", "NO CANDIDATE" or "MISSING by source" (for example the H4a and H4b prerequisites), it relied on a source reading of upstream's separate RDNA3 library `libr3d`. The library the project deploys for gfx1100 is `libr3`, which re-exports libr4d's non-stub rows; none of those conclusions is proof of absence. Whether `libr3`'s constraints accept each declared Qwen35 IQ8R, Flash-Next W4NL64 and DeepSeek geometry, and whether each row executes correctly on gfx1100, is **UNVERIFIED** for every cell except the DeepSeek `moe_gemm_ggml` and `router_scored_topk` rows, which `ggml-row-check` found correct on one card (see `../2026-12-03-rum22-s1-gfx11-ggml-rows/README.md`; sampled gate, not a qualification). A cell stays BLOCKED until a constraint read of libr3's compiled rows and a leased run say otherwise. The F4 page has the same correction.
+
+
 Prepared GPU-free. Sources read: RUM17.md (Steps F0/F4/F5, design), RUM19.md (Steps, F5 ordering clarification, F1 boundary), RUM16.md Delivery A (A0-A4), RHP12.md (Steps, Validation, Acceptance, RV4931 reconciliation, RV4925, helper-first and F5/F0 provenance notes), RCS27.md (Steps, Validation, Acceptance), the F4 receipts (f4/f4-receipts.md), shipped configs README, tools/bigcherry/bench/workloads.toml, evidence 2026-11-24-flashnext-config-comparison and 2026-11-27-radiance-230-bump, and read-only `rocm-smi`, `free`, `agent-lease status` on this host today.
 Legend: **MEASURED** = read from a record or tool output named here. **UNVERIFIED** = not measured/read by me: a proposal, an assumption, or a figure from an old build. IDs `G-*` are labels I give to existing RHP12/RCS27 clauses (the plans have no numbered gates); each cites the clause it restates, none is a new threshold.
 

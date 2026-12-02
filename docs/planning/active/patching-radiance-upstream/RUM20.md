@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-Split out of RUM16 (owner direction 2026-12-02: plans may be reshaped while the objective is met). Delivery B of the native-first consolidation: serving contraction (RUM16 S1-S3, RSC29 transferred workstream), RCS29 broad provider adoption and private-symbol cleanup, RHP01 expanded observations, RHP09 calibrated policy, RHP11 existing migration failures and RHP12 dynamic qualification. It starts only after RUM19 (helper migration) closes; no adaptive or cross-owner promotion before then. RHP13 stays deferred until the owner approves it or a measured need appears.
+Delivery B after RUM19 closes: serving contraction S1-S3 (RSC29 transferred), RCS29 broad provider adoption/private-symbol cleanup, RHP01 expanded observations, RHP09 calibrated policy, RHP11 existing migration failures and RHP12 dynamic qualification. RUM19/RCS27 retain the performance-preserving expert rows needed for static W4/IQ8R now, not broad provider replacement. RHP13 stays deferred until measured need AND owner approval AND RHP09/11/12 gates; no adaptive or cross-owner promotion without existing gates.
 
 ## Steps
 
@@ -47,13 +47,16 @@ Each reduction has a native successor or a stated remaining delta, exact evidenc
 
 ## Acceptance Criteria
 
-Every child plan named in the description is closed or explicitly superseded with evidence, with no waived holds. This item adds no behaviour of its own.
+Every named child plan closed or explicitly superseded with evidence, no waived holds. Serving S1-S3 transferred from RUM16: single authority per config/plan/fact/policy, no second manifest/allocator, measurable source reduction with no feature or safety loss; exact native vs managed values, all shipped YAML, cache invalidation, cold/cached/failed admission, helper exact-once and drain, power restore, compiled plan flags and installed baseline. Preserve rad0011 refit/admission until equivalent native typed receipt, rad0070 lifecycle, RSC23-27 and RHP09 acceptance. Each provider replacement requires actual winning row and parity; no regression by dropping custom kernels. Existing audit and RUM16-S detail retained as historical design source.
 
 ## Notes
 
-
+RUM22 IQ2 static model enablement remains ahead of unrelated B refactors on the helper critical path; do not make B a dependency of RUM22 or divert its necessary kernel/fit work. Independent scoped work only with lead coordination.
 
 ## Change Log
 
 - 2026-12-02T10:54:05.412685+00:00 (created-by): Created by agent
 - 2026-12-02T10:54:24.017472+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-02T21:24:28.503448+00:00 (updated-by): Updated: section:description
+- 2026-12-02T21:24:35.872484+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-02T21:26:30.106037+00:00 (updated-by): Updated: section:notes
