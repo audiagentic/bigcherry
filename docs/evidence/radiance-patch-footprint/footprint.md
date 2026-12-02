@@ -2,7 +2,7 @@
 
 Upstream pin: `fe12b49a610b6b7f57f747a84369441a258fabe3`.
 
-48 composed patches; **807 anchor edits** (775 upstream, 32 on patch-created files; 825 expected match sites); 837 total edits, 30 in created files; 100 upstream files.
+49 composed patches; **846 anchor edits** (814 upstream, 32 on patch-created files; 864 expected match sites); 876 total edits, 30 in created files; 100 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -14,6 +14,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0053_v4_kv_layouts` | 13 | 0 | 49 | 30 | 49 | 6095 | 27851 |
 | `rad0051_b16_kv_kernels` | 11 | 3 | 45 | 42 | 48 | 3944 | 96807 |
 | `rad0002_moe_remote_handoff` | 10 | 5 | 40 | 40 | 45 | 2279 | 52854 |
+| `rad0083_prefix_early_publish` | 16 | 0 | 39 | 39 | 39 | 6411 | 30982 |
 | `rad0016_vtp14_rank_code_selection` | 11 | 5 | 38 | 38 | 43 | 5760 | 52292 |
 | `rad0045_expert_route_replay` | 15 | 0 | 36 | 36 | 36 | 3102 | 27790 |
 | `rad0055_step_phase_trace` | 5 | 0 | 30 | 30 | 30 | 4777 | 15278 |
@@ -64,56 +65,58 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | Upstream file | Patches | Anchors | Anchor bytes | Patch IDs |
 | --- | ---: | ---: | ---: | --- |
 | `core/engine_bringup.cpp` | 17 | 37 | 3343 | `rad0002_moe_remote_handoff`, `rad0011_plan_memory`, `rad0016_vtp14_rank_code_selection`, `rad0017_vtp14_n3_shared_rendezvous`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0029_rank_own_split`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0074_session_beyond_pool`, `rad0076_tier_kernels_per_rank`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
-| `core/config.cpp` | 12 | 41 | 6968 | `rad0016_vtp14_rank_code_selection`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0036_prefill_governor`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
+| `core/config.cpp` | 13 | 44 | 7339 | `rad0016_vtp14_rank_code_selection`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0036_prefill_governor`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0081_tier_verify`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `tests/config_test.cpp` | 12 | 15 | 2643 | `rad0016_vtp14_rank_code_selection`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0036_prefill_governor`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
 | `arch/qwen35_fp8/qwen35_fp8.cpp` | 11 | 43 | 5595 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0027_mixed_one_pipelined_prefill`, `rad0028_rank_consistent_block_drafts`, `rad0030_int8_pipelined_prefill`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0064_owned_weighted_head` |
-| `core/rad_core.h` | 10 | 12 | 1308 | `rad0016_vtp14_rank_code_selection`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0036_prefill_governor`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0054_attn_prefill_fp8`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
-| `core/engine.cpp` | 9 | 30 | 5565 | `rad0002_moe_remote_handoff`, `rad0010_routing_evidence`, `rad0017_vtp14_n3_shared_rendezvous`, `rad0043_expert_stats_protected`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
+| `core/rad_core.h` | 11 | 13 | 1364 | `rad0016_vtp14_rank_code_selection`, `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0022_tune_pin`, `rad0036_prefill_governor`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0054_attn_prefill_fp8`, `rad0081_tier_verify`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
+| `core/engine.cpp` | 10 | 31 | 5609 | `rad0002_moe_remote_handoff`, `rad0010_routing_evidence`, `rad0017_vtp14_n3_shared_rendezvous`, `rad0043_expert_stats_protected`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `core/runtime/ctx.cpp` | 7 | 43 | 5333 | `rad0002_moe_remote_handoff`, `rad0010_routing_evidence`, `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0055_step_phase_trace` |
 | `libr4d/r4d_rows.cpp` | 7 | 21 | 1429 | `rad0012_helper_kernel_config`, `rad0032_ts3_duplex`, `rad0033_ts3_once`, `rad0045_expert_route_replay`, `rad0046_retained_moe_rows`, `rad0049_qwen4exp_e4m3_kv`, `rad0054_attn_prefill_fp8` |
 | `tests/arch_test.cpp` | 7 | 12 | 1094 | `rad0027_mixed_one_pipelined_prefill`, `rad0028_rank_consistent_block_drafts`, `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
 | `libr4d/r4d_plugin.h` | 7 | 8 | 459 | `rad0045_expert_route_replay`, `rad0046_retained_moe_rows`, `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
+| `tests/mem_test.cpp` | 6 | 14 | 4360 | `rad0076_tier_kernels_per_rank`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `arch/common/rad_block_attn_gated_q.h` | 6 | 13 | 3725 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0027_mixed_one_pipelined_prefill`, `rad0051_b16_kv_kernels`, `rad0054_attn_prefill_fp8` |
-| `tests/mem_test.cpp` | 5 | 13 | 4262 | `rad0076_tier_kernels_per_rank`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
+| `core/server/adapters.h` | 6 | 8 | 1743 | `rad0036_prefill_governor`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
+| `core/server/iface.h` | 6 | 8 | 2072 | `rad0036_prefill_governor`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
+| `core/sched/scheduler.cpp` | 5 | 22 | 4520 | `rad0036_prefill_governor`, `rad0073_growth_error_status`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_ar_entry.hip` | 5 | 8 | 2775 | `rad0017_vtp14_n3_shared_rendezvous`, `rad0021_vtp14_weighted_twoshot_3rank`, `rad0024_ts3_decode`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
-| `core/server/adapters.h` | 5 | 7 | 1689 | `rad0036_prefill_governor`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
-| `core/server/iface.h` | 5 | 7 | 2030 | `rad0036_prefill_governor`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
 | `tests/CMakeLists.txt` | 5 | 5 | 154 | `rad0042_kv_b16_selftest`, `rad0048_abi44_kv_contract`, `rad0050_b16_kv_runtime_contract`, `rad0070_managed_native_entry`, `rad0082_kv_cache_method` |
 | `libr4d/r4d_ar_twoshot_Nrank_exact.hip` | 4 | 26 | 5336 | `rad0021_vtp14_weighted_twoshot_3rank`, `rad0031_ts_timeline`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `libr4d/r4d_attn_paged_gqa8.hip` | 4 | 18 | 2143 | `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts` |
-| `core/sched/scheduler.cpp` | 4 | 17 | 4177 | `rad0036_prefill_governor`, `rad0073_growth_error_status`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
 | `core/runtime/ctx.h` | 4 | 16 | 1036 | `rad0002_moe_remote_handoff`, `rad0044_expert_route_record`, `rad0045_expert_route_replay`, `rad0055_step_phase_trace` |
 | `arch/qwen4exp_fp8/qwen4exp_fp8.cpp` | 4 | 13 | 1006 | `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts` |
+| `core/sched/scheduler.h` | 4 | 11 | 770 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `arch/common/rad_arch.h` | 4 | 9 | 1618 | `rad0002_moe_remote_handoff`, `rad0018_vtp14_n2_tp_ownership`, `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0054_attn_prefill_fp8` |
 | `core/server/dashboard.cpp` | 4 | 5 | 1237 | `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
+| `tests/sched_test.cpp` | 4 | 5 | 322 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d.h` | 4 | 4 | 614 | `rad0021_vtp14_weighted_twoshot_3rank`, `rad0032_ts3_duplex`, `rad0033_ts3_once`, `rad0052_b16_kv_geometries` |
+| `core/mem/prefix.cpp` | 3 | 23 | 15635 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_qk_norm_rope_gate.hip` | 3 | 22 | 1683 | `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0053_v4_kv_layouts` |
 | `arch/common/rad_block_moe_q.h` | 3 | 16 | 1336 | `rad0002_moe_remote_handoff`, `rad0004_moe_remote_diagnostics`, `rad0045_expert_route_replay` |
+| `core/mem/prefix.h` | 3 | 14 | 5457 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
+| `core/sched/mem_iface.h` | 3 | 14 | 5975 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `core/mem/kvtier.h` | 3 | 13 | 7627 | `rad0079_tier_rebind_lost`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
 | `arch/common/rad_block_gdn_q.h` | 3 | 11 | 4245 | `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0027_mixed_one_pipelined_prefill` |
 | `libr4d/r4d_attn_paged_h256_gqa6.hip` | 3 | 10 | 471 | `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
-| `core/sched/scheduler.h` | 3 | 8 | 628 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
 | `abi/rad_builder.h` | 3 | 7 | 410 | `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0048_abi44_kv_contract` |
 | `core/build/rad_builder.cpp` | 3 | 7 | 811 | `rad0016_vtp14_rank_code_selection`, `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts` |
 | `abi/rad_abi_layout_rows.h` | 3 | 6 | 255 | `rad0018_vtp14_n2_tp_ownership`, `rad0020_vtp14_tp3_pipelined_prefill`, `rad0048_abi44_kv_contract` |
 | `arch/common/rad_linear.h` | 3 | 6 | 811 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0025_multiseq_pipelined_prefill`, `rad0030_int8_pipelined_prefill` |
 | `libr4d/r4d_shapes.cpp` | 3 | 6 | 287 | `rad0045_expert_route_replay`, `rad0046_retained_moe_rows`, `rad0051_b16_kv_kernels` |
+| `core/sched/metrics.h` | 3 | 4 | 871 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_args.h` | 3 | 4 | 165 | `rad0012_helper_kernel_config`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
-| `tests/sched_test.cpp` | 3 | 4 | 253 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
+| `tests/sched_fakes.h` | 3 | 4 | 791 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `core/CMakeLists.txt` | 3 | 3 | 228 | `rad0055_step_phase_trace`, `rad0070_managed_native_entry`, `rad0082_kv_cache_method` |
 | `libr4d/r4d_selftest.cpp` | 2 | 24 | 3433 | `rad0042_kv_b16_selftest`, `rad0049_qwen4exp_e4m3_kv` |
-| `core/mem/prefix.cpp` | 2 | 17 | 14267 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
-| `core/sched/mem_iface.h` | 2 | 10 | 4518 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
 | `core/runtime/tierexec.cpp` | 2 | 8 | 4007 | `rad0076_tier_kernels_per_rank`, `rad0081_tier_verify` |
-| `core/mem/prefix.h` | 2 | 7 | 3489 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
 | `libr4d/r4d_moe.hip` | 2 | 7 | 535 | `rad0045_expert_route_replay`, `rad0046_retained_moe_rows` |
 | `arch/common/rad_block_dflash2.h` | 2 | 6 | 682 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0028_rank_consistent_block_drafts` |
+| `core/server/metrics.cpp` | 2 | 6 | 1790 | `rad0036_prefill_governor`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_model_bf16.hip` | 2 | 5 | 212 | `rad0051_b16_kv_kernels`, `rad0053_v4_kv_layouts` |
 | `arch/common/rad_block_mlp_q.h` | 2 | 4 | 618 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0030_int8_pipelined_prefill` |
 | `core/mem/kv.cpp` | 2 | 4 | 437 | `rad0050_b16_kv_runtime_contract`, `rad0053_v4_kv_layouts` |
 | `core/runtime/tierexec.h` | 2 | 4 | 2273 | `rad0076_tier_kernels_per_rank`, `rad0081_tier_verify` |
-| `core/sched/metrics.h` | 2 | 3 | 829 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens` |
-| `tests/sched_fakes.h` | 2 | 3 | 675 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method` |
+| `core/server/metrics.h` | 2 | 3 | 918 | `rad0036_prefill_governor`, `rad0083_prefix_early_publish` |
 | `abi/rad_runtime.h` | 2 | 2 | 154 | `rad0025_multiseq_pipelined_prefill`, `rad0045_expert_route_replay` |
 | `core/runtime/issue.cpp` | 2 | 2 | 167 | `rad0045_expert_route_replay`, `rad0055_step_phase_trace` |
 | `tests/arch_fakes.h` | 2 | 2 | 112 | `rad0002_moe_remote_handoff`, `rad0045_expert_route_replay` |
@@ -128,7 +131,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/kvstream/stage.cpp` | 1 | 4 | 638 | `rad0055_step_phase_trace` |
 | `core/main.cpp` | 1 | 4 | 114 | `rad0070_managed_native_entry` |
 | `core/place/planner.cpp` | 1 | 4 | 267 | `rad0002_moe_remote_handoff` |
-| `core/server/metrics.cpp` | 1 | 4 | 1607 | `rad0036_prefill_governor` |
 | `libref/ref_attn.cpp` | 1 | 4 | 518 | `rad0051_b16_kv_kernels` |
 | `arch/qwen35_bf16/qwen35_bf16.cpp` | 1 | 3 | 447 | `rad0018_vtp14_n2_tp_ownership` |
 | `core/plugin/loader.cpp` | 1 | 3 | 600 | `rad0016_vtp14_rank_code_selection` |
@@ -137,7 +139,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/engine.h` | 1 | 2 | 84 | `rad0002_moe_remote_handoff` |
 | `core/mem/vram_budget.cpp` | 1 | 2 | 226 | `rad0029_rank_own_split` |
 | `core/plugin/bands.cpp` | 1 | 2 | 423 | `rad0016_vtp14_rank_code_selection` |
-| `core/server/metrics.h` | 1 | 2 | 860 | `rad0036_prefill_governor` |
 | `abi/rad_abi.h` | 1 | 1 | 32 | `rad0048_abi44_kv_contract` |
 | `arch/common/rad_block_attn_gated.h` | 1 | 1 | 25 | `rad0018_vtp14_n2_tp_ownership` |
 | `arch/common/rad_block_gdn.h` | 1 | 1 | 27 | `rad0018_vtp14_n2_tp_ownership` |
@@ -168,8 +169,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 40 |
-| `radiance-diag` | 43 |
+| `radiance` | 41 |
+| `radiance-diag` | 44 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 41 |
-| `radiance-vtp44-evidence` | 44 |
+| `radiance-routing-evidence` | 42 |
+| `radiance-vtp44-evidence` | 45 |
