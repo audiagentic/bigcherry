@@ -30,7 +30,18 @@ Computed tokens for the four: 98,048 off, 73,472 on (25% fewer). The repeat roun
 cached, 4,032 computed. Early publication counters after the on run: 1,628 entries published early, 3 admissions, 24,576 tokens
 adopted. Decode gaps beside the staggered arrivals: p50 29.7 ms on against 30.6 ms off; p99 1.11 s on against 1.14 s off (steps that
 share the card with a prefill). Request 2 was slower with it on (36.0 against 29.0 s), request 4 much faster; with four requests
-this is a smoke check, not a distribution. Replies were not compared between the arms.
+this is a smoke check, not a distribution.
+
+## Reply comparison (added after the check)
+
+The replies of the two arms were compared afterwards: 5 of 8 identical, 3 different (staggered request 0, where both arms cached nothing, first
+differing token 12; repeat requests 0 and 2 at equal cached counts, first differing tokens 5 and 61). To tell whether early publication is
+the cause, the same four requests were run twice on the live server (early publication on in both, prefix cache reset between). That on-on
+baseline also differs at equal cached counts: 4 of 8 pairs (staggered 0 at token 12, staggered 1 at 44, repeat 0 at 5, repeat 3 at 93), and
+the first differing tokens recur (12, 5). Where the on and off arms cached different amounts (staggered 1 to 3), their replies were identical.
+So the differences are run-to-run variation under concurrent batching at temperature 0, present with early publication on against on, and
+there is no evidence that early publication changes replies. The live runs overlapped other traffic (3 to 4 requests running), so their cached
+counts are not comparable for the reuse benefit. The shipped key stays on. What varies the replies under concurrency is not isolated here.
 
 ## Not established
 
