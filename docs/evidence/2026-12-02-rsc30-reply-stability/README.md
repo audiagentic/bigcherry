@@ -1,7 +1,7 @@
 # RSC30: identical requests at temperature 0 give a few recurring alternative replies; the R9700 efficient power setting is the cause
 
 Plan item RSC30 (mixed-card host-RAM KV tier). Runs of 2026-12-01 (UTC), one `gpu` lease per run. Build: main at b334c2d14 plus
-the experiment.tier-offload patches (rad0076, rad0078-0085), engine sha256 cc23073238e1b944 (prefix); production release
+the experiment.tier-offload patches (rad0076, rad0078 to rad0082, rad0084 and rad0085; rad0083, early publication, was not part of that build), engine sha256 cc23073238e1b944 (prefix); production release
 bc-radiance-2041.2.2 where stated. Config `qwen27b-tp3-long-q8` (two gfx1100 ranks, 7900 XTX, and one gfx1201 rank, the R9700),
 bf16/int8 KV, prefill governor, tier off unless stated.
 

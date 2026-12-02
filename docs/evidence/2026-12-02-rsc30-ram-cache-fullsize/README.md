@@ -1,7 +1,7 @@
 # RSC30: the mixed-card host-RAM KV tier at full size (262,144-token sessions, 940K-token pool)
 
 Plan item RSC30. Runs of 2026-12-01 (UTC), one `gpu` lease per run. Build: main at b334c2d14 plus the experiment.tier-offload
-patches (rad0076, rad0078-0085); config `qwen27b-tp3-long-q8` at max-model-len 262,144 (two gfx1100 ranks and one gfx1201 rank), bf16/int8
+patches (rad0076, rad0078 to rad0082, rad0084 and rad0085; rad0083, early publication, was not part of that build); config `qwen27b-tp3-long-q8` at max-model-len 262,144 (two gfx1100 ranks and one gfx1201 rank), bf16/int8
 KV, prefill governor, KV pool 942,016 tokens with the tier off and 940,672 with it on. Cache method `overlap` (copies while the
 card is busy, restore at admission) unless stated; `copy-all` was not part of the full-size runs. The companion page
 `2026-12-02-rsc30-reply-stability` explains why replies are compared only at equal cached counts and at stock power.
