@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_213102_8798",
+  "files": [
+    "tools/lab/radiance/recall.py",
+    "tools/lab/radiance/recall2.py",
+    "tools/lab/radiance/lab-window.sh",
+    "engines/radiance/examples/qwen27b-tp3-2x440k.yaml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Long-context recall tool, a checked lab serving-window script and an experimental 2x450,560-token 27B example config preserved in git with card-free tests; lab-only, nothing shipped.",
+  "timestamp-utc": "2026-12-02T21:31:02.221851Z",
+  "user-summary-candidate": ""
+}
