@@ -83,6 +83,8 @@ RV4915/RV4916: RSC29 scope and all gates transferred here; static config/admissi
 
 MASTER ROADMAP (RV4916): 0 REL02 qualified baseline/identity (no new release gates); 1 RHP01 native observations, RUM14 native materialiser, RUM16-S serving facts in parallel; 2 RHP11/RHP12 close existing helper quality/latency failures; 3 RHP09 cost/derive/replay/shadow, then qualified helper-only; 4 RHP13 re-entry only on measured need, all ranks materialise and reserve; 5 forced then adaptive cross-owner epochs; 6 optional shared transfer admission after RSC30; 7 contract proven redundant code per family. RHP15/media, RSC27 first start, RSC30 KV and RCS29 provider migration independent. RUM16 owns native execution (KV/prefill/TP) and native serving (former RSC29) contraction, but not RHP implementation. Workstream PRs disjoint, one ABI change at a time; baseline and acceptance remain mandatory. Each slice has named owner, code/evidence, measured removal and rollback; update this roadmap rather than create umbrella work item.
 
+RV4921: RUM17 owns model-specific RAD admission and missing expert-format/provider enablement. Stage 1 first admit Qwen3.6-35B IQ8R native and retain FP8 control; Flash-Next W4NL64 remains primary performance/old-gate model. DeepSeek IQ2_XXS capacity branch independent, not a dependency for RHP01/09/11/12 or REL02. All share MoeQ; verify actual installed slice 0f1438dc763c1b404af4b7a05baeddba, not old canonical candidate. Extend native RadLayout/kernel selection and existing remote provider only for missing capabilities. Track actual code removal under RUM16; no generic architecture-specific mover. RUM17 eligibility gates each new model before remote qualification.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -104,3 +106,5 @@ MASTER ROADMAP (RV4916): 0 REL02 qualified baseline/identity (no new release gat
 - 2026-12-02T01:02:00.305790+00:00 (updated-by): Updated: section:notes, section:code_samples
 - 2026-12-02T01:02:58.608192+00:00 (updated-by): Updated: section:steps, section:description
 - 2026-12-02T01:11:51.483002+00:00 (updated-by): Updated: section:detailed_solution, section:acceptance_criteria
+- RV4921
+- 2026-12-02T02:09:58.435256+00:00 (updated-by): Updated: section:notes

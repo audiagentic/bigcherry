@@ -87,6 +87,8 @@ PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): h
 
 RV4918: RHP09 now owns cost/derive/adaptation; this item owns existing helper epoch/slot/consumption correctness exclusively. Forced helper tests under owner hold/explicit approval may establish RHP12 evidence; automatic policy remains off. worker_epoch.h:587 placement_candidate_valid rejects local-vs-helper changes; leave this until deferred RHP13 supplies all-rank materialisation/readiness. Existing EngineRankCoordinator and worker_move_slots::Participant are the extension points, not new epoch or pointer registry.
 
+RV4924: forced helper migration tests include supported W4/FP8 first and IQ8R/IQ2 only after RUM17 capability. Geometry comes from container and native declarations; ensure all scale/weight planes and TP shards ready before commit, same generation/map/ticket and explicit rejection of incompatible destination. Common MoeQ handoff and epoch protocol retained, no model-specific coordinator. Current hold and local-vs-helper ownership prohibition unchanged until RHP13.
+
 ## Current evidence reconciliation (2026-11-10)
 
 Historical notes saying no real move had run are stale: live migration shipped in PRs #542/#557/#558/#572 and paced 131-committed-move KLD is in RHP06. The broader RHP12 performance and per-layout acceptance remains open; do not rebuild slice G.
@@ -144,3 +146,5 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - RV4918
 - 2026-12-02T01:04:22.906538+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T01:11:13.226284+00:00 (updated-by): Updated: section:description, section:steps, section:acceptance_criteria
+- RV4924
+- 2026-12-02T02:10:23.041204+00:00 (updated-by): Updated: section:notes
