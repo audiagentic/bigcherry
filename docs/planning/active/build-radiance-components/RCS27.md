@@ -145,6 +145,8 @@ F4 card-free-first: reuse native rad-kbench --skeleton/--record/--strict/--all-r
 
 RUM19 H3/H4a preservation register is a required affected-row input. Include legacy W4H2 gate/up and down (real small and 9-32 token window), accurate W4 rows, native W4/i8a8h activation and layout chains, fused route/scatter, gated quant, gather and true transport. Compare same-ISA same-operands where compatible, otherwise independent dequantised/reference and whole-chain A/B with conversions. Native row wrappers must respect actual view extents and native streams, no raw HIP cast. Test both engine/helper selection; prove shared winning row not a separate helper kernel. Retain prior quality failures and no-regression; RCS29 broad adoption later.
 
+2026-12-03 H12 documentation: see [Light harness ladder design](../../../design/radiance-light-harness-ladder.md) and [lab entry point](../../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4). [READ] Existing rad-kbench/kbench_ab, graph-weighted kbench_step, unit_harness and IQ2/router checks remain the owners. [PROPOSED/UNVERIFIED] Real-route fixture exporter, matched legacy L3 microbench, shared evidence/energy/budget extensions and stronger A/A-calibrated paired-block escalation are design contracts, not delivered qualification. Use light affected-cell checks first; no hand-picked escalation threshold, no missing/unconverged/timing-only pass. L4 only for finalists or documented integration-only defects, run by Codex or the lead under a lead-scheduled lease, never to search variants. RCS27/MEN17 retain promotion and retirement authority. H12 is documentation only; no device, numerical or performance proof and no plan completion claimed.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -190,3 +192,4 @@ RUM19 H3/H4a preservation register is a required affected-row input. Include leg
 - 2026-12-02T06:23:22.831991+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:24:11.709463+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:38:50.940932+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T23:29:53.437213+00:00 (updated-by): Updated: section:notes
