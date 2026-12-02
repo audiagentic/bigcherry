@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_213438_2584",
+  "files": [
+    "docs/evidence/2026-12-02-rum19-f0-f1",
+    "docs/evidence/2026-12-03-rum19-f4-declaration-receipts",
+    "docs/evidence/2026-12-03-rum19-f5-leased-recipe",
+    "docs/evidence/2026-12-03-rum19-f3-wire-ownership-and-test-design",
+    "docs/evidence/2026-12-03-rum19-card-windows"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Scratch-only RUM19/RUM22 evidence preserved: F0/F1 register and corrected facts, F4 declaration receipts (gfx11 provider is libr3, TP2 blocked), F5 leased recipe, F3 wire/ownership verification and test design v2 with reviews, card windows 2-4 and the 2041.9.1 Gate E receipt.",
+  "timestamp-utc": "2026-12-02T21:34:38.189036Z",
+  "user-summary-candidate": ""
+}

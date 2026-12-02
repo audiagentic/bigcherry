@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_214317_characterize-retained-route-de_1847",
+  "files": [
+    "engines/radiance/components/moe-remote/mailbox_route_contract.h",
+    "engines/radiance/components/moe-remote/f3_route_contract_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Supersedes chg_20261202_204412_add-partial-route-contract-tes_8273: restore HIP byte-identical to origin/main; retain scalar decisions solely as CONTRACT CHARACTERIZATION, never called by retained kernels. Native replacement must satisfy these decisions at H5. Fresh masked-device CPU build and 16 transport tests pass; 13 copied-header mutants fail, restored test passes 40 checks. Eight requested mutants have distinct first failures. Repair stale declaration expectation for all four F3 targets; clean origin/main reproduces earlier three omissions. Earlier resume did complete device compilation and component gate; effective optimized flags -O3 -g0, but ISA concerns abandoned HIP edits. No GPU execution; native transport, completeness and device ordering/visibility remain open.",
+  "timestamp-utc": "2026-12-02T21:43:17.313828Z",
+  "user-summary-candidate": "Characterize retained route decisions for H5 native replacement without changing or claiming test protection of production kernels."
+}

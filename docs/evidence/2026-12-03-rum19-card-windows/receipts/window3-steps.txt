@@ -1,0 +1,5 @@
+stop 19:56:40
+stop rc=0 19:57:13
+install rc=0 19:57:37
+gate-e rc=0 20:01:23
+restart rc=0 20:01:23
