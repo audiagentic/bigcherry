@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import os
+import shutil
 import signal
 import socket
 import stat
@@ -61,14 +62,10 @@ http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()" "$FAKE
     child=$!; echo $child >> "$FAKE_PIDS"
     trap 'kill $child 2>/dev/null; exit 0' TERM INT
     while [ "${1:-}" != --run-dir ]; do shift; done; rd=$2
-    if [ "${FAKE_FLICKER:-0}" = 1 ]; then
-      # A: running with an engine pid that is NOT ours; B: stopping with our real engine. Never ready in either snapshot, but a
-      # reader that reads the file twice can combine A's state with B's engine.
-      ( while :; do
-          printf '{"state":"running","events":[{"kind":"started","pid":1,"role":"engine"},{"kind":"running"}]}' > "$rd/s.tmp"; mv "$rd/s.tmp" "$rd/session.json"; sleep 0.01
-          printf '{"state":"stopping","events":[{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"},{"kind":"stopping"}]}' "$child" > "$rd/s.tmp"; mv "$rd/s.tmp" "$rd/session.json"; sleep 0.01
-        done ) &
-      echo $! >> "$FAKE_PIDS"
+    if [ "${FAKE_SNAP:-0}" = 1 ]; then
+      printf '{"state":"running","events":[{"kind":"started","pid":1,"role":"engine"},{"kind":"running"}]}' > "$rd/snap.B"
+      printf '{"state":"stopping","events":[{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"},{"kind":"stopping"}]}' "$child" > "$rd/snap.A"
+      cp "$rd/snap.B" "$rd/session.json"
     elif [ "${FAKE_NO_SESSION:-0}" != 1 ]; then
       printf '{"state":"%s","owner_pid":%s,"events":[{"kind":"created"},{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"}%s]}' "${FAKE_SESSION_STATE:-running}" $$ "$child" "$([ "${FAKE_SESSION_STATE:-running}" = stopping ] && echo ',{"kind":"stopping"}')" > "$rd/session.json"
     fi
@@ -88,6 +85,22 @@ esac
 "$@" &
 c=$!; trap 'kill $c 2>/dev/null; exit 0' TERM INT; wait $c
 '''
+# python3 shim: after each run that was given a session.json it swaps the file, so call k sees snapshot A (k odd) or B (k even):
+# A = running with an engine pid that is not ours; B = stopping with the real engine. One snapshot per call is never ready; a reader
+# that opens the file twice per call gets A's state and B's engine and would be ready.
+FAKE_PY_SHIM = r'''#!/bin/bash
+"$FAKE_REAL_PY" "$@"; rc=$?
+for a in "$@"; do
+  case "$a" in */session.json)
+    d=$(dirname "$a"); n=$(cat "$d/.opens" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$d/.opens"
+    if [ $((n % 2)) -eq 0 ]; then cp "$d/snap.A" "$a.tmp"; else cp "$d/snap.B" "$a.tmp"; fi
+    mv "$a.tmp" "$a" ;;
+  esac
+done
+exit $rc
+'''
+# setsid shim: a controlled delay before the real setsid, so an interrupt can land before lease.pid exists
+FAKE_SETSID = '#!/bin/bash\necho $$ >> "$FAKE_PIDS"\nsleep "${FAKE_SETSID_DELAY:-0}"\nexec "$FAKE_REAL_SETSID" "$@"\n'
 FAKE_RELEASE = '#!/bin/bash\necho "release $*" >> "$FAKE_LOG"; exit "${FAKE_INSTALL_RC:-0}"\n'
 FAKE_GATE = '#!/bin/bash\necho "gate-e $*" >> "$FAKE_LOG"; [ "${FAKE_GATE_NOOP:-0}" = 1 ] || echo "$1 | x | 1 s | 1 s | ${FAKE_GATE_VERDICT:-PASS}" >> "$4"; exit "${FAKE_GATE_RC:-0}"\n'
 
@@ -140,6 +153,8 @@ class LabWindowTests(unittest.TestCase):
         _exe(self.rel / "radiance_home/bin/bc-serve", FAKE_SERVE)
         _exe(t / "bin/agent-lease", FAKE_LEASE)
         _exe(t / "gate-e.sh", FAKE_GATE)
+        _exe(t / "bin/python3", FAKE_PY_SHIM)
+        _exe(t / "bin/setsid", FAKE_SETSID)
         self.port = _free_port()
         self.cfg = t / "lab.yaml"
         self.cfg.write_text(f"server:\n  host: 127.0.0.1\n  port: {self.port}\n")
@@ -147,7 +162,8 @@ class LabWindowTests(unittest.TestCase):
         self.pids.write_text("")
         self.run_dir, self.logs = t / "run", t / "logs"
         self.env = dict(os.environ, ROCM_PATH="/rocm", PATH=f"{t / 'bin'}:{os.environ['PATH']}", FAKE_LOG=str(self.log),
-                        FAKE_PIDS=str(self.pids), FAKE_PORT=str(self.port), LAB_WINDOW_SETTLE="0", LAB_WINDOW_POLL="0.2")
+                        FAKE_PIDS=str(self.pids), FAKE_REAL_PY=shutil.which("python3") or "python3",
+                        FAKE_REAL_SETSID=shutil.which("setsid") or "setsid", FAKE_PORT=str(self.port), LAB_WINDOW_SETTLE="0", LAB_WINDOW_POLL="0.2")
         self.addCleanup(self.reap)
 
     def reap(self) -> None:
@@ -374,9 +390,10 @@ class LabWindowTests(unittest.TestCase):
         self.assertIn("engine or session changed", r.stderr)
 
     def test_session_file_that_changes_between_reads_is_judged_as_one_snapshot(self) -> None:
-        r = self.run_window("--health-timeout", "4", FAKE_FLICKER="1")
+        r = self.run_window("--health-timeout", "4", FAKE_SNAP="1")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertNotIn("restarted", r.stdout)
+        self.assertGreaterEqual(int((self.run_dir / ".opens").read_text()), 2)         # the reader really ran against the shim
 
     def alive_function(self, shadow: str) -> subprocess.CompletedProcess:
         fn = subprocess.run(["sed", "-n", "/^alive() {/,/^}/p", str(SCRIPT)], capture_output=True, text=True).stdout
@@ -429,6 +446,28 @@ class LabWindowTests(unittest.TestCase):
 
     def test_interrupt_during_startup_stops_what_was_launched(self) -> None:
         self.run_interrupt(new_session=False)
+
+    def test_interrupt_before_lease_pid_exists_leaves_no_server(self) -> None:
+        # a delay before the real setsid: the interrupt lands while no lease.pid exists; nothing may start afterwards
+        p = subprocess.Popen(self.base_args("--health-timeout", "60"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env=dict(self.env, FAKE_SETSID_DELAY="2"))
+        for _ in range(100):
+            if self.run_dir.exists():
+                break
+            time.sleep(0.05)
+        time.sleep(0.4)
+        self.assertFalse((self.run_dir / "lease.pid").exists())
+        p.send_signal(signal.SIGINT)
+        out, err = p.communicate(timeout=60)
+        self.assertEqual(p.returncode, 130, out + err)
+        time.sleep(3.5)                                  # longer than the injected delay: a surviving launcher would have started
+        self.assertNotIn("serve", self.fake_log())
+        self.assertFalse(self.exists_matching("serve"))
+
+    @staticmethod
+    def exists_matching(word: str) -> bool:
+        out = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout
+        return any(word in ln and "FAKE" not in ln and "release/radiance_home/bin/bc-serve" in ln for ln in out.splitlines())
 
     def run_interrupt(self, new_session: bool) -> None:
         p = subprocess.Popen(self.base_args("--health-timeout", "60"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,

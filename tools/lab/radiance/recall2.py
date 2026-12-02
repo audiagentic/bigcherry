@@ -238,11 +238,13 @@ def selftest() -> int:
     check("hex codes are found in any case", score(10, {"code": "aaaaaaaa"}, "aaaaaaaa or BBBBBBBB")["correct"] is False
           and score(10, {"code": "aaaaaaaa"}, "AAAAAAAA")["correct"] and not score("none", {}, "NOT FOUND ABCDEF12")["correct"])
     H.mode = "recency"; o4 = out + ".resume"
-    rc1 = run(url, "qwen27b", o4, [3000], [6000], None, 4096, 30, False)
-    n1 = len(open(o4).readlines())
-    rc2 = run(url, "qwen27b", o4, [3000], [6000], None, 4096, 30, False)
+    rcs = [run(url, "qwen27b", o4, [3000], [6000], None, 4096, 30, False) for _ in range(6)]   # six resumes against an always-wrong model
     r4 = [json.loads(l) for l in open(o4)]
-    check("failed gate: a rerun reruns it (rc 4 again, no large size sent)", rc1 == 4 and rc2 == 4 and len(r4) > n1 and not any(r.get("size") == 6000 for r in r4 if "size" in r))
+    sent = [(r["size"], r["depth"], r["rep"]) for r in r4 if "prompt_tokens" in r]
+    check("failed gate: every resume exits 4", rcs == [4] * 6, str(rcs))
+    check("failed gate: every resume sends the SAME failed gate request again, and nothing else",
+          sent == [(3000, 10, 0)] * 6, str(sent))
+    check("failed gate: no large size was ever sent", not any(k[0] == 6000 for k in sent))
     H.mode = "good"
     rc3 = run(url, "qwen27b", o4, [3000], [6000], None, 4096, 30, False)
     check("failed gate: a good server passes it on the rerun and goes on", rc3 == 0 and any(r.get("size") == 6000 and r.get("correct") for r in map(json.loads, open(o4))))

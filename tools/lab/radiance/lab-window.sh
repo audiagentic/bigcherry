@@ -53,9 +53,14 @@
 # Records: LOG_DIR/steps (one line per step with its exit code and UTC time), stop.log, install.log, gate-e.log, run.log, start.log.
 # The server runs detached under `agent-lease acquire`; its holder PID is written to RUN_DIR/lease.pid. "restarted" is printed only
 # after /health answered while that holder was still alive.
+# Interrupt guarantee: SIGINT/SIGTERM at any point after the launch command is issued stops the start. The window sets a cancel
+# flag in the run dir (checked by the launcher right before it execs the lease program), kills the launcher, waits for it, and
+# stops and group-kills the holder when lease.pid exists. If the lease program had already begun running in the instant of the
+# interrupt, lease.pid names it and it is stopped; a start that began acquiring a lease in that instant may still need
+# `agent-lease release` by hand (the lease TTL also bounds it).
 set -u
 
-usage() { sed -n '2,55p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "lab-window: $*" >&2; exit "${2:-2}"; }
 
 RELEASE="" CONFIG="" RUNDIR="" WORKROOT="" MODELROOT="" LOGDIR="" NAME="" STOPROOT="" SKIPSTOP=0
@@ -116,19 +121,32 @@ fail() { step "$1" "$2"; echo "lab-window: step '$1' failed (rc $2); window stop
 zzz() { sleep "$1" || { echo "lab-window: sleep failed" >&2; exit 1; }; }
 rec "window $(stamp)"
 HOLDER=""
+LAUNCHER=""
 STARTING=0
+kill_holder() {   # stop the holder named by lease.pid: its whole group when it leads one, else just the pid
+  [ -n "$HOLDER" ] || HOLDER=$(cat "$RUNDIR/lease.pid" 2>/dev/null)
+  if [ -n "$HOLDER" ] && kill -0 "$HOLDER" 2>/dev/null; then
+    if [ "$(ps -o pgid= -p "$HOLDER" 2>/dev/null | tr -d ' ')" = "$HOLDER" ]; then kill -- "-$HOLDER" 2>/dev/null
+    else kill "$HOLDER" 2>/dev/null; fi        # never signal a group the holder does not lead (it could be the caller's)
+  fi
+}
 cleanup_start() {
   # An interrupt during startup: stop what this window launched, so nothing detached is left behind.
   trap - INT TERM
   if [ "$STARTING" -eq 1 ]; then
     echo "lab-window: interrupted during startup: stopping the server this window launched" >&2
+    # cancellation handshake: the flag stops a launcher that has not yet exec'd the lease program; the holder (its pid is in
+    # lease.pid once published) is stopped first with its whole group, then the launcher is killed and waited for, then lease.pid is
+    # read again for a holder published in the meantime
+    : > "$RUNDIR/cancel" 2>/dev/null
     "$RELEASE/radiance_home/bin/bc-serve" stop --run-dir "$RUNDIR" >> "$LOGDIR/start.log" 2>&1
-    # the holder leads its own session (setsid), so its process group holds the lease program, bc-serve and their children
-    [ -n "$HOLDER" ] || HOLDER=$(cat "$RUNDIR/lease.pid" 2>/dev/null)
-    if [ -n "$HOLDER" ] && kill -0 "$HOLDER" 2>/dev/null; then
-      if [ "$(ps -o pgid= -p "$HOLDER" 2>/dev/null | tr -d ' ')" = "$HOLDER" ]; then kill -- "-$HOLDER" 2>/dev/null
-      else kill "$HOLDER" 2>/dev/null; fi        # never signal a group the holder does not lead (it could be the caller's)
-    fi
+    kill_holder
+    [ -z "$LAUNCHER" ] || kill "$LAUNCHER" 2>/dev/null
+    for _ in $(seq 1 30); do
+      { [ -z "$LAUNCHER" ] || ! kill -0 "$LAUNCHER" 2>/dev/null; } && break
+      sleep 0.1
+    done
+    kill_holder
     rec "interrupted-during-startup holder=${HOLDER:-none} $(stamp)"
   fi
   exit 130
@@ -194,10 +212,11 @@ mkdir -p "$RUNDIR" || fail start 1
 STARTING=1
 # The holder records its OWN pid (exec keeps it), so the pid is right whether or not setsid had to fork (it forks when this script
 # leads its process group, and then `$!` would name the launcher, not the holder).
-setsid nohup bash -c 'echo $$ > "$1" || exit 1; shift; exec "$@"' lab-window "$RUNDIR/lease.pid" \
+setsid nohup bash -c 'echo $$ > "$1" || exit 1; [ ! -e "$2" ] || exit 0; shift 2; exec "$@"' lab-window "$RUNDIR/lease.pid" "$RUNDIR/cancel" \
   agent-lease acquire "$LRES" --ttl "$LTTL" --purpose "lab-window $NAME" -- \
   "$BSTART" serve "$NAME" --native-config "$CONFIG" --model-root "$MODELROOT" --run-dir "$RUNDIR" --work-root "$WORKROOT" \
   > "$LOGDIR/start.log" 2>&1 < /dev/null &
+LAUNCHER=$!
 for _ in $(seq 1 100); do
   HOLDER=$(cat "$RUNDIR/lease.pid" 2>/dev/null); [ -n "$HOLDER" ] && break
   zzz 0.1
