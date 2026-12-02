@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.17.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.16.0...bc-platform-2.17.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** rad0092 experimental selected-load seam for the native loader (RUM14 F2) ([#2079](https://github.com/audiagentic/bigcherry/issues/2079)) ([d7b57d9](https://github.com/audiagentic/bigcherry/commit/d7b57d9ce62e1fdd91d941b099a8650edd09bd5b))
+
 ## [2.16.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.15.1...bc-platform-2.16.0) (2026-12-02)
 
 
