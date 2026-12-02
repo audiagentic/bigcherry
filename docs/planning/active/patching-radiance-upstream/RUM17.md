@@ -57,6 +57,8 @@ Per-checkpoint capability table with source/ABI/container hash and selected row/
 
 Pinned model receipts: StillDeadcode/qwen3.6-35b-a3b-iq8r@38301fafc3e711759dfd207b995cddda874a54b9, 37625835520 bytes, SHA256 3f3dffb91b4584227b958d244846b3f951df4e5b2ae80bc60a92494056cc112e. DeepSeek bakon3/DeepSeek-V4.1-Flash-1017-IQ2XXS-vision-uncensored-rad@e5a387dadc490fbcba92bb9edc34d4993e16d02f, 278197639056 bytes, SHA256 77c5d2e021af59e374e368a8b1f05d145bb4f1a2fe6f687c64e39236b167cfb0. Six actual part names and hashes from pinned API, not stale prepare-model script. Downloads not qualified. Modified checkpoint requires same-checkpoint baseline. Engram 103 GiB within container. Retain FP8/Flash-Next controls. No 32B derivative assumption.
 
+2026-12-02 execution checkpoint (RV4935): both pinned downloads verified; actual five-container metadata and complete pair inventory in docs/evidence/2026-12-02-rum17-admission/README.md. Four managed parser preflights pass (Qwen IQ8R TP1/TP2, FP8 TP1, DeepSeek text-only disk Engram). Shared backend now validates all present pairs and refuses incompatible/partial pairs before ownership or GPU weight setup, using native rad_enc_equal; existing W4/FP8 descriptors unchanged, new formats still refused. Red/green ownership test and gfx1201 HIP syntax-only pass. GPU lease held by RSC30; native graph/row, actual baseline, resource measurements, IQ8R/IQ2 provider implementations and RHP12 qualification remain pending. No model runtime or plan completion claim.
+
 ## Change Log
 
 - 2026-12-02T02:05:17.091326+00:00 (created-by): Created by agent
@@ -74,3 +76,5 @@ Pinned model receipts: StillDeadcode/qwen3.6-35b-a3b-iq8r@38301fafc3e711759dfd20
 - 2026-12-02T02:47:41.687842+00:00 (updated-by): Updated: section:description
 - 2026-12-02T02:47:49.785301+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:47:57.755293+00:00 (updated-by): Updated: section:validation
+- RV4935
+- 2026-12-02T04:50:04.386724+00:00 (updated-by): Updated: section:notes

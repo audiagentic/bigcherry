@@ -31,7 +31,7 @@ using bc::experts::canonical_expert_bytes;
 using bc::experts::container_shape;
 using bc::experts::describe_expert;
 bool backend_accepts(const Container& f, const char* arch, bool verbose) {
-    return bc::experts::backend_accepts(f, arch, r3_serving::settings().formats.c_str(), verbose);
+    return bc::experts::backend_accepts(f, arch, r3_serving::settings().formats.c_str(), verbose, nullptr);
 }
 int64_t laid_out_bytes(const Container& f, r3_moe_gpu::Runner* gpu, uint32_t l, uint32_t e) {
     return bc::experts::laid_out_bytes(f, gpu != nullptr, l, e);
