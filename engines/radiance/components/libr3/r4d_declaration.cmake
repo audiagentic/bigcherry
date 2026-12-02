@@ -34,7 +34,15 @@ if(R3_DECLARE_GGML AND EXISTS ${RADIANCE_SRC}/libquant/lq_ggml_planes.cpp)
   foreach(f ${r4d_ggml_decl})
     string(REPLACE "\${R4D_GGML_DIR}" "${RADIANCE_SRC}/libquant" f "${f}")
     if(IS_ABSOLUTE "${f}")
-      list(APPEND declaration ${f})
+      # libr4d compiles these from inside its own source tree, so its objects are named relative to it. Here they are outside libr3's source and
+      # build trees, and an object named after an absolute source path breaks under the lane's compiler launcher (bc-ccache replaces the real
+      # source directory inside every argument, the object path included). Compile a copy in the build tree instead, as the r4d-src copies of
+      # libr4d's own units are; the copy follows the source (CMAKE_CONFIGURE_DEPENDS), and libquant's headers are still found on the include path.
+      get_filename_component(f_name "${f}" NAME)
+      file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libquant-src)
+      file(COPY_FILE "${f}" ${CMAKE_CURRENT_BINARY_DIR}/libquant-src/${f_name} ONLY_IF_DIFFERENT)
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${f}")
+      list(APPEND declaration ${CMAKE_CURRENT_BINARY_DIR}/libquant-src/${f_name})
     else()
       list(APPEND declaration ${r4d}/${f})
     endif()
