@@ -227,3 +227,7 @@ stack = "rocm-7-2"
 options = { RAD_BUILD_TESTS = "OFF", RAD_WITH_FFMPEG = "ON", CMAKE_C_COMPILER_LAUNCHER = "bc-ccache", CMAKE_CXX_COMPILER_LAUNCHER = "bc-ccache", CMAKE_HIP_COMPILER_LAUNCHER = "bc-ccache" }
 c-compiler = "${RADIANCE_HOST_CC}"
 cxx-compiler = "${RADIANCE_HOST_CXX}"
+
+[experiment.selected-load]
+description = "RUM14 F2 selected host loader seam; experimental only."
+patches = ["rad0092_selected_load"]

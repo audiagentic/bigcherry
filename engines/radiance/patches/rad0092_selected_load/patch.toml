@@ -1,0 +1,10 @@
+schema = 1
+id = "rad0092_selected_load"
+order = 92
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM14"]
+requires = []
+conflicts = []

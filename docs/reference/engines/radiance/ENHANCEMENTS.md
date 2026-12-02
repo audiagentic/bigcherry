@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (59)
+## Engine patches (60)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0086_tier_tail_attribution](../../../../engines/radiance/patches/rad0086_tier_tail_attribution/SUMMARY.md) | `untested` | Experimental tier-offload step histograms split decode and mixed steps by transfer overlap and copy-issue marker, plus restore completion histogram and windowed copy peak. |
 | [rad0090_step_probe](../../../../engines/radiance/patches/rad0090_step_probe/SUMMARY.md) | `untested` | Opt-in, per-rank, per-step hashes of explicitly selected persistent Radiance buffers. A native model-specific `--step-probe` setting enables bounded device-to-pinned-host copies before next-step issue; no environment variables or extra stream synchronization inside the step. |
 | [rad0091_f1_native_routed_test](../../../../engines/radiance/patches/rad0091_f1_native_routed_test/SUMMARY.md) | `untested` | Adds the bounded BF16 external-route native MoeQ host test and whole-core CMake registration. Selected only by the F1 experiment. |
+| [rad0092_selected_load](../../../../engines/radiance/patches/rad0092_selected_load/SUMMARY.md) | `untested` | Core-owned bounded selected weight materialization reuses the container planner, reader and relayout pool. Shared arithmetic preflight also protects startup and refill; host refill requires explicit clips. |
 
 ## Components (6)
 

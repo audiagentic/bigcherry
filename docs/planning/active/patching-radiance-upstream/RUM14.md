@@ -83,6 +83,8 @@ Helper-first scheduling: selected native full expert materialisation is RUM19 H2
 
 F2 follows F1 native Program/handle proof; supersedes older after-C06 wording as a helper scheduling dependency only. C06 original acceptance remains, no claim host load proves GPU residency. Run host materialisation against bounded real source ranges, never sparse skeleton payload; verify source digest and read extents. Use native device/allocator tests under GPU masks. No new per-step work, shared loader production consumers proven by call-path tests.
 
+F2 managed package handoff: experimental rad0092_selected_load carries the supplied core selected-loader seam, arithmetic/refill guards and host tests; no production membership or patch dependencies. Exact pinned application/idempotence and rewrite composition gates pass on production alone plus F2, and with queued rad0091 plus F2. Seven non-CMake target files are byte-identical to the supplied F2 implementation. Patch/docs pytest: 1618 passed, 63 skipped, 143 subtests passed. Host-only configure passed; requested C++ build/binaries await external measurement lease availability. F1 provider dependency repair remains owned by F1; explicitly build libref/libavx for the combined test run. No C06, GPU, helper-retirement, startup/refill rollback or full RUM14 completion claim. Lead owns commit and shipping.
+
 ## Change Log
 
 - 2026-11-22T08:21:43.996915+00:00 (created-by): Created by gpt-6
@@ -110,3 +112,4 @@ F2 follows F1 native Program/handle proof; supersedes older after-C06 wording as
 - 2026-12-02T06:32:29.237677+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T06:32:42.348209+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T06:48:51.308846+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T13:02:49.860810+00:00 (updated-by): Updated: section:notes

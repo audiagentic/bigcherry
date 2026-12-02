@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261202_130221_add-an-experimental-selected-h_4987",
+  "files": [
+    "engines/radiance/patches/rad0092_selected_load/patch.toml",
+    "engines/radiance/patches/rad0092_selected_load/patch.py",
+    "engines/radiance/patches/rad0092_selected_load/edits.json",
+    "engines/radiance/patches/rad0092_selected_load/README.md",
+    "engines/radiance/patches/rad0092_selected_load/SUMMARY.md",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_rad0092_selected_load.py",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "README.md"
+  ],
+  "plan-item-ids": [
+    "RUM14"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Package RUM14 F2 as experimental rad0092_selected_load: selected host materialization reuses native planner, pool and sweep; wide arithmetic preflight protects startup/refill and explicit clips bound refill. Exact pinned anchors, full created-file guards and F1-compatible test registration; no patch dependencies. Pristine application/idempotence and production rewrite composition with and without queued rad0091 pass. Patch/docs pytest: 1618 passed, 63 skipped, 143 subtests passed. Host-only configure passes; compilation and binary regressions await external measurement lease availability. No device, C06, helper-retirement or rollback qualification claimed.",
+  "timestamp-utc": "2026-12-02T13:02:21.371822Z",
+  "user-summary-candidate": "Add an experimental selected host weight loader package and host regression coverage; production recipes remain unchanged."
+}
