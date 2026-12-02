@@ -36,6 +36,8 @@ Extend native seam design with future RHP13 selected expert destination use: Eng
 
 RV4928 readiness: installed 2.4.1 Residency::init sizes slots from Program weights. No dynamic handle insertion; lookup can fall back to WeightInfo::ptr; skip-owned mapped placeholder is never-readable. First prove all future engine operands are predeclared on all TP ranks and have eligible native slots. Reuse plan_container_weight (engine_bringup.cpp:4457), weight_share, RelayoutPool and sweep_container for selected destination; preflight ranges/layout/size, publish after complete copy. No second writer or forced table on all-VRAM path. RHP13 owns reservation/publication; LTX02 owns C06. IQ8R routed group128 BF16 vs group256 two-level trunk scales require actual tensor declarations.
 
+RUM19 adds the helper as a required production consumer of the SAME native selected materialiser after C06. Derive full-width helper weights and TP rank shares from native Program/WeightInfo, declared operands and provider layout; no helper reader/layout/upload path copied or retained. Native execution context and provider receipt from RUM19; participant allocators/epoch remain RHP13/RHP11. Prove shared loader and remove duplicate Runner::plan_weight/load code after parity. C06 original gates remain.
+
 ## Code Samples & Guidance
 
 RadFile + frozen Program and WeightInfo + validated rank-share + declared destination -> native production plan_container_weight / RelayoutPool / sweep_container -> identity or native IQ8R relayout + upload -> RadCtx. LTX02 owns only next Act/Lin/attn_core issue and TP1 reference. Explicitly forbidden: independent LTX plane reader/rectangle gather, raw copy of nonidentity rad.planes, second transport or per-step loader.
@@ -99,3 +101,4 @@ RV4926: exercise selected materialisation with Qwen35 IQ8R rotated code/scale pl
 - RV4928
 - 2026-12-02T02:47:25.897710+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:47:34.003223+00:00 (updated-by): Updated: section:validation
+- 2026-12-02T05:07:42.136010+00:00 (updated-by): Updated: section:detailed_solution

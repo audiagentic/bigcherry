@@ -29,7 +29,7 @@ The two-XTX arm passes every limit; the tail arm fails only p99.9. The 6900 XT s
 
 1. Attribute: re-run the tail arm with R3_MOE_WORKER_TRACE / per-request route capture over the outlier positions, and map each outlier token's routes to (layer, expert, helper). Confirm the outliers' tail-routed experts carry the extra error (compare per-layer partial outputs vs the XTX path using the existing shadow-compare diagnostics, rad0004 / moe-remote-diag, on the same requests).
 2. Isolate the kernel: run the gfx1030 libr2 expert path for the identified experts against the reference fp32 expert computation (moe_fp8_ref_test-style, card-free where possible) and measure per-expert relative L2. Candidates: w4nl64 dequant precision, accumulation type or order in the rows kernel (no matrix instructions), FP8 activation handling on a card without native FP8, and down-projection reduction order.
-3. Fix in the helper kernel (managed component code, never an upstream rewrite), or, if the RDNA2 path cannot reach parity, constrain which experts may be tail-owned (e.g. exclude the layers or experts that carry the error) and derive that exclusion from measured per-expert error, not a hand-picked list.
+3. Fix in the shared native provider (RUM19; managed native patch if required, no helper-only compute fork), or, if the RDNA2 path cannot reach parity, constrain which experts may be tail-owned (e.g. exclude the layers or experts that carry the error) and derive that exclusion from measured per-expert error, not a hand-picked list.
 4. Re-measure with the MEN26 capture config (kld-isolate.json, three arms); the tail arm must pass all six limits.
 
 ## Detailed Solution & Technical Design
@@ -84,6 +84,8 @@ Per position (the .rows files of each arm): (1) position 117 is a persistent def
 
 2026-11-30 RV4797: former RAD39 sensitivity methodology now RAD08. Keep independent tail attribution, six hard limits and decode/prefill gates. Position 117 sensitivity does not establish all tail error is harmless; historical failed arms remain failed. Report matched independent reference and fixed verdict separately from sensitivity; no automatic waiver.
 
+RUM19: resolve residual RDNA2 accuracy and row optimisation in the shared native provider, not a helper-only expert execution implementation. If native gfx1030 role lacks a safe row, refuse it; no requirement to enable RDNA2 engine role. Retain historical tail failure and six hard quality gates; demonstrate shared row correctness in eligible roles with RCS27.
+
 ## Change Log
 
 - 2026-11-03T02:29:34.417938+00:00 (created-by): Created by agent
@@ -102,3 +104,5 @@ Per position (the .rows files of each arm): (1) position 117 is a persistent def
 
 - RV4797
 - 2026-11-30T01:02:26.025106+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T05:08:43.596578+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T05:10:44.671924+00:00 (updated-by): Updated: section:steps

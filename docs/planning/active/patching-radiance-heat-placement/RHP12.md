@@ -46,6 +46,8 @@ The gate itself is validated by re-running a baseline layout unchanged (must pas
 
 Retain all existing thresholds and failed KL p99 +0.234 vs +0.2, migration p95 +31.1% vs 5% and p50 +3.4% vs 2% as blockers until rerun passes; no feature promotion from card-free or hit-rate evidence.
 
+RUM19 static cutover has its own paired cohort: identical checkpoint/route/phase and eligible same-ISA row, local vs native-helper and qualified legacy W4 reference; compare actual native row, operand/layout, same-ISA exactness, heterogeneous oracle, exactly-once TP contribution, prefill/decode/verify, queue latency, memory/link peaks. Demonstrate shared native kernel improvement in both roles and matched-pin upgrade, no legacy fallback passes. Existing stricter gates unchanged.
+
 ## Effort & Risk
 
 
@@ -108,3 +110,4 @@ RV4925: qualification matrix is per checkpoint/hash and format, not across diffe
 - RV4931
 - 2026-12-02T02:48:06.169554+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:48:13.910711+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-02T05:07:57.444648+00:00 (updated-by): Updated: section:validation

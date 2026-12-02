@@ -69,6 +69,8 @@ Transferred RCS26 offline selection gate before any discrete GPU work: reuse r3_
 
 Transferred MEN01 per-card inventory: use current installed build, source pin/license/NOTICE and actual role/provider/architecture/format/ABI coverage for each of four physical cards, including unsupported roles and actual issued rows, source-built health evidence via MEN17/MEN24. Reuse existing bigcherry inventory and LAYOUTS/model docs, not 1.3 assumptions. Current supported IQ8R/IQR Qwen 27B and native drafter; old MXFP4/block-FP8 control retired by owner. No synthetic claim of supported gfx1030 engine role. ENG01 owns paired 24K attribution and API baseline; MEN05 numerical comparison independent.
 
+RUM19: one native kernel provider/selection contract, exercise both engine-local and helper consumers of changed shared expert rows in existing affected-family qualification. Per-ISA and phase evidence, exact same-row oracle and numerical gates; no helper-only expert maths or dispatch extension. Upgrades rederive actual provider capabilities and fail closed, not separate archs.yaml format claims. Transport-only operations still separately qualified.
+
 ## Notes
 
 Detailed design and boundaries: docs/design/radiance-kernel-group-qualification.md. No active related item edited.
@@ -175,3 +177,4 @@ RV4927: RUM17 owns model and backend admission, this item owns affected-row qual
 - 2026-11-30T10:41:22.871708+00:00 (updated-by): Updated: section:notes
 - RV4927
 - 2026-12-02T02:10:48.472480+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T05:08:20.501230+00:00 (updated-by): Updated: section:acceptance_criteria
