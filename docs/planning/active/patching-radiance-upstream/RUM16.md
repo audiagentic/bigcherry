@@ -25,6 +25,8 @@ REL02 preflight RV4854 records native overlap; finish larger reductions after fi
 
 RV4895 and docs/evidence/2026-11-30-rel02-patch-reduction/README.md are the implementation-level audit, including native code references, counterexamples, exact KV bytes, patch closure, consumer trace, ordering and validation per slice. Owned kernels are not a target in this plan; actual upstream hook reduction matters, not merging package IDs.
 
+RV4912 consolidation register: freeze 2.4.1 fe12b49a610b6b7f57f747a84369441a258fabe3 upstream ABI46/composed47, exact stock/diagnostic/experiment closure/hashes. REL02 CANONICAL-BUILD.md records 891ab4799176f7b47f7391f6dc9405ae (slice d63324372ee4746a3f51c8795350292f); verify current package hashes before retirement. Prioritize RHP01 native credited route observation, RUM14 selected-weight materialiser, RHP13 MoveUnit/Mover/HeatEngine/provider seam, RSC29 native VramFacts and plan receipt, post-RSC30 optional transfer admission. Retain rad0002 common MoeQ/FP8 handoff, rad0012 typed helper config and rad0046 row restoration until equivalent native contracts. Keep rad0010/0043/0044/0045 coverage, protected identity and ordered replay until verified; audit rad0039 selection. Existing KV 0048-54, pipeline 0020/25/26/27/30/36, rank 0016, tuning 0022, trace 0055 and plan 0011 audit remains. Record each native symbol, unsupported delta, actual anchor/LOC deletion, consumers, counterexample, build/ABI/parity gates. Upstream generic seam and isolate BC provider; no second registry, scheduler, allocator or config parser.
+
 ## Code Samples & Guidance
 
 
@@ -36,6 +38,8 @@ engines/radiance/patches, recipes.toml, upstream abi/core/libr4d; existing parit
 ## Validation
 
 Use docs/evidence/2026-11-30-rel02-patch-reduction/README.md per-slice proofs and existing parity guide. Same-pin native-vs-retained comparison, full composed-source diff, all recipe/experiment closures, rebase/guard/lint and idempotence, rewrite/syntax/compile, actual ABI/row/chain and native owner contract tests, independent correctness/quality and affected performance; no skip passes. Count stock AND union upstream anchors/files and patch-created bytes, not package count alone. Installed Gate E and rollback to matched qualified bundle.
+
+Per slice verify source identity and patch closure, exact-source reapply, stock and diagnostic builds, consumer migration, capability refusal and disabled path parity, actual anchor/LOC delta; never infer safe retirement from similar symbols or merged package IDs.
 
 ## Effort & Risk
 
@@ -77,3 +81,5 @@ RV4903: bounded bump contraction complete as implementation: 36->34 production p
 - 2026-11-30T06:35:46.023803+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:42:26.756302+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:39:56.873829+00:00 (updated-by): Updated: section:notes
+- RV4912
+- 2026-12-02T00:45:01.078724+00:00 (updated-by): Updated: section:detailed_solution, section:validation

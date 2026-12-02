@@ -25,6 +25,8 @@ One owner for delivered helper-to-helper live migration and remaining safety/eli
 
 Epoch state machine (one transaction at a time): ACTIVE(N) -> PROPOSED -> RESERVING -> COPYING -> PREPARED(N+1) (all uploads done, pointer tables ready, digests and ACKs from every engine rank, every helper and every residency manager) -> QUIESCING (hold new-step admission; let issued steps finish under N, including pre-queued lane waits, MTP draft/verify, CPU combine jobs and the engine's consumption of combined rows) -> COMMIT(N+1) (publish active epoch with the existing system-scope fences; all participants ACK) -> RETIRING(N) -> ACTIVE(N+1). One epoch per whole model step (all 48 MoE layers and MTP). Immutable double-buffered owner maps and helper pointer tables; the inactive buffer is prepared while N serves and never recycled until old GPU references retire. Combine jobs carry their epoch and participant set and never span a flip; combine.done is not a lifetime fence for the output plane - add an engine result-consumed acknowledgement. A small transaction journal (last committed generation, candidate digest, participant state) for crash recovery. Rollback is a new forward epoch, never a reused number or a restored bitmap.
 
+Keep existing worker_epoch.h placement_candidate_valid and EngineRankCoordinator/worker_move_slots protocol; do not remove sealed local-vs-helper ownership check until RHP13 destination engine shards can reserve/materialise/publish all ranks. Reuse current generation/StepTicket/consumption proofs; never dereference skip-owned placeholders, protect BF16, keep old owner and pointer tables through quiescence, reserve physical overlap, precommit abort and postcommit forward recovery. Audit exact rad0002 hooks in common MoeQ/FP8 blocks, fused gather once-only reduction and rows eligibility; generic provider seam only if it removes anchors without hot-path overhead. Owner hold and existing failure gates unchanged.
+
 ## Code Samples & Guidance
 
 
@@ -36,6 +38,8 @@ Epoch state machine (one transaction at a time): ACTIVE(N) -> PROPOSED -> RESERV
 ## Validation
 
 Card-free: structure sizes/offsets/alignment; dynamic helper and rank counts; one owner per eligible expert; digest agreement; invalid epoch/digest; lost or delayed ACK; duplicate commit; aborted staging; epoch monotonicity; concurrent propose/commit; failed helper before and after commit. With RHP06: forced-churn stress (>=1,000 transitions) and the stage 1 end-to-end gate (RHP12).
+
+Card-free forced fault tests at reserve, per-rank readiness, quiesce, publish, commit/retire/reopen; prove TP all-rank exactness, invalid destination refusal and no stale pointer; RHP13 cross-owner remains deferred pending existing helper safety/quality gates.
 
 ## Effort & Risk
 
@@ -54,6 +58,8 @@ Transferred RHP06: verify immutable host weight source, reserved/copy/ready/acti
 Transferred RHP20: derive matrix of actual layouts x role x arch x format/budget from current configs and row providers; include 4gpu, 2xtx, rdna2-head/tail, TP2 engine and gfx1201 helper where applicable. Record supported/disabled/not-applicable with reason, per-card ownership, bytes, move outcomes, calibration key and receipts in LIVE_PLACEMENT. Destination eligibility before proposal plus authoritative receiver check; protected BF16 and native U4/E4M3 scales, no retired block-FP8 positive obligation. Verify rank-0 heat completeness and all-rank epoch/consumption for TP before enabling; never infer last helper is tail or enable unsupported layout. Engine/helper moves deferred RHP13.
 
 Transferred RHP03: one coherent generation/status surface with GPU owner distinct from tier; bounded existing journal and optional compact versioned machine-local ownership snapshot (model/container, exact engine/plugin/patch, ordered BDF/slot geometry, coverage, owner digest, previous validated generation, timestamps/reason). Atomic fsync/rename/checksum; round-trip, partial/corrupt/stale/wrong identity/permission tests; static fallback or safe refusal. Never treat file as actual GPU residency or revive restart activation; validate loaded weights and all participants. No new database/polling/exporter or per-expert labels; RHP01 coverage and RHP16 decision metrics.
+
+Card-free forced fault tests at reserve, per-rank readiness, quiesce, publish, commit/retire/reopen; prove TP all-rank exactness, invalid destination refusal and no stale pointer; RHP13 cross-owner remains deferred pending existing helper safety/quality gates.
 
 ## Notes
 
@@ -131,3 +137,5 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-11-30T01:57:24.503191+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T01:57:34.708302+00:00 (updated-by): Updated: section:steps
 - 2026-11-30T02:00:06.685212+00:00 (updated-by): Updated: section:notes
+- RV4906
+- 2026-12-02T00:35:15.539638+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria

@@ -28,6 +28,8 @@ Owner invariant 2026-11-01: which cards are helpers and where the engine runs ar
 
 Baselines under the work root (never in git): $BC_WORK_ROOT/baselines/<layout-fingerprint>/<model-build-fingerprint>/{manifest, prefill-8session, decode-6stream, probe-42k, quality, kernel-times}.json; tuned state under $BC_WORK_ROOT/tuning/{topology,calibration,placement}/<key>.json. Reviewed summaries go to docs/evidence/. The baseline key includes the resolved layout, hardware identity, measured link topology, model and weight digest, backend/kernel build digests, driver/ROCm and serving configuration; the topology key and the benchmark cohort key stay separate. Validated baseline and candidate tune are separate records: a candidate is promoted only after correctness, memory, stress and performance gates pass; a validated baseline is never overwritten by a new tune. On regression the candidate policy is disabled and the last validated ownership restored through a new live epoch (no restart). Return to a known layout: rediscover, reconcile devices, reuse matching calibration and placement records after compatibility checks, stage weights through the live path, commit a new epoch, then check the baseline cohort before promoting.
 
+Add a separate qualification cohort for native consolidation and cross-owner designs after existing gates pass. Freeze production 2.4.1 recipe+ABI, model/quant/layout/power/seed/arrival identity, baseline static ownership + native mover; compare no-op hooks, helper-only, shadow, forced then adaptive. Test same-expert bit parity, cross-path logits/KL and routing identity, matched open-loop/replayed arrivals, workload shift, long prefill, decode/verify/mixed, KV pressure, peak pinned RAM and PCIe bytes/token; report latency tails and migration stalls independently. Include TP2 XTX plus R9700 and optional 6900 only if kernel eligible.
+
 ## Code Samples & Guidance
 
 
@@ -39,6 +41,8 @@ Baselines under the work root (never in git): $BC_WORK_ROOT/baselines/<layout-fi
 ## Validation
 
 The gate itself is validated by re-running a baseline layout unchanged (must pass) and with a deliberately worse setting (e.g. the old W4 GEMV) (must fail).
+
+Retain all existing thresholds and failed KL p99 +0.234 vs +0.2, migration p95 +31.1% vs 5% and p50 +3.4% vs 2% as blockers until rerun passes; no feature promotion from card-free or hit-rate evidence.
 
 ## Effort & Risk
 
@@ -53,6 +57,8 @@ The gate itself is validated by re-running a baseline layout unchanged (must pas
 Baselines exist for every declared layout available on the host; the gate command compares a run against them; every RHP stage cites a passing gate run before merging a default change.
 
 Transferred RHP06/20: preserve stricter idle-framework median <=1% and p95 <=2%, migration median <=2% and p95 <=5% limits, paired 8-session prefill, 6-stream decode and 42K probes, retained-session cohort and resource limits. Distinguish client event gap and engine step time; #1855 ABBA migration p95 +31.1% and p50 +3.4% are FAIL, actual policy-rate untested. Compare real eligible layouts and restore known baseline, record rejected cells; no waiver or new default from stress alone. RHP22 four-GPU numerical FAIL stays failed; require same-ISA identity and heterogeneous quality, warmed frozen map and mid-scoring movements. RHP16 cold/soak gates remain; exact compatible evidence reuse only.
+
+Retain all existing thresholds and failed KL p99 +0.234 vs +0.2, migration p95 +31.1% vs 5% and p50 +3.4% vs 2% as blockers until rerun passes; no feature promotion from card-free or hit-rate evidence.
 
 ## Notes
 
@@ -84,3 +90,5 @@ RV4754: reuse existing baseline/noise evidence and matched candidate records for
 - RV4822
 - 2026-11-30T01:58:07.836793+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T02:00:39.849070+00:00 (updated-by): Updated: section:notes
+- RV4907
+- 2026-12-02T00:35:32.687745+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria
