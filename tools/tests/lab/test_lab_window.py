@@ -33,18 +33,20 @@ case "$1" in
     echo "serve $*" >> "$FAKE_LOG"; echo $$ >> "$FAKE_PIDS"
     [ "${FAKE_SERVE_DIES:-0}" = 1 ] && exit 3
     python3 -c "
-import http.server,sys
+import http.server,sys,os
 class H(http.server.BaseHTTPRequestHandler):
-    def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b'ok')
+    def do_GET(s):
+        s.send_response(200); s.end_headers(); s.wfile.write(b'ok'); s.wfile.flush()
+        if os.environ.get('FAKE_ENGINE_DIES_ON_HEALTH')=='1': os._exit(0)
     def log_message(*a): pass
 http.server.HTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()" "$FAKE_PORT" &
     child=$!; echo $child >> "$FAKE_PIDS"
     trap 'kill $child 2>/dev/null; exit 0' TERM INT
     while [ "${1:-}" != --run-dir ]; do shift; done; rd=$2
     if [ "${FAKE_NO_SESSION:-0}" != 1 ]; then
-      printf '{"events":[{"kind":"created"},{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"}]}' "$child" > "$rd/session.json"
+      printf '{"state":"%s","owner_pid":%s,"events":[{"kind":"created"},{"kind":"started","pid":%s,"role":"engine"},{"kind":"running"}%s]}' "${FAKE_SESSION_STATE:-running}" $$ "$child" "$([ "${FAKE_SESSION_STATE:-running}" = stopping ] && echo ',{"kind":"stopping"}')" > "$rd/session.json"
     fi
-    wait $child ;;
+    wait $child; sleep 4 ;;     # the wrapper outlives a dead engine for a moment, as a real one does while it cleans up
 esac
 '''
 # fake lease: after $FAKE_LEASE_DELAY seconds, mode ok runs the command as a child; deny exits 1 without launching it; stale never
@@ -61,7 +63,7 @@ esac
 c=$!; trap 'kill $c 2>/dev/null; exit 0' TERM INT; wait $c
 '''
 FAKE_RELEASE = '#!/bin/bash\necho "release $*" >> "$FAKE_LOG"; exit "${FAKE_INSTALL_RC:-0}"\n'
-FAKE_GATE = '#!/bin/bash\necho "gate-e $*" >> "$FAKE_LOG"; echo "$1 | x | 1 s | 1 s | PASS" >> "$4"; exit "${FAKE_GATE_RC:-0}"\n'
+FAKE_GATE = '#!/bin/bash\necho "gate-e $*" >> "$FAKE_LOG"; [ "${FAKE_GATE_NOOP:-0}" = 1 ] || echo "$1 | x | 1 s | 1 s | ${FAKE_GATE_VERDICT:-PASS}" >> "$4"; exit "${FAKE_GATE_RC:-0}"\n'
 
 
 def _exe(path: Path, text: str) -> None:
@@ -71,16 +73,14 @@ def _exe(path: Path, text: str) -> None:
 
 
 def _runs_executables(d: Path) -> bool:
-    probe = d / "probe.sh"
     try:
-        probe.write_text("#!/bin/sh\nexit 0\n")
-        probe.chmod(0o755)
-        ok = subprocess.run([str(probe)]).returncode == 0
+        with tempfile.TemporaryDirectory(dir=d) as own:            # our own unique directory: no existing file is touched
+            probe = Path(own) / "probe.sh"
+            probe.write_text("#!/bin/sh\nexit 0\n")
+            probe.chmod(0o755)
+            return subprocess.run([str(probe)]).returncode == 0
     except OSError:
-        ok = False
-    finally:
-        probe.unlink(missing_ok=True)
-    return ok
+        return False
 
 
 def _exec_base() -> Path:
@@ -121,16 +121,44 @@ class LabWindowTests(unittest.TestCase):
         self.pids.write_text("")
         self.run_dir, self.logs = t / "run", t / "logs"
         self.env = dict(os.environ, ROCM_PATH="/rocm", PATH=f"{t / 'bin'}:{os.environ['PATH']}", FAKE_LOG=str(self.log),
-                        FAKE_PIDS=str(self.pids), FAKE_PORT=str(self.port), LAB_WINDOW_SETTLE="0", LAB_WINDOW_POLL="0.2",
-                        LAB_WINDOW_GATE_E=str(t / "gate-e.sh"))        # never the real gate-e.sh (it would reach the network)
+                        FAKE_PIDS=str(self.pids), FAKE_PORT=str(self.port), LAB_WINDOW_SETTLE="0", LAB_WINDOW_POLL="0.2")
         self.addCleanup(self.reap)
 
     def reap(self) -> None:
-        for pid in self.pids.read_text().split():
+        """Kill every fake process TREE (each holder leads its own session/group) and require that they are gone."""
+        pids = [int(p) for p in self.pids.read_text().split()]
+        for pid in pids:
+            for fn in (os.killpg, os.kill):
+                try:
+                    fn(pid, signal.SIGKILL)
+                except (OSError, ValueError):
+                    pass
+        deadline = time.time() + 5
+        left = pids
+        while left and time.time() < deadline:
+            left = [p for p in left if self.exists(p)]
+            if left:
+                time.sleep(0.1)
+        self.assertEqual(left, [], "fake processes still running after cleanup")
+        for pg in {p for p in pids}:
             try:
-                os.kill(int(pid), signal.SIGKILL)
-            except (OSError, ValueError):
+                os.killpg(pg, 0)
+            except ProcessLookupError:
+                continue
+            except PermissionError:
                 pass
+            self.fail(f"process group {pg} still has members")
+
+    @staticmethod
+    def exists(pid: int) -> bool:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        try:
+            return Path(f"/proc/{pid}/status").read_text().split("State:")[1].split()[0] != "Z"
+        except (OSError, IndexError):
+            return False
 
     def base_args(self, *extra: str) -> list[str]:
         return ["bash", str(SCRIPT), "--release-root", str(self.rel), "--config", str(self.cfg), "--run-dir", str(self.run_dir),
@@ -161,7 +189,8 @@ class LabWindowTests(unittest.TestCase):
         return ["--install-bundle", str(b), "--install-tag", "tag1", "--install-root", str(self.t / "ir")]
 
     def gate(self) -> list[str]:
-        return ["--gate-e", "tag1", "--gate-e-result", str(self.t / "res")]
+        # the test-only option: never the real gate-e.sh (it would reach the network)
+        return ["--test-gate-e-script", str(self.t / "gate-e.sh"), "--gate-e", "tag1", "--gate-e-result", str(self.t / "res")]
 
     # ---- arguments
     def test_parses_and_usage(self) -> None:
@@ -211,7 +240,7 @@ class LabWindowTests(unittest.TestCase):
         self.assertIn("release install --tag tag1", log)
         self.assertIn("gate-e tag1 --wait --result", log)
         order = [ln.split()[0] for ln in self.steps().splitlines()[1:]]
-        self.assertEqual(order[:3], ["stop", "install", "gate-e"])
+        self.assertEqual([o for o in order if o != "GATE"][:3], ["stop", "install", "gate-e"])
         self.assertIn("serve", log)
 
     def test_failed_install_stops_at_install(self) -> None:
@@ -301,6 +330,37 @@ class LabWindowTests(unittest.TestCase):
         r = self.run_window("--health-timeout", "3", FAKE_LEASE_MODE="stale")
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("restarted", r.stdout)
+
+    def test_engine_that_dies_during_the_health_request_is_not_ready(self) -> None:
+        r = self.run_window("--health-timeout", "10", FAKE_ENGINE_DIES_ON_HEALTH="1")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn("restarted", r.stdout)
+
+    def test_stopping_session_with_historical_running_event_is_not_ready(self) -> None:
+        r = self.run_window("--health-timeout", "3", FAKE_SESSION_STATE="stopping")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn("restarted", r.stdout)
+
+    # ---- Gate E must be real, or visibly substituted, and must leave a PASS receipt
+    def test_gate_e_that_exits_0_without_a_receipt_fails(self) -> None:
+        r = self.run_window(*self.gate(), FAKE_GATE_NOOP="1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("gate-e rc=3", self.steps())
+        self.assertNotIn("serve", self.fake_log())
+
+    def test_gate_e_receipt_that_says_fail_fails(self) -> None:
+        r = self.run_window(*self.gate(), FAKE_GATE_VERDICT="FAIL: no canary")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("serve", self.fake_log())
+
+    def test_substituted_gate_e_is_loud_and_recorded(self) -> None:
+        r = self.run_window(*self.gate())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("GATE E SUBSTITUTED", r.stderr)
+        self.assertIn("GATE E SUBSTITUTED", self.steps())
+
+    def test_no_environment_variable_substitutes_gate_e(self) -> None:
+        self.assertNotIn("LAB_WINDOW_GATE_E", SCRIPT.read_text())
 
     # ---- interruption
     def test_interrupt_during_startup_stops_what_was_launched(self) -> None:

@@ -45,28 +45,32 @@
 # holder if still alive) so no detached startup is left behind; after a health timeout the holder is left running on purpose
 # (its PID is in lease.pid) for inspection.
 #
+# Gate E is always the real gate-e.sh unless the caller passes the test-only option --test-gate-e-script PATH (used by the card-free
+# tests); a substituted Gate E prints "GATE E SUBSTITUTED" and is recorded in the steps file. No environment variable changes it.
+# A Gate E run counts only if it exits 0 AND appended a result line ending in `| PASS` to --gate-e-result.
+#
 # The previous run directory is never deleted: before the start it is renamed to RUN_DIR.prev-<UTC timestamp>.
 # Records: LOG_DIR/steps (one line per step with its exit code and UTC time), stop.log, install.log, gate-e.log, run.log, start.log.
 # The server runs detached under `agent-lease acquire`; its holder PID is written to RUN_DIR/lease.pid. "restarted" is printed only
 # after /health answered while that holder was still alive.
 set -u
 
-usage() { sed -n '2,51p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,55p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "lab-window: $*" >&2; exit "${2:-2}"; }
 
 RELEASE="" CONFIG="" RUNDIR="" WORKROOT="" MODELROOT="" LOGDIR="" NAME="" STOPROOT="" SKIPSTOP=0
-IBUNDLE="" ITAG="" IROOT="" GATE="" GATERES="" RUNCMD="" RUNTO=3300 PORT="" LRES=gpu LTTL=12h HTO=1800 NORESTART=0
+GATE_E_SCRIPT="" IBUNDLE="" ITAG="" IROOT="" GATE="" GATERES="" RUNCMD="" RUNTO=3300 PORT="" LRES=gpu LTTL=12h HTO=1800 NORESTART=0
 # every value option needs its value: checked before the shift, so a missing value is an error, never a loop
 takes() { [ "$1" -ge 2 ] || { echo "lab-window: option $2 needs a value" >&2; usage; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
-    --release-root|--config|--run-dir|--work-root|--model-root|--log-dir|--name|--stop-root|--install-bundle|--install-tag|--install-root|--gate-e|--gate-e-result|--run|--run-timeout|--port|--lease-resource|--lease-ttl|--health-timeout)
+    --release-root|--config|--run-dir|--work-root|--model-root|--log-dir|--name|--stop-root|--install-bundle|--install-tag|--install-root|--gate-e|--gate-e-result|--test-gate-e-script|--run|--run-timeout|--port|--lease-resource|--lease-ttl|--health-timeout)
       takes $# "$1"
       case "$1" in
         --release-root) RELEASE=$2 ;; --config) CONFIG=$2 ;; --run-dir) RUNDIR=$2 ;; --work-root) WORKROOT=$2 ;;
         --model-root) MODELROOT=$2 ;; --log-dir) LOGDIR=$2 ;; --name) NAME=$2 ;; --stop-root) STOPROOT=$2 ;;
         --install-bundle) IBUNDLE=$2 ;; --install-tag) ITAG=$2 ;; --install-root) IROOT=$2 ;; --gate-e) GATE=$2 ;;
-        --gate-e-result) GATERES=$2 ;; --run) RUNCMD=$2 ;; --run-timeout) RUNTO=$2 ;; --port) PORT=$2 ;;
+        --gate-e-result) GATERES=$2 ;; --test-gate-e-script) GATE_E_SCRIPT=$2 ;; --run) RUNCMD=$2 ;; --run-timeout) RUNTO=$2 ;; --port) PORT=$2 ;;
         --lease-resource) LRES=$2 ;; --lease-ttl) LTTL=$2 ;; --health-timeout) HTO=$2 ;;
       esac
       shift 2 ;;
@@ -99,7 +103,8 @@ fi
 case "$PORT" in *[!0-9]*) die "bad --port" ;; esac
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || die "cannot resolve the script directory"
-GATE_E_SCRIPT=${LAB_WINDOW_GATE_E:-$HERE/gate-e.sh}      # an override exists for the card-free tests
+GATE_SUBST=0
+if [ -n "$GATE_E_SCRIPT" ]; then GATE_SUBST=1; else GATE_E_SCRIPT=$HERE/gate-e.sh; fi
 mkdir -p "$LOGDIR" || die "cannot create $LOGDIR"
 STEPS=$LOGDIR/steps
 stamp() { date -u +%Y%m%dT%H%M%SZ; }
@@ -118,7 +123,8 @@ cleanup_start() {
   if [ "$STARTING" -eq 1 ]; then
     echo "lab-window: interrupted during startup: stopping the server this window launched" >&2
     "$RELEASE/radiance_home/bin/bc-serve" stop --run-dir "$RUNDIR" >> "$LOGDIR/start.log" 2>&1
-    if [ -n "$HOLDER" ] && kill -0 "$HOLDER" 2>/dev/null; then kill "$HOLDER" 2>/dev/null; fi
+    # the holder leads its own session (setsid), so its process group holds the lease program, bc-serve and their children
+    if [ -n "$HOLDER" ] && kill -0 "$HOLDER" 2>/dev/null; then kill -- "-$HOLDER" 2>/dev/null || kill "$HOLDER" 2>/dev/null; fi
     rec "interrupted-during-startup holder=${HOLDER:-none} $(stamp)"
   fi
   exit 130
@@ -150,8 +156,17 @@ if [ -n "$IBUNDLE" ]; then
   step install 0
 fi
 if [ -n "$GATE" ]; then
+  if [ "$GATE_SUBST" -eq 1 ]; then
+    echo "lab-window: GATE E SUBSTITUTED by $GATE_E_SCRIPT (test-only option); this is not a qualification" >&2
+    rec "GATE E SUBSTITUTED by $GATE_E_SCRIPT $(stamp)"
+  fi
+  before=$(wc -l < "$GATERES" 2>/dev/null || echo 0)
   timeout 1500 bash "$GATE_E_SCRIPT" "$GATE" --wait --result "$GATERES" > "$LOGDIR/gate-e.log" 2>&1; rc=$?
   [ $rc -eq 0 ] || fail gate-e $rc
+  after=$(wc -l < "$GATERES" 2>/dev/null || echo 0)
+  if [ "$after" -le "$before" ] || ! tail -n 1 "$GATERES" | grep -Eq '\| PASS[[:space:]]*$'; then
+    echo "lab-window: Gate E exited 0 but left no new result line ending in '| PASS' in $GATERES" >&2; fail gate-e 3
+  fi
   step gate-e 0
 fi
 
@@ -180,6 +195,10 @@ HOLDER=$!
 printf '%s\n' "$HOLDER" > "$RUNDIR/lease.pid" || { kill "$HOLDER" 2>/dev/null; fail lease-pid 1; }
 
 # readiness of THIS start: holder alive + session.json `running` + live engine pid under the holder + /health
+alive() {     # alive PID: exists and is not a zombie (a dead child waiting to be reaped still answers kill -0)
+  kill -0 "$1" 2>/dev/null || return 1
+  [ "$(sed -n 's/^State:[[:space:]]*\(.\).*/\1/p' "/proc/$1/status" 2>/dev/null)" != Z ]
+}
 descends() {   # descends PID ANCESTOR: ANCESTOR is PID or one of its parents
   local p=$1 i=0
   while [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null && [ $i -lt 64 ]; do
@@ -194,10 +213,12 @@ owner_ok() {
   python3 - "$sj" <<'PY' || return 1
 import json, sys
 try:
-    ev = json.load(open(sys.argv[1])).get("events", [])
+    d = json.load(open(sys.argv[1]))
+    ev = d.get("events", [])
 except (OSError, ValueError):
     sys.exit(1)
-sys.exit(0 if any(e.get("kind") == "running" for e in ev) else 1)
+# the CURRENT state must be running: a stopping/stopped session with a historical running event is not ready
+sys.exit(0 if d.get("state") == "running" and any(e.get("kind") == "running" for e in ev) else 1)
 PY
   eng=$(python3 - "$sj" <<'PY'
 import json, sys
@@ -209,7 +230,7 @@ pids = [e["pid"] for e in ev if e.get("kind") == "started" and e.get("role") == 
 print(pids[-1] if pids else "")
 PY
   ) || return 1
-  [ -n "$eng" ] && kill -0 "$eng" 2>/dev/null && descends "$eng" "$HOLDER"
+  [ -n "$eng" ] && alive "$eng" && descends "$eng" "$HOLDER"
 }
 t0=$SECONDS
 while :; do
@@ -217,14 +238,18 @@ while :; do
     echo "lab-window: the lease/server process exited before this start was ready (denied or stale lease, or bc-serve failed; see $LOGDIR/start.log)" >&2
     STARTING=0; fail health 1
   fi
-  if owner_ok && curl -fsS -m 5 "http://127.0.0.1:$PORT/health" > /dev/null 2>&1; then break; fi
+  if owner_ok && curl -fsS -m 5 "http://127.0.0.1:$PORT/health" > /dev/null 2>&1; then
+    # the LAST check before reporting: the engine and session must still be this start's, and running now
+    if owner_ok && kill -0 "$HOLDER" 2>/dev/null; then break; fi
+    echo "lab-window: the engine or session changed while /health was answering (not running, or the engine is gone)" >&2
+    STARTING=0; fail health 1
+  fi
   if [ $((SECONDS - t0)) -ge "$HTO" ]; then
     echo "lab-window: this start was not ready within ${HTO}s (no running session of this run, or no /health); the holder (pid $HOLDER) is left running for inspection, pid in $RUNDIR/lease.pid" >&2
     STARTING=0; fail health 1
   fi
   zzz "${LAB_WINDOW_POLL:-5}"
 done
-kill -0 "$HOLDER" 2>/dev/null || { STARTING=0; fail health 1; }
 STARTING=0
 step "start holder=$HOLDER owner=verified health=ok after $((SECONDS - t0))s" 0
 echo "lab-window: restarted $NAME on port $PORT (holder pid $HOLDER, run dir $RUNDIR)"
