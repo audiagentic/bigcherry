@@ -1,6 +1,6 @@
 # rad0083_prefix_early_publish
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC30
 
 ## Summary
