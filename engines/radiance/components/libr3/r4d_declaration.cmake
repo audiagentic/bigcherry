@@ -17,3 +17,26 @@ include(${RADIANCE_SRC}/cmake/RadSimdLevels.cmake)
 rad_simd_level_objects(r4d_hsimd ${r4d}/r4d_hsimd_kernels.cpp r4d_simd_objects
   DEFINE R4D_HSIMD_LEVEL INCLUDES ${r4d})
 list(APPEND declaration ${r4d_simd_objects})
+# The native-block (llama.cpp GGUF) GEMMs: libr4d appends their layout and libquant's block definition to
+# R4D_DECLARATION and defines R4D_HAVE_GGML only when libquant sits beside it, and r4d_ds41_ggml.inc declares the
+# gemm_nt/moe_gemm/logits_gemm/embed_lookup ggml rows only under that definition. The first-block read above sees
+# neither, so without this the kernels were built for gfx11 but their rows were compiled out. Same condition and
+# same file list as libr4d, read from its own CMakeLists.txt.
+set(r4d_have_ggml OFF)
+if(EXISTS ${RADIANCE_SRC}/libquant/lq_ggml_planes.cpp)
+  string(REGEX MATCH "if\\(EXISTS \\$\\{R4D_GGML_DIR\\}/lq_ggml_planes\\.cpp\\)[ \t\r\n]*list\\(APPEND R4D_DECLARATION([^)]*)\\)" _ "${r4d_cmake}")
+  string(REGEX REPLACE "[ \t\r\n]+" ";" r4d_ggml_decl "${CMAKE_MATCH_1}")
+  list(FILTER r4d_ggml_decl INCLUDE REGEX "\\.cpp$")
+  if(NOT "r4d_ds41_ggml_layout.cpp" IN_LIST r4d_ggml_decl)
+    message(FATAL_ERROR "${PROJECT_NAME}: could not read the R4D_HAVE_GGML declaration list from ${RADIANCE_SRC}/libr4d/CMakeLists.txt")
+  endif()
+  foreach(f ${r4d_ggml_decl})
+    string(REPLACE "\${R4D_GGML_DIR}" "${RADIANCE_SRC}/libquant" f "${f}")
+    if(IS_ABSOLUTE "${f}")
+      list(APPEND declaration ${f})
+    else()
+      list(APPEND declaration ${r4d}/${f})
+    endif()
+  endforeach()
+  set(r4d_have_ggml ON)
+endif()

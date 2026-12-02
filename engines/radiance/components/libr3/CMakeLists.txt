@@ -114,6 +114,10 @@ rad_add_plugin(libr3 kernels
   GPU_TARGETS ${R3_TARGETS}
   INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(libr3 PRIVATE R3_TARGETS="${R3_TARGETS}")
+if(r4d_have_ggml)
+  target_compile_definitions(libr3 PRIVATE R4D_HAVE_GGML=1)
+  target_include_directories(libr3 PRIVATE ${RADIANCE_SRC}/libquant)
+endif()
 # Compile a family without linking a partial plugin or making missing-unit stubs.
 # Object dependencies are identical to those of the canonical libr3 plugin.
 if(CMAKE_GENERATOR MATCHES "Ninja")
