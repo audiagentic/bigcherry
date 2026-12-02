@@ -46,6 +46,15 @@ class ReuseError(ValueError):
 
 # --- the schedule: a pure function of the workload's parameters ---
 
+def long_conversations(cfg: dict, conversations: int) -> list[int]:
+    """The `long_conversations` ones among `conversations`, spread evenly through the priming order, past the first
+    `hot` ones: a hot conversation's next turn is sent soon after, and a long one cannot be recomputed that soon."""
+    n = int(cfg.get("long_conversations", 0))
+    first = int(cfg.get("hot", 0))
+    if n and conversations - first < n:
+        raise ReuseError(f"{conversations} conversations are too few for {n} long ones")
+    return [first + (i + 1) * (conversations - first) // (n + 1) for i in range(n)]
+
 def returning(conversations: int, sample: int) -> list[int]:
     """`sample` conversations spread evenly over the order they were primed in, oldest first; all if 0."""
     if not sample or sample >= conversations:
@@ -66,8 +75,10 @@ def plan(cfg: dict, derived: dict | None = None) -> list[dict]:
     interval = float(src["send_interval_s"])
     prime_interval = float(src.get("prime_interval_s", interval))
     conversations = int(src["conversations"])
-    back_again = returning(conversations, int(cfg.get("return_sample", 0)))
-    hot = set(back_again[:int(cfg["hot"])])
+    long_ones = set(long_conversations(cfg, conversations))
+    # every long conversation comes back, whatever the sample
+    back_again = sorted(set(returning(conversations, int(cfg.get("return_sample", 0)))) | long_ones)
+    hot = set([c for c in back_again if c not in long_ones][:int(cfg["hot"])])
     turns: list[dict] = []
     last: dict[int, str] = {}
 
@@ -80,7 +91,8 @@ def plan(cfg: dict, derived: dict | None = None) -> list[dict]:
 
     system = ("system", int(cfg["shared_tokens"]))
     for c in range(conversations):
-        last[c] = add("prime", c * prime_interval, "first", [system, (f"conv{c}", int(cfg["first_tokens"]))], c)
+        own = int(src["long_tokens"]) if c in long_ones else int(cfg["first_tokens"])
+        last[c] = add("prime", c * prime_interval, "first", [system, (f"conv{c}", own)], c)
     slot = 0
 
     def back(c: int, kind: str) -> None:
@@ -170,15 +182,22 @@ def host_bytes_per_token(snap: dict, block: int) -> float:
 
 # --- sizing from the server ---
 
-def conversation_count(cfg: dict, pool: int) -> int:
+def long_tokens(cfg: dict, max_session: int) -> int:
+    """A long conversation's first prompt: `long_fraction` of the longest session the server takes."""
+    return int(float(cfg["long_fraction"]) * max_session) if cfg.get("long_conversations") else 0
+
+
+def conversation_count(cfg: dict, pool: int, long_first: int = 0) -> int:
     """Enough conversations that the working set (the shared head once, each conversation's own prompt and reply)
     is `pool_multiple` times the VRAM pool."""
     own = int(cfg["first_tokens"]) + int(cfg["reply_tokens"])
-    return max(1, math.ceil((float(cfg["pool_multiple"]) * pool - int(cfg["shared_tokens"])) / own))
+    n = int(cfg.get("long_conversations", 0))
+    rest = float(cfg["pool_multiple"]) * pool - int(cfg["shared_tokens"]) - n * (long_first + int(cfg["reply_tokens"]))
+    return n + max(1, math.ceil(rest / own))
 
 
 def derive(cfg: dict, *, pool: int, conversations: int, prefill_tps: float, reply_s: float,
-           bytes_per_token: float, turns: list[dict]) -> dict:
+           bytes_per_token: float, turns: list[dict], long_first: int = 0) -> dict:
     """The values a workload sized from the server runs with. Intervals are what the slowest arm (no cache: every
     prompt computed in full) needs per turn, with a margin: a turn's prefill plus its share of a reply's decode time.
     The host tier is what keeps the working set within `ram_fraction` of VRAM and RAM together."""
@@ -189,12 +208,17 @@ def derive(cfg: dict, *, pool: int, conversations: int, prefill_tps: float, repl
     def per_turn(phase: str, margin: float) -> float:
         return margin * (mean_prompt(phase) / prefill_tps + float(cfg["decode_share"]) * reply_s)
 
-    working = int(cfg["shared_tokens"]) + conversations * (int(cfg["first_tokens"]) + int(cfg["reply_tokens"]))
+    n = int(cfg.get("long_conversations", 0))
+    working = (int(cfg["shared_tokens"]) + conversations * (int(cfg["first_tokens"]) + int(cfg["reply_tokens"]))
+               + n * (long_first - int(cfg["first_tokens"])))
     host_tokens = max(0.0, working / float(cfg["ram_fraction"]) - pool)
     return {"pool_tokens": pool, "conversations": conversations, "working_set_tokens": working,
+            **({"long_tokens": long_first} if n else {}),
             "prefill_tps": round(prefill_tps, 1), "reply_s": round(reply_s, 3),
             "host_bytes_per_token": round(bytes_per_token, 1),
-            "host_kv_mib": math.ceil(host_tokens * bytes_per_token / MIB),
+            # a stated host_kv_mib replaces the ram_fraction rule; what the rule gives is kept beside it
+            "host_kv_mib": int(cfg.get("host_kv_mib") or math.ceil(host_tokens * bytes_per_token / MIB)),
+            **({"host_kv_mib_by_rule": math.ceil(host_tokens * bytes_per_token / MIB)} if cfg.get("host_kv_mib") else {}),
             "prime_interval_s": round(per_turn("prime", float(cfg["prime_margin"])), 3),
             "send_interval_s": round(per_turn("return", float(cfg["send_margin"])), 3)}
 
@@ -215,6 +239,14 @@ def completion(url: str, model: str, prompt: list[int], reply_tokens: int, timeo
 
 
 # --- the fixture: the schedule with its tokens ---
+
+def served_max_tokens(url: str) -> int:
+    """The longest session the server takes (GET /v1/models, max_model_len)."""
+    models = json.loads(get_text(url, "/v1/models")).get("data") or []
+    longest = models[0].get("max_model_len") if models else None
+    if not isinstance(longest, int) or longest <= 0:
+        raise ReuseError("the server states no max_model_len to size the long conversations from")
+    return longest
 
 def corpus_ids(url: str, model: str, text: str, need: int, timeout: float = 120.0) -> list[int]:
     ids: list[int] = []
@@ -237,7 +269,9 @@ def make_fixture(url: str, cfg: dict, text: str, *, timeout: float = 900.0,
         start = snapshot(url)
         pool = pool_tokens(start)
         # provisional intervals: the ids and prompts do not depend on them
-        derived = {"conversations": conversation_count(cfg, pool), "send_interval_s": 1.0, "prime_interval_s": 1.0}
+        longest = long_tokens(cfg, served_max_tokens(url)) if cfg.get("long_conversations") else 0
+        derived = {"conversations": conversation_count(cfg, pool, longest), "long_tokens": longest,
+                   "send_interval_s": 1.0, "prime_interval_s": 1.0}
     turns = plan(cfg, derived)
     sizes: dict[str, int] = {}
     for turn in turns:
@@ -280,7 +314,7 @@ def make_fixture(url: str, cfg: dict, text: str, *, timeout: float = 900.0,
     end = snapshot(url)
     derived = derive(cfg, pool=pool, conversations=derived["conversations"], prefill_tps=computed / prefill_s,
                      reply_s=reply_s / primes, bytes_per_token=host_bytes_per_token(end, block_tokens(end)),
-                     turns=out)
+                     turns=out, long_first=derived["long_tokens"])
     if pool_tokens(end) != pool:
         raise ReuseError(f"the server's pool changed during the reference generation ({pool} -> {pool_tokens(end)})")
     timed = {t["id"]: t for t in plan(cfg, derived)}

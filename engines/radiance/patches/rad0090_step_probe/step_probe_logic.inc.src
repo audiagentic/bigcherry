@@ -1,0 +1,100 @@
+/* RSC30: level-1 managed asynchronous step probe. No env input. */
+StepProbeCopy::~StepProbeCopy() {
+    if (device >= 0) (void)rad_dev_set(device);
+    if (event) rad_event_destroy(event);
+    if (host) rad_dev_free(host, RAD_MEM_HOST_PINNED);
+}
+
+int Engine::Rank::probe_open(const StepProbeSpec& opts) {
+    const Program& p = program;
+    for (const std::string& want : opts.buffers) {
+        const BufferInfo* selected = nullptr;
+        rad_buf handle = 0;
+        for (size_t i = 1; i < p.buffers.size(); ++i) {
+            const BufferInfo& b = p.buffers[i];
+            if (!answers_to(b.name, want)) continue;
+            if (selected) {
+                RAD_ERR("--step-probe: '%s' matches multiple buffers on rank %d; use a full name",
+                        want.c_str(), index);
+                return RAD_E_INVAL;
+            }
+            selected = &b;
+            handle = (rad_buf)i;
+        }
+        if (!selected) {
+            RAD_ERR("--step-probe: '%s' is not a declared buffer on rank %d", want.c_str(), index);
+            return RAD_E_INVAL;
+        }
+        if (!step_probe_persistent(selected->decl.kind, selected->decl.domain)) {
+            RAD_ERR("--step-probe: buffer '%s' on rank %d is not a device RAD_BUF_PERSIST "
+                    "buffer; transient arena storage is shared", selected->name.c_str(), index);
+            return RAD_E_INVAL;
+        }
+        if (!ctx.buf_ptr(handle) || selected->bytes <= 0) {
+            RAD_ERR("--step-probe: buffer '%s' has no device storage on rank %d",
+                    selected->name.c_str(), index);
+            return RAD_E_INVAL;
+        }
+        const int64_t dim0 = selected->decl.rank && selected->decl.shape[0] > 0
+                                 ? selected->decl.shape[0] : 1;
+        const int64_t row = selected->bytes / dim0;
+        if (row <= 0) {
+            RAD_ERR("--step-probe: buffer '%s' has a zero-width row", selected->name.c_str());
+            return RAD_E_INVAL;
+        }
+        // Overflow-safe; user controls both limits, neither is a hard-coded sample size.
+        const int64_t row_bytes = opts.rows > selected->bytes / row
+                                      ? selected->bytes : opts.rows * row;
+        const int64_t n = std::min(opts.bytes, std::min(row_bytes, selected->bytes));
+        if (n <= 0) return RAD_E_INVAL;
+        auto copy = std::make_unique<StepProbeCopy>();
+        copy->device = device;
+        copy->buf = handle;
+        copy->name = selected->name;
+        copy->dtype = selected->decl.dtype;
+        copy->n = n;
+        copy->rows = std::min(opts.rows, (n - 1) / row + 1);
+        copy->host = rad_dev_alloc(n, RAD_MEM_HOST_PINNED);
+        if (!copy->host) {
+            RAD_ERR("--step-probe: pinned host allocation failed for '%s'", copy->name.c_str());
+            return RAD_E_NOMEM;
+        }
+        if (const int rc = rad_event_create(&copy->event); rc < 0) return rc;
+        step_probe.push_back(std::move(copy));
+    }
+    return RAD_OK;
+}
+
+int Engine::Rank::probe_issue() {
+    for (const auto& copy : step_probe) {
+        void* src = ctx.buf_ptr(copy->buf);
+        if (!src) {
+            RAD_ERR("--step-probe: '%s' has no address at issue on rank %d",
+                    copy->name.c_str(), index);
+            return RAD_E_STATE;
+        }
+        RAD_TRY(rad_memcpy_async(copy->host, src, copy->n, ctx.stream()));
+        RAD_TRY(rad_event_record(copy->event, ctx.stream()));
+    }
+    return RAD_OK;
+}
+
+int Engine::Rank::probe_take(int step, const std::string& phase,
+                              int64_t n_seq, int64_t n_tok,
+                              const std::string& seqs) {
+    for (const auto& copy : step_probe) {
+        // Existing collect_step/collect_pooled wait precedes this; never stream_sync here.
+        RAD_TRY(rad_event_sync(copy->event));
+        uint64_t hash = 1469598103934665603ull;
+        const auto* bytes = static_cast<const uint8_t*>(copy->host);
+        for (int64_t i = 0; i < copy->n; ++i) {
+            hash ^= bytes[i];
+            hash *= 1099511628211ull;
+        }
+        const int bits = rad_dtype_bits(copy->dtype);
+        const int64_t elements = bits > 0 ? copy->n * 8 / bits : 0;
+        RAD_INFO("%s", step_probe_line(step, phase, n_seq, n_tok, seqs, index,
+                   copy->name, rad_dtype_name(copy->dtype), copy->rows, elements, hash).c_str());
+    }
+    return RAD_OK;
+}

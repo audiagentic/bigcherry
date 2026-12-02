@@ -1664,6 +1664,11 @@
                       "description": "Kernel tune pin, radiance's `RADIANCE_TUNE` text: `op:key=value[,key=value][;op:...]` (`--tune-pin`, BigCherry rad0022; amendment 20). The engine refuses an axis or value a kernel does not offer.",
                       "type": "string",
                       "minLength": 1
+                    },
+                    "step_probe": {
+                      "description": "RSC30 lab-only: strict buffers=NAME[,NAME];rows=N;bytes=N;ranks=all;steps=log. Each name must resolve uniquely to a device RAD_BUF_PERSIST buffer on every rank. Opt-in only, no environment variables.",
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
                 },

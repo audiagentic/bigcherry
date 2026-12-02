@@ -2548,6 +2548,15 @@ min_length = 1
 doc = "Kernel tune pin, radiance's `RADIANCE_TUNE` text: `op:key=value[,key=value][;op:...]` (`--tune-pin`, BigCherry rad0022; amendment 20). The engine refuses an axis or value a kernel does not offer."
 
 [[field]]
+path = "/spec/processes/engine/tuning/step_probe"
+optional = true
+radiance_option = "--step-probe"
+radiance_config = "Config.step_probe"
+kind = "string"
+min_length = 1
+doc = "RSC30 lab-only: strict buffers=NAME[,NAME];rows=N;bytes=N;ranks=all;steps=log. Each name must resolve uniquely to a device RAD_BUF_PERSIST buffer on every rank. Opt-in only, no environment variables."
+
+[[field]]
 path = "/spec/processes/engine/diagnostics"
 optional = true
 kind = "object"

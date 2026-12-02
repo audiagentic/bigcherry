@@ -27,6 +27,8 @@ Extend existing topology/cost calibration, not new solver/store: measure per-for
 
 Extend worker_policy_driver/derive/live/input/heat and replay rather than new policy. Compare existing heat-only vs phase/device/cost/capacity-aware shadow plans, using native HeatEngine observations and measured curves. Score expected critical-path savings over residency horizon less H2D/D2H/disk/epoch and opportunity costs, constrained by per-format eligibility, physical bytes including staging, per-layer service/queue and hysteresis, link budgets and uncertainty. Co-occurrence only if bounded route samples prove extra value. Keep native per-step fast local swaps; slow controller supplies envelopes and cross-owner proposals, no competing allocator or ranking loop. Preserve fail-closed calibration, deterministic mode, owner hold and RHP12.
 
+RV4933: worker_heat.h:121 objective is static head-share/cold-tail heat fraction, not time; worker_policy_driver.h:251-279 assumes one stride and optimistic eligibility. Preserve derive/replay/whole-group transaction and receiver reserve authority. Use actual destination capability and stride. Score paired identical route/phase windows with shared-link, queue and max/barrier critical path; horizon gain = summed paired time deltas minus migration/epoch/loan/opportunity cost. Admit only conservative lower bound above measured paired noise; absolute 10/20% errors not sufficient. Deterministic ties, stale/invalid/dwell/cooldown refusal. Add bounded co-occurrence only on held-out incremental value. Native HeatEngine sole fast loop.
+
 ## Code Samples & Guidance
 
 Driver::evaluate builds immutable inputs at fully reopened ACTIVE boundary, derives physical ledgers then heat::propose; extend existing candidate scoring, not parallel planner. derive::derive_policy_values is shared by calibration and adoption; extend measurement schema/version, reject stale/incomplete keys. Cost(candidate)=predicted layer critical path (overlap and shared links, not sum of expert times) + opportunity cost; admit only when conservative horizon gain exceeds copy/epoch cost plus uncertainty, all slot/format/coverage/budget gates pass. Native HeatEngine remains sole per-step local mover; slow policy publishes envelopes/ownership intents. Replay same native function, not Python approximation.
@@ -44,6 +46,8 @@ Held-out phase/row/topology prediction and uncertainty bounds; no move when unsu
 Card-free tests: each derivation from a recorded series of measurements (golden series from policy-live-5 to policy-live-8 evidence), re-derivation on a layout change, override printing, observe-only before calibration, deleted settings absent. Hardware, decode and prefill reported separately, on Flash-Next with the four-card layout: (a) the workload shift in both orders (filler then docs, docs then filler) with derived settings reaches the same end state as the experiment settings (filler TTFT 13.3 s, documentation prefill within 2% of its start, no aborts); (b) a transaction's step-time disturbance stays inside the measured noise floor; (c) a 2 h mixed soak: moves per hour bounded, no expert moved back within the derived residency, decode step time equal to policy off; (d) KLD and top-1 against BF16 within the gate. Every derived value is recorded with the run that produced it.
 
 Replay held-out workloads and workload drift with static/heat-only controls; reject stale/low coverage, incompatible format or no demonstrated positive gain; report measured improvement and bytes/token, no new hard-coded budgets, no live cross-owner until RHP13 gate.
+
+RV4933 extend r3_policy_replay and existing evaluator, not duplicate solver. Split calibration/held-out episodes and layouts; compare static, heat, cost and optional co-occurrence on identical routes. Report paired delta/sign error, decision regret vs feasible observed alternative, uncertainty coverage, false moves, bytes and solver cost. Refuse when benefit <= uncertainty. Preserve original prediction/cold/soak gates; no live adaptation approval.
 
 ## Effort & Risk
 
@@ -140,3 +144,6 @@ RV4923: calibration identity includes actual checkpoint hash, expert encoding/la
 - 2026-12-02T01:03:49.969232+00:00 (updated-by): Updated: section:detailed_solution, section:steps, work='L'
 - RV4923
 - 2026-12-02T02:10:14.692020+00:00 (updated-by): Updated: section:notes
+- RV4933
+- 2026-12-02T02:48:47.544152+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-02T02:48:55.734646+00:00 (updated-by): Updated: section:validation

@@ -27,6 +27,8 @@ Epoch state machine (one transaction at a time): ACTIVE(N) -> PROPOSED -> RESERV
 
 Keep existing worker_epoch.h placement_candidate_valid and EngineRankCoordinator/worker_move_slots protocol; do not remove sealed local-vs-helper ownership check until RHP13 destination engine shards can reserve/materialise/publish all ranks. Reuse current generation/StepTicket/consumption proofs; never dereference skip-owned placeholders, protect BF16, keep old owner and pointer tables through quiescence, reserve physical overlap, precommit abort and postcommit forward recovery. Audit exact rad0002 hooks in common MoeQ/FP8 blocks, fused gather once-only reduction and rows eligibility; generic provider seam only if it removes anchors without hot-path overhead. Owner hold and existing failure gates unchanged.
 
+RV4929: worker_epoch.h:628 still rejects engine-local ownership changes. worker_move_slots.h reserve charges all incoming slots while old slots are live; commit activates incoming and retires outgoing; reclaim requires reopened_exactly ACK, not an ACTIVE snapshot. Full-capacity exchange must fit temporary old+new bytes/slots including scratch; final-fit alone is insufficient. If no staging headroom, refuse the entire exchange, no speculative source eviction or partial map. Four-plane ready mask is current backend contract, not a general quant format count; RUM17 must establish actual planes before a new format is admitted. RHP13 must serialize native mover/recall and migration against the same generation and per-rank slot writer. Keep sealed local guard until its own explicit re-entry and tests.
+
 ## Code Samples & Guidance
 
 
@@ -40,6 +42,8 @@ Keep existing worker_epoch.h placement_candidate_valid and EngineRankCoordinator
 Card-free: structure sizes/offsets/alignment; dynamic helper and rank counts; one owner per eligible expert; digest agreement; invalid epoch/digest; lost or delayed ACK; duplicate commit; aborted staging; epoch monotonicity; concurrent propose/commit; failed helper before and after commit. With RHP06: forced-churn stress (>=1,000 transitions) and the stage 1 end-to-end gate (RHP12).
 
 Card-free forced fault tests at reserve, per-rank readiness, quiesce, publish, commit/retire/reopen; prove TP all-rank exactness, invalid destination refusal and no stale pointer; RHP13 cross-owner remains deferred pending existing helper safety/quality gates.
+
+RV4929: forced tests for zero spare slots (entire exchange refused, original owners and charge intact), one-slot staged cycle, multi-destination reserve failure after earlier reservation, missing final plane, late rank ACK, native recall during candidate, old-reader delayed past commit, postcommit reclaim refusal, duplicate/stale ACK and bounded stop/forward recovery. Poison retired slot and assert no stale/missing/duplicate work. Reuse existing coordinator, journal, ledger and consumption test harness; no alternate protocol.
 
 ## Effort & Risk
 
@@ -88,6 +92,8 @@ PROGRESS 2026-11-04 slice E (PR #558, branch feat/rhp11-slice-e-helper-slots): h
 RV4918: RHP09 now owns cost/derive/adaptation; this item owns existing helper epoch/slot/consumption correctness exclusively. Forced helper tests under owner hold/explicit approval may establish RHP12 evidence; automatic policy remains off. worker_epoch.h:587 placement_candidate_valid rejects local-vs-helper changes; leave this until deferred RHP13 supplies all-rank materialisation/readiness. Existing EngineRankCoordinator and worker_move_slots::Participant are the extension points, not new epoch or pointer registry.
 
 RV4924: forced helper migration tests include supported W4/FP8 first and IQ8R/IQ2 only after RUM17 capability. Geometry comes from container and native declarations; ensure all scale/weight planes and TP shards ready before commit, same generation/map/ticket and explicit rejection of incompatible destination. Common MoeQ handoff and epoch protocol retained, no model-specific coordinator. Current hold and local-vs-helper ownership prohibition unchanged until RHP13.
+
+RV4929 review closes the design boundary only. RHP06/20 mechanics already transferred here; RHP12 latency and numerical failures and owner hold remain.
 
 ## Current evidence reconciliation (2026-11-10)
 
@@ -148,3 +154,5 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-12-02T01:11:13.226284+00:00 (updated-by): Updated: section:description, section:steps, section:acceptance_criteria
 - RV4924
 - 2026-12-02T02:10:23.041204+00:00 (updated-by): Updated: section:notes
+- RV4929
+- 2026-12-02T02:46:27.667874+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:notes

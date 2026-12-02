@@ -10,7 +10,7 @@ PATCH=PREFIX/"patches/rad0086_tier_tail_attribution"
 def test_tier_tail_only_selected_in_experimental_tier_offload_recipe():
     recipes=tomllib.loads((PREFIX/"recipes.toml").read_text())
     selected=recipes["experiment"]["tier-offload"]["patches"]
-    assert selected[-3:]==["rad0084_step_time_histogram","rad0085_recorder","rad0086_tier_tail_attribution"]
+    assert selected[-4:-1]==["rad0084_step_time_histogram","rad0085_recorder","rad0086_tier_tail_attribution"]
     for category in ("patch-set","experiment"):
         for name,info in recipes[category].items():
             if (category,name)!=("experiment","tier-offload"):
