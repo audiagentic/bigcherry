@@ -133,6 +133,8 @@ No replay: the family's kernel code is identical to the release, and there is no
 
 RV4903: stock composition 520/520 host/device syntax, exact ABI47 and 6 native linked CTests passed (prior host build), not numerical or activation proof. Reuse existing graph/issue/unit harness; map each shipped layout to observed provider/row/shape/phase/rank and independent oracle. Prior validated reference and actual scope govern minimal replay; no blanket sweep or duplicate engine load. rad0080/81 experimental and not in stock, tier safety belongs RSC26/28.
 
+RV4927: RUM17 owns model and backend admission, this item owns affected-row qualification only. Resolve actual installed native/remote model graph to kernel rows including Qwen35 IQ8R rotated INT8, block FP8, Flash-Next W4NL64, DeepSeek IQ2_XXS BF16 and lookup/attention; prove provider/arch, selected row and geometry, reference oracle, materialisation and activation contracts. Native RDNA4 IQ2 rows in libr4d/r4d_ds41_ggml are not proof of RDNA3/2 or remote support. No new test registry or promotion based on mere architecture plugin presence.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -171,3 +173,5 @@ RV4903: stock composition 520/520 host/device syntax, exact ABI47 and 6 native l
 - 2026-11-30T05:57:10.817241+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T06:05:41.593815+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:41:22.871708+00:00 (updated-by): Updated: section:notes
+- RV4927
+- 2026-12-02T02:10:48.472480+00:00 (updated-by): Updated: section:notes

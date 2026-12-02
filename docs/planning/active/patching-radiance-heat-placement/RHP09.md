@@ -103,6 +103,8 @@ RV4913/RV4914: absorbs RHP16. All validation and acceptance transferred verbatim
 
 RHP16 original steps 1–6 and 14-setting derivation table are historical implementation receipts; continue only remaining gaps after source audit. Preserve explicit operator override, observe-only for missing calibration, remove redundant settings only with consumer migration, and test no cross-loop ping-pong.
 
+RV4923: calibration identity includes actual checkpoint hash, expert encoding/layout and model geometry, provider/row/phase, physical BDF/link, resource/ownership generation; reuse one existing store and derive only required unknowns. Compare Qwen35 IQ8R local/constrained with FP8 control, Flash-Next existing layouts, DeepSeek admitted text/disk Engram only. Model-independent cost units, per-model sample coverage, lookup/TP traffic and physical slot costs. No use of published TP4 heat/speed as calibrated BC evidence; no assumed fourth-card benefit. RUM17 gates eligible formats; unsupported owner excluded before scoring.
+
 ## Change Log
 
 - 2026-11-01T22:51:30.189099+00:00 (updated-by): Updated: section:title, order=20, section:description, section:validation, section:acceptance_criteria, section:notes
@@ -136,3 +138,5 @@ RHP16 original steps 1–6 and 14-setting derivation table are historical implem
 - 2026-12-02T01:00:42.870812+00:00 (updated-by): Updated: section:title, section:description, section:steps
 - 2026-12-02T01:01:01.620795+00:00 (updated-by): Updated: section:files, section:code_samples, section:notes
 - 2026-12-02T01:03:49.969232+00:00 (updated-by): Updated: section:detailed_solution, section:steps, work='L'
+- RV4923
+- 2026-12-02T02:10:14.692020+00:00 (updated-by): Updated: section:notes

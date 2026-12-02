@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0090_step_probe"
+order = 90
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC30"]
+requires = ["rad0085_recorder"]
+conflicts = []
+tags = []

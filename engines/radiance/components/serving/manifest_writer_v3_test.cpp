@@ -301,6 +301,12 @@ int main(int argc, char** argv) {
                   "two YAMLs differing only in tune-pin gave the same native plan key");
             check(key_for(with_pin, "pin-c.yaml") == key_for(with_pin, "pin-d.yaml"),
                   "the same YAML bytes gave different native plan keys");
+            // RSC30: enabling a step probe or changing its bounded copy changes the plan identity.
+            const std::string probe_a = yaml + "    step-probe: \"buffers=h;rows=1;bytes=8192;ranks=all;steps=log\"\r\n";
+            const std::string probe_b = yaml + "    step-probe: \"buffers=h;rows=2;bytes=8192;ranks=all;steps=log\"\r\n";
+            check(key_for(yaml, "probe-off.yaml") != key_for(probe_a, "probe-on.yaml") &&
+                  key_for(probe_a, "probe-a.yaml") != key_for(probe_b, "probe-b.yaml"),
+                  "step-probe enablement / copy bounds did not alter the native plan key");
         }
         {   // RSC26: a plan measured with a host tier reserved its VRAM staging, one without did not; neither serves
             // the other. The tier's size is not in the key: it is derived from the plan.
