@@ -1,0 +1,20 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_112847_add-an-experimental-native-rou_4790",
+  "files": [
+    "engines/radiance/patches/rad0091_f1_native_routed_test/patch.toml",
+    "engines/radiance/patches/rad0091_f1_native_routed_test/patch.py",
+    "engines/radiance/patches/rad0091_f1_native_routed_test/f1_native_routed_test.cpp.src",
+    "engines/radiance/patches/rad0091_f1_native_routed_test/SUMMARY.md",
+    "engines/radiance/patches/rad0091_f1_native_routed_test/README.md",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_rad0091_f1_native_routed_test.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Package the RUM19 F1 slice-1 native BF16 routed host test with fail-closed whole-core registration and focused atomicity/idempotence tests; select only in the F1 experiment.",
+  "timestamp-utc": "2026-12-02T11:28:47.067778Z",
+  "user-summary-candidate": "Add an experimental native routed expert host test; no production arithmetic or device qualification."
+}
