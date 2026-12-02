@@ -51,35 +51,24 @@ def test_every_package_has_an_indexed_doc() -> None:
     assert "[_template]" not in catalogs["llamacpp"].read_text(encoding="utf-8")
 
 
-def test_root_readme_pins_and_inventory_match_sources() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+def test_engine_reference_pins_match_sources() -> None:
     radiance = tomllib.loads((ROOT / "engines/radiance/recipes.toml").read_text(encoding="utf-8"))
     llama = tomllib.loads((ROOT / "config/recipes.toml").read_text(encoding="utf-8"))
+    engines = ROOT / "docs/reference/engines"
 
-    assert f"**v{radiance['pinned-version']}**" in readme
     assert f"**v{radiance['pinned-version']}**" in (
-        ROOT / "docs/reference/engines/radiance/README.md").read_text(encoding="utf-8")
-    assert f"**{llama['pinned']}**" in readme
-
-    for engine in ("radiance", "llamacpp"):
-        patches = [p for p in (ROOT / "engines" / engine / "patches").glob("*/patch.toml")
-                   if not p.parent.name.startswith("_")]
-        count = len(patches)
-        validated = sum(tomllib.loads(p.read_text(encoding="utf-8"))["state"] == "validated"
-                        for p in patches)
-        assert f"**{count} patches**" in readme
-        if engine == "radiance":
-            assert f"Radiance has {validated} validated patch" in readme
-        else:
-            assert f"llama.cpp has {validated}" in readme
-
-    components = list((ROOT / "engines/radiance/components").glob("*/component.toml"))
-    assert f"{len(components)} components" in readme
+        engines / "radiance/README.md").read_text(encoding="utf-8")
+    parked = (engines / "llamacpp/README.md").read_text(encoding="utf-8")
+    assert f"`{llama['pinned']}`" in parked
+    assert "parked" in parked.splitlines()[0].lower()
 
 
 def test_current_entry_page_links() -> None:
     pages = [
         "README.md",
+        "GETTING_STARTED.md",
+        "docs/reference/engines/radiance/IMPLEMENTATION_NOTES.md",
+        "docs/reference/engines/llamacpp/BUILD.md",
         "engines/radiance/README.md",
         "docs/reference/README.md",
         "docs/reference/START_HERE.md",

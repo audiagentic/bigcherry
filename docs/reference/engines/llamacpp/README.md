@@ -1,9 +1,8 @@
-# llama.cpp
+# llama.cpp (parked)
 
-BigCherry maintains a **b11552**-pinned llama.cpp build alongside Radiance.
-It concentrates on AMD HIP kernel selection, measured dispatch and selected
-multi-GPU improvements. Upstream-owned edits are applied as patch packages;
-new source files live in the overlay.
+BigCherry's llama.cpp work (pinned to `b11552`) is parked. Radiance is the active
+focus. The HIP dispatch, tuning and multi-GPU work below remains available
+for reference.
 
 ## Main additions and patches
 
@@ -20,6 +19,8 @@ selected in every build. The [complete patch catalogue](PATCHES.md)
 shows states and links to each change.
 
 ## Build and measurement
+
+See the [llama.cpp build notes](BUILD.md) for the retained commands.
 
 The engine composition is defined in `config/recipes.toml`:
 source patch sets, build profiles and isolated experiments. A replay
