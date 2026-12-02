@@ -208,3 +208,135 @@ or prefix cache and no age-dependent admission. All costs are hypotheses,
 not a hardware prediction. Only compare real model/layout candidates on
 the actual managed engine before production qualification. No global
 default is selected by this tool.
+
+
+## Unit harness determinism and card stress (lab-only)
+
+Build a family from the **composed** source with `unit_harness.py build --tree
+COMPOSED_SOURCE --family FAMILY --arch gfx1201 --out BUILD_DIR` (or
+`--arch gfx1100`). The build and resource comparison require no GPU.
+For `gdn_state`, the linked family must contain both the recurrent kernel
+and its `r4d_keyed` support unit. An old build from a previous
+`unit_families.toml` fingerprint is invalid; rebuild rather than reuse it.
+
+Under an **already-held** `agent-lease acquire gpu` (and the platform's
+correct `BC_WORK_ROOT`, `ROCM_PATH`), execute:
+
+```sh
+python3 tools/lab/radiance/unit_harness.py determinism BUILD_DIR \
+  --bdf 0000:BB:DD.F --repeats 5
+# Optional: --compare OTHER_BUILD_DIR/determinism.json
+```
+
+Determinism runs independent selftest processes on the same **physical**
+BDF and architecture and saves `determinism-run-NN.log` plus
+`determinism.json` before and during the run. Missing/duplicate/changed
+UNITHASH cases and every selftest oracle failure are nonpasses; a cross-arch
+comparison is informational. At least one hashed case is required. A second
+determinism invocation needs a fresh build output directory.
+
+Card stress repeats the same tested selftest cases concurrently. Assemble a
+same-architecture suite of **fresh** build directories (IQ8R/I8A8 GEMM,
+prefill/decode attention, GDN scan/state and norms are useful); start with a
+new evidence directory:
+
+```sh
+python3 tools/lab/radiance/unit_harness.py stress STRESS_OUT \
+  --bdf 0000:BB:DD.F --minutes 10 --workers 3 \
+  --min-mean-power-fraction 0.60 \
+  --build IQ8R_BUILD_DIR --build I8A8_BUILD_DIR \
+  --build ATTN_PREFILL_BUILD_DIR --build GDN_SCAN_BUILD_DIR \
+  --build ATTN_DECODE_BUILD_DIR --build RMSNORM_BUILD_DIR
+# Add --reference STOCK_STRESS_OUT/stress.json for a matched candidate arm.
+```
+
+Alternatively `STRESS_OUT` may itself contain one-level-deep family
+`build.json` directories. `--workers` controls the concurrent child count;
+without it the count derives from the suite and CPU count. The selected
+GEMM shapes are taken from the family policy, not invented dimensions.
+In ordinary (non-hammer) mode every process still runs its kernel's selftest **oracle**. The first
+completed digest per case is the within-arm baseline; optional stock
+reference hashes are compared on **every** iteration. Stock reference
+requires the same physical BDF, architecture, families and artifact
+fingerprints, plus readable zero-voltage/shader offsets and the factory
+power cap. These readbacks do not prove every factory clock setting:
+check the approved power owner's stock receipt. A mismatch, failed oracle,
+process crash, missing case, drifted power controls, unavailable initial
+power telemetry or inadequate completed coverage is NONPASS. A run with no
+other errors but with mean board-power fraction below the **required
+operator-selected threshold** is instead INSUFFICIENT_LOAD (also a nonpass).
+Logs are kept per process and
+`stress.json` is updated incrementally. At least two *complete* iterations
+per case are needed even for a PASS; a deadline-aborted process is not
+accepted as an iteration. `stress-telemetry.jsonl` records timestamped,
+read-only hardware observations, including raw sensor names and unavailable
+statuses (power, clocks, temperatures, voltage where exposed). No sysfs
+writes or power changes are performed by this tool.
+
+A card-safe preflight is `python3 tools/tests/lab/test_unit_harness.py`
+and `python3 tools/tests/lab/test_unit_stress.py`. Neither test needs a GPU.
+**Do not treat a stress PASS as an undervolt qualification unless a matched
+known-bad control reliably produces a NONPASS.** Power profiles must be
+applied/owned/restored by the platform's existing approved transaction
+owner, under the same card lease; `bc-serve serve/start` can apply a
+profile while launching a model, but is not a generic profile-for-child
+wrapper. See PWR15/PWR16 for ownership and RDNA4 offset constraints.
+
+### Sustained kernel hammer for power qualification
+
+For undervolt-sensitivity testing, use `--hammer` instead of repeatedly
+starting a selftest. Hammer mode runs **one process per family**, allocating
+a large real-kernel fixture once and issuing continuous launches on its
+stream. The host does not run an oracle or synchronize inside a batch.
+The existing event-based timing estimates launch time, and the queue depth
+is `ceil(target_check_seconds / measured_launch_seconds)`, not a fixed K.
+Every batch then synchronizes once and compares the output's 64-bit
+fingerprint against the first launch; the report includes the queue
+depth, launches, elapsed time and first mismatch time (seconds from
+the hammer loop; a mismatched stock baseline is recorded at 0 s).
+
+The four supported concurrent families are `iq8r` (group-256 tiled GEMM
+using the existing largest tail shape), `i8a8` (tiled GEMM from the
+existing replay matrix), `attn_prefill_i8` (Q=512, context=12000) and
+`attn_decode_i8` (Q=8, context=4096), with the latter two matching
+existing selftest geometries. These kernels do not intentionally mutate
+their source state; GDN recurrent updates require separate state-reset
+and replay rules before adding any GDN hammer fixture. There is no
+fallback to a light selftest for an unsupported family.
+
+Build these four families afresh after updating the harness or its
+policy. The artifact fingerprints are checked at start/finish, and a
+selftest without the hammer entry is rejected in preflight. Use one
+output directory per family. Example under an **already held GPU lease**
+for the same physical BDF:
+
+```sh
+python3 tools/lab/radiance/unit_harness.py stress STOCK_HAMMER_1   --bdf 0000:BB:DD.F --minutes 10 --workers 4 --hammer   --check-seconds 1 --calibrate-iterations 64   --min-mean-power-fraction 0.60 --telemetry-seconds 1   --build IQ8R_HAMMER_BUILD --build I8A8_HAMMER_BUILD   --build PREFILL_I8_HAMMER_BUILD --build DECODE_I8_HAMMER_BUILD
+
+# Stock repeat: same arguments and builds, different output, plus:
+#   --reference STOCK_HAMMER_1/stress.json
+# Profile arms: same duration/geometry/threshold/calibration, reference stock.
+```
+
+R9700 pwr-phase model-serving observations were approximately 193–212 W
+at stock decode/prefill with a reported 300 W cap. An operator-selected
+`0.60` threshold therefore requires 180 W mean as a conservative first
+load gate. This is **an evidence-derived example, not a default or full
+stability qualification**. The previous stress loop averaged 25 W and
+peaked at 58 W and was too light to qualify an undervolt. Check mean and
+peak watts, their cap fractions and clock telemetry. If the mean is
+below the selected threshold with no other failures, the verdict is
+`INSUFFICIENT_LOAD`, not PASS. Telemetry and per-worker logs persist;
+the tool never writes power settings.
+
+Experimental rhythmic bursts, ordered single-stream step fixtures and
+PCIe transfer pressure are documented in [UNIT_BURST.md](UNIT_BURST.md).
+These do not replace the model-level positive control.
+
+The separate `gdn_state` selftest requires the GDN chunk-scan support
+unit as well as `r4d_keyed`: the chunk-scan unit defines
+`r4d_gdn_dims`, which is read by the recurrent update's
+`gdn_dims_ok`. Without it the selective build stubs this void
+function, dimensions remain zero, and the kernel returns
+`RAD_E_SHAPE` (`rc=-1`). Rebuild this family too before validating
+its stock numeric cases.

@@ -962,6 +962,98 @@ PIN_NEW = ("    const Plugin* uh_pin = uh_base() ? uh_base() : &pl;\n"
            "    if (M <= 64 && uh_pin->pin_split_waves) uh_pin->pin_split_waves(0);\n")
 
 
+
+# Determinism output fingerprints for existing oracle cases. These exact
+# anchors are checked against the composed source before building a selftest.
+DET_GENERIC_ANCHOR = '    ok(r->name, rc == expect && he == hipSuccess, d);\n'
+DET_GENERIC_PRINT = (
+    '    if (rc == RAD_OK && he == hipSuccess && std::getenv("UH_DET_GENERIC") &&\n'
+    '        (std::strncmp(r->name, "gdn_", 4) == 0 ||\n'
+    '         std::strcmp(r->name, "rmsnorm_bf16") == 0)) {\n'
+    '        static std::vector<std::string> uh_seen;\n'
+    '        const int uh_call = (int)std::count(uh_seen.begin(), uh_seen.end(), std::string(r->name));\n'
+    '        uh_seen.push_back(r->name);\n'
+    '        uint64_t uh = 1469598103934665603ull;\n'
+    '        for (size_t ti = 0; ti < ts.size(); ++ti) {\n'
+    '            const RadTensor& t = ts[ti];\n'
+    '            if (!t.data || !t.rank) continue;\n'
+    '            size_t bytes = esz(t.dtype);\n'
+    '            for (uint32_t k = 0; k < t.rank; ++k) bytes *= (size_t)t.shape[k];\n'
+    '            if (bytes > (64u << 20)) { ok(r->name, false, "determinism tensor exceeds 64 MiB"); return; }\n'
+    '            std::vector<uint8_t> uh_data(bytes);\n'
+    '            st_memcpy(uh_data.data(), t.data, bytes, hipMemcpyDeviceToHost);\n'
+    '            uh ^= (uint64_t)ti; uh *= 1099511628211ull;\n'
+    '            for (uint8_t v : uh_data) { uh ^= v; uh *= 1099511628211ull; }\n'
+    '        }\n'
+    '        std::printf("UNITHASH %s call=%d %016llx\\n",\n'
+    '                    r->name, uh_call, (unsigned long long)uh);\n'
+    '    }\n'
+)
+DET_SAMPLE_ANCHOR = '    const bool agree = got[0] == got[1];\n'
+DET_SAMPLE_PRINT = (
+    '    for (int uh_p = 0; uh_p < 2; ++uh_p) {\n'
+    '        uint64_t uh = 1469598103934665603ull;\n'
+    '        for (int32_t v : got[uh_p]) { uh ^= (uint32_t)v; uh *= 1099511628211ull; }\n'
+    '        std::printf("UNITHASH sample_argmax_f32 M=5 pass=%d %016llx\\n",\n'
+    '                    uh_p, (unsigned long long)uh);\n'
+    '    }\n'
+)
+DET_GATHER_ANCHOR = '                ok("gather_rows_u8 packs scattered blocks byte for byte", gathered);\n'
+DET_GATHER_PRINT = (
+    '                { uint64_t uh = 1469598103934665603ull;\n'
+    '                  for (uint8_t v : packed) { uh ^= v; uh *= 1099511628211ull; }\n'
+    '                  std::printf("UNITHASH gather_rows_u8 M=5 n=256 %016llx\\n", (unsigned long long)uh); }\n'
+)
+DET_SCATTER_ANCHOR = '                ok("scatter_rows_u8 leaves every block it was not given alone", !clobbered);\n'
+DET_SCATTER_PRINT = (
+    '                { uint64_t uh = 1469598103934665603ull;\n'
+    '                  for (uint8_t v : back) { uh ^= v; uh *= 1099511628211ull; }\n'
+    '                  std::printf("UNITHASH scatter_rows_u8 M=5 n=256 %016llx\\n", (unsigned long long)uh); }\n'
+)
+DET_ATTN_NUMERIC_ANCHOR = (
+    '    std::vector<uint16_t> oh((size_t)total_q * q_heads * head_dim);\n'
+    '    st_memcpy(oh.data(), d_out, oh.size() * 2, hipMemcpyDeviceToHost);\n'
+)
+DET_ATTN_NUMERIC_PRINT = (
+    '    { uint64_t uh = 1469598103934665603ull;\n'
+    '      for (uint16_t v : oh) { uh ^= v; uh *= 1099511628211ull; }\n'
+    '      std::printf("UNITHASH %s M=%lld ctx=%lld bs=%lld %016llx\\n",\n'
+    '                  name, (long long)q_len, (long long)ctx, (long long)bs, (unsigned long long)uh); }\n'
+)
+DET_ATTN_SPLIT_ANCHOR = (
+    '    std::vector<uint16_t> o[3];\n'
+    '    for (int k = 0; k < 3; ++k) {\n'
+    '        o[k].resize(on);\n'
+    '        st_memcpy(o[k].data(), d_o[k], on * 2, hipMemcpyDeviceToHost);\n'
+    '    }\n'
+)
+DET_ATTN_SPLIT_PRINT = (
+    '    for (int uh_k = 0; uh_k < 3; ++uh_k) {\n'
+    '        uint64_t uh = 1469598103934665603ull;\n'
+    '        for (uint16_t v : o[uh_k]) { uh ^= v; uh *= 1099511628211ull; }\n'
+    '        std::printf("UNITHASH %s mode=%d%s %016llx\\n", tag.c_str(), uh_k,\n'
+    '                    decl_max_ctx ? " maxctx2048" : "", (unsigned long long)uh);\n'
+    '    }\n'
+)
+
+
+def inject_determinism_cases(text: str) -> str:
+    """Add output fingerprints only where the selftest already checks an oracle."""
+    for function, anchor, output in (
+        ("static void run_case(", DET_GENERIC_ANCHOR, DET_GENERIC_PRINT),
+        ("static void sample_argmax_case(", DET_SAMPLE_ANCHOR, DET_SAMPLE_PRINT),
+        ("static void attn_numeric_case(", DET_ATTN_NUMERIC_ANCHOR, DET_ATTN_NUMERIC_PRINT),
+        ("static void attn_split_case(", DET_ATTN_SPLIT_ANCHOR, DET_ATTN_SPLIT_PRINT),
+    ):
+        text = _edit_function(text, function, anchor, anchor + output)
+    for anchor, output in ((DET_GATHER_ANCHOR, DET_GATHER_PRINT),
+                           (DET_SCATTER_ANCHOR, DET_SCATTER_PRINT)):
+        if text.count(anchor) != 1:
+            raise HarnessError(f"selftest determinism anchor missing/ambiguous: {anchor.strip()}")
+        text = text.replace(anchor, anchor + output, 1)
+    return text
+
+
 def inject_selftest(text: str) -> str:
     if text.count(DEVICE_ANCHOR)!=1:
         raise HarnessError("selftest main anchor missing or ambiguous")
@@ -1058,8 +1150,63 @@ def inject_selftest(text: str) -> str:
     text = text.replace(VOCAB_PART_FUNC_ANCHOR, VOCAB_PART_FUNC + VOCAB_PART_FUNC_ANCHOR, 1)
     text = _edit_function(text, "static void vocab_perf(", PERFVOCAB_ROWS_ANCHOR, PERFVOCAB_ROWS)
     text = _edit_function(text, "static void vocab_perf(", PERFVOCAB_TIMED_ANCHOR, PERFVOCAB_TIMED)
-    return text.replace(VOCAB_CASES_ANCHOR, VOCAB_CASES_ANCHOR + VOCAB_PART_CALL, 1)
+    text = text.replace(VOCAB_CASES_ANCHOR, VOCAB_CASES_ANCHOR + VOCAB_PART_CALL, 1)
+    return inject_hammer(inject_determinism_cases(text))
 
+
+
+def inject_hammer(text: str) -> str:
+    """One-process, real-row launcher; the fixture stays resident for the load interval."""
+    helper = Path(__file__).with_name("unit_hammer.inc").read_text(encoding="utf-8")
+    helper += Path(__file__).with_name("unit_burst.inc").read_text(encoding="utf-8")
+    anchor = "static void run_case("
+    if text.count(anchor) != 1:
+        raise HarnessError("hammer generic runner anchor changed")
+    text = text.replace(anchor, helper + "\n" + anchor, 1)
+    w8 = "        hipEvent_t e0, e1;\n"
+    text = _edit_function(text, "static void w8_perf(", w8,
+        '        if (uh_hammer_enabled() && uh_hammer_wanted(row))\n'
+        '            std::exit(uh_hammer_dispatch(pl, r, &a, d_y, (size_t)(M * N) * 2));\n' + w8)
+    attn_first = '    if (!sel(name)) return;\n'
+    text = _edit_function(text, "static void attn_numeric_case(", attn_first,
+        attn_first +
+        '    if (uh_hammer_enabled()) {\n'
+        '        if (!uh_hammer_wanted(name)) return;\n'
+        '        const long long hq = uh_hammer_integer("UH_HAMMER_Q");\n'
+        '        const long long hc = uh_hammer_integer("UH_HAMMER_CTX");\n'
+        '        if (hq < 1 || hc < hq) { std::printf("HAMMERFAIL %s geometry\\n", name); std::exit(1); }\n'
+        '        q_len = hq; ctx = hc;\n'
+        '    }\n')
+    attn_launch = "    run_case(r, ts, ps);\n"
+    text = _edit_function(text, "static void attn_numeric_case(", attn_launch,
+        attn_launch +
+        '    if (uh_hammer_enabled() && uh_hammer_wanted(name)) {\n'
+        '        RadArgs a{}; a.t = ts.data(); a.n_t = (int)ts.size();\n'
+        '        a.p = ps.data(); a.n_p = (int)ps.size(); a.world_size = 1;\n'
+        '        if (r->scratch) { const int64_t need = r->scratch(&a);\n'
+        '            if (need < 0) std::exit(1);\n'
+        '            if (need > 0) { a.scratch = dalloc((size_t)need); a.scratch_bytes = need; }\n'
+        '        }\n'
+        '        std::exit(uh_hammer_dispatch(pl, r, &a, d_out, (size_t)(total_q * q_heads * head_dim) * 2));\n'
+        '    }\n')
+    iq_shape = '        const int64_t M = sh.M, N = sh.N, K = sh.K, nkb = K / G;\n'
+    text = _edit_function(text, "static void iq8r_numeric(", iq_shape,
+        iq_shape + '        if (uh_hammer_enabled() && !uh_hammer_shape(N, K, M)) continue;\n')
+    iq_after = '        if (rc != RAD_OK) { ok(nm, false, "launch rc=" + std::to_string(rc)); continue; }\n'
+    text = _edit_function(text, "static void iq8r_numeric(", iq_after,
+        iq_after +
+        '        if (uh_hammer_enabled() && uh_hammer_wanted(sh.r->name)) {\n'
+        '            std::vector<RadParam> hp = { PI("M", M), PI("N", N), PI("K", K),\n'
+        '                PI("group", G), PS("dtype", "i8a8h") };\n'
+        '            RadArgs a{}; a.t = ts.data(); a.n_t = (int)ts.size();\n'
+        '            a.p = hp.data(); a.n_p = (int)hp.size(); a.world_size = 1;\n'
+        '            if (sh.r->scratch) { const int64_t need = sh.r->scratch(&a);\n'
+        '                if (need < 0) std::exit(1);\n'
+        '                if (need > 0) { a.scratch = dalloc((size_t)need); a.scratch_bytes = need; }\n'
+        '            }\n'
+        '            std::exit(uh_hammer_dispatch(pl, sh.r, &a, d_y, (size_t)(M * N) * 2));\n'
+        '        }\n')
+    return text
 
 def run(argv: list[str], log: Path, *, env: dict | None = None, cwd: Path | None = None) -> None:
     with log.open("ab") as handle:
@@ -1255,6 +1402,15 @@ def diff_records(ref: dict, cand: dict, family: re.Pattern | None) -> dict:
             "unchanged": sum(1 for k in cand if k in ref and ref[k] == cand[k])}
 
 
+def resource_delta_summary(delta: dict) -> str:
+    """The diff carries per-resource [ref, cand] pairs OR complete record lists
+    when the number of code objects for a shared kernel differs."""
+    if set(delta) == {"ref", "cand"}:
+        return (f"resource-record multiplicity {len(delta['ref'])}->{len(delta['cand'])} "
+                "(full records in build.json)")
+    return ", ".join(f"{key} {values[0]}->{values[1]}" for key, values in delta.items())
+
+
 def resource_summary(diff: dict, cand: dict) -> str:
     lines = [f"resources: {len(diff['added'])} added, {len(diff['changed'])} changed, {len(diff['removed'])} removed, "
              f"{diff['unchanged']} unchanged"]
@@ -1266,8 +1422,7 @@ def resource_summary(diff: dict, cand: dict) -> str:
         lds = sorted({r["group_segment_fixed_size"] for r in recs})
         lines.append(f"  added kernels: VGPR {min(vg)}..{max(vg)}, spills {spills}, private bytes {private}, LDS {lds}")
     for kernel, delta in list(diff["changed"].items())[:20]:
-        lines.append(f"  CHANGED {kernel[:90]}: " + ", ".join(f"{k} {a}->{b}" for k, (a, b) in delta.items()
-                                                              if isinstance(b, list)))
+        lines.append(f"  CHANGED {kernel[:90]}: " + resource_delta_summary(delta))
     for kernel in diff["removed"][:20]:
         lines.append(f"  REMOVED {kernel[:100]}")
     return "\n".join(lines)
@@ -1276,8 +1431,13 @@ def resource_summary(diff: dict, cand: dict) -> str:
 # ------------------------------------------------------------------------------------------------------------ hash
 
 def hash_cases(spec: dict) -> str:
-    if "cases" in spec:                                   # a family whose case takes its own case format
-        return ",".join(spec["cases"])
+    if "cases" in spec:                                   # only native extra-case geometry, not descriptive labels
+        cases = spec["cases"]
+        if not isinstance(cases, list) or any(
+                not isinstance(case, str) or len(case.split(":")) not in (3, 8) or
+                any(not part.isdecimal() for part in case.split(":")) for case in cases):
+            raise HarnessError("hash.cases must contain colon-separated 3- or 8-integer native case shapes")
+        return ",".join(cases)                              # []: selftest's built-in matrix, no extras
     cases = [f"{n}:{k}:{m}" for n, k in spec["shapes"] for m in spec["rows"]]
     n, k = spec["tail_shape"]
     cases += [f"{n}:{k}:{m}" for m in spec["tail_rows"]]
@@ -1293,7 +1453,7 @@ def selftest_env(arch: str, device: tuple[str,str], extra: dict | None = None) -
     return env
 
 
-def run_selftest(binary: Path, plugin: Path, args: list[str], env: dict, timeout: int) -> str:
+def run_selftest(binary: Path, plugin: Path, args: list[str], env: dict, timeout: int, *, stop_event=None) -> str:
     from bigcherry.hardware import lease
     if not lease.held_by_this_process():
         raise HarnessError("GPU lease not verified before selftest")
@@ -1304,6 +1464,9 @@ def run_selftest(binary: Path, plugin: Path, args: list[str], env: dict, timeout
         failure=None
         try:
             while proc.poll() is None:
+                if stop_event is not None and stop_event.is_set():
+                    failure="stress cancelled"
+                    break
                 if not lease.held_by_this_process() or time.monotonic()>=deadline:
                     failure="lease lost or selftest timeout"
                     break
@@ -1350,6 +1513,108 @@ def compare_hashes(ref: dict[str, str], cand: dict[str, str]) -> dict:
             "differ": sorted(k for k in ref if k in cand and ref[k] != cand[k]),
             "missing_in_candidate": sorted(k for k in ref if k not in cand),
             "only_in_candidate": sorted(k for k in cand if k not in ref)}
+
+
+
+def determinism_matrix(texts: list[str], expected_skips: list[str] | None = None) -> dict:
+    """Compare case-output fingerprints from independent selftest processes.
+
+    A case missing in *any* process, failed oracle, or empty matrix is nonpass.
+    UNITHASH fingerprints the raw output bits (the generic recurrent/norm
+    fixture fingerprints inputs and outputs). This is a strong check for
+    identical bytes, not mathematical proof (a 64-bit digest can collide).
+    """
+    if len(texts) < 2:
+        raise HarnessError("determinism requires at least two independent process runs")
+    allowed = [re.compile(pattern) for pattern in (expected_skips or [])]
+    rounds = []
+    failures = []
+    for i, text in enumerate(texts, 1):
+        hashes, issues = parse_hashes(text)
+        issues = [line for line in issues if not
+                  (re.match(r"^\s*skip\b", line, re.I) and any(p.search(line) for p in allowed))]
+        # The selftest's exit 2 for an expected skip-only run is not a kernel failure.
+        if any(re.match(r"^\s*skip\b", line, re.I) for line in text.splitlines()) and not any(
+                re.match(r"^\s*skip\b", line, re.I) for line in issues):
+            issues = [line for line in issues if not line.startswith("FAIL selftest process exit 2:")]
+        rounds.append(hashes)
+        failures.extend(f"run {i}: {issue}" for issue in issues)
+    keys = sorted(set().union(*(set(r) for r in rounds)))
+    if not keys:
+        failures.append("no UNITHASH outputs: this case has no determinism coverage")
+    cases = []
+    for key in keys:
+        values = [r.get(key) for r in rounds]
+        observed = sorted({v for v in values if v is not None})
+        row = re.search(r"\b(?:M|tokens|rows)=([0-9]+)\b", key)
+        cases.append({"case": key, "row_count": int(row.group(1)) if row else None,
+                      "hashes": values, "unique_hashes": observed,
+                      "status": "missing" if None in values else
+                                "identical" if len(observed) == 1 else "different"})
+    return {"repeats": len(rounds), "cases": cases, "failures": failures,
+            "identical": bool(cases) and not failures and
+                         all(c["status"] == "identical" for c in cases),
+            "digest": "FNV-1a 64-bit over raw output element bits; collision is possible"}
+
+
+def cross_arch_determinism(current: dict, other: dict) -> dict:
+    """Purely informational: different architectures need not agree bitwise."""
+    a = {r["case"]: r for r in current["cases"]}
+    b = {r["case"]: r for r in other["cases"]}
+    common = sorted(a.keys() & b.keys())
+    return {"compared_cases": len(common), "different": [key for key in common
+            if a[key]["hashes"][0] != b[key]["hashes"][0]],
+            "only_here": sorted(a.keys()-b.keys()), "only_there": sorted(b.keys()-a.keys())}
+
+
+def stage_determinism(out: Path, *, bdf: str, repeats: int = 5,
+                      compare: Path | None = None) -> dict:
+    if not 2 <= repeats <= 100:
+        raise HarnessError("--repeats must be between 2 and 100")
+    output = out / "determinism.json"
+    if output.exists():
+        raise HarnessError("determinism evidence already exists; use another build output")
+    state = json.loads((out / "build.json").read_text(encoding="utf-8"))
+    require_artifacts(state)
+    fam = families().get(state["family"]) if state.get("family") else None
+    if not fam or "hash" not in fam:
+        raise HarnessError("determinism needs a configured family with a hash matrix")
+    arch = state["arch"]
+    device = (device_index(arch, bdf), bdf)  # requires the GPU lease
+    result = {"arch": arch, "family": state["family"], "bdf": bdf,
+              "artifact_sha256": state["artifact_sha256"], "requested_repeats": repeats,
+              "completed_repeats": 0, "status": "incomplete"}
+    def save() -> None:
+        output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    save()
+    env = selftest_env(arch, device, {"UH_HASH_CASES": hash_cases(fam["hash"]), "UH_DET_GENERIC": "1"})
+    texts = []
+    for i in range(repeats):
+        # run_selftest always launches a new process and checks its physical BDF,
+        # architecture, exit code, and continued lease ownership.
+        text = run_selftest(Path(state["selftest"]), Path(state["plugin"]),
+                            ["--case", fam["case"]], env, timeout=3 * 3600)
+        (out / f"determinism-run-{i+1:02d}.log").write_text(text, encoding="utf-8")
+        texts.append(text)
+        result["completed_repeats"] = i + 1
+        result["matrix"] = determinism_matrix(texts) if len(texts) > 1 else None
+        save()
+        print(f"determinism {state['family']} {arch}: process {i+1}/{repeats}", flush=True)
+    result["matrix"] = determinism_matrix(texts, fam.get("expected_skips", []))
+    if compare:
+        other = json.loads(compare.read_text(encoding="utf-8"))
+        if other.get("status") != "complete" or not isinstance(other.get("matrix"), dict):
+            raise HarnessError("other architecture determinism report is incomplete")
+        result["other_arch"] = {"arch": other.get("arch"),
+                                **cross_arch_determinism(result["matrix"], other["matrix"])}
+    require_artifacts(state)
+    result["status"] = "complete"
+    save()
+    for case in result["matrix"]["cases"]:
+        print(f"  {case['status'].upper():9} rows={case['row_count']} {case['case']}")
+    print(f"determinism: {'PASS' if result['matrix']['identical'] else 'NONPASS'} "
+          f"({len(result['matrix']['cases'])} hashed cases, {len(result['matrix']['failures'])} failures)")
+    return result
 
 
 # ---------------------------------------------------------------------------------------------------------- replay
@@ -1740,7 +2005,7 @@ def stage_overlay_build(args) -> Path:
     print(f"built overlay {ov['plugin']} for {args.arch}: {len(cand)} kernels matching {ov['kernels']!r}; against {state['release']}: "
           f"{len(diff['added'])} added, {len(diff['changed'])} changed, {len(diff['removed'])} removed, {diff['unchanged']} identical records")
     for kernel, delta in list(diff["changed"].items())[:10]:
-        print(f"  CHANGED {kernel[:90]}: " + ", ".join(f"{k} {a}->{b}" for k, (a, b) in delta.items() if isinstance(b, list)))
+        print(f"  CHANGED {kernel[:90]}: " + resource_delta_summary(delta))
     return out
 
 
@@ -1929,6 +2194,33 @@ def main(argv: list[str] | None = None) -> int:
     measure_p.add_argument("--bits", type=int, nargs="+", help="code widths to replay (default: the family's)")
     measure_p.add_argument("--rows", type=int, nargs="+", help="row counts to replay (default: the family's)")
     measure_p.add_argument("--no-hash", action="store_true", help="skip the selftest hash stage")
+    det = commands.add_parser("determinism", help="repeat a family's selftest in separate processes on a leased card")
+    det.add_argument("out", help="output from build --family ...")
+    det.add_argument("--bdf", required=True, help="explicit physical card BDF; requires existing GPU lease")
+    det.add_argument("--repeats", type=int, default=5, help="independent process runs (2..100)")
+    det.add_argument("--compare", type=Path, help="other arch's determinism.json; informational only")
+    stress = commands.add_parser("stress", help="sustained multi-family selftests on a leased card, read-only telemetry")
+    stress.add_argument("out", type=Path, help="evidence folder; can contain family build subdirectories")
+    stress.add_argument("--bdf", required=True, help="canonical physical BDF; caller must hold the GPU lease")
+    stress.add_argument("--minutes", type=float, required=True, help="bounded run duration in minutes")
+    stress.add_argument("--reference", type=Path, help="stock card stress.json from the same builds and BDF")
+    stress.add_argument("--build", action="append", type=Path, help="family build directory; repeat to select suite")
+    stress.add_argument("--workers", type=int, help="concurrent selftest processes (default derives from family count)")
+    stress.add_argument("--telemetry-seconds", type=float, default=1.0, help="read-only sample interval")
+    stress.add_argument("--min-mean-power-fraction", required=True, type=float,
+                        help="minimum observed mean board watts / readback cap; no default")
+    stress.add_argument("--hammer", action="store_true",
+                        help="persistent single-process load per family using real kernels and on-device inputs")
+    stress.add_argument("--check-seconds", type=float,
+                        help="steady-hammer interval between output checks (required without --burst)")
+    stress.add_argument("--calibrate-iterations", type=int,
+                        help="number of launches measured for per-kernel queue-depth calibration (required with --hammer)")
+    stress.add_argument("--burst", action="store_true",
+                        help="alternate measured compute bursts with idle gaps (requires --hammer)")
+    stress.add_argument("--burst-duty", type=float, help="active fraction of each period (0,1)")
+    stress.add_argument("--burst-period-ms", type=float, help="step period in milliseconds")
+    stress.add_argument("--coverage", action="store_true", help="single-stream in-order step fixture suite")
+    stress.add_argument("--dma-mib", type=int, help="pinned H2D+D2H traffic per burst, MiB each direction")
     ob = commands.add_parser("overlay-build", help="build an overlay plugin and compare its kernels' resource records with the base release's")
     add_build_arguments(ob)
     ob.add_argument("--overlay", required=True, help="an [overlay.*] of unit_families.toml")
@@ -1982,6 +2274,21 @@ def main(argv: list[str] | None = None) -> int:
                   and all(classify(r["ratio"],0.04)!="regress" for r in result["timing"]))
             print("unit harness overlay: " + ("checks_passed (not profile qualification)" if ok else "nonpass"))
             return 0 if ok else 1
+        if args.command == "stress":
+            from lab.radiance.unit_stress import stage_stress
+            result = stage_stress(args.out, bdf=args.bdf, minutes=args.minutes, reference=args.reference,
+                                  build_dirs=args.build, workers=args.workers,
+                                  telemetry_seconds=args.telemetry_seconds, uh=sys.modules[__name__],
+                                  min_mean_power_fraction=args.min_mean_power_fraction,
+                                  hammer=args.hammer, check_seconds=args.check_seconds,
+                                  calibrate_iterations=args.calibrate_iterations,
+                                  burst=args.burst, burst_duty=args.burst_duty,
+                                  burst_period_ms=args.burst_period_ms, coverage=args.coverage,
+                                  dma_mib=args.dma_mib)
+            return 0 if result["verdict"] == "PASS" else 1
+        if args.command == "determinism":
+            result = stage_determinism(Path(args.out), bdf=args.bdf, repeats=args.repeats, compare=args.compare)
+            return 0 if result["matrix"]["identical"] else 1
         if args.command == "measure":
             stage_measure(Path(args.out), bdf=args.bdf,replay_iters=args.iters, tol=args.tolerance, max_windows=args.max_windows,
                           skip_replay=args.no_replay, skip_hash=args.no_hash, bits=args.bits, rows=args.rows)
