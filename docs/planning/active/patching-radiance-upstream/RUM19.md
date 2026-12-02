@@ -79,6 +79,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 performance review supersedes previous broad F1/F2 completion wording: BF16 and host loader only; F3 slices not native worker integration. H3/H4a model tests mandatory. H4b IQ2 owner RUM22 after RUM19. Earlier statement DeepSeek is not blocked means a requested target, not admitted fit. F5 scratch recipe superseded where stale by docs/evidence/2026-12-03-native-helper-performance-review/README.md; refresh exact runtime commands before lease. No GPU or source change in this planning review.
 
+2026-12-03 CORRECTIONS after the independent GPT audit (report kept with the audit evidence). (1) F3 slice 1 has 154 checks, not 155 (23 completion, 71 ticket, 60 cancellation); the 155 in the earlier notes and in PR #2083 is wrong. (2) F3 slice 1 covers predicate and bookkeeping behaviour with test-owned ticket copies and caller-supplied drain proofs; it does NOT show the production publication, replay or merge wiring (an independent review: a regression that switches production back to the mutable cell would not turn the delayed-ticket test red). (3) The publish predicate edit is a real production-helper edit (moe_lane_reduce.h); source-level equivalence is exact for every unsigned pair, device code equivalence for that edit is not yet shown. (4) F2s: the destroy check covers live bytes and live events, not allocation counts (counts are cumulative); the M=129 failure is a regression recorded for the gather band-height overrun and its cause is still inference. (5) Evidence that exists only in scratch and is being preserved in git: F0/F1 evidence, F4 receipts, F5 recipe, F3 notes and designs, card-window records, the F2s test (as an experimental patch), the 2x450K config, the recall tools and the window and start scripts (made safe). (6) Early-publication reply comparison: no isolated effect was established in either direction.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -115,3 +117,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-02T21:26:06.989790+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T21:26:14.859128+00:00 (updated-by): Updated: section:notes
 - RV4939
+
+- 2026-12-02T21:27:00.379141+00:00 (updated-by): Updated: section:notes
