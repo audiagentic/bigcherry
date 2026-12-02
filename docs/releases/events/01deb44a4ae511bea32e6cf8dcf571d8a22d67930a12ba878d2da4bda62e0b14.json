@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_212700_evidence-pages-and-plan-notes_9301",
+  "files": [
+    "docs/evidence/2026-12-02-rsc30-production-enable/README.md",
+    "docs/evidence/2026-12-03-rum19-f2s-device-spike/README.md",
+    "docs/evidence/2026-12-03-rum22-s1-gfx11-ggml-rows/README.md",
+    "docs/evidence/2026-11-24-gate-e-runs/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Corrections after an independent audit: the F3 slice 1 check count is 154, the F2s destroy check covers bytes and events not allocation counts, the early-publication reply comparison does not establish the absence of an effect, the ggml run provenance is stated, and the Gate E table gains the 2041.9.1 row with the 2041.9.0 row reworded.",
+  "timestamp-utc": "2026-12-02T21:27:00.461125Z",
+  "user-summary-candidate": "Evidence pages and plan notes now state their claims exactly as the audit could verify them."
+}

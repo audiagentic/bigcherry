@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_205632_the-helper-migration-plans-now_4553",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM14.md",
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM17.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM14",
+    "RUM16",
+    "RUM17",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan notes brought up to date with the completed slices: F2 host level (rad0092), F4 declaration receipts, F3 slices 1 and 2 status, the missing-route completeness finding, the F2s device spike, the remaining open criteria and the rule that every slice gets an independent review and a plan update.",
+  "timestamp-utc": "2026-12-02T20:56:32.372932Z",
+  "user-summary-candidate": "The helper-migration plans now show exactly which slices are done, what is open and what each result did and did not prove."
+}
