@@ -1,0 +1,1 @@
+F2S FAIL cycles=20 cells=2180 cell_failures=180 init_failures=0 failures=180 device_oracle=1 events=1; qualifies_nothing=1 done_sequence_UNTESTED=1

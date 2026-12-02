@@ -76,6 +76,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.3.0 | c6f243cf | 180 s | 21 s | The managed server reads the recorder snapshot once before it stops the engine (MRC09 S2) |
 | 2041.6.0 | 2238f491 | 198 s | 23 s | The tier kernels, sessions, rebind, host-token, verify and cache-method patches and early prefix publication are in the production set; the 27B configs turn the host RAM KV cache (auto, overlap) and early publication on (RSC30) |
 | 2041.9.0 | b6e9aab2 | 183 s | 25 s | First release since 2041.6.0 with a different archive: the F3 host contract tests and a tested predicate for the helper's publish gate (moe_lane_reduce.h), and the experimental rad0091 and rad0092 patches; installed natively and the 27B rolled onto it |
+| 2041.9.1 | c9dd7c11 | 282 s | 22 s | Installed natively and the 27B rolled onto it (raw receipt: `../2026-12-03-rum19-card-windows/receipts/gate-e-2041.9.1.txt`) |
 
 ## How to read this, and when Gate E need not be run again
 
