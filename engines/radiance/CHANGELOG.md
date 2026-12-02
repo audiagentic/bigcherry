@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.8.0...bc-radiance-2041.9.0) (2026-12-02)
+
+
+### New and changed
+
+* **lab:** ggml-row-check, the correctness gate for the gfx11 ggml rows ([#2085](https://github.com/audiagentic/bigcherry/issues/2085)) ([000472a](https://github.com/audiagentic/bigcherry/commit/000472ad33459fe73feb525743f7b2d7ac88c679))
+
 ## [2041.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.7.0...bc-radiance-2041.8.0) (2026-12-02)
 
 
