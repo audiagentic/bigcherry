@@ -59,6 +59,8 @@ Managed tooling under tools/ with card-free tests; GPU measurement under the gpu
 
 2026-11-04: scratch build of upstream 1.16.0 for gfx1100 (libr3d + rad-kbench + libref) started under the work root; MXFP4 27B skeleton recorded (7 MiB for a 19 GB container); fixture recording in progress. Related: RAD04 (reopened; overlap the all-reduce with the next GEMM), RAD37 follow-up (libr3d A/B never done), RAD15 (kbench_step), BU01.
 
+Helper-first: reuse available rad-kbench fixture/replay and existing evidence for affected shared expert rows now. Broad libr3d/libhalo vs libr3 dense and all-family adoption follows under RCS29 after static MoE enablement; do not treat old 1.16 MXFP4 fixtures as current model oracle.
+
 ## Change Log
 
 - 2026-11-04T08:36:20.555693+00:00 (created-by): Created by agent
@@ -66,8 +68,8 @@ Managed tooling under tools/ with card-free tests; GPU measurement under the gpu
 
 ## Ledger-events
 
-
 - chg_20261104_083700_a-plan-item-now-tracks-a-fast_9840
 - 2026-11-04T08:37:08.326286+00:00 (updated-by): Updated: section:ledger-events
 - chg_20261104_110929_a-tool-now-runs-and-compares-k_4952
 - 2026-11-04T11:09:33.611568+00:00 (updated-by): Updated: section:ledger-events
+- 2026-12-02T06:02:21.261988+00:00 (updated-by): Updated: section:notes

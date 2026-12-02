@@ -111,6 +111,8 @@ RV4923: calibration identity includes actual checkpoint hash, expert encoding/la
 
 Use shared native execution/provider receipts from RUM19 for model-role capability and cost identity; obsolete format/row mappings or stale calibrations invalidate on engine upgrade. Offline replay independent; live adaptive promotion after RUM19 and RHP11/12. No helper-specific computation optimisation inside solver.
 
+Helper-first: offline replay may continue independently without delaying RUM19/RUM17; calibrated live policy and adaptive placement later after native static cutover and RHP11/12 approval. No migration policy work in helper compute PRs.
+
 ## Change Log
 
 - 2026-11-01T22:51:30.189099+00:00 (updated-by): Updated: section:title, order=20, section:description, section:validation, section:acceptance_criteria, section:notes
@@ -150,3 +152,4 @@ Use shared native execution/provider receipts from RUM19 for model-role capabili
 - 2026-12-02T02:48:47.544152+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-02T02:48:55.734646+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T05:08:05.136792+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T06:01:56.216286+00:00 (updated-by): Updated: section:notes
