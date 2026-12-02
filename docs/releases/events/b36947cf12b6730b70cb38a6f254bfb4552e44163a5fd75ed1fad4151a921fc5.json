@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_184420_evidence-for-the-first-card-te_9097",
+  "files": [
+    "docs/evidence/2026-12-03-rum22-s1-gfx11-ggml-rows/README.md",
+    "docs/evidence/2026-12-03-rum19-f2s-device-spike/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM22.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Evidence pages and plan notes for the gfx11 ggml row correctness gate (RUM22 S1) and the early single-card device spike (RUM19 F2s): what ran, the numbers, what is and is not proved, including the gather band-height overrun seen at M=129.",
+  "timestamp-utc": "2026-12-02T18:44:20.893200Z",
+  "user-summary-candidate": "Evidence for the first card tests of the DeepSeek IQ2 kernel rows and the native expert context spike."
+}
