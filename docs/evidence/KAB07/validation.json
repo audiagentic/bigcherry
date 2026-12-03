@@ -1,0 +1,52 @@
+{
+  "scope": "offline logical-cell joins and fail-closed measurement admission only",
+  "masked": {
+    "ROCR_VISIBLE_DEVICES": "99",
+    "HIP_VISIBLE_DEVICES": "99"
+  },
+  "touched_docs": {
+    "passed": 73,
+    "subtests": 13,
+    "exit_status": 0
+  },
+  "full_core_lab_docs": {
+    "passed": 1177,
+    "skipped": 18,
+    "subtests": 435,
+    "exit_status": 1,
+    "failures": [
+      "test_native_kld_job.py::NativeKldJobTests::test_each_arm_file_is_the_base_config_with_its_changes",
+      "test_job_files_use_serving.py::NativeJobFileTests::test_every_recipe_arm_file_is_what_the_recipe_writes"
+    ],
+    "failure_reason": "Known queue-3/40 stale 27b-native-kld/reference arm files; no analyzer failures"
+  },
+  "mutations_detected": 8,
+  "implementation_restored": true,
+  "source_sha256": {
+    "tools/lab/radiance/kbench_ab.py": "2a8cf1b4c7b98e0191c3e6488a401a400f2f615339b890f69015beff9131dd36",
+    "tools/lab/radiance/README.md": "3afb6c6a87cb9dac858fd6e42a82b35fa96fd8ce6a6d05ba5c2dffb955d5fb7d",
+    "tools/tests/lab/test_kbench_ab.py": "c528b67dd081bfd4e84d7f0669ced7f16959e62ab5ea612d8fca783a2593833a"
+  },
+  "retained_log_sha256": {
+    "touched-final.log": "8735b59d5642bd78284e459e37ef267023ded831b2abeac1703ad36f126aefd5",
+    "full-final.log": "2aef996fd40c8b7b6d1e26d9b67e70ac90567242528e136a75d8631d863cdedc",
+    "mutations.json": "6700424309a71451185585d8378aeff76975445073184ae9a4da115df8c69f17",
+    "format-boundary.json": "ff11f87ffd2e4d422784d9037bf7193fbecdbb0b0d0562ecabc70872b52a353d",
+    "full.log": "c89f88c9274f66356da36f07cce21c438fdb98ff6981e874b5848ba4a230a323"
+  },
+  "independently_publishable": [
+    "physical-row schema and exact per-side coverage",
+    "logical-cell AA calibration and immutable mapping/binding checks",
+    "unverified cell measurement admission and explicit H13a JSON refusal",
+    "host tests, format/mutation evidence and interface documentation"
+  ],
+  "measured_comparison_ready": false,
+  "ready_to_ship": false,
+  "offline_changes_reviewable": true,
+  "commit": false,
+  "push": false,
+  "gpu_access": false,
+  "review": "RV9808",
+  "plan_item": "KAB07",
+  "ledger_event": "chg_20261203_130032_prepare-offline-cross-provider_8209"
+}
