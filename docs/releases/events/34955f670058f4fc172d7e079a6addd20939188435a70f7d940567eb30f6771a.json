@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_090205_add-reusable-board-energy-evid_5552",
+  "files": [
+    "tools/lab/radiance/kbench_power.py",
+    "tools/lab/radiance/unit_stress.py",
+    "tools/tests/lab/test_kbench_power.py",
+    "tools/tests/lab/test_unit_stress.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM19 H11: derive scoped energy from existing stress telemetry with clipped trapezoids, source status/units/context checks, conservative observed cadence, caller-validated counter continuity and per-interval wrap accumulation; correct linear clock rate/offset using synchronization anchors; reuse gpu_power.read_state in existing collector and feed H10 EvidenceRun raw/progress APIs. Host suites 86 passed, guards 54 passed, nine mutation checks caught; no hardware qualification.",
+  "timestamp-utc": "2026-12-03T09:02:05.627186Z",
+  "user-summary-candidate": "Add reusable board-energy evidence for kernel batches, with explicit unavailable receipts for incomplete or unvalidated telemetry."
+}
