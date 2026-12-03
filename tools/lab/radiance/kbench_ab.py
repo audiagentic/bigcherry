@@ -19,6 +19,7 @@ import subprocess
 import sys
 import time
 
+from lab.radiance import kbench_evidence
 from lab.radiance import kbench_step
 
 SPEED = "op kernel library geometry device_us host_us min p90 n ci mhz operands notes".split()
@@ -421,6 +422,107 @@ def output_text(value):
     return value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value
 
 
+def _evidence_bundle_dir(out_dir, args):
+    return out_dir / "evidence" / args.emit_evidence
+
+
+def _run_evidence_plan(args, configuration):
+    return dict(version=1, run_id=args.emit_evidence, level="L1",
+                evidence_scope="process execution only; not correctness qualification",
+                configuration=configuration,
+                argv=getattr(args, "_cli_argv", []))
+
+
+def _evidence_record_cell(evidence, record, report):
+    evidence.add_progress(record)
+    evidence.add_cell(dict(name=record["name"], op=record["op"],
+                           status=record["status"],
+                           exit_code=record["exit_code"],
+                           wall_time_s=record["wall_time_s"]))
+    if report.is_file():
+        evidence.add_raw(report, name=record["name"] + "." + report.name)
+
+
+def _report_files(path):
+    return sorted(path.glob("*.report.md")) if path.is_dir() else [path]
+
+
+def _evidence_compare(args, result, provenances, graph_unmatched):
+    files = (_report_files(args.a) + _report_files(args.b)
+             + (_report_files(args.again) if args.again else []))
+    plan = dict(version=1, run_id=args.emit_evidence, level="L1",
+                fixture_provenance_sha256=hashlib.sha256(provenances[0].encode("utf-8"))
+                .hexdigest(),
+                ops=sorted(result["summaries"]),
+                expected_ops=sorted(set(result["summaries"])
+                                    | set(result["missing_ops_a"])
+                                    | set(result["missing_ops_b"])),
+                weighting=result["weighting"],
+                argv=getattr(args, "_cli_argv", []))
+    evidence = kbench_evidence.EvidenceRun(_evidence_bundle_dir(args.out.parent,
+                                                                args), plan)
+    for row in result["cases"]:
+        evidence.add_cell(row)
+    for row in result["only_a"]:
+        evidence.add_cell(dict(row, status="missing-b"))
+    for row in result["only_b"]:
+        evidence.add_cell(dict(row, status="missing-a"))
+    for index, path in enumerate(files):
+        # Arm directories commonly contain identical report basenames.
+        evidence.add_raw(path, name=f"{index}.{path.name}")
+    lines = ["weighting: " + result["weighting"]]
+    for op, group in sorted(result["summaries"].items()):
+        lines.append(f"- {op}: cases={group['cases']} invalid={group['invalid']} "
+                     f"unverified={group['unverified']} "
+                     f"noise_missing={group['noise_missing']} "
+                     f"ratio_b_over_a={fmt(group['ratio_b_over_a'])}")
+    if graph_unmatched:
+        lines.append("graph_unmatched: " + ", ".join(graph_unmatched))
+    missing = (result["missing_ops_a"] or result["missing_ops_b"]
+               or result["only_a"] or result["only_b"] or graph_unmatched
+               or result.get("noise_only_a") or result.get("noise_only_again")
+               or evidence.failed_cells or not result["cases"])
+    evidence.complete("nonpass" if missing else "pass", lines,
+                      manifest_extra=dict(
+                          missing_ops_a=result["missing_ops_a"],
+                          missing_ops_b=result["missing_ops_b"]))
+
+
+def evidence_command(args):
+    problems = kbench_evidence.verify_run(args.run_dir)
+    if args.verify:
+        if problems:
+            print("\n".join("kbench_ab evidence: " + p for p in problems),
+                  file=sys.stderr)
+            return 1
+        print(args.run_dir / kbench_evidence.SUMS_NAME)
+        return 0
+    if args.compact:
+        if not args.out:
+            raise ValueError("evidence --compact requires --out")
+        receipt = kbench_evidence.compact_record(args.run_dir, args.out)
+        print(receipt)
+        return 1 if problems else 0
+    raise ValueError("evidence: pass --verify or --compact")
+
+
+def budget_command(args):
+    plan = kbench_evidence.load_json(args.plan)
+    probe = kbench_evidence.load_json(args.probe) if args.probe else None
+    history = kbench_evidence.load_json(args.history) if args.history else None
+    power = kbench_evidence.load_json(args.power) if args.power else None
+    estimate = kbench_evidence.estimate_budget(plan, probe=probe,
+                                               history=history, power=power)
+    kbench_evidence.atomic_write(args.out,
+                                 json.dumps(estimate, indent=2, sort_keys=True) + "\n")
+    kwh = estimate["kwh"]
+    print(f"{estimate['status']}: wall {estimate['wall_minutes']:.2f} min, "
+          f"bdf {estimate['bdf_minutes']:.2f} min, "
+          + (f"kWh {kwh['low']:.6f}-{kwh['high']:.6f} ({kwh['source']})"
+             if kwh else "kWh unknown"))
+    return 0
+
+
 def execute_op(args, side, op, report, manifest, max_cases):
     report.parent.mkdir(parents=True, exist_ok=True)
     cmd = [side["binary"], "--fixture", str(args.fixture.resolve()),
@@ -482,18 +584,42 @@ def run_sides(args):
     paths = [report_path(args.out, side["name"], op) for side, op in sequence]
     configuration = run_configuration(args, sides, args.op, args.max_cases)
     manifest = prepare_manifest(args, configuration, paths)
+    evidence = None
+    if getattr(args, "emit_evidence", None):
+        evidence = kbench_evidence.EvidenceRun(_evidence_bundle_dir(args.out, args),
+                                               _run_evidence_plan(args, configuration))
     failed = False
+    statuses = {}
     for (side, op), report in zip(sequence, paths):
         if args.resume and report.is_file() and report.stat().st_size > 0:
             manifest["skipped"].append(dict(name=side["name"], op=op,
                                             report=str(report), reason="nonempty report"))
             save_manifest(args.out, manifest)
+            statuses[(side["name"], op)] = "skipped"
+            if evidence:
+                evidence.add_cell(dict(name=side["name"], op=op, status="skipped"))
+                evidence.add_raw(report, name=side["name"] + "." + report.name)
             continue
         record = execute_op(args, side, op, report, manifest, args.max_cases)
+        statuses[(side["name"], op)] = record["status"]
+        if evidence:
+            _evidence_record_cell(evidence, record, report)
         if record["status"] != "ok":
             failed = True
             print(f"rad-kbench {record['status']} for {side['name']}/{op}; "
                   "consult run.json/logs", file=sys.stderr)
+    if evidence:
+        evidence.add_raw(args.out / "run.json", name="run.json")
+        lines = [f"ops={len(sequence)} ok={evidence.completed_cells} "
+                 f"failed={evidence.failed_cells} skipped={evidence.skipped_cells}"]
+        for side, op in sequence:
+            lines.append(f"- {side['name']}/{op}: {statuses[(side['name'], op)]}")
+        evidence.complete("pass" if not failed and not evidence.skipped_cells else "nonpass", lines,
+                          manifest_extra=dict(
+                              fixture_sha256=configuration["fixture_sha256"],
+                              device=args.device,
+                              wall_total_s=round(sum(r["wall_time_s"]
+                                                     for r in manifest["executions"]), 3)))
     print(args.out / "run.json")
     return 1 if failed else 0
 
@@ -504,12 +630,27 @@ def probe(args):
     configuration = run_configuration(args, {args.side: side}, [args.op], 1)
     report = report_path(args.out, side["name"], args.op)
     manifest = prepare_manifest(args, configuration, [report])
+    evidence = None
+    if getattr(args, "emit_evidence", None):
+        evidence = kbench_evidence.EvidenceRun(_evidence_bundle_dir(args.out, args),
+                                               _run_evidence_plan(args, configuration))
     record = execute_op(args, side, args.op, report, manifest, 1)
+    if evidence:
+        _evidence_record_cell(evidence, record, report)
     count = 0
     if record["status"] == "ok":
         report_fixture(report)
         parse_report(report)
         count = len(section(report.read_text(encoding="utf-8"), "Speed", SPEED))
+    if evidence:
+        evidence.add_raw(args.out / "run.json", name="run.json")
+        evidence.complete("pass" if record["status"] == "ok" else "nonpass",
+                          [f"probe {side['name']}/{args.op}: "
+                           f"{record['wall_time_s']:.3f} s, {count} Speed rows, "
+                           f"status={record['status']}"],
+                          manifest_extra=dict(
+                              fixture_sha256=configuration["fixture_sha256"],
+                              device=args.device))
     print(f"{side['name']}/{args.op}: {record['wall_time_s']:.3f} s, "
           f"{count} Speed rows; status={record['status']}")
     return 0 if record["status"] == "ok" else 1
@@ -583,12 +724,32 @@ def main(argv=None):
     c.add_argument("--layers", type=int, default=0)
     c.add_argument("--draft-passes", type=int, default=3)
     c.add_argument("--out", type=Path, required=True, help="prefix (.md and .json)")
+    for parser in (r, p, c):
+        parser.add_argument("--emit-evidence", metavar="RUN_ID",
+                            help="also write the work-root evidence bundle under "
+                                 "evidence/RUN_ID next to the run (or compare out dir)")
+    e = sub.add_parser("evidence", help="verify a bundle, or write its compact receipt")
+    e.add_argument("run_dir", type=Path, help="work-root evidence bundle directory")
+    e.add_argument("--verify", action="store_true")
+    e.add_argument("--compact", action="store_true")
+    e.add_argument("--out", type=Path, help="compact receipt destination (--compact)")
+    b = sub.add_parser("budget", help="card-free run-budget estimate (pure math)")
+    b.add_argument("--plan", required=True, type=Path, help="plan JSON (schema version 1)")
+    b.add_argument("--probe", type=Path, help="probe receipt for the most expensive cell class")
+    b.add_argument("--history", type=Path, help="per-geometry-class wall seconds history")
+    b.add_argument("--power", type=Path, help="power receipt (watts_low/watts_high/source)")
+    b.add_argument("--out", required=True, type=Path, help="estimate.json destination")
     args = ap.parse_args(argv)
+    args._cli_argv = argv if argv is not None else sys.argv[1:]
     try:
         if args.command == "run":
             return run_sides(args)
         if args.command == "probe":
             return probe(args)
+        if args.command == "evidence":
+            return evidence_command(args)
+        if args.command == "budget":
+            return budget_command(args)
         a, provenances_a = load_reports(args.a)
         b, provenances_b = load_reports(args.b)
         again, provenances_again = load_reports(args.again) if args.again else (None, [])
@@ -614,6 +775,9 @@ def main(argv=None):
         args.out.with_suffix(".md").write_text(rendered, encoding="utf-8")
         args.out.with_suffix(".json").write_text(json.dumps(result, indent=2) + "\n",
                                                   encoding="utf-8")
+        if getattr(args, "emit_evidence", None):
+            _evidence_compare(args, result, provenances,
+                              result.get("graph_unmatched") or [])
         print(rendered, end="")
         return 0
     except (OSError, ValueError, json.JSONDecodeError) as exc:
