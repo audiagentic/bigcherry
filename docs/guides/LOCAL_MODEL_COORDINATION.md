@@ -10,6 +10,8 @@ How the lead agent, a Codex coordinator and two local 27B workers share the RUM1
 
 ## Detail
 
+For what the local 27B is and is not good at, see [the agent review](LOCAL_MODEL_AGENT_REVIEW.md).
+
 ### Why this exists
 
 The ladder is many small, mostly host-side slices: oracles, fixtures, receipts, analyzers, record keeping. That is slow for one agent and cheap for local models, which cost nothing per token but are weak at exact citation and long multi-file work. The aim is to keep the local GPUs' 27B busy with drafts, spend stronger models only on review, and let the lead spend its time on decisions that need judgement or hardware.
