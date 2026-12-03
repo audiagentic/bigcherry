@@ -137,6 +137,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice S05 (native missing-route completeness, design plus a discrete CPU test; independently reviewed, accepted with no required changes). docs/design/f3-native-route-completeness.md maps the READ native MoeQ declare, pass and step and the BcMoeRemote after_route and merge seams to PROPOSED independent pre-mask expectations, immutable ticket and ownership binding, input validation and per-chunk and final pre-reader gates. The native helper executor does not exist: the worker lanes use the legacy Runner enqueue_lane and sync_lane, and the CPU worker uses compute_host, not MoeQ, so no native helper completion, hang or stale-row characterization is claimed. The new discrete r3_f3_native_route_seam_test exercises the real shared matches_request predicate and the proposed model: matching identity accepts all four single-slot omissions, the model refuses with exact keys, full and stale controls pass. Predicate and model coverage only, not declare, step or kernel coverage. Open: the request-to-native-Ctx and result binding and CPU test integration. F3 acceptance stays OPEN.
 
+2026-12-03 H05 independent finish: W4NL64 scalar wave32 host model and layout adapter, exact codebook/TK04 all-256 checks, double-precision canonical-code oracle, derived f32/bf16 bound plus double-oracle rounding allowance. Corrected draft K=64 execution (kernel stages K/128 activation scales before reading d/4), default-group loader dimension validation (positive N/K, N%16, K%128), valid miniature 32x128:16x128 fixture; K=64/192 explicitly refuse host execution. Added long-K lane reuse and full adapter canaries. Eight compiled source mutants rejected by named checks; sixteen runtime faults also rejected. Wrapper: 1332 selftest checks and 630 pipeline checks green. Final masked tools/tests/core + tools/tests/lab + docs catalog: 1025 passed, 12 skipped, 308 subtests passed, exactly two known stale 27b-native-kld reference-arm baseline failures. Scoped source/model-constant/forbidden-term/unique-disposition guards clean. Global hygiene has five findings in unchanged power/release code; no H05 findings. RV4951 records independent review. CPU contract evidence only: no GPU, native row integration, device parity, performance, commit or push; RUM19 and all device gates stay pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -192,3 +194,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:10:50.015504+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:40:25.939279+00:00 (updated-by): Updated: section:notes
+- RV4951
+- 2026-12-03T11:26:18.987429+00:00 (updated-by): Updated: section:notes

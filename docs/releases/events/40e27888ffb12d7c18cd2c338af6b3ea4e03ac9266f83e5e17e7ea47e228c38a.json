@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261203_112703_add-a-reviewed-cpu-reference-a_8434",
+  "files": [
+    "tools/lab/radiance/w4nl64-hostref.cpp",
+    "tools/lab/radiance/w4nl64-hostref.sh",
+    "tools/tests/lab/test_w4nl64_hostref.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM19 H05 scalar wave32 W4NL64 host reference and independently decoded canonical oracle, TK04 all-256 widening and layout roundtrips. Independent finish corrected default-group loader dimensions and unsafe K=64 scale-staging assumptions, added explicit K=64/192 no-write refusal, valid miniature fixture, long-K lane reuse, full adapter canaries, and derived double-oracle rounding allowance. Eight compiled source mutants and sixteen runtime faults rejected by named checks. Wrapper 1332 selftest and 630 pipeline checks pass. Final masked full core/lab/catalog: 1025 passed, 12 skipped, 308 subtests passed, exactly two predeclared stale native-KLD arm baseline failures. Scoped source/model constants/forbidden terms/disposition guards pass; global hygiene has five unchanged power/release findings. RV4951 closed. No GPU qualification or performance claim.",
+  "timestamp-utc": "2026-12-03T11:27:03.073794Z",
+  "user-summary-candidate": "Add a reviewed CPU reference and mutation-sensitive layout tests for the W4NL64 decode format; device qualification remains separate."
+}
