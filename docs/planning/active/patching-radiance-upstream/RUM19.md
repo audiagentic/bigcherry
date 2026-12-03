@@ -153,6 +153,8 @@ H13a offline gate independently assessed (KAB03/RV4956): offline lab merge ready
 
 Native-KLD baseline fixture repair independently accepted (RV9805). Refresh generated reference and both direct job YAMLs against current base/recipes. Both prior failures reproduced on old fixture bytes; generator check and full masked core/lab pass on the corrected branch. No device claim or migration acceptance.
 
+H08 independent finish (RV9804): corrected OutputLane packed scale-row stride and checked exact-size varying-row/chunk inputs, metadata refusals and cancellation-sensitive slot-order reduction. Passed 826207 normal and sanitized host assertions, seven compiled behavioral mutations and 35 docs/catalog checks. The separate native-KLD baseline repair is now merged. Device acceptance and broader RUM19 remain pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -222,3 +224,4 @@ Native-KLD baseline fixture repair independently accepted (RV9805). Refresh gene
 - 2026-12-03T11:41:41.016902+00:00 (updated-by): Updated: section:notes
 - RV9805
 - 2026-12-03T12:27:07.181842+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T12:52:36.204528+00:00 (updated-by): Updated: section:notes
