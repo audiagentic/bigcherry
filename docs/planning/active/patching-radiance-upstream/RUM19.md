@@ -137,6 +137,10 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice S05 (native missing-route completeness, design plus a discrete CPU test; independently reviewed, accepted with no required changes). docs/design/f3-native-route-completeness.md maps the READ native MoeQ declare, pass and step and the BcMoeRemote after_route and merge seams to PROPOSED independent pre-mask expectations, immutable ticket and ownership binding, input validation and per-chunk and final pre-reader gates. The native helper executor does not exist: the worker lanes use the legacy Runner enqueue_lane and sync_lane, and the CPU worker uses compute_host, not MoeQ, so no native helper completion, hang or stale-row characterization is claimed. The new discrete r3_f3_native_route_seam_test exercises the real shared matches_request predicate and the proposed model: matching identity accepts all four single-slot omissions, the model refuses with exact keys, full and stale controls pass. Predicate and model coverage only, not declare, step or kernel coverage. Open: the request-to-native-Ctx and result binding and CPU test integration. F3 acceptance stays OPEN.
 
+H11 independent finish: corrected window-clipped counter accumulation, continuity/reset refusal, sparse-cadence/missingness, source units/status/context; added linear clock alignment, existing unit_stress gpu_power.read_state reuse and record_energy integration into H10 EvidenceRun raw/progress APIs. Host touched suites 86 passed; docs/catalogue guards 54 passed; nine behavioral mutations caught. Actual origin/main H10 synthetic bundle completes/verifies (4 J / 2 completed calls = 2 J/op). Full masked lab final run pending; two stale 27b-native-kld arm baseline failures excluded by owner. No GPU, commit or push; device energy support/overhead/A/A unverified. RV4951 is the local finish review and needs re-keying at integration due to origin/main collision.
+
+H11 final masked tools/tests/lab completed: 433 passed, 12 skipped, 141 subtests passed; exactly two owner-excluded stale native KLD reference-arm failures. Initial concurrent-process lab-window assertion passes isolated and in final full run. Local review RV4951 closed; re-key collision on origin/main at integration. Unreleased ledger event chg_20261203_090205_add-reusable-board-energy-evid_5552 validates via sync_ledger. Explicit record_energy API feeds shipped H10 EvidenceRun, verified with synthetic raw/progress bundle; no automatic kbench_ab power sampling added. Host-only slice ready, no commit/push; wider RUM19 remains pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -192,3 +196,6 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:10:50.015504+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:40:25.939279+00:00 (updated-by): Updated: section:notes
+- RV4951
+- 2026-12-03T09:01:53.644648+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T09:03:17.972188+00:00 (updated-by): Updated: section:notes

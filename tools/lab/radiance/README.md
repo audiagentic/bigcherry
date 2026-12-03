@@ -556,3 +556,28 @@ The source comments cite the exact production launch ranges. Six explicit
 instantiations force both projections and every template through compilation;
 there is no execution option. No route payload, device correctness, timing,
 production selection, or worker replay fidelity is proved by these checks.
+
+### H11 shared energy adapter (RUM19)
+
+`kbench_power.py` consumes existing `unit_stress.read_telemetry` records;
+that collector reuses the approved hardware snapshot and sensor readers.
+It adds no sampler or power writes. `telemetry_energy` checks stable controls
+and device identity, sensor status and units. `record_energy(run, raw_path,
+rows, start_ns, end_ns, completed_calls=..., scope=...)` feeds H10
+`EvidenceRun.add_raw` and `add_progress`, recording gross board J/op and the
+original collector artifact. The caller provides synchronized completed batch
+boundaries and completed calls; net idle-subtracted J/op remains absent.
+
+Power integration interpolates edges and refuses missing reads or gaps above
+twice the local lower-median cadence (one missed poll budget). Single-interval
+windows need surrounding cadence evidence. Counter increments require explicit
+`counter_continuity_validated=True`: the acquisition must establish no reset
+and less than one modulus per adjacent read; the current collector exposes
+power, not a validated energy counter, so normal use falls back to power.
+Counter edge interpolation is estimated, exact-edge deltas measured.
+`align_clock` uses two covering synchronization anchors to correct linear
+clock offset/rate drift. Without anchors timestamps must share the boundary
+monotonic clock; nonlinear drift and acquisition uncertainty are unverified.
+Sensor support, overhead and A/A energy repeatability require a leased card.
+Host tests: `tools/tests/lab/test_kbench_power.py`. Disposition: transitional
+RUM19 lab adapter, retire into the existing evidence owner after qualification.
