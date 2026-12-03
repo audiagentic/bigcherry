@@ -1,0 +1,150 @@
+{
+  "external_sibling_tests": {
+    "passed": 103,
+    "subtests": 75
+  },
+  "fake_statistics": {
+    "aa29": [
+      "ok"
+    ],
+    "aa6": [
+      "underpowered"
+    ],
+    "abba_overall": "decided",
+    "abba_verdicts": [
+      "improvement"
+    ],
+    "synthetic": true
+  },
+  "gpu_used": false,
+  "logs": {
+    "aa-six-underpowered.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "budget-fake.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "budget-real.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "compare-compact.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "compare-verify.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "cross-row-refusal.json": {
+      "expected": 2,
+      "returncode": 2
+    },
+    "fake-aa.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "fake-abba.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "fake-probe.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "fake-run.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "h04-check.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "h04-decode.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "h04-digest.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "h04-refusal.json": {
+      "expected": 1,
+      "returncode": 1
+    },
+    "mixed-sides-v2.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "oracle-deliberate-fault.json": {
+      "expected": 1,
+      "returncode": 1
+    },
+    "oracle-experts-refusal.json": {
+      "expected": 2,
+      "returncode": 2
+    },
+    "oracle-fixture-refusal.json": {
+      "expected": 2,
+      "returncode": 2
+    },
+    "pilot-cells.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "probe-verify.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "real-v2-is-not-executor.json": {
+      "expected": 2,
+      "returncode": 2
+    },
+    "receipt-fake.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "run-verify.json": {
+      "expected": 0,
+      "returncode": 0
+    },
+    "timing-only-compare.json": {
+      "expected": 0,
+      "returncode": 0
+    }
+  },
+  "main_revision": "be9f36af2516779ea4306657138efbd983ffce98",
+  "main_tests": {
+    "passed": 91,
+    "subtests": 24
+  },
+  "raw_sha256": {
+    "artifact-inventory.json": "86bfd287a9f732e6420dd6bcf304afd20bfa862fbf1a4e5ee52db8966a7aed6b",
+    "external-sources.json": "af353b6f9531e7a94d841bf1b35a50dbb3535c426f21cf76fe4ca5b9c8637606",
+    "fake-aa-six.json": "1d8f4491c1a7badef333b24904e28afc51c9b1975eb042144cb2682cb317ac59",
+    "fake-aa.json": "e379661a50a76ce2b4fb43cddd425f246f24e00f3c3f350c0a5de4c30ed4eba7",
+    "fake-abba.json": "02b1abced84adb2944c0efc19931dd202365a0653e917f9231d15aca6f26bc5e",
+    "fake-energy.json": "0153bfbde19ca8f2020b0b764b656fab15956959bcfff189ae60182a6d6c32a1",
+    "host-boundaries.py": "856385c82046890bee4ad952f3cf397dc982836d7627b5936c592ca7afdbb918",
+    "host-smoke.py": "ba0f330594e6e14414ab9aa42d5bda0376593f87e8933f0425454fa49aa3164b",
+    "legacy-describe-real.txt": "3cd671f72a52d395bc2748f0f0a21b6add029e3698fea5a90acb69e1d71684b0",
+    "legacy-validate-real.txt": "3cd671f72a52d395bc2748f0f0a21b6add029e3698fea5a90acb69e1d71684b0",
+    "logs/cross-row-refusal.json": "6b96df8c3ef7d9ba973bc7782fcd6ca8f4a00c70675693d957c38f0a39fc2521",
+    "logs/external-host-tests.log": "357fcd1d32dedff37b6cf28db52de57bc06af4b6c3e80f832f7fb7185a5cbd50",
+    "logs/main-host-tests.log": "4746596d2086d489ec3d0972664e20a08045d406d92a852177c37c82659db2af",
+    "logs/oracle-M1.log": "2d01135fbdd921e486cc3c51514b055893fdb433ee8e02ef3fcc4c91372fac68",
+    "logs/oracle-deliberate-fault.json": "2f36294a11f9765f2d45d74ca64fe8c097e0c7729ec952f16fd73c9e4b9c0d0f",
+    "logs/oracle-experts-refusal.json": "f5bc79743c279bacf93a55428c2fba27bb78ff78ceda64862d8531cd6ec38ce8",
+    "logs/oracle-fixture-refusal.json": "f3fb1a884a36658ef8e1ba8697ef237337cd8c032b346bd3762ac9bd14f5732d",
+    "logs/oracle.log": "cb6a148bdda256b7e50c3ddb3c573da4949b0b70721d646212b4171d1f208993",
+    "logs/real-v2-is-not-executor.json": "4fdfae10856cf4182d265ef9e00d6a7a1e5524d3cdb57ba20eff94e94f29792b",
+    "model-meta.txt": "f4f68c16340e66f1f296dcccb25ae2a1f4a3491788a60fcff72de4aaabed234b",
+    "route-manifest.json": "e94055bbb7f37ffd9fc0ea95000a940aeda51974a34471bfc5e43ba880f4ec8b",
+    "synthetic-v3.bin": "f8b371c092daa6acc3c76d5f5a5d741acfedd8d712948c5811ead3b537dd3b14"
+  },
+  "real_budget_status": "incomplete",
+  "scope": "KAB02 H13 masked preparation only; no device correctness/performance claim",
+  "version": 1
+}

@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_105757_classify-fixed-cell-lab-admiss_1732",
+  "files": [
+    "engines/radiance/model_constant_guard.toml",
+    "tools/lab/radiance/legacy_lane_bench_contract.h",
+    "tools/lab/radiance/w4_decode_cell.py"
+  ],
+  "plan-item-ids": [
+    "KAB03"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Complete the CI geometry correction with two supported, justified model-constant classifications owned by KAB03: category A for the exact validated one-cell admission bound and category B for synthetic fixture/oracle geometry. Derive all dependent file lengths and receipt dimensions from those declarations; preserve refusal of other shapes and derive device launch data from parsed input. The earlier CI-fix event described the initial launch-only correction; this event records the subsequent explicit classifications. No guard logic, scanning scope or enforcement was weakened.",
+  "timestamp-utc": "2026-12-03T10:57:57.398242Z",
+  "user-summary-candidate": "Classify fixed-cell lab admission and oracle geometry while preserving model-constant enforcement."
+}

@@ -605,3 +605,17 @@ path = "tools/lab/radiance/unit_families.toml"
 anchor = "cases = [\"384:6:1\""
 category = "B"
 reason = "lab harness input: the router_scored family's hash matrix at DeepSeek's expert count and top-k (384 experts, top 6) from the F4 declaration receipt; test data, not an execution path of the product"
+
+[[allow]]
+path = "tools/lab/radiance/legacy_lane_bench_contract.h"
+anchor = "constexpr uint32_t h13_n=1280, h13_k=2560, h13_e=512, h13_tk=10;"
+category = "A"
+owner = "KAB03"
+reason = "H13a deliberately admits only the M1/E512/TK10/N1280/K2560 cell from the H13 model-metadata receipt. read_h13 validates exact operand/capture headers and byte length and refuses other shapes before any device API. These are admission bounds, not launch parameters: execution receives the validated header fields."
+
+[[allow]]
+path = "tools/lab/radiance/w4_decode_cell.py"
+anchor = "N, K, E, TK = 1280, 2560, 512, 10"
+category = "B"
+owner = "KAB03"
+reason = "H13a synthetic fixture generator and independent host oracle for the single metadata-derived H13 cell; not product model selection or production execution. File readers and receipt validation require this exact case and reject mismatched dimensions. Device parameters come from the validated operand file."

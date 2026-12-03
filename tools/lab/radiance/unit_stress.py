@@ -112,14 +112,15 @@ def parse_hammer(output: str, row: str) -> tuple[dict, list[str]]:
 
 def read_telemetry(bdf: str) -> dict:
     """Use existing approved read-only hardware probes, never a power writer."""
-    from bigcherry.hardware import power_probe
+    from bigcherry.hardware import power_probe, gpu_power
     from bigcherry.hardware.ai_probe import snapshot, telemetry_sample
     state, hwmon = snapshot(bdf)
     sensors = telemetry_sample(hwmon, bdf)
     for name in ("temp1_input", "temp2_input"):
         obs = power_probe.read_int(hwmon / name, unit="mC")
         sensors[name] = {"value": obs.value, "status": obs.status, "unit": "mC"}
-    return {"controls": state["controls"], "sensors": sensors,
+    return {"power_state": gpu_power.read_state(bdf, "amdgpu", str(hwmon)).to_json(),
+            "controls": state["controls"], "sensors": sensors,
             "device_identity": state["identity"], "default_cap_uw": state["default_cap_uw"]}
 
 
@@ -352,7 +353,7 @@ def stage_stress(out: Path, *, bdf: str, minutes: float, reference: Path | None,
         report["telemetry_samples"] += 1
         if "controls" in values:
             observed = {key: values.get(key) for key in
-                        ("controls", "device_identity", "default_cap_uw")}
+                        ("controls", "device_identity", "default_cap_uw", "power_state")}
             if report["power_state_first"] is None:
                 report["power_state_first"] = observed
             elif report["power_state_first"] != observed and not stop.is_set():

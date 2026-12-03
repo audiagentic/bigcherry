@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.30.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.1...bc-platform-2.30.2) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** accept observed gfx1030 W4H2 wave32 receipts ([#2148](https://github.com/audiagentic/bigcherry/issues/2148)) ([2a078ef](https://github.com/audiagentic/bigcherry/commit/2a078eff9c103b005cc07e6053e6380de494dd80))
+
+## [2.30.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.0...bc-platform-2.30.1) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** derive replay geometry and register fixed-cell documentation ([#2143](https://github.com/audiagentic/bigcherry/issues/2143)) ([dfe0b3c](https://github.com/audiagentic/bigcherry/commit/dfe0b3c351d1970a03ccd0a6890022ae9b2b61fb))
+
+## [2.30.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.29.0...bc-platform-2.30.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench route fixture decoder, typed manifest and checks (H04) ([#2140](https://github.com/audiagentic/bigcherry/issues/2140)) ([b1f6302](https://github.com/audiagentic/bigcherry/commit/b1f6302d21177dbefb7b586af1428581c83dd0f0))
+
+## [2.29.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.28.0...bc-platform-2.29.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** shared power telemetry adapter for kbench evidence (H11) ([#2138](https://github.com/audiagentic/bigcherry/issues/2138)) ([3f0843d](https://github.com/audiagentic/bigcherry/commit/3f0843d5c807df62f00af7ee7c48b0c7ccc83c28))
+
+## [2.28.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.27.0...bc-platform-2.28.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench_ab v2 side resolver, paired blocks and fail-closed resume (H01-H03) ([#2136](https://github.com/audiagentic/bigcherry/issues/2136)) ([e0c06a1](https://github.com/audiagentic/bigcherry/commit/e0c06a1871fca08f77b11505f3cce55c5ee44342))
+
+## [2.27.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.26.0...bc-platform-2.27.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench evidence emitter, schemas and run-budget estimator (H10) ([#2134](https://github.com/audiagentic/bigcherry/issues/2134)) ([f0cee1b](https://github.com/audiagentic/bigcherry/commit/f0cee1b3aa1540f7c97e212ecbbc5269a8e0ecae))
+
 ## [2.26.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.25.0...bc-platform-2.26.0) (2026-12-03)
 
 

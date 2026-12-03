@@ -1,0 +1,32 @@
+{
+  "bdf_minutes": 1.5,
+  "cards": [
+    "single-leased-XTX-BDF-pending"
+  ],
+  "cpu_minutes": 0.0,
+  "flags": [
+    "no power receipt: kWh unknown (scenario watts may be supplied)",
+    "no observation for cell(s): w4-gu-M1",
+    "serial shared-card schedule; per-case wall includes process/warm overhead; build CPU time off-card"
+  ],
+  "kwh": null,
+  "level": "L1",
+  "per_cell_s": {
+    "w4-gu-M1": null
+  },
+  "phases_s": {
+    "buffer": 60.0,
+    "cleanup": 30.0,
+    "cooldown": 0.0,
+    "measurement": 0,
+    "setup": 0.0,
+    "transfer": 0.0
+  },
+  "status": "incomplete",
+  "total_s": 90.0,
+  "unobserved_cells": [
+    "w4-gu-M1"
+  ],
+  "version": 1,
+  "wall_minutes": 1.5
+}

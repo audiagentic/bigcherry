@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "scope": "supplied source snapshot, not installed/composed ABI attestation",
+  "native_sources": {
+    "tools/kfixture.h": "0fcbb1811fc5c30d4ca8215a1778b8bceac1d75680f667a71c3f62f099fa1f39",
+    "tools/kfixture.cpp": "b1585997a5545cb1b20ed0a84ea5cc16f643f598740d4aca15238f83dfc7a2a0",
+    "tools/rad_kbench.cpp": "11303261dbbe2666f384dff58c8a59205184dc6aa85c2d08f2e396c2aa40435c",
+    "tools/kbench_core.cpp": "ec9a19bb9ba65f2832b550ffdeba108ca93cbc2ad17daf89d919accdffcfe870",
+    "libhalo/halo_layout.cpp": "d8d9c2d65dc5af155720a72c3c1e16dae3d0113fac99966b0afc1af5a3f2aa5a",
+    "libhalo/halo_args.h": "a0dd5c3e773c410a57bdca29d9038334572cd24a0eb6b22a09ef994679676fb6",
+    "libhalo/halo_rows.cpp": "53a548bcf01f5c2d805511aad7b3efb90480238daccd76dd5c26cfa143292c02",
+    "libhalo/halo_quant_act_fp8.hip": "f36eebe219ea14b41d38d1401b631fa3b06cd8d12dd47575aa275f039e7cd3c9",
+    "libref/ref_shapes.cpp": "5cfe488e1abb10322d495d4f6a117a06bf0902f5bd296e8351bf20f9ee1cf089",
+    "libref/ref_registry.cpp": "55c727f2eac2c4f1158716464c3f7f206be9fefbc5b905f44294e69a3d1aa116",
+    "libref/ref_moe.cpp": "915e8ea17725f2b7cfa2a1fc0fbb455a44283084f5ce45372cfb752e60cfc932",
+    "abi/rad_abi.h": "138e21b0f80f420828364ac388c61c44a5d8248af0f9e5f6bfc8ff0c171761d6"
+  },
+  "repository_sources": {
+    "tools/lab/radiance/kbench_route_fixture.py": "e8342f4b3e3244f7101c4e49f88c9673d79565b9c92ac3ebffbd47b05c9e632b",
+    "engines/radiance/components/moe-remote/moe_lane_gemm.h": "5ae34656d34b3831f11f1551adccc1f60776617e8586c85cbee265dda7e1baa0",
+    "engines/radiance/components/moe-remote/moe_lane_front.h": "38d9c2c2a1e05a0820fbfdf0fc2cbda8139256ed921e9e52544d288c7f256f87",
+    "engines/radiance/components/moe-remote/worker_harness.h": "671700e813a646122f86beb95a9fa8e0d6359f04b3be67cd8f2c9e7665eeb393"
+  },
+  "read_only_h13a_reference": {
+    "tools/lab/radiance/w4_decode_cell.py": "914c53b230b99dcebe1d81d8738a8cf37ae61f33246e0c333f9956f0855569c9",
+    "tools/lab/radiance/legacy_lane_h13a.md": "388aa7c165a30f5840aaf1d9b99e5faf70cab5b68e46984ca3529a004ff80163",
+    "tools/lab/radiance/legacy_lane_bench_contract.h": "ebfe385d345f5b847ae730cf00ef6201db15bae43a1d2b5a98275db4894b0e5b",
+    "tools/tests/lab/test_w4_decode_cell.py": "aaa2944d12c793c4e1ea9e1e45f57e35e89dd62d42198cea4d08f5971de0eded"
+  }
+}
