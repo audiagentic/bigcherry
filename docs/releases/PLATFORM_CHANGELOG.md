@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.21.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.21.0...bc-platform-2.21.1) (2026-12-03)
+
+
+### Fixes
+
+* **serving:** host-kv-mib auto sizes from host room; drop pool-plus-one threshold ([#2112](https://github.com/audiagentic/bigcherry/issues/2112)) ([12e0d74](https://github.com/audiagentic/bigcherry/commit/12e0d7416a431db9ebf4f4ef00b065855ee2f44c))
+
 ## [2.21.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.20.0...bc-platform-2.21.0) (2026-12-03)
 
 
