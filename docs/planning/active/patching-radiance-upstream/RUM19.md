@@ -131,6 +131,10 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 W4 decode Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): tools/lab/radiance/w4-decode-check.cpp with wrapper, pytest, README and tooling disposition. Tests synthetic GU 256x128:128x128 (parts 2) and down 128x256:128x128 (parts 1) with an independent double-precision oracle versus the packed float stand-in, BF16 rounding, dropped and padding zero rows, adjacent live-view canaries, deterministic replay, ten required mutations, and oracle scale addressing separate from the fake with exact scale dots across rows, expert entries, both classes and projections. 3,874 selftest and 630 fake checks pass. The 27B draft had real defects (nibble byte indexing, wrong hand expectations, out-of-range codebook indices, a non-finite false-pass path, an out-of-bounds sparse row, detached redzone storage). Local CPU verification only: no row registration, no native relayout, no INT8, no device arithmetic, no M=129 chain, no performance. All migration gates remain open.
 
+H04 finish review RV4946: independently verify capture source format and r14 findings 5/6; close standalone schema geometry/offset/pattern gaps, enforce source digest binding and mutable capture export structure, bound input reads and name I/O refusals. Card-free only; masked lab and docs/catalogue checks plus >=5 behavior mutations. No commit/push per task.
+
+H04 finish review RV4946 closed: worker/encoder source verification and corrected decoder/manifest export contract; explicit endian and per-section hashes, standalone bounds/types/summary consistency, source binding and bounded reads. Final masked tools/tests/lab plus model constants and docs/catalogue guards: 518 passed, 12 skipped, 216 subtests, only two explicitly excluded 27b-native-kld reference-arm failures. Nine behavior mutations killed; initial sum-check survivor fixed with isolated regression. Six real CLI subprocess checks passed. Ledger chg_20261203_090233_add-checked-portable-route-fix_3717; ledger sync clean. H04 host slice ready for integration; RUM19 migration/GPU gates remain pending. No commit or push per request.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -181,3 +185,6 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - RV4944
 - RV4945
 - 2026-12-03T02:39:06.999914+00:00 (updated-by): Updated: section:notes
+- RV4946
+- 2026-12-03T08:57:47.571732+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T09:04:12.588748+00:00 (updated-by): Updated: section:notes

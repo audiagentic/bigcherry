@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_090233_add-checked-portable-route-fix_3717",
+  "files": [
+    "tools/lab/radiance/kbench_route_fixture.py",
+    "tools/tests/lab/test_kbench_route_fixture.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "H04 card-free v3 capture decoder and typed schema-1 fixture export: validate semantic/structural Capture content before export, enforce source/content digest identity and portable metadata, validate standalone geometry/offsets/route summaries, declare byte order and per-section digest/length/offset, and bound reads by validated header geometry. Independent worker/encoder source review and nine behavior mutations, including strengthened isolated per-expert-sum regression. GPU and worker-produced-capture validation not claimed.",
+  "timestamp-utc": "2026-12-03T09:02:33.691138Z",
+  "user-summary-candidate": "Add checked portable route fixtures for offline harness work; malformed captures and inconsistent manifests are refused before export."
+}
