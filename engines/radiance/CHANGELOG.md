@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.13.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.12.0...bc-radiance-2041.13.0) (2026-12-03)
+
+
+### New and changed
+
+* **libr2:** W4 prefill rows host contract and boundary matrix ([#2119](https://github.com/audiagentic/bigcherry/issues/2119)) ([00889e0](https://github.com/audiagentic/bigcherry/commit/00889e04a13431332e31bad6fbe7e5d5030c35df))
+
 ## [2041.12.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.11.1...bc-radiance-2041.12.0) (2026-12-03)
 
 
