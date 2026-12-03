@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_104249_h13-offline-preparation-now-id_6945",
+  "files": [
+    "docs/evidence/KAB04/README.md",
+    "docs/evidence/KAB04/source-digests.json",
+    "docs/evidence/KAB04/offline-layout-proof.json",
+    "docs/evidence/KAB04/validation.json"
+  ],
+  "plan-item-ids": [
+    "KAB04"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Source-backed H13 fixture/output contract audit establishes RKB v6 redraws inputs/weight planes, lacks frozen canonical BF16/routes import and full checked-output export, and can vary timing routes. Documents bounded existing-owner changes rather than inventing native capabilities. Isolated actual native permutation roundtrips 32,768,000 codes and detects six executed mutations; independent synthetic INT8 oracle checks 12,800 BF16 outputs. Masked lab has only the two known queue-3/40 baseline failures.",
+  "timestamp-utc": "2026-12-03T10:42:49.716763Z",
+  "user-summary-candidate": "H13 offline preparation now identifies the exact native fixture/output changes required for common-input comparison; the bridge and hardware qualification remain unready."
+}
