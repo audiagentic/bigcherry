@@ -488,11 +488,11 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 
 `LOG_DIR/steps` has one line per step with its exit code and UTC time. `engines/radiance/examples/qwen27b-tp3-2x440k.yaml` is an EXPERIMENTAL local lab config (2 x 450,560 tokens, static YaRN x4, trained context 262,144); its header states what was and was not verified. It is not a shipped config.
 
-## Legacy W4H2 measurement adapter (RUM19 H06)
+## Legacy W4 measurement adapter (RUM19 H06/H07)
 
 `legacy_lane_bench.hip` is a temporary, measurement-only lab adapter, deleted
-with the legacy executor at H5. This first slice compiles gate/up only through
-the original `moe_lane_gemm.h` template. It has no device execution CLI, model
+with the legacy executor at H5. It compiles W4H2, OutputLane and Quad16 for gate/up and DOWN through
+the original `moe_lane_gemm.h` templates. It has no device execution CLI, model
 loader, Runner, transport, queue or timing implementation. It is not installed,
 part of the runtime bundle, or included in a release archive.
 
@@ -536,3 +536,23 @@ attributes and occupancy, and refuses any fallback. H06 does not validate route
 payloads, allocate planes, launch kernels, establish numerical correctness,
 measure timing, or prove production dispatch eligibility. Those gates and
 replay-sweep anchoring remain later work; the existing worker owns replay.
+
+H07 adds `--projection gate-up|down` and `--kernel w4h2|outputlane|quad16`.
+Defaults remain gate-up/W4H2. DOWN requires `--k1`: K/K1 are parity intermediate
+widths, N0=N1 is hidden output width. Its activation rows are sorted routes,
+stride max(K,K1), and part pitch zero. Gate/up uses a shared K and token rows.
+OutputLane uses RB8, block128, expert grid x and N/128 grid y; Quad16 uses
+RB16, block128 and N/32. Both pass zero dynamic LDS. Prefill requires complete
+K128 groups and gate/up half-widths divisible by 128, as production's
+accurate_geometry requires; output tiles must be complete and prefill DOWN hidden width must be K128 aligned. W4H2 reserves LDS
+for the larger parity K and uses routes x ceil(maxN/64).
+
+Static LDS is derived from the original shared arrays (OutputLane 20768 bytes,
+Quad16 8384 bytes before compiler padding). Host budgets refuse with
+`LdsLimitExceeded`; actual compiled attributes and positive occupancy are
+checked only inside the unreachable skeleton. `DownOutputMismatch`,
+`PrefillWidthAlignment`, `PrefillHiddenAlignment`, and `PrefillTileAlignment` identify new refusals.
+The source comments cite the exact production launch ranges. Six explicit
+instantiations force both projections and every template through compilation;
+there is no execution option. No route payload, device correctness, timing,
+production selection, or worker replay fidelity is proved by these checks.

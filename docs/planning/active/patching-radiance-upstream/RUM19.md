@@ -133,6 +133,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 W4 prefill Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): libr2 r2_w4_rows_contract host contract and test, scoped component registration, README. The 27B draft had no verified build and real defects (alignas placement, C++20 initializers in a C++17 target, target and CTest name mismatch, schema optionality changed, unchecked descriptor and stride arithmetic, an unsupported split accepted, part_pad failures not clearing ok, live view extents not governing bounds). After corrections and the independent review: 251 named host assertions, 54 of 54 copied-source boundary mutants and three original mutants rejected by name, ASan and UBSan clean, scoped component runner and guards pass. Host-only: no production rows, device code, GPU execution or performance qualification; gfx1030 promotion stays blocked; RUM19 remains pending.
 
+2026-12-03 H07 (L3 legacy lane microbench, second piece): the measurement-only adapter now also covers the W4H2 DOWN projection and the OutputLane RB8 and Quad16 RB16 prefill kernels for GU and DOWN, with contract additions (geometry, alignment, LDS, capability refusals with named messages) and compile-only launch skeletons that instantiate the production templates with the production template arguments and grids. Opt-in standalone target, no device execution path, no executor linkage. Masked gfx1100 and gfx1030 HIP compile and link pass; host contract tests with mixed DOWN widths, prefill grids and named mutations pass; fourteen CLI positive and refusal checks pass. NOT proved: numerical correctness, timing, device eligibility, replay fidelity. Deleted with the legacy executor at H5.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -186,3 +188,4 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - RV4946
 - RV4947
 - 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T04:10:50.015504+00:00 (updated-by): Updated: section:notes
