@@ -1,0 +1,204 @@
+{
+  "base_head": "322df26cf9481b71b577c23e8d6b713610f7e15e",
+  "device_launch_tested": false,
+  "external_sources": {
+    "abi/rad_abi.h": "138e21b0f80f420828364ac388c61c44a5d8248af0f9e5f6bfc8ff0c171761d6",
+    "libhalo/halo_fp8_wmma.h": "f6713080ec1ab52ed3ceb7bcfe4cd8a1f2e403c34c313cb69b99a60f8fd31334",
+    "libhalo/halo_fwht.h": "8ae08593c626ab1427ffe4573673d340742f5da42bad710568adfc4f8cc9ead8",
+    "libhalo/halo_moe_gemm_q.hip": "a030affae7a97714a99d9f83df348dd0c3c9cb8b2587b61e261424439f18176c",
+    "libhalo/halo_quant_act_fp8.hip": "f36eebe219ea14b41d38d1401b631fa3b06cd8d12dd47575aa275f039e7cd3c9"
+  },
+  "files": {
+    "engines/radiance/components/moe-remote/moe_lane_front.h": "38d9c2c2a1e05a0820fbfdf0fc2cbda8139256ed921e9e52544d288c7f256f87",
+    "engines/radiance/components/moe-remote/moe_lane_gemm.h": "5ae34656d34b3831f11f1551adccc1f60776617e8586c85cbee265dda7e1baa0",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h": "41fbbf7070a9875d264f560c50566a87c31644700dd31393933d47e8d8c17261",
+    "tools/lab/radiance/legacy_lane_bench.hip": "9f1ef7aaea8f69f947f750dfa28984d96567d3446ff92f8160fba0c0279711ef",
+    "tools/lab/radiance/legacy_lane_bench_contract.h": "ebfe385d345f5b847ae730cf00ef6201db15bae43a1d2b5a98275db4894b0e5b",
+    "tools/lab/radiance/w4_decode_cell.py": "914c53b230b99dcebe1d81d8738a8cf37ae61f33246e0c333f9956f0855569c9",
+    "tools/tests/lab/test_w4_decode_cell.py": "aaa2944d12c793c4e1ea9e1e45f57e35e89dd62d42198cea4d08f5971de0eded"
+  },
+  "fixture_origin": "synthetic real geometry",
+  "gpu_use": false,
+  "hardware_qualified": false,
+  "independent_finish": {
+    "broad": {
+      "failed": 2,
+      "failure_owner": "queue-3/40",
+      "passed": 521,
+      "skipped": 12,
+      "subtests_passed": 204
+    },
+    "canonical_broad": {
+      "failed": 2,
+      "failure_owner": "queue-3/40",
+      "passed": 592,
+      "skipped": 12,
+      "subtests_passed": 279
+    },
+    "final_ledger_sync": {
+      "migrated_legacy_events": 0,
+      "pending_count": 2245,
+      "warning": null
+    },
+    "focused_tests_passed": 12,
+    "h04_and_disposition": {
+      "passed": 71,
+      "subtests_passed": 75
+    },
+    "h04_pr": {
+      "canonical_module_sha256": "e8342f4b3e3244f7101c4e49f88c9673d79565b9c92ac3ebffbd47b05c9e632b",
+      "merged_at": "2026-12-03T10:15:54Z",
+      "number": 2140,
+      "state": "MERGED"
+    },
+    "hip_rebuilt": false,
+    "integration": {
+      "canonical_h04_tested": true,
+      "merge_committed": false,
+      "origin_main": "62ec51273e2eab1e0b52f51a8d272e5e9e67b49f"
+    },
+    "integration_ledger_event": "chg_20261203_102630_integrate-the-merged-canonical_3891",
+    "ledger_event": "chg_20261203_102205_tighten-experimental-w4h2-laun_3333",
+    "logs": {
+      "canonical-lab-docs.log": "819160e33ed58a42efd18a9afd4640971bf26dfd87c743bdab33add647e70a53",
+      "dependency-disposition.log": "64d7093afdd8d3d00474bca3341a88d7b47129b9d5659733fb22f141a5bd96bd",
+      "final-docs-guards.log": "d4cfc9a34c1705183781b9ed00687009967a706ce3ea25a066f409aaf02c26eb",
+      "focused-before.log": "128a4235b94cfcf45d5eaea7b50a934c3bd9cd5fd47d0a74d4d1a88ed73ad9b8",
+      "focused-mutations-final.log": "6206379864f3f4385febce0241c7b60b2daa4bdd15f731f20ee74fe526734825",
+      "focused-mutations.log": "77a18554ecdf37f92ea8cb63668316d052d94721e7add0112fadfd0840dfde20",
+      "lab-docs.log": "922fc14c03417e9f0051324ce4cfe5086ac4f23190c68ad88d9d3f17efaa1c1e"
+    },
+    "mutants_detected": [
+      "int8-top",
+      "int8-rne",
+      "e4-bias",
+      "bf16-rne",
+      "had-sign",
+      "weight-sign",
+      "scale-unit",
+      "guard-checker"
+    ],
+    "plan_item": "KAB03",
+    "prior_compile_hashes_verified": true,
+    "receipt_correction": "Nonnegative resource sizes, logical device0, PCI field ranges and ISA-matched warp size",
+    "reviews": [
+      "RV4954",
+      "RV4955"
+    ],
+    "source_restoration": "Isolated executable mutations; original source hashes unchanged",
+    "standalone_first_attempt": "C++ helper could not execute on noexec temporary mount; configured work-root rerun passed"
+  },
+  "ledger": {
+    "event_id": "chg_20261203_100215_one-legacy-w4h2-measurement-ca_6987",
+    "pending_count": 2241,
+    "sync_warning": null
+  },
+  "numpy": "2.5.5",
+  "offline_gate_assessment": {
+    "disposition_inventory": {
+      "passed": 18
+    },
+    "final_docs_legacy": {
+      "passed": 6
+    },
+    "focused_h04_docs": {
+      "passed": 76,
+      "subtests_passed": 118
+    },
+    "gpu_use": false,
+    "hardware_checks_unchanged": true,
+    "hip_rebuilt": false,
+    "known_baseline_failures": "Two unchanged native KLD reference-arm checks owned by queue-3/40; not blockers for this isolated lab preparation merge",
+    "logs": {
+      "final-docs.log": "9a884775c46bce8562c849f1ccbc87edaea8d2e0bd3a3169509ba54b80cc52b1",
+      "focused-docs.log": "3a7ac534f025b7ceadad73ed0b72962642c3663bc20da786fa66ee1c8ebca9a0",
+      "guards.log": "1abbd85ded6146b1ac6b422aa6000d844d06f17173aeced0bdb6e844b25c1b1c"
+    },
+    "main_planning_history_preserved": true,
+    "merge_committed": false,
+    "offline_blockers": [],
+    "review": "RV4956",
+    "source_hashes_verified": true
+  },
+  "offline_lab_merge_ready": true,
+  "python": "3.14.10",
+  "raw": {
+    "describe.txt": "3cd671f72a52d395bc2748f0f0a21b6add029e3698fea5a90acb69e1d71684b0",
+    "existing-tests.log": "74430ae68417c6dda5435b144197ca18f14be85ce5b3da8ea6069450c4876d69",
+    "generate.json": "abebcd7b88cb1bb4710c7d99725f8689a2cd29e1b56d5ab26de0db2959176b02",
+    "h04-dependency-tests.log": "ba83568a3a574c65830d0d3f6f8156149587b3963e380ad7730c4e731c4fe0a7",
+    "hipcc-strict-attempt.log": "7c6b453ea364824bce3f5ec76221413704c68923d8ea0b94b725979caa4b73de",
+    "hipcc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "input-refusal-final.json": "6ea8a3c3b0899ba9bd5281d3ad005bc755e18ed038d3d9a8adcd362787122c9c",
+    "input-refusal-final.log": "44e0598c87ff2111ea0ca1547402ccb905a7768fc611927599dcf60207c90417",
+    "input-refusal.json": "169f1552d06759c3ef812d4513d7e7b6ae3912189b0da2e394c09cf4f3528e56",
+    "input-refusal.log": "44e0598c87ff2111ea0ca1547402ccb905a7768fc611927599dcf60207c90417",
+    "lab-and-docs-configured-root.log": "5660448a8370651a50c68c8988b42cd6bb5ab9ca60734ebdf492c42c84285fbb",
+    "lab-and-docs.log": "3efd9a9ce9e992ab4ffe9744262f1f4c14b71b414864aef6db6e4a28321c9ce1",
+    "legacy-lane-bench": "bbef53009b88ee58073c56aa1a2d35fb2db366d067a6ae1ef32e4d7c2858ef32",
+    "offloading.txt": "c5b95eee269bc681d8ccff71747df0abda338fdf74379f7c933ed0e028d012d6",
+    "operands.bin": "7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef",
+    "synthetic-e4m3.bf16": "f6c5ff3c0b4312e2533331ca973624b52c3fcdf811a02bd781b4058f2c266231",
+    "synthetic-int8.bf16": "d8a7d2c24cd6f20d9246efe165f99b5734f1714c24160bf6ebbf8156f963127a",
+    "synthetic-oracle.json": "c82ea0cc56a72ff2f18f89ee0863d77194fc4d363f52533fd2f22848b34fe865",
+    "tests-final.log": "38c298cd013beb353d471d3dbde4c30c0f872784c9da2727ef5e9d8a58caf7ee",
+    "tests.log": "c670dad7e2992ae8ad08eb10d9f4e50218959effe28320fe155c8f675ac1670e",
+    "toy-fake.log": "1c73c71b5acc7e017c2e7198efddf6bdf9b09e0986fc9e7ae9b8f7cfbd66951f",
+    "toy-selftest.log": "eeac56dc019ddd3877fd8f75dcc8e039cb1e6cc3de6aca1df5f30de6ab7e76c8"
+  },
+  "ready_to_ship": true,
+  "ready_to_ship_scope": "Opt-in measurement-only unqualified lab preparation merge only",
+  "remaining_gates": [
+    "Leased card checks in legacy_lane_h13a.md; neither CPU tests nor compilation prove device parity",
+    "Native layout/conversion bridge and full-chain timing outside this row-only adapter"
+  ],
+  "schema": 1,
+  "validation": {
+    "broad_lab_docs": {
+      "failed": 2,
+      "failures": [
+        "NativeKldJobTests.test_each_arm_file_is_the_base_config_with_its_changes",
+        "NativeJobFileTests.test_every_recipe_arm_file_is_what_the_recipe_writes"
+      ],
+      "passed": 519,
+      "reason": "unchanged stale 27b-native-kld/reference arm; same findings recorded in H13",
+      "scope": "Regression checkpoint before final receipt-cleanup hardening; final focused 11 tests cover subsequent edits.",
+      "skipped": 12,
+      "subtests_passed": 187
+    },
+    "existing_h06_h07": {
+      "passed": 2
+    },
+    "focused_final": {
+      "log": "tests-final.log",
+      "passed": 11
+    },
+    "h04_external_dependency": {
+      "passed": 58,
+      "subtests_passed": 75
+    },
+    "hipcc": {
+      "device_launch": false,
+      "exit": 0,
+      "targets": [
+        "gfx1100",
+        "gfx1030"
+      ]
+    },
+    "original_oracle": {
+      "checks": 3874,
+      "failed": 0,
+      "fake_exit": 0
+    },
+    "source_mutants_killed": [
+      "int8-top",
+      "int8-rne",
+      "e4-bias",
+      "bf16-rne",
+      "had-sign",
+      "weight-sign",
+      "scale-unit",
+      "guard-checker"
+    ]
+  }
+}

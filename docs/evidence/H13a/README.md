@@ -1,0 +1,68 @@
+# H13a executable legacy-side preparation
+
+Existing opt-in H06/H07 adapter now has one `--execute` path for W4H2 gate/up,
+M1/E512/TK10/N1280/K2560, guarded device planes, cached observed capability
+preflight, bounded event batches, separate sentinel-checked launch, complete
+launch/exit receipt and raw BF16 output. The host sibling reads canonical BF16,
+logical W4 codes/scales and H04 v3 routes, and independently derives E4M3/INT8
+BF16-boundary references. No production executor or kernel was changed.
+
+[Contract, production source citations and exact card checks](../../../tools/lab/radiance/legacy_lane_h13a.md)
+and [source/evidence hashes](proof.json) bind the offline proof. Raw artifacts
+remain under `artifacts/lab/h13a/` in this task worktree. The requested stepwise
+report was saved after each logical step in the external task report destination.
+
+Author checkpoint: 11 host tests, 2 existing H06/H07 tests and the original oracle's
+3,874 checks pass. Eight source mutations are killed. Both gfx1100 and gfx1030
+compile; final offload inventory lists only these ISAs. Actual C++ input-refusal
+receipt is tested before any device API. External H04 suite: 58 tests and 75
+subtests pass. Broad masked lab/docs: 519 pass, 12 skip, 187 subtests pass;
+two unchanged stale `27b-native-kld/reference` checks fail, matching prior H13
+findings. An initial broad run had six additional test-output-location failures
+from an in-checkout work-root override; those disappeared with configured root.
+Strict extra-warning HIP compilation found the unchanged Quad16 unused `pack`
+at production `moe_lane_gemm.h:871`; the normal dual-ISA build is diagnostic-free.
+
+No valid-input device mode, GPU launch, timing/performance qualification,
+conversion-chain measurement, commit, push or PR was performed. All commands
+masked devices with `ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99`.
+
+Independent finish corrected receipt admission of negative resource sizes,
+invalid logical device/PCI address and ISA-inconsistent warp size. Final masked
+focused suite: 12 tests pass, including eight executed behavioural source
+mutations; original source hashes remain unchanged after mutation probes.
+Final broad lab/docs: 521 pass, 12 skip, 204 subtests pass; the two unchanged
+native KLD reference-arm failures remain with queue-3/40. Explicit sibling H04
+plus disposition guards: 71 pass, 75 subtests pass. Raw finish logs are under
+`artifacts/lab/h13a-finish/`; the proof records their hashes. No HIP/header changes
+were needed during finish; existing source/binary/compile hashes were verified.
+
+H04 PR #2140 subsequently merged. The task fetched and merged `origin/main`
+at `62ec51273` with `--no-commit`; the merged owner module is selected explicitly
+from this checkout. Final canonical lab/docs/disposition checks: 592 pass,
+12 skip, 279 subtests pass; the same two queue-3/40 baseline failures remain.
+No second H04 implementation was copied. Planning allocated KAB03
+for H13a and preserved its original local author history there through authority
+operations, removing the erroneous local KAB02 identity while leaving main's
+completed H13 KAB02 history untouched. Independent KAB03 and RUM19 reviews
+record the finish. KAB03 stays pending for hardware qualification.
+Device attrs/occupancy, actual canaries, output correctness,
+conversion parity, event validity and deterministic replay remain UNVERIFIED
+until the documented card-window checks run. Full native layout/conversion
+integration and H13 paired analysis remain separate work.
+
+Offline merge assessment: the standalone target is opt-in and EXCLUDE_FROM_ALL,
+has no installation rule or production caller, and changes no production kernel.
+Fresh masked focused/H04/docs tests pass (76 tests, 118 subtests); disposition
+and inventory checks pass (18 tests). No offline merge blocker was found.
+The two unchanged queue-3/40 reference-arm failures concern baseline preparation;
+they do not block this isolated lab slice. Card parity, native integration and
+full-chain measurement remain mandatory before hardware-qualified use or H13
+comparison acceptance. KAB03 stays pending for those checks.
+
+Scope of readiness: merging this measurement-only, unqualified lab preparation.
+No hardware check, production admission rule or qualification claim is changed.
+
+offline lab merge ready: yes; hardware qualified: no
+
+ready to ship: yes

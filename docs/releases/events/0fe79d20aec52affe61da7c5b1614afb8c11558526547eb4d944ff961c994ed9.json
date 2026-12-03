@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_103334_clarify-that-the-opt-in-legacy_7614",
+  "files": [
+    "docs/evidence/H13a/README.md",
+    "docs/evidence/H13a/proof.json",
+    "tools/lab/radiance/legacy_lane_h13a.md",
+    "docs/planning/active/run-kernel-ab/KAB03.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/run-kernel-ab/reviews/KAB03/RV4956.md"
+  ],
+  "plan-item-ids": [
+    "KAB03",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Independent offline gate review separates lab merge readiness from hardware qualification. No offline blocker found in standalone opt-in EXCLUDE_FROM_ALL measurement-only slice; all source hashes unchanged. Fresh masked focused/H04/docs: 76 passed, 118 subtests; disposition/inventory: 18 passed; post-edit docs/legacy: 6 passed. Two unchanged queue-3/40 reference-arm baseline failures do not block this isolated preparation. Document offline lab merge ready yes; hardware qualified no; ready to ship yes scoped to lab slice only. Card parity/native bridge/full-chain gates unchanged, KAB03 pending, RV4956 closed, main history and uncommitted merge preserved. No GPU, HIP rebuild, commit or push.",
+  "timestamp-utc": "2026-12-03T10:33:34.248744Z",
+  "user-summary-candidate": "Clarify that the opt-in legacy W4H2 lab preparation is ready to merge, while hardware qualification remains incomplete."
+}
