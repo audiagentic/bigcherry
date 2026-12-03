@@ -80,9 +80,10 @@ First H13a gfx1030 device check: three fresh leased executions with seed-17 full
 
 RV9809: both reviewed gfx1030 post-launch negative controls passed. The finite BF16 output fault changed one element, retained a successful launch receipt and was refused by the independent E4M3 oracle (1/12800). Output canary corruption stopped at copy_guards and the failed receipt was refused, with no output file. Record hashes in docs/evidence/H13a/gfx1030-negative-controls.json. No gfx1100 negative or comparative qualification claim.
 
-## skill: ''created-by: agentwork: M
+Independent gfx1100 evidence review RV9810 rebound six positive executions to the shipped checker and sealed binary, with all 12800 BF16 values per process passing. Seven host mutations were refused and one input-rebound map removal was admitted, limiting addressing discrimination. The supplemental driver and lease transcripts were unavailable. Gfx1030 negative controls remain separately documented. Native parity and performance remain pending.
 
-> created-by: agent
+## created-by: agentwork: M
+
 > work: M
 > ---
 >
@@ -100,6 +101,7 @@ RV9809: both reviewed gfx1030 post-launch negative controls passed. The finite B
 - RV4956
 - RV4957
 - RV9809
+- RV9810
 
 ## reviewed-at: ''
 
@@ -125,3 +127,4 @@ RV9809: both reviewed gfx1030 post-launch negative controls passed. The finite B
 - 2026-12-03T11:02:02.764408+00:00 (updated-by): Updated: section:validation, section:notes
 - 2026-12-03T11:56:58.511708+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T14:25:53.299224+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T15:31:13.956645+00:00 (updated-by): Updated: section:notes

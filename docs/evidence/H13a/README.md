@@ -107,3 +107,32 @@ controls, native parity and full-chain qualification remain open.
 
 [Compact evidence](gfx1030-negative-controls.json) binds the operand, binaries,
 mutations and raw launch receipts by hash.
+
+## First gfx1100 device check
+
+Six fresh processes executed the seed-17 cell on two reported RX 7900 XTX cards,
+one card per fixture in the reported lead-scheduled windows. Lease-acquisition
+transcripts are unavailable. Three processes used the frozen identity
+slot-map operand and three with the nonidentity slot-map fixture, which is the
+same frozen content with only the slot-map entries of the two extreme routed
+experts (model experts 0 and 511) swapped. Each process completed 63 launches,
+passed guard and immutable-input checks and resource cleanup, and produced
+byte-identical BF16 output within its fixture. The independent E4M3 oracle
+(wave32 receipt rule, #2148) checked all 12,800 elements per process,
+including both input and output identities from the raw launch receipts. The
+output bytes match the sealed gfx1030 first-check outputs.
+
+The nonidentity fixture keeps the weight sections in ascending sorted-runtime-
+slot order, so a correctly addressed kernel is expected to produce output
+identical to the identity fixture; the fixture exercises the nonidentity
+map's acceptance and oracle path. Removing the swap and rebinding the receipt
+input hash was admitted by the host oracle: these values do not establish
+detection of omitted slot translation or expert-identity addressing faults.
+
+[Receipt hashes and observations](gfx1100-evidence.json) record this
+functional cell check, including per-process hashes, host mutation results and
+provenance limits. The primary wrapper and bounded device driver survive; the
+supplemental inline driver and both lease-acquisition transcripts are unavailable.
+Receipt-reported device identity does not independently attest lease ownership.
+Gfx1100 device negative controls, native parity and full-chain performance
+remain open.
