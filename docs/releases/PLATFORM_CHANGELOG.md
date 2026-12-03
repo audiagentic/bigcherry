@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.32.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.31.1...bc-platform-2.32.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** add a host lane quantization and reduction oracle ([#2154](https://github.com/audiagentic/bigcherry/issues/2154)) ([cab2d75](https://github.com/audiagentic/bigcherry/commit/cab2d75f3bbaa34b40209473d3a53f63510b4675))
+
+## [2.31.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.31.0...bc-platform-2.31.1) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** refresh native KLD reference-arm configuration ([#2152](https://github.com/audiagentic/bigcherry/issues/2152)) ([3711896](https://github.com/audiagentic/bigcherry/commit/37118962bd306b210fe2234e930212d7c5437dc5))
+
 ## [2.31.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.2...bc-platform-2.31.0) (2026-12-03)
 
 
