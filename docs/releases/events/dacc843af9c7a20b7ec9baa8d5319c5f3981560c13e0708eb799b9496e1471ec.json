@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_044544_add-experimental-streaming-kee_5795",
+  "files": [
+    "engines/radiance/patches/rad0095_stream_keepalive/",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "engines/radiance/components/serving/native_fleet_config_test.cpp",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_rad0095_stream_keepalive.py"
+  ],
+  "plan-item-ids": [
+    "PING01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add experimental managed Radiance 2.4.1 patch reusing scheduler.keepalive across FleetConfig, model Config and ServerOptions. Emit Anthropic message_start after submit_all admission, periodic ping frames until first content, and initial/periodic OpenAI SSE comments. Preserve early HTTP refusals and existing disconnect cancellation/reap/release. Admit the YAML setting only when the compiled native engine implements it. Host fake/socket tests: 154 checks in six cases; existing fake-server tests: 1730 checks in 81 cases; package/convention tests: 13 passed; final 42-patch composition and composed engine/server/front host syntax passed. Mixed-archive real SchedulerBridge and full native-variant coverage are excluded from qualification; no full managed build, production activation or GPU inference claimed.",
+  "timestamp-utc": "2026-12-03T04:45:44.409617Z",
+  "user-summary-candidate": "Add experimental streaming keepalives during queued and prefilling requests, preserving HTTP refusals and disconnect cleanup. Production activation remains pending qualification and review."
+}
