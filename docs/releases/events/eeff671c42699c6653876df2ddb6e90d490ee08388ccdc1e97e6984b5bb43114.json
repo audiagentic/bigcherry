@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_054428_experimental-streaming-telemet_4653",
+  "files": [
+    "engines/radiance/patches/rad0095_stream_keepalive/patch.py",
+    "engines/radiance/patches/rad0095_stream_keepalive/stream_keepalive_test.cpp.src",
+    "engines/radiance/patches/rad0095_stream_keepalive/README.md"
+  ],
+  "plan-item-ids": [
+    "PING01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Exclude immediate OpenAI comments from timed waited-request counters and completion diagnostics while retaining all handed-off ping counts. Add ready-token and delayed OpenAI regressions. Use incomplete_stream for indeterminate close and guard frame search after first content. Host 266/13, selected existing 1730/81, patch tests 13, lint, catalogue generation/check, 42-patch composition, 30-edit replay and five composed host syntax units pass; experimental host-only evidence.",
+  "timestamp-utc": "2026-12-03T05:44:28.105876Z",
+  "user-summary-candidate": "Experimental streaming telemetry now distinguishes immediate first-byte comments from timed pre-content waits and avoids misleading close diagnostics."
+}
