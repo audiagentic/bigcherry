@@ -129,6 +129,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice S04 (expected-route set CONTRACT MODEL; header-only, host-only, not called by any kernel). mailbox_route_expected.h models what a native replacement must verify: expected (token,slot) set derived independently from the router output versus the marked slots (complete, missing, duplicate, unexpected, wrong helper), empty and split chunks, stale epoch or generation, cancellation (never complete), and deterministic TP source selection. An independent review required splitting behaviour CHARACTERIZED from the retained code (mailbox_completion.h, moe_remote_shm.h, worker_combine.h, moe_mailbox_ops.hip) from PROTOCOL ADDITIONS the native replacement must define; header, test names and report now say which is which. 609 checks, 20 copied-header mutations each turning a named assertion red; no production source changed. Accepted after two independent review rounds. Production STILL has no expected-route completeness check; that F3 acceptance stays open until the native design supplies one. Also open: empty/split chunks and worker exit/restart on a real helper, exact TP merge, device done_sequence release, native context integration.
 
+2026-12-03 F3c S05: docs/design/f3-native-route-completeness.md maps READ native MoeQ declare/pass/step and BcMoeRemote after_route/merge to PROPOSED independent pre-mask expectations, immutable ticket/ownership binding, input validation and per-chunk/final pre-reader gates. Native helper executor is absent: worker_lanes uses legacy Runner enqueue_lane/sync_lane; CPU worker uses compute_host, not MoeQ. No native helper completion/hang/stale-row characterization is claimed. New discrete r3_f3_native_route_seam_test exercises the real shared matches_request predicate and proposed model: matching identity accepts all four single-slot omissions, model refuses with exact keys; full and stale controls pass. This is predicate/model coverage only, not declare/step or kernel coverage. Missing request-to-native-Ctx/result binding and CPU test integration remain explicit follow-up. F3 acceptance stays OPEN; independent review still required.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -176,3 +178,4 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-02T23:56:03.281340+00:00 (updated-by): Updated: section:notes
 - RV4943
 - 2026-12-03T00:25:41.590023+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T02:29:44.125061+00:00 (updated-by): Updated: section:notes
