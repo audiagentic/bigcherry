@@ -12,7 +12,7 @@ namespace bc::serving::v2 {
 
 struct P1LiveRoom {
   int64_t mem_available_bytes = 0;
-  int64_t cgroup_headroom_bytes = 0;
+  int64_t cgroup_headroom_bytes = 0; // min(MemAvailable, MemFree, effective cgroup headroom)
   int64_t pin_available_bytes = 0;
   std::string evidence;
 };

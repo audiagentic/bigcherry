@@ -43,6 +43,8 @@ tools/lab/radiance/kbench_ab.py (new, with the join logic importable), tools/lab
 
 Card-free: join and ratio arithmetic on recorded report text, a divergent case never reported as a win, rows only on one side listed, op-family summary weights. Hardware: libr3 vs libr3 (the same side twice) shows ratios within the 1% convergence bound; libr3d vs libr3 on the 27B MXFP4 GEMMs gives a table whose decode and prefill rows can be reconciled with the engine's own per-op profile (--profile-ops) within noise; the whole A/B for one op family runs in under 15 minutes of wall time.
 
+2026-12-03 H01-H03 finish (RV4951): ROCR_VISIBLE_DEVICES=99 full tools/tests/lab: 459 passed, 12 skipped, 161 subtests passed; two existing 27b-native-kld reference-arm baseline failures remain with their separate owner. Docs/catalogue/disposition/model guards: 60 passed. Independent exact probes and 12 killed behavioral mutants validate r14 items 1-4/7/8. AST comparison preserves 15 v1 parse/compare helpers. Host-only scope; no numerical, device or performance qualification.
+
 ## Effort & Risk
 
 Medium. The risk is a misleading comparison: different fixtures, warm vs cold weights, or libr3d rows that decline the same geometry and fall to a different kernel, so the join must show unmatched rows explicitly. libr3d may not declare all the ops (it lacks w4a8 MoE) so it can only be compared on the dense families. Building libr3d next to libr3 in one home depends on the plugin loader's first-library-wins order, so --kernels must be explicit.
@@ -65,6 +67,10 @@ Use implemented tools/lab/radiance/kbench_ab.py for native override qualificatio
 
 2026-12-03 H12 documentation: see [Light harness ladder design](../../../design/radiance-light-harness-ladder.md) and [lab entry point](../../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4). [READ] Existing rad-kbench/kbench_ab, graph-weighted kbench_step, unit_harness and IQ2/router checks remain the owners. [PROPOSED/UNVERIFIED] Real-route fixture exporter, matched legacy L3 microbench, shared evidence/energy/budget extensions and stronger A/A-calibrated paired-block escalation are design contracts, not delivered qualification. Use light affected-cell checks first; no hand-picked escalation threshold, no missing/unconverged/timing-only pass. L4 only for finalists or documented integration-only defects, run by Codex or the lead under a lead-scheduled lease, never to search variants. RCS27/MEN17 retain promotion and retirement authority. H12 is documentation only; no device, numerical or performance proof and no plan completion claimed.
 
+2026-12-03 Codex finish slice: RV4951 independently verifies r14 findings 1-4/7/8, integrates fresh main/H10, runs behavioral mutations, masked lab suite and docs/catalogue guards. No GPU, commit or push authorized by finish brief; broader hardware acceptance remains pending.
+
+H01-H03 finish implements stronger planned coverage, artifact-bound crash-safe resume, complete operand identities and calibration compatibility; statistics extracted into kbench_statistics.py. Resume now requires a registered case plan for reuse, and new aa/abba commands require fixture/BDF/cache/thermal/power/required-case scope. H10 evidence/budget content from 2d0666194 coexists. Main merge and all work intentionally uncommitted/unpushed per finish brief; broader KAB01 remains pending. Ledger chg_20261203_085541_kernel-ab-lab-comparisons-ref_9156 validated.
+
 ## Change Log
 
 - 2026-11-04T08:36:20.555693+00:00 (created-by): Created by agent
@@ -79,3 +85,9 @@ Use implemented tools/lab/radiance/kbench_ab.py for native override qualificatio
 - 2026-12-02T06:02:21.261988+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:39:06.059388+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T23:29:48.473357+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV4951
+- 2026-12-03T08:44:02.779778+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T08:57:17.449539+00:00 (updated-by): Updated: section:validation, section:notes

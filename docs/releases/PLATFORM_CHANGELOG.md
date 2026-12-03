@@ -1,5 +1,54 @@
 # Changelog
 
+## [2.29.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.28.0...bc-platform-2.29.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** shared power telemetry adapter for kbench evidence (H11) ([#2138](https://github.com/audiagentic/bigcherry/issues/2138)) ([3f0843d](https://github.com/audiagentic/bigcherry/commit/3f0843d5c807df62f00af7ee7c48b0c7ccc83c28))
+
+## [2.28.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.27.0...bc-platform-2.28.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench_ab v2 side resolver, paired blocks and fail-closed resume (H01-H03) ([#2136](https://github.com/audiagentic/bigcherry/issues/2136)) ([e0c06a1](https://github.com/audiagentic/bigcherry/commit/e0c06a1871fca08f77b11505f3cce55c5ee44342))
+
+## [2.27.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.26.0...bc-platform-2.27.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench evidence emitter, schemas and run-budget estimator (H10) ([#2134](https://github.com/audiagentic/bigcherry/issues/2134)) ([f0cee1b](https://github.com/audiagentic/bigcherry/commit/f0cee1b3aa1540f7c97e212ecbbc5269a8e0ecae))
+
+## [2.26.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.25.0...bc-platform-2.26.0) (2026-12-03)
+
+
+### New and changed
+
+* **radiance:** experimental stream keepalive patch rad0095 for long prefills ([#2129](https://github.com/audiagentic/bigcherry/issues/2129)) ([ebd0e07](https://github.com/audiagentic/bigcherry/commit/ebd0e07f43f46289474d03709d986350cd835e47))
+
+## [2.25.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.24.0...bc-platform-2.25.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** legacy lane bench DOWN, OutputLane and Quad16 contracts and launch skeletons ([#2125](https://github.com/audiagentic/bigcherry/issues/2125)) ([ca1de52](https://github.com/audiagentic/bigcherry/commit/ca1de52d70b999f723614d0a06ae0e70df99f93b))
+
+## [2.24.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.23.0...bc-platform-2.24.0) (2026-12-03)
+
+
+### New and changed
+
+* **libr2:** W4 prefill rows host contract and boundary matrix ([#2119](https://github.com/audiagentic/bigcherry/issues/2119)) ([00889e0](https://github.com/audiagentic/bigcherry/commit/00889e04a13431332e31bad6fbe7e5d5030c35df))
+
+## [2.23.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.22.0...bc-platform-2.23.0) (2026-12-03)
+
+
+### New and changed
+
+* **serving:** host-kv-mib expressions, system reserve, auto as 1.5x the VRAM KV cache within the free room ([#2118](https://github.com/audiagentic/bigcherry/issues/2118)) ([e192c88](https://github.com/audiagentic/bigcherry/commit/e192c8857d5ca7c3d3f615aea315be28b456ce18))
+
 ## [2.22.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.21.1...bc-platform-2.22.0) (2026-12-03)
 
 

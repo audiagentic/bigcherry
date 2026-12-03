@@ -60,16 +60,37 @@ config never names device addresses. An engine may be a list of `{arch, count}` 
 A configuration with no host KV tier (`memory.host-kv-mib: 0`, the engine-only default) has a retention target of 0 tokens, and a dense
 model is a valid engine-only model for the measured manifest.
 
-With `x-bigcherry.memory.host-kv-mib: auto`, the tier uses the host room left after consumers,
-checkpoint storage and reserve, including the free pin-memory limit. There is no concurrent
-working-set cap or VRAM pool minimum: the overlap method can reclaim host copies still in VRAM,
-and finished conversations add retained history beyond concurrent sessions. For recurrent/window state,
-the useful capacity cap is one full context per planned checkpoint slot: a reusable history needs
-a surviving snapshot. Blocks round up per context. Pure paged KV has no finite history cap. Both
-respect the manifest's exact integer byte budget (2^53 - 1 bytes). Auto is off if no
-paged KV group exists or the room cannot fit one block; retention `discard` also keeps the tier off.
-The explanation names the host-room, checkpoint-history or representable-capacity bound. Retention targets follow the
-host tier's measured bytes per token independently of concurrency.
+`memory.host_kv_mib` (YAML `x-bigcherry.memory.host-kv-mib`) accepts:
+
+| Value | Target |
+|---|---|
+| Integer MiB, including `0` | Fixed amount; `0` disables the tier |
+| `auto` | The named contract default `host_kv_auto`: `1.5x kv` |
+| `'<n>x kv'` | Decimal `n > 0` times the measured VRAM paged KV cache, represented by the host tier's aggregate block geometry across all ranks |
+| `'<n>x session'` | Decimal `n > 0` times one maximum-length session's paged KV, rounded to blocks |
+
+For example, `memory: {host-kv-mib: '2x session', host-system-reserve: 0.2}`.
+Expressions are parsed at config load; malformed, zero, negative and nonfinite multipliers are
+refused by name (`memory.host_kv_mib`). There is no pool-plus-one minimum or concurrency cap.
+Finished conversations can add retained history beyond concurrent sessions.
+
+Expression byte targets round upward to sufficient whole MiB before caps; fixed MiB targets remain ceilings.
+Every target, including a fixed amount, is capped by host room after other consumers and
+checkpoint storage, while leaving a system reserve free. `memory.host_system_reserve`
+(YAML `host-system-reserve`) accepts integer MiB or a fraction of MemTotal strictly between
+zero and one. Its proposed contract default is **0.2 (20%)**, pending owner confirmation:
+about 38 GiB on a 188 GiB system. The effective reserve is the maximum of this request,
+the calibrated reserve and the site's hard floor. Effective room uses the smaller of
+MemAvailable and MemFree, and also respects effective memory cgroups and live driver pin
+headroom. MemFree is conservative: it avoids assuming reclaimable pages can be pinned promptly.
+This is not a measured pin-registration capacity guarantee.
+
+For recurrent/window state, the useful capacity cap is one full context per planned checkpoint
+slot: a reusable history needs a surviving snapshot. Pure paged KV has no finite history cap.
+Both respect the manifest's exact integer byte budget (2^53 - 1 bytes). The tier is off if no
+paged KV group exists or the target/room cannot fit one block; retention `discard` also keeps
+it off. The explanation names the expression, room, reserve and any checkpoint/wire bound.
+Retention targets follow measured host-tier bytes per token independently of concurrency.
 
 | Config shape | Manifest |
 |---|---|

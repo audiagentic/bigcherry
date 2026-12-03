@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261203_013230_add-offline-validation-for-the_8797",
+  "files": [
+    "engines/radiance/components/libr2/r2_w4_rows_contract.h",
+    "engines/radiance/components/libr2/r2_w4_rows_contract.cpp",
+    "engines/radiance/components/libr2/r2_w4_rows_test.cpp",
+    "engines/radiance/components/libr2/CMakeLists.txt",
+    "engines/radiance/components/libr2/component.toml"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a host-only W4 prefill contract pilot: unchanged schema positions/optionality, explicit geometry admission and bands derived from existing measured policy, checked live-view metadata and part mapping. Wire CTest and component target alias. Verify with CPU CTest, focused component registration, ASan/UBSan, three copied-source mutation failures and repository guards. No production row registration, device code, DSO build or GPU qualification.",
+  "timestamp-utc": "2026-12-03T01:32:30.389893Z",
+  "user-summary-candidate": "Add offline validation for the proposed libr2 W4 prefill row contract; device implementation and qualification remain pending."
+}

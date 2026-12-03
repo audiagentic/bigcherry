@@ -164,8 +164,8 @@ NativeFleetConfig::NativeFleetConfig(NativeConfigSnapshot snapshot, const std::s
         throw std::invalid_argument("managed native fleet YAML requires exactly one model");
     if (const std::string unsupported = rad::fleet::unsupported(fleet_); !unsupported.empty())
         throw std::invalid_argument("Radiance build does not support managed fleet settings: " + unsupported);
-    // Managed manifests construct one Engine from the model Config. These
-    // settings have no effect without the upstream Fleet lifecycle.
+    // Managed admission supports one model and a restricted subset of Fleet policy.
+    // Keep unsupported lifecycle controls rejected at this owner boundary.
     const auto& model = fleet_.models.front();
     if (model.cfg.proceed_incompatible)
         throw std::invalid_argument("managed native fleet YAML cannot waive engine capability checks");
@@ -175,7 +175,10 @@ NativeFleetConfig::NativeFleetConfig(NativeConfigSnapshot snapshot, const std::s
         {fleet_.disk_tier != defaults.disk_tier, "memory.disk-tier"},
         {fleet_.load_timeout_ms != defaults.load_timeout_ms, "scheduler.load-timeout"},
         {fleet_.drain_timeout_ms != defaults.drain_timeout_ms, "scheduler.drain-timeout"},
+#ifndef RAD_SCHEDULER_ENGINE_KEEPALIVE
+        // Retain the existing restriction until open-engine keepalives are implemented.
         {fleet_.keepalive_ms != defaults.keepalive_ms, "scheduler.keepalive"},
+#endif
         {fleet_.stuck_exit_ms != defaults.stuck_exit_ms, "scheduler.stuck-exit"},
         {fleet_.warm_up != defaults.warm_up, "scheduler.warm-up"},
         {!model.aliases.empty(), "aliases"},
