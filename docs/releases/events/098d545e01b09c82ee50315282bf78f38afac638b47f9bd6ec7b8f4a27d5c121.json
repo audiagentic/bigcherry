@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_142554_document-how-h13a-rejects-a-co_9825",
+  "files": [
+    "docs/evidence/H13a/README.md",
+    "docs/evidence/H13a/gfx1030-negative-controls.json",
+    "docs/planning/active/run-kernel-ab/KAB03.md",
+    "docs/planning/completed/run-kernel-ab/reviews/KAB03/RV9809.md"
+  ],
+  "plan-item-ids": [
+    "KAB03"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record the two observed gfx1030 H13a device fault controls and independent receipt-bound verification.",
+  "timestamp-utc": "2026-12-03T14:25:54.164928Z",
+  "user-summary-candidate": "Document how H13a rejects a corrupted output and a damaged device canary on gfx1030."
+}
