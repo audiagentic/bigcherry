@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_225831_clarify-the-host-route-complet_8825",
+  "files": [
+    "engines/radiance/components/moe-remote/mailbox_route_expected.h",
+    "engines/radiance/components/moe-remote/f3_route_expected_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Separate CHARACTERIZED retained zero-route/unpublished-slot/count/source decisions from PROPOSED independent expected-set chunk protocol. Cite retained wire/combine/mark semantics, label mandatory empty ACKs and independent chunk records as proposed with rationale, and document caller-latched cancellation beside stateless evaluate. Host baseline 609 checks, 20 compiling mutants killed at distinct named assertions, 17 CPU transport tests and declaration suite 52 tests/55 subtests pass. Retained kernels unchanged; native completeness and device integration remain open.",
+  "timestamp-utc": "2026-12-02T22:58:31.880133Z",
+  "user-summary-candidate": "Clarify the host route-completeness model's proposed protocol choices and cancellation precondition; characterize retained empty-helper behavior separately."
+}

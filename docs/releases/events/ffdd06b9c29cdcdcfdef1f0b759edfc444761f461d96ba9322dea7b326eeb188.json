@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_223302_specify-and-test-the-native-he_7359",
+  "files": [
+    "engines/radiance/components/moe-remote/mailbox_route_expected.h",
+    "engines/radiance/components/moe-remote/f3_route_expected_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a host-only expected-route contract model derived independently from router IDs, exact BF16 weights and helper ownership, with exact chunk union/count/identity completion, diagnostic route lists, cancellation refusal and characterized TP source selection. New declared host test passes 603 checks and 16 copied-header mutations each fail named assertions; restored baseline and 17 CPU transport tests pass, as do declaration tests. Retained kernels do not call the model; production has no completeness check and production sources are unchanged. Independent review pending.",
+  "timestamp-utc": "2026-12-02T22:33:02.544683Z",
+  "user-summary-candidate": "Specify and test the native helper expected-route completeness contract on the host; production integration remains open."
+}
