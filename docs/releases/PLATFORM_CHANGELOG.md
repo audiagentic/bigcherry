@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.26.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.25.0...bc-platform-2.26.0) (2026-12-03)
+
+
+### New and changed
+
+* **radiance:** experimental stream keepalive patch rad0095 for long prefills ([#2129](https://github.com/audiagentic/bigcherry/issues/2129)) ([ebd0e07](https://github.com/audiagentic/bigcherry/commit/ebd0e07f43f46289474d03709d986350cd835e47))
+
 ## [2.25.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.24.0...bc-platform-2.25.0) (2026-12-03)
 
 
