@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261203_045043_the-experimental-keepalive-tes_4806",
+  "files": [
+    "engines/radiance/patches/rad0095_stream_keepalive/stream_keepalive_test.cpp.src",
+    "engines/radiance/patches/rad0095_stream_keepalive/README.md",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "docs/planning/completed/build-stream-keepalive/PING01.md",
+    "docs/planning/completed/build-stream-keepalive/reviews/PING01/RV4948.md"
+  ],
+  "plan-item-ids": [
+    "PING01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Trace the current managed --config entry through Fleet/Front even with one model, correcting an inference from stale component comments. Add a host fake-backend regression through Front's Open forwarding path, proving admitted message_start/pings, HTTP 400 context overflow and cancellation/admission/model-lease release. Final new host suite passes 168 checks over seven cases; patch/convention tests remain 13 passing. Experimental state and production membership unchanged.",
+  "timestamp-utc": "2026-12-03T04:50:43.897951Z",
+  "user-summary-candidate": "The experimental keepalive test now covers the actual open-model Front forwarding path as well as the engine server; no production activation claimed."
+}

@@ -1914,7 +1914,7 @@ void native_profile_ops_reaches_the_start() {
     }
 }
 
-// memory.host_kv_policy = auto (RSC26): the measuring start reserves the probe tier, the writer sizes the tier from
+// memory.host_kv_mib = auto (RSC26): the measuring start reserves the probe tier, the writer sizes the tier from
 // that measurement, and a size that cannot restore anything turns the tier off and measures again without it.
 void host_kv_auto_sizes_the_admitted_tier() {
     struct Arm {
@@ -1926,9 +1926,13 @@ void host_kv_auto_sizes_the_admitted_tier() {
     };
     for (const Arm& arm : {Arm{"sized", {}, nullptr},
                            Arm{"fixed", {"memory.host_kv_mib=64"}, nullptr},
+                           Arm{"site-cap", {}, nullptr},
+                           Arm{"session-expression", {"memory.host_kv_mib=2x session"}, nullptr},
+                           Arm{"kv-expression", {"memory.host_kv_mib=2x kv"}, nullptr},
+                           Arm{"fixed-capped", {"memory.host_kv_mib=200000"}, nullptr},
                            Arm{"large-pool", {}, "1000000000"},
-                           Arm{"capped", {}, nullptr, "46800"},
-                           Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 4096}}) {
+                           Arm{"capped", {}, nullptr, "27799"},
+                           Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200}}) {
         auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("host-kv-") + arm.name),
                                                       bc::test::free_port());
         auto& env = native.inputs.native_admission->runtime_overrides;
@@ -1937,6 +1941,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
         env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
         auto& options = native.inputs.options;
         options.sets.insert(options.sets.end(), arm.sets.begin(), arm.sets.end());
+        if (std::string(arm.name) == "site-cap")
+            std::ofstream(options.site, std::ios::app) << "\n[hard_caps.memory]\nhost_kv_mib = 128\n";
         if (arm.pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = arm.pool_tokens;
         if (arm.want_slots) env["TEST_FAKE_WANT_SLOTS"] = arm.want_slots;
         // native_session_inputs zeroes the engine cards' GTT use, so one arm's figure never reaches the next
@@ -1955,11 +1961,15 @@ void host_kv_auto_sizes_the_admitted_tier() {
         const int64_t working_set_mib = (sessions * ((context + 15) / 16) * 262144 + 1048575) / 1048576;
         std::cerr << "host-kv " << arm.name << ": kv_mib " << host.kv_mib << " working set " << working_set_mib << " sessions " << sessions << " context " << context << " verify " << bool(host.kv_tier_verify) << std::endl;
         assert(host.kv_tier_verify);
-        if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
-        else if (std::string(arm.name) == "capped") assert(host.kv_mib >= 192 && host.kv_mib < working_set_mib);
+        if (std::string(arm.name) == "sized" || std::string(arm.name) == "site-cap") assert(host.kv_mib == 96);
+        else if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
+        else if (std::string(arm.name) == "session-expression") assert(host.kv_mib == 256);
+        else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);
+        else if (std::string(arm.name) == "fixed-capped") assert(host.kv_mib > 0 && host.kv_mib < 200000);
+        else if (std::string(arm.name) == "capped") assert(host.kv_mib > 0 && host.kv_mib < 96);
         else if (std::string(arm.name) == "pin-capped") {
-            // 4096 MiB of the pin cap are free: the pools (3 x 1024 MiB) and the checkpoint store come out first
-            assert(host.kv_mib >= 192 && host.kv_mib < 1024);
+            // 3200 MiB of the pin cap are free: the pools (3 x 1024 MiB) and the checkpoint store come out first
+            assert(host.kv_mib > 0 && host.kv_mib < 96);
             std::ofstream(gtt) << "0\n";
         }
         else assert(host.kv_mib > working_set_mib);

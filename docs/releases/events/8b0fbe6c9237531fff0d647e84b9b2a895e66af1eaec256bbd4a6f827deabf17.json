@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_024102_host-kv-sizing-refuses-overflo_2997",
+  "files": [
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/components/serving/manifest_writer_v3_test.cpp",
+    "engines/radiance/configs/README.md",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md"
+  ],
+  "plan-item-ids": [
+    "RSC33"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Address r10 host KV review: check aggregate checkpoint/reserve/limit/consumer/pool/resident/margin arithmetic with named overflow refusals, use overflow-safe ceiling division, and ceil expression capacity to sufficient MiB before caps. Add executable extreme-input and nonintegral block regressions; incident auto expectation is 68870 MiB.",
+  "timestamp-utc": "2026-12-03T02:41:02.783007Z",
+  "user-summary-candidate": "Host KV sizing refuses overflowing memory plans and rounds expression capacities up to sufficient MiB while preserving room and wire ceilings."
+}

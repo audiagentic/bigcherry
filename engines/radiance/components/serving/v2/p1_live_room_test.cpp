@@ -34,7 +34,7 @@ int main() {
 
   Json facts = {
       {"host",
-       {{"mem_available_mib", 300},
+       {{"mem_available_mib", 300}, {"mem_free_mib", 300},
         {"memory_cgroups",
          Json::array({{{"room_mib", 240}, {"dir", "/sys/fs/cgroup"}}})},
         {"amdgpu_pin",
@@ -47,6 +47,10 @@ int main() {
   assert(room.value().pin_available_bytes == 210 * M);
   assert(room.value().evidence.find("GTT") != std::string::npos);
 
+  facts["host"]["mem_free_mib"] = 180;
+  room = measure_live_room(facts, root, {engine, helper});
+  assert(room && room.value().cgroup_headroom_bytes == 180 * M);
+  facts["host"]["mem_free_mib"] = 300;
   // Safe live update is sampled afresh; never cached per layout.
   set_gtt(helper, 7 * M);
   room = measure_live_room(facts, root, {engine, helper});

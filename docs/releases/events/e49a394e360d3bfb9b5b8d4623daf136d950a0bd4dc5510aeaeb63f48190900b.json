@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261203_023025_specify-native-helper-route-co_7750",
+  "files": [
+    "docs/design/f3-native-route-completeness.md",
+    "engines/radiance/components/moe-remote/f3_native_route_seam_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Document READ native MoeQ/mailbox seams and PROPOSED expected-route derivation, identity, input and pre-reader validation. Add a CPU-only boundary test of production matches_request versus proposed completeness model for each slot omission. Register in CMake, component manifest and offline target catalog. Native helper executor/request/result binding is absent; no native declare/step or device proof claimed.",
+  "timestamp-utc": "2026-12-03T02:30:25.824212Z",
+  "user-summary-candidate": "Specify native helper route-completeness integration and characterize why matching request identity alone cannot establish route completeness; production enforcement remains open."
+}

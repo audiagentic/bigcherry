@@ -196,7 +196,17 @@ int main() {
     invalid("memory: {disk-tier: local-cache}\n" + original, "fleet-only setting: memory.disk-tier");
     invalid("scheduler: {load-timeout: 10s}\n" + original, "fleet-only setting: scheduler.load-timeout");
     invalid("scheduler: {drain-timeout: 10s}\n" + original, "fleet-only setting: scheduler.drain-timeout");
+#ifndef RAD_SCHEDULER_ENGINE_KEEPALIVE
     invalid("scheduler: {keepalive: 5s}\n" + original, "fleet-only setting: scheduler.keepalive");
+#else
+    const auto keepalive = bc::serving::NativeFleetConfig::replay(
+        bc::serving::NativeConfigSnapshot::admitted(
+            "scheduler: {keepalive: 5s}\n" + original,
+            bc::serving::sha256_hex("scheduler: {keepalive: 5s}\n" + original),
+            execution_root.string()));
+    if (keepalive.fleet().models.front().cfg.keepalive_ms != 5000)
+        throw std::runtime_error("scheduler.keepalive was not propagated to the managed engine");
+#endif
     invalid("scheduler: {stuck-exit: 0s}\n" + original, "fleet-only setting: scheduler.stuck-exit");
     invalid("scheduler: {warm-up: false}\n" + original, "fleet-only setting: scheduler.warm-up");
     invalid(original + "    aliases: [tiny-alias]\n", "fleet-only setting: aliases");

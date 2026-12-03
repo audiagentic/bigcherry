@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_052147_correct-and-instrument-the-exp_2003",
+  "files": [
+    "engines/radiance/patches/rad0095_stream_keepalive/patch.py",
+    "engines/radiance/patches/rad0095_stream_keepalive/stream_keepalive_test.cpp.src",
+    "engines/radiance/patches/rad0095_stream_keepalive/README.md",
+    "engines/radiance/patches/rad0095_stream_keepalive/SUMMARY.md",
+    "tools/tests/patch/test_rad0095_stream_keepalive.py",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "PING01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correct experimental Open-model stream keepalive scope: remove non-Open Front edit; repair canonical SUMMARY and regenerate catalogue; add atomic per-shape frame/wait counters, lifetime local emission-gap maximum, /stats and sanitized completion diagnostics; stop only on actual content output after buffering including echo; exercise inherited provider-exception truncation without changing http.cpp. PASS 236 checks/11 new host cases, 1730/81 existing fake-server cases, 13 patch tests, 42-patch composition, 30-edit replay and five composed host syntax units. Repository quick check has five pre-existing tooling findings in untouched files; no production qualification.",
+  "timestamp-utc": "2026-12-03T05:21:47.463938Z",
+  "user-summary-candidate": "Correct and instrument the experimental admitted-stream keepalive patch, with host tests for buffering, telemetry and inherited stream-provider failure behavior. Native non-Open Front behavior stays untouched; production remains unchanged."
+}

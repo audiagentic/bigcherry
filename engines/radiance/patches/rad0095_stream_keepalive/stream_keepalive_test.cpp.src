@@ -1,0 +1,426 @@
+/* Queue/prefill liveness with the real HTTP layer and a manually advanced engine. */
+#include "server_fakes.h"
+#include "fleet/config.h"
+#include "server/front.h"
+#include "cpp-httplib/httplib.h"
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+
+namespace {
+constexpr int64_t test_interval_ms = 5; // Accelerated scheduler.keepalive for host tests.
+const char* messages = R"({"model":"m","max_tokens":16,"stream":true,"messages":[{"role":"user","content":"hi"}]})";
+Fixture::Tweak interval() {
+    return Fixture::Tweak{[](ServerOptions& o, Deps&) { o.keepalive_ms = test_interval_ms; }};
+}
+std::string ping(HttpResponse& r) {
+    std::string all, c;
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    while (std::chrono::steady_clock::now() < end) {
+        if (!r.next(c)) break;
+        all += c;
+        if (has(c, "event: ping") || has(c, ": keep-alive")) return all;
+    }
+    return all;
+}
+}
+
+TEST(keepalive_messages_prefill_and_order) {
+    Fixture f(interval());
+    f.sched.manual = true;
+    auto r = f.post("/v1/messages", messages);
+    REQUIRE_EQ(r.status, 200);
+    REQUIRE(r.streaming());
+    std::string first;
+    REQUIRE(r.next(first));
+    CHECK(has(first, "event: message_start\n"));
+    CHECK(!has(first, "content_block_start"));
+    std::string wire = first;
+    auto previous = std::chrono::steady_clock::now();
+    const size_t input = f.sched.prompts[0].size();
+    CHECK(has(first, "\"input_tokens\":" + std::to_string(input)));
+    for (int i = 0; i < 3; ++i) {
+        const std::string wait = ping(r);
+        const auto now = std::chrono::steady_clock::now();
+        const auto gap = std::chrono::duration_cast<std::chrono::milliseconds>(now - previous).count();
+        if (i > 0) CHECK(gap >= test_interval_ms - 1); // Integer timestamp rounding.
+        previous = now;
+        wire += wait;
+        CHECK(has(wait, "event: ping\ndata: {\"type\":\"ping\"}\n\n"));
+        CHECK(!has(wait, "message_start"));
+        CHECK(!has(wait, "content_block_start"));
+    }
+    // Admission queue and active prefill both have no generated token.
+    sink_admitted(f.sched.sink(0));
+    sink_prompt_stats(f.sched.sink(0), (int32_t)input, 0);
+    const auto prefill_ping = ping(r);
+    CHECK(has(prefill_ping, "event: ping"));
+    wire += prefill_ping;
+    f.sched.push(0, "hello");
+    std::string content;
+    REQUIRE(r.next(content));
+    CHECK(has(content, "event: content_block_start"));
+    CHECK(has(content, "event: content_block_delta"));
+    CHECK(!has(content, "event: ping"));
+    wire += content;
+    std::this_thread::sleep_for(std::chrono::milliseconds(test_interval_ms * 2));
+    std::string idle;
+    REQUIRE(r.next(idle));
+    CHECK(!has(idle, "event: ping"));
+    f.sched.finish(0, Finish::Stop);
+    const std::string tail = drain(r);
+    CHECK(has(tail, "event: content_block_stop"));
+    CHECK(has(tail, "event: message_delta"));
+    CHECK(has(tail, "event: message_stop"));
+    CHECK(!has(tail, "message_start"));
+    CHECK_EQ(f.srv->in_flight(), 0);
+    wire += tail;
+    std::vector<std::string> names;
+    size_t offset = 0;
+    while (offset < wire.size()) {
+        const auto end = wire.find("\n\n", offset);
+        REQUIRE(end != std::string::npos);
+        const auto newline = wire.find('\n', offset);
+        REQUIRE(newline < end);
+        REQUIRE_EQ(wire.substr(offset, 7), std::string("event: "));
+        const auto name = wire.substr(offset + 7, newline - offset - 7);
+        REQUIRE_EQ(wire.substr(newline + 1, 6), std::string("data: "));
+        const auto data = json::parse(wire.substr(newline + 7, end - newline - 7));
+        CHECK_EQ(data.at("type").get<std::string>(), name);
+        names.push_back(name);
+        offset = end + 2;
+    }
+    const std::vector<std::string> expected{"message_start", "ping", "ping", "ping", "ping",
+        "content_block_start", "content_block_delta", "content_block_stop", "message_delta", "message_stop"};
+    CHECK(names == expected);
+}
+
+TEST(keepalive_early_http_errors_and_late_engine_error) {
+    Fixture f(interval());
+    auto bad = f.post("/v1/messages", R"({"model":"m","max_tokens":16,"stream":true,"messages":[{"role":"user","content":[{"type":"tool_reference","tool_name":"x"}]}]})");
+    CHECK_EQ(bad.status, 400);
+    CHECK(!bad.streaming());
+    CHECK(f.sched.submitted.empty());
+    f.sched.refuse = true;
+    f.sched.refuse_status = RAD_E_FULL;
+    f.sched.refuse_why = "the prompt is too long";
+    auto full = f.post("/v1/messages", messages);
+    CHECK_EQ(full.status, 400);
+    CHECK(!full.streaming());
+    CHECK(has(full.body, "invalid_request_error"));
+    CHECK(has(full.body, "the prompt is too long"));
+    CHECK_EQ(f.srv->in_flight(), 0);
+    f.sched.refuse = false;
+    f.sched.manual = true;
+    auto late = f.post("/v1/messages", messages);
+    std::string first;
+    REQUIRE(late.next(first));
+    CHECK(has(first, "event: message_start"));
+    CHECK(has(ping(late), "event: ping"));
+    sink_fail(f.sched.sink(0), RAD_E_IO, "fake prefill failed");
+    const auto tail = drain(late);
+    CHECK(has(tail, "event: error"));
+    CHECK(has(tail, "fake prefill failed"));
+    CHECK(!has(tail, "event: message_start"));
+    CHECK_EQ(f.srv->in_flight(), 0);
+}
+
+TEST(keepalive_openai_and_nonstreaming) {
+    Fixture f(interval());
+    f.sched.manual = true;
+    auto r = f.post("/v1/chat/completions", R"({"messages":[{"role":"user","content":"hi"}],"stream":true})");
+    std::string initial;
+    REQUIRE(r.next(initial));
+    CHECK_EQ(initial, std::string(": keep-alive\n\n"));
+    CHECK(has(ping(r), ": keep-alive\n\n"));
+    r.on_close(false);
+    CHECK(f.sched.saw_cancel());
+    CHECK_EQ(f.srv->in_flight(), 0);
+    f.sched.manual = false;
+    auto plain = f.post("/v1/messages", R"({"model":"m","max_tokens":16,"messages":[{"role":"user","content":"hi"}]})");
+    CHECK_EQ(plain.status, 200);
+    CHECK(!plain.streaming());
+    CHECK(!has(plain.body, "event: ping"));
+}
+
+TEST(keepalive_disabled_retains_message_start_and_cancellation) {
+    Fixture f(Fixture::Tweak{[](ServerOptions& o, Deps&) { o.keepalive_ms = 0; }});
+    f.sched.manual = true;
+    auto r = f.post("/v1/messages", messages);
+    std::string c;
+    REQUIRE(r.next(c));
+    CHECK(has(c, "event: message_start"));
+    for (int i = 0; i < 3; ++i) { REQUIRE(r.next(c)); CHECK(c.empty()); }
+    r.on_close(false);
+    CHECK(f.sched.saw_cancel());
+    CHECK_EQ(f.srv->in_flight(), 0);
+}
+
+TEST(keepalive_native_scheduler_setting_reaches_model) {
+    rad::fleet::FleetConfig fc;
+    CHECK_OK(rad::fleet::parse("scheduler: {keepalive: 7ms}\nmodels: {tiny: {model: tiny.rad}}\n", "test", &fc));
+    REQUIRE_EQ(fc.models.size(), 1u);
+    CHECK_EQ(fc.models[0].cfg.keepalive_ms, 7);
+    CHECK_EQ(fc.keepalive_ms, 7);
+    CHECK_EQ(ServerOptions{}.keepalive_ms, rad::RAD_SCHEDULER_KEEPALIVE_MS);
+    CHECK_OK(rad::fleet::parse("models: {tiny: {model: tiny.rad}}\n", "test", &fc));
+    CHECK_EQ(fc.models[0].cfg.keepalive_ms, fc.keepalive_ms);
+}
+
+TEST(keepalive_socket_headers_before_prefill_and_disconnect_reaps) {
+    Fixture f(Fixture::Tweak{[](ServerOptions& o, Deps&) {
+        o.keepalive_ms = test_interval_ms;
+        o.host = "127.0.0.1";
+        o.port = 0;
+    }});
+    f.sched.manual = true;
+    std::thread serving([&] { f.srv->run(); });
+    struct Stop { Server* s; std::thread& t; ~Stop() { s->stop(); t.join(); } } stop{f.srv.get(), serving};
+    REQUIRE(eventually([&] { return f.srv->port() > 0; }));
+    const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    REQUIRE(fd >= 0);
+    struct Close { int fd; ~Close() { if (fd >= 0) ::close(fd); } } close{fd};
+    timeval timeout{2, 0};
+    ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(f.srv->port());
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    REQUIRE_EQ(::connect(fd, (sockaddr*)&addr, sizeof(addr)), 0);
+    const std::string body = messages;
+    const std::string request = "POST /v1/messages HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
+    REQUIRE_EQ(::send(fd, request.data(), request.size(), 0), (ssize_t)request.size());
+    std::string got;
+    char buf[4096];
+    while (!has(got, "event: ping")) {
+        const ssize_t n = ::recv(fd, buf, sizeof(buf), 0);
+        REQUIRE(n > 0);
+        got.append(buf, (size_t)n);
+    }
+    CHECK(has(got, "HTTP/1.1 200"));
+    CHECK(has(got, "text/event-stream"));
+    CHECK(got.find("event: message_start") < got.find("event: ping"));
+    CHECK(!has(got, "event: content_block_start"));
+    ::shutdown(fd, SHUT_RDWR);
+    ::close(fd);
+    close.fd = -1;
+    REQUIRE(eventually([&] { return f.sched.saw_cancel() && f.srv->in_flight() == 0; }));
+    CHECK_EQ(f.sched.reaped.size(), 1u);
+    httplib::Client client("127.0.0.1", f.srv->port());
+    auto invalid = client.Post("/v1/messages", R"({"model":"m","max_tokens":16,"stream":true,"messages":[{"role":"user","content":[{"type":"tool_reference","tool_name":"x"}]}]})", "application/json");
+    REQUIRE(invalid);
+    CHECK_EQ(invalid->status, 400);
+    CHECK(!has(invalid->get_header_value("Content-Type"), "text/event-stream"));
+    f.sched.refuse = true;
+    f.sched.refuse_status = RAD_E_FULL;
+    auto overflow = client.Post("/v1/messages", messages, "application/json");
+    REQUIRE(overflow);
+    CHECK_EQ(overflow->status, 400);
+    CHECK(!has(overflow->get_header_value("Content-Type"), "text/event-stream"));
+}
+
+TEST(keepalive_front_open_model_forwards_admitted_pings) {
+    Fixture f(interval());
+    f.sched.manual = true;
+    Front front(TransportOptions{}, test_interval_ms);
+    front.add("test-model", {}, 1000, true);
+    front.attach("test-model", {}, f.srv.get());
+    HttpRequest q;
+    q.method = "POST";
+    q.path = "/v1/messages";
+    auto body = json::parse(messages);
+    body["model"] = "test-model";
+    q.body = body.dump();
+    auto r = front.forward(q);
+    REQUIRE_EQ(r.status, 200);
+    REQUIRE(r.streaming());
+    CHECK_EQ(front.activity("test-model").leases, 1);
+    std::string first;
+    REQUIRE(r.next(first));
+    CHECK(has(first, "event: message_start"));
+    CHECK(has(ping(r), "event: ping"));
+    r.next = nullptr;
+    r.on_close(false);
+    r.on_close = nullptr; // The transport releases its response after the close callback.
+    CHECK(f.sched.saw_cancel());
+    CHECK_EQ(f.srv->in_flight(), 0);
+    CHECK_EQ(front.activity("test-model").leases, 0);
+    f.sched.refuse = true;
+    f.sched.refuse_status = RAD_E_FULL;
+    auto refused = front.forward(q);
+    CHECK_EQ(refused.status, 400);
+    CHECK(!refused.streaming());
+    if (refused.on_close) refused.on_close(true);
+}
+
+TEST(keepalive_metrics_concurrent_counts_and_units) {
+    Metrics m("test", 128);
+    const size_t workers = 4, frames = 37;
+    std::vector<std::thread> threads;
+    for (size_t i = 0; i < workers; ++i) threads.emplace_back([&, i] {
+        for (size_t j = 0; j < frames; ++j) m.observe_keepalive(i % 2 == 0, j == 0);
+        m.observe_keepalive_gap((uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::milliseconds(i + 1)).count());
+    });
+    for (auto& t : threads) t.join();
+    CHECK_EQ(m.keepalive_pings(true) + m.keepalive_pings(false), workers * frames);
+    CHECK_EQ(m.keepalive_waits(true) + m.keepalive_waits(false), workers);
+    CHECK_EQ(m.keepalive_silence_ms(), (double)workers);
+    m.observe_keepalive_gap(0);
+    CHECK_EQ(m.keepalive_silence_ms(), (double)workers);
+    const auto text = m.render();
+    CHECK(has(text, "radiance:stream_keepalive_pings_total{shape=\"anthropic\"} " + std::to_string(workers / 2 * frames)));
+    CHECK(has(text, "radiance:stream_keepalive_wait_requests_total{shape=\"openai\"} " + std::to_string(workers / 2)));
+    const std::string key = "\nradiance:stream_keepalive_silence_seconds_max ";
+    const auto at = text.find(key);
+    REQUIRE(at != std::string::npos);
+    CHECK_EQ(std::stod(text.substr(at + key.size())),
+             std::chrono::duration<double>(std::chrono::milliseconds(workers)).count());
+    CHECK_EQ(text.find("# HELP radiance:stream_keepalive_pings_total"), text.rfind("# HELP radiance:stream_keepalive_pings_total"));
+}
+
+TEST(keepalive_stats_count_only_emitted_frames_and_wait_once) {
+    Fixture f(interval());
+    f.sched.manual = true;
+    auto bad = f.post("/v1/messages", R"({"stream":true,"messages":[{"role":"user","content":[{"type":"tool_reference","tool_name":"x"}]}]})");
+    CHECK_EQ(bad.status, 400);
+    auto stats = [&] { return json::parse(f.get("/stats").body).at("stream_keepalive"); };
+    CHECK_EQ(stats().at("pings_sent").get<uint64_t>(), 0u);
+    CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 0u);
+    auto r = f.post("/v1/messages", messages);
+    std::string c;
+    REQUIRE(r.next(c));
+    CHECK_EQ(stats().at("pings_sent").get<uint64_t>(), 0u);
+    const size_t n = 3;
+    for (size_t i = 0; i < n; ++i) CHECK(has(ping(r), "event: ping"));
+    CHECK_EQ(stats().at("pings_sent").get<uint64_t>(), n);
+    CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 1u);
+    CHECK(stats().at("longest_silence_ms").get<double>() > 0);
+    const auto metrics = f.get("/metrics").body;
+    CHECK(has(metrics, "radiance:stream_keepalive_pings_total{shape=\"anthropic\"} " + std::to_string(n)));
+    r.on_close(false);
+    CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 1u);
+}
+
+TEST(keepalive_nonchat_holdback_and_echo) {
+    for (const char* held : {"ST", "\\u00"}) {
+        Fixture f(interval());
+        f.sched.manual = true;
+        auto r = f.post("/v1/completions", R"({"prompt":"hi","stream":true,"stop":["STOP"]})");
+        std::string c;
+        REQUIRE(r.next(c));
+        CHECK_EQ(c, std::string(": keep-alive\n\n"));
+        f.sched.push(0, held);
+        REQUIRE(r.next(c));
+        CHECK(c.empty() || c == ": keep-alive\n\n");
+        CHECK(has(ping(r), ": keep-alive\n\n"));
+        CHECK(has(ping(r), ": keep-alive\n\n"));
+        f.sched.push(0, "41x");
+        REQUIRE(r.next(c));
+        CHECK(has(c, "data: {"));
+        const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(test_interval_ms * 2);
+        while (std::chrono::steady_clock::now() < until) {
+            REQUIRE(r.next(c));
+            CHECK(!has(c, ": keep-alive"));
+        }
+        r.on_close(false);
+    }
+    Fixture f(interval());
+    f.sched.manual = true;
+    auto r = f.post("/v1/completions", R"({"prompt":"hi","stream":true,"echo":true})");
+    std::string c;
+    REQUIRE(r.next(c));
+    CHECK(has(c, "\"text\":\"hi\""));
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(test_interval_ms * 2);
+    while (std::chrono::steady_clock::now() < until) {
+        REQUIRE(r.next(c));
+        CHECK(!has(c, ": keep-alive"));
+    }
+    r.on_close(false);
+}
+
+TEST(keepalive_throwing_provider_inherited_transport_truncation) {
+    Router router;
+    HttpTransport transport;
+    TransportOptions options;
+    options.host = "127.0.0.1";
+    options.port = 0;
+    std::atomic<int> closed{0};
+    router.get("/throw", [&](const HttpRequest&) {
+        HttpResponse r;
+        r.status = 200;
+        r.content_type = "text/event-stream";
+        r.next = [calls = 0](std::string& out) mutable -> bool {
+            if (calls++ == 0) { out = "event: ping\ndata: {\"type\":\"ping\"}\n\n"; return true; }
+            throw std::runtime_error("test stream provider failure");
+        };
+        r.on_close = [&](bool ok) { closed.store(ok ? 1 : -1); };
+        return r;
+    });
+    std::thread serving([&] { transport.serve(router, options); });
+    struct Stop { HttpTransport& s; std::thread& t; ~Stop() { s.stop(); t.join(); } } stop{transport, serving};
+    REQUIRE(eventually([&] { return transport.port() > 0; }));
+    httplib::Client client("127.0.0.1", transport.port());
+    client.set_read_timeout(2);
+    auto got = client.Get("/throw");
+    REQUIRE(got);
+    CHECK_EQ(got->status, 200);
+    CHECK_EQ(got->body, std::string("event: ping\ndata: {\"type\":\"ping\"}\n\n"));
+    CHECK(!has(got->body, "event: error"));
+    CHECK(!has(got->body, "message_stop"));
+    CHECK(has(got->get_header_value("Transfer-Encoding"), "chunked"));
+    CHECK(!got->has_header("Content-Length"));
+    REQUIRE(eventually([&] { return closed.load() != 0; }));
+    CHECK_EQ(closed.load(), 1); // Inherited sink.done() reports normal HTTP termination.
+}
+
+RAD_TEST_MAIN()
+
+TEST(keepalive_openai_ready_token_initial_comment_is_not_a_wait) {
+    Fixture f(interval());
+    f.sched.manual = true;
+    auto r = f.post("/v1/completions", R"({"prompt":"hi","stream":true})");
+    f.sched.push(0, "ready"); // Available before the very first provider call.
+    auto stats = [&] { return json::parse(f.get("/stats").body).at("stream_keepalive"); };
+    std::string c;
+    REQUIRE(r.next(c));
+    CHECK_EQ(c, std::string(": keep-alive\n\n"));
+    CHECK_EQ(stats().at("pings_sent").get<uint64_t>(), 1u);
+    CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 0u);
+    c.clear();
+    REQUIRE(r.next(c));
+    CHECK(has(c, "ready"));
+    f.sched.finish(0, Finish::Stop);
+    drain(r);
+    r.on_close(true);
+    CHECK_EQ(stats().at("pings_sent").get<uint64_t>(), 1u);
+    CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 0u);
+    CHECK(has(f.get("/metrics").body, "radiance:stream_keepalive_wait_requests_total{shape=\"openai\"} 0\n"));
+}
+
+TEST(keepalive_openai_delayed_content_counts_one_timed_wait) {
+    Fixture f(interval());
+    f.sched.manual = true;
+    auto r = f.post("/v1/completions", R"({"prompt":"hi","stream":true})");
+    auto stats = [&] { return json::parse(f.get("/stats").body).at("stream_keepalive"); };
+    std::string c;
+    REQUIRE(r.next(c));
+    CHECK_EQ(c, std::string(": keep-alive\n\n"));
+    CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 0u);
+    for (size_t i = 0; i < 2; ++i) {
+        CHECK(has(ping(r), ": keep-alive\n\n"));
+        CHECK_EQ(stats().at("pings_sent").get<uint64_t>(), i + 2);
+        CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 1u);
+    }
+    f.sched.push(0, "delayed");
+    c.clear();
+    REQUIRE(r.next(c));
+    CHECK(has(c, "delayed"));
+    f.sched.finish(0, Finish::Stop);
+    CHECK(!has(drain(r), ": keep-alive"));
+    r.on_close(true);
+    CHECK_EQ(stats().at("pings_sent").get<uint64_t>(), 3u);
+    CHECK_EQ(stats().at("waited_requests").get<uint64_t>(), 1u);
+    CHECK(has(f.get("/metrics").body, "radiance:stream_keepalive_wait_requests_total{shape=\"openai\"} 1\n"));
+}

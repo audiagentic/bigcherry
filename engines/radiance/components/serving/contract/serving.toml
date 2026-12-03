@@ -3509,3 +3509,14 @@ doc = "Absolute working directory used by planning, the engine and exact stored 
 
 # Provenance class of each subtree (the longest matching prefix wins). `envelope` marks the integrity fields that
 # identify the document; it is not a provenance record class and decides nothing about coverage (spec §7; README.md).
+
+# Owner-side policy defaults do not alter the resolved v3 wire contract.
+[[owner_setting]]
+name = "host_kv_auto"
+default = "1.5x kv"
+doc = "memory.host_kv_mib / YAML host-kv-mib: integer MiB, auto, or '<n>x kv' / '<n>x session', decimal n > 0. auto uses this owner-requested expression. kv is the measured paged VRAM cache represented in aggregate host-tier block geometry across ranks; session is one maximum-length session. Every mode is capped by host room after consumers, checkpoints and system reserve."
+
+[[owner_setting]]
+name = "host_system_reserve"
+default = "0.2"
+doc = "memory.host_system_reserve / YAML host-system-reserve: integer MiB or fraction of MemTotal strictly between zero and one. Proposed default 20% leaves substantial system RAM (about 38 GiB on 188 GiB), pending owner confirmation. The effective reserve is the larger of this setting and the calibrated/site reserve floor. Tier room is min(MemAvailable, MemFree, cgroup room) after other consumers, checkpoints and that reserve, additionally bounded by live pin headroom."
