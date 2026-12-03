@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_085541_kernel-ab-lab-comparisons-ref_9156",
+  "files": [
+    "tools/lab/radiance/kbench_ab.py",
+    "tools/lab/radiance/kbench_statistics.py",
+    "tools/lab/radiance/kbench_evidence.py",
+    "tools/tests/lab/test_kbench_ab.py",
+    "tools/tests/lab/test_kbench_evidence.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "KAB01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Finish r14 H01-H03 host-only contracts: correct confidence and supported AA order-statistic bounds; pinned convergence, checked/complete planned cases, equal blocks and registered multiplicity; current artifact/fixture/configuration-bound resume with case plans and fresh crash-safe attempts; build-owner validation and ordered-library/provenance identities; full operand identity and calibration regime. Extract pure statistics and integrate H10 evidence/budget content. V1 parsing/comparison unchanged; resume intentionally fails closed. No device qualification or performance claim.",
+  "timestamp-utc": "2026-12-03T08:55:41.199360Z",
+  "user-summary-candidate": "Kernel A/B lab comparisons refuse incomplete, unchecked, unconverged or incompatible evidence; resume preserves attempts and binds current artifacts and requested cases."
+}

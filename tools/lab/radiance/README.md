@@ -596,3 +596,50 @@ for the whole window. L0 permits no cards and reports zero card time. Parallel
 schedules and L4 load/restore lifecycle forecasts are refused. This H10 scope
 does not implement the design's full L4 cost model, convergence/provenance
 schema, raw archive retrieval, or forecast/actual reconciliation.
+
+### H01–H03 offline receipts
+
+The versioned `sides`, `cells`, `receipt`, `aa` and `abba` commands are offline
+validation tools. `run`/`probe` retain the v1 execution manifest; the v2 side
+resolver is not a device executor. V1 parsing/comparison is retained. Resume
+now binds selected libraries, fixture bytes and each fresh attempt receipt;
+old or mismatched manifests are refused. Attempts preserve failed outputs.
+
+`aa` and `abba` require `--scope scope.json` in addition to the registered side
+artifact digest and device index. Scope contains exactly `fixture_sha256`,
+`device_bdf` (canonical PCI BDF), `cache_policy`, `thermal_policy`, `power_policy`
+(safe identifiers for the owner's registered policies), and `required_cases`
+(the nonempty list of full parsed case keys: op, kernel_family, geometry,
+step_key, step, operands). Both commands require the full registered case set;
+changing fixture content, cache, thermal or power policy invalidates reuse.
+These are caller declarations, not measured hardware receipts: the caller must
+supply evidence for the declared regime. The within-pair trend test does not
+prove freedom from common-mode drift.
+
+`kbench_statistics.py` owns the pure block statistics, exercised by the harness
+host tests. Confidence denotes one-sided coverage; AA uses a supported binomial
+order-statistic rank and AB bootstraps whole blocks. The familywise correction
+and resolution ceiling are registered before comparison. Unchecked or capped
+cases cannot qualify a candidate. No device or performance qualification is
+established by these offline commands.
+
+For reusable `run`/`probe` receipts, pass `--case-plan plan.json`, mapping side
+labels `a`/`b` to op names to nonempty lists of full parsed case keys (the same
+key shape as `required_cases`). The plan is part of the effective configuration;
+partial attempts fail and resume requires the complete registered list. A v1
+run without a plan can still execute, but its outputs are never reused. This is
+an intentional fail-closed resume change; the report formats are unchanged.
+Native v2 sides must declare ABI, SDK, compiler, toolchain and source digest;
+these are provenance declarations, not a host inference of device compatibility.
+
+Logical cells require a common `operand_shape` reference alongside token/expert
+geometry. It is included in cell identity; changing implementation names alone
+does not change identity. Concrete uniqueness also covers each side's physical
+shape, strides, activation contract and layout transform. Build-id sides declare
+ordered `libraries` and ABI/SDK/compiler/source/toolchain provenance just like
+native library sides, and validate their build receipt through the existing
+build owner before hashing the selected library bytes.
+
+Every concrete cell side must declare `operand_shape`, `strides` and
+`activation_contract`. A same-format physical shape must match the common
+logical shape; missing declarations and incompatible operands are refused.

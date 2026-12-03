@@ -339,6 +339,8 @@ class CliEvidenceTests(Tmp):
             home = self.dir / ("home-" + label)
             (home / "bin").mkdir(parents=True, exist_ok=True)
             (home / "bin" / "rad-kbench").write_text("synthetic binary", encoding="utf-8")
+            (home / "kernels").mkdir(exist_ok=True)
+            (home / "kernels" / "libr3.so").write_bytes(b"synthetic library")
             sides[label] = dict(name=label, radiance_home=str(home),
                                 kernels=["libr3"], env={"CUSTOM": label})
         sidefile = self.dir / "sides.json"
