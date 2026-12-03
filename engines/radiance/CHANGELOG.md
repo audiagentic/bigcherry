@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.12.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.11.1...bc-radiance-2041.12.0) (2026-12-03)
+
+
+### New and changed
+
+* **serving:** host-kv-mib expressions, system reserve, auto as 1.5x the VRAM KV cache within the free room ([#2118](https://github.com/audiagentic/bigcherry/issues/2118)) ([e192c88](https://github.com/audiagentic/bigcherry/commit/e192c8857d5ca7c3d3f615aea315be28b456ce18))
+
 ## [2041.11.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.11.0...bc-radiance-2041.11.1) (2026-12-03)
 
 
