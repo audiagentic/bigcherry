@@ -208,9 +208,9 @@ class ReceiptTests(unittest.TestCase):
             with self.subTest(key=key,value=value):
                 r=success_receipt();r[key]=value
                 with self.assertRaises(ValueError):c.validate_receipt(r)
-        r=success_receipt();r.update(arch='gfx1030',warp_size=64)
+        r=success_receipt();r.update(arch='gfx1030',warp_size=32)
         c.validate_receipt(r)
-        r['warp_size']=32
+        r['warp_size']=64
         with self.assertRaises(ValueError):c.validate_receipt(r)
 
     def test_schema_and_mutations(self):

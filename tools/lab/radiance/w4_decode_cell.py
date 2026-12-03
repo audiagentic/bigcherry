@@ -240,7 +240,8 @@ def validate_receipt(r, success=True):
         require(r['hip_status']==0 and r['warmup_launches_requested']==2 and r['checked_launches_requested']==1,'receipt HIP status')
         require(r['active_blocks_per_cu']>0 and r['max_threads']>=256,'receipt occupancy')
         require(r['arch'].split(':')[0] in ('gfx1100','gfx1030'),'receipt ISA')
-        require(r['warp_size']==(32 if r['arch'].split(':')[0]=='gfx1100' else 64),'receipt warp size')
+        # The supported gfx1030 and gfx1100 W4H2 code objects both use wave32.
+        require(r['warp_size']==32,'receipt warp size')
         require(r['static_lds_observed']+r['dynamic_lds']<=r['block_lds_limit'],'receipt LDS')
         require(r['max_dynamic_lds']<=0 or r['dynamic_lds']<=r['max_dynamic_lds'],'receipt dynamic LDS')
         require([r[k] for k in ('n0','n1','k0','k1','top_k','experts','a_stride','out_stride','part_pitch')]==[N,N,K,K,TK,E,K,N,N//2],'receipt arguments')
