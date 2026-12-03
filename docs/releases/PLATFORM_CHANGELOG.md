@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.22.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.21.1...bc-platform-2.22.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** W4 decode oracle host checker (selftest, fake, tests) ([#2116](https://github.com/audiagentic/bigcherry/issues/2116)) ([9b4647e](https://github.com/audiagentic/bigcherry/commit/9b4647e987a407fab7b0e46e1a72d833cf479c49))
+
 ## [2.21.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.21.0...bc-platform-2.21.1) (2026-12-03)
 
 
