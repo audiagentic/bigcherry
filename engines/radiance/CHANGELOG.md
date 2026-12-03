@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.15.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.15.0...bc-radiance-2041.15.1) (2026-12-03)
+
+
+### Fixes
+
+* **serving:** accept the Radiance i8 KV cache ([#2169](https://github.com/audiagentic/bigcherry/issues/2169)) ([8082854](https://github.com/audiagentic/bigcherry/commit/8082854b19afdd450811520939018839384edff2))
+
 ## [2041.15.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.14.1...bc-radiance-2041.15.0) (2026-12-03)
 
 
