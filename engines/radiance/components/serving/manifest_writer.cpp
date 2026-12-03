@@ -167,17 +167,17 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
     // The manifest pool is per rank; Radiance 2.1's CLI takes its aggregate, while the launch adapter preserves this value after parsing.
     // Account for the physical pool once per engine rank before power/helper startup.
     const uint64_t ranks = r.values.at("engine").at("tp").get<uint64_t>();
-    li.consumers.push_back({"host_pool", ranks * mem.at("host_pool_mib").get<uint64_t>() * kMiB, Residence::pinned,
+    li.consumers.push_back({"host_pool", host_bytes_mul(host_bytes_mul(ranks, mem.at("host_pool_mib").get<uint64_t>(), "host_pool MiB x engine.tp"), kMiB, "host_pool MiB to bytes"), Residence::pinned,
                             "resources.host.pool_mib x engine.tp (the launcher's pool; the engine pins it once per rank at start)",
                             "lower memory.host_pool_mib"});
-    li.consumers.push_back({"helpers", measured.resident.helpers_mib * kMiB, Residence::pageable,
+    li.consumers.push_back({"helpers", host_bytes_mul(measured.resident.helpers_mib, kMiB, "helpers resident MiB to bytes"), Residence::pageable,
                             "measured in the measuring start: the helpers' resident anonymous and shared memory", ""});
-    li.consumers.push_back({"engine_start", measured.resident.engine_mib * kMiB, Residence::pageable,
+    li.consumers.push_back({"engine_start", host_bytes_mul(measured.resident.engine_mib, kMiB, "engine_start resident MiB to bytes"), Residence::pageable,
                             "measured in the measuring start: what the engine's start-up took from MemAvailable before plan() ran", ""});
     // Memory left unplanned for what the host loses between this write and the engine's own check (calibrated; counted as a
     // pageable consumer so it comes out of every limit the ledger checks).
     if (const Json* margin = calibrated(calibration, "host_ledger_margin.mib"))
-        li.consumers.push_back({"drift_margin", margin->get<uint64_t>() * kMiB, Residence::pageable,
+        li.consumers.push_back({"drift_margin", host_bytes_mul(margin->get<uint64_t>(), kMiB, "host_ledger_margin MiB to bytes"), Residence::pageable,
                                 "calibration.host_ledger_margin.mib: what the host loses between the manifest write and the engine's check", ""});
     li.checkpoints = {static_cast<uint64_t>(measured.plan.checkpoints.slot_bytes), static_cast<uint64_t>(measured.plan.checkpoints.floor_slots),
                       static_cast<uint64_t>(measured.plan.checkpoints.want_slots), measured.plan.checkpoints.from, "want", "plan"};
@@ -193,44 +193,52 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
 int64_t retention_tokens(const CachedPlan& measured, int64_t tier_mib, int64_t context) {
     const int64_t per_token = v2::host_kv_bytes_per_token(measured.plan, context);
     if (per_token <= 0) throw std::runtime_error("the measured plan has no KV bytes per token");
-    return tier_mib * 1048576 / per_token;
+    if (tier_mib < 0) fail("host retention target MiB must be nonnegative");
+    const uint64_t tokens = host_bytes_mul(static_cast<uint64_t>(tier_mib), 1048576,
+                                          "host retention target MiB to bytes") / static_cast<uint64_t>(per_token);
+    if (tokens > static_cast<uint64_t>(kWireUintMax)) fail("host retention target tokens overflow exact wire integer");
+    return static_cast<int64_t>(tokens);
 }
 
-/* memory.host_kv_policy = auto: the tier's size (ledger.h, host_kv_auto). The room is what the ledger leaves with the
+/* memory.host_kv_mib expression: the tier's size (ledger.h, size_host_kv). The room is what the ledger leaves with the
  * checkpoint store at its want. Its amdgpu pin cap is what is free of it now, by the measure P1 and S8 admit against
  * (measure_live_room: the cap, as the engine's amdgpu_pin_cap states it, less every card's GTT use), so auto never asks
  * for a size they then refuse. The tier itself is not GTT: it counts against that cap as pinned host memory
  * (measured 2026-12-01: 98 GiB pinned showed as CPU-domain memory in drm fdinfo with GTT use 0, so ttm.pages_limit does
  * not bound it). */
-HostKvSize auto_host_kv(const Resolved& r, const CachedPlan& measured, const Json& calibration,
+HostKvSize measured_host_kv(const Resolved& r, const CachedPlan& measured, const Json& calibration,
                         const std::filesystem::path& sys_root) {
     LedgerInputs li = ledger_inputs_of(r, measured, calibration);
     if (!li.retention_keep) return {0, "off: service.retention = discard keeps no finished session"};
     li.checkpoints.share = "want";
-    li.checkpoints.share_from = "memory.host_kv_policy = auto";
+    li.checkpoints.share_from = "memory.host_kv_mib expression";
     const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
     Json& pin = li.host_facts.at("amdgpu_pin");
     if (pin.at("loaded").get<bool>() && !pin.at("lifted").get<bool>()) {
         const auto live = v2::measure_live_room(r.facts, sys_root,
                                                 r.values.at("layout").at("engine_cards").get<std::vector<std::string>>());
-        if (!live.ok()) fail("host KV tier (auto): " + v2::render_human("live pinned room", live.error()));
+        if (!live.ok()) fail("host KV tier (" + r.host_kv_request.dump() + "): " + v2::render_human("live pinned room", live.error()));
         pin["cap_mib"] = std::min<uint64_t>(pin.at("cap_mib").get<uint64_t>(),
                                             static_cast<uint64_t>(live.value().pin_available_bytes) / 1048576);
     }
     li.min_tier_bytes = static_cast<uint64_t>(tier.slot_bytes);
     const Ledger ledger = host_ledger(li);
-    HostKvSize size = host_kv_auto({static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
+    HostKvSize size = size_host_kv({static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
                                   measured.plan.checkpoints.slot_bytes ? ledger.checkpoint_slots : 0,
-                                  r.values.at("service").at("max_context").get<uint64_t>()},
-                                 ledger.host_kv_mib);
+                                  r.values.at("service").at("max_context").get<uint64_t>(),
+                                  static_cast<uint64_t>(tier.pool_tokens)},
+                                 ledger.host_kv_mib, r.host_kv_request, std::string(v2::kOwnerDefault_host_kv_auto));
     // The limiting term, by name: it goes to the start-up line and the manifest's provenance.
-    size.why += "; host room: " + ledger.explain.at("host_kv_why").get<std::string>();
+    size.why += "; host room: " + ledger.explain.at("host_kv_why").get<std::string>() +
+                "; system reserve " + std::to_string(li.reserve_mib) + " MiB (memory.host_system_reserve and calibrated/site floors)";
     if (size.mib) {
         // As S8 will derive it from the retention target, so the manifest carries this very number.
         const int64_t context = r.values.at("service").at("max_context");
-        const int64_t bytes = v2::host_kv_bytes_per_token(measured.plan, context) *
-                              retention_tokens(measured, static_cast<int64_t>(size.mib), context);
-        size.mib = static_cast<uint64_t>((bytes + 1048575) / 1048576);
+        const uint64_t bytes = host_bytes_mul(
+            static_cast<uint64_t>(v2::host_kv_bytes_per_token(measured.plan, context)),
+            static_cast<uint64_t>(retention_tokens(measured, static_cast<int64_t>(size.mib), context)),
+            "host retention tokens x bytes_per_token");
+        size.mib = bytes / 1048576 + (bytes % 1048576 != 0);
     }
     return size;
 }
@@ -246,14 +254,9 @@ Json resources_of(const ManifestInputs& in, const Json& calibration) {
     LedgerInputs li = ledger_inputs_of(in.resolved, in.measured->plan, calibration);
     li.min_tier_bytes = static_cast<uint64_t>(in.measured->plan.plan.host_kv_tier.slot_bytes);
     // One value for the host KV tier: the manifest's resources.host.kv_mib is what the launcher runs with, so the ledger
-    // plans for exactly that. A calibration target that disagrees would make the ledger plan for a tier the run does not
-    // get; refuse it rather than pick one.
+    // plans for exactly that. The authored setting, capped by room, owns the target.
     const uint64_t kv_mib = mem.at("host_kv_mib").get<uint64_t>();
-    if (const Json* target = calibrated(calibration, "host_kv_tier.target_mib"))
-        if (target->get<uint64_t>() != kv_mib)
-            fail("resources.host.kv_mib (" + std::to_string(kv_mib) + ") differs from calibration host_kv_tier.target_mib (" +
-                 std::to_string(target->get<uint64_t>()) + "): the memory plan would not match the run");
-    li.tier_target_bytes = kv_mib << 20;
+    li.tier_target_bytes = host_bytes_mul(kv_mib, uint64_t{1} << 20, "host KV target MiB to bytes");
     const Ledger ledger = host_ledger(li);
     host["checkpoint_slots"] = ledger.checkpoint_slots;
     return host;
@@ -695,6 +698,15 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             if (plan_key(effective_key) != request.expected_plan_key)
                 throw std::runtime_error("the effective measuring-manifest inputs differ from the session's frozen plan key");
         }
+        // Fixed targets also need measured room before allocation. The measuring start
+        // only needs tier staging enabled, regardless of the eventual requested amount.
+        if (v.at("memory").at("host_kv_mib").get<uint64_t>() > 0) {
+            Options probe = opts;
+            probe.sets.push_back("memory.host_kv_mib=" + std::to_string(kHostKvProbeMib));
+            in.resolved = resolve(probe, facts, &request.settings);
+            in.resolved.provenance["memory.host_kv_mib"]["source"] =
+                "measuring-start staging probe; final fixed/expression target is capped after measurement";
+        }
         in.s10 = s10;
         in.live_policy = request.live_policy;
         in.live_policy_from = request.live_policy_from;
@@ -717,14 +729,12 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         outcome.plan_key = plan_key(key_inputs);
         return outcome;
     }
-    if (r.values.at("memory").at("host_kv_policy") == "auto" &&
-        r.provenance.at("memory.host_kv_mib").at("origin") == "derived") {
-        // RSC26: auto is sized here, from the measured plan and the room the host has now, before P1: one number
-        // reaches the retention target, the manifest and the engine's admission. (A number set by --set, such as the
-        // owner's 0 after an off decision, is not derived and stands.)
+    if (r.values.at("memory").at("host_kv_mib").get<uint64_t>() > 0) {
+        // Every positive setting is sized/capped here before P1. One numeric allocation reaches
+        // retention, manifest and engine admission; explicit zero remains off.
         const HostKvSize size =
-            auto_host_kv(r, *plan, calibration_entries(r, opts.calibration_cache), opts.sys_root);
-        const std::string line = "host KV tier (auto): " + std::to_string(size.mib) + " MiB, " + size.why;
+            measured_host_kv(r, *plan, calibration_entries(r, opts.calibration_cache), opts.sys_root);
+        const std::string line = "host KV tier (" + r.host_kv_request.dump() + "): " + std::to_string(size.mib) + " MiB, " + size.why;
         if (!size.mib) {
             // The cached plan reserved the tier's VRAM staging; an engine without a tier does not, so it is measured
             // again without one.

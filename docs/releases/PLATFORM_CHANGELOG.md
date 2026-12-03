@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.23.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.22.0...bc-platform-2.23.0) (2026-12-03)
+
+
+### New and changed
+
+* **serving:** host-kv-mib expressions, system reserve, auto as 1.5x the VRAM KV cache within the free room ([#2118](https://github.com/audiagentic/bigcherry/issues/2118)) ([e192c88](https://github.com/audiagentic/bigcherry/commit/e192c8857d5ca7c3d3f615aea315be28b456ce18))
+
 ## [2.22.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.21.1...bc-platform-2.22.0) (2026-12-03)
 
 

@@ -1,0 +1,42 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_021833_host-kv-cache-sizes-can-use-ca_1025",
+  "files": [
+    "docs/design/serving-manifest-v2/serving-fields.md",
+    "docs/evidence/2026-12-02-rsc30-ram-cache-fullsize/README.md",
+    "docs/planning/completed/run-serving-configuration/RSC33.md",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md",
+    "engines/radiance/components/serving/bc_plan_check.cpp",
+    "engines/radiance/components/serving/config_loader.cpp",
+    "engines/radiance/components/serving/contract/README.md",
+    "engines/radiance/components/serving/contract/registry.cpp",
+    "engines/radiance/components/serving/contract/registry.h",
+    "engines/radiance/components/serving/contract/registry_test.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/manifest_writer_v3_test.cpp",
+    "engines/radiance/components/serving/resources.cpp",
+    "engines/radiance/components/serving/resources_parity_test.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving.h",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/test_native_session_fixture.h",
+    "engines/radiance/components/serving/v2/p1_live_room.cpp",
+    "engines/radiance/components/serving/v2/p1_live_room.h",
+    "engines/radiance/components/serving/v2/p1_live_room_test.cpp",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/configs/README.md",
+    "engines/radiance/components/serving/host_kv_setting.h"
+  ],
+  "plan-item-ids": [
+    "RSC33"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Unify host KV fixed/auto/cache/session expression parsing at config load; generate named owner defaults from serving.toml without changing resolved v3 wire identity. Bound every positive mode by measured aggregate paged geometry and live room after consumers, checkpoints and max(system request, calibrated/site reserve). Add mandatory MemFree room to sizing, live P1/replay/pre-exec and late engine admission; use staging-only measuring drafts for all positive modes. Proposed system reserve defaults to 20% MemTotal. Pin-registration capacity probe remains out of scope.",
+  "timestamp-utc": "2026-12-03T02:18:33.640246Z",
+  "user-summary-candidate": "Host KV cache sizes can use cache/session multipliers, and auto targets 1.5 times the measured KV cache while leaving a configurable system RAM reserve. Fixed sizes are capped by available/free-page room too. The 20% reserve default is proposed pending owner confirmation; no GPU pinning-capacity guarantee is claimed."
+}

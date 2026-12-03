@@ -107,3 +107,13 @@ The registry is the v3 edition only: the v2 base and the `[successor]` layering 
 unchanged by that, the build checks them). The C++ namespace keeps the name `bc::serving::v2`.
 
 Field declarations can restrict provenance through `origins` and `confidences`. Omitted attributes leave the respective value unrestricted. These restrictions are included in the semantic fingerprint. See the [manifest specification](../../../../../docs/design/serving-manifest-v2/spec.md) for resource admission and calibration.
+
+## Owner policy defaults
+
+`[[owner_setting]]` declares `name` (a unique C++ identifier), string `default`, and `doc`.
+These settings govern resolution before a manifest is published; they are not additional wire
+fields and do not change the frozen v3 wire fingerprints. The generator emits named
+`kOwnerDefault_<name>` constants and an owner-settings section in `serving-fields.md`.
+The resolver parses each default through the same validator as authored settings.
+`host_kv_auto` is the owner-requested `1.5x kv`; `host_system_reserve` is the proposed
+fraction `0.2` of MemTotal. Decimal fractions stay strings in this integer-only registry.

@@ -93,6 +93,7 @@ inline void write_fake_host(const fs::path& root, bool unlimited_memlock = false
     }
     write_file(root / "proc/meminfo", "MemTotal:       134217728 kB\n"
                                       "MemAvailable:    94371840 kB\n"
+                                     "MemFree:         94371840 kB\n"
                                       "SwapTotal:       8388608 kB\n");
     fs::create_directories(root / "dev/shm");
     // A v2 cgroup with a limit at the leaf and none above; memlock limited, no CAP_IPC_LOCK;
