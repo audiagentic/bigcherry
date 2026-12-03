@@ -1,5 +1,50 @@
 {
   "base_head": "322df26cf9481b71b577c23e8d6b713610f7e15e",
+  "ci_correction": {
+    "compile": {
+      "device_launch": false,
+      "exit": 0,
+      "targets": [
+        "gfx1030",
+        "gfx1100"
+      ]
+    },
+    "disposition": "All added lab files including legacy_lane_h13a.md have unique registry rows.",
+    "geometry": "Launch dimensions are populated from validated operand/capture fields; pointer-table and output sizes and receipt dimensions derive from parameters/geometry. Exact-cell reader admission is classified A; host fixture/oracle geometry is classified B, both owned by KAB03. Guard logic/scope unchanged.",
+    "historical_receipts": "Earlier raw/build entries are pre-CI-fix checkpoints; this correction binds the current source hashes and fresh binary.",
+    "input_refusal": {
+      "attributes_observed": false,
+      "exit": 2,
+      "launches": 0
+    },
+    "raw_dir": "artifacts/lab/h13a-ci-fix",
+    "raw_sha256": {
+      "compile-final.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "compile-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "core-lab-final.log": "c8699fcd1a545f14e2ed7ede364f0d34632c7d3da8d0c224e1d34b3f0a96e71c",
+      "input-refusal-final.json": "8c5edeeaf9f005d415bf7c44afc6143feff38196e97bec93fef3891893416bfb",
+      "input-refusal-final.log": "44e0598c87ff2111ea0ca1547402ccb905a7768fc611927599dcf60207c90417",
+      "legacy-lane-bench-final": "71d18a128143e5e222fe6318925390dd3181410270b8e1aab507363ed5519b5d",
+      "offloading-final.txt": "2ec130cd2e466f17682bc2ce20c9a77b2b617bbb0b194d56a6d7e78642d2bcb0"
+    },
+    "review": "RV4957",
+    "suite": {
+      "failed": 2,
+      "failure_owner": "queue-3/40 baseline native KLD reference arm; no core failures",
+      "failures": [
+        "NativeKldJobTests.test_each_arm_file_is_the_base_config_with_its_changes",
+        "NativeJobFileTests.test_every_recipe_arm_file_is_what_the_recipe_writes"
+      ],
+      "passed": 1170,
+      "scope": [
+        "tools/tests/core",
+        "tools/tests/lab",
+        "tools/tests/test_docs_catalog.py"
+      ],
+      "skipped": 11,
+      "subtests_passed": 446
+    }
+  },
   "device_launch_tested": false,
   "external_sources": {
     "abi/rad_abi.h": "138e21b0f80f420828364ac388c61c44a5d8248af0f9e5f6bfc8ff0c171761d6",
@@ -12,10 +57,11 @@
     "engines/radiance/components/moe-remote/moe_lane_front.h": "38d9c2c2a1e05a0820fbfdf0fc2cbda8139256ed921e9e52544d288c7f256f87",
     "engines/radiance/components/moe-remote/moe_lane_gemm.h": "5ae34656d34b3831f11f1551adccc1f60776617e8586c85cbee265dda7e1baa0",
     "engines/radiance/components/moe-remote/moe_remote_gpu.h": "41fbbf7070a9875d264f560c50566a87c31644700dd31393933d47e8d8c17261",
-    "tools/lab/radiance/legacy_lane_bench.hip": "9f1ef7aaea8f69f947f750dfa28984d96567d3446ff92f8160fba0c0279711ef",
-    "tools/lab/radiance/legacy_lane_bench_contract.h": "ebfe385d345f5b847ae730cf00ef6201db15bae43a1d2b5a98275db4894b0e5b",
-    "tools/lab/radiance/w4_decode_cell.py": "914c53b230b99dcebe1d81d8738a8cf37ae61f33246e0c333f9956f0855569c9",
-    "tools/tests/lab/test_w4_decode_cell.py": "aaa2944d12c793c4e1ea9e1e45f57e35e89dd62d42198cea4d08f5971de0eded"
+    "engines/radiance/model_constant_guard.toml": "f74b8ee069edbda00799f6946f8744c3195e148ee98add800a2f9d7fbb402b70",
+    "tools/lab/radiance/legacy_lane_bench.hip": "58062e21332170544b6796cdfc5e227c3af53a80088509a52d9ee180eb05e6ba",
+    "tools/lab/radiance/legacy_lane_bench_contract.h": "e2d439836cbaff3423e1ef06fddbd6bc3b5d67de7915cec77d7ad41e35f53e92",
+    "tools/lab/radiance/w4_decode_cell.py": "5e4dae11860cab7aa73fe7f29003ae1785577b69e00e3b7ef17e94ae8f83f4bf",
+    "tools/tests/lab/test_w4_decode_cell.py": "1f0e1c6c5eb780e76c0319e3a1f0714144727976a69b698fd44439a18d79fead"
   },
   "fixture_origin": "synthetic real geometry",
   "gpu_use": false,

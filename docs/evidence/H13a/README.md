@@ -66,3 +66,5 @@ No hardware check, production admission rule or qualification claim is changed.
 offline lab merge ready: yes; hardware qualified: no
 
 ready to ship: yes
+
+CI correction: launch geometry now comes from validated operand/capture header fields; pointer-table/output sizes and receipt dimensions derive from those parameters and validated geometry. The exact-cell reader admission bound is classified A and synthetic fixture/oracle geometry B through the existing model-constant guard, both owned by KAB03; guard scope and logic are unchanged. All new lab files, including the wire-contract Markdown, have disposition rows. Fresh masked core + lab + docs: **1,170 passed, 11 skipped, 446 subtests passed**; only the two documented native-KLD reference-arm baseline failures remain with queue-3/40, and no core failures remain. The current source rebuilt for gfx1030/gfx1100; fresh missing-input refusal reports zero launches/no observed attributes. Current hashes and raw logs are in proof.json under ci_correction; older compile/raw receipts are historical checkpoints. No valid-input device execution or hardware qualification was performed.

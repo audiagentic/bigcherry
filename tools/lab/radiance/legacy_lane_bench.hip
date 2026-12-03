@@ -140,10 +140,10 @@ int execute_h13(const char* input,const char* output,const char* receipt,int bat
     const char* stage="input";std::string error;int exit_status=2;
     hipFuncAttributes a{};hipDeviceProp_t prop{};int active=0; bool attrs=false,caps=false,guards=false,cleaned=false;
     uint64_t ih=0,oh=0;unsigned launches=0;std::vector<float> times;
-    Geometry g;Parameters p{1,10,10,512,1280,1280,2560,0};
+    Geometry g;Parameters p;
     try {
         if(batches<6||batches>20||reps<1||reps>100)throw std::runtime_error("TimingBounds");
-        auto x=read_h13(input);ih=wire_hash(x.bytes);
+        auto x=read_h13(input);p=x.parameters;ih=wire_hash(x.bytes);
         stage="device";hip_check(hipSetDevice(0));hip_check(hipGetDeviceProperties(&prop,0));
         const std::string arch=prop.gcnArchName;
         if(arch.substr(0,arch.find(':'))!="gfx1100"&&arch.substr(0,arch.find(':'))!="gfx1030")throw std::runtime_error("UnsupportedISA");
@@ -165,13 +165,13 @@ int execute_h13(const char* input,const char* output,const char* receipt,int bat
         auto as=static_cast<float*>(alloc(x.as.data(),x.as.size()*4));
         auto sorted=static_cast<int32_t*>(alloc(x.sorted.data(),x.sorted.size()*4));
         auto off=static_cast<int32_t*>(alloc(x.off.data(),x.off.size()*4));
-        std::vector<void*> code[2],scale[2];for(int c0=0;c0<2;++c0){code[c0].assign(256,nullptr);scale[c0].assign(256,nullptr);}
-        for(int r=0;r<10;++r){int e=x.experts[r];code[e&1][e>>1]=alloc(x.codes[r].data(),x.codes[r].size());scale[e&1][e>>1]=alloc(x.scales[r].data(),x.scales[r].size());}
-        auto c0=static_cast<void**>(alloc(code[0].data(),256*sizeof(void*)));
-        auto s0=static_cast<void**>(alloc(scale[0].data(),256*sizeof(void*)));
-        auto c1=static_cast<void**>(alloc(code[1].data(),256*sizeof(void*)));
-        auto s1=static_cast<void**>(alloc(scale[1].data(),256*sizeof(void*)));
-        std::vector<uint16_t> sentinel(10*1280,0x7fc1);
+        std::vector<void*> code[2],scale[2];for(int c0=0;c0<2;++c0){code[c0].assign((p.experts+1)/2,nullptr);scale[c0].assign((p.experts+1)/2,nullptr);}
+        for(size_t r=0;r<x.experts.size();++r){int e=x.experts[r];code[e&1][e>>1]=alloc(x.codes[r].data(),x.codes[r].size());scale[e&1][e>>1]=alloc(x.scales[r].data(),x.scales[r].size());}
+        auto c0=static_cast<void**>(alloc(code[0].data(),code[0].size()*sizeof(void*)));
+        auto s0=static_cast<void**>(alloc(scale[0].data(),scale[0].size()*sizeof(void*)));
+        auto c1=static_cast<void**>(alloc(code[1].data(),code[1].size()*sizeof(void*)));
+        auto s1=static_cast<void**>(alloc(scale[1].data(),scale[1].size()*sizeof(void*)));
+        std::vector<uint16_t> sentinel(g.output_bytes/sizeof(uint16_t),0x7fc1);
         DevicePlane out(sentinel.data(),sentinel.size()*2);
         auto launch=[&](){hip_check(enqueue_validated<true,Kernel::W4H2>(p,g,nullptr,aq,as,sorted,off,c0,s0,c1,s1,static_cast<uint16_t*>(out.data())));++launches;};
         stage="warmup";for(int i=0;i<2;++i)launch();hip_check(hipDeviceSynchronize());
@@ -199,7 +199,7 @@ int execute_h13(const char* input,const char* output,const char* receipt,int bat
         stage="cleanup";begin.close();end.close();out.close();for(auto& plane:planes)plane->close();cleaned=true;
         stage="complete";exit_status=0;
     }catch(const std::exception& e){error=e.what();std::cerr<<stage<<":"<<error<<'\n';}
-    rec<<"{\"kernel\":\"r3_moe_gpu::lane_moe_gemv_w4h2<true>\",\"schema\":1,\"case\":\"M1-E512-TK10-N1280-K2560-W4H2\",\"measurement_only\":true,"
+    rec<<"{\"kernel\":\"r3_moe_gpu::lane_moe_gemv_w4h2<true>\",\"schema\":1,\"case\":\"M"<<p.m<<"-E"<<p.experts<<"-TK"<<p.top_k<<"-N"<<p.n0<<"-K"<<p.k<<"-W4H2\",\"measurement_only\":true,"
        <<"\"hip_status\":"<<last_hip_status<<",\"exit_status\":"<<exit_status<<",\"stage\":\""<<stage<<"\",\"error\":\""<<error<<"\","
        <<"\"input_fnv1a64\":\""<<std::hex<<ih<<"\",\"output_fnv1a64\":\""<<oh<<std::dec<<"\","
        <<"\"attributes_observed\":"<<(attrs?"true":"false")<<",\"caps_validated\":"<<(caps?"true":"false")
@@ -207,7 +207,7 @@ int execute_h13(const char* input,const char* output,const char* receipt,int bat
        <<"\"arch\":\""<<prop.gcnArchName<<"\",\"pci_domain\":"<<prop.pciDomainID<<",\"pci_bus\":"<<prop.pciBusID<<",\"pci_device\":"<<prop.pciDeviceID
        <<",\"warp_size\":"<<prop.warpSize<<",\"block_lds_limit\":"<<prop.sharedMemPerBlock
        <<",\"grid\":["<<g.grid_x<<','<<g.grid_y<<"],\"block\":"<<g.block<<",\"dynamic_lds\":"<<g.dynamic_lds
-       <<",\"n0\":1280,\"n1\":1280,\"k0\":2560,\"k1\":2560,\"top_k\":10,\"experts\":512,\"a_stride\":2560,\"out_stride\":1280,\"part_pitch\":640,\"static_lds_observed\":"<<a.sharedSizeBytes<<",\"max_dynamic_lds\":"<<a.maxDynamicSharedSizeBytes
+       <<",\"n0\":"<<p.n0<<",\"n1\":"<<p.n1<<",\"k0\":"<<p.k<<",\"k1\":"<<p.k<<",\"top_k\":"<<p.top_k<<",\"experts\":"<<p.experts<<",\"a_stride\":"<<g.a_stride<<",\"out_stride\":"<<g.out_stride<<",\"part_pitch\":"<<g.part_pitch<<",\"static_lds_observed\":"<<a.sharedSizeBytes<<",\"max_dynamic_lds\":"<<a.maxDynamicSharedSizeBytes
        <<",\"max_threads\":"<<a.maxThreadsPerBlock<<",\"registers\":"<<a.numRegs<<",\"local_bytes\":"<<a.localSizeBytes
        <<",\"constant_bytes\":"<<a.constSizeBytes<<",\"cache_mode_ca\":"<<a.cacheModeCA<<",\"preferred_shmem_carveout\":"<<a.preferredShmemCarveout
        <<",\"binary_version\":"<<a.binaryVersion<<",\"ptx_version\":"<<a.ptxVersion

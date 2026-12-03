@@ -46,6 +46,8 @@ work: M
 
 Independent finish: corrected receipt capability domains; final focused 12 tests pass and eight executed source mutants detected with original hashes unchanged. After confirmed H04 #2140 merge and local origin/main 62ec51273 merge with --no-commit, canonical H04 module integrated explicitly. Final masked lab/docs/disposition: 592 passed, 12 skipped, 279 subtests passed; exactly two unchanged native KLD reference-arm failures owned by queue-3/40. Earlier sibling/disposition 71 pass/75 subtests and docs/legacy/disposition 19 pass. Existing dual-ISA HIP/header/source/binary receipt hashes unchanged, reused without HIP rebuild or device run.
 
+CI correction independently reproduced lead's guard/registry failures; execution geometry now parsed from validated headers, exact-cell admission classified A and diagnostic fixture/oracle declaration B with KAB03 ownership; no scanner/guard weakening. Unique disposition includes contract Markdown. Fresh full masked tools/tests/core + tools/tests/lab + docs/catalog: 1170 passed,11 skipped,446 subtests; only two unchanged native KLD reference-arm baseline failures queue-3/40. Both core defects pass. Fresh gfx1030/gfx1100 adapter rebuild exits0; missing-input refusal exits2 before device access with zero launches/no observed attributes. Current source/build/log hashes retained in H13a proof ci_correction.
+
 ## Effort & Risk
 
 >
@@ -72,9 +74,10 @@ H04 canonical integration gate resolved after confirmed owner merge; local origi
 
 Offline gate reassessment: offline lab merge ready: yes; hardware qualified: no. No offline merge blocker found: standalone opt-in EXCLUDE_FROM_ALL lab target, no install rule/production caller or changed production kernel; fixed-cell input/guard/receipt/oracle gates remain. Fresh masked focused/H04/docs: 76 passed, 118 subtests; disposition/inventory: 18 passed. Two unchanged queue-3/40 reference-arm baseline failures do not block merging this unqualified measurement-only preparation. ready to ship: yes applies only to this lab slice. KAB03 remains pending for the documented card checks, native bridge and full-chain measurement; none waived.
 
-## state: pendingcreated-at: '2026-12-03T09:43:56.923566+00:00'breadth: ''skill: ''created-by: agentwork: M
+Lead standing shipping rule adopted: full masked core plus lab before every ship/re-ship, plus touched/docs guards; all new tools/lab files including Markdown need disposition. PR2143 re-shipping fixes real CI defects, not compiler-flake rerun. Offline lab scope only; hardware qualification and native bridge remain pending.
 
-> created-at: '2026-12-03T09:43:56.923566+00:00'
+## created-at: '2026-12-03T09:43:56.923566+00:00'breadth: ''skill: ''created-by: agentwork: M
+
 > breadth: ''
 > skill: ''
 > created-by: agent
@@ -93,10 +96,10 @@ Offline gate reassessment: offline lab merge ready: yes; hardware qualified: no.
 - RV4954
 - 2026-12-03T10:20:25.606167+00:00 (updated-by): Updated: section:notes, section:reviews
 - RV4956
+- RV4957
 
-## state: closedreviewed-by: ''reviewed-at: ''
+## reviewed-by: ''reviewed-at: ''
 
-> reviewed-by: ''
 > reviewed-at: ''
 > ---
 >
@@ -117,3 +120,4 @@ Offline gate reassessment: offline lab merge ready: yes; hardware qualified: no.
 - 2026-12-03T10:26:07.301382+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
 - 2026-12-03T10:32:22.946526+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T10:34:45.797595+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:standards, section:notes, section:state_pendingcreated_at_2026_12_03t09_43_56_923566_00_00_breadth_skill_created_by_agentwork_m, section:state_closedreviewed_by_reviewed_at, section:findings, section:conclusion
+- 2026-12-03T11:02:02.764408+00:00 (updated-by): Updated: section:validation, section:notes

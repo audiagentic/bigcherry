@@ -119,8 +119,8 @@ inline std::string describe(const Parameters& p, const Geometry& g) {
 #include <stdexcept>
 namespace legacy_lane_bench {
 constexpr uint32_t h13_n=1280, h13_k=2560, h13_e=512, h13_tk=10;
-constexpr size_t h13_capture_bytes=36+512*4+10*12+2560+20*4;
-constexpr size_t h13_file_bytes=28+h13_capture_bytes+2560*2+10*(1280*2560+1280*40);
+constexpr size_t h13_capture_bytes=36+h13_e*4+h13_tk*12+h13_k+(h13_k/128)*4;
+constexpr size_t h13_file_bytes=28+h13_capture_bytes+h13_k*2+h13_tk*(h13_n*h13_k+h13_n*(h13_k/64));
 constexpr size_t guard_bytes=256;
 constexpr uint8_t guard_value=0xa5;
 inline std::vector<uint8_t> guarded(const void* p, size_t n) {
@@ -135,6 +135,7 @@ inline bool guards_ok(const std::vector<uint8_t>& b) {
     return true;
 }
 struct H13Input {
+    Parameters parameters; // populated only from validated operand/capture headers
     std::vector<uint8_t> bytes;
     std::vector<int32_t> sorted, off, experts;
     std::vector<uint8_t> aq, canonical_bf16;
@@ -150,9 +151,16 @@ inline H13Input read_h13(const std::string& path) {
     size_t pos=0;
     auto u32=[&](){uint32_t v=0;for(int i=0;i<4;++i)v|=uint32_t(x.bytes.at(pos++))<<(8*i);return v;};
     const uint32_t header[]={0x41333148,1,h13_n,h13_k,h13_e,h13_tk,uint32_t(h13_capture_bytes)};
-    for(auto v:header)need(u32()==v,"OperandHeader");
-    const uint32_t cap[]={0x52335243,3,0,1,10,2560,512,10,128};
-    for(size_t i=0;i<9;++i){auto v=u32();need(i==2?v<128:v==cap[i],"CaptureHeader");}
+    uint32_t fields[7]{};
+    for(size_t i=0;i<7;++i){fields[i]=u32();need(fields[i]==header[i],"OperandHeader");}
+    x.parameters.n0=x.parameters.n1=fields[2];
+    x.parameters.k=fields[3];x.parameters.experts=fields[4];x.parameters.top_k=fields[5];
+    const uint32_t cap[]={0x52335243,3,0,1,h13_tk,h13_k,h13_e,h13_tk,128};
+    for(size_t i=0;i<9;++i){
+        auto v=u32();need(i==2?v<128:v==cap[i],"CaptureHeader");
+        if(i==3)x.parameters.m=v;
+        if(i==7)x.parameters.routed_rows=v;
+    }
     std::vector<int32_t> runtime_slots;
     for(unsigned e=0;e<512;++e) {auto slot=u32();need(slot==UINT32_MAX||slot<512,"CaptureSlotMap");runtime_slots.push_back(int32_t(slot));}
     struct Route{int e,slot;}; std::vector<Route> routes;
@@ -166,11 +174,11 @@ inline H13Input read_h13(const std::string& path) {
         need(!seen_slot[slot]&&!seen_e[e],"RouteDuplicate");seen_slot[slot]=true;seen_e[e]=true;
         routes.push_back({int(e),int(slot)});
     }
-    x.aq.assign(x.bytes.begin()+pos,x.bytes.begin()+pos+2560);pos+=2560;
+    x.aq.assign(x.bytes.begin()+pos,x.bytes.begin()+pos+h13_k);pos+=h13_k;
     for(auto q:x.aq)need(q!=0x7f&&q!=0xff,"ActivationCode");
     for(int i=0;i<20;++i){auto bits=u32();float v;std::memcpy(&v,&bits,4);need(std::isfinite(v)&&v>0,"ActivationScale");x.as.push_back(v);}
-    x.canonical_bf16.assign(x.bytes.begin()+pos,x.bytes.begin()+pos+5120);pos+=5120;
-    for(int i=0;i<2560;++i)need((x.canonical_bf16[2*i+1]&0x7f)!=0x7f || (x.canonical_bf16[2*i]&0x80)==0,"CanonicalFinite");
+    x.canonical_bf16.assign(x.bytes.begin()+pos,x.bytes.begin()+pos+h13_k*2);pos+=h13_k*2;
+    for(uint32_t i=0;i<h13_k;++i)need((x.canonical_bf16[2*i+1]&0x7f)!=0x7f || (x.canonical_bf16[2*i]&0x80)==0,"CanonicalFinite");
     std::sort(routes.begin(),routes.end(),[](auto a,auto b){return a.e<b.e;});
     x.off.assign(513,0);
     for(auto r:routes){x.sorted.push_back(r.slot);x.experts.push_back(r.e);++x.off[r.e+1];}

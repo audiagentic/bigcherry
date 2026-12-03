@@ -243,7 +243,7 @@ def validate_receipt(r, success=True):
         require(r['warp_size']==(32 if r['arch'].split(':')[0]=='gfx1100' else 64),'receipt warp size')
         require(r['static_lds_observed']+r['dynamic_lds']<=r['block_lds_limit'],'receipt LDS')
         require(r['max_dynamic_lds']<=0 or r['dynamic_lds']<=r['max_dynamic_lds'],'receipt dynamic LDS')
-        require([r[k] for k in ('n0','n1','k0','k1','top_k','experts','a_stride','out_stride','part_pitch')]==[1280,1280,2560,2560,10,512,2560,1280,640],'receipt arguments')
+        require([r[k] for k in ('n0','n1','k0','k1','top_k','experts','a_stride','out_stride','part_pitch')]==[N,N,K,K,TK,E,K,N,N//2],'receipt arguments')
         require(r['launches']==3+r['batches_requested']*r['reps'],'receipt launches')
         require(len(r['batch_us'])==r['batches_requested'] and all(type(t) in (int,float) and math.isfinite(t) and t>0 for t in r['batch_us']),'receipt timing')
     return r

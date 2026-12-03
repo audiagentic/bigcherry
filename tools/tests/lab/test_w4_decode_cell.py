@@ -154,7 +154,10 @@ class CellFiles(unittest.TestCase):
 #include <iostream>
 int main(int argc,char** argv){
  using namespace legacy_lane_bench;
- assert(argc==2);auto x=read_h13(argv[1]);assert(x.experts.size()==10);
+ assert(argc==2);auto x=read_h13(argv[1]);
+ assert(x.parameters.m==1 && x.parameters.routed_rows==10);
+ assert(x.parameters.top_k==h13_tk && x.parameters.experts==h13_e);
+ assert(x.parameters.n0==h13_n && x.parameters.n1==h13_n && x.parameters.k==h13_k);assert(x.experts.size()==10);
  assert(x.off[512]==10&&x.codes[0].size()==1638400);
  size_t pos=28+h13_capture_bytes+5120;
  for(int r=0;r<10;++r){
