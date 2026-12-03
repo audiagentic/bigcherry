@@ -123,6 +123,15 @@ outliers named and excluded with a reason.
 
 ## Radiance engine and libr3 A/B (served configs)
 
+- **Ladder first.** Before any end-to-end A/B, state which level of the
+  [light harness ladder](../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4)
+  decides the question and cite the checked receipt for that scope, including
+  artifact/fixture identity, required-cell coverage, correctness and measured
+  A/A spread. Missing or inconclusive lower-level evidence is a nonpass; repeat
+  there or document an integration-only defect that cannot be isolated. Reserve
+  L4 for finalists run by Codex or the lead under a lead-scheduled lease; never
+  use a full-engine run to search variants. Proposed ladder extensions are not
+  available evidence until implemented and checked.
 - **Arms from the stored manifest.** A manifest start (`radiance --manifest M --role engine`) refuses extra flags, so an
   A/B arm is the manifest's engine argv (each serving-v2 contract field's `radiance_option`) with one change merged in.
   A libr3 change is an arm of `--radiance-home NEW:STOCK` (the new component first, the stock home behind it) on the

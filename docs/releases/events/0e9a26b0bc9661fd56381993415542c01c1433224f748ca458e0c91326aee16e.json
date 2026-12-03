@@ -1,0 +1,19 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261202_230322_correct-experimental-iq8r-host_4076",
+  "files": [
+    "engines/radiance/patches/rad0094_f1c_iq8r_host_test/f1c_iq8r_test.cpp.src",
+    "engines/radiance/patches/rad0094_f1c_iq8r_host_test/README.md",
+    "engines/radiance/patches/rad0094_f1c_iq8r_host_test/SUMMARY.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/patching-radiance-upstream/reviews/RUM19/RV4942.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correct rad0094 arithmetic proof after independent audit RV4942. Supersedes grouped-only f32 bound claimed in chg_20261202_223803_add-experimental-iq8r-native-r_4430: actual libavx fallback scales operands before f32 accumulation. Bound gamma_(2*width+8) times absolute individual scaled products covers fallback and grouped BF16-code path, then BF16 output rounding. Uniform 1% coefficient-scale interval separation GU >=0.211668%, down >=0.194305%; isolated coefficient perturbations unqualified. Native baseline 1150 checks/2 cases; all five mutations fail distinct named first assertions. Full patch/catalog pytest 1626 passed, 63 skipped, 147 subtests passed. No production/GPU changes, independent SiLU/quantisation proof, performance or full F1C acceptance.",
+  "timestamp-utc": "2026-12-02T23:03:22.336943Z",
+  "user-summary-candidate": "Correct experimental IQ8R host oracle rounding proof and add distinct mutation diagnostics."
+}

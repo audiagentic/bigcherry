@@ -4,6 +4,9 @@ A serving config is **one native Radiance YAML file**, `engines/radiance/configs
 (`bc-serve start NAME`). There is no other catalogue: the RSC12 TOML files and the layout files are gone. Plan: RUM04, design:
 [radiance-native-config-x-bigcherry.md](../../../docs/design/radiance-native-config-x-bigcherry.md).
 
+The example is a dense 27B layout with engine ranks only. For a layout with
+MoE helpers, see [Flash-Next on four GPUs](flashnext-4gpu.yaml).
+
 ```yaml
 cards: [0, 1, 2]                    # Radiance: rank visibility order (a managed start requires [0..tp-1])
 server:
@@ -25,10 +28,7 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
   variant-of: qwen27b-tp3-q8      # optional: provenance of a variant, with differs
   differs: [models.qwen27b.max-model-len]
   ranks: [{arch: "gfx1100", count: 2}, {arch: "gfx1201", count: 1}]
-  helpers: [{arch: "gfx1030", count: 1, placement: "tail"}]       # helper configs
-  memory: {host-pool-mib: 0, host-kv-mib: 0}
-  handoff: {heat: "@bundle/heat/flashnext-mixed.hot-first"}
-  helper: {combine: true}
+  memory: {host-pool-mib: 0, host-kv-mib: auto}
 ```
 
 - **Two halves, one file.** Everything Radiance has an option for is in its own sections, parsed only by Radiance's parser (the
@@ -43,7 +43,7 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
   differ anywhere else.
 - **Evidence** stays in comments above the key it justifies. Quote strings that YAML 1.1 reads as booleans (`"off"`, `"on"`).
 - `bc-serve explain NAME --native-config NAME.yaml [--json]` runs the same admission as a start (inspect and reconcile with the
-  matched engine) offline: no engine or helper child, no GPU. The released bundle ships every `NAME.yaml`
+  matched engine) offline: it uses the matched engine's config inspector without starting a server or helpers. The released bundle ships every `NAME.yaml`
   (`tools/bigcherry/release/runtime_assets.py NATIVE_RELEASE_PROFILES`).
 
 ### Power profile

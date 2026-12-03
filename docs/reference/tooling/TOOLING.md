@@ -6,6 +6,12 @@ the existing command/API and read the owning domain's tests. If the work is
 exploratory or plan-specific, start in `tools/lab/<plan-topic>/` and keep it
 outside the production package until it has an explicit disposition.
 
+For kernel changes, start with the [Light harness ladder (L0 to L4)](../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4):
+use existing offline checks and narrow replay before escalating to finalist
+serving tests. Its [compact design](../../design/radiance-light-harness-ladder.md)
+separates current tools from proposed route/legacy/receipt extensions; KAB01 and
+RCS27 retain ownership, and L4 never searches variants.
+
 ## Root-level source versus generated output
 
 Root source follows its maintained owner:

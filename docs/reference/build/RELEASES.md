@@ -83,7 +83,6 @@ radiance_home/bin/bc-release install --tag bc-radiance-X.Y.Z \
   --archive /path/to/bigcherryrad-PLAN.tar.gz \
   --root /path/to/installed-radiance --sdk /path/to/rocm-sdk
 radiance_home/bin/bc-release verify --root /path/to/installed-radiance --sdk /path/to/rocm-sdk
-radiance_home/bin/bc-release verify --root /path/to/installed-radiance --sdk /path/to/rocm-sdk
 radiance_home/bin/bc-release rollback --root /path/to/installed-radiance --sdk /path/to/rocm-sdk
 ```
 

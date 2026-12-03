@@ -76,6 +76,55 @@ Prefer the maintained `bigcherry ab-benchmark` for paired experiments. For a spe
 
 Do not copy the reference harness's absolute paths, device identifiers or mutable head selections into new runs. The benchmark skill (`.claude/skills/bigcherry-benchmark/SKILL.md`) describes the general attribution rules.
 
+## Light harness ladder (L0 to L4)
+
+Answer kernel questions with the lightest harness that can decide them. Build
+and check offline first; reserve the full engine for finalists, run by Codex
+or the lead under a lead-scheduled lease. **Never use L4 to search variants.**
+The [compact ladder design](../../../docs/design/radiance-light-harness-ladder.md)
+records the proposed gates and implementation handoffs, extending KAB01 and
+RCS27 rather than creating another qualification authority.
+
+`[READ]` means source-inspected existing behavior, not fresh runtime proof.
+`[PROPOSED/UNVERIFIED]` means a design contract or missing implementation.
+Commands below name today's interfaces; uppercase arguments are placeholders,
+not a tested recipe for every architecture. Device stages require a lease.
+
+| Level and question | TODAY — [READ] existing tool and command | [PROPOSED/UNVERIFIED] additions / limits |
+| --- | --- | --- |
+| L0 offline: build, scope, layout and refusal contracts? | `python3 tools/lab/radiance/unit_harness.py build --tree TREE --family FAMILY --arch ARCH --out BUILD_DIR`, with `unit_families.toml` defining families/support/coverage. `CHECK_ONLY_FREE=1 bash tools/lab/radiance/ggml-row-check.sh` runs the IQ2/router card-free stages with configured build/model metadata. | Build/resources and host tests do not establish device arithmetic. `--unit` is resource-only. Typed route-fixture validation and expanded independent layout/oracle coverage are proposed. |
+| L1 one logical op/cell: checked and plausibly fast? | Native `rad-kbench --skeleton` / `--record` prepare fixtures; checked replay uses `rad-kbench --fixture FIXTURE --all-rows --bench --report REPORT`. `PYTHONPATH=tools python3 tools/lab/radiance/kbench_ab.py probe`, `run` and `compare` use the existing documented arguments below. `python3 tools/lab/radiance/unit_harness.py determinism BUILD_DIR --bdf BDF --repeats N` checks family selftests/hashes; `bash tools/lab/radiance/ggml-row-check.sh` adds the leased IQ2/router device check. | Native replay needs no model/server; device correctness/timing still needs a card. The A/B driver is timing-only, with optional A-again, not checked ABBA. Missing family selftest/replay stays inconclusive. Paired blocks and stronger calibration are proposed. |
+| L2 actual routes and whole chain: does the benefit survive skew/tails/conversions? | Partial estimate: `python3 tools/lab/radiance/kbench_step.py GRAPH REPORT --rows ROWS --layers LAYERS --draft-passes PASSES` joins graph instances to timings offline. Existing worker `--replay` / `--replay-sweep` and `bash tools/lab/radiance/w4-replay-hash.sh` provide legacy capture anchors, requiring a card, worker and loaded model/experts, but no full server. | A route-fixture exporter and native route injection with checked whole-chain timings are proposed. Graph-weighted sums are estimates, synthetic routing is not real traffic, and concurrent durations cannot be added as step wall time. Worker FAST hashes alone are not an independent oracle. |
+| L3 matched legacy microbench: no worse than the optimized legacy implementation? | No standalone common legacy lane benchmark today. Helper-local OutputLane, Quad16/Quad8, RowLane and W4H2 launches are not native plugin rows reachable by `rad-kbench --kernels`. Existing worker replay remains an integration anchor. | Thin opt-in legacy lane microbench, exact logical cell mapping and matched L2 fixtures; same operands/layout contract, cold/warm policy, independent oracle, per-cell and whole-chain timing. No invented legacy comparator for IQ2. |
+| L4 finalist integration: actual serving issue, quality, overlap and transport preserved? | Existing served A/B owner and recall tools: `python3 tools/lab/radiance/recall2.py BASE_URL --out RECALL_JSONL --sizes SIZES` (chat) and `recall.py` (completion). `bash tools/lab/radiance/lab-window.sh --help` documents stop/install/test/restore windows; `bash tools/lab/radiance/gate-e.sh TAG --result RESULT` checks installed release health on actual layouts. | The ladder's finalist receipt requires actual selected/issued provider, matched fresh-process ABBA, work equivalence and independent quality. Recall is narrow retrieval evidence; Gate E is release health, not performance parity. Full integration remains necessary for scheduling/transport effects. |
+| Cross-level receipts, energy and cost | Existing run.json/logs/reports, unit-harness receipts and stress telemetry remain with their owners; raw artifacts stay in the work root, compact reviewed proof in `docs/evidence/`. | Shared evidence emitter, matched energy telemetry and run-budget estimator are proposed. Existing stress telemetry is not yet a paired per-op joules receipt; forecasts are not measurements. |
+
+Escalate only with complete required-case coverage, exact artifact/ABI/provider,
+architecture/role/phase/geometry and fixture identities, and independent checked
+correctness. Missing, refused-required, failed, resource-only, timing-only or
+unconverged evidence is a nonpass. L0 prepares the affected manifest and oracle;
+L1 rejects illegal/losing cells; L2 tests observed routes and the serial chain;
+L3 shortlists against a faithful legacy comparator. A pure native change may
+skip L3 only with documented scope and the same native baseline. Integration-only
+defects that cannot be isolated need an explicit L4 justification. Existing
+RCS27/MEN17 owners alone promote or retire implementations.
+
+**[PROPOSED/UNVERIFIED] Noise-derived escalation:** calibrate interleaved A/A
+fresh-process blocks on the same physical card, power/thermal state, fixture and
+cache policy before A/B. Freeze a pre-registered conservative upper bound on an
+upper quantile of `abs(log(tA2/tA1))`; this defines the noninferiority margin,
+never a hand-picked percentage. Reject drifting or inadequately sampled A/A,
+and uncertainty above owner-approved measurement resolution; do not widen the
+margin to admit a candidate. Use paired ABBA/BAAB block confidence bounds and
+predeclared multiplicity handling across every required cell and whole chain.
+Escalate only when the upper loss bound is within that calibrated margin (or
+below its negative if improvement is required), with all correctness gates met.
+Overlapping uncertainty means repeat at the current level or hold, not equivalence.
+Keep stricter independently approved product SLAs. Native per-case convergence
+and today's A/B/A spread are useful diagnostics, not this stronger gate already
+implemented. L4 tests only the final row/provider combination per affected
+architecture/workload under the scheduled lease.
+
 ## Kernel A/B before end-to-end A/B (KAB01)
 
 Test proposed kernel changes first with tools/lab/radiance/kbench_ab.py on a
@@ -402,3 +451,52 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 ```
 
 `LOG_DIR/steps` has one line per step with its exit code and UTC time. `engines/radiance/examples/qwen27b-tp3-2x440k.yaml` is an EXPERIMENTAL local lab config (2 x 450,560 tokens, static YaRN x4, trained context 262,144); its header states what was and was not verified. It is not a shipped config.
+
+## Legacy W4H2 measurement adapter (RUM19 H06)
+
+`legacy_lane_bench.hip` is a temporary, measurement-only lab adapter, deleted
+with the legacy executor at H5. This first slice compiles gate/up only through
+the original `moe_lane_gemm.h` template. It has no device execution CLI, model
+loader, Runner, transport, queue or timing implementation. It is not installed,
+part of the runtime bundle, or included in a release archive.
+
+Build explicitly with the matched Radiance ABI and ROCm compiler:
+
+```sh
+ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 nice -n 15 cmake \
+  -S tools/lab/radiance -B <work-root>/builds/legacy-lane-bench -G Ninja \
+  -DCMAKE_HIP_COMPILER=<rocm>/lib/llvm/bin/clang++ \
+  -DRADIANCE_ABI_INCLUDE=<matched-source>/abi \
+  '-DLEGACY_LANE_TARGETS=gfx1100;gfx1030' -DCMAKE_BUILD_TYPE=RelWithDebInfo
+ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 nice -n 15 cmake \
+  --build <work-root>/builds/legacy-lane-bench --target legacy-lane-bench -j4
+```
+
+`--describe` and `--validate-only` both validate and print the host descriptor;
+invalid input exits 2 with a named refusal. Supply every geometry parameter
+explicitly, taken from a frozen declaration (the following is a synthetic host
+test, not captured model geometry):
+
+```sh
+ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 <work-root>/builds/legacy-lane-bench/legacy-lane-bench \
+  --describe --m 2 --routed-rows 12 --top-k 6 --experts 16 \
+  --n0 1280 --n1 1024 --k 2560 --lds-limit 65536
+python -m unittest discover -s tools/tests/lab -p test_legacy_lane_bench.py
+```
+
+M is token count; this slice requires dense routed capacity M*top_k. N0/N1
+include both gate and up; K is shared hidden width. Mixed parity widths use
+max(N0,N1)/2 part pitch, output stride max(N0,N1), token activation stride K,
+W4NL64 codes K/2 bytes and E4M3 scales K/64 bytes per weight row. Activations
+are E4M3 with F32 scales per 128 elements; output is sorted BF16. No defaults
+stand in for model geometry. Overflow, negative dimensions, inconsistent token
+and routed counts, invalid layout and insufficient declared LDS are refused.
+The host LDS budget is hypothetical: it does not prove device eligibility.
+
+The unreachable launch skeleton mirrors `moe_remote_gpu.h:56-80` capability
+queries, `:106-108` W4H2 launch, `:914` grid and `:997-1005` gate/up arguments.
+It uses shared `required_lds_bytes` and `choose_stage`, actual compiled-kernel
+attributes and occupancy, and refuses any fallback. H06 does not validate route
+payloads, allocate planes, launch kernels, establish numerical correctness,
+measure timing, or prove production dispatch eligibility. Those gates and
+replay-sweep anchoring remain later work; the existing worker owns replay.
