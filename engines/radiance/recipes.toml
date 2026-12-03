@@ -243,3 +243,7 @@ patches = ["rad0093_f2s_device_routed_test"]
 [experiment.stream-keepalive]
 description = "PING01: admitted-stream queue/prefill keepalives; pending campaign qualification and review."
 patches = ["rad0095_stream_keepalive"]
+
+[experiment.h13-fixture-bridge]
+description = "KAB06: opt-in H13 W4 gate/up exact-byte fixture bridge (rad0096); the KFB1 payload and its guarded export, experimental only."
+patches = ["rad0096_h13_fixture_bridge"]

@@ -1,0 +1,104 @@
+// KAB06 native replay admission and selected-plane access, shared with host tests.
+#pragma once
+#include "kfbridge.h"
+#include <cstring>
+namespace rad {
+inline bool kfb_same_encoding(const RadEncoding& x, const RadEncoding& y) {
+    if (std::strncmp(x.scheme, y.scheme, RAD_ENC_STR) ||
+        std::strncmp(x.transform, y.transform, RAD_ENC_STR) || x.n_planes != y.n_planes ||
+        x.reserved != y.reserved) return false;
+    for (int i = 0; i < RAD_ENC_MAX_PLANES; ++i) {
+        const auto& a = x.plane[i]; const auto& b = y.plane[i];
+        if (std::strncmp(a.role, b.role, RAD_ENC_STR) || a.dtype != b.dtype || a.kind != b.kind ||
+            a.block[0] != b.block[0] || a.block[1] != b.block[1] ||
+            a.extent[0] != b.extent[0] || a.extent[1] != b.extent[1]) return false;
+    }
+    return true;
+}
+
+inline bool kfb_same_desc(const KfCase& a, const KfCase& b) {
+    if (a.op != b.op || a.seed != b.seed || a.m != b.m || a.band != b.band) return false;
+    if (a.params.size() != b.params.size()) return false;
+    for (size_t i = 0; i < a.params.size(); ++i) {
+        const KfParam& x = a.params[i];
+        const KfParam& y = b.params[i];
+        if (x.key != y.key || x.kind != y.kind || x.i != y.i || x.d != y.d || x.s != y.s)
+            return false;
+    }
+    if (a.opd.size() != b.opd.size()) return false;
+    for (size_t k = 0; k < a.opd.size(); ++k) {
+        const KfOperand& x = a.opd[k];
+        const KfOperand& y = b.opd[k];
+        if (x.role != y.role || x.dtype != y.dtype || x.shape != y.shape ||
+            x.absent != y.absent || x.fill != y.fill || x.is_index != y.is_index ||
+            x.idx_unique != y.idx_unique || x.idx_cu != y.idx_cu ||
+            x.idx_prefix != y.idx_prefix || x.idx_history != y.idx_history ||
+            x.idx_max != y.idx_max || x.idx_const != y.idx_const ||
+            x.fill_chunk != y.fill_chunk || x.have_ref != y.have_ref)
+            return false;
+        if (x.has_enc != y.has_enc) return false;
+        if (x.has_enc && (!kfb_same_encoding(x.enc, y.enc) ||
+                          x.sel != y.sel || x.sel_rows != y.sel_rows || x.sel_cols != y.sel_cols))
+            return false;
+    }
+    return true;
+}
+
+/* `k`'s position among `c`'s encoded weight tables. The cell's parts2 pairing states the even
+ * table's w and w_scale, then the odd, so the class is the position divided by two; with the
+ * route's slot = class + 2 * entry, the table's entry e is the routed slot's entry in both
+ * classes (slot / 2). */
+inline int kfb_widx(const KfCase& c, size_t k) {
+    int w = 0;
+    for (size_t i = 0; i < k; ++i)
+        if (c.opd[i].role == RAD_OPD_WTAB && c.opd[i].has_enc) ++w;
+    return w;
+}
+
+/* The payload's entry for operand `k`'s class and the table's entry `e`, or null where the
+ * route does not import it. */
+inline const KfBridgeEntry* kfb_entry(const KfBridge* kb, const KfCase& c, size_t k, int64_t e) {
+    const int cls = kfb_widx(c, k) / 2;
+    for (const KfBridgeEntry& en : kb->entries)
+        if (en.class_idx == cls && (int64_t)en.entry_idx == e) return &en;
+    return nullptr;
+}
+
+/* The entry's four planes are the cell's encoding's planes 0, 3, 1, 2 (codes, table, scale,
+ * scale.1), so the operand's j-th selected plane is the entry's plane named here. The case
+ * match bound the selection to the cell's and kfb_read bound the plane sizes, so nothing is
+ * rechecked per entry. */
+const int kfb_plane_of_enc[4] = { 0, 2, 3, 1 };
+
+/* `e`'s selected planes out of the payload's entry for them, in the operand's own selection
+ * order. False where the route does not import `e`; the caller then draws per the policy the
+ * payload states. */
+inline int kfb_entry_planes(const KfBridge* kb, const KfCase& c, size_t k, int64_t e,
+                      std::vector<std::vector<uint8_t>>* pl) {
+    const KfBridgeEntry* en = kfb_entry(kb, c, k, e);
+    if (!en) return 0;
+    const std::vector<int>& sel = c.opd[k].sel;
+    pl->assign(sel.size(), std::vector<uint8_t>{});
+    for (size_t j = 0; j < sel.size(); ++j) {
+        const int p = sel[j];
+        if (p < 0 || p > 3) return -1;
+        (*pl)[j] = en->planes[(size_t)kfb_plane_of_enc[(size_t)p]];
+    }
+    return 1;
+}
+
+// Policy 1: zero unrouted codes/scales, the same admitted fixed table and scale.1.
+// Zero offsets prove these entries are unread; policy 0 (seeded) is refused at admission.
+inline void kfb_unrouted_planes(const KfBridge* kb, const KfCase& c, size_t k,
+                                std::vector<std::vector<uint8_t>>* pl) {
+    const auto& sel = c.opd[k].sel;
+    pl->resize(sel.size());
+    for (size_t j = 0; j < sel.size(); ++j) {
+        const auto& canonical = kb->entries[0].planes[(size_t)kfb_plane_of_enc[sel[j]]];
+        if (sel[j] == 0 || sel[j] == 1) (*pl)[j].assign(canonical.size(), 0);
+        else (*pl)[j] = canonical;
+    }
+}
+
+
+} // namespace rad
