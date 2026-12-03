@@ -1,0 +1,164 @@
+{
+  "legacy_git_head": "015e0ffa72347ce01229210136b1e942e088b71f",
+  "native_git_identity": "unavailable; supplied source snapshot, exact file hashes below",
+  "files": {
+    "native/libhalo/halo_moe_gemv.hip": {
+      "sha256": "c508feb1da8c98f717df182c8c1f0a98a66e2b938758d792e533c5a7d48f0a15",
+      "ranges": [
+        [
+          25,
+          32
+        ],
+        [
+          256,
+          328
+        ]
+      ]
+    },
+    "native/libhalo/halo_moe_gemm_q.hip": {
+      "sha256": "a030affae7a97714a99d9f83df348dd0c3c9cb8b2587b61e261424439f18176c",
+      "ranges": [
+        [
+          1072,
+          1077
+        ],
+        [
+          1277,
+          1283
+        ],
+        [
+          1423,
+          1442
+        ]
+      ]
+    },
+    "native/libhalo/CMakeLists.txt": {
+      "sha256": "73be1fd88bb1521aa5694e1bf13c41e9a14997c31942fbd2f39c0731ce4c0295",
+      "ranges": [
+        [
+          1,
+          32
+        ]
+      ]
+    },
+    "native/libhalo/halo_rows.cpp": {
+      "sha256": "53a548bcf01f5c2d805511aad7b3efb90480238daccd76dd5c26cfa143292c02",
+      "ranges": [
+        [
+          10157,
+          10169
+        ]
+      ]
+    },
+    "native/libhalo/halo_args.h": {
+      "sha256": "a0dd5c3e773c410a57bdca29d9038334572cd24a0eb6b22a09ef994679676fb6",
+      "ranges": [
+        [
+          279,
+          281
+        ]
+      ]
+    },
+    "native/libr4d/r4d_moe.hip": {
+      "sha256": "3bead1b7135fd160a81679d92d89047441c6aeefb25a7cad58e4506b342bfe75",
+      "ranges": [
+        [
+          1862,
+          1912
+        ],
+        [
+          2876,
+          2898
+        ],
+        [
+          2918,
+          2926
+        ],
+        [
+          2990,
+          3017
+        ],
+        [
+          3229,
+          3245
+        ]
+      ]
+    },
+    "legacy/engines/radiance/components/moe-remote/moe_remote_gpu.h": {
+      "sha256": "41fbbf7070a9875d264f560c50566a87c31644700dd31393933d47e8d8c17261",
+      "ranges": [
+        [
+          51,
+          93
+        ],
+        [
+          867,
+          907
+        ]
+      ]
+    },
+    "legacy/engines/radiance/components/moe-remote/worker_lanes.h": {
+      "sha256": "2b3de785fac23c63766890ad5886e76883a4b1ace7533a3ea13c7ce5506c3d62",
+      "ranges": [
+        [
+          245,
+          257
+        ]
+      ]
+    },
+    "legacy/engines/radiance/components/moe-remote/moe_lane_gemm.h": {
+      "sha256": "5ae34656d34b3831f11f1551adccc1f60776617e8586c85cbee265dda7e1baa0",
+      "ranges": [
+        [
+          28,
+          37
+        ],
+        [
+          378,
+          458
+        ]
+      ]
+    },
+    "legacy/engines/radiance/components/moe-remote/component.toml": {
+      "sha256": "6d44ae93a181965897dbf09b96c48b9f307aae14562539e11ad58d1225c9ab09",
+      "ranges": [
+        [
+          125,
+          131
+        ]
+      ]
+    },
+    "legacy/engines/radiance/components/libr3/native/r4d_moe.hip.rw": {
+      "sha256": "7cb923b075fafc71c56ed5c7bdfc9ea862d7ef8d8bf0480efbeac3910b51f500",
+      "ranges": [
+        [
+          277,
+          320
+        ]
+      ]
+    }
+  },
+  "historical_receipts": [
+    {
+      "path": "docs/evidence/RAD23/R3_MOE_WORKER_GEMV_W4H2.run.json",
+      "sha256": "d90e959a597b55314e4e8359788de7094931663680d7a23ab83c9a9cbcc33630",
+      "performance_admitted": false,
+      "model_line": 16,
+      "admission_line": 5
+    },
+    {
+      "path": "docs/evidence/RAD06/R3_MOE_WORKER_VECIO.run.json",
+      "sha256": "617020de08f8df21bf183efa600cbf23f5ff6a6e7e2655257436ad0d7f151fd1",
+      "performance_admitted": false,
+      "model_line": 16,
+      "admission_line": 5
+    },
+    {
+      "path": "docs/evidence/RAD06/R3_MOE_WORKER_FUSEROUTE.run.json",
+      "sha256": "6f86e9b2dabc3db5e99763f22f9fb4e09045a07cb534423f06dc3e512c01e9e7",
+      "performance_admitted": false,
+      "model_line": 16,
+      "admission_line": 5
+    }
+  ]
+}

@@ -141,6 +141,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 H11 (shared board-energy adapter for the kbench evidence, offline lab only): a local 27B draft was independently reviewed and finished by Codex. Window-clipped counter accumulation, continuity and reset refusal, sparse-cadence and missing-read handling, source units, linear clock alignment, reuse of the existing unit_stress gpu_power.read_state, and an explicit record_energy call that feeds the shipped H10 EvidenceRun. Nine behavioural mutations are caught; the full masked lab suite has only the two stale native-arm KLD failures that predate it. Not proved: device energy support, sampling overhead, A/A noise; kbench_ab does not sample power automatically.
 
+2026-12-03 companion GEMV/transport independent finish: 52-entry candidate and portable source anchors/identity published at docs/evidence/2026-12-02-rum19-f0-f1/preservation-register-gemv-transport.md and register-transport-verification.md. RV4953 considered. No sibling lanes/A2 changes. Full masked core/lab: 1095 passed, 2 unchanged native-KLD arm failures, 12 skipped, 328 subtests. Docs/hygiene and model/catalog guards 54 passed. Quick tooling hygiene remains red on unchanged files. Ready to ship NO; F0/design/cutover/parity gates remain open/UNKNOWN. No GPU, commit or push.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -200,3 +202,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T08:41:00.323624+00:00 (updated-by): Updated: section:notes
 - RV4952
 - 2026-12-03T09:19:34.938551+00:00 (updated-by): Updated: section:notes
+- RV4953
+- 2026-12-03T12:09:06.391002+00:00 (updated-by): Updated: section:notes
