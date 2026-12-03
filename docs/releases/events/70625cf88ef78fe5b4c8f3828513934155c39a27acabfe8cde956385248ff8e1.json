@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_130032_prepare-offline-cross-provider_8209",
+  "files": [
+    "tools/lab/radiance/kbench_ab.py",
+    "tools/lab/radiance/README.md",
+    "tools/tests/lab/test_kbench_ab.py",
+    "docs/evidence/KAB06/README.md",
+    "docs/evidence/KAB06/format-boundary.json",
+    "docs/evidence/KAB06/mutations.json"
+  ],
+  "plan-item-ids": [
+    "KAB06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add exact side-specific logical-cell AA/ABBA joins, physical-row validation and frozen mapping/binding checks. Independent review fixes unearned cross-provider admission: declared transforms/artifact digests cannot attest executed fixture/conversion/full-chain timing, so cell-mode AA records unverified admission and ABBA remains unverified/inconclusive without calling paired speed statistics. Explicitly refuse H13a launch/oracle JSON lacking native convergence/full-chain identity. Eight executed source mutants detected; 73 touched/docs tests and 13 subtests pass. Actual retained H13a JSON receipt/hash boundary checked; final full masked validation recorded separately.",
+  "timestamp-utc": "2026-12-03T13:00:32.997429Z",
+  "user-summary-candidate": "Prepare offline cross-provider report mapping while keeping comparisons unverified until genuine checked conversion-chain measurement receipts exist."
+}

@@ -1584,5 +1584,486 @@ class KbenchABH03Tests(unittest.TestCase):
         self.assertFalse(variant(cases=[]))
 
 
+# ---------------------------------------------------------------------------
+# Blocker 4 of the H13 pilot preparation: cross-provider aa/abba through the
+# validated logical-cell mapping. Two providers, one logical cell, DIFFERENT
+# physical row/dtype keys, both artifacts bound by their v2 identity digests,
+# and named refusals for unmatched/unchecked data. The reports are never
+# normalised: the join is exact equality against the mapping's declared rows.
+# Fake reports only; no card, no device.
+#
+
+X_A_GEOM = ("M=1 N0=1280 K0=2560 N1=1280 K1=2560 parts=2 "
+            "n_expert=512 top_k=10 dtype=w4nl64a8i8h")
+X_B_GEOM = ("M=1 N0=1280 K0=2560 N1=1280 K1=2560 parts=2 "
+            "n_expert=512 top_k=10 dtype=w4nl64a8h")
+
+
+def xreport(path, rows, fixture="synthetic.rkb"):
+    """Pinned-format report. rows: [(kernel, geom, us, verdict, library), ...]."""
+    cell = chr(96)
+    lines = ["# radiance kernel libraries", "",
+             f"- fixture: `{fixture}`, {len(rows)} case(s) recorded synthetic "
+             f"from `synthetic.rad`",
+             "", "## Correctness", "",
+             "| op | kernel | library | domain | geometry | tuned | n | verdict | rel_l2 | tol |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for kernel, geom, us, verdict, lib in rows:
+        lines.append(f"| {cell}moe_gemm_q{cell} | {cell}{kernel}{cell} | {lib} "
+                     f"| device | {cell}{geom}{cell} | - | 1 | {verdict} | 0 | 0.001 |")
+    lines += ["", "## Speed", "",
+              "| op | kernel | library | geometry | device us | host us | min | p90 | n | ±% | MHz | operands | notes |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for kernel, geom, us, verdict, lib in rows:
+        lines.append(f"| {cell}moe_gemm_q{cell} | {cell}{kernel}{cell} | {lib} | "
+                     f"{cell}{geom}{cell} | {us} | - | {us} | {us} | 6 | 0.1 | "
+                     f"1500 | 1 MiB | - |")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def xrow(impl, dtype, step=1):
+    return dict(op="moe_gemm_q", kernel_family=impl,
+                geometry=dict(N0="1280", K0="2560", N1="1280", K1="2560",
+                              parts="2", n_expert="512", top_k="10", dtype=dtype),
+                step_key="M", step=step, operands="1 MiB")
+
+
+def xside(impl, dtype, transform, domain, rowdecl):
+    return dict(domain=domain, implementation=impl, declared_dtype=dtype,
+                declared_a_order="token", layout_transform=transform,
+                operand_shape="M1N0-1280N1-1280K2560E512TK10",
+                strides="token-K2560-sorted-N1280-part640",
+                activation_contract="canonical-bf16-boundary-g128",
+                row=rowdecl)
+
+
+def xcell1(transform_a="bf16-had-i8g-native-layout",
+           transform_b="bf16-had-e4m3-legacy-layout"):
+    cell = dict(op="moe_gemm_q", projection="gate_up", phase="decode",
+                arch="gfx1100", role="helper", tokens=1, top_k=10, n_expert=512,
+                dtype="w4nl64a8i8h", a_order="token", parts=2,
+                comparator="cross-format-chain", boundary_dtype="bf16",
+                operand_shape="M1N0-1280N1-1280K2560E512TK10",
+                sides=dict(a=xside("moe_gemm_w4a8i8", "w4nl64a8i8h", transform_a,
+                                   "native",
+                                   xrow("moe_gemm_w4a8i8", "w4nl64a8i8h")),
+                           b=xside("lane_moe_gemv_w4h2", "w4nl64a8h", transform_b,
+                                   "legacy",
+                                   xrow("lane_moe_gemv_w4h2", "w4nl64a8h"))))
+    return cell
+
+
+def xcell2():
+    cell = xcell1()
+    cell.update(tokens=2, operand_shape="M2N0-1280N1-1280K2560E512TK10")
+    cell["sides"]["a"] = xside("moe_gemm_w4a8i8", "w4nl64a8i8h",
+                               "bf16-had-i8g-native-layout", "native",
+                               xrow("moe_gemm_w4a8i8", "w4nl64a8i8h", step=2))
+    cell["sides"]["b"] = xside("lane_moe_gemv_w4h2", "w4nl64a8h",
+                               "bf16-had-e4m3-legacy-layout", "legacy",
+                               xrow("lane_moe_gemv_w4h2", "w4nl64a8h", step=2))
+    return cell
+
+
+class KbenchABCrossProviderTests(unittest.TestCase):
+    A_ROWS = [("moe_gemm_w4a8i8", X_A_GEOM, "10.0", "ok", "libhalo")]
+    B_ROWS = [("lane_moe_gemv_w4h2", X_B_GEOM, "10.0", "ok", "legacy-lane")]
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.fixture = self.dir / "synthetic.rkb"
+        self.fixture.write_text("FAKE fixture bytes", encoding="utf-8")
+        self.side_a, self.side_b = "ab" * 32, "cd" * 32
+
+    def cells_file(self, cells, name="cells.json"):
+        path = self.dir / name
+        path.write_text(json.dumps(dict(version=1, cells=cells)), encoding="utf-8")
+        return path
+
+    def scope_file(self, cells_path, name="scope.json"):
+        loaded = kbench_ab.load_cells(cells_path)
+        logical = sorted((kbench_ab.logical_case(c) for c in loaded),
+                         key=lambda c: json.dumps(c, sort_keys=True))
+        scope = dict(fixture_sha256=kbench_ab.sha256_file(self.fixture),
+                     device_bdf="0000:03:00.0", cache_policy="fake-warm",
+                     thermal_policy="fake-steady", power_policy="fake-stock",
+                     required_cases=logical)
+        path = self.dir / name
+        path.write_text(json.dumps(scope), encoding="utf-8")
+        return path
+
+    def a_reports(self, count, rows=None, prefix="a"):
+        return [xreport(self.dir / f"{prefix}{i:02}.md", rows or self.A_ROWS)
+                for i in range(count)]
+
+    def b_reports(self, count, rows=None, fixture="synthetic.rkb", prefix="b"):
+        return [xreport(self.dir / f"{prefix}{i:02}.md", rows or self.B_ROWS,
+                        fixture=fixture) for i in range(count)]
+
+    def aa_cmd(self, paths, cells, out):
+        argv = ["aa", "--order", "AA", "--quantile", "0.5", "--confidence", "0.9",
+                "--drift-alpha", "0.2", "--seed", "0", "--iterations", "300",
+                "--max-x-log", "1.0", "--cells", str(cells),
+                "--out", str(out), "--side", self.side_a, "--device", "0",
+                "--scope", str(self.scope_file(cells))]
+        for path in paths:
+            argv += ["--a-report", str(path)]
+        return kbench_ab.main(argv)
+
+    def abba_cmd(self, cal, out, a_paths, b_paths, cells, b_side=None):
+        argv = ["abba", "--order", "ABBA", "--calibration", str(cal),
+                "--cells", str(cells), "--b-side", str(b_side or self.side_b),
+                "--out", str(out), "--side", self.side_a, "--device", "0",
+                "--scope", str(self.scope_file(cells))]
+        for path in a_paths:
+            argv += ["--a-report", str(path)]
+        for path in b_paths:
+            argv += ["--b-report", str(path)]
+        return kbench_ab.main(argv)
+
+    def refuse(self, argv, frag):
+        err = StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(kbench_ab.main(argv), 2,
+                             "expected refusal, got success: " + str(argv[:4]))
+        self.assertIn(frag, err.getvalue())
+        return err.getvalue()
+
+    def test_cross_provider_join_preserves_physical_keys_and_binds_artifacts(self):
+        # 8 flat A reports = 4 AA blocks; 4 A + 4 B = 2 ABBA blocks. The two
+        # providers' rows differ in kernel and dtype: only the validated
+        # mapping joins them, into one logical cell.
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        data = json.loads(cal.read_text(encoding="utf-8"))
+        self.assertEqual(data["mode"], "cells")
+        self.assertEqual(data["cells_sha256"], kbench_ab.sha256_file(cells))
+        self.assertEqual(data["side"], self.side_a)
+        case = next(iter(data["cases"].values()))
+        self.assertEqual((case["status"], case["x_log"]), ("ok", 0.0))
+        binding = next(iter(data["cell_bindings"].values()))
+        self.assertEqual(binding["side"], "a")
+        self.assertEqual(binding["binding"]["row"]["kernel_family"], "moe_gemm_w4a8i8")
+        self.assertEqual(binding["binding"]["declared_dtype"], "w4nl64a8i8h")
+        self.assertEqual(binding["binding"]["layout_transform"],
+                         "bf16-had-i8g-native-layout")
+
+        a_paths = self.a_reports(4, prefix="qa")
+        b_paths = self.b_reports(4, prefix="qb")
+        snapshot_a = a_paths[0].read_text(encoding="utf-8")
+        snapshot_b = b_paths[0].read_text(encoding="utf-8")
+        out = self.dir / "abba.json"
+        self.assertEqual(self.abba_cmd(cal, out, a_paths, b_paths, cells), 0)
+        result = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(result["mode"], "cells")
+        self.assertEqual(result["side"], self.side_a)
+        self.assertEqual(result["b_side"], self.side_b)
+        self.assertEqual(result["cells_sha256"], kbench_ab.sha256_file(cells))
+        self.assertEqual(len(result["reports_a"]), 4)
+        self.assertEqual(len(result["reports_b"]), 4)
+        c0 = result["cases"][0]
+        # The logical key, not a normalised row name, is the case identity.
+        self.assertEqual(c0["key"]["comparator"], "cross-format-chain")
+        self.assertEqual(c0["key"]["boundary_dtype"], "bf16")
+        self.assertTrue(c0["key"]["cell_id"])
+        # Both providers' physical rows and chains are preserved as declared.
+        self.assertEqual(c0["a_binding"]["row"]["kernel_family"], "moe_gemm_w4a8i8")
+        self.assertEqual(c0["a_binding"]["row"]["geometry"]["dtype"], "w4nl64a8i8h")
+        self.assertEqual(c0["b_binding"]["row"]["kernel_family"], "lane_moe_gemv_w4h2")
+        self.assertEqual(c0["b_binding"]["row"]["geometry"]["dtype"], "w4nl64a8h")
+        self.assertEqual(c0["b_binding"]["layout_transform"],
+                         "bf16-had-e4m3-legacy-layout")
+        self.assertEqual(c0["verdict"]["status"], "unverified")
+        self.assertIn("missing-measurement-identity", c0["verdict"]["reason"])
+        self.assertEqual(result["measurement_admission"], "unverified")
+        self.assertEqual(data["measurement_admission"], "unverified")
+        self.assertEqual(result["overall"], "inconclusive")
+        # The original checked reports are intact: the analysis reads, never
+        # rewrites, report names or dtypes.
+        self.assertEqual(a_paths[0].read_text(encoding="utf-8"), snapshot_a)
+        self.assertEqual(b_paths[0].read_text(encoding="utf-8"), snapshot_b)
+
+    def test_unmatched_report_row_is_rejected(self):
+        # A row-only diagnostic row the mapping never declared is unmatched
+        # data: refused by name, never averaged or renamed into a join.
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        b_extra = self.b_reports(4, rows=self.B_ROWS + [
+            ("lane_moe_gemv_rowonly", X_B_GEOM, "5.0", "ok", "legacy-lane")])
+        argv = ["abba", "--order", "ABBA", "--calibration", str(cal),
+                "--cells", str(cells), "--b-side", self.side_b,
+                "--out", str(self.dir / "x.json"), "--side", self.side_a,
+                "--device", "0", "--scope", str(self.scope_file(cells))]
+        argv += [f for p in self.a_reports(4, prefix="qa") for f in ("--a-report", str(p))]
+        argv += [f for p in b_extra for f in ("--b-report", str(p))]
+        self.refuse(argv, "unmatched-row")
+
+    def test_missing_declared_row_is_rejected(self):
+        # Two logical cells; the provider B reports carry only cell 1's row.
+        # The coverage gap names the cell and the absent row.
+        cells = self.cells_file([xcell1(), xcell2()])
+        a2 = [("moe_gemm_w4a8i8", X_A_GEOM, "10.0", "ok", "libhalo"),
+              ("moe_gemm_w4a8i8", X_A_GEOM.replace("M=1", "M=2"), "10.0", "ok",
+               "libhalo")]
+        cal = self.dir / "cal.json"
+        # 10 reports = 5 blocks: per-cell confidence 1-(1-.9)/2 = .95 needs
+        # rank 5 (1-.5**5 = .96875).
+        self.assertEqual(self.aa_cmd(self.a_reports(10, rows=a2), cells, cal), 0)
+        a_paths = self.a_reports(4, rows=a2, prefix="qa")
+        b_paths = self.b_reports(4, prefix="qb")  # only cell 1's B row
+        self.refuse(self.abba_argv(cal, self.dir / "x.json", a_paths, b_paths,
+                                   cells), "missing-row")
+
+    def abba_argv(self, cal, out, a_paths, b_paths, cells, b_side=None):
+        argv = ["abba", "--order", "ABBA", "--calibration", str(cal),
+                "--cells", str(cells), "--b-side", str(b_side or self.side_b),
+                "--out", str(out), "--side", self.side_a, "--device", "0",
+                "--scope", str(self.scope_file(cells))]
+        for path in a_paths:
+            argv += ["--a-report", str(path)]
+        for path in b_paths:
+            argv += ["--b-report", str(path)]
+        return argv
+
+    def test_wrong_transform_after_freeze_is_rejected(self):
+        # The transform is part of the frozen mapping. Renaming it after the
+        # AA freeze re-points the calibration at a different chain: refused.
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        a_paths = self.a_reports(4, prefix="qa")
+        b_paths = self.b_reports(4, prefix="qb")
+        cells_t2 = self.cells_file(
+            [xcell1(transform_a="bf16-had-i8g-native-layout-v2")], "cells-t2.json")
+        self.refuse(self.abba_argv(cal, self.dir / "x.json", a_paths, b_paths,
+                                   cells_t2), "calibration-mapping-differs")
+        # A forged digest alone is not enough: the stale per-cell binding
+        # (row/dtype/transform) is checked against the current mapping too.
+        mutated = json.loads(cal.read_text(encoding="utf-8"))
+        mutated["cells_sha256"] = kbench_ab.sha256_file(cells_t2)
+        forged = self.dir / "cal-forged.json"
+        forged.write_text(json.dumps(mutated), encoding="utf-8")
+        self.refuse(self.abba_argv(forged, self.dir / "y.json", a_paths, b_paths,
+                                   cells_t2), "calibration-binding-differs")
+
+    def test_wrong_provider_is_rejected(self):
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        a_paths = self.a_reports(4, prefix="qa")
+        b_paths = self.b_reports(4, prefix="qb")
+        # The two sides of the comparison are the same artifact: that is the
+        # same provider twice, not a cross-provider comparison.
+        self.refuse(self.abba_argv(cal, self.dir / "x.json", a_paths, b_paths,
+                                   cells, b_side=self.side_a),
+                    "identical-artifacts")
+        # The same physical row declared for BOTH providers: the join could
+        # not say which side a report row came from.
+        same = xcell1()
+        same.update(comparator="same-format", boundary_dtype=None,
+                    dtype="w4nl64a8h")
+        same["sides"]["a"] = xside("moe_gemm_w4a8", "w4nl64a8h", None, "native",
+                                   xrow("moe_gemm_w4a8", "w4nl64a8h"))
+        same["sides"]["b"] = xside("moe_gemm_w4a8", "w4nl64a8h", None, "legacy",
+                                   xrow("moe_gemm_w4a8", "w4nl64a8h"))
+        same_cells = self.cells_file([same], "cells-same.json")
+        self.refuse(self.abba_argv(cal, self.dir / "y.json", a_paths, b_paths,
+                                   same_cells), "cross-provider-row")
+        # Provider B's reports actually carry provider A's physical rows.
+        wrong = self.b_reports(4, rows=self.A_ROWS, prefix="wb")
+        self.refuse(self.abba_argv(cal, self.dir / "z.json", a_paths, wrong,
+                                   cells), "unmatched-row")
+
+    def test_wrong_fixture_is_rejected(self):
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        a_paths = self.a_reports(4, prefix="qa")
+        # Same rows, different recorded fixture: a provenance refusal, named.
+        b_paths = self.b_reports(4, fixture="other.rkb", prefix="qb")
+        self.refuse(self.abba_argv(cal, self.dir / "x.json", a_paths, b_paths,
+                                   cells), "must share the same recorded fixture")
+
+    def test_unchecked_side_is_unverified_not_comparable(self):
+        # Provider B checked only timing (verdict 'timed'): the logical cell
+        # is unverified with a named reason and the run inconclusive -- never
+        # a speed verdict.
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        a_paths = self.a_reports(4, prefix="qa")
+        b_paths = self.b_reports(4, rows=[
+            ("lane_moe_gemv_w4h2", X_B_GEOM, "10.0", "timed", "legacy-lane")],
+            prefix="qb")
+        out = self.dir / "uv.json"
+        self.assertEqual(self.abba_cmd(cal, out, a_paths, b_paths, cells), 0)
+        result = json.loads(out.read_text(encoding="utf-8"))
+        v = result["cases"][0]["verdict"]
+        self.assertEqual(v["status"], "unverified")
+        self.assertIn('"timed"', v["reason"])
+        self.assertEqual(result["cases"][0]["b_verdicts"], ["timed"] * 4)
+        self.assertEqual(result["overall"], "inconclusive")
+
+    def test_row_declaration_schema_refusals_are_named(self):
+        def load(mutate, name="schema.json"):
+            cells = [xcell1()]
+            mutate(cells[0])
+            return kbench_ab.load_cells(self.cells_file(cells, name))
+
+        def expect(mutate, code):
+            with self.assertRaisesRegex(kbench_ab.CellsError, code):
+                load(mutate)
+
+        expect(lambda c: c["sides"]["a"]["row"].update(op="other_op"),
+               "row-op-mismatch")
+        expect(lambda c: c["sides"]["a"]["row"].update(kernel_family="other_kernel"),
+               "row-kernel-mismatch")
+        expect(lambda c: c["sides"]["a"]["row"]["geometry"].update(dtype="bf16"),
+               "row-dtype-mismatch")
+        expect(lambda c: c["sides"]["a"]["row"].update(step_key="n"),
+               "not a parser size key")
+        expect(lambda c: c["sides"]["a"]["row"]["geometry"].update(M="8"),
+               "step_key appears in geometry")
+        # The same physical row pooled into two cells is refused by name:
+        dup = [xcell1(), xcell2()]
+        dup[1]["sides"]["a"]["row"] = json.loads(json.dumps(
+            dup[0]["sides"]["a"]["row"]))
+        with self.assertRaisesRegex(kbench_ab.CellsError, "duplicate-row"):
+            kbench_ab.load_cells(self.cells_file(dup, "dup2.json"))
+        # A row-less mapping still validates (the pilot-cell shape); the
+        # analyzer, not the schema, requires the row declaration.
+        norow = [xcell1()]
+        for side in norow[0]["sides"].values():
+            del side["row"]
+        loaded = kbench_ab.load_cells(self.cells_file(norow, "norow.json"))
+        self.assertNotIn("row", loaded[0]["sides"]["a"])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8),
+                                     self.cells_file([xcell1()], "c2.json"), cal), 0)
+        self.refuse(self.abba_argv(cal, self.dir / "x.json",
+                                   self.a_reports(4, prefix="qa"),
+                                   self.b_reports(4, prefix="qb"),
+                                     self.cells_file(norow, "norow2.json")),
+                    "missing-row-declaration")
+
+    def test_calibration_mode_mismatch_and_argument_pairing(self):
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        a_paths = self.a_reports(4, prefix="qa")
+        b_paths = self.b_reports(4, prefix="qb")
+        # An exact-keys calibration (no --cells) cannot be consumed by the
+        # cross-provider join, and the reverse is refused too.
+        exact_scope = dict(fixture_sha256=kbench_ab.sha256_file(self.fixture),
+                           device_bdf="0000:03:00.0", cache_policy="fake-warm",
+                           thermal_policy="fake-steady", power_policy="fake-stock",
+                           required_cases=[kbench_ab.key_object(k)
+                                           for k in kbench_ab.parse_report(a_paths[0])])
+        exact = self.dir / "scope-exact.json"
+        exact.write_text(json.dumps(exact_scope), encoding="utf-8")
+        argv = ["aa", "--order", "AA", "--quantile", "0.5", "--confidence", "0.9",
+                "--drift-alpha", "0.2", "--seed", "0", "--iterations", "300",
+                "--max-x-log", "1.0", "--out", str(self.dir / "cal-exact.json"),
+                "--side", self.side_a, "--device", "0", "--scope", str(exact)]
+        argv += [f for p in self.a_reports(8, prefix="ra") for f in ("--a-report", str(p))]
+        err = StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(kbench_ab.main(argv), 0)
+        self.refuse(self.abba_argv(self.dir / "cal-exact.json", self.dir / "x.json",
+                                   a_paths, b_paths, cells),
+                    "calibration-mode-mismatch")
+        # --cells and --b-side travel together.
+        no_bside = self.abba_argv(cal, self.dir / "y.json", a_paths, b_paths, cells)
+        no_bside[no_bside.index("--b-side") + 1:no_bside.index("--b-side") + 2] = []
+        no_bside.pop(no_bside.index("--b-side"))
+        self.refuse(no_bside, "together")
+
+
+    def test_row_only_ok_labels_cannot_admit_measurement(self):
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        # A seemingly huge win still cannot manufacture executed conversions.
+        b = self.b_reports(4, rows=[
+            ("lane_moe_gemv_w4h2", X_B_GEOM, "0.01", "ok", "legacy-lane")])
+        with patch.object(kbench_ab, "paired_verdict",
+                          side_effect=AssertionError("unadmitted measurement")):
+            out = self.dir / "result.json"
+            self.assertEqual(self.abba_cmd(cal, out, self.a_reports(4), b, cells), 0)
+        result = json.loads(out.read_text())
+        self.assertEqual(result["overall"], "inconclusive")
+        self.assertIn("missing-measurement-identity",
+                      result["cases"][0]["verdict"]["reason"])
+
+    def test_later_block_coverage_cannot_disappear(self):
+        cells = self.cells_file([xcell1()])
+        cal = self.dir / "cal.json"
+        self.assertEqual(self.aa_cmd(self.a_reports(8), cells, cal), 0)
+        b = self.b_reports(4)
+        xreport(b[-1], [
+            ("extra", X_B_GEOM, "5", "ok", "legacy-lane")])
+        out = self.dir / "result.json"
+        self.refuse(self.abba_argv(cal, out, self.a_reports(4), b, cells),
+                    "same cases")
+        self.assertFalse(out.exists())
+
+    def test_a_side_coverage_is_checked_before_calibration(self):
+        cells = self.cells_file([xcell1(), xcell2()])
+        out = self.dir / "missing-aa.json"
+        err = StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(self.aa_cmd(self.a_reports(10), cells, out), 2)
+        self.assertIn("missing-row", err.getvalue())
+        self.assertIn("side a", err.getvalue())
+        self.assertFalse(out.exists())
+        cells = self.cells_file([xcell1()], "one.json")
+        paths = self.a_reports(8, rows=self.A_ROWS + [
+            ("extra", X_A_GEOM, "5", "ok", "libhalo")])
+        err = StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(self.aa_cmd(paths, cells, out), 2)
+        self.assertIn("unmatched-row", err.getvalue())
+        self.assertIn("provider a", err.getvalue())
+        self.assertFalse(out.exists())
+
+    def test_two_cell_calibration_retains_multiplicity(self):
+        cells = self.cells_file([xcell1(), xcell2()])
+        cal = self.dir / "cal.json"
+        rows = self.A_ROWS + [("moe_gemm_w4a8i8", X_A_GEOM.replace("M=1", "M=2"),
+                               "10", "ok", "libhalo")]
+        self.assertEqual(self.aa_cmd(self.a_reports(10, rows=rows), cells, cal), 0)
+        data = json.loads(cal.read_text())
+        self.assertEqual(data["familywise"]["cells"], 2)
+        self.assertAlmostEqual(data["familywise"]["per_cell_confidence"], .95)
+        for record in data["cases"].values():
+            self.assertEqual(record["x_log_rank"], 5)
+            self.assertEqual(record["n"], 5)
+
+    def test_h13a_json_is_not_a_native_report(self):
+        # The schema and field names are from legacy_lane_h13a.md. Deliberately
+        # synthetic host inputs, never a claim that a provider executed.
+        launch = dict(schema=1, case="M1-E512-TK10-N1280-K2560-W4H2",
+                      kernel="r3_moe_gpu::lane_moe_gemv_w4h2<true>",
+                      measurement_only=True, oracle_checked=False,
+                      batch_us=[10.0] * 6, batches_requested=6, reps=10)
+        oracle = dict(schema=1, reference="e4m3", checked_elements=12800,
+                      status="pass", device_execution_verified=False,
+                      launch_receipt_supplied=True)
+        for name, data in (("launch.json", launch), ("oracle.json", oracle)):
+            path = self.dir / name
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "unsupported-measurement-format"):
+                kbench_ab.convergence_receipt(path)
+        # Native Markdown remains parseable as an offline report; do not
+        # translate either JSON document into that representation.
+        self.assertTrue(kbench_ab.convergence_receipt(self.a_reports(1)[0])[
+            "all_converged"])
+
+
 if __name__ == "__main__":
     unittest.main()
