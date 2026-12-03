@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261203_100215_one-legacy-w4h2-measurement-ca_6987",
+  "files": [
+    "tools/lab/radiance/legacy_lane_bench.hip",
+    "tools/lab/radiance/legacy_lane_bench_contract.h",
+    "tools/lab/radiance/w4_decode_cell.py",
+    "tools/lab/radiance/legacy_lane_h13a.md",
+    "tools/lab/radiance/README.md",
+    "tools/tests/lab/test_w4_decode_cell.py",
+    "docs/reference/tooling/TOOL_DISPOSITION.md",
+    "docs/evidence/H13a/README.md",
+    "docs/evidence/H13a/proof.json"
+  ],
+  "plan-item-ids": [
+    "KAB02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "H13a extends only the opt-in H06/H07 lab adapter with fixed M1/E512/TK10 N1280/K2560 W4H2 GU execution: guarded planes, runtime-slot H04 route decoding, canonical operand format, cached observed caps, production template enqueue, bounded event batches, separate checked launch, full exit receipt and raw BF16 output. Host sibling derives independent E4M3/INT8 references and exact-byte receipt binding. Final focused 11 tests, 8 killed source mutants, existing 2 tests and original 3874 oracle checks pass; dual gfx1100/gfx1030 compile succeeds. Broad lab/docs 519 pass/12 skip/187 subtests with 2 unchanged stale native-reference failures; H04 external 58 tests/75 subtests pass. No device launch or performance qualification. H04 integration, KAB02 sibling-ID reconciliation and independent review remain pending.",
+  "timestamp-utc": "2026-12-03T10:02:15.657996Z",
+  "user-summary-candidate": "One legacy W4H2 measurement case now has an executable guarded adapter and host output oracle, with offline tests and builds for two ISAs. Card execution and integration remain unverified; no speed claim."
+}

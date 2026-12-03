@@ -363,3 +363,17 @@ class StressTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_telemetry_reuses_gpu_power_state_reader():
+    from bigcherry.hardware import ai_probe, gpu_power, power_probe
+    from types import SimpleNamespace
+    state = {"controls": {"power_cap_w": 10}, "identity": {"device": "fake"},
+             "default_cap_uw": 10}
+    with patch.object(ai_probe, "snapshot", return_value=(state, Path("fake-hwmon"))), \
+         patch.object(ai_probe, "telemetry_sample", return_value={}), \
+         patch.object(power_probe, "read_int", return_value=SimpleNamespace(value=None, status="unreadable")), \
+         patch.object(gpu_power, "read_state", return_value=gpu_power.State(power_cap_uw=10)) as read:
+        row = us.read_telemetry("fake-device")
+    read.assert_called_once_with("fake-device", "amdgpu", "fake-hwmon")
+    assert row["power_state"]["power_cap_uw"] == 10

@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_102205_tighten-experimental-w4h2-laun_3333",
+  "files": [
+    "tools/lab/radiance/w4_decode_cell.py",
+    "tools/tests/lab/test_w4_decode_cell.py",
+    "tools/lab/radiance/legacy_lane_h13a.md",
+    "docs/evidence/H13a/README.md",
+    "docs/evidence/H13a/proof.json",
+    "docs/planning/active/run-kernel-ab/KAB03.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "KAB03",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Independent H13a finish refuses negative observed resource sizes, invalid device/PCI metadata and ISA-inconsistent warp size in success receipts. Regression and eight actual source-behaviour mutation probes pass; original sources unchanged by probes. Masked focused 12 tests; broad 521 pass, 12 skip, 204 subtests, two unchanged queue-3/40 native KLD reference-arm failures. Explicit sibling H04 plus disposition 71 pass/75 subtests. Planning authority replaces erroneous local H13a KAB02 with KAB03, preserves author history and main H13 KAB02. Earlier write-once event chg_20261203_100215_one-legacy-w4h2-measurement-ca_6987 refers to the original local identity; H13a scope belongs to KAB03. Verified unchanged HIP/source/binary compile receipts reused. H04 PR #2140 open; canonical integration and all card parity gates remain unverified.",
+  "timestamp-utc": "2026-12-03T10:22:05.577643Z",
+  "user-summary-candidate": "Tighten experimental W4H2 launch receipt checks and independently verify offline coverage; canonical H04 integration and hardware qualification remain pending."
+}
