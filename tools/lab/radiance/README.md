@@ -557,6 +557,92 @@ instantiations force both projections and every template through compilation;
 there is no execution option. No route payload, device correctness, timing,
 production selection, or worker replay fidelity is proved by these checks.
 
+### H10 evidence and offline budgets
+
+`PYTHONPATH=tools python3 -m lab.radiance.kbench_ab run ... --emit-evidence RUN_ID`
+(and `probe`/`compare`) writes an opt-in bundle beside the output, under
+`evidence/RUN_ID`. Use a fresh run ID/directory per attempt. A bundle is partial
+until its final `sha256sums.txt` lands. Each completed cell replaces its JSONL
+snapshot atomically; completed bundles are sealed. `run` and `probe` describe
+process execution only; they do not qualify correctness or performance.
+Comparison evidence records missing, invalid and unverified cells as nonpass.
+Its `fixture_provenance_sha256` hashes the report provenance text, not fixture
+bytes; the original fixture digest is unavailable from a report alone.
+
+`... kbench_ab evidence RUN_DIR --verify` checks file hashes and record shape;
+`... kbench_ab evidence RUN_DIR --compact --out STAGING_DIR` emits a small
+receipt and summary outside the source bundle. Inspect before publishing via
+the existing `bigcherry.core.paths.evidence_dir` owner. Raw reports and run.json
+stay local and may contain environment values or host paths; archive under the
+owning run's retention policy, never copy raw captures into Git automatically.
+This module is lab-only, not a release qualification or activation API.
+
+`... kbench_ab budget --plan PLAN.json [--probe PROBE.json]
+[--history HISTORY.json] [--power POWER.json] --out estimate.json` performs no
+hardware access. Plan version 1 has `cells` (`id`, `geometry_class`, optional
+`architecture`), distinct physical `cards`, two `arms`, `aa_blocks`, `ab_blocks`
+and optional nonnegative `setup_s`, `cooldown_s`, `transfer_s`, `cleanup_s`,
+`buffer_s`, `build_cpu_s`. Each cell has two check passes, two windows per AA
+block and four per ABBA block. Setup/cooldown are per block; transfer/cleanup/
+buffer are run totals; builds are off-card CPU time. Probe has `geometry_class`,
+`wall_s` and matching `architecture` when scoped. History maps class to seconds
+samples, or architecture to that map. The estimator uses a matching probe then
+empirical p90 history. Missing observations yield an incomplete lower subtotal,
+not a reservation budget. Power has `watts_low`, `watts_high`, `source`; omitted
+power is unknown. Watts are per board, not aggregate host power.
+
+Only serial shared-card L0–L3 schedules are supported: all listed cards are held
+for the whole window. L0 permits no cards and reports zero card time. Parallel
+schedules and L4 load/restore lifecycle forecasts are refused. This H10 scope
+does not implement the design's full L4 cost model, convergence/provenance
+schema, raw archive retrieval, or forecast/actual reconciliation.
+
+### H01–H03 offline receipts
+
+The versioned `sides`, `cells`, `receipt`, `aa` and `abba` commands are offline
+validation tools. `run`/`probe` retain the v1 execution manifest; the v2 side
+resolver is not a device executor. V1 parsing/comparison is retained. Resume
+now binds selected libraries, fixture bytes and each fresh attempt receipt;
+old or mismatched manifests are refused. Attempts preserve failed outputs.
+
+`aa` and `abba` require `--scope scope.json` in addition to the registered side
+artifact digest and device index. Scope contains exactly `fixture_sha256`,
+`device_bdf` (canonical PCI BDF), `cache_policy`, `thermal_policy`, `power_policy`
+(safe identifiers for the owner's registered policies), and `required_cases`
+(the nonempty list of full parsed case keys: op, kernel_family, geometry,
+step_key, step, operands). Both commands require the full registered case set;
+changing fixture content, cache, thermal or power policy invalidates reuse.
+These are caller declarations, not measured hardware receipts: the caller must
+supply evidence for the declared regime. The within-pair trend test does not
+prove freedom from common-mode drift.
+
+`kbench_statistics.py` owns the pure block statistics, exercised by the harness
+host tests. Confidence denotes one-sided coverage; AA uses a supported binomial
+order-statistic rank and AB bootstraps whole blocks. The familywise correction
+and resolution ceiling are registered before comparison. Unchecked or capped
+cases cannot qualify a candidate. No device or performance qualification is
+established by these offline commands.
+
+For reusable `run`/`probe` receipts, pass `--case-plan plan.json`, mapping side
+labels `a`/`b` to op names to nonempty lists of full parsed case keys (the same
+key shape as `required_cases`). The plan is part of the effective configuration;
+partial attempts fail and resume requires the complete registered list. A v1
+run without a plan can still execute, but its outputs are never reused. This is
+an intentional fail-closed resume change; the report formats are unchanged.
+Native v2 sides must declare ABI, SDK, compiler, toolchain and source digest;
+these are provenance declarations, not a host inference of device compatibility.
+
+Logical cells require a common `operand_shape` reference alongside token/expert
+geometry. It is included in cell identity; changing implementation names alone
+does not change identity. Concrete uniqueness also covers each side's physical
+shape, strides, activation contract and layout transform. Build-id sides declare
+ordered `libraries` and ABI/SDK/compiler/source/toolchain provenance just like
+native library sides, and validate their build receipt through the existing
+build owner before hashing the selected library bytes.
+
+Every concrete cell side must declare `operand_shape`, `strides` and
+`activation_contract`. A same-format physical shape must match the common
+logical shape; missing declarations and incompatible operands are refused.
 ### H11 shared energy adapter (RUM19)
 
 `kbench_power.py` consumes existing `unit_stress.read_telemetry` records;
