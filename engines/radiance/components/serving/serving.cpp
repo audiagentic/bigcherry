@@ -188,7 +188,7 @@ const std::vector<Field>& schema_fields() {
             "launcher --checkpoint-interval 4096", "derived", "startup-only", 1);
         add("engine.kv_cache_dtype", "string", "bf16_i8",
             "bf16 keys, int8 values: the standard KV cache (owner, 2026-11-29)", "policy", "startup-only", 0, 0,
-            {"bf16", "fp8", "fp8_v4", "k6_v4", "bf16_fp8", "bf16_i8"});   // the engine's --kv-cache-dtype values (bf16: 16-bit K and V)
+            {"bf16", "fp8", "fp8_v4", "k6_v4", "bf16_fp8", "bf16_i8", "i8"});
         add("engine.num_speculative_tokens", "integer", 3,
             "launcher --num-speculative-tokens 3; model MTP depth",
             "derived", "startup-only", 0, 64);

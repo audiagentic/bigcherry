@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_233038_serving-accepts-radiances-i8_9115",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/generated/v3/contract.fingerprint",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json",
+    "docs/design/serving-manifest-v2/serving-fields.md"
+  ],
+  "plan-item-ids": [
+    "RSC01",
+    "RSC08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Expose Radiance's plain i8 KV dtype through serving resolution and the typed manifest contract. Exercise the native inspector through manifest publication with an i8 cache setting.",
+  "timestamp-utc": "2026-12-03T23:30:38.963168Z",
+  "user-summary-candidate": "Serving accepts Radiance's i8 cache option for int8 keys and values."
+}

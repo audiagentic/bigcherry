@@ -1642,7 +1642,7 @@ void session_engine_plan(Fixture& t) {
         std::reverse(expected_kernels.begin(), expected_kernels.end());
         const int native_port = select_free_port();
         const Json execution_settings = {
-            {"max_batched_tokens", 384}, {"checkpoint_interval", 1536}, {"kv_dtype", "bf16"},
+            {"max_batched_tokens", 384}, {"checkpoint_interval", 1536}, {"kv_dtype", "i8"},
             {"ngram_placement", session_resolved.values.at("engine").at("ngram_placement")},
             {"speculative_tokens", 2}, {"rope_scaling", "yarn:4"}, {"prefix_resume", "exact"},
             {"prefill_interleave", 1}, {"kv_cache_method", "copy-all"}};   // the inspector's one optional setting
@@ -1905,7 +1905,7 @@ void session_engine_plan(Fixture& t) {
                             engine.runtime.kernels == expected_kernels.get<std::vector<std::string>>() &&
                             engine.scheduler.max_num_batched_tokens == 384 &&
                             engine.scheduler.checkpoint_interval == 1536 &&
-                            engine.execution.kv_cache_dtype == bc::serving::v2::KvCacheDtype::kBf16 &&
+                            engine.execution.kv_cache_dtype == bc::serving::v2::KvCacheDtype::kI8 &&
                             engine.execution.num_speculative_tokens == 2 &&
                             engine.execution.rope_scaling == "yarn:4" &&
                             engine.execution.prefix_resume == bc::serving::v2::PrefixResume::kExact &&
