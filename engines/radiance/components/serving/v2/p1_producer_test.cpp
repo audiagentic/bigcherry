@@ -34,5 +34,8 @@ int main() {
   bad = request;
   bad["margin"]["evidence"] = "";
   rejected(bad, "margin.evidence");
-  rejected(request, "missing measuring-start artifact");   // the request names files that do not exist
+  // Retained history above context times concurrency reaches artifact validation too.
+  bad = request;
+  bad["retention_target_tokens"] = 1000000000;
+  rejected(bad, "missing measuring-start artifact");   // the request names files that do not exist
 }

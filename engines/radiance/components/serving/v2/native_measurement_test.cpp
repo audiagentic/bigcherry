@@ -1,4 +1,5 @@
 #include "v2/native_measurement.h"
+#include "ledger.h"
 
 #include "v2/s8_rules.h"
 #include "worker_footprint.h"
@@ -70,6 +71,23 @@ int main() {
   assert(j.at("resource_inputs").at("unowned_expert_bytes") == 1024);
   assert(j.at("resource_inputs").at("resident_other_bytes") == 2048);
   assert(j.at("scope").at("kv_bytes_per_token") == 10);
+
+  // Retained history is independent of concurrent request capacity.
+  in.scope.retention_target_tokens = 1024;
+  auto history = produce_native_measurement(in);
+  assert(history && history.value().measured.scope.retention_target_tokens == 1024);
+
+  // Contract uint boundary, independent of context times concurrency.
+  in.scope.retention_target_tokens = bc::serving::kWireUintMax;
+  auto boundary = produce_native_measurement(in);
+  assert(boundary && nlohmann::json::parse(boundary.value().s11_wire_json).at("scope").at("retention_target_tokens") == bc::serving::kWireUintMax);
+  in.scope.retention_target_tokens = bc::serving::kWireUintMax + 1;
+  auto refused = produce_native_measurement(in);
+  assert(!refused && refused.error().path == "scope.retention_target_tokens");
+  assert(refused.error().message == "retention_target_tokens exceeds wire uint range");
+  in.scope.retention_target_tokens = 0;
+  assert(produce_native_measurement(in));
+  in.scope.retention_target_tokens = 1024;
 
   // Helper case
   NativeHelper h;

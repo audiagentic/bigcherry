@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_005723_measurement-publication-reject_7495",
+  "files": [
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/v2/p1_measurement.cpp",
+    "engines/radiance/components/serving/v2/native_measurement.cpp",
+    "engines/radiance/components/serving/v2/p1_measurement_test.cpp",
+    "engines/radiance/components/serving/v2/native_measurement_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC33"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Restore count/safe wire-range validation of retained tokens in both measurement publishers using the binary64-derived uint ceiling shared with host KV sizing. Test maximum acceptance, maximum-plus-one named rejection and zero acceptance; clarify one-block ledger minimum.",
+  "timestamp-utc": "2026-12-03T00:57:23.156829Z",
+  "user-summary-candidate": "Measurement publication rejects retained-token values beyond the contract integer range while allowing history above concurrent request capacity."
+}

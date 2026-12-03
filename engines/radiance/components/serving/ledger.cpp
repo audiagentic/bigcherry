@@ -142,7 +142,7 @@ Ledger host_ledger(const LedgerInputs& in) {
         slots -= give;
         room = room_with(slots);
         ck_why = "shrunk from " + std::to_string(planned) + " (" + ck.share + ") to " + std::to_string(slots) +
-                 " slot(s) so the host KV tier keeps one full-length session" +
+                 " slot(s) so the host KV tier keeps its minimum allocation" +
                  (slots == ck.floor_slots ? ", reaching the floor" : "");
     }
 
@@ -154,8 +154,8 @@ Ledger host_ledger(const LedgerInputs& in) {
     } else if (tier_first ? tier_bytes == 0 : room.bytes < in.min_tier_bytes) {
         tier_why = "the room left (" + std::to_string(room.bytes / kMiB) + " MiB under " + room.limit +
                    ", with the checkpoint store at its floor of " + std::to_string(slots) +
-                   " slot(s)) is less than one full-length session's KV (" + std::to_string(mib_up(in.min_tier_bytes)) +
-                   " MiB), so the tier would hold no whole session";
+                   " slot(s)) is less than the minimum host KV allocation (" + std::to_string(mib_up(in.min_tier_bytes)) +
+                   " MiB), so the tier would hold less than its minimum allocation";
     } else if (tier_first) {
         out.host_kv_mib = tier_bytes / kMiB;
         tier_why = tier_bytes == in.tier_target_bytes
@@ -177,30 +177,34 @@ Ledger host_ledger(const LedgerInputs& in) {
 HostKvSize host_kv_auto(const HostKvDemand& d, uint64_t room_mib) {
     if (!d.slot_bytes || !d.block_tokens)
         return {0, "the prefix cache indexes no paged KV group, so there is nothing a host tier could hold"};
-    constexpr uint64_t kMax = std::numeric_limits<uint64_t>::max();
-    // MiB, rounded up, of the slots `tokens` need; saturates instead of wrapping.
-    const auto mib_of = [&](unsigned __int128 slots) -> uint64_t {
-        const unsigned __int128 limit = static_cast<unsigned __int128>(kMax) * kMiB;
-        if (slots > limit / d.slot_bytes) return kMax;
-        return static_cast<uint64_t>((slots * d.slot_bytes + kMiB - 1) / kMiB);
-    };
-    const auto slots_of = [&](uint64_t tokens) -> uint64_t {
-        return tokens / d.block_tokens + (tokens % d.block_tokens ? 1 : 0);
-    };
-    // A slot holds one session's block: sessions do not share the partly filled last one.
-    const uint64_t working_set = mib_of(static_cast<unsigned __int128>(d.max_sessions) * slots_of(d.max_context));
-    const uint64_t pool_and_one =
-        mib_of(static_cast<unsigned __int128>(slots_of(d.pool_tokens)) + slots_of(d.max_context));
-    const uint64_t size = std::min(working_set, room_mib);
-    const std::string sizes = "working set " + std::to_string(working_set) + " MiB (" +
-                              std::to_string(d.max_sessions) + " sessions x " + std::to_string(d.max_context) +
-                              " tokens), host room " + std::to_string(room_mib) +
-                              " MiB after consumers and the checkpoint store, the VRAM pool plus one session " +
-                              std::to_string(pool_and_one) + " MiB";
-    if (size < pool_and_one)
-        return {0, "off: " + std::to_string(size) +
-                       " MiB would not hold what the VRAM pool holds and one full-length session more; " + sizes};
-    return {size, (size == working_set ? "the whole working set; " : "all the host room; ") + sizes};
+    // Finished conversations are independent of concurrency. A stateful hit needs a surviving
+    // checkpoint: at most one full context per checkpoint slot can remain independently resumable.
+    // A pure paged cache has no finite workload cap; history keeps accumulating.
+    const uint64_t max_bytes = kWireUintMax;
+    uint64_t cap_mib = max_bytes / kMiB;
+    std::string cap_why = "the manifest's exact integer byte capacity";
+    if (d.checkpoint_slots) {
+        const uint64_t blocks = d.max_context / d.block_tokens + (d.max_context % d.block_tokens != 0);
+        const auto slots = static_cast<unsigned __int128>(blocks) * d.checkpoint_slots;
+        if (slots <= max_bytes / d.slot_bytes) {
+            const uint64_t useful_bytes = static_cast<uint64_t>(slots) * d.slot_bytes;
+            const uint64_t useful_mib = (useful_bytes + kMiB - 1) / kMiB;
+            if (useful_mib < cap_mib) {
+                cap_mib = useful_mib;
+                cap_why = "the checkpoint-backed history capacity (" + std::to_string(d.checkpoint_slots) +
+                          " slots x " + std::to_string(d.max_context) + " tokens)";
+            }
+        }
+    }
+    const uint64_t size = std::min(room_mib, cap_mib);
+    const auto bytes = static_cast<unsigned __int128>(size) * kMiB;
+    if (bytes < d.slot_bytes)
+        return {0, "off: host room cannot hold one paged KV block (" + std::to_string(d.slot_bytes) +
+                       " bytes); host room " + std::to_string(room_mib) + " MiB"};
+    return {size, std::string(room_mib <= cap_mib ? "all the host room" : cap_why) +
+                      "; " + std::to_string(room_mib) +
+                      " MiB after consumers and the checkpoint store; finished conversations add to retained history, "
+                      "independent of concurrent sessions and the VRAM pool"};
 }
 
 }  // namespace bc::serving
