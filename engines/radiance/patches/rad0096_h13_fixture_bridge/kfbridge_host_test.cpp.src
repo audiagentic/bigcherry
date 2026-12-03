@@ -1,0 +1,801 @@
+/* kfbridge_host_test.cpp -- the host behavior of the KFB1 exact-byte bridge payload (KAB06).
+ *
+ * The payload module is the part of the bridge a machine can judge without a card: a writer that
+ * refuses to emit what its own reader refuses, a reader that refuses, before it allocates or
+ * trusts anything, a wrong magic or version, a cell it does not serve, a length that does not
+ * match, a digest it cannot reproduce, a route it cannot map, a slot map it cannot translate,
+ * an entry it does not import or imports twice, and a transform it does not read; and an export
+ * that writes the complete checked output only after every status it claims has been set.
+ * That is what this test runs, on the host, against the real module: a deterministic
+ * fixed-cell payload (non-identity slot map, ten routed entries) written and read back, and
+ * roughly a hundred single-field corruptions, each of which must be refused by name.
+ *
+ * The test constructs its own copy of the cell's case descriptor, capture and planes; it does
+ * not reach into the module's internals. If the two copies drift, the roundtrip fails, which is
+ * the point of holding them separately.
+ *
+ * Build: the core's unit-test target links only tools/kfbridge.cpp with this file (no plugins,
+ * no device), so the case runs wherever a C++ compiler runs.
+ */
+#include "kfbridge.h"
+#include "kfbridge_replay.h"
+#include "rad_test.h"
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+using namespace rad;
+
+namespace kfbt {
+
+/* ---------------------------------------------------------------- the fixture
+ *
+ * Ten routes, a deliberately non-identity model-expert to runtime-slot map, and one token: the
+ * shape of the H13 cell's capture, deterministically. */
+const int kExperts[10] = { 7, 130, 222, 341, 400, 49, 501, 88, 200, 33 };
+uint16_t kSlotOf(int e) { return (uint16_t)(((e * 13 + 5) % 512 + 512) % 512); }
+
+void put32(std::vector<uint8_t>* v, size_t off, uint32_t x) {
+    (*v)[off + 0] = (uint8_t)x;
+    (*v)[off + 1] = (uint8_t)(x >> 8);
+    (*v)[off + 2] = (uint8_t)(x >> 16);
+    (*v)[off + 3] = (uint8_t)(x >> 24);
+}
+
+std::array<uint8_t, 32> shab(const std::vector<uint8_t>& v) {
+    std::array<uint8_t, 32> h{};
+    kfb_sha256(v.data(), v.size(), h.data());
+    return h;
+}
+
+std::string hexb(const std::array<uint8_t, 32>& h) {
+    static const char* d = "0123456789abcdef";
+    std::string s(64, '0');
+    for (int i = 0; i < 32; ++i) {
+        s[2 * i] = d[h[i] >> 4];
+        s[2 * i + 1] = d[h[i] & 15];
+    }
+    return s;
+}
+
+/* The encoding the cell's weight tables carry, as the test states it: affine, rotated by the
+ * 128-wide FWHT, codes over the table, one E4M3 scale per 64 codes, one F32 second-level scale
+ * for the whole tensor. */
+RadEncoding make_enc() {
+    RadEncoding e{};
+    std::strncpy(e.scheme, "affine", RAD_ENC_STR);
+    std::strncpy(e.transform, "fwht128", RAD_ENC_STR);
+    e.n_planes = 4;
+    std::strncpy(e.plane[0].role, "codes", RAD_ENC_STR);
+    e.plane[0].dtype = RAD_U4;
+    e.plane[0].kind = RAD_PLANE_TILED;
+    e.plane[0].block[0] = 1; e.plane[0].block[1] = 1;
+    std::strncpy(e.plane[1].role, "scale", RAD_ENC_STR);
+    e.plane[1].dtype = RAD_F8E4M3;
+    e.plane[1].kind = RAD_PLANE_TILED;
+    e.plane[1].block[0] = 1; e.plane[1].block[1] = 64;
+    std::strncpy(e.plane[2].role, "scale.1", RAD_ENC_STR);
+    e.plane[2].dtype = RAD_F32;
+    e.plane[2].kind = RAD_PLANE_TILED;
+    e.plane[2].block[0] = 0; e.plane[2].block[1] = 0;
+    std::strncpy(e.plane[3].role, "table", RAD_ENC_STR);
+    e.plane[3].dtype = RAD_F32;
+    e.plane[3].kind = RAD_PLANE_TABLE;
+    e.plane[3].extent[0] = 1; e.plane[3].extent[1] = 16;
+    return e;
+}
+
+KfOperand make_table_opd(uint32_t dtype, int64_t n, int64_t m, int64_t k,
+                         int sel0, int sel1, int64_t rows0, int64_t cols0,
+                         int64_t rows1, int64_t cols1) {
+    KfOperand o;
+    o.role = RAD_OPD_WTAB;
+    o.dtype = dtype;
+    o.shape = { 256, n, m * k };
+    o.fill = KF_FILL_NORMAL;
+    o.idx_max = 0;
+    o.has_enc = true;
+    o.enc = make_enc();
+    o.sel = { sel0, sel1 };
+    o.sel_rows = { rows0, rows1 };
+    o.sel_cols = { cols0, cols1 };
+    return o;
+}
+
+/* The cell's case, as the test states it: the op's own description at the cell's parameters. */
+KfCase make_cell_case() {
+    KfCase c;
+    c.op = "moe_gemm_q";
+    c.seed = 17;
+    c.m = 1;
+    c.band = "h13w4";
+    auto ip = [](const char* k, long long v) {
+        KfParam p; p.key = k; p.kind = RAD_P_INT; p.i = v; return p;
+    };
+    auto sp = [](const char* k, const char* v) {
+        KfParam p; p.key = k; p.kind = RAD_P_STR; p.s = v; return p;
+    };
+    c.params = {
+        ip("M", 1), ip("N", 1280), ip("K", 2560), ip("n_expert", 512), ip("top_k", 10),
+        ip("group", 128), sp("a_order", "token"), sp("dtype", "w4nl64a8i8h"), ip("parts", 2),
+        ip("a_group", 128),
+    };
+    KfOperand a;
+    a.role = RAD_OPD_IN; a.dtype = RAD_I8; a.shape = { 1, 2560 }; a.idx_max = 0;
+    KfOperand as;
+    as.role = RAD_OPD_IN; as.dtype = RAD_F32; as.shape = { 1, 20 }; as.idx_max = 0;
+    KfOperand st;
+    st.role = RAD_OPD_IN; st.dtype = RAD_I32; st.shape = { 10 };
+    st.is_index = true; st.idx_unique = true; st.idx_max = 10;
+    KfOperand eo;
+    eo.role = RAD_OPD_IN; eo.dtype = RAD_I32; eo.shape = { 513 };
+    eo.is_index = true; eo.idx_prefix = true; eo.idx_max = 11;
+    KfOperand y;
+    y.role = RAD_OPD_OUT; y.dtype = RAD_BF16; y.shape = { 10, 1280 }; y.idx_max = 0;
+    KfOperand split;
+    split.role = RAD_OPD_IN; split.absent = true;
+    c.opd = { a, as,
+              make_table_opd(RAD_F8E4M3, 1280, 1, 2560, 0, 3, 1280, 2560, 1, 16),
+              make_table_opd(RAD_BF16, 1280, 1, 40, 1, 2, 1280, 40, 1, 1),
+              st, eo,
+              make_table_opd(RAD_F8E4M3, 1280, 1, 2560, 0, 3, 1280, 2560, 1, 16),
+              make_table_opd(RAD_BF16, 1280, 1, 40, 1, 2, 1280, 40, 1, 1),
+              y, split };
+    return c;
+}
+
+/* The H04 v3 capture of the fixture's routes: header, slot map, routes, E4M3 codes, F32
+ * scales. 4844 bytes, as the cell's geometry makes it. */
+std::vector<uint8_t> make_capture() {
+    /* Header, slot map, routes, codes and scales, in one span, sized up front. */
+    std::vector<uint8_t> v(36 + 2048 + 120 + 2560 + 80);
+    put32(&v, 0, 0x52335243u);   /* "CR3R" */
+    put32(&v, 4, 3);             /* version */
+    put32(&v, 8, 0);             /* layer */
+    put32(&v, 12, 1);            /* rows */
+    put32(&v, 16, 10);           /* route_count */
+    put32(&v, 20, 2560);         /* hidden */
+    put32(&v, 24, 512);          /* experts */
+    put32(&v, 28, 10);           /* top_k */
+    put32(&v, 32, 128);          /* act_group */
+    for (int e = 0; e < 512; ++e) {
+        int32_t s = -1;
+        for (int i = 0; i < 10; ++i)
+            if (kExperts[i] == e) s = kSlotOf(e);
+        uint32_t u = (uint32_t)s;
+        put32(&v, 36 + 4 * (size_t)e, u);
+    }
+    for (int i = 0; i < 10; ++i) {
+        size_t p = 36 + 2048 + 12 * (size_t)i;
+        put32(&v, p, 0);
+        put32(&v, p + 4, (uint32_t)kExperts[i]);
+        const uint16_t w = (uint16_t)(0x3F80 + i);
+        v[p + 8] = (uint8_t)w;
+        v[p + 9] = (uint8_t)(w >> 8);
+        v[p + 10] = (uint8_t)i;
+        v[p + 11] = 0;
+    }
+    for (size_t i = 0; i < 2560; ++i) v[36 + 2048 + 120 + i] = (uint8_t)((i * 7) % 112);
+    for (int i = 0; i < 20; ++i) {
+        float f = 1.0f + i * 0.01f;
+        uint32_t u;
+        std::memcpy(&u, &f, 4);
+        put32(&v, 36 + 2048 + 120 + 2560 + 4 * (size_t)i, u);
+    }
+    return v;
+}
+
+/* The routes, field-for-field, as the capture holds them. */
+std::vector<KfBridgeRoute> make_routes() {
+    std::vector<KfBridgeRoute> r;
+    for (int i = 0; i < 10; ++i)
+        r.push_back({ 0, kExperts[i], (uint16_t)(0x3F80 + i), (uint16_t)i });
+    return r;
+}
+
+/* The routes' serialization, as the payload holds it: token, expert, weight, slot, per route. */
+std::vector<uint8_t> routes_bytes(const std::vector<KfBridgeRoute>& r) {
+    std::vector<uint8_t> v;
+    for (const KfBridgeRoute& x : r) {
+        uint32_t t = (uint32_t)x.token, e = (uint32_t)x.model_expert;
+        v.insert(v.end(), { (uint8_t)t, (uint8_t)(t >> 8), (uint8_t)(t >> 16), (uint8_t)(t >> 24),
+                            (uint8_t)e, (uint8_t)(e >> 8), (uint8_t)(e >> 16), (uint8_t)(e >> 24) });
+        v.push_back((uint8_t)x.weight_bf16);
+        v.push_back((uint8_t)(x.weight_bf16 >> 8));
+        v.push_back((uint8_t)x.slot);
+        v.push_back((uint8_t)(x.slot >> 8));
+    }
+    return v;
+}
+
+std::vector<uint8_t> pattern(int64_t n, int shift, int mod) {
+    std::vector<uint8_t> v((size_t)n);
+    for (int64_t i = 0; i < n; ++i) v[(size_t)i] = (uint8_t)((i + shift) % mod);
+    return v;
+}
+
+/* The whole payload: descriptor, capture, both conversion planes, the routed entries' selected
+ * planes, every section bound by its digest. */
+KfBridge make_bridge() {
+    KfBridge b;
+    b.case_desc = make_cell_case();
+    b.h04_capture = make_capture();
+    b.h04_sha = shab(b.h04_capture);
+    b.canonical_bf16.resize(5120);
+    for (size_t i = 0; i < b.canonical_bf16.size(); i += 2) {
+        uint16_t w = (uint16_t)(((i * 3) % 0x3C00) | 1);
+        b.canonical_bf16[i] = (uint8_t)w;
+        b.canonical_bf16[i + 1] = (uint8_t)(w >> 8);
+    }
+    b.bf16_sha = shab(b.canonical_bf16);
+    b.routes = make_routes();
+    b.routes_sha = shab(routes_bytes(b.routes));
+    b.opd_bytes.resize(10);
+    b.opd_sha.resize(10);
+    {
+        std::vector<uint8_t> a(2560);
+        for (size_t i = 0; i < a.size(); ++i) a[i] = (uint8_t)(((i * 13) % 255) - 127);
+        b.opd_bytes[0] = std::move(a);
+        std::vector<uint8_t> s(80);
+        for (int i = 0; i < 20; ++i) {
+            float f = 1.0f + i * 0.005f;
+            uint32_t u;
+            std::memcpy(&u, &f, 4);
+            put32(&s, 4 * (size_t)i, u);
+        }
+        b.opd_bytes[1] = std::move(s);
+    }
+    {
+        std::vector<int> order(10);
+        for (int i = 0; i < 10; ++i) order[i] = i;
+        std::sort(order.begin(), order.end(), [](int x, int y) {
+            return kSlotOf(kExperts[x]) < kSlotOf(kExperts[y]);
+        });
+        std::vector<uint8_t> st(40);
+        for (int i = 0; i < 10; ++i)
+            put32(&st, 4 * (size_t)i, (uint32_t)order[i]);
+        b.opd_bytes[4] = std::move(st);
+        std::vector<uint8_t> eo(2052);
+        put32(&eo, 0, 0);
+        int run = 0;
+        for (int s = 0; s < 512; ++s) {
+            for (int i = 0; i < 10; ++i) run += (kSlotOf(kExperts[i]) == (uint16_t)s);
+            put32(&eo, 4 * (size_t)(s + 1), (uint32_t)run);
+        }
+        b.opd_bytes[5] = std::move(eo);
+    }
+    for (int k = 0; k < 10; ++k)
+        if (!b.opd_bytes[(size_t)k].empty()) b.opd_sha[(size_t)k] = shab(b.opd_bytes[(size_t)k]);
+    {
+        std::vector<int> order(10);
+        for (int i = 0; i < 10; ++i) order[i] = i;
+        std::sort(order.begin(), order.end(), [](int x, int y) {
+            return kSlotOf(kExperts[x]) < kSlotOf(kExperts[y]);
+        });
+        b.entries.resize(10);
+        for (int i = 0; i < 10; ++i) {
+            const uint16_t slot = kSlotOf(kExperts[order[i]]);
+            KfBridgeEntry& en = b.entries[(size_t)i];
+            en.class_idx = (int32_t)(slot % 2);
+            en.entry_idx = (int32_t)(slot / 2);
+            en.planes[0] = pattern(1638400, i * 997, 251);
+            en.planes[1].resize(64);
+            const float levels[16] = {1.125f,3.25f,5.5f,8.f,11.f,14.f,18.f,22.f,
+                                     -1.125f,-3.25f,-5.5f,-8.f,-11.f,-14.f,-18.f,-22.f};
+            for (size_t j=0;j<16;++j) { uint32_t bits; std::memcpy(&bits, &levels[j], 4);
+                put32(&en.planes[1], j*4, bits); }
+            en.planes[2] = pattern(51200, i * 13, 127);
+            en.planes[3] = std::vector<uint8_t>(4, 0);
+            uint32_t s13 = 0x39000000u;   /* 2^-13, the cell's second-level scale */
+            for (int j = 0; j < 4; ++j) en.planes[3][(size_t)j] = (uint8_t)(s13 >> (8 * j));
+            for (int j = 0; j < KFB_ENTRY_PLANES; ++j)
+                en.plane_sha[(size_t)j] = shab(en.planes[(size_t)j]);
+        }
+    }
+    return b;
+}
+
+/* ---------------------------------------------------------------- the readers */
+std::vector<uint8_t> read_bytes(const std::string& path) {
+    std::ifstream f(path, std::ios::binary);
+    return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+}
+
+void write_bytes(const std::string& path, const std::vector<uint8_t>& v) {
+    std::ofstream f(path, std::ios::binary | std::ios::trunc);
+    f.write((const char*)v.data(), (std::streamsize)v.size());
+}
+
+bool case_eq(const KfCase& a, const KfCase& b) {
+    if (a.op != b.op || a.seed != b.seed || a.m != b.m || a.band != b.band) return false;
+    if (a.params.size() != b.params.size()) return false;
+    for (size_t i = 0; i < a.params.size(); ++i) {
+        const KfParam& p = a.params[i];
+        const KfParam& q = b.params[i];
+        if (p.key != q.key || p.kind != q.kind || p.i != q.i || p.d != q.d || p.s != q.s)
+            return false;
+    }
+    if (a.opd.size() != b.opd.size()) return false;
+    for (size_t i = 0; i < a.opd.size(); ++i) {
+        const KfOperand& p = a.opd[i];
+        const KfOperand& q = b.opd[i];
+        if (p.role != q.role || p.dtype != q.dtype || p.shape != q.shape || p.absent != q.absent ||
+            p.fill != q.fill || p.is_index != q.is_index || p.idx_unique != q.idx_unique ||
+            p.idx_cu != q.idx_cu || p.idx_prefix != q.idx_prefix || p.idx_history != q.idx_history ||
+            p.idx_max != q.idx_max || p.idx_const != q.idx_const || p.fill_chunk != q.fill_chunk ||
+            p.has_enc != q.has_enc || p.have_ref != q.have_ref || p.undrawn != q.undrawn)
+            return false;
+        if (p.has_enc) {
+            if (std::memcmp(&p.enc, &q.enc, sizeof p.enc) != 0) return false;
+            if (p.sel != q.sel || p.sel_rows != q.sel_rows || p.sel_cols != q.sel_cols)
+                return false;
+        }
+    }
+    return true;
+}
+
+int find_capture_data(const std::vector<uint8_t>& f) {
+    /* The capture's magic inside the file, the first one past the KFB header: its section
+     * starts 36 bytes earlier. */
+    for (size_t i = 25; i + 4 <= f.size(); ++i)
+        if (f[i] == 0x43 && f[i + 1] == 0x52 && f[i + 2] == 0x33 && f[i + 3] == 0x52)
+            return (int)i - 36;
+    return -1;
+}
+
+/* The i32 at word i of a little-endian span. */
+int32_t le32_at(const std::vector<uint8_t>& v, size_t i) {
+    return (int32_t)((uint32_t)v[4 * i] | (uint32_t)v[4 * i + 1] << 8 | (uint32_t)v[4 * i + 2] << 16 |
+                     (uint32_t)v[4 * i + 3] << 24);
+}
+
+}  /* namespace kfbt */
+
+using kfbt::case_eq;
+using kfbt::hexb;
+using kfbt::le32_at;
+using kfbt::make_bridge;
+using kfbt::put32;
+using kfbt::read_bytes;
+using kfbt::routes_bytes;
+using kfbt::shab;
+using kfbt::write_bytes;
+
+/* ---------------------------------------------------------------- positive
+ *
+ * Write, read, compare field for field, write the read-back and compare byte for byte. */
+TEST(kfbridge_roundtrip) {
+    const KfBridge b = make_bridge();
+    const std::string p1 = radtest::tmp_path("valid.kfb");
+    const std::string p2 = radtest::tmp_path("roundtrip.kfb");
+    CHECK_EQ(kfb_write(b, p1), RAD_OK);
+    KfBridge r;
+    std::string why;
+    CHECK_EQ(kfb_read(p1, &r, &why), RAD_OK);
+    CHECK(why.empty());
+    CHECK_EQ((int)r.version, (int)KFB_VERSION);
+    CHECK_EQ((int)r.cell, (int)KFB_CELL_H13_W4_GATE_UP);
+    CHECK_EQ((int)r.table_policy, (int)KFB_POLICY_ZERO_UNROUTED);
+    const std::vector<uint8_t> f1 = read_bytes(p1);
+    CHECK_EQ(r.payload_bytes, (uint64_t)f1.size());
+    CHECK(r.file_sha == shab(f1));
+    CHECK(r.source_path == p1);
+    CHECK(kfb_case(&r) == &r.case_desc);
+    CHECK(kfb_case(nullptr) == nullptr);
+    CHECK(case_eq(b.case_desc, r.case_desc));
+    CHECK(r.h04_capture == b.h04_capture);
+    CHECK(r.h04_sha == b.h04_sha);
+    CHECK(r.canonical_bf16 == b.canonical_bf16);
+    CHECK(r.bf16_sha == b.bf16_sha);
+    CHECK(r.routes == b.routes);
+    CHECK(r.routes_sha == b.routes_sha);
+    CHECK(r.opd_bytes == b.opd_bytes);
+    CHECK(r.opd_sha == b.opd_sha);
+    CHECK_EQ(r.entries.size(), b.entries.size());
+    for (size_t i = 0; i < r.entries.size(); ++i) {
+        CHECK(r.entries[i].class_idx == b.entries[i].class_idx);
+        CHECK(r.entries[i].entry_idx == b.entries[i].entry_idx);
+        CHECK(r.entries[i].planes == b.entries[i].planes);
+        CHECK(r.entries[i].plane_sha == b.entries[i].plane_sha);
+    }
+    /* The read-back writes the same file: the writer and the reader are mirrors. */
+    CHECK_EQ(kfb_write(r, p2), RAD_OK);
+    const std::vector<uint8_t> f2 = read_bytes(p2);
+    CHECK(f1 == f2);
+}
+
+/* The export: the complete checked output, only after every status is set, with the receipt
+ * binding the payload and the output by name. */
+TEST(kfbridge_export) {
+    const std::string p = radtest::tmp_path("valid.kfb");
+    CHECK_EQ(kfb_write(make_bridge(), p), RAD_OK);
+    KfBridge r;
+    std::string why;
+    CHECK_EQ(kfb_read(p, &r, &why), RAD_OK);
+    const std::vector<uint8_t> f = read_bytes(p);
+
+    std::vector<uint8_t> out(25600);
+    for (size_t i = 0; i < out.size(); i += 2) {
+        uint16_t w = (uint16_t)(((i * 3) % 0x3C00) | 1);
+        out[i] = (uint8_t)w;
+        out[i + 1] = (uint8_t)(w >> 8);
+    }
+    KfBridgeExport x;
+    x.bridge = &r;
+    x.lib = "libhalo";
+    x.kernel = "moe_gemm_q";
+    x.domain = "host";
+    x.geometry = "M1 E512 TK10 N1280 K2560 parts2 g128 ag128";
+    x.launched = 1;
+    x.readback_ok = 1;
+    x.guard_ok = 1;
+    x.inputs_untouched = 1;
+    x.out_dtype = RAD_BF16;
+    x.out_shape = { 10, 1280 };
+    x.out = out.data();
+    x.out_bytes = 25600;
+    auto partial = out; partial[126] = 0xff; partial[127] = 0xff;
+    x.out = partial.data();
+    CHECK_EQ(kfb_export(x, radtest::tmp_path("partial.raw"), &why), RAD_E_FORMAT);
+    CHECK(read_bytes(radtest::tmp_path("partial.raw")).empty());
+    x.out = out.data();
+    const std::string o = radtest::tmp_path("out.raw");
+    const std::string recpath = o + ".receipt";
+    CHECK_EQ(kfb_export(x, o, &why), RAD_OK);
+    CHECK(why.empty());
+    CHECK(read_bytes(o) == out);
+    const std::string rec = [ & ] {
+        std::ifstream f(recpath);
+        std::string s((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        return s;
+    }();
+    const auto has = [&](const std::string& line) { return rec.find(line) != std::string::npos; };
+    CHECK(has("schema = 1"));
+    CHECK(has("kind = kfbridge-checked-output"));
+    CHECK(has("cell = h13-w4-gate-up"));
+    CHECK(has("origin = checked"));
+    CHECK(has("frozen = 1"));
+    CHECK(has("table_policy = 1"));
+    CHECK(has("launched = 1"));
+    CHECK(has("readback_ok = 1"));
+    CHECK(has("guard_ok = 1"));
+    CHECK(has("inputs_untouched = 1"));
+    CHECK(has("out_bytes = 25600"));
+    CHECK(has("out_dtype = " + std::to_string((unsigned)RAD_BF16)));
+    CHECK(has("out_shape = 10x1280"));
+    CHECK(has("entries = 10"));
+    CHECK(has("payload_sha256 = " + hexb(r.file_sha)));
+    CHECK(has("out_sha256 = " + hexb(shab(out))));
+    CHECK(has("operand_bytes = 2560 80 0 0 40 2052 0 0 0 0"));
+    {
+        /* The routed slots, ascending: the receipt's statement of the frozen route. */
+        std::vector<int> order(10);
+        for (int i = 0; i < 10; ++i) order[i] = i;
+        std::sort(order.begin(), order.end(), [](int a, int b) {
+            return kfbt::kSlotOf(kfbt::kExperts[a]) < kfbt::kSlotOf(kfbt::kExperts[b]);
+        });
+        std::string want;
+        for (int i = 0; i < 10; ++i)
+            want += (i ? " " : "") + std::to_string((unsigned)kfbt::kSlotOf(kfbt::kExperts[order[i]]));
+        CHECK(has("route_slots = " + want));
+    }
+    CHECK(has("h04_capture_sha256 = " + hexb(r.h04_sha)));
+    CHECK(has("canonical_bf16_sha256 = " + hexb(r.bf16_sha)));
+    CHECK(has("routes_sha256 = " + hexb(r.routes_sha)));
+    CHECK(has("h04_capture_bytes = 4844"));
+    /* A second export to the same names refuses: the output is fresh, never overwritten. */
+    CHECK_EQ(kfb_export(x, o, &why), RAD_E_FORMAT);
+    CHECK(!why.empty());
+    /* An output that aliases the payload refuses. */
+    CHECK_EQ(kfb_export(x, p, &why), RAD_E_FORMAT);
+    CHECK(!why.empty());
+    /* A directory, not a file, refuses. */
+    CHECK_EQ(kfb_export(x, radtest::tmp_path("dir/") , &why), RAD_E_FORMAT);
+    CHECK(!why.empty());
+    /* An output whose dtype, shape or size is not the case's declared output refuses. */
+    KfBridgeExport bad = x;
+    bad.out_dtype = RAD_F32;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad1.raw"), &why), RAD_E_FORMAT);
+    bad = x;
+    bad.out_shape = { 10, 640 };
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad2.raw"), &why), RAD_E_FORMAT);
+    bad = x;
+    bad.out_bytes = 12800;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad3.raw"), &why), RAD_E_FORMAT);
+    bad = x;
+    bad.out = nullptr;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad4.raw"), &why), RAD_E_FORMAT);
+    /* A status the domain has not set refuses: each one, alone. */
+    bad = x;
+    bad.launched = 0;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad5.raw"), &why), RAD_E_FORMAT);
+    bad = x;
+    bad.readback_ok = 0;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad6.raw"), &why), RAD_E_FORMAT);
+    bad = x;
+    bad.guard_ok = 0;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad7.raw"), &why), RAD_E_FORMAT);
+    bad = x;
+    bad.inputs_untouched = 0;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad8.raw"), &why), RAD_E_FORMAT);
+    /* A payload that never went through the reader has no bound identity and refuses. */
+    bad = x;
+    KfBridge mem = make_bridge();
+    bad.bridge = &mem;
+    CHECK_EQ(kfb_export(bad, radtest::tmp_path("bad9.raw"), &why), RAD_E_FORMAT);
+    /* A pre-existing receipt refuses on its own. */
+    write_bytes(radtest::tmp_path("pre.raw.receipt"), { 'x' });
+    CHECK_EQ(kfb_export(x, radtest::tmp_path("pre.raw"), &why), RAD_E_FORMAT);
+}
+
+/* ---------------------------------------------------------------- file refusals
+ *
+ * The written file, one byte at a time out of truth: each corruption must be refused by the
+ * reader, with a reason, and the reader must leave no payload behind. */
+TEST(kfbridge_file_refusals) {
+    const std::string p = radtest::tmp_path("valid.kfb");
+    CHECK_EQ(kfb_write(make_bridge(), p), RAD_OK);
+    const std::vector<uint8_t> v0 = read_bytes(p);
+    const int cap = kfbt::find_capture_data(v0);
+    CHECK(cap > 0);
+    auto refuses = [&](const std::vector<uint8_t>& f, const char* what) {
+        write_bytes(radtest::tmp_path("corrupt.kfb"), f);
+        KfBridge r;
+        std::string why;
+        const int rc = kfb_read(radtest::tmp_path("corrupt.kfb"), &r, &why);
+        if (rc != RAD_E_FORMAT || why.empty()) {
+            fprintf(stderr, "  (refusal not met: %s)\n", what);
+            return false;
+        }
+        return true;
+    };
+    { std::vector<uint8_t> f = v0; f[0] ^= 0xFF; CHECK(refuses(f, "magic")); }
+    { std::vector<uint8_t> f = v0; put32(&f, 4, 2); CHECK(refuses(f, "version")); }
+    { std::vector<uint8_t> f = v0; put32(&f, 8, 2); CHECK(refuses(f, "cell")); }
+    { std::vector<uint8_t> f = v0; put32(&f, 12, 2); CHECK(refuses(f, "n_cases")); }
+    { std::vector<uint8_t> f = v0; put32(&f, 16, (uint32_t)f.size() + 1); CHECK(refuses(f, "declared")); }
+    { std::vector<uint8_t> f = v0; put32(&f, 20, 9); CHECK(refuses(f, "entries/routes")); }
+    { std::vector<uint8_t> f = v0; f[24] = 0; CHECK(refuses(f, "policy")); }
+    { std::vector<uint8_t> f = v0; f.resize(f.size() / 2); CHECK(refuses(f, "truncated mid")); }
+    { std::vector<uint8_t> f = v0; f.resize(f.size() - 1); CHECK(refuses(f, "truncated end")); }
+    { std::vector<uint8_t> f = v0; f.resize(24); CHECK(refuses(f, "truncated header")); }
+    { std::vector<uint8_t> f = v0; f.push_back(0); CHECK(refuses(f, "trailing")); }
+    { std::vector<uint8_t> f = v0; f[(size_t)cap + 8] ^= 0xFF; CHECK(refuses(f, "capture sha")); }
+    { std::vector<uint8_t> f = v0; f[(size_t)cap + 40] ^= 0x5A; CHECK(refuses(f, "capture data")); }
+    { std::vector<uint8_t> f = v0; f.back() ^= 0xFF; CHECK(refuses(f, "last plane data")); }
+    /* A byte in the case descriptor: the op name (the descriptor's data starts at 29), so the
+     * reader's own check, not a digest, must refuse it. */
+    { std::vector<uint8_t> f = v0; f[30] ^= 0x01; CHECK(refuses(f, "case descriptor")); }
+    /* A byte in the first parameter's kind word (the word sits at 73..76). */
+    { std::vector<uint8_t> f = v0; f[73] ^= 0x01; CHECK(refuses(f, "param kind")); }
+    /* A missing file refuses as not-found, not as a format. */
+    KfBridge r;
+    std::string why;
+    CHECK_EQ(kfb_read(radtest::tmp_path("absent.kfb"), &r, &why), RAD_E_NOTFOUND);
+    /* An empty file refuses. */
+    write_bytes(radtest::tmp_path("empty.kfb"), {});
+    CHECK_EQ(kfb_read(radtest::tmp_path("empty.kfb"), &r, &why), RAD_E_FORMAT);
+    CHECK(!why.empty());
+}
+
+/* ---------------------------------------------------------------- semantic refusals
+ *
+ * The writer side of the same contract: a payload the reader would refuse is one the writer
+ * refuses to emit. One field out of truth at a time, on a fresh, otherwise valid payload. */
+TEST(kfbridge_semantic_refusals) {
+    auto refuses = [](const KfBridge& b, const char* what) {
+        const int rc = kfb_write(b, radtest::tmp_path("refuse.kfb"));
+        if (rc != RAD_E_FORMAT) {
+            fprintf(stderr, "  (write refusal not met: %s)\n", what);
+            return false;
+        }
+        return true;
+    };
+    auto mut = [&](auto&& fn) {
+        KfBridge b = make_bridge();
+        fn(b);
+        return b;
+    };
+    /* Rebind a capture mutation's digest, so the refusal comes from the semantic check the
+     * mutation targets, not from the digest check that would fire first. */
+    auto rebind_cap = [](KfBridge& b) { b.h04_sha = shab(b.h04_capture); };
+    auto rebind_rt = [](KfBridge& b) { b.routes_sha = shab(routes_bytes(b.routes)); };
+    auto rebind_opd = [](KfBridge& b, int k) { b.opd_sha[(size_t)k] = shab(b.opd_bytes[(size_t)k]); };
+    auto rebind_pl = [](KfBridge& b, int i, int j) {
+        b.entries[(size_t)i].plane_sha[(size_t)j] = shab(b.entries[(size_t)i].planes[(size_t)j]);
+    };
+    const std::vector<uint8_t> cap0 = kfbt::make_capture();
+    const std::vector<uint8_t> a0 = [&] {
+        std::vector<uint8_t> a(2560);
+        for (size_t i = 0; i < a.size(); ++i) a[i] = (uint8_t)(((i * 13) % 255) - 127);
+        return a;
+    }();
+    const std::vector<uint8_t> s0 = kfbt::make_bridge().opd_bytes[1];
+
+    CHECK(refuses(mut([](KfBridge& b) { b.version = 2; }), "version"));
+    CHECK(refuses(mut([](KfBridge& b) { b.cell = 2; }), "cell"));
+    CHECK(refuses(mut([](KfBridge& b) { b.table_policy = 0; }), "policy"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.op = "moe_gemm"; }), "op"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.params.pop_back(); }), "param missing"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.params.push_back({ "parts2", RAD_P_INT, 2, 0, "" }); }),
+                  "param extra"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.params[0].i = 2; }), "param value"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.params[0].kind = RAD_P_STR; }), "param kind"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.params[6].s = "row"; }), "param string"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd.pop_back(); }), "operand count"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[0].role = RAD_OPD_OUT; }), "operand role"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[1].dtype = RAD_BF16; }), "operand dtype"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[0].shape = { 2560 }; }), "operand rank"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[0].shape[1] = 2048; }), "operand shape"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[0].fill = KF_FILL_SIGMOID; }), "fill law"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[0].undrawn = true; }), "undrawn"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[8].have_ref = true; }), "reference"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[4].idx_max = 11; }), "idx max"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[4].idx_unique = false; }), "idx flag"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[5].idx_prefix = false; }), "idx prefix"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].has_enc = false; }), "table without enc"));
+    CHECK(refuses(mut([](KfBridge& b) {
+        std::strncpy(b.case_desc.opd[2].enc.scheme, "plain", RAD_ENC_STR);
+    }), "scheme"));
+    CHECK(refuses(mut([](KfBridge& b) {
+        std::strncpy(b.case_desc.opd[2].enc.transform, "fwht64", RAD_ENC_STR);
+    }), "transform"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].enc.n_planes = 3; }), "plane count"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].enc.plane[0].dtype = RAD_BF16; }), "codes dtype"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].enc.plane[0].block[0] = 2; }), "codes block"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].enc.plane[1].block[1] = 32; }), "scale block"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].enc.plane[2].block[0] = 1; }), "scale.1 block"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].enc.plane[3].kind = RAD_PLANE_TILED; }),
+                  "table kind"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].enc.plane[3].extent[1] = 32; }), "table extent"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].sel = { 0 }; }), "sel count"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].sel = { 3, 0 }; }), "sel order"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[2].sel_cols[0] = 1280; }), "sel extent"));
+    CHECK(refuses(mut([](KfBridge& b) { b.case_desc.opd[0].has_enc = true; b.case_desc.opd[0].enc = kfbt::make_enc(); }),
+                  "enc on non-table"));
+    /* The bytes: for the IN operands only, exactly. */
+    CHECK(refuses(mut([](KfBridge& b) { b.opd_bytes[8] = std::vector<uint8_t>(25600, 0); b.opd_sha[8] = shab(b.opd_bytes[8]); }),
+                  "bytes on output"));
+    CHECK(refuses(mut([](KfBridge& b) { b.opd_bytes[2] = std::vector<uint8_t>(1024, 0); b.opd_sha[2] = shab(b.opd_bytes[2]); }),
+                  "bytes on whole table"));
+    CHECK(refuses(mut([](KfBridge& b) { b.opd_bytes[0].clear(); }), "missing IN bytes"));
+    /* The capture: geometry and contract. */
+    CHECK(refuses(mut([&cap0, &rebind_cap](KfBridge& b) { put32(&b.h04_capture, 12, 2); rebind_cap(b); }),
+                  "capture rows"));
+    CHECK(refuses(mut([&cap0, &rebind_cap](KfBridge& b) {
+        b.h04_capture = cap0;
+        put32(&b.h04_capture, 20, 2048);
+        rebind_cap(b);
+    }), "capture hidden"));
+    CHECK(refuses(mut([&cap0, &rebind_cap](KfBridge& b) {
+        b.h04_capture = cap0;
+        b.h04_capture[36 + 2048 + 120 + 100] = 0x7F;
+        rebind_cap(b);
+    }), "capture E4M3 code"));
+    CHECK(refuses(mut([&cap0, &rebind_cap](KfBridge& b) {
+        b.h04_capture = cap0;
+        put32(&b.h04_capture, 36 + 2048 + 120 + 2560 + 4, 0x7FC00000u);
+        rebind_cap(b);
+    }), "capture act scale"));
+    CHECK(refuses(mut([&cap0, &rebind_cap](KfBridge& b) {
+        b.h04_capture = cap0;
+        b.h04_capture.resize(4800);
+        rebind_cap(b);
+    }), "capture short"));
+    CHECK(refuses(mut([&cap0, &rebind_cap](KfBridge& b) {
+        b.h04_capture = cap0;
+        b.h04_capture.push_back(0);
+        rebind_cap(b);
+    }), "capture long"));
+    /* The slot map: absent, duplicate, and a route the map does not give. */
+    CHECK(refuses(mut([&rebind_cap](KfBridge& b) {
+        put32(&b.h04_capture, 36 + 4 * (size_t)kfbt::kExperts[0], 0xFFFFFFFFu);
+        rebind_cap(b);
+    }), "slot absent"));
+    CHECK(refuses(mut([&rebind_cap](KfBridge& b) {
+        put32(&b.h04_capture, 36 + 4 * (size_t)kfbt::kExperts[1],
+              (uint32_t)kfbt::kSlotOf(kfbt::kExperts[0]));
+        rebind_cap(b);
+    }), "slot duplicate"));
+    /* The routes: not the capture's, not all of them, one slot twice. */
+    CHECK(refuses(mut([&rebind_rt](KfBridge& b) {
+        b.routes[0].token = 1;
+        rebind_rt(b);
+    }), "route restatement"));
+    CHECK(refuses(mut([&rebind_rt](KfBridge& b) {
+        b.routes.pop_back();
+        rebind_rt(b);
+    }), "route count"));
+    CHECK(refuses(mut([&rebind_rt, &cap0, &rebind_cap](KfBridge& b) {
+        b.routes[0].slot = kfbt::kSlotOf(kfbt::kExperts[1]);
+        rebind_rt(b);
+        b.h04_capture = cap0;
+        put32(&b.h04_capture, 36 + 2048 + 10, kfbt::kSlotOf(kfbt::kExperts[1]));
+        put32(&b.h04_capture, 36 + 2048 + 11, kfbt::kSlotOf(kfbt::kExperts[1]) >> 8);
+        rebind_cap(b);
+    }), "route slot twice"));
+    /* The derived index operands. */
+    CHECK(refuses(mut([&rebind_opd](KfBridge& b) {
+        put32(&b.opd_bytes[4], 4, (uint32_t)(le32_at(b.opd_bytes[4], 1) + 1));
+        rebind_opd(b, 4);
+    }), "sorted token"));
+    CHECK(refuses(mut([&rebind_opd](KfBridge& b) {
+        put32(&b.opd_bytes[5], 4 * 512, 9);
+        rebind_opd(b, 5);
+    }), "expert offset total"));
+    CHECK(refuses(mut([&rebind_opd](KfBridge& b) {
+        put32(&b.opd_bytes[5], 4, 1);
+        rebind_opd(b, 5);
+    }), "expert offset run"));
+    /* The entries: count, identity, parity, duplication, plane length. */
+    CHECK(refuses(mut([](KfBridge& b) { b.entries.pop_back(); }), "entry count"));
+    CHECK(refuses(mut([](KfBridge& b) { b.entries[0].class_idx ^= 1; }), "entry class"));
+    CHECK(refuses(mut([](KfBridge& b) { b.entries[1] = b.entries[0]; }), "entry duplicate"));
+    CHECK(refuses(mut([&rebind_pl](KfBridge& b) {
+        b.entries[0].planes[0].resize(1638399);
+        rebind_pl(b, 0, 0);
+    }), "plane length"));
+    /* The quantiser contracts: an unreachable I8, a non-positive scale. */
+    CHECK(refuses(mut([&rebind_opd, &a0, &s0](KfBridge& b) {
+        b.opd_bytes[0] = a0;
+        b.opd_bytes[0][0] = 0x80;
+        rebind_opd(b, 0);
+    }), "I8 code"));
+    CHECK(refuses(mut([&rebind_opd, &s0](KfBridge& b) {
+        b.opd_bytes[1] = s0;
+        put32(&b.opd_bytes[1], 4, 0xBF800000u);
+        rebind_opd(b, 1);
+    }), "activation scale"));
+    /* The canonical plane, by length. */
+    CHECK(refuses(mut([](KfBridge& b) { b.canonical_bf16.resize(5119); }), "canonical length"));
+    /* A held digest that does not hold. */
+    CHECK(refuses(mut([](KfBridge& b) { b.h04_sha[0] ^= 0xFF; }), "capture digest"));
+    CHECK(refuses(mut([](KfBridge& b) { b.bf16_sha[5] ^= 0xFF; }), "canonical digest"));
+    CHECK(refuses(mut([](KfBridge& b) { b.routes_sha[5] ^= 0xFF; }), "route digest"));
+    CHECK(refuses(mut([](KfBridge& b) { b.opd_sha[0][5] ^= 0xFF; }), "operand digest"));
+    CHECK(refuses(mut([](KfBridge& b) { b.entries[0].plane_sha[0][5] ^= 0xFF; }), "plane digest"));
+}
+
+TEST(kfbridge_selected_replay_planes) {
+    KfBridge b = kfbt::make_bridge();
+    auto c = b.case_desc;
+    CHECK(kfb_same_desc(c, b.case_desc));
+    c.opd[0].ref_n = 47; c.opd[0].undrawn = true; // neither serialized without a reference
+    CHECK(kfb_same_desc(c, b.case_desc));
+    c.opd[0].shape[0] = 2; CHECK(!kfb_same_desc(c, b.case_desc));
+    for (size_t k : {2u,3u,6u,7u}) {
+        const auto& entry = *std::find_if(b.entries.begin(), b.entries.end(), [&](const auto& e) {
+            return e.class_idx == kfb_widx(b.case_desc, k)/2;
+        });
+        std::vector<std::vector<uint8_t>> pl;
+        CHECK_EQ(kfb_entry_planes(&b, b.case_desc, k, entry.entry_idx, &pl), 1);
+        CHECK(pl[0] == entry.planes[kfb_plane_of_enc[b.case_desc.opd[k].sel[0]]]);
+        CHECK(pl[1] == entry.planes[kfb_plane_of_enc[b.case_desc.opd[k].sel[1]]]);
+        CHECK_EQ(kfb_entry_planes(&b, b.case_desc, k, 0, &pl), 0);
+        kfb_unrouted_planes(&b, b.case_desc, k, &pl);
+        CHECK(std::all_of(pl[0].begin(), pl[0].end(), [](uint8_t v) { return v == 0; }));
+        const int fixed = k == 2 || k == 6 ? 1 : 3;
+        CHECK(pl[1] == b.entries[0].planes[fixed]);
+        auto bad = b.case_desc; bad.opd[k].sel[0] = 4;
+        CHECK_EQ(kfb_entry_planes(&b, bad, k, entry.entry_idx, &pl), -1);
+    }
+}
+
+TEST(kfbridge_fixed_planes_and_partial_refusals) {
+    auto base = kfbt::make_bridge();
+    for (int mutant = 0; mutant < 3; ++mutant) {
+        auto b = base;
+        const int plane = mutant == 0 ? 1 : mutant == 1 ? 3 : 2;
+        b.entries[0].planes[plane][0] = mutant == 2 ? 0x7f : b.entries[0].planes[plane][0] ^ 1;
+        b.entries[0].plane_sha[plane] = kfbt::shab(b.entries[0].planes[plane]);
+        CHECK_EQ(kfb_write(b, radtest::tmp_path("bad-fixed.kfb")), RAD_E_FORMAT);
+    }
+}
+
+RAD_TEST_MAIN()

@@ -1,0 +1,185 @@
+/* kfbridge.h -- the exact-byte bridge payload between the H13 legacy lane and the native
+ * kfixture replay (KAB06, opt-in; the seeded .rkb format and the default replay are untouched).
+ *
+ * The native RKB fixture draws its inputs from seeds (kfixture.h), so a recorded RKB cannot hold
+ * the frozen H04 route, the canonical BF16 activation or the converted weight planes of the H13
+ * W4 gate/up cell: matching seeds are not byte identity. KFB1 is the companion payload the
+ * fixture owner reads beside a case: the case's exact input bytes, the weight tables' selected
+ * planes for the routed entries, the H04 capture and the canonical BF16 they were converted
+ * from, each bound by SHA256. A replay that takes a case from a KFB1 payload imports those
+ * bytes instead of drawing any of them, lays the imported planes out through the provider's
+ * layout hooks exactly as the seeded replay does, and exports the complete checked output --
+ * not its reduced summary -- for the independent matching-dtype oracle.
+ *
+ * The scope is deliberately one cell: moe_gemm_q at M1/E512/TK10/N1280/K2560, parts2,
+ * a_order=token, group128/a_group128, dtype w4nl64a8i8h, with ten complete sorted output rows.
+ * Every other op, geometry or version is refused by name. E512 is a synthetic isolated-op
+ * declaration; the payload attests nothing about production rank ownership.
+ *
+ * What is bound, and who checks what:
+ *   - the original H04 v3 capture bytes (route and activation planes), bound by SHA256;
+ *   - the model-expert-to-runtime-slot map: the capture's slot map must map every routed
+ *     expert to a present, distinct slot, and the payload's route list must restate the
+ *     capture's routes;
+ *   - the canonical BF16 activation (pre-Hadamard source), bound by SHA256;
+ *   - both conversion planes: the capture's E4M3 activation codes and F32 scales (checked
+ *     against H04's activation contract) and the native I8 activation codes and F32 scales
+ *     (checked against the INT8 quantiser's contract), the latter imported as operand bytes;
+ *   - every routed table entry's selected planes (codes, the fixed code table, the E4M3 scales
+ *     and the fixed second-level scale), bound by SHA256 per plane. The fixed table and scale.1 values are also checked against the pin.
+ *
+ * The ten routed entries are exact. The remaining class-table entries are never read by the
+ * kernel at this route (expert_offset gives them no rows), and their materialization is stated
+ * in the payload as a policy, not chosen silently: v1 supports one policy, explicit zero materialization. Allocating a full E512 dense logical table just to conceal the gap would
+ * change nothing a routed expert reads and would hide the contract, so it is refused: a WTAB
+ * operand's whole-table bytes never come in the payload, its identity is its selected planes.
+ *
+ * Binary, little-endian, packed (no padding). The writer and the reader are mirrors of each
+ * other in kfbridge.cpp, and the reader refuses, before any allocation, a wrong magic or
+ * version, a cell or geometry it does not know, a length that overflows or does not match the
+ * shape it describes, a file shorter or longer than its declared length, a digest it cannot
+ * reproduce, a route it cannot map, and an output or a whole table it was handed. A corrupt
+ * payload must not reach a launch.
+ */
+#pragma once
+#include "kfixture.h"
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace rad {
+
+/* The format this file writes and reads; the reader refuses any other version and cell. */
+constexpr uint32_t KFB_VERSION = 1;
+constexpr uint32_t KFB_CELL_H13_W4_GATE_UP = 1;
+
+/* The largest payload file the reader will take: past every real one (this cell's is about
+ * 17 MiB), well short of an overflow in any size product. Checked against the file before
+ * a byte of it is allocated. */
+constexpr uint64_t KFB_MAX_FILE = 1ull << 31;
+
+/* Policy 1: unrouted entries have zero codes/scales with the admitted fixed table and 2^-13.
+ * The capture-derived offsets prove they are unread. Draft policy 0's seeded tables were
+ * incompatible with provider relayout and are refused; no released KFB1 consumer exists. */
+constexpr uint8_t KFB_POLICY_ZERO_UNROUTED = 1;
+
+/* One captured route, restated by the payload: the H04 route's fields in the capture's order
+ * (token, model expert, BF16 route weight, the original top-k slot). */
+struct KfBridgeRoute {
+    int32_t  token = 0;
+    int32_t  model_expert = 0;
+    uint16_t weight_bf16 = 0;
+    uint16_t slot = 0; // original top-k slot, never the runtime expert index
+    bool operator==(const KfBridgeRoute& o) const {
+        return token == o.token && model_expert == o.model_expert &&
+               weight_bf16 == o.weight_bf16 && slot == o.slot;
+    }
+};
+
+/* The selected planes of one imported class-table entry, one per WTAB operand it belongs to:
+ * for the even/odd `w` tables the codes and the fixed table, for the `w_scale` tables the E4M3
+ * scales and the fixed second-level scale, in the operand's own selection order. */
+constexpr int KFB_ENTRY_PLANES = 4;
+struct KfBridgeEntry {
+    int32_t class_idx = 0;   /* 0 = the even tables (operands 2/3), 1 = the odd (6/7) */
+    int32_t entry_idx = 0;   /* the class's entry: the routed slot / 2 */
+    std::array<std::vector<uint8_t>, KFB_ENTRY_PLANES> planes;
+    std::array<std::array<uint8_t, 32>, KFB_ENTRY_PLANES> plane_sha;
+};
+
+struct KfBridge {
+    uint32_t version = KFB_VERSION;
+    uint32_t cell = KFB_CELL_H13_W4_GATE_UP;
+    uint8_t  table_policy = KFB_POLICY_ZERO_UNROUTED;
+
+    /* The case the payload runs: its full descriptor, in the .rkb's own serialization, so the
+     * replay takes it as one of its recorded cases. It carries no references: a bridge case is
+     * checked by its exported output against the independent oracle, not against a summary. */
+    KfCase case_desc;
+
+    /* The original H04 v3 capture, byte for byte (header, slot map, routes, activation codes
+     * and scales). */
+    std::vector<uint8_t> h04_capture;
+    std::array<uint8_t, 32> h04_sha = {};
+
+    /* The canonical BF16 activation, 2560 u16, pre-Hadamard: the source both conversion planes
+     * were quantized from. */
+    std::vector<uint8_t> canonical_bf16;
+    std::array<uint8_t, 32> bf16_sha = {};
+
+    /* The capture's routes, restated (KfBridgeRoute is the capture's route field-for-field),
+     * in the capture's order. */
+    std::vector<KfBridgeRoute> routes;
+    std::array<uint8_t, 32> routes_sha = {};
+
+    /* The exact bytes of the case's input operands, by position: empty where the case has
+     * none. An output operand and a whole WTAB never come in here. */
+    std::vector<std::vector<uint8_t>> opd_bytes;
+    std::vector<std::array<uint8_t, 32>> opd_sha;
+
+    /* The routed entries' selected planes, in ascending routed-slot order. */
+    std::vector<KfBridgeEntry> entries;
+
+    /* The whole file's SHA256, as kfb_read read it (a payload the replay has not read through
+     * kfb_read has none, and its exports are refused). */
+    std::array<uint8_t, 32> file_sha = {};
+    uint64_t payload_bytes = 0;
+    /* The path kfb_read read the file from: an export refuses an output that aliases it.
+     * Empty on a payload the writer has not written. */
+    std::string source_path;
+};
+
+// Admitted capture's model-expert -> runtime table slot; top-k Route.slot stays separate.
+inline uint32_t kfb_runtime_slot(const KfBridge& b, const KfBridgeRoute& r) {
+    const auto* p = b.h04_capture.data() + 36 + 4 * (size_t)r.model_expert;
+    return (uint32_t)p[0] | ((uint32_t)p[1]<<8) | ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
+}
+
+/* The payload the replay imports a case from. RAD_OK with `out` filled and `file_sha` set, or
+ * RAD_E_FORMAT with `why` naming the first refusal. Every structural check runs before any
+ * allocation is made for a section, and every digest is checked against the bytes as read. */
+int kfb_read(const std::string& path, KfBridge* out, std::string* why);
+
+/* The mirror of kfb_read: validates `b` the way kfb_read validates a file, then writes it.
+ * Refuses (RAD_E_FORMAT, and the file is not created or touched) a payload that would not read
+ * back, so a writer can never emit what its own reader refuses. */
+int kfb_write(const KfBridge& b, const std::string& path);
+
+/* The digest the payload binds its sections with: the SHA256 of a span, the function the
+ * reader recomputes every stored digest with. A producer that builds a payload in memory
+ * computes its section digests with this, so the payload carries digests the reader reproduces. */
+void kfb_sha256(const uint8_t* p, size_t n, uint8_t out[32]);
+
+/* The case the payload describes: what the replay draws and runs. Null for a null payload. */
+const KfCase* kfb_case(const KfBridge* b);
+
+/* One checked bridge replay's complete output, exported before the summary is taken. The
+ * status fields attest launch, readback, all guards and exact immutable input bytes; kfb_export refuses to write
+ * a receipt any of them has not passed, so a failed launch, a failed readback, a margin
+ * overrun, an input write, a cache hit or a timing-only run cannot emit one. */
+struct KfBridgeExport {
+    const KfBridge* bridge = nullptr;   /* must have come from kfb_read (its file_sha is bound) */
+    std::string lib;                    /* the library under test */
+    std::string kernel;                 /* the row that ran */
+    std::string domain;                 /* "device" or "host" */
+    std::string geometry;               /* the run's Geometry::str(), for the receipt */
+    int launched = 0;
+    int readback_ok = 0;
+    int guard_ok = 0;
+    int inputs_untouched = 0;
+    bool timed_frozen = false; // set only by finish after successful guarded timing
+    uint32_t out_dtype = 0;
+    std::vector<int64_t> out_shape;
+    const uint8_t* out = nullptr;
+    int64_t out_bytes = 0;
+};
+
+/* Writes `out_path` (the complete output bytes, fresh: an existing file is refused, as is a
+ * path that aliases the payload) and `out_path + ".receipt"` (schema 1, every binding of the
+ * export above plus the payload's own digests). The output is written whole before the
+ * receipt; a failure removes what it wrote. RAD_OK, or RAD_E_FORMAT/RAD_E_IO with `why`. */
+int kfb_export(const KfBridgeExport& x, const std::string& out_path, std::string* why);
+
+}  /* namespace rad */

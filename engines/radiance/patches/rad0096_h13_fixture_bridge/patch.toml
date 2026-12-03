@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0096_h13_fixture_bridge"
+order = 96
+state = "untested"
+kind = "diagnostic"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["KAB06"]
+requires = []
+conflicts = []
+tags = ["moe-routing"]
