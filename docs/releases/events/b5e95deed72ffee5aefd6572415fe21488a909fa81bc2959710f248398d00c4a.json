@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_120220_correct-h08-host-lane-chain-or_4943",
+  "files": [
+    "tools/lab/radiance/h08_lane_oracle.h",
+    "tools/lab/radiance/h08_lane_oracle_test.cpp",
+    "tools/lab/radiance/h08-lane-oracle.sh",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correct H08 OutputLane packed-scale row stride to K/128 uint16 pairs, match production scale allocation, add distinct row/chunk regression, ordered reduction cancellation and Request refusal coverage. Disable FP contraction and qualify expf precision claims. 826207 assertions pass under normal and ASan/UBSan builds. Seven compiled behavioral mutations fail meaningful assertions. Full masked lab reports only two brief-exempt baseline reference-arm failures; 35 docs/catalog guards pass.",
+  "timestamp-utc": "2026-12-03T12:02:20.850274Z",
+  "user-summary-candidate": "Correct H08 host lane-chain oracle arithmetic and strengthen independent regression coverage."
+}

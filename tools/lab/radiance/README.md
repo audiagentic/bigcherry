@@ -453,6 +453,43 @@ This proves only the CPU pilot. No plugin, libref, native relayout, row selectio
 INT8, device arithmetic, concurrency, full-chain M=129, or performance is tested.
 `--rows-only` and `--fixture` explicitly refuse pending later slices.
 
+## H08 lane quant + reduce chain oracle (RUM19)
+
+`h08_lane_oracle.h` is a header-only C++17 scalar host reference of the legacy
+OutputLane W4 chain (design
+`docs/design/radiance-light-harness-ladder.md`, slice H08): the route front end
+(count/prefix/scatter/inverse), the gate/up GEMM (`lane_moe_rows_w4_outputlane`
+with mixed per-class N/K and the part_pitch column remap), the gated quant
+(bf16-rounded SiLU product, optional 128-wide Hadamard, per-128 absmax scale,
+E4M3 codes, the `route_count` early return), the down GEMM over the quantised
+plane, the router-weighted token reduce (slot order, one bf16 narrow, dropped
+routes contribute nothing, the poison values) and the helper combine
+(`combine_row_f16` with the `fabs(v) >= 65520` overflow flag). Every mirrored
+rule cites the production source file:line in the header; the packed W4NL64
+element layout, the Hadamard butterfly convention and the `v_dot2` association
+are pinned where the production code defines them. No HIP, no worker, no
+server, no radiance headers.
+
+`h08_lane_oracle_test.cpp` runs it on a miniature case (two tokens, top-k 4,
+two parity classes of different widths, an unserved expert that faults the
+request, dropped and weighted routes) with 826,207 checks: the conversions
+against independent models (double RNE, the compiler `_Float16`, a Sylvester
+Hadamard product), each chain stage, and the chain end to end against a double
+structural model. Seven independently compiled behavioral mutations (the
+Hadamard sign, packed-element pairing, combine threshold, `route_count` early
+return, reduce weight, packed-scale row stride and reduction slot order) each
+turn a named assertion red. The scale regression uses the production allocation
+size and distinct row/chunk scales; a cancellation case pins reduction order.
+
+```bash
+bash tools/lab/radiance/h08-lane-oracle.sh "$OUT"
+```
+
+The wrapper masks devices and compiles with warnings as errors. This proves
+only the host reference: no device execution and no comparison of the real
+kernels against the oracle (the H14/H15 card pilots). Disposition:
+transitional, deleted with the legacy executor at H5.
+
 ## Long-context recall check
 
 `recall.py` (v1, completion style) and `recall2.py` (v2, chat endpoint with reasoning left on) ask a served model for a code buried in a deterministic filler of distinct sentences, at a target prompt size, and score the reply. Question: does the model still retrieve a fact at a given prompt length, on this build and config? It says nothing about general long-context quality, and one request at a time says nothing about several full-length sessions at once.

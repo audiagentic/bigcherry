@@ -137,6 +137,10 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice S05 (native missing-route completeness, design plus a discrete CPU test; independently reviewed, accepted with no required changes). docs/design/f3-native-route-completeness.md maps the READ native MoeQ declare, pass and step and the BcMoeRemote after_route and merge seams to PROPOSED independent pre-mask expectations, immutable ticket and ownership binding, input validation and per-chunk and final pre-reader gates. The native helper executor does not exist: the worker lanes use the legacy Runner enqueue_lane and sync_lane, and the CPU worker uses compute_host, not MoeQ, so no native helper completion, hang or stale-row characterization is claimed. The new discrete r3_f3_native_route_seam_test exercises the real shared matches_request predicate and the proposed model: matching identity accepts all four single-slot omissions, the model refuses with exact keys, full and stale controls pass. Predicate and model coverage only, not declare, step or kernel coverage. Open: the request-to-native-Ctx and result binding and CPU test integration. F3 acceptance stays OPEN.
 
+H08 independent finish: corrected OutputLane packed uint16 scale-row stride to K/128 (production byte layout moe_lane_gemm.h:748-749), fixed oversized test scale allocation, added varying-row/chunk regression, layer/q-stride refusals and cancellation-sensitive ordered reduction. Runner disables FP contraction. 826207 host assertions pass; seven compiled behavioral mutations fail meaningful assertions. Full masked lab: 387 passed, 12 skipped, two known baseline reference-arm failures handled separately. Docs/catalog guards: 35 passed. Full core validation in progress. No GPU, IPC/server/runtime changes, commit or push; RUM19 remains pending for broader scope.
+
+H08 finish final required full core suite: 590 passed, 167 subtests passed. Full lab: 387 passed, 12 skipped, 141 subtests passed, only the two brief-exempt reference-arm failures. Both device masks 99; default INT/QUIT signals. Docs/catalog guards 35 pass, host oracle + ASan/UBSan 826207 assertions, seven compiled mutations rejected. Quick guard has five pre-existing unrelated findings in unchanged files; catalogs and lab-worktrees pass. No H08 blockers; broader RUM19 remains pending. No GPU, commit or push.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -192,3 +196,6 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:10:50.015504+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:40:25.939279+00:00 (updated-by): Updated: section:notes
+- RV4951
+- 2026-12-03T12:01:37.970545+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T12:04:04.772402+00:00 (updated-by): Updated: section:notes
