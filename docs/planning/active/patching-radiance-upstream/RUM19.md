@@ -141,6 +141,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 H11 (shared board-energy adapter for the kbench evidence, offline lab only): a local 27B draft was independently reviewed and finished by Codex. Window-clipped counter accumulation, continuity and reset refusal, sparse-cadence and missing-read handling, source units, linear clock alignment, reuse of the existing unit_stress gpu_power.read_state, and an explicit record_energy call that feeds the shipped H10 EvidenceRun. Nine behavioural mutations are caught; the full masked lab suite has only the two stale native-arm KLD failures that predate it. Not proved: device energy support, sampling overhead, A/A noise; kbench_ab does not sample power automatically.
 
+2026-12-03 H04 (kbench route fixture decoder, typed manifest and checks, offline lab only): a local 27B draft was independently reviewed twice and finished by Codex. Standalone geometry bounds, offset types, summary arithmetic, source and content digest binding, bounded header-first reads, explicit byte order and per-section hashes, named I/O refusals; the capture format is verified against the worker source. Nine behavioural mutations are caught. Not proved: a real worker capture, device launch or route injection; the manifest is a decoder contract only.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -200,3 +202,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T08:41:00.323624+00:00 (updated-by): Updated: section:notes
 - RV4952
 - 2026-12-03T09:19:34.938551+00:00 (updated-by): Updated: section:notes
+- RV4953
+- 2026-12-03T09:40:47.330963+00:00 (updated-by): Updated: section:notes
