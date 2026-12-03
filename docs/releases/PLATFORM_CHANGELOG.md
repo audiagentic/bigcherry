@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.24.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.23.0...bc-platform-2.24.0) (2026-12-03)
+
+
+### New and changed
+
+* **libr2:** W4 prefill rows host contract and boundary matrix ([#2119](https://github.com/audiagentic/bigcherry/issues/2119)) ([00889e0](https://github.com/audiagentic/bigcherry/commit/00889e04a13431332e31bad6fbe7e5d5030c35df))
+
 ## [2.23.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.22.0...bc-platform-2.23.0) (2026-12-03)
 
 
