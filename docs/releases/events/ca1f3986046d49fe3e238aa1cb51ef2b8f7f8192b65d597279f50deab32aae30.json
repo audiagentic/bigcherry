@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_013206_record-the-cpu-w4-pilots-corr_7476",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/patching-radiance-upstream/reviews/RUM19/RV4942.md",
+    "tools/lab/radiance/w4-decode-check.cpp",
+    "tools/lab/radiance/w4-decode-check.sh",
+    "tools/tests/lab/test_w4_decode_check.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Associate the W4 Slice 1 pilot correction with RUM19 and record local review RV4942 and bounded CPU validation scope. Complements implementation event chg_20261203_012933_add-a-cpu-only-w4nl64e4m3-ora_1986. Includes independent decoder cross-check, explicit parts/empty-route checks, nonfinite-reference regression and a hand-computed two-group scaled dot. Independent review still follows; no migration gate closes.",
+  "timestamp-utc": "2026-12-03T01:32:06.714540Z",
+  "user-summary-candidate": "Record the CPU W4 pilot's correction review and explicitly preserve unqualified native/device migration gates."
+}
