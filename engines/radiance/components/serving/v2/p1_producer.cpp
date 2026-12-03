@@ -146,8 +146,6 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& 
   // 0: no host KV tier (an engine-only layout without one); retention is then nothing to admit (amendment 19)
   native.retention_target_tokens = integral(
       request.at("retention_target_tokens"), "retention_target_tokens", false);
-  if (native.retention_target_tokens > ctx * native.concurrent_sessions)
-    refuse("retention_target_tokens", "exceeds measured context times concurrency");
 
   const json& plan = request.at("engine_plan");
   if (const auto e = decode(plan, "rad0011 engine plan", &native.engine_plan))

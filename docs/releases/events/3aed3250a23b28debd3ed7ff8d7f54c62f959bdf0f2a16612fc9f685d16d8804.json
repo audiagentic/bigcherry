@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_002028_automatic-host-kv-sizing-keeps_6947",
+  "files": [
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/configs/README.md",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Size automatic host KV tiers as min(max(working_set, pool_and_one), host_room); disable for insufficient room rather than a small concurrent working set. Explain the applied bound and cover the two-session 450560-token regression and room threshold in CPU unit tests.",
+  "timestamp-utc": "2026-12-03T00:20:28.237247Z",
+  "user-summary-candidate": "Automatic host KV sizing keeps a useful tier enabled for small session counts when host memory can hold the VRAM pool plus one full session."
+}

@@ -1,10 +1,15 @@
 #pragma once
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 #include <nlohmann/json.hpp>
 
 namespace bc::serving {
+
+// Contract uint ceiling: integers exactly representable by binary64.
+inline constexpr int64_t kWireUintMax =
+    (int64_t{1} << std::numeric_limits<double>::digits) - 1;
 
 /* How a host consumer holds its memory, which decides the limits it counts against:
  *   pinned   driver-pinned memory a card reads (a userptr mapping): MemAvailable, every memory cgroup and the
@@ -38,7 +43,7 @@ struct LedgerInputs {
     std::vector<HostConsumer> consumers;     // every planned host consumer except checkpoints and the host KV tier
     CheckpointStore checkpoints;
     bool retention_keep = true;              // service.retention: keep finished sessions in the host KV tier
-    uint64_t min_tier_bytes = 0;             // below this the tier holds no full session: it is 0
+    uint64_t min_tier_bytes = 0;             // below this the tier holds no complete block: it is 0
     uint64_t tier_target_bytes = 0;          // calibration.host_kv_tier.target_mib, used by share tier_first
 };
 
@@ -50,26 +55,17 @@ struct Ledger {
 
 /* The host RAM plan: every consumer, the checkpoint store and the reserve against each limit it counts under; the
  * host KV tier takes the room left. The store is planned at its calibrated share (want by default); when that would
- * leave the tier less than one full-length session it shrinks toward its floor first, and only then does the tier
+ * leave the tier less than its minimum allocation it shrinks toward its floor first, and only then does the tier
  * fall to 0. Refuses (with the largest consumer named) when the consumers, the floor and the reserve do not fit. */
 Ledger host_ledger(const LedgerInputs& in);
 
-/* memory.host_kv_policy = auto (RSC26): the host KV tier's size from the measured plan and the host's room.
- *
- * What the tier has to hold follows from how the engine fills it (radiance core/mem/kvtier.cpp). It copies a session
- * out while the session still sits in VRAM, and it makes room only by dropping entries that are on the host alone
- * (plan_writeback over host_lru_; relist() never lists a VRAM-resident entry). The copies of VRAM-resident entries
- * cannot be dropped, and a tier full of them stops writing back (wb_stuck_). So only what lies above the pool's own
- * content is usable for sessions VRAM has given up. Measured (docs/evidence/2026-11-30-rsc21-tier-restore): a
- * 36477 MiB tier, 762288 tokens under a pool of 937616, had dropped the conversations' copies before VRAM gave them up
- * and restored nothing.
- *
- * The size is the whole working set, service.max_sessions full-length contexts, capped by the host room left after
- * every consumer and the checkpoint store at its want. It is 0, with the reason, unless it holds what the pool holds
- * and one full-length session more. Every number comes from the configuration, the plan or the host. */
+/* Auto uses host room after consumers, checkpoints and reserve. Overlap's VRAM copies are reclaimable,
+ * so neither the pool nor concurrent sessions bound retained history. With recurrent/window state,
+ * checkpoint slots bound the number of independently resumable full contexts. Pure paged KV has
+ * no such history bound. Also respect exact manifest byte capacity; require one complete block. */
 struct HostKvDemand {
-    uint64_t slot_bytes = 0, block_tokens = 0, pool_tokens = 0;  // the plan's host_kv_tier
-    uint64_t max_sessions = 0, max_context = 0;                  // service.*
+    uint64_t slot_bytes = 0, block_tokens = 0;  // the plan's host_kv_tier
+    uint64_t checkpoint_slots = 0, max_context = 0;  // 0 slots: no snapshot requirement
 };
 struct HostKvSize {
     uint64_t mib = 0;

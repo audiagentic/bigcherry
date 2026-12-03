@@ -4,7 +4,7 @@ Environment scripts provide shell setup only. They do not own product state, evi
 
 ## `bigcherry-env.sh` — host facts by role
 
-Reads [`config/environment.toml`](../../config/environment.toml) and exports
+Reads the gitignored `config/environment.local.toml` (copy the [checked-in example](../../config/environment.example.toml) first), or the file named by `BIGCHERRY_ENVIRONMENT`, and exports
 the build host's facts as `BC_*`, so docs and scripts can say
 `$BC_MODEL_ROOT` instead of hardcoding one machine's paths.
 

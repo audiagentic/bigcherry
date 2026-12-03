@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_012933_add-a-cpu-only-w4nl64e4m3-ora_1986",
+  "files": [
+    "tools/lab/radiance/w4-decode-check.cpp",
+    "tools/lab/radiance/w4-decode-check.sh",
+    "tools/tests/lab/test_w4_decode_check.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Finish RUM19 Slice 1 CPU W4 decode pilot: correct nibble indexing and code range, reject non-finite references, fix sparse-row bounds check, use adjacent output canaries, independently decode activation arithmetic and oracle routing, add rounding and external mutation checks, and document CPU-only scope.",
+  "timestamp-utc": "2026-12-03T01:29:33.861322Z",
+  "user-summary-candidate": "Add a CPU-only W4NL64/E4M3 oracle pilot with deterministic replay and mutation rejection; device qualification remains unproved."
+}

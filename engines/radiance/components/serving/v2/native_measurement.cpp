@@ -1,5 +1,6 @@
 #include "v2/native_measurement.h"
 #include "admission.h"
+#include "ledger.h"
 
 #include <algorithm>
 #include <limits>
@@ -11,7 +12,7 @@
 namespace bc::serving::v2 {
 namespace {
 using json = nlohmann::json;
-constexpr int64_t kMax = 9007199254740991LL;
+constexpr int64_t kMax = kWireUintMax;
 constexpr int64_t kMiB = 1024 * 1024;
 
 ConfigError invalid(std::string field, std::string detail) {
@@ -64,10 +65,11 @@ Result<NativeMeasurementOutput> produce_native_measurement(const NativeMeasureme
                         in.scope.inventory_digest})
     if (!digest(d)) return fail("scope", "all measured identity digests are mandatory");
 
+  // Zero means no host KV tier; retained history still obeys the wire uint range.
+  if (!safe(in.scope.retention_target_tokens))
+    return fail("scope.retention_target_tokens", "retention_target_tokens exceeds wire uint range");
   if (!positive(in.scope.context_target_tokens) ||
-      in.scope.retention_target_tokens < 0 ||   // 0: no host KV tier (amendment 19)
-      !positive(in.concurrent_sessions) ||
-      in.scope.retention_target_tokens > in.scope.context_target_tokens * in.concurrent_sessions)
+      !positive(in.concurrent_sessions))
     return fail("targets", "invalid measured request context, concurrency or retained tokens");
   if (!positive(plan.kv_one_session.bytes) ||
       plan.kv_one_session.from.find("engine plan (rad0011:") != 0)

@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (61)
+## Engine patches (62)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -74,6 +74,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0091_f1_native_routed_test](../../../../engines/radiance/patches/rad0091_f1_native_routed_test/SUMMARY.md) | `untested` | Adds the bounded BF16 external-route native MoeQ host test and whole-core CMake registration. Selected only by the F1 experiment. |
 | [rad0092_selected_load](../../../../engines/radiance/patches/rad0092_selected_load/SUMMARY.md) | `untested` | Core-owned bounded selected weight materialization reuses the container planner, reader and relayout pool. Shared arithmetic preflight also protects startup and refill; host refill requires explicit clips. |
 | [rad0093_f2s_device_routed_test](../../../../engines/radiance/patches/rad0093_f2s_device_routed_test/SUMMARY.md) | `untested` | Preserves the RUM19 F2s native BF16 external-route device spike as an experimental managed test. No production arithmetic or gather fix is included. |
+| [rad0094_f1c_iq8r_host_test](../../../../engines/radiance/patches/rad0094_f1c_iq8r_host_test/SUMMARY.md) | `untested` | Experimental first F1C cell: native external-route IQ8R quantised host execution on libavx, with independent scalar checks and a derived bound covering scaled-f32 accumulation, grouped BF16-code accumulation and final BF16 rounding. |
 
 ## Components (6)
 
