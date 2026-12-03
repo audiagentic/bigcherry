@@ -231,3 +231,6 @@ Companion GEMV/transport evidence (RV9807) independently checked all 52 entries,
 - 2026-12-03T12:52:36.204528+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T13:17:29.243758+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T14:46:06.345110+00:00 (updated-by): Updated: section:notes
+
+- RV9807
+- 2026-12-03T15:08:59.611787+00:00 (updated-by): Updated: section:reviews
