@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.34.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.33.0...bc-platform-2.34.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** add opt-in H13 native fixture bridge ([#2164](https://github.com/audiagentic/bigcherry/issues/2164)) ([b46a6c6](https://github.com/audiagentic/bigcherry/commit/b46a6c6ebeb0d53abf158f2d42b083616852b376))
+
+
+### Fixes
+
+* **serving:** accept the Radiance i8 KV cache ([#2169](https://github.com/audiagentic/bigcherry/issues/2169)) ([8082854](https://github.com/audiagentic/bigcherry/commit/8082854b19afdd450811520939018839384edff2))
+
 ## [2.33.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.32.0...bc-platform-2.33.0) (2026-12-03)
 
 
