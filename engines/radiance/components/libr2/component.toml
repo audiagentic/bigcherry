@@ -15,13 +15,18 @@ outputs = ["kernels/libr2.so"]
 [build]
 configure = { RADIANCE_SRC = "{engine_source}", R2_TARGETS = "{targets}" }
 
+# The card-free host-contract test (W4 prefill design, Slice 1): r2_w4_rows_contract.cpp and
+# r2_w4_rows_test.cpp, no device code, no row registration.
+[test]
+targets = ["r2_w4_rows_contract"]
+
 # libr2 reads no environment variable of its own (libr3's R3_* settings are read by libr3's native forms, which libr2 does not use).
 
 # Names crossing the Radiance build/runtime boundary. The core coupling gate
 # checks literals and source inventory; RUM02-07 own the eventual migration.
 [coupling]
-upstream-headers = ["rad_abi.h"]
-upstream-files = ["abi/rad_abi.h", "cmake/RadSimdLevels.cmake", "libr4d/CMakeLists.txt"]
+upstream-headers = ["rad_abi.h", "rad_plugin.h"]
+upstream-files = ["abi/rad_abi.h", "abi/rad_plugin.h", "cmake/RadSimdLevels.cmake", "libr4d/CMakeLists.txt"]
 upstream-source-globs = ["libr4d/r4d_*.cpp", "libr4d/r4d_*.hip"]
 patch-provided-files = []
 protocol-flags = []

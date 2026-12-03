@@ -131,6 +131,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 W4 decode Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): tools/lab/radiance/w4-decode-check.cpp with wrapper, pytest, README and tooling disposition. Tests synthetic GU 256x128:128x128 (parts 2) and down 128x256:128x128 (parts 1) with an independent double-precision oracle versus the packed float stand-in, BF16 rounding, dropped and padding zero rows, adjacent live-view canaries, deterministic replay, ten required mutations, and oracle scale addressing separate from the fake with exact scale dots across rows, expert entries, both classes and projections. 3,874 selftest and 630 fake checks pass. The 27B draft had real defects (nibble byte indexing, wrong hand expectations, out-of-range codebook indices, a non-finite false-pass path, an out-of-bounds sparse row, detached redzone storage). Local CPU verification only: no row registration, no native relayout, no INT8, no device arithmetic, no M=129 chain, no performance. All migration gates remain open.
 
+2026-12-03 W4 prefill Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): libr2 r2_w4_rows_contract host contract and test, scoped component registration, README. The 27B draft had no verified build and real defects (alignas placement, C++20 initializers in a C++17 target, target and CTest name mismatch, schema optionality changed, unchecked descriptor and stride arithmetic, an unsupported split accepted, part_pad failures not clearing ok, live view extents not governing bounds). After corrections and the independent review: 251 named host assertions, 54 of 54 copied-source boundary mutants and three original mutants rejected by name, ASan and UBSan clean, scoped component runner and guards pass. Host-only: no production rows, device code, GPU execution or performance qualification; gfx1030 promotion stays blocked; RUM19 remains pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -181,3 +183,6 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - RV4944
 - RV4945
 - 2026-12-03T02:39:06.999914+00:00 (updated-by): Updated: section:notes
+- RV4946
+- RV4947
+- 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
