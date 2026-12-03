@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.33.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.32.0...bc-platform-2.33.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** validate offline cross-provider comparison mappings ([#2157](https://github.com/audiagentic/bigcherry/issues/2157)) ([dd100fc](https://github.com/audiagentic/bigcherry/commit/dd100fc842ba178b5fa544f0783ef8dde0a1a4ea))
+
 ## [2.32.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.31.1...bc-platform-2.32.0) (2026-12-03)
 
 
