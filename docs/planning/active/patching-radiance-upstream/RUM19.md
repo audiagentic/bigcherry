@@ -139,6 +139,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 H10 (kbench evidence emitter, schemas and run-budget estimator, offline lab only): a local 27B draft was independently reviewed and finished by Codex. Cell snapshots publish atomically and sealed bundles are final; failed, skipped, empty and noise-missing cells are forced nonpass; CLI output is sanitised; the comparison digest is labelled fixture_provenance_sha256 because it hashes the provenance text, not fixture bytes; the estimator is pure math with architecture-matched probe and history and an explicit off-card build time, serial L0 to L3 only. Eight isolated mutations are caught by the tests. The full lab suite has two failures on unchanged main in the stale 27b-native-kld reference arm configuration, outside H10 and queued as separate work. Not a qualification result; the L4 cost model, convergence schema and raw archive retrieval of the full design are not implemented.
 
+2026-12-03 H11 (shared board-energy adapter for the kbench evidence, offline lab only): a local 27B draft was independently reviewed and finished by Codex. Window-clipped counter accumulation, continuity and reset refusal, sparse-cadence and missing-read handling, source units, linear clock alignment, reuse of the existing unit_stress gpu_power.read_state, and an explicit record_energy call that feeds the shipped H10 EvidenceRun. Nine behavioural mutations are caught; the full masked lab suite has only the two stale native-arm KLD failures that predate it. Not proved: device energy support, sampling overhead, A/A noise; kbench_ab does not sample power automatically.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -196,3 +198,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T04:40:25.939279+00:00 (updated-by): Updated: section:notes
 - RV4951
 - 2026-12-03T08:41:00.323624+00:00 (updated-by): Updated: section:notes
+- RV4952
+- 2026-12-03T09:19:34.938551+00:00 (updated-by): Updated: section:notes
