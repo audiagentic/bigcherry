@@ -78,6 +78,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.9.0 | b6e9aab2 | 183 s | 25 s | First release since 2041.6.0 with a different archive: the helper publish-gate predicate (moe_lane_reduce.h) and the F3 host tests; the experimental patches rad0091 and rad0092 are available source packages in the release, not enabled in the stock engine; installed natively and the 27B rolled onto it |
 | 2041.9.1 | c9dd7c11 | 282 s | 22 s | libr3 declaration fix: the 14 ggml rows (gemm_nt, moe_gemm, logits_gemm, embed_lookup in qk256 and qk32 gemv and tiled forms) are now compiled into libr3 (814 to 828 rows); engine binary and source slice unchanged; installed natively and the 27B rolled onto it (raw receipt: `../2026-12-03-rum19-card-windows/receipts/gate-e-2041.9.1.txt`) |
 | 2041.11.1 | 01f78a4a | 205 s | 25 s | Carries the F1C IQ8R host test, the F3 expected-route model, the host KV auto-sizing change and the harness ladder; PASS. Production restart on this release with `host-kv-mib: auto` resolved a 149 GiB tier and bringup stalled inside the HSA pinning call, so production was restarted with an explicit tier (61,440 MiB, the size the RSC30 full-size runs showed fits). |
+| 2041.12.0 | 428b93f7 | 193 s | 23 s | Host KV sizing expressions and system reserve (`host-kv-mib` auto is 1.5x the VRAM KV cache within the free room), the F3 expected-route model and the decode oracle; PASS. Production restarted on this release with an explicit 61,440 MiB tier. |
 
 ## How to read this, and when Gate E need not be run again
 
