@@ -1,5 +1,26 @@
 # Changelog
 
+## [2041.14.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.13.0...bc-radiance-2041.14.0) (2026-12-03)
+
+
+### New and changed
+
+* **radiance:** experimental stream keepalive patch rad0095 for long prefills ([#2129](https://github.com/audiagentic/bigcherry/issues/2129)) ([ebd0e07](https://github.com/audiagentic/bigcherry/commit/ebd0e07f43f46289474d03709d986350cd835e47))
+
+## [2041.13.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.12.0...bc-radiance-2041.13.0) (2026-12-03)
+
+
+### New and changed
+
+* **libr2:** W4 prefill rows host contract and boundary matrix ([#2119](https://github.com/audiagentic/bigcherry/issues/2119)) ([00889e0](https://github.com/audiagentic/bigcherry/commit/00889e04a13431332e31bad6fbe7e5d5030c35df))
+
+## [2041.12.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.11.1...bc-radiance-2041.12.0) (2026-12-03)
+
+
+### New and changed
+
+* **serving:** host-kv-mib expressions, system reserve, auto as 1.5x the VRAM KV cache within the free room ([#2118](https://github.com/audiagentic/bigcherry/issues/2118)) ([e192c88](https://github.com/audiagentic/bigcherry/commit/e192c8857d5ca7c3d3f615aea315be28b456ce18))
+
 ## [2041.11.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.11.0...bc-radiance-2041.11.1) (2026-12-03)
 
 

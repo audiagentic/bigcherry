@@ -124,6 +124,7 @@ int main(int argc, char** argv) {
             "host": {
                 "mem_total_mib": 131072,
                 "mem_available_mib": 92160,
+                "mem_free_mib": 92160,
                 "swap_total_mib": 8192,
                 "shm_available_mib": 4096,
                 "memory_cgroups": [],
@@ -392,6 +393,41 @@ int main(int argc, char** argv) {
         Json wrong_devices = measured_key;
         wrong_devices["native_config"]["rank_devices"][0]["bdf"] = "0000:ff:00.0";
         refuses_rekeyed_input(wrong_devices, "writer accepted a plan keyed to another ordered GPU identity");
+        // Exercise writer-owned conversions with otherwise valid measured inputs.
+        const auto refuses_host_overflow = [&](sv::ManifestInputs changed, const char* name) {
+            changed.measured->key_inputs = sv::plan_key_inputs(
+                changed.resolved.values, changed.resolved.facts, model_identity, engine_identity,
+                changed.plan_engine_args, &*changed.native_config);
+            changed.measured->plan.key = sv::plan_key(changed.measured->key_inputs);
+            bool refused = false;
+            try { (void)sv::build_manifest(changed); }
+            catch (const std::runtime_error& error) {
+                const std::string why(error.what());
+                refused = why.find(name) != std::string::npos && why.find("overflow") != std::string::npos;
+            }
+            check(refused, (std::string("writer did not name host accounting overflow: ") + name).c_str());
+        };
+        auto overflowing = inputs;
+        overflowing.measured->plan.resident.helpers_mib = uint64_t{1} << 44;
+        refuses_host_overflow(overflowing, "helpers resident");
+        overflowing = inputs;
+        overflowing.measured->plan.resident.engine_mib = uint64_t{1} << 44;
+        refuses_host_overflow(overflowing, "engine_start resident");
+        overflowing = inputs;
+        overflowing.resolved.values["memory"]["host_pool_mib"] = uint64_t{1} << 44;
+        refuses_host_overflow(overflowing, "host_pool");
+        overflowing = inputs;
+        overflowing.resolved.values["engine"]["tp"] = uint64_t{1} << 43;
+        overflowing.resolved.values["memory"]["host_pool_mib"] = uint64_t{1} << 22;
+        refuses_host_overflow(overflowing, "host_pool MiB x engine.tp");
+        overflowing = inputs;
+        overflowing.calibration_cache = temporary.path / "overflow-margin.toml";
+        {
+            std::ofstream out(overflowing.calibration_cache);
+            out << "schema_version = 1\n[[entry]]\nkey = \"calibration.host_ledger_margin.mib\"\n"
+                   "match = {}\nvalue = 17592186044416\nseeded = \"2026-12-03\"\nevidence = \"overflow fixture\"\n";
+        }
+        refuses_host_overflow(overflowing, "host_ledger_margin");
         const auto serving = sv::build_manifest(inputs);
         check_snapshot(serving, wire::PlanUse::serving, *inputs.native_config, yaml, temporary.path);
         // The measured engine tier is a derived leaf in the final strict
