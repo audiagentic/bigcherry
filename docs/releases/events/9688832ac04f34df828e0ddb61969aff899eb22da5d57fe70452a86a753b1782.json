@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_082740_kernel-lab-evidence-preserves_8812",
+  "files": [
+    "tools/lab/radiance/kbench_evidence.py",
+    "tools/lab/radiance/kbench_ab.py",
+    "tools/tests/lab/test_kbench_evidence.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM19 H10: finish opt-in offline evidence bundles and serial L0-L3 budget math. Atomic cell snapshots, fresh sealed attempts, failure evidence, verified counts/hashes, sanitized portable records, truthful provenance digest naming, finite architecture-scoped inputs and correct units. Eight isolated mutations killed; existing lab/quick guard baseline failures documented.",
+  "timestamp-utc": "2026-12-03T08:27:40.057643Z",
+  "user-summary-candidate": "Kernel lab evidence preserves partial and failed runs and reports scoped offline resource estimates; no device qualification is claimed."
+}

@@ -536,3 +536,43 @@ attributes and occupancy, and refuses any fallback. H06 does not validate route
 payloads, allocate planes, launch kernels, establish numerical correctness,
 measure timing, or prove production dispatch eligibility. Those gates and
 replay-sweep anchoring remain later work; the existing worker owns replay.
+
+### H10 evidence and offline budgets
+
+`PYTHONPATH=tools python3 -m lab.radiance.kbench_ab run ... --emit-evidence RUN_ID`
+(and `probe`/`compare`) writes an opt-in bundle beside the output, under
+`evidence/RUN_ID`. Use a fresh run ID/directory per attempt. A bundle is partial
+until its final `sha256sums.txt` lands. Each completed cell replaces its JSONL
+snapshot atomically; completed bundles are sealed. `run` and `probe` describe
+process execution only; they do not qualify correctness or performance.
+Comparison evidence records missing, invalid and unverified cells as nonpass.
+Its `fixture_provenance_sha256` hashes the report provenance text, not fixture
+bytes; the original fixture digest is unavailable from a report alone.
+
+`... kbench_ab evidence RUN_DIR --verify` checks file hashes and record shape;
+`... kbench_ab evidence RUN_DIR --compact --out STAGING_DIR` emits a small
+receipt and summary outside the source bundle. Inspect before publishing via
+the existing `bigcherry.core.paths.evidence_dir` owner. Raw reports and run.json
+stay local and may contain environment values or host paths; archive under the
+owning run's retention policy, never copy raw captures into Git automatically.
+This module is lab-only, not a release qualification or activation API.
+
+`... kbench_ab budget --plan PLAN.json [--probe PROBE.json]
+[--history HISTORY.json] [--power POWER.json] --out estimate.json` performs no
+hardware access. Plan version 1 has `cells` (`id`, `geometry_class`, optional
+`architecture`), distinct physical `cards`, two `arms`, `aa_blocks`, `ab_blocks`
+and optional nonnegative `setup_s`, `cooldown_s`, `transfer_s`, `cleanup_s`,
+`buffer_s`, `build_cpu_s`. Each cell has two check passes, two windows per AA
+block and four per ABBA block. Setup/cooldown are per block; transfer/cleanup/
+buffer are run totals; builds are off-card CPU time. Probe has `geometry_class`,
+`wall_s` and matching `architecture` when scoped. History maps class to seconds
+samples, or architecture to that map. The estimator uses a matching probe then
+empirical p90 history. Missing observations yield an incomplete lower subtotal,
+not a reservation budget. Power has `watts_low`, `watts_high`, `source`; omitted
+power is unknown. Watts are per board, not aggregate host power.
+
+Only serial shared-card L0–L3 schedules are supported: all listed cards are held
+for the whole window. L0 permits no cards and reports zero card time. Parallel
+schedules and L4 load/restore lifecycle forecasts are refused. This H10 scope
+does not implement the design's full L4 cost model, convergence/provenance
+schema, raw archive retrieval, or forecast/actual reconciliation.

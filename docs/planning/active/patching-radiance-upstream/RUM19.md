@@ -131,6 +131,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 W4 decode Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): tools/lab/radiance/w4-decode-check.cpp with wrapper, pytest, README and tooling disposition. Tests synthetic GU 256x128:128x128 (parts 2) and down 128x256:128x128 (parts 1) with an independent double-precision oracle versus the packed float stand-in, BF16 rounding, dropped and padding zero rows, adjacent live-view canaries, deterministic replay, ten required mutations, and oracle scale addressing separate from the fake with exact scale dots across rows, expert entries, both classes and projections. 3,874 selftest and 630 fake checks pass. The 27B draft had real defects (nibble byte indexing, wrong hand expectations, out-of-range codebook indices, a non-finite false-pass path, an out-of-bounds sparse row, detached redzone storage). Local CPU verification only: no row registration, no native relayout, no INT8, no device arithmetic, no M=129 chain, no performance. All migration gates remain open.
 
+2026-12-03 H10 independent finish review (RV4946, Codex): corrected the local draft evidence publisher and pure-math estimator; atomic JSONL snapshots, fresh sealed bundle attempts, safe unique raw copies, failed/skipped/empty/nonverified nonpass, truthful fixture-provenance digest naming, credential/path sanitation, verified persisted counts, architecture-matched history/probes, transfer/build CPU accounting and explicit serial L0-L3 scope. Eight isolated implementation mutations are assertion-killed. No GPU or qualification claim. Full lab finds two pre-existing stale 27b-native-kld arm tests, reproduced with exact HEAD tests/generators/fixtures; quick guard production path findings are in unchanged files. Docs/catalogue targeted guards pass. Full 3d/3e provenance/convergence schema, raw archive retrieval, parallel schedules and L4 lifecycle/reconciliation remain follow-on work (unsupported budgets refused). Report/evidence saved after each step in the user-requested codex-h10 report directory. No commit/push: lead owns shipping; RUM19 stays pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -181,3 +183,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - RV4944
 - RV4945
 - 2026-12-03T02:39:06.999914+00:00 (updated-by): Updated: section:notes
+- RV4946
+- 2026-12-03T08:27:22.082023+00:00 (updated-by): Updated: section:notes
