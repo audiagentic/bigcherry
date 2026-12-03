@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_151042_preserve-portable-gfx1100-func_9517",
+  "files": [
+    "docs/evidence/H13a/README.md",
+    "docs/evidence/H13a/gfx1100-evidence.json"
+  ],
+  "plan-item-ids": [
+    "KAB03"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Rebound six raw gfx1100 positive receipts/outputs to shipped oracle and binary hash; recorded six refused host mutations and admitted map-removal mutation. Limited discrimination claims and disclosed missing lease transcripts and supplemental driver.",
+  "timestamp-utc": "2026-12-03T15:10:42.610924Z",
+  "user-summary-candidate": "Preserve portable gfx1100 functional evidence with provenance and qualification limits."
+}

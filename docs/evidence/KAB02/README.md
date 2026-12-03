@@ -149,3 +149,85 @@ Ranked blockers and the smallest supplying slices:
 5. **No measured W4 budget, approved resolution/policies or booked window.** Integrate the external H11 pure adapter if energy is required; bind real collector timestamps/BDF/readbacks to launches. Pre-register confidence/quantile/resolution/thermal/cache/power policy, complete independent review, obtain a lead-scheduled one-XTX window, run bounded matching probes/checked passes and replace the incomplete H10 forecast before AA. Stop if the ten-card-minute cap cannot fit; do not spend a card window discovering these offline blockers.
 
 pilot ready for a card window: no
+
+## Current checklist after the H04/H13a/H11 merges (recorded 2026-12-03)
+
+This addendum updates the preparation record above; it does not supersede it. Steps 1-11, the final pilot plan and the ranked blockers are historical as written. Verification ran in this task worktree with the branch fast-forwarded (no new commits) to origin/main `0af1dfdf3382cfaf49e4e40daea08e40c167c56e`, which carries the merged H04 (#2140), H13a (#2143), H11 (#2138), the H13 native staging manifest (#2146) the H13 fixture-bridge audit (#2147), and the gfx1030 receipt correction/functional evidence (#2148). Every command below used `ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99`; no GPU, sensor, lease, device execution or build-pipeline activity occurred. "Available" means merged on main and host-verified; it does not itself establish device execution or qualification. The separate merged gfx1030 functional check is described below; this finishing slice ran host checks only.
+
+### Merged offline interfaces and refusal checks, verified on main
+
+| Capability | Source | Host verification (this record) |
+|---|---|---|
+| H04 v3 capture decoder, typed manifest schema 1, CLI `decode`/`check`/`digest`; exit 0 ok, 1 semantic/source-digest refusal, 2 structural, 3 metadata-input refusal | [tools/lab/radiance/kbench_route_fixture.py](../../../tools/lab/radiance/kbench_route_fixture.py) (`:56-57` exit codes, `:761-829` CLI) | [tools/tests/lab/test_kbench_route_fixture.py](../../../tools/tests/lab/test_kbench_route_fixture.py): 58 tests, 75 subtests, all pass |
+| H13a legacy `--execute` adapter: W4H2<true> M1/E512/TK10/N1280/K2560, guarded planes, cached capability preflight, bounded batches (6..20 x 1..100) with two untimed warmups and one separate checked launch, receipt schema1, raw BF16 output; opt-in CMake target EXCLUDE_FROM_ALL, no install rule | [tools/lab/radiance/legacy_lane_bench.hip](../../../tools/lab/radiance/legacy_lane_bench.hip) (`:222-227` execute path, `:262` ModeRequired), [tools/lab/radiance/legacy_lane_bench_contract.h](../../../tools/lab/radiance/legacy_lane_bench_contract.h); contract [tools/lab/radiance/legacy_lane_h13a.md](../../../tools/lab/radiance/legacy_lane_h13a.md) | [tools/tests/lab/test_legacy_lane_bench.py](../../../tools/tests/lab/test_legacy_lane_bench.py): 2 tests pass (named geometry/LDS/overflow refusals, capability refusals, disposition/build exclusion); host input-refusal receipt (exit 2, 0 launches, no observed attributes) recorded in [docs/evidence/H13a/proof.json](../H13a/proof.json) under ci_correction |
+| H13a host sibling: v1 operand writer `generate` (seed17 synthetic real geometry through the H04 public decoder/validator), independent E4M3/INT8 BF16-boundary oracle `check` (all 12,800 elements), `receipt` validator | [tools/lab/radiance/w4_decode_cell.py](../../../tools/lab/radiance/w4_decode_cell.py) (`:251-256` CLI) | [tools/tests/lab/test_w4_decode_cell.py](../../../tools/tests/lab/test_w4_decode_cell.py): 12 tests, 43 subtests, all pass, including eight executed behavioural source mutants, wire/guard edge checks and receipt schema mutations |
+| Toy CPU oracle (bounded shapes, no fixture or device ingestion, no INT8) | [tools/lab/radiance/w4-decode-check.cpp](../../../tools/lab/radiance/w4-decode-check.cpp), [tools/lab/radiance/w4-decode-check.sh](../../../tools/lab/radiance/w4-decode-check.sh) | `w4-decode-check.sh --selftest`: exit 0, every named check 0 failed; [tools/tests/lab/test_w4_decode_check.py](../../../tools/tests/lab/test_w4_decode_check.py): 30 tests pass (seeded replay, ten fault categories, eleven CLI refusals) |
+| H10 evidence bundles and pure-math budget estimator, including the `--power` receipt slot | [tools/lab/radiance/kbench_ab.py](../../../tools/lab/radiance/kbench_ab.py) (budget/evidence), [tools/lab/radiance/kbench_evidence.py](../../../tools/lab/radiance/kbench_evidence.py) | [tools/tests/lab/test_kbench_evidence.py](../../../tools/tests/lab/test_kbench_evidence.py): 34 tests, 11 subtests, all pass |
+| H11 shared power telemetry adapter: timestamped samples to energy receipts; no sampler, no clock writes | [tools/lab/radiance/kbench_power.py](../../../tools/lab/radiance/kbench_power.py) | [tools/tests/lab/test_kbench_power.py](../../../tools/tests/lab/test_kbench_power.py): 45 tests, all pass |
+| v2 offline analyzer: `sides`, `cells` (logical map validation; `cross-format-chain` comparator with `boundary_dtype` declaration), `receipt`, `aa`, `abba`, `compare` | [tools/lab/radiance/kbench_ab.py](../../../tools/lab/radiance/kbench_ab.py) (`:1254` comparators, `:1465` cells, `:1841` abba) | [tools/tests/lab/test_kbench_ab.py](../../../tools/tests/lab/test_kbench_ab.py): 55 tests, 13 subtests, all pass |
+
+Prior addendum reproducibility spot-checks (masked): `w4_decode_cell.py generate --seed 17` reproduced operand SHA256 `7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef` and bound canonical H04 module SHA256 `e8342f4b3e3244f7101c4e49f88c9673d79565b9c92ac3ebffbd47b05c9e632b`, both as recorded in [docs/evidence/H13a/proof.json](../H13a/proof.json).
+
+Host refusal checks now available on main (host-side only; none exercises a device):
+- H04: invalid token/expert/slot ranges, duplicate (token, slot), non-finite route weights, slot-map values, forbidden E4M3 NaN codes 0x7f/0xff, non-positive scales, source-digest mismatch, unportable metadata (exit 1/2/3) — [tools/tests/lab/test_kbench_route_fixture.py](../../../tools/tests/lab/test_kbench_route_fixture.py).
+- H13a wire: exact 33,289,992-byte size with short/long refused before allocation, routed-slot presence and distinctness, E4M3 0x7f/0xff — [tools/tests/lab/test_w4_decode_cell.py](../../../tools/tests/lab/test_w4_decode_cell.py).
+- H13a C++ contract: named geometry/LDS/overflow refusals, `ModeRequired`, `--execute` arity/type, existing or aliased input/output paths — [tools/tests/lab/test_legacy_lane_bench.py](../../../tools/tests/lab/test_legacy_lane_bench.py), [tools/lab/radiance/legacy_lane_bench.hip](../../../tools/lab/radiance/legacy_lane_bench.hip).
+- Toy oracle: `--rows-only`, `--fixture`, unknown fault and token/expert/top-k bound refusals (exit 2); ten injected faults produce named FAIL categories — [tools/tests/lab/test_w4_decode_check.py](../../../tools/tests/lab/test_w4_decode_check.py).
+
+Exact host-only commands used (from the repo root; `OUT` a fresh exec-capable scratch directory under the configured work root; devices masked for every command; grounded in [tools/lab/radiance/legacy_lane_h13a.md](../../../tools/lab/radiance/legacy_lane_h13a.md) "Host commands" and the existing suites):
+
+```sh
+export ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99
+export H04_ROUTE_TOOL=tools/lab/radiance/kbench_route_fixture.py
+mkdir -p "$OUT"
+python3 tools/lab/radiance/w4_decode_cell.py generate "$OUT/operands.bin" \
+  --route-tool "$H04_ROUTE_TOOL" --seed 17 > "$OUT/generate.json"
+H04_ROUTE_TOOL="$H04_ROUTE_TOOL" BC_WORK_ROOT="$OUT" OPENBLAS_NUM_THREADS=1 \
+  python3 -m unittest discover -s tools/tests/lab -p test_w4_decode_cell.py
+BC_WORK_ROOT="$OUT" python3 -m unittest discover -s tools/tests/lab -p test_legacy_lane_bench.py
+python3 -m unittest discover -s tools/tests/lab -p test_kbench_route_fixture.py
+python3 -m unittest discover -s tools/tests/lab -p test_kbench_power.py
+bash tools/lab/radiance/w4-decode-check.sh "$OUT/toy-oracle" --selftest
+python3 -m pytest tools/tests/lab/test_kbench_ab.py tools/tests/lab/test_kbench_evidence.py \
+  tools/tests/lab/test_w4_decode_check.py
+```
+
+Prior addendum counts (2026-12-03, checkpoint `9a4cc66ac`; retained as historical host validation, with fresh finishing results below): H04 58 tests/75 subtests; H13a cell 12/43; H13a contract 2/0; analyzer 55/13; evidence 34/11; power 45/0; toy oracle 30; selftest exit 0. All pass: 236 tests, 142 subtests, 0 failures, 0 skipped. The pytest pair reports 89 passed with 24 subtests (55+34 tests, 13+11 subtests); adding the H13a contract suite (2 tests) reproduces Step 3's historical composition of 91 tests, 24 subtests. `test_kbench_ab.py` imports through `tools/` (the pytest conftest path), so it is run under pytest, not bare unittest.
+
+Fresh finishing validation at `0af1dfdf3`: the capability suites above plus [docs catalog](../../../tools/tests/test_docs_catalog.py), run together under pytest with the exported masks/H04 dependency and `BC_WORK_ROOT` above, passed **240 tests and 142 subtests, zero skips**. This count includes the catalog and host oracle suite; the prior 236-test count remains a historical result. These are host checks, not additional card execution.
+
+Full finishing check: `ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 OPENBLAS_NUM_THREADS=1 python3 -m pytest -q -p no:cacheprovider tools/tests/core tools/tests/lab tools/tests/test_docs_catalog.py` completed with **1,207 passed, 18 skipped, 435 subtests passed, two failures**. Both failures are the previously documented stale `27b-native-kld/reference` arm checks in [test_job_files_use_serving.py](../../../tools/tests/lab/test_job_files_use_serving.py) and [test_native_kld_job.py](../../../tools/tests/lab/test_native_kld_job.py); those sources/configs were unchanged by this docs slice. Six skips came from the missing `H04_ROUTE_TOOL` in that full invocation and were covered by the configured zero-skip focused run above. This is not a fully green validation claim.
+
+### Observed device execution and remaining acceptance
+
+Merged [H13a evidence](../H13a/README.md#first-gfx1030-device-check) and [compact observations](../H13a/gfx1030-first-check.json) (#2148) establish a functional **gfx1030 seed17 synthetic-input** check: three fresh processes, 63 launches each, guards/immutable inputs and cleanup passed, all 12,800 BF16 elements per process passed the independent E4M3 oracle, and output bytes were identical. Observed grid10x20/block256/dynamic LDS5200/static LDS16/active blocks per CU5 and wave32 are recorded. The corrected [receipt validator](../../../tools/lab/radiance/w4_decode_cell.py) admits those unchanged wave32 receipts; dual-ISA metadata showing gfx1100 wave32 is compilation evidence, not gfx1100 execution. Raw all-ones constant-memory telemetry does not establish constant-memory usage.
+
+The subsequent gfx1100 window completed three receipt-bound E4M3 oracle passes for each of two synthetic operand cases, with all 12,800 elements checked per process. The primary case used the identity slot map, and the supplemental case swapped runtime slots 0 and 511. Output bytes matched across repeats. The separate window evidence slice owns the raw receipt inventory. Device negative controls, native parity, and comparative performance remain open.
+
+### Acceptance criteria still requiring completion
+
+All card-window work under a lead-scheduled single-card lease; host runs do not satisfy device gates. The gfx1030 seed-17 check and gfx1100 identity and nonidentity checks provide the functional evidence above. Remaining fixtures and gates are listed below.
+
+Legacy side B (H13a) — the registered checks in [tools/lab/radiance/legacy_lane_h13a.md](../../../tools/lab/radiance/legacy_lane_h13a.md), "Exact remaining card-window checks":
+1. Lease device UUID/BDF/ISA and approved binary, ABI and production-source hashes; observed attrs/occupancy validating grid 10x20, block 256, dynamic LDS 5200; fail on any launch/status/async/timeout error.
+2. Checked `--execute` on frozen seed17 operands plus a nonidentity slot-map fixture: validated receipt, every input/guard, all 12,800 BF16 elements against the host oracle, three fresh processes for determinism.
+3. Labelled negative runs: one corrupted output and one corrupted canary via a dedicated reviewed test build must be refused on the card; HIP readback/error propagation and event ordering verified.
+4. Independently executed E4M3 and INT8 BF16 conversions compared with the host references (zeros/ties/subnormals, Hadamard probes); the native logical/physical bridge validated before the INT8 reference qualifies native output.
+5. Actual footprint/cache/power/thermal policy and complete conversion-chain timing recorded before any A/A or A/B.
+
+Pilot (this cell) — from the final pilot plan above:
+- Native side A: the checked `moe_gemm_w4a8i8` row through `rad-kbench --bench --strict` with the actual provider/row in the report; the static declaration eligibility in the "Static eligibility" paragraph (`src/libhalo/halo_rows.cpp` constraints, verified against the installed pin in [docs/evidence/KAB02/native-stage.md](native-stage.md)) is not support.
+- Bounded matching probes, then 29 AA blocks at q=0.9/confidence 0.95 and six ABBA blocks within the ten-card-minute cap; an underpowered/inconclusive AA or over-budget forecast stops the window.
+- Power/energy claims only if a timestamped collector accompanies the launches under the same lease; H11 converts samples, it does not sample.
+
+### Dependencies still blocking the pilot
+
+1. Native staging — [docs/evidence/KAB02/native-stage.md](native-stage.md) (KAB05): native artifacts staged: no; device readiness: no. The installed release lacks rad-kbench/libhalo, the composed source/build receipt is absent from the searched stores, and a standalone upstream provider cannot mix with installed ABI47. The lead approved a narrow gfx1100 build on the existing pin. Off-card staging is queued after the managed KAB06 bridge merges so the build includes the opt-in bridge.
+2. Common input/output contract — [docs/evidence/KAB04/README.md](../KAB04/README.md): common bridge ready: no. The native RKB1 v6 reader cannot import the H04 v3/H13a v1 operands, and replay exports summaries (norm/count/samples/projections), not the full checked BF16 output. The four-seam owner patch is proposed, not implemented; native owner patch approval and source selection remain open. The offline layout proof (32,768,000 codes round-trip through the actual native transform functions, six executed mutants) verifies the physical transforms, not a bridge.
+3. Analyzer — [tools/lab/radiance/kbench_ab.py](../../../tools/lab/radiance/kbench_ab.py): `abba` requires the A and B reports to share the exact fixture line and case keys (`:1846-1849`), and the logical cell map (including `cross-format-chain` with `boundary_dtype`) is consumed by `cells` validation only (`:1465`), not by the paired verdict path. The native INT8 row and the legacy E4M3 row carry different keys, so the H13 paired verdict cannot be computed from real reports yet.
+4. Measured budget — `budget-incomplete.json`: status incomplete, per-cell seconds null, kWh null; only the 90s cleanup/buffer subtotal. A bounded real probe on the card must replace it before AA/ABBA reservation; H10 counts the 84 positions but not the initial probes automatically.
+5. Lead-scheduled comparison window — the completed gfx1100 functional window covered the legacy side. The comparative sequence in the [H13 ladder](../../design/radiance-light-harness-ladder.md) still depends on items 1–4 and needs a separate scheduled window.
+
+Mapping to the historical ranked blockers: item 1 (executable checked legacy side) is now available offline — adapter, wire format, host oracle and refusal checks merged and host-verified — and has functional gfx1030 and gfx1100 results with device-side negative controls remaining; item 2 (native artifacts) is specified in [docs/evidence/KAB02/native-stage.md](native-stage.md) and still open; item 3 (common fixture/output contract) is audited in [docs/evidence/KAB04/](../KAB04) with H04 and the H13a operand format merged but the native bridge unimplemented; item 4 (cross-provider analyzer) is unchanged; item 5 retains measured-budget/policy gates; H11's pure power adapter is merged and the separate comparative window remains gated. Functional evidence on both ISAs supports only the legacy cell. Disposition rows for every merged lab file exist in [docs/reference/tooling/TOOL_DISPOSITION.md](../../reference/tooling/TOOL_DISPOSITION.md) (`:556-569`). Planning state: KAB02/KAB04/KAB05 completed, KAB03 pending for hardware qualification ([docs/planning/active/run-kernel-ab/KAB03.md](../../planning/active/run-kernel-ab/KAB03.md)).
+
+pilot ready for a card window: no (2026-12-03 addendum; executable adapters are available and host-verified, seed-17 legacy functional execution observed on gfx1030 and gfx1100, including a nonidentity gfx1100 case; native and comparative qualification remain open)

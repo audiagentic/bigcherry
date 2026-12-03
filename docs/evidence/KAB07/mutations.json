@@ -1,0 +1,50 @@
+[
+  {
+    "name": "multiplicity",
+    "test": "test_two_cell_calibration_retains_multiplicity",
+    "returncode": 1,
+    "killed": true
+  },
+  {
+    "name": "measurement_gate",
+    "test": "test_row_only_ok_labels_cannot_admit_measurement",
+    "returncode": 1,
+    "killed": true
+  },
+  {
+    "name": "mapping_digest",
+    "test": "test_wrong_transform_after_freeze_is_rejected",
+    "returncode": 1,
+    "killed": true
+  },
+  {
+    "name": "artifact_identity",
+    "test": "test_wrong_provider_is_rejected",
+    "returncode": 1,
+    "killed": true
+  },
+  {
+    "name": "unmatched_coverage",
+    "test": "test_unmatched_report_row_is_rejected",
+    "returncode": 1,
+    "killed": true
+  },
+  {
+    "name": "dtype_consistency",
+    "test": "test_row_declaration_schema_refusals_are_named",
+    "returncode": 1,
+    "killed": true
+  },
+  {
+    "name": "json_format",
+    "test": "test_h13a_json_is_not_a_native_report",
+    "returncode": 1,
+    "killed": true
+  },
+  {
+    "name": "binding_freeze",
+    "test": "test_wrong_transform_after_freeze_is_rejected",
+    "returncode": 1,
+    "killed": true
+  }
+]

@@ -1,5 +1,40 @@
 # Changelog
 
+## [2.33.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.32.0...bc-platform-2.33.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** validate offline cross-provider comparison mappings ([#2157](https://github.com/audiagentic/bigcherry/issues/2157)) ([dd100fc](https://github.com/audiagentic/bigcherry/commit/dd100fc842ba178b5fa544f0783ef8dde0a1a4ea))
+
+## [2.32.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.31.1...bc-platform-2.32.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** add a host lane quantization and reduction oracle ([#2154](https://github.com/audiagentic/bigcherry/issues/2154)) ([cab2d75](https://github.com/audiagentic/bigcherry/commit/cab2d75f3bbaa34b40209473d3a53f63510b4675))
+
+## [2.31.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.31.0...bc-platform-2.31.1) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** refresh native KLD reference-arm configuration ([#2152](https://github.com/audiagentic/bigcherry/issues/2152)) ([3711896](https://github.com/audiagentic/bigcherry/commit/37118962bd306b210fe2234e930212d7c5437dc5))
+
+## [2.31.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.2...bc-platform-2.31.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** add a scalar W4NL64 host reference ([#2150](https://github.com/audiagentic/bigcherry/issues/2150)) ([2b03952](https://github.com/audiagentic/bigcherry/commit/2b039525772886b024c9d30523890c735d2f6489))
+
+## [2.30.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.1...bc-platform-2.30.2) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** accept observed gfx1030 W4H2 wave32 receipts ([#2148](https://github.com/audiagentic/bigcherry/issues/2148)) ([2a078ef](https://github.com/audiagentic/bigcherry/commit/2a078eff9c103b005cc07e6053e6380de494dd80))
+
 ## [2.30.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.0...bc-platform-2.30.1) (2026-12-03)
 
 

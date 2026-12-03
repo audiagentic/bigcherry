@@ -453,6 +453,103 @@ This proves only the CPU pilot. No plugin, libref, native relayout, row selectio
 INT8, device arithmetic, concurrency, full-chain M=129, or performance is tested.
 `--rows-only` and `--fixture` explicitly refuse pending later slices.
 
+## W4NL64 host reference (RUM19 H05)
+
+`w4nl64-hostref.cpp` is a standalone scalar host reference and layout adapter for the
+W4NL64 (`w4nl64a8h`) packed-fp16 decode form. It reproduces `lane_moe_gemv_w4h2`'s kernel
+order (moe-remote/moe_lane_gemm.h:377-458) with file:line: the TK04 exact E4M3→f16
+activation staging (all 256 codes, denormal pass-through of codes 1..7, finite ±480 for
+0x7F/0xFF), the 16-entry codebook in its exact f16 bits, 16 fdot2 per 32-element group,
+the per-64 E4M3 weight scale times 2^-13 and per-128 f32 activation scale fold, the
+five-step wave32 shfl_down fold, one bf16 narrow, the GU part/column mapping and the expert
+parity/entry selection, plus the no-write refusals (grid past `off[experts]`, `n_base >= N`
+or `K % 64`, missing code or scale plane). It is judged against an independent
+double-precision oracle that reads the canonical codes (never the stored bytes or the
+reference's accessors), with an envelope derived from the counted f32 roundings
+(`c = 19*K/32 + 5`, `u32 = 2^-24`, plus one bf16 half-ulp and
+a double-precision oracle-rounding allowance) — not fitted to output.
+The layout adapter mirrors `moew4_permute` (libr4d/r4d_layout.cpp:1116-1129, inverse at
+:1168): the two step swaps, pinned by hand bytes (`40 51 62 73 C8 D9 EA FB` for codes
+0..15), an independent element-form store/load, 20k random roundtrips and a wrong-order
+non-tautology check; the plane contracts (table value-for-value, second level exactly
+2^-13, `[N][K/64]` scale plane stored unchanged) are refused by name. The toy GU classes
+are 256×128 and 128×128 (parts 2), down 128×256 and 128×128 (parts 1) and the miniature
+roundtrip fixture is 32×128 and 16×128 (parts 2, pitch 16): test geometries, not production
+model constants. The default-group plane validator also enforces positive N/K, N divisible
+by 16 and K divisible by 128 (r4d_layout.cpp:100-107; r4d_args.h:229,245).
+K=64/192 pass the raw kernel K%64 predicate but leave a required activation scale
+unstaged (:407 before :447); host execution refuses them. A long-K test crosses
+the U=4 lane-reuse boundary. This model establishes only wave32 host behavior.
+
+```bash
+bash tools/lab/radiance/w4nl64-hostref.sh "$OUT"
+# Or run an already built reference:
+"$OUT/w4nl64-hostref" --selftest
+"$OUT/w4nl64-hostref" --pipeline --tokens 1,4,9 --seed 17
+PYTHONPATH=tools python3 -m pytest tools/tests/lab/test_w4nl64_hostref.py
+```
+
+The wrapper masks devices and compiles with C++20 and warnings as errors.
+`--selftest` covers the hand values, all 256 E4M3 codes in three cross-checked decoders,
+TK04 widening (scalar and packed forms), the codebook in f32 and f16 bits, the layout
+adapter, the plane contracts, a two-group hand dot (exact bf16 bits), exact power-of-two
+scale dots across rows/entries/classes/groups, the envelope (accepts the model, rejects a
+2× error, stays tight on a sparse row), the miniature fixture roundtrip (adapter
+agreement, step inverse, unchanged scale plane, canary padding, bit-identical replay,
+oracle envelope), the refusals (missing planes, a launched grid row past the routed
+count, `K % 64`), the non-finite-reference guard and sixteen named faults on a
+denormal-dominated sensitive geometry where each one is guaranteed to bite. `--pipeline`
+runs the clean reference on the toy shapes against the oracle with three bit-identical
+repeats; `--pipeline-fault NAME` injects one fault and must exit 1 with a named failure
+(`nibble`, `sign`, `ftz`, `e4m3nan`, `group`, `ascale`, `unit`, `parity`, `expert`,
+`part`, `coef`, `canonical`, `noscale`, `nocodes`, `unwritten`, `redzone`). The live
+output has adjacent 128-cell canaries on both sides; dropped slots are zero rows,
+unowned class-padding columns are zero and nothing is written past the live view.
+pytest compiles source mutants (inverse layout step order, a TK04 bit shift, an
+off-by-one weight-scale row, weight-scale group, part column, second level, positive dimensions,
+and lane reuse) and requires the named selftest failures. Invalid
+configurations exit 2. The one host-unverifiable rounding assumption (each `fdot2` is
+one f32 rounding, the AMDGPU V_DOT2 model) is counted in the envelope; the f32/f16
+operands are exact, so it is the only per-product rounding. This proves only the CPU
+reference. No plugin, no native row, no INT8, no device arithmetic and no performance.
+
+## H08 lane quant + reduce chain oracle (RUM19)
+
+`h08_lane_oracle.h` is a header-only C++17 scalar host reference of the legacy
+OutputLane W4 chain (design
+`docs/design/radiance-light-harness-ladder.md`, slice H08): the route front end
+(count/prefix/scatter/inverse), the gate/up GEMM (`lane_moe_rows_w4_outputlane`
+with mixed per-class N/K and the part_pitch column remap), the gated quant
+(bf16-rounded SiLU product, optional 128-wide Hadamard, per-128 absmax scale,
+E4M3 codes, the `route_count` early return), the down GEMM over the quantised
+plane, the router-weighted token reduce (slot order, one bf16 narrow, dropped
+routes contribute nothing, the poison values) and the helper combine
+(`combine_row_f16` with the `fabs(v) >= 65520` overflow flag). Every mirrored
+rule cites the production source file:line in the header; the packed W4NL64
+element layout, the Hadamard butterfly convention and the `v_dot2` association
+are pinned where the production code defines them. No HIP, no worker, no
+server, no radiance headers.
+
+`h08_lane_oracle_test.cpp` runs it on a miniature case (two tokens, top-k 4,
+two parity classes of different widths, an unserved expert that faults the
+request, dropped and weighted routes) with 826,207 checks: the conversions
+against independent models (double RNE, the compiler `_Float16`, a Sylvester
+Hadamard product), each chain stage, and the chain end to end against a double
+structural model. Seven independently compiled behavioral mutations (the
+Hadamard sign, packed-element pairing, combine threshold, `route_count` early
+return, reduce weight, packed-scale row stride and reduction slot order) each
+turn a named assertion red. The scale regression uses the production allocation
+size and distinct row/chunk scales; a cancellation case pins reduction order.
+
+```bash
+bash tools/lab/radiance/h08-lane-oracle.sh "$OUT"
+```
+
+The wrapper masks devices and compiles with warnings as errors. This proves
+only the host reference: no device execution and no comparison of the real
+kernels against the oracle (the H14/H15 card pilots). Disposition:
+transitional, deleted with the legacy executor at H5.
+
 ## Long-context recall check
 
 `recall.py` (v1, completion style) and `recall2.py` (v2, chat endpoint with reasoning left on) ask a served model for a code buried in a deterministic filler of distinct sentences, at a target prompt size, and score the reply. Question: does the model still retrieve a fact at a given prompt length, on this build and config? It says nothing about general long-context quality, and one request at a time says nothing about several full-length sessions at once.
@@ -645,6 +742,69 @@ build owner before hashing the selected library bytes.
 Every concrete cell side must declare `operand_shape`, `strides` and
 `activation_contract`. A same-format physical shape must match the common
 logical shape; missing declarations and incompatible operands are refused.
+
+### Cross-provider `aa`/`abba` (validated cell mapping)
+
+`aa --cells CELLS.json` and `abba --cells CELLS.json --b-side DIGEST` join
+two providers' report declarations for one logical cell. **Measurement admission
+is unavailable**: AA records `measurement_admission: unverified`; ABBA emits
+`unverified` / `inconclusive` even for rows labelled `ok`. Exit 0 is a completed
+offline analysis, not an admitted comparison. The join is the
+validated mapping, never report-name normalisation: each cell side optionally
+declares `row`, the EXACT physical case key its provider's report emits
+(`op`, `kernel_family`, `geometry`, `step_key`, `step`, `operands` — the same
+shape as `required_cases` keys). In cell mode a row is mandatory on every cell
+side and is checked for consistency with the side declaration
+(`row-op-mismatch`, `row-kernel-mismatch`, `row-dtype-mismatch`, parser-size-key
+violations, `duplicate-row` when one row serves two cells). Each provider's
+block reports must carry exactly the declared rows: an undeclared reported row
+is `unmatched-row` and an absent declared row is `missing-row` — both refuse by
+name. The providers' different row/dtype keys are preserved in the output
+(`a_binding`/`b_binding` per case: physical row, declared dtype, physical
+shape and named `layout_transform`); the original reports are read, never
+edited.
+
+Declared artifact identities are recorded as v2 digests: `--side` (A provider)
+and `--b-side` (B provider, required with `--cells`). These caller-supplied
+values do not attest which binary ran. Identical digests are
+`identical-artifacts`; the same physical row declared for both providers is
+`cross-provider-row`. The mapping file is frozen into the AA receipt by
+`cells_sha256` plus the per-cell A-side binding; `abba` re-checks both, so a
+transform or row edit after the AA freeze is refused
+(`calibration-mapping-differs`, `calibration-binding-differs`), and a
+calibration from the other join mode is refused (`calibration-mode-mismatch`).
+In cell mode `scope.json` `required_cases` holds the registered LOGICAL case
+descriptors (the cell's semantic identity plus its recomputed `cell_id`), not
+physical row keys; A and B reports must still name the same recorded fixture.
+Unchecked data keeps the H03 contract: a bound row not `ok` in every report of
+a side makes that cell `unverified` (named) and the run `inconclusive`, never a
+speed verdict. Logical-cell rows labelled `ok` also remain unverified with
+`missing-measurement-identity`: declarations cannot establish executed artifact,
+common fixture, conversions or checked/timed input identity.
+Exact-key `aa`/`abba` (no `--cells`) is unchanged. Host tests:
+`KbenchABCrossProviderTests` in `tools/tests/lab/test_kbench_ab.py`.
+
+The existing H13a owner emits schema1 launch JSON plus separate oracle JSON,
+not native Speed/Correctness Markdown. Passing either as an analyzer report
+refuses with `unsupported-measurement-format`. Its row-only event batches lack
+the native precision-stop `n`/`ci` fields and BF16 conversion timing. Neither a
+passing all-element oracle nor the hypothetical INT8 reference supplies a native
+execution receipt. No adapter can faithfully fill those gaps by computing a CI
+from six event batches or renaming rows. Native RKB v6 also lacks the common
+exact-byte import/full-output bridge documented in `docs/evidence/KAB04/`.
+
+The remaining interface belongs in these existing measurement owners: receipts
+must bind the actual binary/libraries/source/ABI, canonical fixture/BF16/routes,
+both conversion planes and physical layout roundtrip, full matching-dtype oracle
+output/guards, checked-versus-timed input equality and measured full-chain timer
+samples/convergence to each exact side row and process/block. Preserve raw bytes
+and cryptographic digests, BDF and registered cache/thermal/power scope. A native
+fixture provenance line is text identity, not the scope's fixture byte digest.
+Only after both owners supply that evidence can a validated reader admit it;
+there is no CLI override or synthetic receipt promotion path. The mapping,
+coverage checks, calibration freeze and refusal changes are independently
+publishable offline preparation; actual cross-provider measurement is blocked.
+
 ### H11 shared energy adapter (RUM19)
 
 `kbench_power.py` consumes existing `unit_stress.read_telemetry` records;

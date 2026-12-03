@@ -1,0 +1,164 @@
+{
+  "case": "M1-E512-TK10-N1280-K2560-W4H2",
+  "device_isa": "gfx1100",
+  "device": "AMD Radeon RX 7900 XTX",
+  "window": "Reported lead-scheduled correctness windows, one card per fixture; 2026-12-03; lease transcript unavailable",
+  "bench_sha256": "71d18a128143e5e222fe6318925390dd3181410270b8e1aab507363ed5519b5d",
+  "oracle_sha256": "58b7d3d90a289857489c74af89cb26bb8d4c55e84f0089053a88401a08f328ae",
+  "oracle_rule": "wave32 receipts for the supported gfx1100 and gfx1030 builds (#2148)",
+  "fixtures": {
+    "identity": {
+      "description": "Frozen seed-17 synthetic operands at real cell geometry; slot map is the identity permutation",
+      "operands_sha256": "7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef"
+    },
+    "nonidentity": {
+      "description": "The same frozen content with only the two slot-map entries of the extreme routed experts (model experts 0 and 511) swapped; all other bytes identical to the identity fixture",
+      "operands_sha256": "36b6e837d5d7a295cd49049afbe46c24052969b4d209cd34a7eb1584a43b6456",
+      "delta_bytes_vs_identity": 4
+    }
+  },
+  "wave_size_reported": 32,
+  "code_object_wavefront_sizes": {
+    "gfx1030": 32,
+    "gfx1100": 32
+  },
+  "launch": {
+    "grid": [
+      10,
+      20
+    ],
+    "block": 256,
+    "dynamic_lds_bytes": 5200,
+    "static_lds_bytes": 16,
+    "active_blocks_per_cu": 7
+  },
+  "hip_constant_bytes_raw": 18446744073709551615,
+  "runs": [
+    {
+      "fixture": "identity",
+      "processes": [
+        {
+          "process": 1,
+          "launch_receipt_sha256": "890e7e26a0a0127f7b6948b1be94cf012c1f71e1cedfb229191aa7d6b50f0a6e",
+          "oracle_receipt_sha256": "b5dfdccaf2f888c3440a060883016052b2ab2793b554235a5dadaef1c95c56fa",
+          "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+          "launches": 63,
+          "checked_elements": 12800,
+          "guards_ok": true,
+          "resource_cleanup_complete": true,
+          "oracle": "pass"
+        },
+        {
+          "process": 2,
+          "launch_receipt_sha256": "390fd003ab9b68c7f3d125431a7547fe359fa9c028f86a53d80d8c6715b545a7",
+          "oracle_receipt_sha256": "b5dfdccaf2f888c3440a060883016052b2ab2793b554235a5dadaef1c95c56fa",
+          "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+          "launches": 63,
+          "checked_elements": 12800,
+          "guards_ok": true,
+          "resource_cleanup_complete": true,
+          "oracle": "pass"
+        },
+        {
+          "process": 3,
+          "launch_receipt_sha256": "549901105f64399cce6aa2899acde1cdd710b501251e13adaf2a97823401763b",
+          "oracle_receipt_sha256": "b5dfdccaf2f888c3440a060883016052b2ab2793b554235a5dadaef1c95c56fa",
+          "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+          "launches": 63,
+          "checked_elements": 12800,
+          "guards_ok": true,
+          "resource_cleanup_complete": true,
+          "oracle": "pass"
+        }
+      ],
+      "reported_card_alias": "gpu0"
+    },
+    {
+      "fixture": "nonidentity",
+      "processes": [
+        {
+          "process": 1,
+          "launch_receipt_sha256": "275dfd50f8d27bcbb3a56c3a6132c4f93b34f531e44ceaaa634a9c063f2978d1",
+          "oracle_receipt_sha256": "c8af64861cb44fe084dd2be8bc152271a2174e71d7a1e0384310e76266be4719",
+          "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+          "launches": 63,
+          "checked_elements": 12800,
+          "guards_ok": true,
+          "resource_cleanup_complete": true,
+          "oracle": "pass"
+        },
+        {
+          "process": 2,
+          "launch_receipt_sha256": "33f4c3cdca226353e2b5ef4da7142442bf1c15d21d885331e07c9b4206e53131",
+          "oracle_receipt_sha256": "c8af64861cb44fe084dd2be8bc152271a2174e71d7a1e0384310e76266be4719",
+          "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+          "launches": 63,
+          "checked_elements": 12800,
+          "guards_ok": true,
+          "resource_cleanup_complete": true,
+          "oracle": "pass"
+        },
+        {
+          "process": 3,
+          "launch_receipt_sha256": "00e92035522973d5c2e327bd8abfe4e3e3e3ef9e97dd0c46246f83d7e384643c",
+          "oracle_receipt_sha256": "c8af64861cb44fe084dd2be8bc152271a2174e71d7a1e0384310e76266be4719",
+          "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+          "launches": 63,
+          "checked_elements": 12800,
+          "guards_ok": true,
+          "resource_cleanup_complete": true,
+          "oracle": "pass"
+        }
+      ],
+      "reported_card_alias": "gpu1"
+    }
+  ],
+  "determinism": "Byte-identical outputs across the three fresh processes of each fixture; identical across the two fixtures; identical to the sealed gfx1030 first-check outputs (9ff5b8f7...)",
+  "timing": "Bounded row-only warm timing recorded in the receipts; no performance, convergence or parity verdict",
+  "independent_host_revalidation": "Six receipt validations and E4M3 checks reproduced recorded JSON and verified all per-process hashes with ROCR_VISIBLE_DEVICES=99 and HIP_VISIBLE_DEVICES=99 on 2026-12-04.",
+  "provenance_limits": {
+    "primary": "Surviving lead wrapper and bounded three-process device driver inspected; raw receipts report gfx1100. No preserved lease-acquisition transcript independently establishes lease ownership at execution.",
+    "supplemental": "Inline driver and lease-acquisition transcript unavailable. Surviving status=0 and pre-run hash check log support artifact identification; receipt-reported ISA/card identity is not an independent lease attestation.",
+    "binary": "Binary SHA256 matches frozen first-check and proof ci_correction pin. Receipts bind operand/output FNV bytes, not executable SHA256; binary association depends on surviving wrapper and pre-run hash attestations."
+  },
+  "slot_swap_discrimination": "Four changed bytes swap map entries 0 and 511; mapped routed-slot set, activations and positional weight sections remain unchanged. Source maps and sorts routes, then assigns positional weights to mapped pointer-table entries. The numeric reference iterates positional weights. Removing the swap with receipt input identity rebound was admitted host-only. This proves distinct valid fixture acceptance and byte binding, not detection of omission of slot translation or expert-identity addressing faults.",
+  "host_mutations": [
+    {
+      "mutation": "arch",
+      "result": "receipt ISA"
+    },
+    {
+      "mutation": "warp_size",
+      "result": "receipt warp size"
+    },
+    {
+      "mutation": "guards_ok",
+      "result": "receipt checks"
+    },
+    {
+      "mutation": "case",
+      "result": "receipt identity"
+    },
+    {
+      "mutation": "input_fnv1a64",
+      "result": "receipt input identity"
+    },
+    {
+      "mutation": "output byte",
+      "result": "receipt output identity"
+    },
+    {
+      "mutation": "slot swap removed with rebound input identity",
+      "result": "ADMITTED: removing swap with input identity rebound leaves numeric oracle unchanged"
+    },
+    {
+      "mutation": "one numeric output element changed with output identity rebound",
+      "result": "oracle mismatch: 1 / 12800"
+    }
+  ],
+  "scope": "Positive gfx1100 synthetic functional cell evidence only. Gfx1030 device-side negative controls shipped separately in #2160; no gfx1100 device negative control, native parity, qualification or full-chain performance established.",
+  "driver_sha256": {
+    "primary_wrapper": "052ea0260aed45f1e76fcb14ed7c488d71971034832a385fd7c1f2c7d0baa237",
+    "primary_device_driver": "3855d7c11a37e558a9e772f8197516f97fe1e8e6584b281989d6b449b8020266"
+  }
+}
