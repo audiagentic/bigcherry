@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_131747_track-offline-cross-provider-m_8784",
+  "files": [
+    "docs/planning/completed/run-kernel-ab/KAB07.md",
+    "docs/planning/completed/run-kernel-ab/reviews/KAB07/RV9808.md",
+    "docs/evidence/KAB07/README.md",
+    "docs/evidence/KAB07/format-boundary.json",
+    "docs/evidence/KAB07/mutations.json",
+    "docs/evidence/KAB07/validation.json"
+  ],
+  "plan-item-ids": [
+    "KAB07"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Relocate the offline analyzer evidence and completed review to KAB07. The original analyzer event chg_20261203_130032_prepare-offline-cross-provider_8209 retains its historical KAB06 reference. KAB06 is the separate managed native fixture bridge.",
+  "timestamp-utc": "2026-12-03T13:17:47.874534Z",
+  "user-summary-candidate": "Track offline cross-provider mapping and refusal evidence separately from the native bridge implementation."
+}

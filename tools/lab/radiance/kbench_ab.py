@@ -1245,7 +1245,14 @@ CELL_ALLOWED = CELL_REQUIRED | {"boundary_dtype", "expected_refusals"}
 # 3a), not free text.
 CELL_SIDE_KEYS = {"domain", "implementation", "declared_dtype",
                   "declared_a_order", "layout_transform",
-                  "operand_shape", "strides", "activation_contract"}
+                  "operand_shape", "strides", "activation_contract", "row"}
+# Optional per-side `row`: the EXACT physical case key the provider's checked
+# report emits for this cell (key_object form). It is a reviewed declaration,
+# not an inference: the cross-provider join matches report rows to it by
+# equality and refuses every row it does not name (no report-name
+# normalisation of any kind).
+CELL_ROW_FIELDS = ("op", "kernel_family", "geometry", "step_key", "step",
+                   "operands")
 PROJECTIONS = ("gate_up", "down")
 PHASES = ("decode", "prefill")
 ROLES = ("engine", "helper")
@@ -1263,6 +1270,75 @@ def _cell_int(value, what):
     _cell_fail(isinstance(value, int) and not isinstance(value, bool) and value > 0,
                "invalid-value", what)
     return value
+
+
+def _cell_row_text(value, what):
+    """A report-table cell is free text bounded by pipes: allow nonempty
+    strings without line breaks so the declaration can still match the exact
+    parsed row, and nothing else is inferred from it."""
+    _cell_fail(isinstance(value, str) and value and "\n" not in value
+               and "\t" not in value, "unsafe-name", what)
+    return value
+
+
+def _cell_row(raw, where, label, op, implementation, declared_dtype):
+    """Validate the side's EXACT physical row declaration (key_object form).
+
+    Consistency against the side declaration is checked by equality: the row
+    must name this cell's op, this side's implementation kernel and this
+    side's declared dtype. The step fields must be exactly what the report
+    parser (geometry + kbench_step.SIZE_KEYS) can produce, so a declaration
+    the parser could never emit is refused, not silently unmatched.
+    """
+    _cell_fail(isinstance(raw, dict), "mixed-type", where + " side " + label + " row")
+    unknown = set(raw) - set(CELL_ROW_FIELDS)
+    _cell_fail(not unknown, "unknown-key",
+               where + " side " + label + " row keys " + ", ".join(sorted(unknown)))
+    missing = [k for k in CELL_ROW_FIELDS if k not in raw]
+    _cell_fail(not missing, "missing-field",
+               where + " side " + label + " row fields " + ", ".join(sorted(missing)))
+    _cell_fail(_v2_ref(raw["op"], where + " side " + label + " row op", exc=CellsError) == op,
+               "row-op-mismatch",
+               where + " side " + label + " row op " + str(raw["op"]) + " != cell op " + op)
+    _cell_fail(_v2_ref(raw["kernel_family"], where + " side " + label
+                       + " row kernel_family", exc=CellsError) == implementation,
+               "row-kernel-mismatch",
+               where + " side " + label + " row kernel " + str(raw["kernel_family"])
+               + " != declared implementation " + implementation)
+    geom = raw["geometry"]
+    _cell_fail(isinstance(geom, dict), "mixed-type", where + " side " + label
+               + " row geometry must be an object")
+    for key, value in geom.items():
+        _cell_fail(isinstance(key, str) and _REF.fullmatch(key), "unsafe-name",
+                   where + " side " + label + " row geometry key " + str(key))
+        _cell_row_text(value, where + " side " + label + " row geometry " + key)
+    dtype = geom.get("dtype")
+    _cell_fail(dtype is not None and dtype == declared_dtype, "row-dtype-mismatch",
+               where + " side " + label + " row geometry dtype " + str(dtype)
+               + " != declared dtype " + declared_dtype)
+    step_key = raw["step_key"]
+    _cell_fail(step_key == "" or _REF.fullmatch(step_key), "unsafe-name",
+               where + " side " + label + " row step_key " + str(step_key))
+    step = raw["step"]
+    _cell_fail(step is None or (isinstance(step, int) and not isinstance(step, bool)
+                                and step >= 0), "invalid-value",
+               where + " side " + label + " row step " + repr(step))
+    _cell_fail((step_key == "") == (step is None), "invalid-value",
+               where + " side " + label + " row step_key and step must both be "
+               "present or both absent")
+    _cell_fail(step_key in ("", *kbench_step.SIZE_KEYS), "invalid-value",
+               where + " side " + label + " row step_key " + repr(step_key)
+               + " is not a parser size key")
+    _cell_fail(step_key not in geom, "invalid-value",
+               where + " side " + label + " row step_key appears in geometry")
+    _cell_fail(not (set(geom) & set(kbench_step.SIZE_KEYS) - {step_key}),
+               "invalid-value",
+               where + " side " + label + " row geometry carries a parser size "
+               "key that is not its step_key")
+    _cell_row_text(raw["operands"], where + " side " + label + " row operands")
+    return dict(op=raw["op"], kernel_family=raw["kernel_family"],
+                geometry=dict(geom), step_key=step_key, step=step,
+                operands=raw["operands"])
 
 
 def cell_id_of(semantic):
@@ -1288,6 +1364,7 @@ def load_cells(path):
     cells = []
     seen_ids = set()
     impl_map = {}
+    row_map = {}
     for index, raw in enumerate(raw_cells):
         where = "cell " + str(index)
         _cell_fail(isinstance(raw, dict), "mixed-type", where)
@@ -1386,10 +1463,15 @@ def load_cells(path):
                                      + " but the cell domain is " + dtype + "/"
                                      + str(raw["a_order"])
                                      + " and has no named layout_transform")
+            row = side.get("row")
+            if row is not None:
+                row = _cell_row(row, where, label, op, impl, declared_dtype)
             side_out[label] = dict(domain=side["domain"], implementation=impl,
                                    declared_dtype=declared_dtype,
                                    declared_a_order=side["declared_a_order"],
                                    layout_transform=transform, **physical)
+            if row is not None:
+                side_out[label]["row"] = row
         for field in ("operand_shape", "strides", "activation_contract"):
             if (side_out["a"].get(field) is not None
                     and side_out["b"].get(field) is not None):
@@ -1435,6 +1517,14 @@ def load_cells(path):
                                  + impl_map[key] + " for the same concrete case "
                                  + "(op/arch/role/dtype/a_order/tokens/top_k/n_expert/parts)")
             impl_map[key] = cid
+            if "row" in side_out[label]:
+                row_key = (label, json.dumps(side_out[label]["row"], sort_keys=True))
+                if row_key in row_map:
+                    raise CellsError("duplicate-row",
+                                     side_out[label]["implementation"] + " ("
+                                     + side_out[label]["domain"] + ") row is already "
+                                     "declared for cell " + row_map[row_key])
+                row_map[row_key] = cid
         cells.append(dict(cell_id=cid, **semantic, expected_refusals=refusals,
                           sides=side_out))
     return cells
@@ -1460,6 +1550,103 @@ def coverage_errors(cells, reported):
             + c["arch"] + " " + c["role"] + " dtype=" + c["dtype"]
             + " a_order=" + c["a_order"] + " tokens=" + str(c["tokens"]) + ")"))
     return errors
+
+
+# ---------------------------------------------------------------------------
+# Cross-provider comparison (blocker 4 of the H13 pilot preparation): the
+# aa/abba commands join the two providers' reports through the validated
+# logical-cell mapping instead of through exact row keys. Every report row
+# must be the exact physical row the mapping declares for its provider side
+# (and vice versa); the providers' different row/dtype keys are preserved in
+# the output, never normalised. Side artifacts are bound by their v2
+# identity digests and the mapping file is bound by its own digest, so a
+# frozen calibration can never be re-pointed at a different (e.g. wrong
+# transform) mapping.
+#
+
+def logical_case(cell):
+    """The logical case descriptor a cell registers for scope/calibration.
+
+    It is the semantic identity plus the cell_id: the provider-side
+    implementations, rows and transforms never change it, so it is the unit
+    of inference for the cross-provider comparison."""
+    out = {"cell_id": cell["cell_id"]}
+    for field in CELL_SEMANTICS:
+        out[field] = cell[field]
+    out["comparator"] = cell["comparator"]
+    out["boundary_dtype"] = cell["boundary_dtype"]
+    out["operand_shape"] = cell["operand_shape"]
+    return out
+
+
+def side_binding(cell, label):
+    """The validated per-side declaration that binds a logical cell to the
+    provider's physical row: the exact row key plus the declared dtype,
+    physical shape and named transform. This is not an execution receipt."""
+    side = cell["sides"][label]
+    return dict(domain=side["domain"], implementation=side["implementation"],
+                declared_dtype=side["declared_dtype"],
+                declared_a_order=side["declared_a_order"],
+                layout_transform=side.get("layout_transform"),
+                operand_shape=side.get("operand_shape"),
+                strides=side.get("strides"),
+                activation_contract=side.get("activation_contract"),
+                row=side["row"])
+
+
+def require_cell_rows(cells, where):
+    for cell in cells:
+        for label in ("a", "b"):
+            _cell_fail("row" in cell["sides"][label], "missing-row-declaration",
+                       where + " cell " + cell["cell_id"] + " side " + label
+                       + " lacks the declared physical row")
+
+
+def bind_cell_reports(receipts, cells, label):
+    """Exact full-coverage join of one provider's block receipts to the
+    mapping's declared rows for that side.
+
+    Returns [(cell, binding, parsed row key)] in the reports' case order.
+    Refusals are named: a declared row absent from the reports is a coverage
+    gap (missing-row); a reported row no cell declares for this provider is
+    unmatched data (unmatched-row) and is never averaged or renamed.
+    """
+    declared = {}
+    for cell in cells:
+        key = json.dumps(cell["sides"][label]["row"], sort_keys=True)
+        _cell_fail(key not in declared, "duplicate-row",
+                   "cell side " + label + " row " + key + " is declared twice")
+        declared[key] = (cell, side_binding(cell, label))
+    first = receipts[0]
+    reported = {json.dumps(c["key"], sort_keys=True) for c in first["cases"]}
+    for key in sorted(reported - set(declared)):
+        raise CellsError("unmatched-row",
+                         "provider " + label + " report "
+                         + first["report_sha256"][:12] + " carries row " + key
+                         + " that no validated cell declares for side " + label)
+    for key in sorted(set(declared) - reported):
+        cell, _ = declared[key]
+        raise CellsError("missing-row",
+                         "cell " + cell["cell_id"] + " side " + label + " row "
+                         + key + " is absent from report "
+                         + first["report_sha256"][:12]
+                         + " (case coverage gap)")
+    ordered = []
+    for case in first["cases"]:
+        cell, binding = declared[json.dumps(case["key"], sort_keys=True)]
+        ordered.append((cell, binding, case["key"]))
+    return ordered
+
+
+def assert_distinct_provider_rows(cells, where):
+    """The two providers must declare different physical rows: the same row
+    key on both sides is a wrong-provider mapping, not a comparison."""
+    a_rows = {json.dumps(c["sides"]["a"]["row"], sort_keys=True) for c in cells}
+    b_rows = {json.dumps(c["sides"]["b"]["row"], sort_keys=True) for c in cells}
+    overlap = a_rows & b_rows
+    _cell_fail(not overlap, "cross-provider-row",
+               where + " rows are declared for BOTH providers: "
+               + ", ".join(sorted(overlap)))
 
 
 def cli_cells(args):
@@ -1538,6 +1725,13 @@ def convergence_receipt(path):
     bind to this exact report.
     """
     path = Path(path)
+    # H13a schema1 is row-only launch/oracle JSON, not a native report.
+    # Its batch list has no precision-stop n/ci or conversion-chain timer.
+    # Do not manufacture those fields or a provider identity from it.
+    if path.read_text(encoding="utf-8").lstrip().startswith("{"):
+        raise ValueError("unsupported-measurement-format: H13a launch/oracle JSON "
+                         "cannot supply native checked report convergence or "
+                         "measured conversion-chain identity")
     fixture_line = report_fixture(path)
     parsed = parse_report(path)
     timing = {}
@@ -1637,33 +1831,58 @@ def _bonferroni_per_cell(confidence, cells):
 def cli_aa(args):
     if args.order != "AA":
         raise ValueError("aa calibration requires --order AA")
+    cells = load_cells(args.cells) if args.cells else None
     receipts, fixture_line, keys = _parsed_block_reports(args.a_report)
     per_block = args.order.count("A")
     if not receipts or len(receipts) % per_block:
         raise ValueError("--a-report must appear a whole number of times per A in the order")
     side = _v2_digest(args.side, "side")
     device = _v2_device(args.device, "device")
-    cells = len(keys)
-    per_cell = _bonferroni_per_cell(args.confidence, cells)
+    extra = dict(mode="exact-keys")
+    if cells is not None:
+        # Cross-provider mode: the case unit is the validated logical cell;
+        # its A-side physical row is the one the mapping declares for the
+        # provider under calibration. The mapping file and the per-side
+        # binding (row/dtype/transform) are frozen into the receipt.
+        require_cell_rows(cells, "aa")
+        ordered = bind_cell_reports(receipts, cells, "a")
+        keys = sorted((logical_case(c) for c in cells),
+                      key=lambda c: json.dumps(c, sort_keys=True))
+        row_by_cell = {cell["cell_id"]: parsed for cell, _, parsed in ordered}
+        binding_by_cell = {c["cell_id"]: side_binding(c, "a") for c in cells}
+        scope = _calibration_scope(args.scope, cell_mode=True)
+        if scope["required_cases"] != keys:
+            raise ValueError("scope required_cases differ from the validated cell mapping")
+        extra = dict(mode="cells", measurement_admission="unverified",
+                     cells_sha256=sha256_file(args.cells),
+                     cell_bindings={json.dumps(l, sort_keys=True):
+                                    dict(cell_id=l["cell_id"], side="a",
+                                         binding=binding_by_cell[l["cell_id"]])
+                                    for l in keys})
+        times_for = lambda logical: _case_us(receipts, row_by_cell[logical["cell_id"]])
+    else:
+        scope = _calibration_scope(args.scope)
+        if scope["required_cases"] != keys:
+            raise ValueError("reports differ from registered required cases")
+        times_for = lambda key: _case_us(receipts, key)
+    count = len(keys)
+    per_cell = _bonferroni_per_cell(args.confidence, count)
     cases = {}
     for key in keys:
         key_str = json.dumps(key, sort_keys=True)
-        cases[key_str] = aa_calibration(args.order, _case_us(receipts, key),
+        cases[key_str] = aa_calibration(args.order, times_for(key),
                                         args.quantile, per_cell,
                                         args.drift_alpha, args.seed, args.iterations,
                                         args.max_x_log)
-    scope = _calibration_scope(args.scope)
-    if scope["required_cases"] != keys:
-        raise ValueError("reports differ from registered required cases")
     _save_json(args.out, dict(version=2, fixture=fixture_line, side=side,
                               device=device, scope=scope, order=args.order,
                               quantile=args.quantile, confidence=args.confidence,
-                              familywise=dict(method="bonferroni", cells=cells,
+                              familywise=dict(method="bonferroni", cells=count,
                                               per_cell_confidence=per_cell),
                               drift_alpha=args.drift_alpha, seed=args.seed,
                               iterations=args.iterations, max_x_log=args.max_x_log,
                               reports=[r["report_sha256"] for r in receipts],
-                              cases=cases))
+                              cases=cases, **extra))
     for key_str, receipt in sorted(cases.items()):
         bound = "-" if receipt["x_log"] is None else f"{receipt['x_log']:.6f}"
         print(f"{key_str}  status={receipt['status']} x_log={bound} n={receipt['n']}")
@@ -1673,11 +1892,56 @@ def cli_aa(args):
 AA_STATUSES = ("ok", "drift", "underpowered", "resolution-unbounded")
 
 
-def _calibration_scope(path):
+def _v2_logical_case(value, what):
+    """A registered logical cell descriptor: the validated mapping's semantic
+    identity plus its recomputed cell_id. The id must recompute from the
+    descriptor's own fields, so a hand-written scope cannot register a cell
+    the mapping could never produce."""
+    _v2_fail(isinstance(value, dict), "mixed-type", what + " must be an object")
+    fields = {"cell_id", *CELL_SEMANTICS, "comparator", "boundary_dtype",
+              "operand_shape"}
+    unknown = set(value) - fields
+    _v2_fail(not unknown, "unknown-key",
+             what + " keys " + ", ".join(sorted(unknown)))
+    missing = [k for k in fields if k not in value]
+    _v2_fail(not missing, "missing-field",
+             what + " fields " + ", ".join(sorted(missing)))
+    for field in ("op", "projection", "phase", "arch", "role", "dtype", "a_order",
+                  "comparator", "operand_shape"):
+        _v2_ref(value[field], what + " " + field)
+    _v2_fail(value["projection"] in PROJECTIONS, "invalid-value", what + " projection")
+    _v2_fail(value["phase"] in PHASES, "invalid-value", what + " phase")
+    _v2_fail(value["role"] in ROLES, "invalid-value", what + " role")
+    _v2_fail(value["a_order"] in A_ORDERS, "invalid-value", what + " a_order")
+    _v2_fail(value["comparator"] in COMPARATORS, "invalid-value", what + " comparator")
+    boundary = value["boundary_dtype"]
+    _v2_fail(boundary is None or (isinstance(boundary, str)
+                                  and _REF.fullmatch(boundary)),
+             "invalid-value", what + " boundary_dtype")
+    _v2_fail((boundary is not None)
+             == (value["comparator"] == "cross-format-chain"),
+             "invalid-value", what + " boundary_dtype is only for cross-format-chain")
+    for field in ("tokens", "top_k", "n_expert", "parts"):
+        _v2_fail(isinstance(value[field], int) and not isinstance(value[field], bool)
+                 and value[field] > 0, "invalid-value", what + " " + field)
+    _v2_fail(value["top_k"] <= value["n_expert"], "invalid-value",
+             what + " top_k > n_expert")
+    semantic = {k: value[k] for k in CELL_SEMANTICS}
+    semantic["comparator"] = value["comparator"]
+    semantic["boundary_dtype"] = boundary
+    semantic["operand_shape"] = value["operand_shape"]
+    _v2_fail(cell_id_of(semantic) == value["cell_id"], "bad-digest",
+             what + " cell_id does not recompute from its own fields")
+    return value
+
+
+def _calibration_scope(path, cell_mode=False):
     """Caller-registered measurement regime, never inferred from report text.
 
     These declarations bind compatibility; collecting hardware/thermal evidence
-    remains the measurement owner's responsibility.
+    remains the measurement owner's responsibility. In cross-provider
+    (cell) mode `required_cases` is the registered list of LOGICAL cell
+    descriptors, not physical row keys: the providers' rows differ by design.
     """
     scope = json.loads(Path(path).read_text(encoding="utf-8"))
     fields = {"fixture_sha256", "cache_policy", "thermal_policy", "power_policy",
@@ -1691,17 +1955,24 @@ def _calibration_scope(path):
     if not isinstance(bdf, str) or not re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]", bdf):
         raise ValueError("scope device_bdf must be a canonical PCI BDF")
     cases = scope["required_cases"]
-    key_fields = {"op", "kernel_family", "geometry", "step_key", "step", "operands"}
-    if (not isinstance(cases, list) or not cases
-            or any(not isinstance(c, dict) or set(c) != key_fields for c in cases)):
-        raise ValueError("scope required_cases must be nonempty complete case keys")
+    if not (isinstance(cases, list) and cases):
+        raise ValueError("scope required_cases must be a nonempty list")
+    if cell_mode:
+        for index, case in enumerate(cases):
+            _v2_logical_case(case, "scope required_cases " + str(index))
+    else:
+        key_fields = {"op", "kernel_family", "geometry", "step_key", "step",
+                      "operands"}
+        if any(not isinstance(c, dict) or set(c) != key_fields for c in cases):
+            raise ValueError("scope required_cases must be nonempty complete case keys")
     canonical = [json.dumps(c, sort_keys=True) for c in cases]
     if len(set(canonical)) != len(canonical):
         raise ValueError("scope required_cases contains duplicate case keys")
     return dict(scope, required_cases=sorted(cases, key=lambda c: json.dumps(c, sort_keys=True)))
 
 
-def _load_calibration(path, fixture_line, keys, side, device, scope):
+def _load_calibration(path, fixture_line, keys, side, device, scope,
+                      cells=None, cells_path=None):
     """Validate the ENTIRE calibration schema and its matching scope.
 
     Version 1 receipts carried the inverted confidence convention and no
@@ -1710,6 +1981,12 @@ def _load_calibration(path, fixture_line, keys, side, device, scope):
     case set, the policy levels, the familywise adjustment and every
     per-case status/field -- an AA receipt can never be reused across
     unrelated artifacts that merely print the same fixture line.
+
+    In cross-provider mode the calibration must additionally re-verify to
+    the SAME validated mapping: the mapping file digest (cells_sha256) and
+    the frozen per-cell A-side binding (physical row, dtype, transform)
+    must both match. A transform or row edit after the AA freeze changes
+    at least one of them and is refused by name.
     """
     try:
         calib = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -1720,6 +1997,30 @@ def _load_calibration(path, fixture_line, keys, side, device, scope):
     if calib.get("version") != 2:
         raise ValueError("calibration must be version 2 (v1 receipts are not "
                          "migrated: inverted confidence convention, no scope)")
+    mode = calib.get("mode", "exact-keys")
+    if cells is None:
+        if mode != "exact-keys":
+            raise ValueError("calibration-mode-mismatch: the frozen calibration is "
+                             "a cross-provider (cells) receipt and cannot be "
+                             "consumed by the exact-key join")
+    else:
+        if mode != "cells":
+            raise ValueError("calibration-mode-mismatch: cross-provider abba "
+                             "requires a calibration frozen from the validated "
+                             "cell mapping")
+        if calib.get("cells_sha256") != sha256_file(cells_path):
+            raise ValueError("calibration-mapping-differs: the frozen calibration "
+                             "was registered against a different cells.json "
+                             "(cells_sha256); a re-pointed mapping is refused, "
+                             "not re-frozen")
+        expected_bindings = {json.dumps(logical_case(c), sort_keys=True):
+                             dict(cell_id=c["cell_id"], side="a",
+                                  binding=side_binding(c, "a"))
+                             for c in cells}
+        if calib.get("cell_bindings") != expected_bindings:
+            raise ValueError("calibration-binding-differs: the frozen per-cell "
+                             "side binding (row/dtype/transform) no longer "
+                             "matches the validated mapping")
     for field in ("fixture", "side", "device", "order", "quantile", "confidence",
                   "familywise", "drift_alpha", "seed", "iterations", "max_x_log",
                   "reports", "cases", "scope"):
@@ -1741,7 +2042,9 @@ def _load_calibration(path, fixture_line, keys, side, device, scope):
     if not isinstance(calib["fixture"], str) or calib["fixture"] != fixture_line:
         raise ValueError("calibration fixture differs from the A/B reports")
     if scope["required_cases"] != keys:
-        raise ValueError("reports differ from registered required cases")
+        raise ValueError("scope required_cases differ from the validated cell mapping"
+                         if cells is not None
+                         else "reports differ from registered required cases")
     if calib["scope"] != scope:
         raise ValueError("calibration scope differs (fixture/cache/thermal/power/BDF)")
     fw = calib["familywise"]
@@ -1838,11 +2141,152 @@ def _side_verdicts(receipts, key):
     return out
 
 
+def _abba_per_case(args, calib, keys, times_for, verdicts_for, extra_key):
+    """Shared per-case decision for both join modes: the comparative
+    eligibility gate on exact checked receipts, then the paired-block
+    verdict against the frozen A/A bound."""
+    confidence = calib["familywise"]["per_cell_confidence"]
+    seed = calib["seed"]
+    iterations = calib["iterations"]
+    results = []
+    for key in keys:
+        key_str = json.dumps(key, sort_keys=True)
+        times = times_for(key)
+        aa_receipt = calib["cases"][key_str]
+        # Comparative eligibility is gated on an exact checked receipt: the
+        # case's correctness verdict must be 'ok' in EVERY report of BOTH
+        # sides. Timing-only, vacuous or failed rows are unverified, never
+        # averaged into a decision.
+        a_verdicts, b_verdicts = verdicts_for(key)
+        if (len(set(a_verdicts)) != 1 or len(set(b_verdicts)) != 1
+                or a_verdicts[0] != "ok" or b_verdicts[0] != "ok"):
+            verdict = dict(status="unverified", x_log=aa_receipt.get("x_log"),
+                           reason="comparison requires an exact checked (ok) "
+                                  "correctness receipt on every report of both "
+                                  "sides; got a=" + json.dumps(sorted(set(a_verdicts)))
+                                  + ", b=" + json.dumps(sorted(set(b_verdicts))))
+        elif "cell_id" in key:
+            # A mapped row and caller-supplied artifact digest are declarations.
+            # Neither native Markdown nor H13a JSON proves the common fixture,
+            # executed provider, conversions, or checked/timed operand identity.
+            verdict = dict(status="unverified", x_log=aa_receipt.get("x_log"),
+                           reason="missing-measurement-identity: logical-cell "
+                                  "comparison needs checked per-side artifact, "
+                                  "fixture, conversion and full-chain timing "
+                                  "receipts; mapping declarations are insufficient")
+        else:
+            verdict = paired_verdict(aa_receipt, args.order, times,
+                                     confidence, seed, iterations)
+        record = dict(key=key,
+                      aa=dict(status=aa_receipt["status"],
+                              x_log=aa_receipt.get("x_log"),
+                              n=aa_receipt.get("n"),
+                              x_log_rank=aa_receipt.get("x_log_rank"),
+                              coverage_achieved=aa_receipt.get("coverage_achieved")),
+                      a_verdicts=a_verdicts, b_verdicts=b_verdicts,
+                      verdict=verdict)
+        record.update(extra_key(key))
+        results.append(record)
+    return results
+
+
+def _cli_abba_cells(args, cells, side, device):
+    """Cross-provider paired-block comparison through the validated mapping."""
+    b_side = _v2_digest(args.b_side, "b-side")
+    if side == b_side:
+        raise SidesError("identical-artifacts",
+                         "cross-provider comparison requires two different "
+                         "provider artifacts; --side and --b-side are the same digest")
+    require_cell_rows(cells, "abba")
+    assert_distinct_provider_rows(cells, "abba")
+    a_receipts, fixture_line, _ = _parsed_block_reports(args.a_report)
+    b_receipts, b_fixture, _ = _parsed_block_reports(args.b_report)
+    # Bind before the cross-side fixture comparison: a row-count asymmetry
+    # changes the recorded fixture line's case count, and the precise
+    # coverage name (missing/unmatched row) is the actionable diagnosis. A
+    # genuine provenance difference (same rows, different fixture) still
+    # refuses right here.
+    ordered_a = bind_cell_reports(a_receipts, cells, "a")
+    ordered_b = bind_cell_reports(b_receipts, cells, "b")
+    if b_fixture != fixture_line:
+        raise ValueError("A and B reports must share the same recorded fixture")
+    keys = sorted((logical_case(c) for c in cells),
+                  key=lambda c: json.dumps(c, sort_keys=True))
+    row_a = {cell["cell_id"]: parsed for cell, _, parsed in ordered_a}
+    row_b = {cell["cell_id"]: parsed for cell, _, parsed in ordered_b}
+    binding_a = {c["cell_id"]: side_binding(c, "a") for c in cells}
+    binding_b = {c["cell_id"]: side_binding(c, "b") for c in cells}
+    per_block_a, per_block_b = args.order.count("A"), args.order.count("B")
+    if not a_receipts or len(a_receipts) % per_block_a:
+        raise ValueError("--a-report must appear a whole number of times per A "
+                         "of the order")
+    if not b_receipts or len(b_receipts) % per_block_b:
+        raise ValueError("--b-report must appear a whole number of times per B "
+                         "of the order")
+    blocks_a, blocks_b = len(a_receipts) // per_block_a, len(b_receipts) // per_block_b
+    if blocks_a != blocks_b:
+        raise ValueError("A and B block counts differ: " + str(blocks_a)
+                         + " A blocks vs " + str(blocks_b) + " B blocks")
+    scope = _calibration_scope(args.scope, cell_mode=True)
+    calib = _load_calibration(args.calibration, fixture_line, keys, side, device,
+                              scope, cells=cells, cells_path=args.cells)
+
+    def times_for(key):
+        a_us = _case_us(a_receipts, row_a[key["cell_id"]])
+        b_us = _case_us(b_receipts, row_b[key["cell_id"]])
+        times = []
+        for block in range(blocks_a):
+            a_index = b_index = 0
+            for letter in args.order:
+                if letter == "A":
+                    times.append(a_us[block * per_block_a + a_index])
+                    a_index += 1
+                else:
+                    times.append(b_us[block * per_block_b + b_index])
+                    b_index += 1
+        return times
+
+    def verdicts_for(key):
+        return (_side_verdicts(a_receipts, row_a[key["cell_id"]]),
+                _side_verdicts(b_receipts, row_b[key["cell_id"]]))
+
+    results = _abba_per_case(args, calib, keys, times_for, verdicts_for,
+                             lambda key: dict(a_binding=binding_a[key["cell_id"]],
+                                              b_binding=binding_b[key["cell_id"]]))
+    overall = ("decided" if all(r["verdict"]["status"] in
+                                ("regression", "improvement", "noninferior")
+                                for r in results) else "inconclusive")
+    _save_json(args.out, dict(version=2, mode="cells", measurement_admission="unverified",
+                              order=args.order,
+                              fixture=fixture_line,
+                              calibration_sha256=sha256_file(args.calibration),
+                              side=side, b_side=b_side, device=device,
+                              reports_a=[r["report_sha256"] for r in a_receipts],
+                              reports_b=[r["report_sha256"] for r in b_receipts],
+                              cells_sha256=calib["cells_sha256"],
+                              familywise=calib["familywise"],
+                              registered_confidence=calib["confidence"],
+                              confidence=calib["familywise"]["per_cell_confidence"],
+                              seed=calib["seed"], iterations=calib["iterations"],
+                              cases=results, overall=overall))
+    for r in results:
+        print(f"{json.dumps(r['key'], sort_keys=True)}  "
+              f"verdict={r['verdict']['status']} aa={r['aa']['status']}")
+    print("overall: " + overall)
+    return 0
+
+
 def cli_abba(args):
     if args.order not in ("AB", "BA", "ABBA", "BAAB"):
         raise ValueError("--order for abba must be AB, BA, ABBA or BAAB")
+    if bool(getattr(args, "cells", None)) != bool(getattr(args, "b_side", None)):
+        raise ValueError("--cells and --b-side must be passed together "
+                         "(cross-provider mode)")
     side = _v2_digest(args.side, "side")
     device = _v2_device(args.device, "device")
+    cells = load_cells(args.cells) if args.cells else None
+    if cells is not None:
+        return _cli_abba_cells(args, cells, side, device)
     a_receipts, fixture_line, keys = _parsed_block_reports(args.a_report)
     b_receipts, b_fixture, b_keys = _parsed_block_reports(args.b_report)
     if b_fixture != fixture_line or b_keys != keys:
@@ -1860,12 +2304,8 @@ def cli_abba(args):
                          + " A blocks vs " + str(blocks_b) + " B blocks")
     calib = _load_calibration(args.calibration, fixture_line, keys, side, device,
                               _calibration_scope(args.scope))
-    confidence = calib["familywise"]["per_cell_confidence"]
-    seed = calib["seed"]
-    iterations = calib["iterations"]
-    results = []
-    for key in keys:
-        key_str = json.dumps(key, sort_keys=True)
+
+    def times_for(key):
         a_us = _case_us(a_receipts, key)
         b_us = _case_us(b_receipts, key)
         times = []
@@ -1878,30 +2318,15 @@ def cli_abba(args):
                 else:
                     times.append(b_us[block * per_block_b + b_index])
                     b_index += 1
-        aa_receipt = calib["cases"][key_str]
-        # Comparative eligibility is gated on an exact checked receipt: the
-        # case's correctness verdict must be 'ok' in EVERY report of BOTH
-        # sides. Timing-only, vacuous or failed rows are unverified, never
-        # averaged into a decision.
-        a_verdicts, b_verdicts = (_side_verdicts(a_receipts, key),
-                                  _side_verdicts(b_receipts, key))
-        if (len(set(a_verdicts)) != 1 or len(set(b_verdicts)) != 1
-                or a_verdicts[0] != "ok" or b_verdicts[0] != "ok"):
-            verdict = dict(status="unverified", x_log=aa_receipt.get("x_log"),
-                           reason="comparison requires an exact checked (ok) "
-                                  "correctness receipt on every report of both "
-                                  "sides; got a=" + json.dumps(sorted(set(a_verdicts)))
-                                  + ", b=" + json.dumps(sorted(set(b_verdicts))))
-        else:
-            verdict = paired_verdict(aa_receipt, args.order, times,
-                                     confidence, seed, iterations)
-        results.append(dict(key=key, aa=dict(status=aa_receipt["status"],
-                                             x_log=aa_receipt.get("x_log"),
-                                             n=aa_receipt.get("n"),
-                                             x_log_rank=aa_receipt.get("x_log_rank"),
-                                             coverage_achieved=aa_receipt.get("coverage_achieved")),
-                            a_verdicts=a_verdicts, b_verdicts=b_verdicts,
-                            verdict=verdict))
+        return times
+
+    results = _abba_per_case(args, calib, keys, times_for,
+                             lambda key: (_side_verdicts(a_receipts, key),
+                                          _side_verdicts(b_receipts, key)),
+                             lambda key: {})
+    confidence = calib["familywise"]["per_cell_confidence"]
+    seed = calib["seed"]
+    iterations = calib["iterations"]
     overall = ("decided" if all(r["verdict"]["status"] in
                                 ("regression", "improvement", "noninferior")
                                 for r in results) else "inconclusive")
@@ -1969,6 +2394,10 @@ def main(argv=None):
                          "(e.g. a v2 sides side_sha256)")
     aa.add_argument("--device", required=True,
                     help="comma list of card indices the AA was measured on")
+    aa.add_argument("--cells", type=Path,
+                    help="validated cells.json mapping: calibrate by logical cell, "
+                         "binding the A provider's declared physical row (cross-"
+                         "provider mode)")
     aa.add_argument("--out", required=True, type=Path)
     ab = sub.add_parser("abba",
                         help="paired-block A/B verdicts against a frozen calibration; card-free")
@@ -1979,8 +2408,15 @@ def main(argv=None):
     ab.add_argument("--side", required=True,
                     help="sha256 artifact-identity digest of the A side; must "
                          "match the calibration's registered side")
+    ab.add_argument("--b-side",
+                    help="sha256 artifact-identity digest of the B side "
+                         "(cross-provider mode; with --cells)")
     ab.add_argument("--device", required=True,
                     help="comma list of card indices; must match the calibration")
+    ab.add_argument("--cells", type=Path,
+                    help="validated cells.json mapping: join the two providers' "
+                         "reports by logical cell through their declared physical "
+                         "rows (cross-provider mode; with --b-side)")
     ab.add_argument("--out", required=True, type=Path)
     for parser in (aa, ab):
         parser.add_argument("--scope", required=True, type=Path,

@@ -78,9 +78,10 @@ Lead standing shipping rule adopted: full masked core plus lab before every ship
 
 First H13a gfx1030 device check: three fresh leased executions with seed-17 full-geometry synthetic operands completed and all 12800 BF16 outputs per process passed the independent E4M3 oracle with unchanged launch receipts and exact input/output identities. Output bytes matched across processes. The shipped kernel code-object metadata confirmed wave32 on both supported ISAs. Corrected the host validator's erroneous gfx1030 wave64 assumption. Gfx1100 execution, device-side negative controls and qualification remain pending.
 
-## breadth: ''skill: ''created-by: agentwork: M
+RV9809: both reviewed gfx1030 post-launch negative controls passed. The finite BF16 output fault changed one element, retained a successful launch receipt and was refused by the independent E4M3 oracle (1/12800). Output canary corruption stopped at copy_guards and the failed receipt was refused, with no output file. Record hashes in docs/evidence/H13a/gfx1030-negative-controls.json. No gfx1100 negative or comparative qualification claim.
 
-> skill: ''
+## skill: ''created-by: agentwork: M
+
 > created-by: agent
 > work: M
 > ---
@@ -98,6 +99,7 @@ First H13a gfx1030 device check: three fresh leased executions with seed-17 full
 - 2026-12-03T10:20:25.606167+00:00 (updated-by): Updated: section:notes, section:reviews
 - RV4956
 - RV4957
+- RV9809
 
 ## reviewed-at: ''
 
@@ -122,3 +124,4 @@ First H13a gfx1030 device check: three fresh leased executions with seed-17 full
 - 2026-12-03T10:34:45.797595+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:standards, section:notes, section:state_pendingcreated_at_2026_12_03t09_43_56_923566_00_00_breadth_skill_created_by_agentwork_m, section:state_closedreviewed_by_reviewed_at, section:findings, section:conclusion
 - 2026-12-03T11:02:02.764408+00:00 (updated-by): Updated: section:validation, section:notes
 - 2026-12-03T11:56:58.511708+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T14:25:53.299224+00:00 (updated-by): Updated: section:notes

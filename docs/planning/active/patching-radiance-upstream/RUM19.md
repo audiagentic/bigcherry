@@ -155,7 +155,9 @@ Native-KLD baseline fixture repair independently accepted (RV9805). Refresh gene
 
 H08 independent finish (RV9804): corrected OutputLane packed scale-row stride and checked exact-size varying-row/chunk inputs, metadata refusals and cancellation-sensitive slot-order reduction. Passed 826207 normal and sanitized host assertions, seven compiled behavioral mutations and 35 docs/catalog checks. The separate native-KLD baseline repair is now merged. Device acceptance and broader RUM19 remain pending.
 
-Companion GEMV/transport register independent review (RV9807) verified 52 corrected entries, portable source anchors, token-or-sorted parts1 and bounded absence statements. Historical timing and UNKNOWN device/cutover gates are preserved. Restored main history during integration. Awaiting full masked shipping validation after the merged native-KLD fix.
+Reviewed lane/row preservation and A2 corrections (RV9806): verified 19 lane/row entries and 26 A2 corrections directly against source, and preserved UNKNOWN performance, numerical parity and deployment boundaries. Restored main history during integration. Final full masked shipping validation follows the now-merged native KLD fixture repair.
+
+Companion GEMV/transport evidence (RV9807) independently checked all 52 entries, portable source anchors, token-or-sorted parts1 and source-bounded absence statements. Historical timing remains historical, and device and cutover gates remain UNKNOWN.
 
 ## Change Log
 
@@ -227,4 +229,5 @@ Companion GEMV/transport register independent review (RV9807) verified 52 correc
 - RV9805
 - 2026-12-03T12:27:07.181842+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T12:52:36.204528+00:00 (updated-by): Updated: section:notes
-- 2026-12-03T13:18:31.509747+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T13:17:29.243758+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T14:46:06.345110+00:00 (updated-by): Updated: section:notes

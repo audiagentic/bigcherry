@@ -1,0 +1,51 @@
+{
+  "case": "M1-E512-TK10-N1280-K2560-W4H2",
+  "device": "AMD Radeon RX 6900 XT",
+  "device_isa": "gfx1030",
+  "build_isas": [
+    "gfx1030",
+    "gfx1100"
+  ],
+  "operand_sha256": "7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef",
+  "positive_output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+  "oracle_sha256": "58b7d3d90a289857489c74af89cb26bb8d4c55e84f0089053a88401a08f328ae",
+  "controls": {
+    "n1_output": {
+      "passed": true,
+      "mutation_sha256": "1045beb8c266697162b58dd99b73f8a94046d5fb22a65831687a6722a767a03c",
+      "binary_sha256": "713665bc94e445d2f2bfff33886a91cd6dbb51ceb37613f49e832e04d7f99c3b",
+      "launch_receipt_sha256": "ed893eb7343baef5b88c776b5ac6f32b0a56a2283e0d2cbc605423c39a67219a",
+      "adapter_exit": 0,
+      "stage": "complete",
+      "adapter_error": "",
+      "guards_ok": true,
+      "explicit_cleanup_success_recorded": true,
+      "launches": 63,
+      "positive_finite_batches": 6,
+      "output_published": true,
+      "output_sha256": "c0c8fd12a64fe07cf30233d591197620f4978bfaaddd03efe8ecb2791aa94625",
+      "oracle_exit": 2,
+      "oracle_refusal": "oracle mismatch: 1 / 12800",
+      "changed_bf16_elements": 1
+    },
+    "n2_canary": {
+      "passed": true,
+      "mutation_sha256": "c3765302706e795601d794604e4922fbbe21bf8482441196b2cd84c231eb71a0",
+      "binary_sha256": "57efdcbe66051a4ffc83f56afbe79d8c244e8c591a5bf90d664f9afdf8601112",
+      "launch_receipt_sha256": "88c9296be67241b05fe1513bcd55db02568097269b8dff412e2ad3479e1d8285",
+      "adapter_exit": 2,
+      "stage": "copy_guards",
+      "adapter_error": "CanaryCorruption",
+      "guards_ok": false,
+      "explicit_cleanup_success_recorded": false,
+      "launches": 63,
+      "positive_finite_batches": 6,
+      "output_published": false,
+      "output_sha256": null,
+      "oracle_exit": 2,
+      "oracle_refusal": "receipt failure"
+    }
+  },
+  "unmodified_adapter_sha256": "58062e21332170544b6796cdfc5e227c3af53a80088509a52d9ee180eb05e6ba",
+  "runner_sha256": "88c6d1816ed111fc04ccc558968976063551f166c8f97ac2d58d2422675b1152"
+}
