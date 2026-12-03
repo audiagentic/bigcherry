@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.25.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.24.0...bc-platform-2.25.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** legacy lane bench DOWN, OutputLane and Quad16 contracts and launch skeletons ([#2125](https://github.com/audiagentic/bigcherry/issues/2125)) ([ca1de52](https://github.com/audiagentic/bigcherry/commit/ca1de52d70b999f723614d0a06ae0e70df99f93b))
+
 ## [2.24.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.23.0...bc-platform-2.24.0) (2026-12-03)
 
 
