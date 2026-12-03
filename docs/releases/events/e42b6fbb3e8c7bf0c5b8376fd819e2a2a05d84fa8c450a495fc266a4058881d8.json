@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_093400_h13-preparation-identifies-the_7639",
+  "files": [
+    "docs/evidence/KAB02/README.md",
+    "docs/evidence/KAB02/pilot-cell.json",
+    "docs/evidence/KAB02/budget-incomplete.json",
+    "docs/evidence/KAB02/budget-FAKE.json",
+    "docs/evidence/KAB02/dryrun-summary.json",
+    "docs/planning/completed/run-kernel-ab/KAB02.md",
+    "docs/planning/completed/run-kernel-ab/reviews/KAB02/RV4952.md"
+  ],
+  "plan-item-ids": [
+    "KAB02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Prepare H13 one-XTX W4 gate/up M1 K2560 N1280 E512 TK10 pilot; record installed/build artifact gaps, synthetic v3 decode, masked legacy descriptor/CPU oracle refusals, H10 incomplete budget, fake probe/run/AA/ABBA/evidence and cross-row rejection. Main host tests91+24 subtests; external sibling H04/H11 tests103+75 subtests. No native/HIP build or GPU access. No new driver; launch, output oracle, fixture and logical-map analyzer gaps are explicit blockers.",
+  "timestamp-utc": "2026-12-03T09:34:00.842428Z",
+  "user-summary-candidate": "H13 preparation identifies the real Flash-Next cell and validates host workflow, but the native-versus-legacy pilot is not ready for a card window. Timing and energy smoke data is synthetic; no performance or retirement verdict."
+}
