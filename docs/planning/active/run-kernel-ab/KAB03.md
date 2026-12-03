@@ -48,6 +48,8 @@ Independent finish: corrected receipt capability domains; final focused 12 tests
 
 CI correction independently reproduced lead's guard/registry failures; execution geometry now parsed from validated headers, exact-cell admission classified A and diagnostic fixture/oracle declaration B with KAB03 ownership; no scanner/guard weakening. Unique disposition includes contract Markdown. Fresh full masked tools/tests/core + tools/tests/lab + docs/catalog: 1170 passed,11 skipped,446 subtests; only two unchanged native KLD reference-arm baseline failures queue-3/40. Both core defects pass. Fresh gfx1030/gfx1100 adapter rebuild exits0; missing-input refusal exits2 before device access with zero launches/no observed attributes. Current source/build/log hashes retained in H13a proof ci_correction.
 
+Independent gfx1100 finish: focused masked oracle/legacy/disposition/docs 55 passed, 6 skipped, 32 subtests. Full masked core + lab + docs/catalog: 1207 passed, 18 skipped, 435 subtests; two unchanged stale native KLD reference-arm failures (same queue-3/40 baseline), no core failure. All six raw positive receipts and outputs match portable hashes and shipped oracle. Eight host evidence mutations: seven refused and map-removal with input identity rebound admitted. Missing lease transcripts and supplemental driver disclosed. Review RV9804. No hardware qualification or native/performance claim.
+
 ## Effort & Risk
 
 >
@@ -78,10 +80,10 @@ Lead standing shipping rule adopted: full masked core plus lab before every ship
 
 First H13a gfx1030 device check: three fresh leased executions with seed-17 full-geometry synthetic operands completed and all 12800 BF16 outputs per process passed the independent E4M3 oracle with unchanged launch receipts and exact input/output identities. Output bytes matched across processes. The shipped kernel code-object metadata confirmed wave32 on both supported ISAs. Corrected the host validator's erroneous gfx1030 wave64 assumption. Gfx1100 execution, device-side negative controls and qualification remain pending.
 
-## breadth: ''skill: ''created-by: agentwork: M
+Independent gfx1100 finish: six raw positive process receipts and outputs rebound to shipped checker and binary pin. Distinct identity/slot-swap inputs pass E4M3, 12800 elements each. Host map-removal with input identity rebound is admitted: fixture values do not establish detection of omitted slot translation. Primary wrapper/driver survive; supplemental inline driver and both lease transcripts unavailable. Gfx1030 device negative controls shipped separately in #2160, not gfx1100 controls. Native parity, qualification and full-chain performance remain pending. Review RV9804; focused masked 55 passed, 6 skipped, 32 subtests. Full masked suite pending.
 
-> skill: ''
-> created-by: agent
+## created-by: agentwork: M
+
 > work: M
 > ---
 >
@@ -98,6 +100,7 @@ First H13a gfx1030 device check: three fresh leased executions with seed-17 full
 - 2026-12-03T10:20:25.606167+00:00 (updated-by): Updated: section:notes, section:reviews
 - RV4956
 - RV4957
+- RV9804
 
 ## reviewed-at: ''
 
@@ -122,3 +125,5 @@ First H13a gfx1030 device check: three fresh leased executions with seed-17 full
 - 2026-12-03T10:34:45.797595+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:standards, section:notes, section:state_pendingcreated_at_2026_12_03t09_43_56_923566_00_00_breadth_skill_created_by_agentwork_m, section:state_closedreviewed_by_reviewed_at, section:findings, section:conclusion
 - 2026-12-03T11:02:02.764408+00:00 (updated-by): Updated: section:validation, section:notes
 - 2026-12-03T11:56:58.511708+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T15:11:58.683391+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T15:14:20.293557+00:00 (updated-by): Updated: section:validation
