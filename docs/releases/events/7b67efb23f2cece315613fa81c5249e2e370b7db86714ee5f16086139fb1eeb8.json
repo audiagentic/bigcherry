@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261202_233208_add-compile-only-legacy-w4h2-l_6984",
+  "files": [
+    "tools/lab/radiance/legacy_lane_bench_contract.h",
+    "tools/lab/radiance/legacy_lane_bench.hip",
+    "tools/lab/radiance/CMakeLists.txt",
+    "tools/tests/lab/test_legacy_lane_bench.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM19 H06 adds a host-only W4H2 gate/up geometry/refusal contract and an opt-in EXCLUDE_FROM_ALL legacy-lane-bench lab target with an unreachable launch skeleton including unchanged legacy kernels. Host tests and nine masked CLI cases pass; compile/link passed for gfx1100 and gfx1030 with RelWithDebInfo flags. No GPU execution, numerical or performance proof. Adapter retires with legacy executor at H5; independent review pending.",
+  "timestamp-utc": "2026-12-02T23:32:08.832223Z",
+  "user-summary-candidate": "Add compile-only legacy W4H2 lab measurement scaffolding and host geometry checks; no runtime change."
+}

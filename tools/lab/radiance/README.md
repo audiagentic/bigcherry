@@ -451,3 +451,52 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 ```
 
 `LOG_DIR/steps` has one line per step with its exit code and UTC time. `engines/radiance/examples/qwen27b-tp3-2x440k.yaml` is an EXPERIMENTAL local lab config (2 x 450,560 tokens, static YaRN x4, trained context 262,144); its header states what was and was not verified. It is not a shipped config.
+
+## Legacy W4H2 measurement adapter (RUM19 H06)
+
+`legacy_lane_bench.hip` is a temporary, measurement-only lab adapter, deleted
+with the legacy executor at H5. This first slice compiles gate/up only through
+the original `moe_lane_gemm.h` template. It has no device execution CLI, model
+loader, Runner, transport, queue or timing implementation. It is not installed,
+part of the runtime bundle, or included in a release archive.
+
+Build explicitly with the matched Radiance ABI and ROCm compiler:
+
+```sh
+ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 nice -n 15 cmake \
+  -S tools/lab/radiance -B <work-root>/builds/legacy-lane-bench -G Ninja \
+  -DCMAKE_HIP_COMPILER=<rocm>/lib/llvm/bin/clang++ \
+  -DRADIANCE_ABI_INCLUDE=<matched-source>/abi \
+  '-DLEGACY_LANE_TARGETS=gfx1100;gfx1030' -DCMAKE_BUILD_TYPE=RelWithDebInfo
+ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 nice -n 15 cmake \
+  --build <work-root>/builds/legacy-lane-bench --target legacy-lane-bench -j4
+```
+
+`--describe` and `--validate-only` both validate and print the host descriptor;
+invalid input exits 2 with a named refusal. Supply every geometry parameter
+explicitly, taken from a frozen declaration (the following is a synthetic host
+test, not captured model geometry):
+
+```sh
+ROCR_VISIBLE_DEVICES=99 HIP_VISIBLE_DEVICES=99 <work-root>/builds/legacy-lane-bench/legacy-lane-bench \
+  --describe --m 2 --routed-rows 12 --top-k 6 --experts 16 \
+  --n0 1280 --n1 1024 --k 2560 --lds-limit 65536
+python -m unittest discover -s tools/tests/lab -p test_legacy_lane_bench.py
+```
+
+M is token count; this slice requires dense routed capacity M*top_k. N0/N1
+include both gate and up; K is shared hidden width. Mixed parity widths use
+max(N0,N1)/2 part pitch, output stride max(N0,N1), token activation stride K,
+W4NL64 codes K/2 bytes and E4M3 scales K/64 bytes per weight row. Activations
+are E4M3 with F32 scales per 128 elements; output is sorted BF16. No defaults
+stand in for model geometry. Overflow, negative dimensions, inconsistent token
+and routed counts, invalid layout and insufficient declared LDS are refused.
+The host LDS budget is hypothetical: it does not prove device eligibility.
+
+The unreachable launch skeleton mirrors `moe_remote_gpu.h:56-80` capability
+queries, `:106-108` W4H2 launch, `:914` grid and `:997-1005` gate/up arguments.
+It uses shared `required_lds_bytes` and `choose_stage`, actual compiled-kernel
+attributes and occupancy, and refuses any fallback. H06 does not validate route
+payloads, allocate planes, launch kernels, establish numerical correctness,
+measure timing, or prove production dispatch eligibility. Those gates and
+replay-sweep anchoring remain later work; the existing worker owns replay.
