@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_120629_prepared-the-corrected-lane-an_6892",
+  "files": [
+    "docs/evidence/2026-12-02-rum19-f0-f1/README.md",
+    "docs/evidence/2026-12-02-rum19-f0-f1/preservation-register-lanes-v2.md",
+    "docs/evidence/2026-12-02-rum19-f0-f1/qbig-register-a2-corrections.md",
+    "docs/evidence/2026-12-02-rum19-f0-f1/register-v2-verification.md",
+    "docs/evidence/2026-12-02-rum19-f0-f1/register-v2-source-sha256.json",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/patching-radiance-upstream/reviews/RUM19/RV4953.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Prepare independently source-checked F0 lane/row register v2 and 26-row companion A2 correction candidate under established evidence owner. Correct residual dispatch/deployment/equality/ordering assertions, preserve earlier repairs and UNKNOWN gates, pin source bytes, preserve external originals. Eleven documentation guards and ten mutation reds; targeted 67 passed. Full masked core/lab has two unchanged recipe-arm consistency failures (1095 passed, 12 skipped, 328 subtests passed); readiness remains no. No runtime changes or device qualification.",
+  "timestamp-utc": "2026-12-03T12:06:29.440189Z",
+  "user-summary-candidate": "Prepared the corrected lane and row preservation register for review; numerical and performance parity remain unknown, and two existing test failures still block readiness."
+}

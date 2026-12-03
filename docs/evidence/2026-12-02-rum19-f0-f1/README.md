@@ -1,5 +1,11 @@
 # RUM19 F0 and F1: identities, Runner consumer register, host-only native build
 
+> **F0 lane/row register candidate (2026-12-03, independent review RV4953).**
+> [Lane/row v2](preservation-register-lanes-v2.md) and the [companion A2 table](qbig-register-a2-corrections.md)
+> are now prepared with [direct source verification and validation limits](register-v2-verification.md).
+> This is a documentation candidate: the full masked core/lab gate has two existing recipe-arm failures;
+> ready to ship: **no**. Matched W4 baseline freeze, device parity and H5 retirement remain open.
+
 > **Corrections and later facts (2026-12-03), applied to the draft below.**
 > - **Installed identity.** The table's `bc-radiance-2041.6.0` was true when this page was drafted (2026-12-02). The installed release is now **bc-radiance-2041.9.1** (archive `c9dd7c11`, Gate E PASS: flashnext 282 s, qwen27b-tp3-q8 22 s; see `../2026-12-03-rum19-card-windows/README.md`).
 > - **F0 register.** The helper Runner register has **13 members**: `set_weight_format`, `prime_weight_layout`, `plan_weight`, `upload_weight`, `build_layer_table`, `set_rad46_sweep_variant`, `release_compare_lanes`, `set_shape`, `set_engine_world`, `start_upload`, `build_bank`, `drain_upload`, `lane_stats`.

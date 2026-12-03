@@ -141,6 +141,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 H11 (shared board-energy adapter for the kbench evidence, offline lab only): a local 27B draft was independently reviewed and finished by Codex. Window-clipped counter accumulation, continuity and reset refusal, sparse-cadence and missing-read handling, source units, linear clock alignment, reuse of the existing unit_stress gpu_power.read_state, and an explicit record_energy call that feeds the shipped H10 EvidenceRun. Nine behavioural mutations are caught; the full masked lab suite has only the two stale native-arm KLD failures that predate it. Not proved: device energy support, sampling overhead, A/A noise; kbench_ab does not sample power automatically.
 
+2026-12-03 independent F0 register finish, review RV4953: prepared docs/evidence/2026-12-02-rum19-f0-f1/{preservation-register-lanes-v2.md,qbig-register-a2-corrections.md,register-v2-verification.md,register-v2-source-sha256.json}. Direct legacy/managed/native checks cover 19 lane/row entries and 26 A2 corrections; preserve UNKNOWN numerical/performance/selection gates and original external drafts. Documentation-only candidate; no GPU, commit or push. Full masked tools/tests/core + tools/tests/lab: 1095 passed, 12 skipped, 328 subtests passed, two existing recipe-arm consistency failures. All 35 relevant test/generator/config inputs match HEAD. Full gate not passed; ready to ship no. RUM19 and F0 baseline/device/retirement acceptance remain open; final targeted guard receipts in the verification page.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -200,3 +202,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T08:41:00.323624+00:00 (updated-by): Updated: section:notes
 - RV4952
 - 2026-12-03T09:19:34.938551+00:00 (updated-by): Updated: section:notes
+- RV4953
+- 2026-12-03T12:05:19.526073+00:00 (updated-by): Updated: section:notes
