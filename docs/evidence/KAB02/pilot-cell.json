@@ -1,0 +1,43 @@
+{
+  "cells": [
+    {
+      "a_order": "token",
+      "arch": "gfx1100",
+      "boundary_dtype": "bf16",
+      "comparator": "cross-format-chain",
+      "dtype": "w4nl64a8i8h",
+      "n_expert": 512,
+      "op": "moe_gemm_q",
+      "operand_shape": "M1N0-1280N1-1280K2560E512TK10",
+      "parts": 2,
+      "phase": "decode",
+      "projection": "gate_up",
+      "role": "helper",
+      "sides": {
+        "a": {
+          "activation_contract": "canonical-bf16-boundary-g128",
+          "declared_a_order": "token",
+          "declared_dtype": "w4nl64a8i8h",
+          "domain": "native",
+          "implementation": "moe_gemm_w4a8i8",
+          "layout_transform": "bf16-had-i8g-native-layout",
+          "operand_shape": "M1N0-1280N1-1280K2560E512TK10",
+          "strides": "token-K2560-sorted-N1280-part640"
+        },
+        "b": {
+          "activation_contract": "canonical-bf16-boundary-g128",
+          "declared_a_order": "token",
+          "declared_dtype": "w4nl64a8h",
+          "domain": "legacy",
+          "implementation": "lane_moe_gemv_w4h2",
+          "layout_transform": "bf16-had-e4m3-legacy-layout",
+          "operand_shape": "M1N0-1280N1-1280K2560E512TK10",
+          "strides": "token-K2560-sorted-N1280-part640"
+        }
+      },
+      "tokens": 1,
+      "top_k": 10
+    }
+  ],
+  "version": 1
+}
