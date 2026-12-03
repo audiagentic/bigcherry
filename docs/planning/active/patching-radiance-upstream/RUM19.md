@@ -129,6 +129,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice S04 (expected-route set CONTRACT MODEL; header-only, host-only, not called by any kernel). mailbox_route_expected.h models what a native replacement must verify: expected (token,slot) set derived independently from the router output versus the marked slots (complete, missing, duplicate, unexpected, wrong helper), empty and split chunks, stale epoch or generation, cancellation (never complete), and deterministic TP source selection. An independent review required splitting behaviour CHARACTERIZED from the retained code (mailbox_completion.h, moe_remote_shm.h, worker_combine.h, moe_mailbox_ops.hip) from PROTOCOL ADDITIONS the native replacement must define; header, test names and report now say which is which. 609 checks, 20 copied-header mutations each turning a named assertion red; no production source changed. Accepted after two independent review rounds. Production STILL has no expected-route completeness check; that F3 acceptance stays open until the native design supplies one. Also open: empty/split chunks and worker exit/restart on a real helper, exact TP merge, device done_sequence release, native context integration.
 
+2026-12-03 W4 decode Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): tools/lab/radiance/w4-decode-check.cpp with wrapper, pytest, README and tooling disposition. Tests synthetic GU 256x128:128x128 (parts 2) and down 128x256:128x128 (parts 1) with an independent double-precision oracle versus the packed float stand-in, BF16 rounding, dropped and padding zero rows, adjacent live-view canaries, deterministic replay, ten required mutations, and oracle scale addressing separate from the fake with exact scale dots across rows, expert entries, both classes and projections. 3,874 selftest and 630 fake checks pass. The 27B draft had real defects (nibble byte indexing, wrong hand expectations, out-of-range codebook indices, a non-finite false-pass path, an out-of-bounds sparse row, detached redzone storage). Local CPU verification only: no row registration, no native relayout, no INT8, no device arithmetic, no M=129 chain, no performance. All migration gates remain open.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -176,3 +178,6 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-02T23:56:03.281340+00:00 (updated-by): Updated: section:notes
 - RV4943
 - 2026-12-03T00:25:41.590023+00:00 (updated-by): Updated: section:notes
+- RV4944
+- RV4945
+- 2026-12-03T02:39:06.999914+00:00 (updated-by): Updated: section:notes
