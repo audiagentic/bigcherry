@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.27.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.26.0...bc-platform-2.27.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench evidence emitter, schemas and run-budget estimator (H10) ([#2134](https://github.com/audiagentic/bigcherry/issues/2134)) ([f0cee1b](https://github.com/audiagentic/bigcherry/commit/f0cee1b3aa1540f7c97e212ecbbc5269a8e0ecae))
+
 ## [2.26.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.25.0...bc-platform-2.26.0) (2026-12-03)
 
 

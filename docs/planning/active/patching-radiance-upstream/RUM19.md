@@ -137,6 +137,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice S05 (native missing-route completeness, design plus a discrete CPU test; independently reviewed, accepted with no required changes). docs/design/f3-native-route-completeness.md maps the READ native MoeQ declare, pass and step and the BcMoeRemote after_route and merge seams to PROPOSED independent pre-mask expectations, immutable ticket and ownership binding, input validation and per-chunk and final pre-reader gates. The native helper executor does not exist: the worker lanes use the legacy Runner enqueue_lane and sync_lane, and the CPU worker uses compute_host, not MoeQ, so no native helper completion, hang or stale-row characterization is claimed. The new discrete r3_f3_native_route_seam_test exercises the real shared matches_request predicate and the proposed model: matching identity accepts all four single-slot omissions, the model refuses with exact keys, full and stale controls pass. Predicate and model coverage only, not declare, step or kernel coverage. Open: the request-to-native-Ctx and result binding and CPU test integration. F3 acceptance stays OPEN.
 
+2026-12-03 H10 (kbench evidence emitter, schemas and run-budget estimator, offline lab only): a local 27B draft was independently reviewed and finished by Codex. Cell snapshots publish atomically and sealed bundles are final; failed, skipped, empty and noise-missing cells are forced nonpass; CLI output is sanitised; the comparison digest is labelled fixture_provenance_sha256 because it hashes the provenance text, not fixture bytes; the estimator is pure math with architecture-matched probe and history and an explicit off-card build time, serial L0 to L3 only. Eight isolated mutations are caught by the tests. The full lab suite has two failures on unchanged main in the stale 27b-native-kld reference arm configuration, outside H10 and queued as separate work. Not a qualification result; the L4 cost model, convergence schema and raw archive retrieval of the full design are not implemented.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -192,3 +194,5 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:10:50.015504+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:40:25.939279+00:00 (updated-by): Updated: section:notes
+- RV4951
+- 2026-12-03T08:41:00.323624+00:00 (updated-by): Updated: section:notes

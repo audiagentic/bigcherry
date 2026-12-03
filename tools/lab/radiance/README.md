@@ -556,6 +556,7 @@ The source comments cite the exact production launch ranges. Six explicit
 instantiations force both projections and every template through compilation;
 there is no execution option. No route payload, device correctness, timing,
 production selection, or worker replay fidelity is proved by these checks.
+
 ### H10 evidence and offline budgets
 
 `PYTHONPATH=tools python3 -m lab.radiance.kbench_ab run ... --emit-evidence RUN_ID`
