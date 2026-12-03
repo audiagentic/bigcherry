@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_115704_accept-genuine-gfx1030-h13a-re_7994",
+  "files": [
+    "tools/lab/radiance/w4_decode_cell.py",
+    "tools/lab/radiance/legacy_lane_h13a.md",
+    "tools/tests/lab/test_w4_decode_cell.py",
+    "docs/evidence/H13a/README.md",
+    "docs/evidence/H13a/gfx1030-first-check.json"
+  ],
+  "plan-item-ids": [
+    "KAB03"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Match H13a receipt validation to the compiled wave32 W4H2 kernel on both gfx1030 and gfx1100, and record the first gfx1030 device checks.",
+  "timestamp-utc": "2026-12-03T11:57:04.901319Z",
+  "user-summary-candidate": "Accept genuine gfx1030 H13a receipts and record three repeatable all-element W4H2 oracle passes."
+}

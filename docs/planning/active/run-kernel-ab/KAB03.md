@@ -76,9 +76,10 @@ Offline gate reassessment: offline lab merge ready: yes; hardware qualified: no.
 
 Lead standing shipping rule adopted: full masked core plus lab before every ship/re-ship, plus touched/docs guards; all new tools/lab files including Markdown need disposition. PR2143 re-shipping fixes real CI defects, not compiler-flake rerun. Offline lab scope only; hardware qualification and native bridge remain pending.
 
-## created-at: '2026-12-03T09:43:56.923566+00:00'breadth: ''skill: ''created-by: agentwork: M
+First H13a gfx1030 device check: three fresh leased executions with seed-17 full-geometry synthetic operands completed and all 12800 BF16 outputs per process passed the independent E4M3 oracle with unchanged launch receipts and exact input/output identities. Output bytes matched across processes. The shipped kernel code-object metadata confirmed wave32 on both supported ISAs. Corrected the host validator's erroneous gfx1030 wave64 assumption. Gfx1100 execution, device-side negative controls and qualification remain pending.
 
-> breadth: ''
+## breadth: ''skill: ''created-by: agentwork: M
+
 > skill: ''
 > created-by: agent
 > work: M
@@ -98,9 +99,8 @@ Lead standing shipping rule adopted: full masked core plus lab before every ship
 - RV4956
 - RV4957
 
-## reviewed-by: ''reviewed-at: ''
+## reviewed-at: ''
 
-> reviewed-at: ''
 > ---
 >
 > # H13a author boundary audit: offline proof and unresolved integration gates
@@ -121,3 +121,4 @@ Lead standing shipping rule adopted: full masked core plus lab before every ship
 - 2026-12-03T10:32:22.946526+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T10:34:45.797595+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:standards, section:notes, section:state_pendingcreated_at_2026_12_03t09_43_56_923566_00_00_breadth_skill_created_by_agentwork_m, section:state_closedreviewed_by_reviewed_at, section:findings, section:conclusion
 - 2026-12-03T11:02:02.764408+00:00 (updated-by): Updated: section:validation, section:notes
+- 2026-12-03T11:56:58.511708+00:00 (updated-by): Updated: section:notes

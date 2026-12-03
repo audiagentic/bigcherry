@@ -1,0 +1,59 @@
+{
+  "case": "M1-E512-TK10-N1280-K2560-W4H2",
+  "device_isa": "gfx1030",
+  "device": "AMD Radeon RX 6900 XT",
+  "fixture": "Seed 17 synthetic operands at real cell geometry",
+  "bench_sha256": "71d18a128143e5e222fe6318925390dd3181410270b8e1aab507363ed5519b5d",
+  "operands_sha256": "7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef",
+  "wave_size_reported": 32,
+  "code_object_wavefront_sizes": {
+    "gfx1030": 32,
+    "gfx1100": 32
+  },
+  "launch": {
+    "grid": [
+      10,
+      20
+    ],
+    "block": 256,
+    "dynamic_lds_bytes": 5200,
+    "static_lds_bytes": 16,
+    "active_blocks_per_cu": 5
+  },
+  "hip_constant_bytes_raw": 18446744073709551615,
+  "processes": [
+    {
+      "process": 1,
+      "launch_receipt_sha256": "6ff577de0b731075dcf60e37c75d2402c5a42c35c58883bcf118cd365bcc7b75",
+      "oracle_receipt_sha256": "b5dfdccaf2f888c3440a060883016052b2ab2793b554235a5dadaef1c95c56fa",
+      "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+      "launches": 63,
+      "checked_elements": 12800,
+      "guards_ok": true,
+      "resource_cleanup_complete": true,
+      "oracle": "pass"
+    },
+    {
+      "process": 2,
+      "launch_receipt_sha256": "69a64b8a8daa9e362d13d0e55511770ca563cd4031da4cbabe746070395b8f89",
+      "oracle_receipt_sha256": "b5dfdccaf2f888c3440a060883016052b2ab2793b554235a5dadaef1c95c56fa",
+      "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+      "launches": 63,
+      "checked_elements": 12800,
+      "guards_ok": true,
+      "resource_cleanup_complete": true,
+      "oracle": "pass"
+    },
+    {
+      "process": 3,
+      "launch_receipt_sha256": "eeebc81fff53896d9a61acef51fd95cd9d5d0ec37b5dd6e5a870e1f08e3b5d8e",
+      "oracle_receipt_sha256": "b5dfdccaf2f888c3440a060883016052b2ab2793b554235a5dadaef1c95c56fa",
+      "output_sha256": "9ff5b8f737c6161468d4cedef07ce5ee1509e8a832bb84f33b8f0604e7dc0079",
+      "launches": 63,
+      "checked_elements": 12800,
+      "guards_ok": true,
+      "resource_cleanup_complete": true,
+      "oracle": "pass"
+    }
+  ]
+}
