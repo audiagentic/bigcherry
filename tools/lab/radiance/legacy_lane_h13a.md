@@ -106,7 +106,7 @@ The error envelope is analytic, not fitted to output: with u=2^-24 and
 j=2K+64, gamma=j*u/(1-j*u), allow
 `gamma*sum(abs(products))*(1+2^-8) + abs(reference)*2^-8 + 2^-133`.
 It conservatively includes FP32 accumulation/scaling and BF16 RNE. It is not a
-bit-exact simulation of the wave32/wave64 reduction tree. Half operands are exact
+bit-exact simulation of the wave32 reduction tree. Half operands are exact
 for the finite codebook/E4M3 values admitted here. Nonfinite output always fails.
 UNVERIFIED: compiler instruction/reduction behaviour and subnormal flush on each
 ISA, hardware E4M3 conversion parity with the software reference, native physical
@@ -133,7 +133,8 @@ Existing output/receipt paths and aliased input/output paths are refused.
 The oracle `--receipt` option validates launch success and binds both raw-byte
 FNV identities before checking numbers.
 Successful receipt admission also checks nonnegative observed resource sizes,
-logical device0, PCI field ranges and wave32 on gfx1100 / wave64 on gfx1030.
+logical device0, PCI field ranges and wave32 for the supported gfx1100 and
+gfx1030 builds.
 
 The device planes each have 256-byte 0xa5 prefix/suffix guards, including pointer
 tables, routes, codes, scales, activation and output. All input bytes must remain
@@ -181,7 +182,7 @@ offline lab merge ready: yes; hardware qualified: no
 ## Exact remaining card-window checks
 
 1. Confirm lease device UUID/BDF/ISA and approved binary, ABI and production-source
-   hashes. Run on gfx1100 first; gfx1030 needs its own independent window. Query
+   hashes. Validate gfx1100 and gfx1030 independently. Query
    observed attrs/occupancy and validate grid10x20, block256, dynamic LDS5200,
    static LDS and device budget; fail on any launch/status/async/timeout error.
 2. Run the checked command with frozen seed17 input and nonidentity slot-map

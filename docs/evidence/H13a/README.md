@@ -68,3 +68,23 @@ offline lab merge ready: yes; hardware qualified: no
 ready to ship: yes
 
 CI correction: launch geometry now comes from validated operand/capture header fields; pointer-table/output sizes and receipt dimensions derive from those parameters and validated geometry. The exact-cell reader admission bound is classified A and synthetic fixture/oracle geometry B through the existing model-constant guard, both owned by KAB03; guard scope and logic are unchanged. All new lab files, including the wire-contract Markdown, have disposition rows. Fresh masked core + lab + docs: **1,170 passed, 11 skipped, 446 subtests passed**; only the two documented native-KLD reference-arm baseline failures remain with queue-3/40, and no core failures remain. The current source rebuilt for gfx1030/gfx1100; fresh missing-input refusal reports zero launches/no observed attributes. Current hashes and raw logs are in proof.json under ci_correction; older compile/raw receipts are historical checkpoints. No valid-input device execution or hardware qualification was performed.
+
+## First gfx1030 device check
+
+Three fresh processes on a leased RX 6900 XT executed the seed-17 operand file
+at the full H13a cell geometry. The fixture contains synthetic activations and
+weights. Each process completed 63 launches, passed guard and immutable-input
+checks and resource cleanup, and produced the same BF16 output bytes. The
+independent E4M3 oracle checked all 12,800 elements per process, including both
+input and output identities from the raw launch receipt.
+
+HIP reported wave32 on gfx1030. The shipped dual-ISA binary's kernel metadata
+independently confirmed wave32 for gfx1030 and gfx1100. The original receipt
+validator rejected the actual gfx1030 wave size. The corrected validator
+admitted all three unchanged receipts. HIP reported an all-ones unsigned
+constant-memory field, which is retained as raw telemetry and does not establish
+the kernel's constant-memory usage.
+
+[Receipt hashes and observations](gfx1030-first-check.json) record this
+functional cell check. Gfx1100 execution, device-side negative controls, native
+parity and full-chain performance remain open.
