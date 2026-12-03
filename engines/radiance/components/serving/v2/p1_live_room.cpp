@@ -85,7 +85,7 @@ measure_live_room(const Json &facts, const std::filesystem::path &sys_root,
       !facts.at("gpus").is_array())
     return fail("facts", "a fresh bc-serve detect() result is required");
   const Json &host = facts.at("host");
-  if (!host.contains("mem_available_mib") || !host.contains("memory_cgroups") ||
+  if (!host.contains("mem_available_mib") || !host.contains("mem_free_mib") || !host.contains("memory_cgroups") ||
       !host.contains("amdgpu_pin") || !host.at("memory_cgroups").is_array() ||
       !host.at("amdgpu_pin").is_object())
     return fail(
@@ -96,7 +96,11 @@ measure_live_room(const Json &facts, const std::filesystem::path &sys_root,
   if (!mib(host.at("mem_available_mib"), &out.mem_available_bytes))
     return fail("mem_available_bytes",
                 "live MemAvailable is missing, empty or exceeds I-JSON range");
-  out.cgroup_headroom_bytes = out.mem_available_bytes;
+  int64_t free_bytes = 0;
+  if (!mib(host.at("mem_free_mib"), &free_bytes))
+    return fail("mem_free_bytes", "live MemFree is missing, empty or exceeds I-JSON range");
+  // Effective host/cgroup room includes free pages: pinning cannot rely on reclaim finishing promptly.
+  out.cgroup_headroom_bytes = std::min(out.mem_available_bytes, free_bytes);
   for (const auto &cg : host.at("memory_cgroups")) {
     if (!cg.is_object() || !cg.contains("room_mib"))
       return fail("cgroup_headroom_bytes", "cgroup room is not measured");

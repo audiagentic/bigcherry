@@ -188,7 +188,7 @@ v2::Status preflight_host_pool_mib(uint64_t per_rank_mib, uint64_t ranks, uint64
             return invalid("per-rank host-pool preflight overflows measured byte range");
 
         const Json& host = facts.at("host");
-        uint64_t available_mib = positive_bytes(host, "mem_available_mib");
+        uint64_t available_mib = std::min(positive_bytes(host, "mem_available_mib"), positive_bytes(host, "mem_free_mib"));
         for (const Json& group : host.value("memory_cgroups", Json::array()))
             available_mib = std::min(available_mib, positive_bytes(group, "room_mib"));
         const uint64_t pin_mib = host.at("amdgpu_pin").value("loaded", false) &&

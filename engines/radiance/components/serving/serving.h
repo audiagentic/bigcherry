@@ -11,7 +11,7 @@
 
 namespace bc::serving {
 
-/* memory.host_kv_policy = auto: the tier the measuring start is given (serving.cpp, resolve). */
+/* memory.host_kv_mib = auto or expression: the tier the measuring start is given (serving.cpp, resolve). */
 inline constexpr uint64_t kHostKvProbeMib = 1;
 
 /* The engine options the registry binds to a field of their own beyond the hand-written resolver keys (contract amendment 13):
@@ -121,6 +121,7 @@ struct Options {
 // site file (the resolver's own precedence among them); nothing when none sets it. A --set value is JSON or bare text.
 std::optional<std::string> layered_string(const Options& options, const std::string& section, const std::string& key);
 struct Resolved {
+    Json host_kv_request; // validated authored fixed/auto/expression intent; values carry the numeric engine projection
     Config typed;
     Json values, provenance, facts, manifest;
     std::string hash;

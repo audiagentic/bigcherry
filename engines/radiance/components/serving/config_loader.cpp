@@ -121,10 +121,7 @@ Json inspected_as_layout(const InspectedConfig& c, const fs::path& model_root) {
         if (table->empty()) continue;
         Json out = Json::object();
         for (const auto& [key, value] : table->items()) {
-            if (key == "host-kv-mib" && value == "auto")  // a policy, never a size
-                out["host_kv_policy"] = value;
-            else
-                out[underscored(key)] = value;
+            out[underscored(key)] = value;
         }
         effective[name] = out;
     }
