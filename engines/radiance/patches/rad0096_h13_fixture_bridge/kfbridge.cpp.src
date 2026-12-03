@@ -1,0 +1,1222 @@
+/* kfbridge.cpp -- reading, writing and exporting the KFB1 exact-byte bridge payload (see
+ * kfbridge.h).
+ *
+ * The writer and the reader are mirrors: kfb_write validates its input with the same checks
+ * kfb_read applies to a file, then serializes it in the same order, so a written payload reads
+ * back byte-identical and a payload the reader refuses is one the writer refuses to emit.
+ *
+ * Every length is bounded before the section it names is allocated, every digest is computed
+ * on the bytes as read and compared before they are trusted, and the file's declared length is
+ * checked against its actual size before either. A section the reader does not recognize, an
+ * extra byte at the end, a digest that does not hold or a route that does not map is a refusal
+ * with the named reason, never a best effort.
+ *
+ * This file is deliberately the bridge's only owner of the format: it compiles and links with
+ * nothing but the standard library and the ABI's inline helpers, so the host test
+ * (tests/kfbridge_host_test.cpp) runs the real reader and writer without a core, a plugin or a
+ * card.
+ */
+#include "kfbridge.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <unistd.h>
+#include <cstring>
+#include <set>
+#include <vector>
+
+namespace rad {
+namespace {
+
+const char KFB_MAGIC[4] = { 'K', 'F', 'B', '1' };
+
+/* ---------------------------------------------------------------- SHA256 (FIPS 180-4)
+ *
+ * Self-contained on purpose: the native tree hashes artifacts in shell scripts, and this
+ * payload binds its sections by SHA256 without pulling a library in. Little-endian throughout,
+ * as the format and the digest both are. */
+struct Sha256 {
+    uint32_t h[8] = { 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 };
+    uint8_t  block[64];
+    size_t   n = 0;
+    uint64_t total = 0;
+
+    static uint32_t rotr(uint32_t x, int b) { return (x >> b) | (x << (32 - b)); }
+
+    void transform(const uint8_t* p) {
+        static const uint32_t k[64] = {
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
+            0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
+            0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
+            0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+            0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+            0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+            0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
+            0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+            0xc67178f2 };
+        uint32_t w[64];
+        for (int i = 0; i < 16; ++i)
+            w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 |
+                   (uint32_t)p[4 * i + 2] << 8 | (uint32_t)p[4 * i + 3];
+        for (int i = 16; i < 64; ++i) {
+            const uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
+            const uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+        }
+        uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+        for (int i = 0; i < 64; ++i) {
+            const uint32_t S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const uint32_t ch = (e & f) ^ (~e & g);
+            const uint32_t t1 = hh + S1 + ch + k[i] + w[i];
+            const uint32_t S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const uint32_t mj = (a & b) ^ (a & c) ^ (b & c);
+            const uint32_t t2 = S0 + mj;
+            hh = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
+        }
+        h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+    }
+
+    void add(const uint8_t* p, size_t len) {
+        while (len > 0) {
+            const size_t take = std::min(len, 64 - n);
+            std::memcpy(block + n, p, take);
+            n += take; p += take; len -= take; total += take;
+            if (n == 64) { transform(block); n = 0; }
+        }
+    }
+
+    void finish(uint8_t out[32]) {
+        const uint64_t bits = total * 8;
+        uint8_t pad = 0x80;
+        add(&pad, 1);
+        pad = 0;
+        while (n != 56) add(&pad, 1);
+        for (int i = 7; i >= 0; --i) { uint8_t b = (uint8_t)(bits >> (8 * i)); add(&b, 1); }
+        for (int i = 0; i < 8; ++i) {
+            out[4 * i]     = (uint8_t)(h[i] >> 24);
+            out[4 * i + 1] = (uint8_t)(h[i] >> 16);
+            out[4 * i + 2] = (uint8_t)(h[i] >> 8);
+            out[4 * i + 3] = (uint8_t)(h[i]);
+        }
+    }
+};
+
+void sha256(const uint8_t* p, size_t len, uint8_t out[32]) {
+    Sha256 s;
+    s.add(p, len);
+    s.finish(out);
+}
+
+/* ---------------------------------------------------------------- the fixed cell
+ *
+ * The one case this payload serves, from the native op's own description: `moe_gemm_q` (two
+ * classes by parity; libref/ref_registry.cpp:838-845) at the H13 W4 gate/up decode geometry
+ * (libref/ref_shapes.cpp:2731-2775, libref/ref_moe.cpp:465-575), the w4nl64 INT8 expert form
+ * (libhalo/halo_layout.cpp:996-1040,1058-1090; libhalo/halo_args.h:279-300), and the H04 v3
+ * capture layout (engines/radiance/components/moe-remote/worker_harness.h:11-15,17-40 as the
+ * H04 owner decodes it). The reader does not re-derive any of it from the geometry: it checks
+ * it, and a cell it does not know is refused.
+ */
+constexpr int64_t  KFB_MAX_NUMEL   = (int64_t)1 << 40;  /* kfixture's own operand bound */
+constexpr uint32_t KFB_CAP_MAGIC   = 0x52335243u;       /* "CR3R", the H04 capture's magic */
+constexpr uint32_t KFB_CAP_VERSION = 3;
+constexpr uint32_t KFB_MAX_SECTION = 1u << 30;          /* a section bound, past any real one */
+
+struct CellOpd {
+    int      role;
+    uint32_t dtype;
+    int64_t  shape[6];
+    int      rank;
+    bool     absent;
+    /* the index draw the descriptor must state (the replay does not draw a bridge case): */
+    bool     is_index, idx_unique, idx_prefix;
+    int64_t  idx_max;
+    bool     has_enc;
+    /* the WTAB selection: the roles, in order, and each plane's extent in its own elements. */
+    const char* sel_role[2];
+    int64_t     sel_rows[2];
+    int64_t     sel_cols[2];
+    int64_t     bytes;   /* the exact operand byte count the reference view holds */
+};
+
+/* The encoding both WTAB operands of the cell carry: the g64 codebook form, rotated. The
+ * plane order is the one libhalo's layout hook asks for (codes, scale, scale.1, table). */
+const RadEncoding& kfb_cell_enc() {
+    static const RadEncoding enc = [] {
+        RadEncoding e{};
+        std::strncpy(e.scheme, "affine", RAD_ENC_STR);
+        std::strncpy(e.transform, "fwht128", RAD_ENC_STR);
+        e.n_planes = 4;
+        std::strncpy(e.plane[0].role, "codes", RAD_ENC_STR);
+        e.plane[0].dtype = RAD_U4;
+        e.plane[0].kind = RAD_PLANE_TILED;
+        e.plane[0].block[0] = 1; e.plane[0].block[1] = 1;
+        std::strncpy(e.plane[1].role, "scale", RAD_ENC_STR);
+        e.plane[1].dtype = RAD_F8E4M3;
+        e.plane[1].kind = RAD_PLANE_TILED;
+        e.plane[1].block[0] = 1; e.plane[1].block[1] = 64;
+        std::strncpy(e.plane[2].role, "scale.1", RAD_ENC_STR);
+        e.plane[2].dtype = RAD_F32;
+        e.plane[2].kind = RAD_PLANE_TILED;
+        e.plane[2].block[0] = 0; e.plane[2].block[1] = 0;
+        std::strncpy(e.plane[3].role, "table", RAD_ENC_STR);
+        e.plane[3].dtype = RAD_F32;
+        e.plane[3].kind = RAD_PLANE_TABLE;
+        e.plane[3].extent[0] = 1; e.plane[3].extent[1] = 16;
+        return e;
+    }();
+    return enc;
+}
+
+/* The cell's ten operands, by position, exactly as the op describes them at its parameters:
+ * a [1,2560] I8, a_scale [1,20] F32, the even table and its scales, the ten sorted tokens, the
+ * 513 expert offsets, the odd table and its scales, the [10,1280] BF16 output, and the absent
+ * split. */
+const CellOpd* kfb_cell_opd() {
+    static const CellOpd opd[10] = {
+        { RAD_OPD_IN, RAD_I8, { 1, 2560 }, 2, false, false, false, false, -1, false,
+          nullptr, nullptr, { 0, 0 }, { 0, 0 }, 2560 },
+        { RAD_OPD_IN, RAD_F32, { 1, 20 }, 2, false, false, false, false, -1, false,
+          nullptr, nullptr, { 0, 0 }, { 0, 0 }, 80 },
+        { RAD_OPD_WTAB, RAD_F8E4M3, { 256, 1280, 2560 }, 3, false, false, false, false, -1, true,
+          "codes", "table", { 1280, 1 }, { 2560, 16 }, 256ll * 1280 * 2560 },
+        { RAD_OPD_WTAB, RAD_BF16, { 256, 1280, 40 }, 3, false, false, false, false, -1, true,
+          "scale", "scale.1", { 1280, 1 }, { 40, 1 }, 256ll * 1280 * 40 * 2 },
+        { RAD_OPD_IN, RAD_I32, { 10 }, 1, false, true, true, false, 10, false,
+          nullptr, nullptr, { 0, 0 }, { 0, 0 }, 40 },
+        { RAD_OPD_IN, RAD_I32, { 513 }, 1, false, true, false, true, 11, false,
+          nullptr, nullptr, { 0, 0 }, { 0, 0 }, 2052 },
+        { RAD_OPD_WTAB, RAD_F8E4M3, { 256, 1280, 2560 }, 3, false, false, false, false, -1, true,
+          "codes", "table", { 1280, 1 }, { 2560, 16 }, 256ll * 1280 * 2560 },
+        { RAD_OPD_WTAB, RAD_BF16, { 256, 1280, 40 }, 3, false, false, false, false, -1, true,
+          "scale", "scale.1", { 1280, 1 }, { 40, 1 }, 256ll * 1280 * 40 * 2 },
+        { RAD_OPD_OUT, RAD_BF16, { 10, 1280 }, 2, false, false, false, false, -1, false,
+          nullptr, nullptr, { 0, 0 }, { 0, 0 }, 10ll * 1280 * 2 },
+        { RAD_OPD_IN, RAD_DT_INVALID, {}, 0, true, false, false, false, -1, false,
+          nullptr, nullptr, { 0, 0 }, { 0, 0 }, 0 },
+    };
+    return opd;
+}
+
+/* The cell's ten parameters, exactly, by key. */
+struct CellParam { const char* key; int kind; long long i; double d; const char* s; };
+const CellParam* kfb_cell_params() {
+    static const CellParam p[10] = {
+        { "M", RAD_P_INT, 1, 0, nullptr },
+        { "N", RAD_P_INT, 1280, 0, nullptr },
+        { "K", RAD_P_INT, 2560, 0, nullptr },
+        { "n_expert", RAD_P_INT, 512, 0, nullptr },
+        { "top_k", RAD_P_INT, 10, 0, nullptr },
+        { "group", RAD_P_INT, 128, 0, nullptr },
+        { "a_order", RAD_P_STR, 0, 0, "token" },
+        { "dtype", RAD_P_STR, 0, 0, "w4nl64a8i8h" },
+        { "parts", RAD_P_INT, 2, 0, nullptr },
+        { "a_group", RAD_P_INT, 128, 0, nullptr },
+    };
+    return p;
+}
+
+/* ---------------------------------------------------------------- small readers
+ *
+ * A cursor over the whole file, as read into memory. Every read fails `ok` and never throws;
+ * the caller checks `ok` and the final offset together (the file must be exactly consumed). */
+struct C {
+    const uint8_t* base = nullptr;
+    size_t size = 0, off = 0;
+    bool ok = true;
+
+    bool bytes(void* p, size_t n) {
+        if (!ok) return false;
+        if (off + n > size) { ok = false; return false; }
+        std::memcpy(p, base + off, n);
+        off += n;
+        return true;
+    }
+    bool u8(uint8_t* v)   { return bytes(v, 1); }
+    bool u32(uint32_t* v) { uint32_t x; bool r = bytes(&x, 4); if (r) *v = x; return r; }
+    bool i64(int64_t* v)  { uint64_t x; bool r = bytes(&x, 8); if (r) *v = (int64_t)x; return r; }
+    bool u64(uint64_t* v) { return bytes(v, 8); }
+    bool f64(double* v)   { uint64_t x; bool r = bytes(&x, 8); if (r) std::memcpy(v, &x, 8); return r; }
+    bool str(std::string* s) {
+        uint32_t n;
+        if (!u32(&n) || n > (uint32_t)KFB_MAX_SECTION) { ok = false; return false; }
+        if (off + n > size) { ok = false; return false; }
+        s->assign((const char*)base + off, n);
+        off += n;
+        return true;
+    }
+    bool section(uint32_t* len, std::array<uint8_t, 32>* sha, std::vector<uint8_t>* out) {
+        /* Length, digest, then the bytes: the span's length is checked against the file before
+         * the section is allocated, and the digest is computed on the file's own bytes and
+         * compared before they are copied -- a broken digest refuses the file, not just the
+         * section. */
+        uint32_t n;
+        uint8_t want[32];
+        if (!u32(&n) || n > (uint32_t)KFB_MAX_SECTION) { ok = false; return false; }
+        if (!bytes(want, 32)) return false;
+        if (off + (size_t)n > size) { ok = false; return false; }
+        uint8_t got[32];
+        sha256(base + off, n, got);
+        if (std::memcmp(got, want, 32) != 0) { ok = false; return false; }
+        std::vector<uint8_t> buf(n);
+        std::memcpy(buf.data(), base + off, n);
+        off += n;
+        *len = n;
+        if (sha) std::memcpy(sha->data(), want, 32);
+        out->swap(buf);
+        return true;
+    }
+};
+
+/* Little-endian primitives over a memory span, the capture's own layout. */
+uint32_t le32(const uint8_t* p) {
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+int32_t le_i32(const uint8_t* p) { return (int32_t)le32(p); }
+uint16_t le16(const uint8_t* p) { return (uint16_t)(p[0] | p[1] << 8); }
+
+/* BF16: bit 15 the sign, bits 14..7 the eight-bit exponent, bits 6..0 the mantissa. Not finite
+ * when the exponent is all ones, either sign. (0x7F80 is the exponent field masked.) */
+bool bf16_finite(uint16_t b) { return (b & 0x7F80u) != 0x7F80u; }
+bool e4m3_ok(uint8_t b) { return b != 0x7Fu && b != 0xFFu; }   /* the signed NaNs */
+bool i8_ok(uint8_t b) { return b != 0x80u; }                   /* -128 is unreachable */
+bool f32_positive_finite(uint32_t b) {
+    float v;
+    std::memcpy(&v, &b, 4);
+    return std::isfinite((double)v) && v > 0.0f;
+}
+
+/* The capture header, field for field as the H04 owner states it. */
+struct CapHeader {
+    uint32_t magic, version, layer, rows, route_count, hidden, experts, top_k, act_group;
+};
+
+struct Capture {
+    CapHeader h;
+    std::vector<int32_t> slots;          /* experts of them: -1 or a runtime slot */
+    std::vector<KfBridgeRoute> routes;   /* route_count of them, capture order */
+    std::vector<uint8_t> actq;           /* rows x hidden E4M3 */
+    std::vector<float> acts;             /* rows x hidden/act_group F32 */
+};
+
+/* Parse the H04 v3 capture's structure into its sections. The H04 owner decodes the same bytes
+ * on the legacy lane; here the parse exists only to bind the payload's restatement to the
+ * capture's own route and slot map, at the H04 owner's structural bounds. */
+bool parse_capture(const std::vector<uint8_t>& data, Capture* cap, std::string* why) {
+    auto refuse = [&](const char* w) { if (why) *why = w; return false; };
+    if (data.size() < 36) return refuse("a KFB1 payload's H04 capture is shorter than its header");
+    CapHeader h;
+    h.magic = le32(data.data() + 0);
+    h.version = le32(data.data() + 4);
+    h.layer = le32(data.data() + 8);
+    h.rows = le32(data.data() + 12);
+    h.route_count = le32(data.data() + 16);
+    h.hidden = le32(data.data() + 20);
+    h.experts = le32(data.data() + 24);
+    h.top_k = le32(data.data() + 28);
+    h.act_group = le32(data.data() + 32);
+    if (h.magic != KFB_CAP_MAGIC) return refuse("a KFB1 payload's capture magic is not the H04 v3 one");
+    if (h.version != KFB_CAP_VERSION) return refuse("a KFB1 payload's capture is not H04 version 3");
+    /* The H04 owner's header bounds (worker_harness.h:91-94, mirrored by its decoder). */
+    if (h.layer >= 128 || h.rows < 1 || h.rows > 4096 || h.route_count < 1 || h.route_count > 4096 ||
+        h.hidden < 1 || h.hidden > 16384 || h.experts < 1 || h.experts > 4096 ||
+        h.top_k < 1 || h.top_k > 16 || h.act_group < 1)
+        return refuse("a KFB1 payload's capture header is outside the H04 bounds");
+    if (h.hidden % h.act_group)
+        return refuse("a KFB1 payload's capture hidden is not a multiple of its act_group");
+    size_t off = 36;
+    auto take = [&](size_t n) -> bool {
+        if (off + n > data.size()) {
+            if (why) *why = "a KFB1 payload's capture is shorter than its header says";
+            return false;
+        }
+        off += n;
+        return true;
+    };
+    cap->h = h;
+    const size_t n_slots = (size_t)h.experts;
+    const size_t n_routes = (size_t)h.route_count;
+    const size_t n_actq = (size_t)h.rows * h.hidden;
+    const size_t n_acts = (size_t)h.rows * h.hidden / h.act_group;
+    if (!take(n_slots * 4)) return false;
+    cap->slots.resize(n_slots);
+    for (size_t i = 0; i < n_slots; ++i) {
+        const int32_t s = le_i32(data.data() + 36 + 4 * i);
+        if (s != -1 && (s < 0 || s >= (int32_t)h.experts))
+            return refuse("a KFB1 payload's capture slot map names a slot outside its experts");
+        cap->slots[i] = s;
+    }
+    const size_t routes_off = 36 + n_slots * 4;
+    if (!take(n_routes * 12)) return false;
+    cap->routes.resize(n_routes);
+    for (size_t i = 0; i < n_routes; ++i) {
+        const uint8_t* p = data.data() + routes_off + 12 * i;
+        cap->routes[i].token = le_i32(p);
+        cap->routes[i].model_expert = le_i32(p + 4);
+        cap->routes[i].weight_bf16 = le16(p + 8);
+        cap->routes[i].slot = le16(p + 10);
+        if (cap->routes[i].token < 0 || cap->routes[i].token >= (int32_t)h.rows)
+            return refuse("a KFB1 payload's capture route names a token outside its rows");
+        if (cap->routes[i].model_expert < 0 || cap->routes[i].model_expert >= (int32_t)h.experts)
+            return refuse("a KFB1 payload's capture route names an expert outside its capture");
+        if (cap->routes[i].slot >= h.top_k)
+            return refuse("a KFB1 payload's capture route names a slot outside its top-k");
+        if (!bf16_finite(cap->routes[i].weight_bf16))
+            return refuse("a KFB1 payload's capture route weight is not a finite BF16");
+    }
+    const size_t actq_off = routes_off + n_routes * 12;
+    if (!take(n_actq)) return false;
+    cap->actq.assign(data.data() + actq_off, data.data() + actq_off + n_actq);
+    for (uint8_t b : cap->actq)
+        if (!e4m3_ok(b))
+            return refuse("a KFB1 payload's capture activation holds a forbidden E4M3 code");
+    const size_t acts_off = actq_off + n_actq;
+    if (!take(n_acts * 4)) return false;
+    cap->acts.resize(n_acts);
+    for (size_t i = 0; i < n_acts; ++i) {
+        const uint32_t b = le32(data.data() + acts_off + 4 * i);
+        if (!f32_positive_finite(b))
+            return refuse("a KFB1 payload's capture activation scale is not finite and positive");
+        std::memcpy(&cap->acts[i], &b, 4);
+    }
+    if (off != data.size()) return refuse("a KFB1 payload's capture is longer than its header says");
+    return true;
+}
+
+/* The payload's descriptor against the cell: every parameter, operand, flag, encoding and
+ * selection exactly as the op states them. 0 when it holds. */
+int check_case_desc(const KfBridge& b, std::string* why) {
+    auto refuse = [&](const char* w) { if (why) *why = w; return -1; };
+    const KfCase& c = b.case_desc;
+    if (c.op != "moe_gemm_q") return refuse("a KFB1 payload's case is not the cell's op");
+    if (c.m != 1) return refuse("a KFB1 payload's case is not the cell's one-token geometry");
+    if (c.op.size() > 128 || c.band.size() > 256)
+        return refuse("a KFB1 payload's case names are longer than the cell's");
+    /* The parameters, as a set: every key the cell names, with its value, and nothing else. */
+    const CellParam* want = kfb_cell_params();
+    if (c.params.size() != 10)
+        return refuse("a KFB1 payload's case does not name the cell's ten parameters");
+    for (int i = 0; i < 10; ++i) {
+        const CellParam& w = want[i];
+        const KfParam* got = nullptr;
+        for (const KfParam& p : c.params)
+            if (p.key == w.key) { got = &p; break; }
+        if (!got) return refuse("a KFB1 payload's case is missing a cell parameter");
+        if (got->kind != w.kind) return refuse("a KFB1 payload's case parameter has the wrong kind");
+        if (w.kind == RAD_P_INT) {
+            if (got->i != w.i) return refuse("a KFB1 payload's case parameter has the wrong value");
+        } else if (w.kind == RAD_P_STR) {
+            if (got->s != w.s) return refuse("a KFB1 payload's case parameter has the wrong value");
+        } else if (got->d != w.d) {
+            return refuse("a KFB1 payload's case parameter has the wrong value");
+        }
+    }
+    if (c.opd.size() != 10) return refuse("a KFB1 payload's case does not hold the cell's ten operands");
+    for (int k = 0; k < 10; ++k) {
+        const CellOpd& w = kfb_cell_opd()[k];
+        const KfOperand& o = c.opd[(size_t)k];
+        if (o.role != w.role) return refuse("a KFB1 payload's operand has the wrong role");
+        if (w.absent) {
+            if (!o.absent) return refuse("a KFB1 payload's absent operand is present");
+            continue;
+        }
+        if (o.absent) return refuse("a KFB1 payload's present operand is absent");
+        if (o.dtype != w.dtype) return refuse("a KFB1 payload's operand has the wrong dtype");
+        if ((int)o.shape.size() != w.rank) return refuse("a KFB1 payload's operand has the wrong rank");
+        for (int i = 0; i < w.rank; ++i)
+            if (o.shape[(size_t)i] != w.shape[i])
+                return refuse("a KFB1 payload's operand has the wrong shape");
+        if (o.fill != KF_FILL_NORMAL || o.idx_const != -1 || o.fill_chunk != 0)
+            return refuse("a KFB1 payload's operand states a draw the bridge does not make");
+        if (o.is_index != w.is_index || o.idx_unique != w.idx_unique ||
+            o.idx_prefix != w.idx_prefix || o.idx_cu != false || o.idx_history != false)
+            return refuse("a KFB1 payload's operand states the wrong index draw");
+        if (o.idx_max != (w.is_index ? w.idx_max : 0))
+            return refuse("a KFB1 payload's operand states the wrong index bound");
+        if (o.have_ref) return refuse("a KFB1 payload's case carries a reference; it may not");
+        if (o.undrawn) return refuse("a KFB1 payload's case is undrawn; it may not");
+        int64_t n = 1;
+        for (int64_t x : o.shape) {
+            if (x <= 0 || x > KFB_MAX_NUMEL || n > KFB_MAX_NUMEL / x)
+                return refuse("a KFB1 payload's operand shape overflows");
+            n *= x;
+        }
+        const int bits = rad_dtype_bits(o.dtype);
+        if (bits <= 0 || bits % 8 != 0)
+            return refuse("a KFB1 payload's operand dtype does not pack whole bytes");
+        if (n > (1ll << 32) / (bits / 8) || n * (bits / 8) != w.bytes)
+            return refuse("a KFB1 payload's operand is not the cell's size");
+        if (w.has_enc) {
+            if (!o.has_enc) return refuse("a KFB1 payload's table operand names no encoding");
+            if (std::memcmp(&o.enc, &kfb_cell_enc(), sizeof o.enc) != 0)
+                return refuse("a KFB1 payload's table encoding is not the cell's");
+            if (o.sel.size() != 2)
+                return refuse("a KFB1 payload's table selection is not the cell's two planes");
+            for (int j = 0; j < 2; ++j) {
+                const int ix = o.sel[(size_t)j];
+                if (ix < 0 || ix >= RAD_ENC_MAX_PLANES)
+                    return refuse("a KFB1 payload's table selection names no plane");
+                if (std::strcmp(o.enc.plane[(size_t)ix].role, w.sel_role[j]) != 0)
+                    return refuse("a KFB1 payload's table selection names the wrong planes");
+                if (o.sel_rows[(size_t)j] != w.sel_rows[j] || o.sel_cols[(size_t)j] != w.sel_cols[j])
+                    return refuse("a KFB1 payload's table selection has the wrong extents");
+            }
+            /* The selection's plane order: codes and table for the code tables, scale and
+             * scale.1 for the scale tables, so an entry's four planes address both operands. */
+            for (int j = 0; j < 2; ++j) {
+                const int want_ix = (k == 2 || k == 6) ? (j == 0 ? 0 : 3) : (j == 0 ? 1 : 2);
+                if (o.sel[(size_t)j] != want_ix)
+                    return refuse("a KFB1 payload's table selection is in the wrong order");
+            }
+        } else {
+            if (o.has_enc) return refuse("a KFB1 payload's non-table operand names an encoding");
+        }
+    }
+    return 0;
+}
+
+/* The H04 binding: the capture's structure, its routes against the payload's restatement, the
+ * slot map's model-to-runtime translation, and the two derived index operands. */
+int check_routes(const KfBridge& b, std::string* why) {
+    auto refuse = [&](const char* w) { if (why) *why = w; return -1; };
+    Capture cap;
+    if (!parse_capture(b.h04_capture, &cap, why)) return -1;
+    const CapHeader& h = cap.h;
+    if (h.rows != 1 || h.route_count != 10 || h.hidden != 2560 || h.experts != 512 ||
+        h.top_k != 10 || h.act_group != 128)
+        return refuse("a KFB1 payload's capture is not the cell's geometry");
+    if (b.routes.size() != (size_t)h.route_count)
+        return refuse("a KFB1 payload restates a different number of routes than its capture");
+    for (size_t i = 0; i < b.routes.size(); ++i)
+        if (b.routes[i].token != cap.routes[i].token ||
+            b.routes[i].model_expert != cap.routes[i].model_expert ||
+            b.routes[i].weight_bf16 != cap.routes[i].weight_bf16 ||
+            b.routes[i].slot != cap.routes[i].slot)
+            return refuse("a KFB1 payload's routes disagree with its capture");
+    /* The model-to-runtime map: every routed expert maps to the slot its route states, and the
+     * routed slots are present and distinct. */
+    std::set<int32_t> seen;
+    std::set<std::pair<int32_t,uint16_t>> topk;
+    for (const KfBridgeRoute& r : b.routes) {
+        if (r.model_expert < 0 || r.model_expert >= (int32_t)h.experts)
+            return refuse("a KFB1 payload's route names an expert its capture does not hold");
+        const int32_t mapped = cap.slots[(size_t)r.model_expert];
+        if (mapped < 0)
+            return refuse("a KFB1 payload routes an expert its capture's slot map leaves absent");
+        if (!topk.insert({r.token, r.slot}).second)
+            return refuse("a KFB1 payload repeats an original top-k slot");
+        if (!seen.insert(mapped).second)
+            return refuse("a KFB1 payload routes one runtime expert twice");
+    }
+    /* The derived index operands: ascending slots, stable token*top_k+slot values, and the
+     * cumulative counts over all of the capture's experts. */
+    const std::vector<uint8_t>& st = b.opd_bytes[4];   /* sorted_tok */
+    const std::vector<uint8_t>& eo = b.opd_bytes[5];   /* expert_offset */
+    if (st.size() != 40 || eo.size() != 2052)
+        return refuse("a KFB1 payload's index operands are not the cell's lengths");
+    std::vector<KfBridgeRoute> by_slot = b.routes;
+    std::stable_sort(by_slot.begin(), by_slot.end(),
+                     [&b](const KfBridgeRoute& x, const KfBridgeRoute& y) { return kfb_runtime_slot(b,x) < kfb_runtime_slot(b,y); });
+    for (int i = 0; i < 10; ++i) {
+        const int32_t want = by_slot[(size_t)i].token * (int32_t)h.top_k +
+                             (int32_t)by_slot[(size_t)i].slot;
+        if (le_i32(st.data() + 4 * i) != want)
+            return refuse("a KFB1 payload's sorted tokens are not the capture's stable route order");
+    }
+    int32_t off[513];
+    for (int i = 0; i < 513; ++i) off[i] = le_i32(eo.data() + 4 * i);
+    if (off[0] != 0 || off[512] != (int32_t)h.route_count)
+        return refuse("a KFB1 payload's expert offsets do not cover the cell's routed rows");
+    for (int i = 0; i < 512; ++i) {
+        if (off[i + 1] < off[i]) return refuse("a KFB1 payload's expert offsets run backwards");
+        int n = 0;
+        for (const KfBridgeRoute& r : b.routes) n += (kfb_runtime_slot(b,r) == (uint32_t)i);
+        if (off[i + 1] - off[i] != n)
+            return refuse("a KFB1 payload's expert offsets do not count its capture's routes");
+    }
+    return 0;
+}
+
+/* The conversion planes, against their quantiser contracts: the canonical BF16, the native I8
+ * activation and its scales, and the routed entries' selected planes at the cell's sizes. */
+int check_planes(const KfBridge& b, std::string* why) {
+    auto refuse = [&](const char* w) { if (why) *why = w; return -1; };
+    if (b.canonical_bf16.size() != 5120)
+        return refuse("a KFB1 payload's canonical BF16 is not the cell's length");
+    for (size_t j = 0; j < b.canonical_bf16.size(); j += 2)
+        if (!bf16_finite(le16(b.canonical_bf16.data() + j)))
+            return refuse("a KFB1 payload's canonical BF16 is nonfinite");
+    const std::vector<uint8_t>& a = b.opd_bytes[0];    /* the I8 activation */
+    const std::vector<uint8_t>& sc = b.opd_bytes[1];   /* its F32 scales */
+    if (a.size() != 2560 || sc.size() != 80)
+        return refuse("a KFB1 payload's activation operands are not the cell's lengths");
+    for (uint8_t x : a)
+        if (!i8_ok(x)) return refuse("a KFB1 payload's I8 activation holds an unreachable code");
+    for (size_t i = 0; i < 20; ++i)
+        if (!f32_positive_finite(le32(sc.data() + 4 * i)))
+            return refuse("a KFB1 payload's I8 activation scale is not finite and positive");
+    if (b.entries.size() != 10)
+        return refuse("a KFB1 payload imports a different number of entries than the cell routes");
+    std::vector<KfBridgeRoute> by_slot = b.routes;
+    std::stable_sort(by_slot.begin(), by_slot.end(),
+                     [&b](const KfBridgeRoute& x, const KfBridgeRoute& y) { return kfb_runtime_slot(b,x) < kfb_runtime_slot(b,y); });
+    std::set<std::pair<int, int>> seen;
+    const int64_t plane_bytes[KFB_ENTRY_PLANES] = { 1280ll * 2560 / 2, 16 * 4, 1280ll * 40, 4 };
+    for (size_t i = 0; i < b.entries.size(); ++i) {
+        const KfBridgeEntry& en = b.entries[i];
+        const uint32_t slot = kfb_runtime_slot(b,by_slot[i]);
+        if (en.class_idx != (int)(slot % 2) || en.entry_idx != (int)(slot / 2))
+            return refuse("a KFB1 payload's entry is not its routed slot's class and index");
+        if (en.entry_idx < 0 || en.entry_idx >= 256)
+            return refuse("a KFB1 payload's entry index is outside its class");
+        if (!seen.insert({ en.class_idx, en.entry_idx }).second)
+            return refuse("a KFB1 payload imports one class-table entry twice");
+        for (int j = 0; j < KFB_ENTRY_PLANES; ++j)
+            if ((int64_t)en.planes[(size_t)j].size() != plane_bytes[j])
+                return refuse("a KFB1 payload's entry plane is not the cell's length");
+        // ABI46 libhalo/halo_args.h kW4nlTable, serialized little endian F32.
+        constexpr float levels[16] = {1.125f,3.25f,5.5f,8.f,11.f,14.f,18.f,22.f,
+                                      -1.125f,-3.25f,-5.5f,-8.f,-11.f,-14.f,-18.f,-22.f};
+        for (size_t j = 0; j < 16; ++j) {
+            uint32_t bits; std::memcpy(&bits, &levels[j], 4);
+            if (le32(en.planes[1].data() + 4*j) != bits)
+                return refuse("a KFB1 payload's fixed W4 table differs from the pinned provider");
+        }
+        if (le32(en.planes[3].data()) != 0x39000000u)
+            return refuse("a KFB1 payload's second-level scale is not 2^-13");
+        for (uint8_t code : en.planes[2])
+            if ((code & 0x7f) == 0x7f)
+                return refuse("a KFB1 payload's E4M3 weight scale is nonfinite");
+    }
+    return 0;
+}
+
+/* The route restatement, field-for-field: declared before the semantic check that hashes it. */
+void write_routes(std::vector<uint8_t>* v, const std::vector<KfBridgeRoute>& routes);
+
+/* The one semantic check the writer and the reader both run, after structure and digests. */
+int check_semantics(const KfBridge& b, std::string* why) {
+    if (b.version != KFB_VERSION) {
+        if (why) *why = "a KFB1 payload is not version 1";
+        return -1;
+    }
+    if (b.cell != KFB_CELL_H13_W4_GATE_UP) {
+        if (why) *why = "a KFB1 payload's cell is not the one this version serves";
+        return -1;
+    }
+    if (b.table_policy != KFB_POLICY_ZERO_UNROUTED) {
+        if (why) *why = "a KFB1 payload names a table policy this version does not support";
+        return -1;
+    }
+    if (check_case_desc(b, why) != 0) return -1;
+    /* The bytes come for exactly the cell's IN operands, and nowhere else: an output and a
+     * whole weight table are never imported (the output is produced, the table is its planes). */
+    if (b.opd_bytes.size() != 10 || b.opd_sha.size() != 10) {
+        if (why) *why = "a KFB1 payload's operand sections are not the case's ten";
+        return -1;
+    }
+    for (int k = 0; k < 10; ++k) {
+        const CellOpd& w = kfb_cell_opd()[k];
+        const bool any = !b.opd_bytes[(size_t)k].empty();
+        const bool want = w.role == RAD_OPD_IN && !w.absent;
+        if (any != want) {
+            if (why)
+                *why = want
+                    ? "a KFB1 payload omits bytes the cell imports"
+                    : "a KFB1 payload supplies bytes for an operand the cell does not import";
+            return -1;
+        }
+    }
+    /* The held sections' digests, recomputed on the bytes as held. */
+    uint8_t got[32];
+    for (int k = 0; k < 10; ++k) {
+        if (b.opd_bytes[(size_t)k].empty()) continue;
+        sha256(b.opd_bytes[(size_t)k].data(), b.opd_bytes[(size_t)k].size(), got);
+        if (std::memcmp(got, b.opd_sha[(size_t)k].data(), 32) != 0) {
+            if (why) *why = "a KFB1 payload's operand digest does not match its bytes";
+            return -1;
+        }
+    }
+    sha256(b.h04_capture.data(), b.h04_capture.size(), got);
+    if (std::memcmp(got, b.h04_sha.data(), 32) != 0) {
+        if (why) *why = "a KFB1 payload's capture digest does not match its bytes";
+        return -1;
+    }
+    sha256(b.canonical_bf16.data(), b.canonical_bf16.size(), got);
+    if (std::memcmp(got, b.bf16_sha.data(), 32) != 0) {
+        if (why) *why = "a KFB1 payload's canonical BF16 digest does not match its bytes";
+        return -1;
+    }
+    {
+        std::vector<uint8_t> rb;
+        write_routes(&rb, b.routes);
+        sha256(rb.data(), rb.size(), got);
+        if (std::memcmp(got, b.routes_sha.data(), 32) != 0) {
+            if (why) *why = "a KFB1 payload's route digest does not match its routes";
+            return -1;
+        }
+    }
+    for (const KfBridgeEntry& en : b.entries)
+        for (int j = 0; j < KFB_ENTRY_PLANES; ++j) {
+            sha256(en.planes[(size_t)j].data(), en.planes[(size_t)j].size(), got);
+            if (std::memcmp(got, en.plane_sha[(size_t)j].data(), 32) != 0) {
+                if (why) *why = "a KFB1 payload's entry plane digest does not match its bytes";
+                return -1;
+            }
+        }
+    if (check_routes(b, why) != 0) return -1;
+    if (check_planes(b, why) != 0) return -1;
+    return 0;
+}
+
+/* ---------------------------------------------------------------- the writer */
+void put_u32(std::vector<uint8_t>* v, uint32_t x) {
+    for (int i = 0; i < 4; ++i) v->push_back((uint8_t)(x >> (8 * i)));
+}
+void put_i64(std::vector<uint8_t>* v, int64_t x) {
+    uint64_t u = (uint64_t)x;
+    for (int i = 0; i < 8; ++i) v->push_back((uint8_t)(u >> (8 * i)));
+}
+void put_u64(std::vector<uint8_t>* v, uint64_t x) {
+    for (int i = 0; i < 8; ++i) v->push_back((uint8_t)(x >> (8 * i)));
+}
+void put_str(std::vector<uint8_t>* v, const std::string& s) {
+    put_u32(v, (uint32_t)s.size());
+    v->insert(v->end(), s.begin(), s.end());
+}
+
+/* The case descriptor, in the .rkb's own field order (kfixture.cpp's save): op, seed, m, band,
+ * the typed parameters, then every operand's descriptor with its encoding and selection. The
+ * reference fields stay empty: a bridge case has none. */
+void write_case(std::vector<uint8_t>* v, const KfCase& c) {
+    put_str(v, c.op);
+    put_u64(v, c.seed);
+    put_i64(v, c.m);
+    put_str(v, c.band);
+    put_u32(v, (uint32_t)c.params.size());
+    for (const KfParam& p : c.params) {
+        put_str(v, p.key);
+        put_u32(v, (uint32_t)p.kind);
+        put_u64(v, (uint64_t)p.i);
+        uint64_t d;
+        std::memcpy(&d, &p.d, 8);
+        put_u64(v, d);
+        put_str(v, p.s);
+    }
+    put_u32(v, (uint32_t)c.opd.size());
+    for (const KfOperand& o : c.opd) {
+        put_u32(v, (uint32_t)o.role);
+        put_u32(v, o.dtype);
+        put_u32(v, (uint32_t)o.shape.size());
+        for (int64_t x : o.shape) put_i64(v, x);
+        v->push_back(o.absent ? 1 : 0);
+        put_u32(v, (uint32_t)o.fill);
+        v->push_back((uint8_t)((o.is_index ? 1 : 0) | (o.idx_unique ? 2 : 0) |
+                               (o.idx_cu ? 4 : 0) | (o.idx_prefix ? 8 : 0) |
+                               (o.idx_history ? 16 : 0)));
+        put_i64(v, o.idx_max);
+        put_i64(v, o.idx_const);
+        put_i64(v, o.fill_chunk);
+        v->push_back(o.has_enc ? 1 : 0);
+        if (o.has_enc) {
+            v->insert(v->end(), (const uint8_t*)&o.enc, (const uint8_t*)&o.enc + sizeof o.enc);
+            put_u32(v, (uint32_t)o.sel.size());
+            for (size_t j = 0; j < o.sel.size(); ++j) {
+                put_u32(v, (uint32_t)o.sel[j]);
+                put_i64(v, o.sel_rows[j]);
+                put_i64(v, o.sel_cols[j]);
+            }
+        }
+        v->push_back(0);   /* have_ref: a bridge case carries no reference */
+    }
+}
+
+/* The routes, field-for-field, capture order: token, expert, then the BF16 weight and the slot
+ * as the capture holds them. */
+void write_routes(std::vector<uint8_t>* v, const std::vector<KfBridgeRoute>& routes) {
+    for (const KfBridgeRoute& r : routes) {
+        put_u32(v, (uint32_t)r.token);
+        put_u32(v, (uint32_t)r.model_expert);
+        v->push_back((uint8_t)r.weight_bf16);
+        v->push_back((uint8_t)(r.weight_bf16 >> 8));
+        v->push_back((uint8_t)r.slot);
+        v->push_back((uint8_t)(r.slot >> 8));
+    }
+}
+
+void serialize_body(const KfBridge& b, std::vector<uint8_t>* body) {
+    body->clear();
+    write_case(body, b.case_desc);
+    put_u32(body, (uint32_t)b.h04_capture.size());
+    body->insert(body->end(), b.h04_sha.begin(), b.h04_sha.end());
+    body->insert(body->end(), b.h04_capture.begin(), b.h04_capture.end());
+    put_u32(body, (uint32_t)b.canonical_bf16.size());
+    body->insert(body->end(), b.bf16_sha.begin(), b.bf16_sha.end());
+    body->insert(body->end(), b.canonical_bf16.begin(), b.canonical_bf16.end());
+    put_u32(body, (uint32_t)b.routes.size());
+    write_routes(body, b.routes);
+    body->insert(body->end(), b.routes_sha.begin(), b.routes_sha.end());
+    for (int k = 0; k < 10; ++k)
+        body->push_back(b.opd_bytes[(size_t)k].empty() ? 0 : 1);
+    for (int k = 0; k < 10; ++k) {
+        if (b.opd_bytes[(size_t)k].empty()) continue;
+        put_u32(body, (uint32_t)b.opd_bytes[(size_t)k].size());
+        body->insert(body->end(), b.opd_sha[(size_t)k].begin(), b.opd_sha[(size_t)k].end());
+        body->insert(body->end(), b.opd_bytes[(size_t)k].begin(), b.opd_bytes[(size_t)k].end());
+    }
+    for (const KfBridgeEntry& en : b.entries) {
+        put_u32(body, (uint32_t)en.class_idx);
+        put_u32(body, (uint32_t)en.entry_idx);
+        for (int j = 0; j < KFB_ENTRY_PLANES; ++j) {
+            put_u32(body, (uint32_t)en.planes[(size_t)j].size());
+            body->insert(body->end(), en.plane_sha[(size_t)j].begin(), en.plane_sha[(size_t)j].end());
+            body->insert(body->end(), en.planes[(size_t)j].begin(), en.planes[(size_t)j].end());
+        }
+    }
+}
+
+}  /* namespace */
+
+void kfb_sha256(const uint8_t* p, size_t n, uint8_t out[32]) { sha256(p, n, out); }
+
+int kfb_write(const KfBridge& b, const std::string& path) {
+    std::string why;
+    if (check_semantics(b, &why) != 0) return RAD_E_FORMAT;
+    std::vector<uint8_t> body;
+    serialize_body(b, &body);
+    std::vector<uint8_t> file;
+    file.insert(file.end(), KFB_MAGIC, KFB_MAGIC + 4);
+    put_u32(&file, b.version);
+    put_u32(&file, b.cell);
+    put_u32(&file, 1);                       /* n_cases */
+    /* The declared length is the whole file: what is down (magic, version, cell, n_cases,
+     * including the declared word itself), the n_entries word and the policy byte that follow,
+     * plus the body. The reader checks it against the file's actual size. */
+    put_u32(&file, (uint32_t)(file.size() + 4 + 4 + 1 + body.size()));
+    put_u32(&file, (uint32_t)b.entries.size());
+    file.push_back(b.table_policy);
+    file.insert(file.end(), body.begin(), body.end());
+    FILE* f = std::fopen(path.c_str(), "wb");
+    if (!f) return RAD_E_IO;
+    const size_t w = std::fwrite(file.data(), 1, file.size(), f);
+    const int rc = std::fclose(f);
+    if (w != file.size() || rc != 0) {
+        std::remove(path.c_str());
+        return RAD_E_IO;
+    }
+    return RAD_OK;
+}
+
+int kfb_read(const std::string& path, KfBridge* out, std::string* why) {
+    auto refuse = [&](const char* w) {
+        if (why) *why = w;
+        return RAD_E_FORMAT;
+    };
+    std::vector<uint8_t> data;
+    {
+        FILE* f = std::fopen(path.c_str(), "rb");
+        if (!f) return RAD_E_NOTFOUND;
+        if (std::fseek(f, 0, SEEK_END) != 0 || std::ftell(f) < 0) {
+            std::fclose(f);
+            return refuse("a KFB1 payload cannot be sized");
+        }
+        const long sz = std::ftell(f);
+        if (sz <= 0) { std::fclose(f); return refuse("a KFB1 payload is empty"); }
+        if ((uint64_t)sz > KFB_MAX_FILE) {
+            std::fclose(f);
+            return refuse("a KFB1 payload is longer than the reader takes");
+        }
+        if (std::fseek(f, 0, SEEK_SET) != 0) { std::fclose(f); return refuse("a KFB1 payload cannot be read"); }
+        data.resize((size_t)sz);
+        if (std::fread(data.data(), 1, data.size(), f) != data.size()) {
+            std::fclose(f);
+            return refuse("a KFB1 payload is shorter than it is");
+        }
+        std::fclose(f);
+    }
+    uint8_t file_sha[32];
+    sha256(data.data(), data.size(), file_sha);
+
+    C c{ data.data(), data.size(), 0, true };
+    uint8_t magic[4];
+    if (!c.bytes(magic, 4) || std::memcmp(magic, KFB_MAGIC, 4) != 0)
+        return refuse("a KFB1 payload's magic is wrong");
+    uint32_t version = 0, cell = 0, n_cases = 0, declared = 0, n_entries = 0;
+    uint8_t policy = 0;
+    if (!c.u32(&version) || !c.u32(&cell) || !c.u32(&n_cases) || !c.u32(&declared) ||
+        !c.u32(&n_entries) || !c.u8(&policy))
+        return refuse("a KFB1 payload header is truncated");
+    if (declared != (uint32_t)data.size())
+        return refuse("a KFB1 payload is a different length than it declares");
+    if (version != KFB_VERSION)
+        return refuse("a KFB1 payload is not a version the reader knows");
+    if (cell != KFB_CELL_H13_W4_GATE_UP)
+        return refuse("a KFB1 payload is not a cell the reader serves");
+    if (n_cases != 1)
+        return refuse("a KFB1 payload is not one case");
+    if (n_entries > 4096)
+        return refuse("a KFB1 payload names more entries than any capture holds");
+    if (policy != KFB_POLICY_ZERO_UNROUTED)
+        return refuse("a KFB1 payload names a table policy the reader does not support");
+
+    KfBridge b;
+    b.version = version;
+    b.cell = cell;
+    b.table_policy = policy;
+    b.payload_bytes = data.size();
+    b.source_path = path;
+
+    /* The case descriptor, in the .rkb's own field order. */
+    KfCase& kc = b.case_desc;
+    if (!c.str(&kc.op)) return refuse("a KFB1 payload's case is truncated");
+    { uint64_t x; if (!c.u64(&x)) return refuse("a KFB1 payload's case is truncated"); kc.seed = x; }
+    { int64_t x; if (!c.i64(&x)) return refuse("a KFB1 payload's case is truncated"); kc.m = x; }
+    if (!c.str(&kc.band)) return refuse("a KFB1 payload's case is truncated");
+    uint32_t np;
+    if (!c.u32(&np) || np > 256) return refuse("a KFB1 payload's case names too many parameters");
+    for (uint32_t i = 0; i < np; ++i) {
+        KfParam p;
+        if (!c.str(&p.key)) return refuse("a KFB1 payload's case is truncated");
+        uint32_t kind;
+        if (!c.u32(&kind)) return refuse("a KFB1 payload's case is truncated");
+        p.kind = (int)kind;
+        uint64_t x;
+        if (!c.u64(&x)) return refuse("a KFB1 payload's case is truncated");
+        p.i = (long long)x;
+        if (!c.f64(&p.d)) return refuse("a KFB1 payload's case is truncated");
+        if (!c.str(&p.s)) return refuse("a KFB1 payload's case is truncated");
+        kc.params.push_back(std::move(p));
+    }
+    uint32_t no;
+    if (!c.u32(&no) || no > 64) return refuse("a KFB1 payload's case names too many operands");
+    for (uint32_t i = 0; i < no; ++i) {
+        KfOperand o;
+        uint32_t r;
+        if (!c.u32(&r)) return refuse("a KFB1 payload's case is truncated");
+        o.role = (int)r;
+        if (!c.u32(&o.dtype)) return refuse("a KFB1 payload's case is truncated");
+        uint32_t rank;
+        if (!c.u32(&rank) || rank > RAD_MAX_RANK)
+            return refuse("a KFB1 payload's case has an operand rank the core cannot hold");
+        o.shape.resize(rank);
+        for (uint32_t j = 0; j < rank; ++j)
+            if (!c.i64(&o.shape[j])) return refuse("a KFB1 payload's case is truncated");
+        /* The .rkb's own field order for an operand: absent, fill, draw flags, then the
+         * index bounds -- the writer holds it, and a reader that reorders would misparse
+         * every absent byte as a draw flag. */
+        uint8_t ab;
+        if (!c.u8(&ab)) return refuse("a KFB1 payload's case is truncated");
+        o.absent = ab != 0;
+        uint32_t fill;
+        if (!c.u32(&fill)) return refuse("a KFB1 payload's case is truncated");
+        o.fill = (int)fill;
+        if (o.fill < 0 || o.fill > KF_FILL_SAMPLE_PARAMS)
+            return refuse("a KFB1 payload's case states a fill law the reader does not know");
+        uint8_t flags;
+        if (!c.u8(&flags)) return refuse("a KFB1 payload's case is truncated");
+        if (flags & ~0x1Fu)
+            return refuse("a KFB1 payload's case states a draw flag the reader does not know");
+        o.is_index = (flags & 1) != 0;
+        o.idx_unique = (flags & 2) != 0;
+        o.idx_cu = (flags & 4) != 0;
+        o.idx_prefix = (flags & 8) != 0;
+        o.idx_history = (flags & 16) != 0;
+        if (!c.i64(&o.idx_max) || !c.i64(&o.idx_const) || !c.i64(&o.fill_chunk))
+            return refuse("a KFB1 payload's case is truncated");
+        uint8_t he;
+        if (!c.u8(&he)) return refuse("a KFB1 payload's case is truncated");
+        o.has_enc = he != 0;
+        if (o.has_enc) {
+            if (!c.bytes(&o.enc, sizeof o.enc)) return refuse("a KFB1 payload's case is truncated");
+            uint32_t ns;
+            if (!c.u32(&ns) || ns == 0 || ns > RAD_ENC_MAX_PLANES)
+                return refuse("a KFB1 payload's case selection is empty or overfull");
+            for (uint32_t j = 0; j < ns; ++j) {
+                uint32_t ix;
+                if (!c.u32(&ix)) return refuse("a KFB1 payload's case is truncated");
+                int64_t rows, cols;
+                if (!c.i64(&rows) || !c.i64(&cols)) return refuse("a KFB1 payload's case is truncated");
+                o.sel.push_back((int)ix);
+                o.sel_rows.push_back(rows);
+                o.sel_cols.push_back(cols);
+            }
+        }
+        uint8_t hr;
+        if (!c.u8(&hr)) return refuse("a KFB1 payload's case is truncated");
+        if (hr != 0) return refuse("a KFB1 payload's case carries a reference; it may not");
+        kc.opd.push_back(std::move(o));
+    }
+
+    /* The bound sections: capture, canonical BF16, then the restated routes and their digest. */
+    {
+        uint32_t len;
+        if (!c.section(&len, &b.h04_sha, &b.h04_capture))
+            return refuse("a KFB1 payload's capture section is broken");
+        if (!c.section(&len, &b.bf16_sha, &b.canonical_bf16))
+            return refuse("a KFB1 payload's canonical BF16 section is broken");
+    }
+    {
+        uint32_t nr;
+        if (!c.u32(&nr) || nr != n_entries)
+            return refuse("a KFB1 payload restates a different number of routes than it declares");
+        b.routes.resize(nr);
+        for (uint32_t i = 0; i < nr; ++i) {
+            uint32_t x;
+            if (!c.u32(&x)) return refuse("a KFB1 payload's routes are truncated");
+            b.routes[i].token = (int32_t)x;
+            if (!c.u32(&x)) return refuse("a KFB1 payload's routes are truncated");
+            b.routes[i].model_expert = (int32_t)x;
+            uint8_t w2[4];
+            if (!c.bytes(w2, 4)) return refuse("a KFB1 payload's routes are truncated");
+            b.routes[i].weight_bf16 = (uint16_t)(w2[0] | w2[1] << 8);
+            b.routes[i].slot = (uint16_t)(w2[2] | w2[3] << 8);
+        }
+        uint8_t sha[32];
+        if (!c.bytes(sha, 32)) return refuse("a KFB1 payload's routes are truncated");
+        std::vector<uint8_t> rb;
+        write_routes(&rb, b.routes);
+        uint8_t got[32];
+        sha256(rb.data(), rb.size(), got);
+        if (std::memcmp(got, sha, 32) != 0)
+            return refuse("a KFB1 payload's route digest does not match its routes");
+        std::memcpy(b.routes_sha.data(), sha, 32);
+    }
+
+    /* The operand bytes: the writer's flag row (one present byte per case operand, in operand
+     * order), then the present sections in the same order. */
+    b.opd_bytes.resize(kc.opd.size());
+    b.opd_sha.resize(kc.opd.size());
+    std::vector<uint8_t> has(kc.opd.size());
+    for (size_t k = 0; k < kc.opd.size(); ++k) {
+        if (!c.u8(&has[k])) return refuse("a KFB1 payload's operand sections are truncated");
+        if (has[k] != 0 && has[k] != 1)
+            return refuse("a KFB1 payload's operand flag is neither present nor absent");
+    }
+    for (size_t k = 0; k < kc.opd.size(); ++k) {
+        if (!has[k]) continue;
+        uint32_t len;
+        if (!c.section(&len, &b.opd_sha[k], &b.opd_bytes[k]))
+            return refuse("a KFB1 payload's operand section is broken");
+    }
+
+    /* The imported entries, each its four planes, digested. */
+    b.entries.resize(n_entries);
+    for (uint32_t i = 0; i < n_entries; ++i) {
+        uint32_t x;
+        if (!c.u32(&x)) return refuse("a KFB1 payload's entries are truncated");
+        b.entries[i].class_idx = (int32_t)x;
+        if (!c.u32(&x)) return refuse("a KFB1 payload's entries are truncated");
+        b.entries[i].entry_idx = (int32_t)x;
+        for (int j = 0; j < KFB_ENTRY_PLANES; ++j) {
+            uint32_t len;
+            if (!c.section(&len, &b.entries[i].plane_sha[(size_t)j], &b.entries[i].planes[(size_t)j]))
+                return refuse("a KFB1 payload's entry plane is broken");
+        }
+    }
+
+    /* The file is exactly consumed: no section may run past it, and nothing may trail it. */
+    if (!c.ok) return refuse("a KFB1 payload is truncated");
+    if (c.off != c.size) return refuse("a KFB1 payload has trailing bytes");
+
+    /* The semantics: the cell, the digests, the routes, the planes. */
+    if (check_semantics(b, why) != 0) return RAD_E_FORMAT;
+    std::memcpy(b.file_sha.data(), file_sha, 32);
+    *out = std::move(b);
+    return RAD_OK;
+}
+
+const KfCase* kfb_case(const KfBridge* b) { return b ? &b->case_desc : nullptr; }
+
+/* ---------------------------------------------------------------- the export */
+
+void hex(const uint8_t* p, size_t n, std::string* out) {
+    static const char* d = "0123456789abcdef";
+    out->reserve(out->size() + 2 * n);
+    for (size_t i = 0; i < n; ++i) {
+        out->push_back(d[p[i] >> 4]);
+        out->push_back(d[p[i] & 15]);
+    }
+}
+
+/* The receipt, schema 1: every binding the export makes, one key per line, in the order the
+ * schema states. It is written only after the output's bytes are down, and it is the oracle's
+ * admission record: a field it cannot hold is a refusal, not a zero. */
+std::string receipt_text(const KfBridgeExport& x, const std::string& out_sha_hex) {
+    const KfBridge* b = x.bridge;
+    std::string r;
+    auto line = [&](const char* k, const std::string& v) { r += std::string(k) + " = " + v + "\n"; };
+    line("schema", "1");
+    line("kind", "kfbridge-checked-output");
+    line("cell", "h13-w4-gate-up");
+    line("op", b->case_desc.op);
+    { char buf[32]; std::snprintf(buf, sizeof buf, "%llu", (unsigned long long)b->case_desc.seed); line("seed", buf); }
+    line("band", b->case_desc.band);
+    line("geometry", x.geometry);
+    line("lib", x.lib);
+    line("kernel", x.kernel);
+    line("domain", x.domain);
+    { std::string v; hex(b->file_sha.data(), 32, &v); line("payload_sha256", v); }
+    line("payload_version", "1");
+    { std::string v; hex(b->h04_sha.data(), 32, &v); line("h04_capture_sha256", v); }
+    { char buf[24]; std::snprintf(buf, sizeof buf, "%zu", b->h04_capture.size()); line("h04_capture_bytes", buf); }
+    { std::string v; hex(b->bf16_sha.data(), 32, &v); line("canonical_bf16_sha256", v); }
+    { std::string v; hex(b->routes_sha.data(), 32, &v); line("routes_sha256", v); }
+    {
+        std::vector<KfBridgeRoute> by_slot = b->routes;
+        std::stable_sort(by_slot.begin(), by_slot.end(),
+                         [b](const KfBridgeRoute& p, const KfBridgeRoute& q) { return kfb_runtime_slot(*b,p) < kfb_runtime_slot(*b,q); });
+        std::string v;
+        for (size_t i = 0; i < by_slot.size(); ++i) {
+            char buf[16];
+            std::snprintf(buf, sizeof buf, "%u", (unsigned)kfb_runtime_slot(*b,by_slot[i]));
+            v += std::string(i ? " " : "") + buf;
+        }
+        line("route_slots", v);
+    }
+    {
+        std::string v;
+        for (int k = 0; k < 10; ++k) {
+            char buf[24];
+            std::snprintf(buf, sizeof buf, "%zu", b->opd_bytes[(size_t)k].size());
+            v += std::string(k ? " " : "") + buf;
+        }
+        line("operand_bytes", v);
+    }
+    {
+        std::string v;
+        for (int k = 0; k < 10; ++k) {
+            if (b->opd_bytes[(size_t)k].empty()) { v += std::string(k ? " " : "") + "0"; continue; }
+            std::string h;
+            hex(b->opd_sha[(size_t)k].data(), 32, &h);
+            v += std::string(k ? " " : "") + h;
+        }
+        line("operand_sha256", v);
+    }
+    { char buf[16]; std::snprintf(buf, sizeof buf, "%zu", b->entries.size()); line("entries", buf); }
+    {
+        /* One digest over the entries' four plane digests, in entry order: the receipt's
+         * binding of "all frozen per-entry codes/table/scales" in one hex field. */
+        std::vector<uint8_t> cat;
+        for (const KfBridgeEntry& en : b->entries)
+            for (int j = 0; j < KFB_ENTRY_PLANES; ++j)
+                cat.insert(cat.end(), en.plane_sha[(size_t)j].begin(), en.plane_sha[(size_t)j].end());
+        uint8_t s[32];
+        sha256(cat.data(), cat.size(), s);
+        std::string v;
+        hex(s, 32, &v);
+        line("entry_sha256_chain", v);
+    }
+    { char buf[16]; std::snprintf(buf, sizeof buf, "%u", (unsigned)b->table_policy); line("table_policy", buf); }
+    { char buf[16]; std::snprintf(buf, sizeof buf, "%u", (unsigned)x.out_dtype); line("out_dtype", buf); }
+    {
+        std::string v;
+        for (size_t i = 0; i < x.out_shape.size(); ++i) {
+            char buf[24];
+            std::snprintf(buf, sizeof buf, "%lld", (long long)x.out_shape[i]);
+            v += std::string(i ? "x" : "") + buf;
+        }
+        line("out_shape", v);
+    }
+    { char buf[32]; std::snprintf(buf, sizeof buf, "%lld", (long long)x.out_bytes); line("out_bytes", buf); }
+    line("out_sha256", out_sha_hex);
+    line("launched", x.launched ? "1" : "0");
+    line("readback_ok", x.readback_ok ? "1" : "0");
+    line("guard_ok", x.guard_ok ? "1" : "0");
+    line("inputs_untouched", x.inputs_untouched ? "1" : "0");
+    line("frozen", "1"); // checked input identity; never a claim of measured timing
+    line("numerical_oracle", "pending-independent-matching-dtype-check");
+    line("timing", x.timed_frozen ? "guarded-frozen-warm" : "unmeasured");
+    if (x.timed_frozen) { std::string v; hex(b->file_sha.data(),32,&v); line("timing_payload_sha256",v); }
+    line("source_pin", "fe12b49a610b6b7f57f747a84369441a258fabe3");
+    line("abi", std::to_string((unsigned)RAD_ABI_VERSION));
+    line("origin", "checked");
+    return r;
+}
+
+int kfb_export(const KfBridgeExport& x, const std::string& out_path, std::string* why) {
+    if (why) why->clear();
+    auto refuse = [&](const char* w) {
+        if (why) *why = w;
+        return RAD_E_FORMAT;
+    };
+    if (!x.bridge) return refuse("a KFB1 export names no payload");
+    if (std::all_of(x.bridge->file_sha.begin(), x.bridge->file_sha.end(),
+                    [](uint8_t v) { return v == 0; }))
+        return refuse("a KFB1 export's payload has no bound identity");
+    if (!x.launched) return refuse("a KFB1 export was not launched");
+    if (!x.readback_ok) return refuse("a KFB1 export's readback did not pass");
+    if (!x.guard_ok) return refuse("a KFB1 export's guard did not pass");
+    if (!x.inputs_untouched) return refuse("a KFB1 export's inputs were not left untouched");
+    if (!x.out || x.out_bytes <= 0) return refuse("a KFB1 export holds no output bytes");
+    /* The output is the case's declared output, exactly: its dtype, its shape, its size. */
+    const KfCase& c = x.bridge->case_desc;
+    int ky = -1;
+    for (size_t k = 0; k < c.opd.size(); ++k)
+        if (c.opd[k].role == RAD_OPD_OUT && !c.opd[k].absent) { ky = (int)k; break; }
+    if (ky < 0) return refuse("a KFB1 export's case declares no output");
+    const KfOperand& y = c.opd[(size_t)ky];
+    if (x.out_dtype != y.dtype || x.out_shape != y.shape)
+        return refuse("a KFB1 export's output is not the case's declared output");
+    int64_t n = 1;
+    for (int64_t d : y.shape) {
+        if (d <= 0 || n > KFB_MAX_NUMEL / d) return refuse("a KFB1 export's output shape overflows");
+        n *= d;
+    }
+    const int bits = rad_dtype_bits(y.dtype);
+    if (bits <= 0 || bits % 8 != 0 || n * (bits / 8) != x.out_bytes)
+        return refuse("a KFB1 export's output is not the case's output size");
+    for (int64_t j = 0; j < x.out_bytes; j += 2)
+        if ((((uint32_t)x.out[j] | ((uint32_t)x.out[j+1] << 8)) & 0x7F80u) == 0x7F80u)
+            return refuse("a KFB1 export holds nonfinite or unwritten BF16 output");
+    /* A fresh, non-aliasing output: nothing it would overwrite, not even the payload itself. */
+    if (x.bridge->source_path == out_path || x.bridge->source_path == out_path + ".receipt")
+        return refuse("a KFB1 export's output aliases its payload");
+    {
+        FILE* probe = std::fopen(out_path.c_str(), "rb");
+        if (probe) { std::fclose(probe); return refuse("a KFB1 export's output already exists"); }
+        probe = std::fopen((out_path + ".receipt").c_str(), "rb");
+        if (probe) { std::fclose(probe); return refuse("a KFB1 export's receipt already exists"); }
+    }
+    if (!out_path.empty() && out_path.back() == '/')
+        return refuse("a KFB1 export's output is not a file name");
+
+    uint8_t out_sha[32];
+    sha256(x.out, (size_t)x.out_bytes, out_sha);
+    std::string out_sha_hex;
+    hex(out_sha, 32, &out_sha_hex);
+    const std::string rec = receipt_text(x, out_sha_hex);
+
+    // Publish completed files without overwriting another run or following output symlinks.
+    auto stage = [](const std::string& target, const void* data, size_t size, std::string* temp) {
+        std::string name = target + ".pending.XXXXXX";
+        std::vector<char> path(name.begin(), name.end()); path.push_back(0);
+        int fd = mkstemp(path.data());
+        if (fd < 0) return false;
+        *temp = path.data();
+        const auto* p = (const uint8_t*)data;
+        size_t done = 0;
+        while (done < size) {
+            ssize_t n = write(fd, p + done, size - done);
+            if (n <= 0) { close(fd); unlink(temp->c_str()); return false; }
+            done += (size_t)n;
+        }
+        const int synced = fsync(fd); const int closed = close(fd);
+        if (synced || closed) { unlink(temp->c_str()); return false; }
+        return true;
+    };
+    std::string output_temp, receipt_temp;
+    if (!stage(out_path, x.out, (size_t)x.out_bytes, &output_temp)) return RAD_E_IO;
+    if (!stage(out_path + ".receipt", rec.data(), rec.size(), &receipt_temp)) {
+        unlink(output_temp.c_str()); return RAD_E_IO;
+    }
+    const bool published = link(output_temp.c_str(), out_path.c_str()) == 0;
+    const bool receipted = published && link(receipt_temp.c_str(), (out_path + ".receipt").c_str()) == 0;
+    if (published && !receipted) unlink(out_path.c_str());
+    unlink(output_temp.c_str()); unlink(receipt_temp.c_str());
+    return receipted ? RAD_OK : RAD_E_IO;
+}
+
+}  /* namespace rad */

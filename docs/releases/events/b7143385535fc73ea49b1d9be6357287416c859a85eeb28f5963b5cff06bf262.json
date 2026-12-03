@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261203_200002_add-an-experimental-exact-inpu_7744",
+  "files": [
+    "engines/radiance/patches/rad0096_h13_fixture_bridge",
+    "engines/radiance/recipes.toml",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "KAB06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Managed opt-in KAB06 exact-byte KFB1 native replay and guarded frozen timing on unchanged ABI46 pin. Correct original top-k versus runtime expert indices, RKB descriptor admission, fixed planes and explicit zero-unrouted policy. Check immutable physical data plus margins and publish complete checked output without overwrite only after successful replay and requested timing checks. Host proof remains separate from eventual staged-provider/device and independent numerical-oracle admission.",
+  "timestamp-utc": "2026-12-03T20:00:02.797368Z",
+  "user-summary-candidate": "Add an experimental exact-input native fixture bridge; no production activation or hardware qualification."
+}
