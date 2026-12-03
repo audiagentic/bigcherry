@@ -157,6 +157,8 @@ H08 independent finish (RV9804): corrected OutputLane packed scale-row stride an
 
 Reviewed lane/row preservation and A2 corrections (RV9806): verified 19 lane/row entries and 26 A2 corrections directly against source, and preserved UNKNOWN performance, numerical parity and deployment boundaries. Restored main history during integration. Final full masked shipping validation follows the now-merged native KLD fixture repair.
 
+Companion GEMV/transport evidence (RV9807) independently checked all 52 entries, portable source anchors, token-or-sorted parts1 and source-bounded absence statements. Historical timing remains historical, and device and cutover gates remain UNKNOWN.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -228,3 +230,7 @@ Reviewed lane/row preservation and A2 corrections (RV9806): verified 19 lane/row
 - 2026-12-03T12:27:07.181842+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T12:52:36.204528+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T13:17:29.243758+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T14:46:06.345110+00:00 (updated-by): Updated: section:notes
+
+- RV9807
+- 2026-12-03T15:08:59.611787+00:00 (updated-by): Updated: section:reviews

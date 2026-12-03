@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_120917_preserve-the-gemvtransport-re_7200",
+  "files": [
+    "docs/evidence/2026-12-02-rum19-f0-f1/preservation-register-gemv-transport.md",
+    "docs/evidence/2026-12-02-rum19-f0-f1/register-transport-verification.md",
+    "docs/evidence/2026-12-02-rum19-f0-f1/register-transport-source-anchors.md",
+    "docs/evidence/2026-12-02-rum19-f0-f1/register-transport-source-identity.json"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Publish source-checked companion register, bounded absence and parts/order eligibility, qualified dispatch/historical observations, portable excerpts and hashes. Full masked suite: two unchanged native-KLD failures; quick hygiene red on unchanged files.",
+  "timestamp-utc": "2026-12-03T12:09:17.411701Z",
+  "user-summary-candidate": "Preserve the GEMV/transport register as a review candidate; design and cutover parity remain UNKNOWN."
+}
