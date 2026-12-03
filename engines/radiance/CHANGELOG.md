@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.15.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.14.1...bc-radiance-2041.15.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** add opt-in H13 native fixture bridge ([#2164](https://github.com/audiagentic/bigcherry/issues/2164)) ([b46a6c6](https://github.com/audiagentic/bigcherry/commit/b46a6c6ebeb0d53abf158f2d42b083616852b376))
+
 ## [2041.14.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.14.0...bc-radiance-2041.14.1) (2026-12-03)
 
 
