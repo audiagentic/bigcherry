@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_021337_strengthen-the-cpu-w4-pilot-or_3978",
+  "files": [
+    "tools/lab/radiance/w4-decode-check.cpp",
+    "tools/tests/lab/test_w4_decode_check.py",
+    "tools/lab/radiance/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/patching-radiance-upstream/reviews/RUM19/RV4943.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Resolve P1 shared scale-addressing blind spot: independent per-term logical oracle indexing; exact power-of-two dots across every toy output row, three expert entries, both classes and projections. Compile and reject preceding-row source mutants of fake and oracle separately. Clean CPU wrapper passes 3874 selftests and 630 category checks; focused tests plus model-constants, docs-catalog and tooling-boundary guards pass 56 tests; ASan/UBSan selftest and fake pass.",
+  "timestamp-utc": "2026-12-03T02:13:37.760572Z",
+  "user-summary-candidate": "Strengthen the CPU W4 pilot oracle against shared scale-row indexing mistakes; no native GPU or production acceptance claimed."
+}

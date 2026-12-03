@@ -123,6 +123,10 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice 2 (final scope, route contract CHARACTERIZATION). mailbox_route_contract.h states the decision contract of the retained mark and merge kernels (route bounds, bitwise weight equality, first-mark from a compare-and-swap result, helper tag, local-source and shadow-missing selection) and f3_route_contract_test.cpp checks it host-only with a serial CAS model and 13 copied-header mutations (eight requested ones with distinct first failures; stale sequence, epoch and slot share one assertion). The retained kernels do NOT call the header: an independent review found the six originally planned edits to moe_mailbox_ops.hip preserve source behaviour but change the compiled route-mark kernel substantially on gfx1100 and gfx1201 (shorter, combined predicate mask, changed branch structure and wait scheduling; add-rows and shadow-rows identical), too much production risk for temporary coverage on a file RUM19 H5 deletes; moe_mailbox_ops.hip is unchanged. The tests are the contract the native replacement must satisfy at H5, not protection of the current kernel. Also fixed a stale target list in tools/tests/release/test_bump_gates.py (it omitted three F3 tests already declared in component.toml). STILL OPEN for F3 acceptance: expected-route completeness (production has no such check), empty and split chunks, worker exit and restart, exact merge, device done_sequence release, native context integration.
 
+2026-12-03 W4 decode Slice 1 pilot: inherited local checker reviewed (RV4942) and corrected; added CPU build wrapper, focused pytest, README and tooling disposition. The pilot tests synthetic GU 256x128:128x128 (parts 2) and down 128x256:128x128 (parts 1), independent double oracle versus packed float stand-in, BF16 rounding, dropped/padding zero, adjacent live-view canaries, deterministic replay and all ten required mutations. This is local CPU verification only; independent review follows. No row registration, libref/encoded fixture resolution, native relayout, INT8, device arithmetic, M=129 chain or performance qualification. RUM19 remains pending and all existing migration gates remain open.
+
+P1 audit correction RV4943: separate logical oracle scale addressing from fake stored-row accessor; add exact scale dots over all toy output rows, three expert entries, both classes and projections, plus compiled preceding-row mutations of each reader. Rerun CPU acceptance and model-constants/docs-catalog/tooling-boundary guards. No production or GPU acceptance implied; retain item pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -166,3 +170,7 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-02T22:11:45.212960+00:00 (updated-by): Updated: section:notes
 - RV4941
 - 2026-12-02T22:54:37.045805+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
+- RV4942
+- 2026-12-03T01:30:45.744675+00:00 (updated-by): Updated: section:notes
+- RV4943
+- 2026-12-03T02:11:43.956709+00:00 (updated-by): Updated: section:notes
