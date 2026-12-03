@@ -54,6 +54,8 @@ Owner revision removes the pool-plus-one rule, which had no recorded rationale. 
 
 R8 follow-up restores wire uint retention bounds using a shared binary64-derived ceiling, tests max acceptance and max+1 rejection, and corrects the one-block minimum comment. Owner requires no commit or push.
 
+2026-12-03 FOLLOW-UP, OPEN DEFECT in the shipped sizing (#2112, release 2041.11.1). With host-kv-mib: auto on the 27B 2x450K config (host room 152,740 MiB by MemAvailable) the engine resolved a 149 GiB tier, passed Gate E, then stalled in startup for over 12 minutes: the startup thread was running inside libhsa-runtime (pinning the host pool), RSS flat at 169 GB, MemFree about 10 GB. Production was stopped and restarted with an explicit host-kv-mib: 61440 (the size RSC30's full-size evidence showed fits) and became healthy in 50 s. Cause NOT established: it may be the size of a single pinned registration, MemFree versus MemAvailable (the RSC30 full-size evidence already records a 83,968 MiB run in trouble while 61,440 MiB fit and recommends looking at MemFree), or the HSA lock path; none of these is verified. Required next: a card-light probe of pin time versus size (host pool registration only) to derive a pin-capacity bound, then make auto respect it (derived from the probe or the runtime, no hand-picked constant). Until then production sets the tier explicitly.
+
 ## Change Log
 
 - 2026-12-03T00:21:36.678407+00:00 (created-by): Created by agent
@@ -68,3 +70,4 @@ R8 follow-up restores wire uint retention bounds using a shared binary64-derived
 - 2026-12-03T00:56:42.223881+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T01:01:08.818191+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
 - 2026-12-03T01:01:13.843057+00:00 (state-transition): State: in_progress → completed
+- 2026-12-03T01:58:25.447222+00:00 (updated-by): Updated: section:notes
