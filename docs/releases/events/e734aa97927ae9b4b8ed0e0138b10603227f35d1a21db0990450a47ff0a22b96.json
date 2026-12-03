@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261203_115010_host-side-reference-and-tests_6131",
+  "files": [
+    "tools/lab/radiance/h08_lane_oracle.h",
+    "tools/lab/radiance/h08_lane_oracle_test.cpp",
+    "tools/lab/radiance/h08-lane-oracle.sh",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "H08 (RUM19 light-harness ladder, slice E): pure host scalar reference of the legacy OutputLane-W4 lane quant + reduce chain, with a miniature test \u2014 route front end (guard drops, unserved-expert fault, flat written only below route_count), outputlane W4 gate/up GEMM (mixed per-class N/K, W4NL64 packing per moew4_permute, E4M3 activations, per-64 scale \u00d7 2^-13, one bf16 narrow), gated quant (bf16-exact SiLU product, 128-wide Hadamard keeping low\u2212high at the high index, per-128 absmax scale m\u00b7(1/448), E4M3 \u00b1448 clamp, \u22120\u21920x80, route_count early return, ragged n), down GEMM, router-weighted token reduce in slot order, and the f16 combine with the fabs(v) >= 65520 overflow flag. Every mirrored rule cited to production file:line (libr4d citations verified against the pinned fe12b49a/2.4.1 build tree). Test: 826,201 checks green; the never-executed draft first run failed on seven named assertions and contained two semantic oracle defects (FWHT sign convention; packed-weight layout) fixed with a structurally independent Sylvester-product reference and a position-dependent pairing test; five negative mutations each caught by a named assertion and reverted. CPU-only: no GPU, worker or server.",
+  "timestamp-utc": "2026-12-03T11:50:10.914958Z",
+  "user-summary-candidate": "Host-side reference and tests for the legacy expert-lane quantisation chain, so the upcoming GPU runs can compare the real kernels against an independent scalar model."
+}

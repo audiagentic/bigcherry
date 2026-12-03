@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_123129_h13-pilot-checklist-now-distin_3436",
+  "files": [
+    "docs/evidence/KAB02/README.md"
+  ],
+  "plan-item-ids": [
+    "KAB02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Refresh H13 pilot preparation addendum against merged H04/H13a/H11, native-stage and bridge audit; distinguish #2148 gfx1030 synthetic seed17 functional execution from pending gfx1100 and native/comparison qualification. Preserve historical preparation proof.",
+  "timestamp-utc": "2026-12-03T12:31:29.030012Z",
+  "user-summary-candidate": "H13 pilot checklist now distinguishes available host interfaces and observed gfx1030 execution from outstanding native bridge, qualification and measured comparison gates."
+}

@@ -151,6 +151,14 @@ H13a offline gate independently assessed (KAB03/RV4956): offline lab merge ready
 
 2026-12-03 H05 independent finish (RV9803): W4NL64 scalar wave32 host model and layout adapter, exact codebook/TK04 all-256 checks, double-precision canonical-code oracle with derived accumulation allowance. Corrected loader geometry and K=64/192 refusals, added long-K lane reuse and adapter canaries. Eight compiled source mutants and sixteen runtime faults were rejected. Wrapper passed 1332 selftest and 630 pipeline checks. CPU contract evidence; native integration and device acceptance remain pending.
 
+Native-KLD baseline fixture repair independently accepted (RV9805). Refresh generated reference and both direct job YAMLs against current base/recipes. Both prior failures reproduced on old fixture bytes; generator check and full masked core/lab pass on the corrected branch. No device claim or migration acceptance.
+
+H08 independent finish (RV9804): corrected OutputLane packed scale-row stride and checked exact-size varying-row/chunk inputs, metadata refusals and cancellation-sensitive slot-order reduction. Passed 826207 normal and sanitized host assertions, seven compiled behavioral mutations and 35 docs/catalog checks. The separate native-KLD baseline repair is now merged. Device acceptance and broader RUM19 remain pending.
+
+Reviewed lane/row preservation and A2 corrections (RV9806): verified 19 lane/row entries and 26 A2 corrections directly against source, and preserved UNKNOWN performance, numerical parity and deployment boundaries. Restored main history during integration. Final full masked shipping validation follows the now-merged native KLD fixture repair.
+
+Companion GEMV/transport evidence (RV9807) independently checked all 52 entries, portable source anchors, token-or-sorted parts1 and source-bounded absence statements. Historical timing remains historical, and device and cutover gates remain UNKNOWN.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -218,3 +226,11 @@ H13a offline gate independently assessed (KAB03/RV4956): offline lab merge ready
 - 2026-12-03T10:32:28.004056+00:00 (updated-by): Updated: section:notes
 - RV9803
 - 2026-12-03T11:41:41.016902+00:00 (updated-by): Updated: section:notes
+- RV9805
+- 2026-12-03T12:27:07.181842+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T12:52:36.204528+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T13:17:29.243758+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T14:46:06.345110+00:00 (updated-by): Updated: section:notes
+
+- RV9807
+- 2026-12-03T15:08:59.611787+00:00 (updated-by): Updated: section:reviews

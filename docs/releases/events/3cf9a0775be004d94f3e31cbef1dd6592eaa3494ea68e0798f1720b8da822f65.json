@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_121325_refresh-native-kld-lab-arm-con_4279",
+  "files": [
+    "tools/lab/radiance/27b-native-kld/compat.yaml",
+    "tools/lab/radiance/27b-native-kld/attn-native.yaml",
+    "tools/lab/radiance/native-arms/27b-native-kld/reference.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Regenerate three stale 27B native-KLD derived YAML fixtures from current base configurations using unchanged arm recipes. Inherit overlap KV cache, early prefix publication and automatic host KV sizing. Manual compat and attention arms remain required direct job inputs; reference retains distinct three-rank layout. Old HEAD fixtures reproduce both existing byte-comparison failures; no tests or assertions changed.",
+  "timestamp-utc": "2026-12-03T12:13:25.335192Z",
+  "user-summary-candidate": "Refresh native-KLD lab arm configurations to match the shipped 27B base settings."
+}
