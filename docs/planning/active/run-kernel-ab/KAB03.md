@@ -82,9 +82,10 @@ RV9809: both reviewed gfx1030 post-launch negative controls passed. The finite B
 
 Independent gfx1100 evidence review RV9810 rebound six positive executions to the shipped checker and sealed binary, with all 12800 BF16 values per process passing. Seven host mutations were refused and one input-rebound map removal was admitted, limiting addressing discrimination. The supplemental driver and lease transcripts were unavailable. Gfx1030 negative controls remain separately documented. Native parity and performance remain pending.
 
-## created-by: agentwork: M
+Closed the U1/U2 packed-weight load scheduling candidate after the matched 44-process gpu3 H13a pilot. Both fixture orderings had complete checked byte parity. Neither variant showed a repeatable row-time improvement. The pilot cannot resolve small effects at the existing repeatability qualification level. The raw-batch evidence and follow-up budget are in docs/evidence/H13a/decode-load-pilot.md. H13a device and native qualification obligations remain separately tracked.
 
-> work: M
+## work: M
+
 > ---
 >
 > # H13a executable one-cell W4H2 measurement adapter and offline oracle
@@ -128,3 +129,4 @@ Independent gfx1100 evidence review RV9810 rebound six positive executions to th
 - 2026-12-03T11:56:58.511708+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T14:25:53.299224+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T15:31:13.956645+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T20:55:09.944437+00:00 (updated-by): Updated: section:notes
