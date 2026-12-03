@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "proof": "OFFLINE SYNTHETIC ONLY; isolated native permutation functions, not full plugin hooks or RKB replay",
+  "geometry": {
+    "M": 1,
+    "E": 512,
+    "TK": 10,
+    "N": 1280,
+    "K": 2560
+  },
+  "generation": {
+    "schema": 1,
+    "origin": "synthetic model geometry; not real traffic or model weights",
+    "seed": 17,
+    "operand_sha256": "7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef",
+    "h04_sha256": "e8342f4b3e3244f7101c4e49f88c9673d79565b9c92ac3ebffbd47b05c9e632b"
+  },
+  "source_sha256": "d8d9c2d65dc5af155720a72c3c1e16dae3d0113fac99966b0afc1af5a3f2aa5a",
+  "h13a_sha256": "914c53b230b99dcebe1d81d8738a8cf37ae61f33246e0c333f9956f0855569c9",
+  "canonical_bf16_sha256": "340710739c570913acaf2509382ad35fa64ad75c1a7f14ce099bb666418c408c",
+  "weight_scale_sha256": [
+    "1abb35f47f5032ee94e1c084b1abc286f08dbe510ef0062be3fa6c719432245b",
+    "2c26e289f3f6d24ceb700f1c7a5c224ce77ba0032cb8100de3ce9fd718f47e1a",
+    "c4622a22900649bf42c1b73485d7c21ee64c850b912b2e4a003e828dd61f291a",
+    "28e167f374838247f38242987cfd734405d7f4a0b2cdef34618172ec8b5c79d1",
+    "33db4346597e7c5a16bfe3f08f651c43a66bb4c4095a20d70b2a895f754a0a55",
+    "007caab8b92f4b06ee21c44d27c379e67b7dd1bf793788e4df90f53836d57537",
+    "21f9888f54978da26c30bf64200fdc999fa9e213344ce9e9b8fa08f0ba886177",
+    "5f099ffeabd92b2cd7941c8b481284e7214b2008da7b49c5cc52e08bdcc11b2a",
+    "9971cf5fa3d0bfd3d60140dc11c8968d7092eb3d55d9466a574d29b74f973de7",
+    "0fb487e4ac0922b34738a450e24a47b0322506052bce493026cca4098a9f353e"
+  ],
+  "native_transform_mutants": {
+    "original": {
+      "independent_lane_bytes_equal": true,
+      "canonical_roundtrip_equal": true
+    },
+    "omit-byte-shuffle": {
+      "independent_lane_bytes_equal": false,
+      "canonical_roundtrip_equal": false
+    },
+    "omit-nibble-shuffle": {
+      "independent_lane_bytes_equal": false,
+      "canonical_roundtrip_equal": false
+    },
+    "forward-order": {
+      "independent_lane_bytes_equal": false,
+      "canonical_roundtrip_equal": false
+    },
+    "inverse-order": {
+      "independent_lane_bytes_equal": true,
+      "canonical_roundtrip_equal": false
+    },
+    "byte-mask": {
+      "independent_lane_bytes_equal": false,
+      "canonical_roundtrip_equal": false
+    },
+    "nibble-mask": {
+      "independent_lane_bytes_equal": false,
+      "canonical_roundtrip_equal": false
+    }
+  },
+  "mutants_detected": 6,
+  "synthetic_int8_output": {
+    "schema": 1,
+    "reference": "int8",
+    "checked_elements": 12800,
+    "status": "pass",
+    "device_execution_verified": false,
+    "launch_receipt_supplied": false,
+    "operand_sha256": "7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef",
+    "output_sha256": "d8a7d2c24cd6f20d9246efe165f99b5734f1714c24160bf6ebbf8156f963127a"
+  },
+  "rkb_bridge_ready": false,
+  "device_qualified": false
+}
