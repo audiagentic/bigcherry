@@ -1,4 +1,5 @@
 #include "serving.h"
+#include "host_kv_setting.h"
 #include "native_tuning_fields.h"
 #include "calibration.h"
 #include "config_loader.h"
@@ -91,12 +92,10 @@ const std::vector<Field>& schema_fields() {
         add("memory.host_pool_mib", "integer", 9216,
             "launcher HOST_POOL_MIB=9216 measured interim; derive RSC03", "derived",
             "startup-only", 0, UINT32_MAX);
-        add("memory.host_kv_mib", "integer", 12288,
-            "launcher HOST_KV_MIB=12288 measured interim; derive RSC03", "derived",
-            "startup-only", 0, UINT32_MAX);
-        add("memory.host_kv_policy", "string", "fixed",
-            "RSC26: fixed: memory.host_kv_mib as given. auto: bc-serve sizes it from the measured plan and the host's room",
-            "policy", "startup-only", 0, 0, {"fixed", "auto"});
+        add("memory.host_kv_mib", "host_kv_setting", 12288,
+            "fixed MiB, auto (contract owner default), or decimal multiplier x kv/session", "derived");
+        add("memory.host_system_reserve", "host_system_reserve", std::stod(std::string(v2::kOwnerDefault_host_system_reserve)),
+            "contract owner setting: proposed fraction of MemTotal left free for the system");
         add("memory.kv_tier_verify", "string", "off",
             "RSC26: the engine's check of what the host KV tier gives back (--kv-tier-verify); used when the tier is on",
             "policy", "startup-only", 0, 0, {"off", "sample", "all"});
@@ -311,7 +310,11 @@ void flatten(const Json& node, const std::string& prefix,
 
 void validate_value(const Field& field, const Json& v, const std::string& source) {
     const std::string where = source + ": " + field.key;
-    if (field.kind == "boolean") {
+    if (field.kind == "host_kv_setting") {
+        (void)parse_host_kv_setting(v);
+    } else if (field.kind == "host_system_reserve") {
+        (void)host_system_reserve_mib(v, 0);
+    } else if (field.kind == "boolean") {
         if (!v.is_boolean()) throw std::runtime_error(where + ": expected boolean");
     } else if (field.kind == "string") {
         if (!v.is_string()) throw std::runtime_error(where + ": expected string");
@@ -400,7 +403,7 @@ Json parse_set(const std::string& key, const std::string& raw) {
                                      " (nearest valid key: " + closest(key) + ")");
     // Unquoted strings are convenient for paths and simple enums; arrays
     // and numeric/bool values must still be valid TOML of the correct type.
-    const bool string_field = f->kind == "string";
+    const bool string_field = f->kind == "string" || (f->kind == "host_kv_setting" && !raw.empty() && (raw.find("x ") != std::string::npos || !std::isdigit(static_cast<unsigned char>(raw.front()))));
     try {
         auto parsed = toml::parse("v = " + (string_field && !raw.empty() &&
                 raw.front() != '"' && raw.front() != '\'' ? quote_str(raw) : raw));
@@ -631,14 +634,14 @@ Json parse_meminfo(const fs::path& file) {
         std::istringstream row(line);
         if (!(row >> key >> val)) continue;
         if (!key.empty() && key.back() == ':') key.pop_back();
-        if (key == "MemTotal" || key == "MemAvailable" || key == "SwapTotal") {
+        if (key == "MemTotal" || key == "MemAvailable" || key == "MemFree" || key == "SwapTotal") {
             if (!(row >> unit) || unit != "kB")
                 throw std::runtime_error(file.string() + ": unexpected unit for " + key);
             data[key] = val / 1024;
             if (key == "MemTotal") data["MemTotal_kB"] = val;
         }
     }
-    for (const char* name : {"MemTotal", "MemAvailable", "SwapTotal"})
+    for (const char* name : {"MemTotal", "MemAvailable", "MemFree", "SwapTotal"})
         if (!data.contains(name)) throw std::runtime_error(file.string() +
                                                             ": missing " + name);
     return data;
@@ -777,6 +780,8 @@ void check_caps(Json& values, const Json& baseline, const Json& caps, const Json
             throw std::runtime_error(source + ": unknown cap " + key +
                                      " (allowed: hard_caps.memory.*)");
         const Field* field = field_for(target);
+        if (target == "memory.host_kv_mib" && !cap.is_number_integer())
+            throw std::runtime_error(source + ": " + key + ": hard cap must be integer MiB");
         validate_value(*field, cap, source + ":hard cap");
         auto actual = value_at(values, target);
         if (cap.is_array()) {
@@ -801,6 +806,10 @@ void check_caps(Json& values, const Json& baseline, const Json& caps, const Json
             for (size_t i = 0; i < cap.size(); ++i)
                 if (cap[i].get<uint64_t>() > previous[i].get<uint64_t>())
                     throw std::runtime_error(source + ": hard caps may only tighten: " + target);
+        } else if (previous.is_string() && target == "memory.host_kv_mib") {
+            // An expression has no numeric baseline until measured. Physical RAM bounds
+            // the authored cap here; the final numeric resolution rechecks the actual size.
+            (void)parse_host_kv_setting(previous);
         } else if (cap.get<uint64_t>() > previous.get<uint64_t>()) {
             throw std::runtime_error(source + ": hard caps may only tighten: " + target);
         }
@@ -932,6 +941,7 @@ Json detect(const fs::path& root) {
         {"host", {
             {"mem_total_mib", mem.at("MemTotal")},
             {"mem_available_mib", mem.at("MemAvailable")},
+            {"mem_free_mib", mem.at("MemFree")},
             {"swap_total_mib", mem.at("SwapTotal")},
             {"shm_total_mib", (uint64_t(st.f_blocks) * st.f_frsize) / 1048576},
             {"shm_available_mib", (uint64_t(st.f_bavail) * st.f_frsize) / 1048576},
@@ -951,7 +961,13 @@ Json json_schema() {
     };
     for (const auto& f : schema_fields()) {
         Json prop = Json::object();
-        if (f.kind == "integer" || f.kind == "integer_array") {
+        if (f.kind == "host_kv_setting") {
+            prop["oneOf"] = Json::array({Json{{"type", "integer"}, {"minimum", 0}, {"maximum", UINT32_MAX}},
+                Json{{"type", "string"}, {"pattern", "^(auto|[0-9]+(\\.[0-9]+)?x (kv|session))$"}}});
+        } else if (f.kind == "host_system_reserve") {
+            prop["oneOf"] = Json::array({Json{{"type", "integer"}, {"minimum", 0}, {"maximum", UINT32_MAX}},
+                Json{{"type", "number"}, {"exclusiveMinimum", 0}, {"exclusiveMaximum", 1}}});
+        } else if (f.kind == "integer" || f.kind == "integer_array") {
             prop["type"] = f.kind == "integer" ? "integer" : "array";
             Json item = {{"type", "integer"}, {"minimum", f.lo}, {"maximum", f.hi}};
             if (f.kind == "integer") prop.update(item);
@@ -1231,14 +1247,18 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         const uint64_t total = facts.at("host").at("mem_total_mib").get<uint64_t>();
         const uint64_t ppm = fraction.value.get<uint64_t>();
         const uint64_t scaled = total / 1000000 * ppm + (total % 1000000 * ppm + 999999) / 1000000;   // ceil, no overflow
-        const uint64_t reserve = std::max(floor.value.get<uint64_t>(), scaled);
+        const uint64_t system_reserve = host_system_reserve_mib(value_at(values, "memory.host_system_reserve"), total);
+        const uint64_t reserve = std::max({floor.value.get<uint64_t>(), scaled, system_reserve});
         const Field& field = *field_for("memory.host_reserve_mib");
         put(values, provenance, field, reserve, "calibrated",
-            "max(" + std::to_string(floor.value.get<uint64_t>()) + " MiB, " + std::to_string(ppm) + " ppm x " +
+            "memory.host_system_reserve=" + value_at(values, "memory.host_system_reserve").dump() + "; max(system reserve, " + std::to_string(floor.value.get<uint64_t>()) + " MiB, " + std::to_string(ppm) + " ppm x " +
             std::to_string(total) + " MiB MemTotal); " + floor.describe("calibration.host_reserve.floor_mib") +
             "; " + fraction.describe("calibration.host_reserve.total_fraction_ppm"),
-            Json::array({"facts.host.mem_total_mib", "calibration.host_reserve.floor_mib",
+            Json::array({"memory.host_system_reserve", "facts.host.mem_total_mib", "calibration.host_reserve.floor_mib",
                          "calibration.host_reserve.total_fraction_ppm"}));
+        put(values, provenance, *field_for("memory.host_system_reserve"), system_reserve, "derived",
+            "memory.host_system_reserve=" + value_at(values, "memory.host_system_reserve").dump() +
+            ": resolved MiB from MemTotal; contract owner setting");
         if (site.contains("hard_floors")) {
             const Json& floors = site.at("hard_floors");
             std::vector<std::pair<std::string, Json>> entries;
@@ -1270,14 +1290,11 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     }
 
 
-    // RSC26: auto has no number until a plan is measured. The measuring start gets a 1 MiB tier, so that its plan
-    // reserves the tier's VRAM staging, which does not grow with the tier's size; the writer then sets the size. A
-    // number set elsewhere (the layout, the site, --set) stands.
-    if (value_at(values, "memory.host_kv_policy") == "auto" &&
-        provenance.at("memory.host_kv_mib").at("origin") == "schema-default")
+    // Preserve authored intent while the engine's measuring start gets only staging enabled.
+    const Json host_kv_request = value_at(values, "memory.host_kv_mib");
+    if (host_kv_request.is_string())
         put(values, provenance, *field_for("memory.host_kv_mib"), kHostKvProbeMib, "derived",
-            "memory.host_kv_policy = auto, before a plan is measured: the measuring start's tier",
-            Json::array({"memory.host_kv_policy"}));
+            "memory.host_kv_mib=" + host_kv_request.dump() + ": measuring-start staging probe");
 
     const auto native_value = [&](const char* key, const Json& value) {
         Field field = *field_for(key);
@@ -1451,13 +1468,13 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         throw std::runtime_error("memory.tail_budget_mib must be zero without a tail");
     const uint64_t host_total = facts.at("host").at("mem_total_mib").get<uint64_t>();
     const uint64_t pool = value_at(values, "memory.host_pool_mib").get<uint64_t>();
-    const uint64_t kv = value_at(values, "memory.host_kv_mib").get<uint64_t>();
-    if (pool > host_total || kv > host_total - pool)
-        throw std::runtime_error("memory host tiers exceed discovered MemTotal");
+    if (pool > host_total)
+        throw std::runtime_error("memory.host_pool_mib exceeds discovered MemTotal");
     if (site.contains("hard_caps"))
         check_caps(values, baseline_values, site.at("hard_caps"), facts, options.site.string());
 
     Resolved r;
+    r.host_kv_request = host_kv_request;
     r.values = values; r.provenance = provenance; r.facts = facts;
     r.typed.schema_version = values.at("schema_version").get<uint32_t>();
     auto& c = r.typed;

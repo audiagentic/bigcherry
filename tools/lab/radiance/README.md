@@ -417,6 +417,42 @@ layout / relayout / pointer-table path, and ties between different inputs that r
 is a separate leased run. The checker rejects an unknown mode, empty matrices, `top_k > n_expert`, zero budgets, a K that is not a multiple of 256 and an
 unopenable hash file, and a run that checked nothing fails.
 
+## W4 decode oracle pilot (RUM19 Slice 1)
+
+`w4-decode-check.cpp` is a standalone CPU checker for synthetic E4M3/W4NL64
+inputs. The independent double oracle reads logical canonical codes, while a
+float stand-in reads packed bytes. Oracle scale addressing is derived per logical
+element independently of the stand-in's stored-row accessor. Exact power-of-two
+scale dots cover every output row, three expert entries and both classes in
+both projections; pytest compiles preceding-row mutations of each reader and
+requires named failures. The toy GU classes are 256×128 and 128×128
+(parts 2); down classes are 128×256 and 128×128 (parts 1). These are test
+geometries, not production model constants. The arithmetic bound derives from
+FP32 operations and BF16 rounding; it is not fitted to output.
+
+```bash
+bash tools/lab/radiance/w4-decode-check.sh "$OUT"
+# Or run an already built checker:
+"$OUT/w4-decode-check" --selftest
+"$OUT/w4-decode-check" --fake --tokens 1,4,9 --seed 17
+PYTHONPATH=tools python3 -m pytest tools/tests/lab/test_w4_decode_check.py
+```
+
+The wrapper masks devices and compiles with C++20 and warnings as errors.
+`--selftest` checks decoding, parts/parity, BF16 ties, the bound and all ten
+required mutations. `--fake-fault` accepts `nibble`, `sign`, `parity`, `expert`,
+`group`, `unit`, `part`, `coefficient` (1%), `unwritten`, and `redzone`;
+each must exit 1 with a named failure. Sparse activation rows supplement dense
+rows. The live output has adjacent 256-byte canaries on both sides; dropped
+rows and class padding must be zero and all owned cells written. Hash replay
+checks reproducibility, not numerical correctness. Invalid configurations exit 2.
+The pilot accepts even expert counts up to 64, at most 129 tokens and 4096
+routed slots per pass.
+
+This proves only the CPU pilot. No plugin, libref, native relayout, row selection,
+INT8, device arithmetic, concurrency, full-chain M=129, or performance is tested.
+`--rows-only` and `--fixture` explicitly refuse pending later slices.
+
 ## Long-context recall check
 
 `recall.py` (v1, completion style) and `recall2.py` (v2, chat endpoint with reasoning left on) ask a served model for a code buried in a deterministic filler of distinct sentences, at a target prompt size, and score the reply. Question: does the model still retrieve a fact at a given prompt length, on this build and config? It says nothing about general long-context quality, and one request at a time says nothing about several full-length sessions at once.
@@ -452,11 +488,11 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 
 `LOG_DIR/steps` has one line per step with its exit code and UTC time. `engines/radiance/examples/qwen27b-tp3-2x440k.yaml` is an EXPERIMENTAL local lab config (2 x 450,560 tokens, static YaRN x4, trained context 262,144); its header states what was and was not verified. It is not a shipped config.
 
-## Legacy W4H2 measurement adapter (RUM19 H06)
+## Legacy W4 measurement adapter (RUM19 H06/H07)
 
 `legacy_lane_bench.hip` is a temporary, measurement-only lab adapter, deleted
-with the legacy executor at H5. This first slice compiles gate/up only through
-the original `moe_lane_gemm.h` template. It has no device execution CLI, model
+with the legacy executor at H5. It compiles W4H2, OutputLane and Quad16 for gate/up and DOWN through
+the original `moe_lane_gemm.h` templates. It has no device execution CLI, model
 loader, Runner, transport, queue or timing implementation. It is not installed,
 part of the runtime bundle, or included in a release archive.
 
@@ -500,3 +536,23 @@ attributes and occupancy, and refuses any fallback. H06 does not validate route
 payloads, allocate planes, launch kernels, establish numerical correctness,
 measure timing, or prove production dispatch eligibility. Those gates and
 replay-sweep anchoring remain later work; the existing worker owns replay.
+
+H07 adds `--projection gate-up|down` and `--kernel w4h2|outputlane|quad16`.
+Defaults remain gate-up/W4H2. DOWN requires `--k1`: K/K1 are parity intermediate
+widths, N0=N1 is hidden output width. Its activation rows are sorted routes,
+stride max(K,K1), and part pitch zero. Gate/up uses a shared K and token rows.
+OutputLane uses RB8, block128, expert grid x and N/128 grid y; Quad16 uses
+RB16, block128 and N/32. Both pass zero dynamic LDS. Prefill requires complete
+K128 groups and gate/up half-widths divisible by 128, as production's
+accurate_geometry requires; output tiles must be complete and prefill DOWN hidden width must be K128 aligned. W4H2 reserves LDS
+for the larger parity K and uses routes x ceil(maxN/64).
+
+Static LDS is derived from the original shared arrays (OutputLane 20768 bytes,
+Quad16 8384 bytes before compiler padding). Host budgets refuse with
+`LdsLimitExceeded`; actual compiled attributes and positive occupancy are
+checked only inside the unreachable skeleton. `DownOutputMismatch`,
+`PrefillWidthAlignment`, `PrefillHiddenAlignment`, and `PrefillTileAlignment` identify new refusals.
+The source comments cite the exact production launch ranges. Six explicit
+instantiations force both projections and every template through compilation;
+there is no execution option. No route payload, device correctness, timing,
+production selection, or worker replay fidelity is proved by these checks.

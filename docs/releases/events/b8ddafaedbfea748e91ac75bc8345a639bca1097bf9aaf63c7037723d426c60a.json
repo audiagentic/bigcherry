@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261203_021411_strengthen-host-only-w4-prefil_4491",
+  "files": [
+    "engines/radiance/components/libr2/r2_w4_rows_test.cpp",
+    "engines/radiance/components/libr2/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Complete W4 prefill host parameter refusal matrix with missing/mistyped/null fields, lower/upper bounds, zero and negative divisible dimensions, divisibility, narrowing and GU/DN fixed-value checks. Document standalone host test commands and limits. Validated 251 named assertions, 54 new copied-source mutation reds plus three retained originals, ASan/UBSan, exact CTest and component registration; 81 guards and 55 subtests pass.",
+  "timestamp-utc": "2026-12-03T02:14:11.405951Z",
+  "user-summary-candidate": "Strengthen host-only W4 prefill contract regression coverage and document how to run the component test."
+}

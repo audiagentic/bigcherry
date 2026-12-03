@@ -175,6 +175,25 @@ int main() {
     bc::contract::Registry r;
     std::string why;
     check(bc::contract::load_registry(kBase, "test.toml", &r, &why), "the base registry loads: " + why);
+    {
+        const std::string owner = R"(
+[[owner_setting]]
+name = "host_kv_auto"
+default = "1.5x kv"
+doc = "Owner-requested target."
+)";
+        bc::contract::Registry policy;
+        check(bc::contract::load_registry(kBase + owner, "owner.toml", &policy, &why), "owner setting loads: " + why);
+        check(bc::contract::emit_types(policy).find("kOwnerDefault_host_kv_auto = \"1.5x kv\"") != std::string::npos,
+              "owner default is generated as a named constant");
+        check(bc::contract::emit_fields_md(policy).find("Owner-requested target") != std::string::npos,
+              "owner default rationale is generated into the field reference");
+        check(bc::contract::fingerprint(policy) == bc::contract::fingerprint(r) &&
+              bc::contract::semantic_fingerprint(policy) == bc::contract::semantic_fingerprint(r),
+              "owner policy defaults preserve frozen resolved wire identity");
+        refused(kBase + owner + owner, "duplicate owner setting", "owner setting names are unique");
+        refused(kBase + owner + "extra = 1\n", "unknown key", "owner setting keys are closed");
+    }
     if (failures) return 1;
     const auto schema = nlohmann::json::parse(bc::contract::emit_schema(r));
     check(schema["properties"]["spec"]["required"] == nlohmann::json::array({"calibration", "n"}),

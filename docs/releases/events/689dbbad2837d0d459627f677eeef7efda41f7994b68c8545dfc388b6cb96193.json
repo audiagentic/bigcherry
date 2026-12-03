@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261203_023022_expand-the-opt-in-legacy-lane_9232",
+  "files": [
+    "tools/lab/radiance/legacy_lane_bench.hip",
+    "tools/lab/radiance/legacy_lane_bench_contract.h",
+    "tools/tests/lab/test_legacy_lane_bench.py",
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend compile-only legacy W4 lab adapter with mixed-K DOWN W4H2 and GU/DOWN OutputLane RB8 and Quad16 RB16 instantiations, source-derived geometry/static LDS and named capability refusals. Masked dual-ISA compile and host mutation/CLI checks pass; device correctness and performance remain unverified.",
+  "timestamp-utc": "2026-12-03T02:30:22.790099Z",
+  "user-summary-candidate": "Expand the opt-in legacy lane harness host contracts and compile coverage to DOWN and W4 prefill kernels without enabling device execution."
+}
