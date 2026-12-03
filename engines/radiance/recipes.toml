@@ -232,6 +232,10 @@ cxx-compiler = "${RADIANCE_HOST_CXX}"
 description = "RUM14 F2 selected host loader seam; experimental only."
 patches = ["rad0092_selected_load"]
 
+[experiment.f1c-iq8r-host]
+description = "RUM19 F1C first cell: experimental native IQ8R quantised routed host test."
+patches = ["rad0094_f1c_iq8r_host_test"]
+
 [experiment.f2s-device-routed]
 description = "RUM19 F2s preserved failing device regression; experimental only, never promoted."
 patches = ["rad0093_f2s_device_routed_test"]

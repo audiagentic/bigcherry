@@ -1,4 +1,5 @@
 #include "v2/p1_measurement.h"
+#include "ledger.h"
 
 #include <cassert>
 #include <string>
@@ -50,6 +51,23 @@ int main() {
   assert(r.at("unowned_expert_bytes") == 1024);
   assert(r.at("helper_footprints").empty());
   assert(doc.at("scope").at("kv_bytes_per_token") == 10);
+
+  // Finished history may exceed the simultaneous working set.
+  m.retention_target_tokens = 1024;
+  auto history = publish_p1_measurement(m);
+  assert(history && history.value().at("scope").at("retention_target_tokens") == 1024);
+
+  // Contract uint boundary, independent of context times concurrency.
+  m.retention_target_tokens = bc::serving::kWireUintMax;
+  auto boundary = publish_p1_measurement(m);
+  assert(boundary && boundary.value().at("scope").at("retention_target_tokens") == bc::serving::kWireUintMax);
+  m.retention_target_tokens = bc::serving::kWireUintMax + 1;
+  auto refused = publish_p1_measurement(m);
+  assert(!refused && refused.error().path == "measurement.retention_target_tokens");
+  assert(refused.error().message == "retention_target_tokens exceeds wire uint range");
+  m.retention_target_tokens = 0;
+  assert(publish_p1_measurement(m));
+  m.retention_target_tokens = 1024;
 
   // Fixed per-sequence state need not divide by the context: rounded up.
   m.engine_plan.kv_one_session.bytes = 1281;

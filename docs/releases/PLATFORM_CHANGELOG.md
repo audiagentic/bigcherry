@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.21.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.21.0...bc-platform-2.21.1) (2026-12-03)
+
+
+### Fixes
+
+* **serving:** host-kv-mib auto sizes from host room; drop pool-plus-one threshold ([#2112](https://github.com/audiagentic/bigcherry/issues/2112)) ([12e0d74](https://github.com/audiagentic/bigcherry/commit/12e0d7416a431db9ebf4f4ef00b065855ee2f44c))
+
+## [2.21.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.20.0...bc-platform-2.21.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** legacy lane microbench contract and W4H2 launch skeleton (L3, H06) ([#2110](https://github.com/audiagentic/bigcherry/issues/2110)) ([f2bd75f](https://github.com/audiagentic/bigcherry/commit/f2bd75f0b6b0ce37aa2a1be451dd004e11ca2c90))
+
+## [2.20.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.19.0...bc-platform-2.20.0) (2026-12-02)
+
+
+### New and changed
+
+* **patch:** rad0094 experimental native IQ8R quantised routed-expert host test (F1C cell 1) ([#2104](https://github.com/audiagentic/bigcherry/issues/2104)) ([ba63cfe](https://github.com/audiagentic/bigcherry/commit/ba63cfe773742bc689fadc795160195465b70f12))
+
 ## [2.19.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.18.0...bc-platform-2.19.0) (2026-12-02)
 
 

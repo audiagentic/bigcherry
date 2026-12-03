@@ -63,6 +63,8 @@ Helper-first: reuse available rad-kbench fixture/replay and existing evidence fo
 
 Use implemented tools/lab/radiance/kbench_ab.py for native override qualification: correctness plus converged paired timing on same fixture and exact op geometry/operands; --all-rows and separate hierarchy A/B because first library wins, not fastest. Compare real routed replay and full chains, actual provider/issue receipt, warm/cold, tail and mixed classes; no timing-only correctness claim. Record explicit per-cell win/loss/unsupported and reject broad overrides where baseline faster. RCS27 owns affected promotion, no second harness.
 
+2026-12-03 H12 documentation: see [Light harness ladder design](../../../design/radiance-light-harness-ladder.md) and [lab entry point](../../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4). [READ] Existing rad-kbench/kbench_ab, graph-weighted kbench_step, unit_harness and IQ2/router checks remain the owners. [PROPOSED/UNVERIFIED] Real-route fixture exporter, matched legacy L3 microbench, shared evidence/energy/budget extensions and stronger A/A-calibrated paired-block escalation are design contracts, not delivered qualification. Use light affected-cell checks first; no hand-picked escalation threshold, no missing/unconverged/timing-only pass. L4 only for finalists or documented integration-only defects, run by Codex or the lead under a lead-scheduled lease, never to search variants. RCS27/MEN17 retain promotion and retirement authority. H12 is documentation only; no device, numerical or performance proof and no plan completion claimed.
+
 ## Change Log
 
 - 2026-11-04T08:36:20.555693+00:00 (created-by): Created by agent
@@ -76,3 +78,4 @@ Use implemented tools/lab/radiance/kbench_ab.py for native override qualificatio
 - 2026-11-04T11:09:33.611568+00:00 (updated-by): Updated: section:ledger-events
 - 2026-12-02T06:02:21.261988+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:39:06.059388+00:00 (updated-by): Updated: section:notes
+- 2026-12-02T23:29:48.473357+00:00 (updated-by): Updated: section:notes

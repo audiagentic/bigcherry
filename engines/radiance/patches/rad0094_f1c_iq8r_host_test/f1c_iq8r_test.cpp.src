@@ -1,0 +1,469 @@
+/* RUM19 F1C experimental native IQ8R host proof.
+ * Production declarations and issue are MoeQ::declare/step; the arithmetic below is
+ * an independent test oracle. No helper executor or GPU backend is involved.
+ */
+#include "rad_test.h"
+#include "build/rad_build.h"
+#include "plugin/registry.h"
+#include "runtime/ctx.h"
+#include "rad_internal.h"
+#include <arch/rad_block_moe_q.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <limits>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace rad;
+using namespace rad::arch;
+
+namespace {
+constexpr int E = 4, K = 2, D = 128, F = 256, MAX_M = 65;
+
+uint16_t pack(float x) {
+    uint32_t v;
+    std::memcpy(&v, &x, 4);
+    v += 0x7fffu + ((v >> 16) & 1u);
+    return (uint16_t)(v >> 16);
+}
+float unpack(uint16_t h) {
+    uint32_t v = (uint32_t)h << 16;
+    float x;
+    std::memcpy(&x, &v, 4);
+    return x;
+}
+
+void named_check(bool ok, const std::string& name) {
+    radtest::checks().fetch_add(1);
+    if (!ok) radtest::fail(__FILE__, __LINE__, name);
+}
+
+std::string selected_mutation() {
+    const char* x = std::getenv("F1_MUTATE");
+    return x ? x : "";
+}
+
+std::string selected_provider() {
+    return "libavx";
+}
+
+/* Native mapped checkpoint names; only source geometries are supplied here. */
+int sources(const std::string& name, const Program&, WeightSource* out) {
+    const bool gu=name.rfind("blk.0.ffn_gate_up_exps.",0)==0;
+    const bool dn=name.rfind("blk.0.ffn_down_exps.",0)==0;
+    if(!gu && !dn) return RAD_E_NOTFOUND;
+    out->rank=2; out->shape[0]=dn ? D : 2*F; out->shape[1]=dn ? F : D;
+    out->enc=rad_enc_affine(RAD_I8,RAD_BF16,1,128);
+    rad_enc_copy_str(out->enc.transform,"fwht128");
+    return RAD_OK;
+}
+
+RadModelMeta meta() {
+    RadModelMeta m{};
+    m.arch_id = "f1_host_experts";
+    m.name = "f1_host_experts";
+    m.n_layers = 1;
+    m.n_embd = D;
+    m.n_expert = E;
+    return m;
+}
+RadBuildCtx build_ctx() {
+    RadBuildCtx d{};
+    d.rank = 0; d.world_size = 1;
+    d.max_tok = MAX_M;
+    d.max_seqs = MAX_M;
+    d.max_ctx = 128;
+    d.scope = "";
+    return d;
+}
+
+struct Fixture;
+Fixture* active = nullptr;
+void arch_step(RadCtx* c, const RadBatch* b);
+
+struct Fixture {
+    Registry registry;
+    MoeQ block;
+    Program program;
+    Ctx ctx;
+    RadBatch batch{};
+    rad_buf x = 0, ids = 0, ew = 0, y = 0;
+    bool missing = false;
+    std::string miss;
+    std::vector<std::string> rows;
+    std::vector<std::vector<int8_t>> bound_codes, oracle_codes_gu, oracle_codes_dn;
+    std::vector<std::vector<uint16_t>> bound_scales, oracle_scales_gu, oracle_scales_dn;
+    int steps = 0;
+    int ctx_init_calls = 0;
+    bool finish_reached = false;
+    int finish_status = RAD_E_STATE;
+
+    int init(int negative = 0) {
+        int rc = registry.load_plugin(home() + "/kernels/" + selected_provider() + ".so", 0);
+        if (rc != RAD_OK) return rc;
+        Builder b(registry, meta(), build_ctx());
+        b.set_sources(sources);
+        Names nm;
+        Geom g{};
+        g.n_layer = 1;
+        g.n_embd = D;
+        g.n_ff = g.n_ff_all = F;
+        g.max_tok = MAX_M;
+        g.max_seqs = MAX_M;
+        g.max_ctx = 128;
+        g.dtype = "bf16";
+        g.act_dtype = RAD_BF16;
+        g.w_bf16 = false;
+        g.rank = 0;
+        g.world = 1;
+
+        MoeQ::Config mc{};
+        mc.n_expert = mc.n_expert_all = E;
+        mc.top_k = K;
+        mc.n_ff_exp = F;
+        mc.n_ff_shared = 0;
+        mc.rows = 64;
+        mc.expert_i8 = 1; mc.expert_rot = 1;
+        mc.ext_router = 1;
+        MoeQ::Src ms{};
+        ms.cfg = mc;
+        ms.experts = "synthetic";
+
+        auto pers = [&](const char* n, uint32_t type, std::initializer_list<int64_t> shape) {
+            return decl_b(&b, nm.f("%s", n), type, shape, RAD_BUF_PERSIST);
+        };
+        auto temp = [&](const char* n, uint32_t type, std::initializer_list<int64_t> shape) {
+            return decl_b(&b, nm.f("%s", n), type, shape, RAD_BUF_PERSIST);
+        };
+        MoeQ::Wire w{};
+        x = w.h.x = pers("f1.input", RAD_BF16, {MAX_M, D});
+        ids = w.ids = pers("f1.ids", RAD_I32, {MAX_M, K});
+        ew = w.ew = pers("f1.weights", RAD_BF16, {MAX_M, K});
+        w.eoff = temp("f1.offset", RAD_I32, {E + 1});
+        w.ecnt = pers("f1.count", RAD_I32, {E});
+        w.sorted = temp("f1.sorted", RAD_I32, {64 * K});
+        w.egu = temp("f1.gate_up", RAD_BF16, {64 * K, 2 * F});
+        w.eff.x = temp("f1.gated", RAD_BF16, {64 * K, F});
+        w.edn = temp("f1.down", RAD_BF16, {64 * K, D});
+        w.h.q = temp("f1.input.q", RAD_F8E4M3, {MAX_M,D});
+        w.h.s = temp("f1.input.s", RAD_F32, {MAX_M,D/128});
+        w.hr.q8 = temp("f1.hr.q", RAD_I8, {MAX_M, D});
+        w.hr.s8 = temp("f1.hr.s", RAD_F32, {MAX_M, D/128});
+        w.hr.q8_fed = w.hr.q8_rot = true;
+        w.eff.q8 = temp("f1.eff.q", RAD_I8, {64*K, F});
+        w.eff.s8 = temp("f1.eff.s", RAD_F32, {64*K, F/128});
+        w.eff.q8_fed = w.eff.q8_rot = true;
+        y = w.h.x; /* native gather writes h.x as the result */
+        if (!x || !ids || !ew || !w.eoff || !w.ecnt || !w.sorted ||
+            !w.egu || !w.eff.x || !w.edn) return RAD_E_INVAL;
+
+        rc = block.declare(&b, nm, g, 0, w, ms, false, false, kArNone, false);
+        if (rc != RAD_OK) {
+            for (const auto& s : b.errors()) std::fprintf(stderr, "F1 declare: %s\n", s.c_str());
+            return rc;
+        }
+        rc = b.finish();
+        if (rc != RAD_OK) {
+            for (const auto& s : b.errors()) std::fprintf(stderr, "F1 finish: %s\n", s.c_str());
+            return rc;
+        }
+        /* Refuse BEFORE native Ctx::init allocates an arena; no row means BLOCKED. */
+        for (size_t op = 1; op < b.program().ops.size(); ++op) {
+            const OpInfo& oi = b.program().ops[op];
+            for (const Band& band : oi.bands) {
+                const Resolved& host = band.dom[RAD_DOMAIN_HOST];
+                if (!host.row || !host.row->info) {
+                    missing = true;
+                    miss += oi.op + " M<=" + std::to_string(band.hi) + " " +
+                            band.miss[RAD_DOMAIN_HOST] + "; ";
+                } else {
+                    rows.push_back(oi.op + " M<=" + std::to_string(band.hi) +
+                                   " plugin=" + host.row->plugin +
+                                   " row=" + host.row->info->name);
+                }
+            }
+        }
+        if (missing) return RAD_E_UNSUPPORTED;
+        program = std::move(b.program());
+
+        oracle_codes_gu.resize(E); oracle_codes_dn.resize(E);
+        oracle_scales_gu.resize(E); oracle_scales_dn.resize(E);
+        bound_codes.resize(program.weights.size()); bound_scales.resize(program.weights.size());
+        for(int e=0;e<E;++e) {
+            for(int proj=0;proj<2;++proj) {
+                int rows=proj ? D : 2*F, width=proj ? F : D;
+                auto& codes=proj ? oracle_codes_dn[e] : oracle_codes_gu[e];
+                auto& scales=proj ? oracle_scales_dn[e] : oracle_scales_gu[e];
+                codes.resize(rows*width); scales.resize(rows*(width/128));
+                for(int i=0;i<rows;++i) {
+                    for(int k=0;k<width;++k) codes[i*width+k]=(int8_t)(16+((i*3+k*7+e*11)%48));
+                    for(int g=0;g<width/128;++g) scales[i*(width/128)+g]=pack((e+1)*(g+1)*std::ldexp(1.0f,-14));
+                }
+                auto h=proj ? block.w_dn[e] : block.w_gu[e];
+                auto sh=proj ? block.w_dns[e] : block.w_gus[e];
+                bound_codes[h]=codes; bound_scales[sh]=scales;
+                if(e==2) {
+                    if(selected_mutation()=="scale" || selected_mutation()=="weight-1pct")
+                        for(auto& x:bound_scales[sh]) x=pack(unpack(x)*(selected_mutation()=="scale" ? 1.5f : 1.01f));
+                    // Bind down codes to the wrong projection's (GU) codes plane.
+                    // Both buffers are large enough; no out-of-bounds mutation.
+                    if(selected_mutation()=="plane" && proj==1)
+                        bound_codes[h].assign(oracle_codes_gu[e].begin(),oracle_codes_gu[e].begin()+rows*width);
+                }
+                program.weights[h].ptr=bound_codes[h].data();
+                program.weights[sh].ptr=bound_scales[sh].data();
+            }
+        }
+
+        // Storage-level diagnostic complements the numerical rounding assertions:
+        // a wrong scale binade is distinct from an in-binade coefficient error.
+        bool scale_exponents_match=true;
+        for(int e=0;e<E;++e) for(int proj=0;proj<2;++proj) {
+            const auto& expected=proj ? oracle_scales_dn[e] : oracle_scales_gu[e];
+            const auto& bound=bound_scales[proj ? block.w_dns[e] : block.w_gus[e]];
+            for(size_t i=0;i<expected.size();++i)
+                scale_exponents_match &= (expected[i]&0x7f80u)==(bound[i]&0x7f80u);
+        }
+        named_check(scale_exponents_match,"bound weight scale exponents match immutable plane");
+
+        // Fixture admission validates the native view contract before Ctx reserves.
+        // Negative cases corrupt the selected plane/scale metadata, not a fake row.
+        if(negative==1) program.weights[block.w_gus[0]].sel[0]=0;
+        if(negative==2) program.weights[block.w_gus[0]].sel_cols[0]++;
+        for(int e=0;e<E;++e) for(int proj=0;proj<2;++proj) {
+            auto h=proj ? block.w_dn[e] : block.w_gu[e];
+            auto sh=proj ? block.w_dns[e] : block.w_gus[e];
+            const auto& c=program.weights[h]; const auto& sc=program.weights[sh];
+            const int width=proj ? F : D, rows=proj ? D : 2*F;
+            bool valid=c.enc_known && sc.enc_known && c.n_sel==1 && sc.n_sel==1 && c.sel[0]==0 && sc.sel[0]==1 &&
+                c.decl.dtype==RAD_I8 && sc.decl.dtype==RAD_BF16 &&
+                c.sel_rows[0]==rows && c.sel_cols[0]==width &&
+                sc.sel_rows[0]==rows && sc.sel_cols[0]==width/128 &&
+                c.source==sc.source && c.ptr && sc.ptr;
+            if(!valid) {
+                std::fprintf(stderr,"VIEW c n=%d sel=%d dtype=%u dims=%lld,%lld src=%s; s n=%d sel=%d dtype=%u dims=%lld,%lld src=%s\n", c.n_sel,c.sel[0],c.decl.dtype,(long long)c.sel_rows[0],(long long)c.sel_cols[0],c.source.c_str(),sc.n_sel,sc.sel[0],sc.decl.dtype,(long long)sc.sel_rows[0],(long long)sc.sel_cols[0],sc.source.c_str());
+                miss="moe_gemm_q: IQ8R codes/scale plane contract stale expert="+std::to_string(e);
+                std::fprintf(stderr,"F1C REFUSE before reserve %s\n",miss.c_str());
+                return RAD_E_INVAL;
+            }
+        }
+
+        CtxDesc cd{};
+        cd.program = &program;
+        cd.registry = &registry;
+        cd.arch_step = arch_step;
+        cd.record_passes = false; /* external ids/weights differ between steps */
+        cd.rank = 0;
+        cd.world_size = 1;
+        ++ctx_init_calls;
+        rc = ctx.init(cd);
+        if (rc != RAD_OK) return rc;
+        for (size_t op = 1; op < program.ops.size(); ++op) {
+            rc = ctx.set_op_domain((rad_op)op, RAD_DOMAIN_HOST);
+            if (rc != RAD_OK) return rc;
+        }
+        return RAD_OK;
+    }
+
+    int run(int n, int variant) {
+        auto* xx = (uint16_t*)ctx.buf_ptr(x);
+        auto* ri = (int32_t*)ctx.buf_ptr(ids);
+        auto* rw = (uint16_t*)ctx.buf_ptr(ew);
+        for (int t=0;t<MAX_M;++t) {
+            for (int j=0;j<D;++j) xx[t*D+j]=pack(t<n ? ((j%8==0) ? (t%3+1)*0.125f : 0) : -1);
+            for (int k=0;k<K;++k) {
+                int id=variant==2 ? -1 : (t+k+variant)%E;
+                if (selected_mutation()=="route" && id>=0) id=(id+1)%E;
+                ri[t*K+k]=t<n ? id : E+1;
+                rw[t*K+k]=pack(k==0 ? 0.75f : 0.25f);
+            }
+        }
+        batch={}; batch.n_tok=n; batch.n_seq=1;
+        batch.phase=n==1 ? RAD_PHASE_DECODE : RAD_PHASE_PREFILL; batch.step=++steps;
+        active=this;
+        int rc=ctx.run_step(&batch);
+        active=nullptr;
+        if (rc!=RAD_OK) return rc;
+        rc=rad_stream_sync(ctx.stream());
+        if (rc!=RAD_OK) return rc;
+        const int base=n>64 ? 64 : 0, m=n-base;
+        auto* sorted=(int32_t*)ctx.buf_ptr(block.w.sorted);
+        auto* off=(int32_t*)ctx.buf_ptr(block.w.eoff);
+        auto* aq=(int8_t*)ctx.buf_ptr(block.gin_q);
+        auto* as=(float*)ctx.buf_ptr(block.gin_s);
+        auto* dq=(int8_t*)ctx.buf_ptr(block.w.eff.q8);
+        auto* ds=(float*)ctx.buf_ptr(block.w.eff.s8);
+        auto* gu=(uint16_t*)ctx.buf_ptr(block.w.egu);
+        auto* dn=(uint16_t*)ctx.buf_ptr(block.w.edn);
+        auto* got=(uint16_t*)ctx.buf_ptr(y);
+        int bad=0;
+        double ratio=0, max_relative_bound[2]={0,0}, max_condition[2]={0,0};
+        int gu_bad[E]={}, dn_bad[E]={}, gather_bad=0;
+        std::vector<double> down((size_t)m*K*D), down_err(down.size());
+        auto compare=[&](double ref,double err,uint16_t actual, int& failures) {
+            const double error=std::abs(unpack(actual)-ref);
+            if (!std::isfinite(error) || error>err) { ++bad; ++failures; }
+            if(err>0) ratio=std::max(ratio,error/err);
+            else if(error>0) ratio=INFINITY;
+        };
+        // libavx tf_core widens INT8 to f32, scales A and B BEFORE its
+        // tf/td kernels: sequential f32 FMA, or lane FMA + vf_hsum tree.
+        // Bound the individual absolute products, not absolute group sums.
+        // Two operand multiplications + <=width products and <=width additions
+        // (FMA only improves this), plus <=4 horizontal levels: 2*width+8.
+        // This also dominates qb_core's exact integer-code BF16-pair group dot,
+        // two scale multiplications and group reduction for width 128/256.
+        // No fp16 intermediate. Both drivers tile_store to BF16 RNE once.
+        auto dot=[&](const std::vector<int8_t>& w,const std::vector<uint16_t>& ws,
+                     int row,int width,const int8_t* a,const float* scales) {
+            double ref=0,l1=0;
+            bool normal=true;
+            for(int g=0;g<width/128;++g) {
+                int32_t acc=0;
+                const double sw=unpack(ws[row*(width/128)+g]), sa=scales[g];
+                normal &= std::isfinite(sa) && sa>=std::ldexp(1.0,-40) && sa<=std::ldexp(1.0,40);
+                normal &= sw>=std::ldexp(1.0,-20) && sw<=1;
+                for(int k=0;k<128;++k) {
+                    int product=(int)a[g*128+k]*(int)w[row*width+g*128+k];
+                    acc+=product;
+                    l1+=std::abs((double)product*sw*sa);
+                }
+                double term=(double)acc*unpack(ws[row*(width/128)+g])*scales[g];
+                ref+=term;
+            }
+            const double u=std::ldexp(1.0,-24), ub=std::ldexp(1.0,-8);
+            const double ops=2*width+8, gamma=ops*u/(1-ops*u);
+            double err=gamma*l1;
+            err+=ub*(std::abs(ref)+err);
+            if(!normal) { named_check(false,"normal finite projection operands"); return std::pair<double,double>{ref,-1}; }
+            const int projection=width==D ? 0 : 1;
+            if(ref!=0) {
+                max_relative_bound[projection]=std::max(max_relative_bound[projection],err/std::abs(ref));
+                max_condition[projection]=std::max(max_condition[projection],l1/std::abs(ref));
+            }
+            if(selected_mutation()=="oracle") ref+=1;
+            return std::pair<double,double>{ref,err};
+        };
+        // A zero-vector control validates the independent scalar oracle itself.
+        const int8_t zero[D]={}; const float unit_scale[1]={1};
+        named_check(dot(oracle_codes_gu[0],oracle_scales_gu[0],0,D,zero,unit_scale).first==0,
+                    "oracle zero activation gives zero projection");
+        // Independently derive sorted slots from external route ids, never trust
+        // scatter's own ids/offsets as the expected routing oracle.
+        std::vector<int> order;
+        for(int e=0;e<E;++e) {
+            named_check(off[e]==(int)order.size(),"route expert offsets match external ids");
+            for(int t=0;t<m;++t) for(int k=0;k<K;++k)
+                if(variant!=2 && ((t+base+k+variant)%E)==e) order.push_back(t*K+k);
+        }
+        named_check(off[E]==(int)order.size(),"route total matches external ids");
+        while(order.size()<(size_t)m*K) order.push_back(-1);
+        for(int i=0;i<m*K;++i) {
+            named_check(sorted[i]==order[i],"route sorted slots match external ids");
+            const int flat=order[i], t=flat<0 ? -1 : flat/K;
+            const int e=flat<0 ? 0 : (t+base+flat%K+variant)%E;
+            for(int j=0;j<2*F;++j) {
+                auto v=t<0 ? std::pair<double,double>{0,0} :
+                    dot(oracle_codes_gu[e],oracle_scales_gu[e],j,D,aq+(t+base)*D,as+(t+base)*(D/128));
+                compare(v.first,v.second,gu[i*2*F+j],gu_bad[e]);
+            }
+            for(int j=0;j<D;++j) {
+                auto v=t<0 ? std::pair<double,double>{0,0} :
+                    dot(oracle_codes_dn[e],oracle_scales_dn[e],j,F,dq+i*F,ds+i*(F/128));
+                down[i*D+j]=v.first; down_err[i*D+j]=v.second;
+                compare(v.first,v.second,dn[i*D+j],dn_bad[e]);
+            }
+        }
+        // Gather is checked against the independently bounded down products.
+        // This conditions the GEMM oracle on the actual quantised activations;
+        // it does not independently qualify silu or Hadamard quantisation.
+        for(int t=0;t<m;++t) for(int j=0;j<D;++j) {
+            double ref=0,err=0,l1=0;
+            for(int k=0;k<K;++k) {
+                auto it=std::find(order.begin(),order.end(),t*K+k);
+                if(it==order.end()) continue;
+                int i=(int)(it-order.begin()); double w=k==0 ? 0.75 : 0.25;
+                ref+=down[i*D+j]*w; err+=down_err[i*D+j]*w;
+                l1+=std::abs(down[i*D+j]*w);
+            }
+            double u=std::ldexp(1.0,-24),ub=std::ldexp(1.0,-8);
+            err+=(2*K*u/(1-2*K*u))*(l1+err);
+            err+=ub*(std::abs(ref)+err);
+            compare(ref,err,got[(t+base)*D+j],gather_bad);
+        }
+        output.assign(got,got+n*D);
+        std::fprintf(stderr,"F1C MATRIX M=%d variant=%d checked_pass_base=%d mismatches=%d max_bound_ratio=%.9g\n",n,variant,base,bad,ratio);
+        for(int e=0;e<E;++e) {
+            named_check(gu_bad[e]==0,"GU projection rounding envelope expert "+std::to_string(e));
+            named_check(dn_bad[e]==0,"down projection rounding envelope expert "+std::to_string(e));
+        }
+        named_check(gather_bad==0,"gather propagated rounding envelope");
+        for(int p=0;p<2;++p) {
+            // Correct and +1% coefficient-scale intervals must be disjoint:
+            // 0.01*|ref| - err - 1.01*err > 0. Not every isolated-code error.
+            const double margin=0.01-2.01*max_relative_bound[p];
+            std::fprintf(stderr,"F1C MARGIN projection=%s condition=%.12g relative_bound=%.12g one_percent_separation=%.12g\n",
+                         p==0 ? "GU" : "down",max_condition[p],max_relative_bound[p],margin);
+            named_check(margin>0,"one percent uniform coefficient scale intervals disjoint");
+        }
+        return RAD_OK;
+    }
+    std::vector<uint16_t> output;
+};
+void arch_step(RadCtx* c,const RadBatch* b) { if(active) active->block.step(c,b); }
+}
+TEST(native_iq8r_external_routes) {
+    Fixture f;
+    int rc=f.init();
+    if(f.missing) std::fprintf(stderr,"F1C BLOCKED before reserve: %s\n",f.miss.c_str());
+    REQUIRE_EQ(rc,RAD_OK);
+    CHECK_EQ(f.rows.size(),7u);
+    CHECK_EQ(f.block.c.expert_i8,1);
+    CHECK_EQ(f.block.c.expert_rot,1);
+    CHECK_EQ(f.block.c.ext_router,1);
+    CHECK_EQ(f.block.c.n_ff_shared,0);
+    CHECK(f.block.prot_list==nullptr);
+    CHECK_EQ(f.block.w.h.x,f.y);
+    int gemms=0;
+    for(size_t i=1;i<f.program.ops.size();++i) {
+        const auto& op=f.program.ops[i];
+        if(op.op=="moe_gemm_q") {
+            CHECK(std::string(op.base.get_s("dtype"))=="i8a8h");
+            ++gemms;
+        }
+    }
+    CHECK_EQ(gemms,2);
+    for(const auto& row:f.rows) std::fprintf(stderr,"F1C ROW %s\n",row.c_str());
+    for(int v : {0,1,2,3}) {
+        for(int n : {1,2,16,64}) REQUIRE_EQ(f.run(n,v),RAD_OK);
+        const auto prefix=f.output;
+        REQUIRE_EQ(f.run(65,v),RAD_OK);
+        CHECK(std::equal(prefix.begin(),prefix.end(),f.output.begin()));
+    }
+    for(int n : {1,65,2,65}) REQUIRE_EQ(f.run(n,1),RAD_OK);
+    CHECK_EQ(f.ctx_init_calls,1);
+    f.ctx.flush_issued();
+    for(size_t i=1;i<f.program.ops.size();++i) CHECK(f.program.ops[i].issued);
+}
+TEST(stale_plane_and_scale_refuse_before_reserve) {
+    for(int negative : {1,2}) {
+        Fixture f;
+        REQUIRE_EQ(f.init(negative),RAD_E_INVAL);
+        CHECK(f.miss.find("moe_gemm_q")!=std::string::npos);
+        CHECK_EQ(f.ctx_init_calls,0);
+        CHECK_EQ(f.ctx.arena_bytes(),0);
+        CHECK(f.ctx.arena_base()==nullptr);
+    }
+}
+int main(int argc,char** argv) {
+    int rc=radtest::run_all(argc,argv);
+    std::fprintf(stderr,"F1C COUNTS checks=%d cases=%zu failures=%d\n",radtest::checks().load(),radtest::cases().size(),radtest::failures().load());
+    return rc;
+}

@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261202_233114_kernel-questions-now-have-a-di_9445",
+  "files": [
+    "tools/lab/radiance/README.md",
+    "docs/reference/tooling/TOOLING.md",
+    ".claude/skills/bigcherry-benchmark/SKILL.md",
+    "docs/design/radiance-light-harness-ladder.md",
+    "docs/planning/active/run-kernel-ab/KAB01.md",
+    "docs/planning/active/build-radiance-components/RCS27.md"
+  ],
+  "plan-item-ids": [
+    "KAB01",
+    "RCS27"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Document L0\u2013L4 light harness ladder, current command/coverage limits versus proposed route fixture, legacy microbench, evidence, energy and budget extensions. Preserve READ/PROPOSED/UNVERIFIED tags, A/A-derived escalation and existing qualification owners. Add benchmark Ladder first receipt rule and authoritative KAB01/RCS27 notes. Documentation only; no device or performance qualification.",
+  "timestamp-utc": "2026-12-02T23:31:14.869685Z",
+  "user-summary-candidate": "Kernel questions now have a discoverable light-harness-first path, with full-engine runs reserved for scheduled finalists and proposed tools clearly labelled."
+}

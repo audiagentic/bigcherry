@@ -189,11 +189,11 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
     return li;
 }
 
-/* The host KV tier's retention target in tokens: what `tier_mib` holds, at most every session at full context. */
-int64_t retention_tokens(const CachedPlan& measured, int64_t tier_mib, int64_t context, int64_t sessions) {
+/* The host KV tier's retention target in tokens: what `tier_mib` holds, including finished conversations. */
+int64_t retention_tokens(const CachedPlan& measured, int64_t tier_mib, int64_t context) {
     const int64_t per_token = v2::host_kv_bytes_per_token(measured.plan, context);
     if (per_token <= 0) throw std::runtime_error("the measured plan has no KV bytes per token");
-    return std::min<int64_t>(tier_mib * 1048576 / per_token, context * sessions);
+    return tier_mib * 1048576 / per_token;
 }
 
 /* memory.host_kv_policy = auto: the tier's size (ledger.h, host_kv_auto). The room is what the ledger leaves with the
@@ -217,19 +217,19 @@ HostKvSize auto_host_kv(const Resolved& r, const CachedPlan& measured, const Jso
         pin["cap_mib"] = std::min<uint64_t>(pin.at("cap_mib").get<uint64_t>(),
                                             static_cast<uint64_t>(live.value().pin_available_bytes) / 1048576);
     }
+    li.min_tier_bytes = static_cast<uint64_t>(tier.slot_bytes);
     const Ledger ledger = host_ledger(li);
     HostKvSize size = host_kv_auto({static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
-                         static_cast<uint64_t>(tier.pool_tokens),
-                         r.values.at("service").at("max_sessions").get<uint64_t>(),
-                         r.values.at("service").at("max_context").get<uint64_t>()},
-                        ledger.host_kv_mib);
+                                  measured.plan.checkpoints.slot_bytes ? ledger.checkpoint_slots : 0,
+                                  r.values.at("service").at("max_context").get<uint64_t>()},
+                                 ledger.host_kv_mib);
     // The limiting term, by name: it goes to the start-up line and the manifest's provenance.
     size.why += "; host room: " + ledger.explain.at("host_kv_why").get<std::string>();
     if (size.mib) {
         // As S8 will derive it from the retention target, so the manifest carries this very number.
-        const int64_t context = r.values.at("service").at("max_context"), sessions = r.values.at("service").at("max_sessions");
+        const int64_t context = r.values.at("service").at("max_context");
         const int64_t bytes = v2::host_kv_bytes_per_token(measured.plan, context) *
-                              retention_tokens(measured, static_cast<int64_t>(size.mib), context, sessions);
+                              retention_tokens(measured, static_cast<int64_t>(size.mib), context);
         size.mib = static_cast<uint64_t>((bytes + 1048575) / 1048576);
     }
     return size;
@@ -244,7 +244,7 @@ Json resources_of(const ManifestInputs& in, const Json& calibration) {
     if (mem.at("host_kv_mib").get<uint64_t>() > 0) host["kv_tier_verify"] = mem.at("kv_tier_verify");
     if (!in.measured) return host;   // no plan, no consumers to ledger: the checkpoint slots follow from the measured plan
     LedgerInputs li = ledger_inputs_of(in.resolved, in.measured->plan, calibration);
-    li.min_tier_bytes = static_cast<uint64_t>(in.measured->plan.plan.kv_one_session.bytes);
+    li.min_tier_bytes = static_cast<uint64_t>(in.measured->plan.plan.host_kv_tier.slot_bytes);
     // One value for the host KV tier: the manifest's resources.host.kv_mib is what the launcher runs with, so the ledger
     // plans for exactly that. A calibration target that disagrees would make the ledger plan for a tier the run does not
     // get; refuse it rather than pick one.
@@ -765,11 +765,10 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     {
         // P1: measure now, at every manifest written: the cached plan and per-rank demand, the owner map, and the
         // host's live room. The retention target is the host KV tier the launcher runs with, over the tier's measured
-        // bytes per token, at most every session at full context.
+        // bytes per token, including retained finished conversations.
         const int64_t retention =
             retention_tokens(*plan, v.at("memory").at("host_kv_mib").get<int64_t>(),
-                             v.at("service").at("max_context").get<int64_t>(),
-                             v.at("service").at("max_sessions").get<int64_t>());
+                             v.at("service").at("max_context").get<int64_t>());
         const bool helpers = !r.manifest.at("process_helpers").empty();
         const Json sources = {
             {"engine_plan", plan->plan_json},

@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_002640_stateful-automatic-host-kv-siz_4677",
+  "files": [
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/configs/README.md",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md"
+  ],
+  "plan-item-ids": [
+    "RSC33"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Refine the useful-history cap in chg_20261203_002417_automatic-host-kv-tiers-use-av_5574 after checking PrefixCache's stateful lookup semantics: when checkpoint state exists, at most one independently resumable full context per planned checkpoint slot remains useful. Cap by that measured checkpoint-backed history rather than concurrent sessions, with per-context block rounding. Pure paged KV has no finite workload-history cap. Both retain the exact manifest byte bound and host-room bound. The two-session long-context regression with 72 checkpoint slots stays on at 163605 MiB.",
+  "timestamp-utc": "2026-12-03T00:26:40.466702Z",
+  "user-summary-candidate": "Stateful automatic host KV sizing retains finished history up to the planned checkpoint capacity instead of limiting it to concurrent sessions."
+}

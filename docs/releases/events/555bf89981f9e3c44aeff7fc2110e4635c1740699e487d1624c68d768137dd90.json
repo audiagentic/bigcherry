@@ -1,0 +1,26 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_002417_automatic-host-kv-tiers-use-av_5574",
+  "files": [
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/v2/p1_producer.cpp",
+    "engines/radiance/components/serving/v2/p1_producer_test.cpp",
+    "engines/radiance/components/serving/v2/p1_measurement.cpp",
+    "engines/radiance/components/serving/v2/p1_measurement_test.cpp",
+    "engines/radiance/components/serving/v2/native_measurement.cpp",
+    "engines/radiance/components/serving/v2/native_measurement_test.cpp",
+    "engines/radiance/configs/README.md",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md"
+  ],
+  "plan-item-ids": [
+    "RSC33"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Owner revision supersedes the sizing policy in chg_20261203_002028_automatic-host-kv-sizing-keeps_6947: remove the pool-plus-one threshold, which had no recorded rationale, and the concurrent working-set cap. Auto uses host room after consumers and checkpoints, bounded by exact manifest byte representation, and requires only one paged block. Propagate retained-history sizing through manifest retention targets and P1/native admission, removing concurrency refusals. Overlap keeps resident copies reclaimable; finished conversations add useful retained history independently of concurrency. Update CPU regression tests and documentation.",
+  "timestamp-utc": "2026-12-03T00:24:17.036598Z",
+  "user-summary-candidate": "Automatic host KV tiers use available host room for retained conversations even with small session counts or a tier smaller than the VRAM pool."
+}
