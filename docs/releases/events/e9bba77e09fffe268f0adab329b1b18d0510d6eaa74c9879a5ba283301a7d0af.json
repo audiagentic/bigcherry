@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_103510_h13-native-offline-preparation_3013",
+  "files": [
+    "docs/evidence/KAB02/native-stage.md"
+  ],
+  "plan-item-ids": [
+    "KAB03"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record H13 installed-pin native gfx1100 offline preparation: exact bundle/build/source identities, ABI47 versus upstream46, existing INT8 row implementation, absent matched receipts/artifacts and conditional existing-owner invocation. No build or device activity.",
+  "timestamp-utc": "2026-12-03T10:35:10.175046Z",
+  "user-summary-candidate": "H13 native offline preparation manifest identifies receipt/platform decisions required before a coordinated matched gfx1100 build."
+}

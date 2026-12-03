@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_102630_integrate-the-merged-canonical_3891",
+  "files": [
+    "tools/lab/radiance/legacy_lane_h13a.md",
+    "docs/evidence/H13a/README.md",
+    "docs/evidence/H13a/proof.json",
+    "docs/planning/active/run-kernel-ab/KAB03.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "KAB03",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "H04 PR #2140 confirmed merged after initial pending observation. Fetched and locally merged origin/main 62ec51273 with --no-commit, preserving main H13 planning/review history and reapplying owned disposition/finish notes. Canonical H04 module integrated explicitly, no copied implementation. Final masked canonical lab/docs/disposition: 592 passed, 12 skipped, 279 subtests; only two unchanged native KLD reference-arm failures owned by queue-3/40. Independent finish reviews closed; KAB03 remains pending for hardware qualification. Existing HIP/header/build hashes unchanged; no HIP rebuild, GPU, commit or push.",
+  "timestamp-utc": "2026-12-03T10:26:30.027810Z",
+  "user-summary-candidate": "Integrate the merged canonical route fixture into the experimental legacy W4H2 offline recipe; device parity and whole-chain qualification remain pending."
+}

@@ -1,6 +1,6 @@
 # RUM19 F0 and F1: identities, Runner consumer register, host-only native build
 
-> **F0 lane/row register candidate (2026-12-03, independent review RV4953).**
+> **F0 lane/row register candidate (2026-12-03, independent review RV9806).**
 > [Lane/row v2](preservation-register-lanes-v2.md) and the [companion A2 table](qbig-register-a2-corrections.md)
 > are now prepared with [direct source verification and validation limits](register-v2-verification.md).
 > This is a documentation candidate: the full masked core/lab gate has two existing recipe-arm failures;

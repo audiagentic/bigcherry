@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "environment": {
+    "ROCR_VISIBLE_DEVICES": "99",
+    "HIP_VISIBLE_DEVICES": "99"
+  },
+  "checks": [
+    {
+      "name": "H04, docs/catalog and tooling boundaries",
+      "command": "PYTHONPATH=tools python -m pytest -q tools/tests/lab/test_kbench_route_fixture.py tools/tests/test_docs_catalog.py tools/tests/core/test_tooling_boundaries.py",
+      "exit": 0,
+      "passed": 72,
+      "subtests_passed": 75
+    },
+    {
+      "name": "Read-only H13a reference with current H04",
+      "command": "H04_ROUTE_TOOL=$TASK_TREE/tools/lab/radiance/kbench_route_fixture.py BC_WORK_ROOT=$TASK_SCRATCH OPENBLAS_NUM_THREADS=1 python -m pytest -q $H13A_TREE/tools/tests/lab/test_w4_decode_cell.py",
+      "exit": 0,
+      "passed": 12,
+      "subtests_passed": 43,
+      "integration": "PR2143 still open at inspection; not main availability"
+    },
+    {
+      "name": "Initial lab invocation",
+      "command": "PYTHONPATH=tools TMPDIR=$TASK_TREE/artifacts/lab/h13-fixture-bridge python -m pytest -q tools/tests/lab",
+      "exit": 1,
+      "passed": 557,
+      "failed": 8,
+      "skipped": 12,
+      "subtests_passed": 236,
+      "interpretation": "Six failures induced by checkout-local temp directory; corrected external work-root temp invocation follows."
+    },
+    {
+      "name": "Masked lab with external work-root temp",
+      "command": "PYTHONPATH=tools TMPDIR=$TASK_EXTERNAL_TMP python -m pytest -q tools/tests/lab",
+      "exit": 1,
+      "passed": 563,
+      "failed": 2,
+      "skipped": 12,
+      "subtests_passed": 236,
+      "baseline_failures": [
+        "tools/tests/lab/test_job_files_use_serving.py::NativeJobFileTests::test_every_recipe_arm_file_is_what_the_recipe_writes",
+        "tools/tests/lab/test_native_kld_job.py::NativeKldJobTests::test_each_arm_file_is_the_base_config_with_its_changes"
+      ],
+      "interpretation": "Known native KLD queue-3/40 reference-arm configuration baseline mismatches; no source changed by this task."
+    },
+    {
+      "name": "Isolated actual native permutation at full cell geometry",
+      "exit": 0,
+      "native_source_mutations_detected": 6,
+      "logical_codes_checked": 32768000,
+      "synthetic_int8_bf16_outputs_checked": 12800,
+      "interpretation": "Tiny host C++ extraction only. No full native layout-hook, RKB or device execution."
+    },
+    {
+      "name": "Final docs/catalog and tooling recheck",
+      "exit": 0,
+      "passed": 14
+    }
+  ],
+  "local_receipt_sha256": {
+    "focused.log": "fc3edf0c5d4f215bcbf56bd159c43f8808ce2b8b8dc0ff71317aa8ff57dca505",
+    "h13a-reference.log": "1178f862045c20320d1dc7637d0bda48113c70f2b6612f38865df0a97c72b2a8",
+    "lab-external-tmp.log": "052b45dd993bfba85fa635e095223e2c2b51919a226a7cfec0c302d3716273f3",
+    "lab.log": "493d166ca551931b251348b85f10ea1eb610b4b62a15a16a62f928b4ec190d8a",
+    "native-layout.log": "064191ced4b4463b56e4689afc54ca8e72376d3d3a81c396d2ce7a0d5ac9cd75",
+    "final-docs.log": "9b81c18c25f3b6647995c4a0f6b5c161a72e0b31e97705ecb77102adea64f090"
+  },
+  "local_probe_sha256": "a3eb927f83cc7173ebebfb3ffdc7d6fc6fe01928fe4e8caafa3f4b48dd2c7755",
+  "new_lab_files": [],
+  "tool_disposition": "No new tracked lab files; unchanged.",
+  "common_bridge_ready": false,
+  "hardware_qualified": false,
+  "ready_to_ship_scope": "bounded source-backed missing-contract audit/proof only"
+}

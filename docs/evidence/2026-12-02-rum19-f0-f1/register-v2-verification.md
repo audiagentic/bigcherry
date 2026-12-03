@@ -1,6 +1,6 @@
 # RUM19 F0 register v2 — independent source verification
 
-2026-12-03; Planning review RV4953. Documentation candidate only. No GPU, commit or push.
+2026-12-03; Planning review RV9806. Documentation candidate only. No GPU, commit or push.
 RUM19 remains pending. This review admits neither device equality nor current performance,
 and does not freeze the matched W4 baseline or authorize H5 deletion.
 
@@ -102,7 +102,7 @@ E4M3 activation and parts/order handling. This avoids implying that every operan
 - Final candidate relative links resolve; all five preserved draft/external input hashes and all 40
   compact source/admission hashes are unchanged. Staged forbidden-term scan and diff whitespace
   checks pass.
-- Planning review RV4953 closed with documentation corrections incorporated and the failed full gate
+- Planning review RV9806 closed with documentation corrections incorporated and the failed full gate
   explicitly retained. Ledger event `chg_20261203_120629_prepared-the-corrected-lane-an_6892`
   recorded through authority; `sync_ledger` succeeded without warning.
 

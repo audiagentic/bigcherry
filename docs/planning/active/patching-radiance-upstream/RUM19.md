@@ -141,7 +141,17 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 H11 (shared board-energy adapter for the kbench evidence, offline lab only): a local 27B draft was independently reviewed and finished by Codex. Window-clipped counter accumulation, continuity and reset refusal, sparse-cadence and missing-read handling, source units, linear clock alignment, reuse of the existing unit_stress gpu_power.read_state, and an explicit record_energy call that feeds the shipped H10 EvidenceRun. Nine behavioural mutations are caught; the full masked lab suite has only the two stale native-arm KLD failures that predate it. Not proved: device energy support, sampling overhead, A/A noise; kbench_ab does not sample power automatically.
 
-2026-12-03 independent F0 register finish, review RV4953: prepared docs/evidence/2026-12-02-rum19-f0-f1/{preservation-register-lanes-v2.md,qbig-register-a2-corrections.md,register-v2-verification.md,register-v2-source-sha256.json}. Direct legacy/managed/native checks cover 19 lane/row entries and 26 A2 corrections; preserve UNKNOWN numerical/performance/selection gates and original external drafts. Documentation-only candidate; no GPU, commit or push. Full masked tools/tests/core + tools/tests/lab: 1095 passed, 12 skipped, 328 subtests passed, two existing recipe-arm consistency failures. All 35 relevant test/generator/config inputs match HEAD. Full gate not passed; ready to ship no. RUM19 and F0 baseline/device/retirement acceptance remain open; final targeted guard receipts in the verification page.
+2026-12-03 H04 (kbench route fixture decoder, typed manifest and checks, offline lab only): a local 27B draft was independently reviewed twice and finished by Codex. Standalone geometry bounds, offset types, summary arithmetic, source and content digest binding, bounded header-first reads, explicit byte order and per-section hashes, named I/O refusals; the capture format is verified against the worker source. Nine behavioural mutations are caught. Not proved: a real worker capture, device launch or route injection; the manifest is a decoder contract only.
+
+2026-12-03 H13a independent finish (KAB03): corrected host receipt acceptance of negative resource sizes and invalid device/PCI/warp metadata. Masked focused 12 tests and eight actual source mutants pass; broad preintegration 521 passed, 12 skipped, 204 subtests; two unchanged KLD reference-arm failures remain queue-3/40. KAB03 preserves mistaken local H13a KAB02 history through Planning; main H13 KAB02 untouched. H04 PR #2140 subsequently confirmed merged: fetched and merged origin/main with --no-commit, canonical H04 integration/revalidation underway. Existing HIP/source/binary compile hashes unchanged; no HIP rebuild/GPU/commit/push. Device caps/guards/output/event/determinism/conversion parity and whole-chain/native bridge remain unverified.
+
+H13a final canonical integration checkpoint: H04 owner PR #2140 merged, origin/main 62ec51273 fetched/merged with --no-commit. Canonical H04 explicitly selected from this checkout; no second implementation. Final masked lab/docs/disposition: 592 passed, 12 skipped, 279 subtests passed; only two unchanged native KLD reference-arm failures, queue-3/40. Independent KAB03 finish and RUM19 reviews closed with findings incorporated. Existing HIP source/build hashes unchanged; no HIP rebuild/GPU/commit/push. KAB03 remains pending for real device/card parity and native whole-chain bridge; RUM19 migration acceptance remains open.
+
+H13a offline gate independently assessed (KAB03/RV4956): offline lab merge ready: yes; hardware qualified: no. ready to ship: yes is scoped solely to opt-in measurement-only lab preparation. Fresh masked focused/H04/docs 76 passed/118 subtests and disposition/inventory 18 passed. No offline blocker found. Card parity/native bridge/full-chain measurement remain qualification/comparison gates. The unchanged queue-3/40 baseline failures do not block this lab-only merge. No code/hardware gate weakened; merge remains uncommitted, no push.
+
+2026-12-03 H05 independent finish (RV9803): W4NL64 scalar wave32 host model and layout adapter, exact codebook/TK04 all-256 checks, double-precision canonical-code oracle with derived accumulation allowance. Corrected loader geometry and K=64/192 refusals, added long-K lane reuse and adapter canaries. Eight compiled source mutants and sixteen runtime faults were rejected. Wrapper passed 1332 selftest and 630 pipeline checks. CPU contract evidence; native integration and device acceptance remain pending.
+
+Reviewed RUM19 lane and row register independent verification. Direct source review verified 19 lane and row entries and 26 A2 corrections; clarified eligibility, exactness and historical measurement scope while preserving UNKNOWN device acceptance. Prepared bounded host-only documentation. Targeted guards and mutation checks passed. Full shipping validation awaits the baseline YAML repair. Review RV9806.
 
 ## Change Log
 
@@ -203,4 +213,12 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - RV4952
 - 2026-12-03T09:19:34.938551+00:00 (updated-by): Updated: section:notes
 - RV4953
-- 2026-12-03T12:05:19.526073+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T09:40:47.330963+00:00 (updated-by): Updated: section:notes
+- RV4955
+- 2026-12-03T10:24:12.291125+00:00 (updated-by): Updated: section:reviews, section:notes
+- 2026-12-03T10:26:12.256788+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T10:32:28.004056+00:00 (updated-by): Updated: section:notes
+- RV9803
+- 2026-12-03T11:41:41.016902+00:00 (updated-by): Updated: section:notes
+- RV9806
+- 2026-12-03T12:29:56.605714+00:00 (updated-by): Updated: section:notes

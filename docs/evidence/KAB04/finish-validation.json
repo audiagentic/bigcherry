@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "scope": "independent supplied-source audit and synthetic host proof only",
+  "review_id": "RV9802",
+  "environment": {
+    "ROCR_VISIBLE_DEVICES": "99",
+    "HIP_VISIBLE_DEVICES": "99"
+  },
+  "historical_retained_hashes": "All native/repository source hashes and retained log/probe/operand/output/proof hashes verified; original receipts unchanged.",
+  "current_read_only_h13a_sha256": {
+    "tools/lab/radiance/w4_decode_cell.py": "5e4dae11860cab7aa73fe7f29003ae1785577b69e00e3b7ef17e94ae8f83f4bf",
+    "tools/lab/radiance/legacy_lane_h13a.md": "388aa7c165a30f5840aaf1d9b99e5faf70cab5b68e46984ca3529a004ff80163",
+    "tools/lab/radiance/legacy_lane_bench_contract.h": "e2d439836cbaff3423e1ef06fddbd6bc3b5d67de7915cec77d7ad41e35f53e92",
+    "tools/tests/lab/test_w4_decode_cell.py": "1f0e1c6c5eb780e76c0319e3a1f0714144727976a69b698fd44439a18d79fead"
+  },
+  "fresh_proof": {
+    "sha256": "3ea1d1142bd30bd68a39aeeab57f68d1def49a01fe6a43ae14c124beff43dfed",
+    "only_difference_from_historical_proof": [
+      "h13a_sha256"
+    ],
+    "mutants_detected": 6,
+    "logical_codes_checked": 32768000,
+    "synthetic_outputs_checked": 12800,
+    "operand_sha256": "7753b8aa1735b5aa02565103ffae84671df27c08839d461c4c1e7db7e0bdbfef",
+    "output_sha256": "d8a7d2c24cd6f20d9246efe165f99b5734f1714c24160bf6ebbf8156f963127a"
+  },
+  "checks": [
+    {
+      "name": "current read-only H13a with current H04",
+      "command": "H04_ROUTE_TOOL=$TASK_TREE/tools/lab/radiance/kbench_route_fixture.py BC_WORK_ROOT=$TASK_SCRATCH OPENBLAS_NUM_THREADS=1 PYTHONPATH=tools python -m pytest -q $H13A_TREE/tools/tests/lab/test_w4_decode_cell.py",
+      "exit": 0,
+      "passed": 12,
+      "subtests_passed": 43,
+      "log_sha256": "bb576e57338ebdcedff14697cfec6c11bd01bc04944b12b8a4ceabaee1331c58"
+    },
+    {
+      "name": "fresh extracted actual native permutation mutants",
+      "exit": 0,
+      "log_sha256": "3ea1d1142bd30bd68a39aeeab57f68d1def49a01fe6a43ae14c124beff43dfed"
+    },
+    {
+      "name": "required core, lab and docs catalog",
+      "command": "PYTHONPATH=tools TMPDIR=$TASK_EXTERNAL_TMP python -m pytest -q tools/tests/core tools/tests/lab tools/tests/test_docs_catalog.py",
+      "exit": 1,
+      "passed": 1157,
+      "failed": 2,
+      "skipped": 12,
+      "subtests_passed": 403,
+      "log_sha256": "6d0fc78bbe2e833f50a01b25394205e6c6684b3bb522894d0da9d15f4ed4dbcf",
+      "baseline_failures": [
+        "tools/tests/lab/test_native_kld_job.py::NativeKldJobTests::test_each_arm_file_is_the_base_config_with_its_changes",
+        "tools/tests/lab/test_job_files_use_serving.py::NativeJobFileTests::test_every_recipe_arm_file_is_what_the_recipe_writes"
+      ],
+      "interpretation": "Known queue-3/40 native KLD reference-arm baseline mismatches; no extra failures. These are separate from PR2143 failed CI and do not waive it."
+    },
+    {
+      "name": "final docs catalog and tooling recheck",
+      "command": "PYTHONPATH=tools TMPDIR=$TASK_EXTERNAL_TMP python -m pytest -q tools/tests/test_docs_catalog.py tools/tests/core/test_tooling_boundaries.py",
+      "exit": 0,
+      "passed": 14,
+      "log_sha256": "b802e58bf11b89e3e0631abbc730b18af80ee3066107c89cde39a68fd913a26e"
+    }
+  ],
+  "integration": {
+    "pr": 2143,
+    "state": "OPEN",
+    "merged_at": null,
+    "observed_checks": "core-offline and ci-pass FAILURE; coordinator repair is external",
+    "main_integration_performed": false
+  },
+  "new_tools_lab_files": [],
+  "tool_disposition": "No new tools/lab files, including markdown. Existing-owner audit docs under docs/evidence only.",
+  "ready_to_ship": false,
+  "common_bridge_ready": false,
+  "hardware_qualified": false,
+  "remaining_gate": "Actual PR2143 merge, safe main integration and lifecycle collision inspection. Native owner proposal remains unimplemented/unapproved."
+}

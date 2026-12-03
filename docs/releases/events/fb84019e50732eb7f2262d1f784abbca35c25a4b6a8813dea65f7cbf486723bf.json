@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261203_104147_reviewed-the-offline-native-st_5162",
+  "files": [
+    "docs/evidence/KAB02/native-stage.md",
+    "docs/planning/completed/run-kernel-ab/KAB05.md",
+    "docs/planning/completed/run-kernel-ab/reviews/KAB05/RV9801.md"
+  ],
+  "plan-item-ids": [
+    "KAB05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Independent offline manifest review transferred erroneous local KAB03 to KAB05 through Planning authority with full original content/history; canonical H13a KAB03 and fixture bridge KAB04 untouched. Original write-once event chg_20261203_103510_h13-native-offline-preparation_3013 remains unchanged: its KAB03 link refers historically to this offline manifest now KAB05, not H13a. Added exact launcher geometry/operand requirements, source anchors, runtime build versus private staging-export limit and open PR2143 integration gate. Installed/upstream hashes and CLI parser/refusal verified; docs/catalog 4 pass; no build/device/install/publication.",
+  "timestamp-utc": "2026-12-03T10:41:47.328325Z",
+  "user-summary-candidate": "Reviewed the offline native staging manifest and clarified its prerequisites; native artifacts and device readiness remain blocked on lead decisions and later work."
+}

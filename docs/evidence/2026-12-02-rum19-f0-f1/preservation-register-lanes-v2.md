@@ -1,6 +1,6 @@
 # RUM19 F0 — lane and row preservation register v2
 
-Independently checked documentation candidate, 2026-12-03; review RV4953. This is a static preservation
+Independently checked documentation candidate, 2026-12-03; review RV9806. This is a static preservation
 inventory, not F0 baseline freeze, H3/H5 acceptance or device qualification. Numerical, scheduling,
 selection and performance parity remain UNKNOWN wherever no admitted comparison is supplied.
 

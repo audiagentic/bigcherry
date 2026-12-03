@@ -1,6 +1,6 @@
 # RUM19 F0 — companion A2 corrections
 
-Independently checked documentation candidate, 2026-12-03; review RV4953.
+Independently checked documentation candidate, 2026-12-03; review RV9806.
 
 This preserves the corrected 26-row A2 table from the external author report. “What changed”, ★,
 “this session” and “A2 pass” describe the historical A2/A3 work, not work performed by this reviewer.
