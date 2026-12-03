@@ -149,7 +149,9 @@ H13a final canonical integration checkpoint: H04 owner PR #2140 merged, origin/m
 
 H13a offline gate independently assessed (KAB03/RV4956): offline lab merge ready: yes; hardware qualified: no. ready to ship: yes is scoped solely to opt-in measurement-only lab preparation. Fresh masked focused/H04/docs 76 passed/118 subtests and disposition/inventory 18 passed. No offline blocker found. Card parity/native bridge/full-chain measurement remain qualification/comparison gates. The unchanged queue-3/40 baseline failures do not block this lab-only merge. No code/hardware gate weakened; merge remains uncommitted, no push.
 
-2026-12-03 queue-3/40 baseline native-KLD finish (RV9802): regenerated three stale arm YAMLs using existing recipes, inheriting #2064 host KV overlap/early publication/auto sizing. compat and attn-native remain required direct job configs; reference remains distinct three-rank layout. Old HEAD fixtures independently reproduce both unchanged test failures. Final both-device-mask-99 verification: focused 19 passed/1 skipped/12 subtests; core 590 passed/167 subtests; lab 571 passed/18 skipped/268 subtests; docs/catalog 4 passed; explicit generated-arm check and diff whitespace check pass. Historical process cleanup flake did not recur. Ready to ship yes for baseline config maintenance only. No tests weakened, GPU, commit or push; migration/hardware gates unchanged. Ledger event chg_20261203_121325_refresh-native-kld-lab-arm-con_4279 recorded and sync clean.
+2026-12-03 H05 independent finish (RV9803): W4NL64 scalar wave32 host model and layout adapter, exact codebook/TK04 all-256 checks, double-precision canonical-code oracle with derived accumulation allowance. Corrected loader geometry and K=64/192 refusals, added long-K lane reuse and adapter canaries. Eight compiled source mutants and sixteen runtime faults were rejected. Wrapper passed 1332 selftest and 630 pipeline checks. CPU contract evidence; native integration and device acceptance remain pending.
+
+Native-KLD baseline fixture repair independently accepted (RV9805). Refresh generated reference and both direct job YAMLs against current base/recipes. Both prior failures reproduced on old fixture bytes; generator check and full masked core/lab pass on the corrected branch. No device claim or migration acceptance.
 
 ## Change Log
 
@@ -216,5 +218,7 @@ H13a offline gate independently assessed (KAB03/RV4956): offline lab merge ready
 - 2026-12-03T10:24:12.291125+00:00 (updated-by): Updated: section:reviews, section:notes
 - 2026-12-03T10:26:12.256788+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T10:32:28.004056+00:00 (updated-by): Updated: section:notes
-- RV9802
-- 2026-12-03T12:15:45.164587+00:00 (updated-by): Updated: section:notes
+- RV9803
+- 2026-12-03T11:41:41.016902+00:00 (updated-by): Updated: section:notes
+- RV9805
+- 2026-12-03T12:27:07.181842+00:00 (updated-by): Updated: section:notes

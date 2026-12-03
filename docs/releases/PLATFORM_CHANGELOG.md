@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.31.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.2...bc-platform-2.31.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** add a scalar W4NL64 host reference ([#2150](https://github.com/audiagentic/bigcherry/issues/2150)) ([2b03952](https://github.com/audiagentic/bigcherry/commit/2b039525772886b024c9d30523890c735d2f6489))
+
+## [2.30.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.1...bc-platform-2.30.2) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** accept observed gfx1030 W4H2 wave32 receipts ([#2148](https://github.com/audiagentic/bigcherry/issues/2148)) ([2a078ef](https://github.com/audiagentic/bigcherry/commit/2a078eff9c103b005cc07e6053e6380de494dd80))
+
 ## [2.30.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.0...bc-platform-2.30.1) (2026-12-03)
 
 
