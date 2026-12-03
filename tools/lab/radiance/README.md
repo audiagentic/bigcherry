@@ -453,6 +453,66 @@ This proves only the CPU pilot. No plugin, libref, native relayout, row selectio
 INT8, device arithmetic, concurrency, full-chain M=129, or performance is tested.
 `--rows-only` and `--fixture` explicitly refuse pending later slices.
 
+## W4NL64 host reference (RUM19 H05)
+
+`w4nl64-hostref.cpp` is a standalone scalar host reference and layout adapter for the
+W4NL64 (`w4nl64a8h`) packed-fp16 decode form. It reproduces `lane_moe_gemv_w4h2`'s kernel
+order (moe-remote/moe_lane_gemm.h:377-458) with file:line: the TK04 exact E4M3→f16
+activation staging (all 256 codes, denormal pass-through of codes 1..7, finite ±480 for
+0x7F/0xFF), the 16-entry codebook in its exact f16 bits, 16 fdot2 per 32-element group,
+the per-64 E4M3 weight scale times 2^-13 and per-128 f32 activation scale fold, the
+five-step wave32 shfl_down fold, one bf16 narrow, the GU part/column mapping and the expert
+parity/entry selection, plus the no-write refusals (grid past `off[experts]`, `n_base >= N`
+or `K % 64`, missing code or scale plane). It is judged against an independent
+double-precision oracle that reads the canonical codes (never the stored bytes or the
+reference's accessors), with an envelope derived from the counted f32 roundings
+(`c = 19*K/32 + 5`, `u32 = 2^-24`, plus one bf16 half-ulp and
+a double-precision oracle-rounding allowance) — not fitted to output.
+The layout adapter mirrors `moew4_permute` (libr4d/r4d_layout.cpp:1116-1129, inverse at
+:1168): the two step swaps, pinned by hand bytes (`40 51 62 73 C8 D9 EA FB` for codes
+0..15), an independent element-form store/load, 20k random roundtrips and a wrong-order
+non-tautology check; the plane contracts (table value-for-value, second level exactly
+2^-13, `[N][K/64]` scale plane stored unchanged) are refused by name. The toy GU classes
+are 256×128 and 128×128 (parts 2), down 128×256 and 128×128 (parts 1) and the miniature
+roundtrip fixture is 32×128 and 16×128 (parts 2, pitch 16): test geometries, not production
+model constants. The default-group plane validator also enforces positive N/K, N divisible
+by 16 and K divisible by 128 (r4d_layout.cpp:100-107; r4d_args.h:229,245).
+K=64/192 pass the raw kernel K%64 predicate but leave a required activation scale
+unstaged (:407 before :447); host execution refuses them. A long-K test crosses
+the U=4 lane-reuse boundary. This model establishes only wave32 host behavior.
+
+```bash
+bash tools/lab/radiance/w4nl64-hostref.sh "$OUT"
+# Or run an already built reference:
+"$OUT/w4nl64-hostref" --selftest
+"$OUT/w4nl64-hostref" --pipeline --tokens 1,4,9 --seed 17
+PYTHONPATH=tools python3 -m pytest tools/tests/lab/test_w4nl64_hostref.py
+```
+
+The wrapper masks devices and compiles with C++20 and warnings as errors.
+`--selftest` covers the hand values, all 256 E4M3 codes in three cross-checked decoders,
+TK04 widening (scalar and packed forms), the codebook in f32 and f16 bits, the layout
+adapter, the plane contracts, a two-group hand dot (exact bf16 bits), exact power-of-two
+scale dots across rows/entries/classes/groups, the envelope (accepts the model, rejects a
+2× error, stays tight on a sparse row), the miniature fixture roundtrip (adapter
+agreement, step inverse, unchanged scale plane, canary padding, bit-identical replay,
+oracle envelope), the refusals (missing planes, a launched grid row past the routed
+count, `K % 64`), the non-finite-reference guard and sixteen named faults on a
+denormal-dominated sensitive geometry where each one is guaranteed to bite. `--pipeline`
+runs the clean reference on the toy shapes against the oracle with three bit-identical
+repeats; `--pipeline-fault NAME` injects one fault and must exit 1 with a named failure
+(`nibble`, `sign`, `ftz`, `e4m3nan`, `group`, `ascale`, `unit`, `parity`, `expert`,
+`part`, `coef`, `canonical`, `noscale`, `nocodes`, `unwritten`, `redzone`). The live
+output has adjacent 128-cell canaries on both sides; dropped slots are zero rows,
+unowned class-padding columns are zero and nothing is written past the live view.
+pytest compiles source mutants (inverse layout step order, a TK04 bit shift, an
+off-by-one weight-scale row, weight-scale group, part column, second level, positive dimensions,
+and lane reuse) and requires the named selftest failures. Invalid
+configurations exit 2. The one host-unverifiable rounding assumption (each `fdot2` is
+one f32 rounding, the AMDGPU V_DOT2 model) is counted in the envelope; the f32/f16
+operands are exact, so it is the only per-product rounding. This proves only the CPU
+reference. No plugin, no native row, no INT8, no device arithmetic and no performance.
+
 ## H08 lane quant + reduce chain oracle (RUM19)
 
 `h08_lane_oracle.h` is a header-only C++17 scalar host reference of the legacy

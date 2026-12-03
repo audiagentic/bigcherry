@@ -149,6 +149,8 @@ H13a final canonical integration checkpoint: H04 owner PR #2140 merged, origin/m
 
 H13a offline gate independently assessed (KAB03/RV4956): offline lab merge ready: yes; hardware qualified: no. ready to ship: yes is scoped solely to opt-in measurement-only lab preparation. Fresh masked focused/H04/docs 76 passed/118 subtests and disposition/inventory 18 passed. No offline blocker found. Card parity/native bridge/full-chain measurement remain qualification/comparison gates. The unchanged queue-3/40 baseline failures do not block this lab-only merge. No code/hardware gate weakened; merge remains uncommitted, no push.
 
+2026-12-03 H05 independent finish (RV9803): W4NL64 scalar wave32 host model and layout adapter, exact codebook/TK04 all-256 checks, double-precision canonical-code oracle with derived accumulation allowance. Corrected loader geometry and K=64/192 refusals, added long-K lane reuse and adapter canaries. Eight compiled source mutants and sixteen runtime faults were rejected. Wrapper passed 1332 selftest and 630 pipeline checks. CPU contract evidence; native integration and device acceptance remain pending.
+
 H08 independent finish (RV9804): corrected the OutputLane packed scale-row stride and checked exact-size varying-row/chunk inputs, metadata refusals and cancellation-sensitive slot-order reduction. Passed 826207 normal and ASan/UBSan host assertions, seven behavioral source mutations and 35 docs/catalog tests. Masked core/lab passed apart from the two known baseline reference-arm failures. No device acceptance; broader RUM19 remains pending.
 
 ## Change Log
@@ -216,5 +218,6 @@ H08 independent finish (RV9804): corrected the OutputLane packed scale-row strid
 - 2026-12-03T10:24:12.291125+00:00 (updated-by): Updated: section:reviews, section:notes
 - 2026-12-03T10:26:12.256788+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T10:32:28.004056+00:00 (updated-by): Updated: section:notes
-- RV9804
-- 2026-12-03T12:12:26.399583+00:00 (updated-by): Updated: section:notes
+- RV9803
+- 2026-12-03T11:41:41.016902+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T12:27:12.144907+00:00 (updated-by): Updated: section:notes
