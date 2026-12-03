@@ -135,6 +135,8 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 H07 (L3 legacy lane microbench, second piece): the measurement-only adapter now also covers the W4H2 DOWN projection and the OutputLane RB8 and Quad16 RB16 prefill kernels for GU and DOWN, with contract additions (geometry, alignment, LDS, capability refusals with named messages) and compile-only launch skeletons that instantiate the production templates with the production template arguments and grids. Opt-in standalone target, no device execution path, no executor linkage. Masked gfx1100 and gfx1030 HIP compile and link pass; host contract tests with mixed DOWN widths, prefill grids and named mutations pass; fourteen CLI positive and refusal checks pass. NOT proved: numerical correctness, timing, device eligibility, replay fidelity. Deleted with the legacy executor at H5.
 
+2026-12-03 F3 slice S05 (native missing-route completeness, design plus a discrete CPU test; independently reviewed, accepted with no required changes). docs/design/f3-native-route-completeness.md maps the READ native MoeQ declare, pass and step and the BcMoeRemote after_route and merge seams to PROPOSED independent pre-mask expectations, immutable ticket and ownership binding, input validation and per-chunk and final pre-reader gates. The native helper executor does not exist: the worker lanes use the legacy Runner enqueue_lane and sync_lane, and the CPU worker uses compute_host, not MoeQ, so no native helper completion, hang or stale-row characterization is claimed. The new discrete r3_f3_native_route_seam_test exercises the real shared matches_request predicate and the proposed model: matching identity accepts all four single-slot omissions, the model refuses with exact keys, full and stale controls pass. Predicate and model coverage only, not declare, step or kernel coverage. Open: the request-to-native-Ctx and result binding and CPU test integration. F3 acceptance stays OPEN.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -189,3 +191,4 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - RV4947
 - 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T04:10:50.015504+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T04:40:25.939279+00:00 (updated-by): Updated: section:notes
