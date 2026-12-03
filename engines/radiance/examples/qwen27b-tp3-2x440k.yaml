@@ -7,7 +7,8 @@
 #     full-length sessions running at once.
 #   - The GPU KV cache holds about 2.13 sessions of this length, so two full sessions fit with little room for a third prompt
 #     or for cached prefixes.
-#   - The host KV tier turns itself off at this size (host-kv-mib: auto sizes it from the measured plan and the host's room).
+#   - The host KV tier here is a fixed 61440 MiB, the size that starts quickly on the 188 GiB lab host; 'auto' sizes it
+#     to 1.5x the VRAM KV cache within the host's room after a system reserve (see engines/radiance/configs/README.md).
 #
 # Start it (a GPU lease is held while it runs; see tools/lab/radiance/README.md, "Lab serving windows"):
 #   bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engines/radiance/examples/qwen27b-tp3-2x440k.yaml \
@@ -80,5 +81,5 @@ x-bigcherry:
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
-  # The host KV tier is sized by bc-serve from the measured plan and the host's room (host-kv-mib: auto).
-  memory: {host-pool-mib: 0, host-kv-mib: auto}
+  # The host KV tier: a fixed amount in MiB, 'auto' (1.5x the VRAM KV cache within the room) or '<n>x kv' / '<n>x session'.
+  memory: {host-pool-mib: 0, host-kv-mib: 61440}

@@ -148,6 +148,7 @@ struct Fixture {
         }
         write(root / "proc/meminfo", "MemTotal:       134217728 kB\n"
                                      "MemAvailable:    94371840 kB\n"
+                                     "MemFree:         94371840 kB\n"
                                      "SwapTotal:       8388608 kB\n");
         fs::create_directories(root / "dev/shm");
         // A v2 cgroup with a limit at the leaf and none above; memlock limited, no CAP_IPC_LOCK;
@@ -528,27 +529,27 @@ void calibration_store(Fixture& t) {
 }
 
 void host_reserve(Fixture& t) {
-    // 128 GiB fixture: 5% of 131072 MiB is 6554 MiB, above the 4096 MiB floor.
+    // 128 GiB fixture: the contract system default is 20%; calibrated floors can only raise it.
     auto r = tresolve(t.standard(), t.facts);
-    assert(r.values.at("memory").at("host_reserve_mib") == 6554);
-    assert(r.values.at("engine").at("host_headroom_mib") == 6554);
+    assert(r.values.at("memory").at("host_reserve_mib") == 26215);
+    assert(r.values.at("engine").at("host_headroom_mib") == 26215);
     assert(r.provenance.at("engine.host_headroom_mib").at("inputs") ==
            Json::array({"memory.host_reserve_mib"}));
     const Json& p = r.provenance.at("memory.host_reserve_mib");
     assert(p.at("origin") == "calibrated");
     assert(p.at("source").get<std::string>().find(
                "calibrated (seed: 2026-11-02) calibration.host_reserve.floor_mib") != std::string::npos);
-    assert(p.at("inputs").size() == 3);
+    assert(p.at("inputs").size() == 4);
     // The site may only raise it.
     auto opts = t.standard();
     opts.site =
         t.file("floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                       "\"\nradiance_home = \"/runtime\"\n"
                                       "[handoff]\nheat = \"/heat.hot-first\"\nhistogram = \"/heat.live\"\n"
-                                      "[hard_floors.memory]\nhost_reserve_mib = 8192\n" +
+                                      "[hard_floors.memory]\nhost_reserve_mib = 32768\n" +
                                       std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     r = tresolve(opts, t.facts);
-    assert(r.values.at("memory").at("host_reserve_mib") == 8192);
+    assert(r.values.at("memory").at("host_reserve_mib") == 32768);
     assert(r.provenance.at("memory.host_reserve_mib").at("origin") == "site");
     opts.site =
         t.file("low-floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
@@ -557,7 +558,7 @@ void host_reserve(Fixture& t) {
                                           "[hard_floors.memory]\nhost_reserve_mib = 1024\n" +
                                           std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     r = tresolve(opts, t.facts);
-    assert(r.values.at("memory").at("host_reserve_mib") == 6554);
+    assert(r.values.at("memory").at("host_reserve_mib") == 26215);
     opts.site =
         t.file("bad-floor-site.toml", "[engine]\nmodel = \"" + (t.root / "model.rad").string() +
                                           "\"\nradiance_home = \"/runtime\"\n"
@@ -566,20 +567,36 @@ void host_reserve(Fixture& t) {
                                           std::string("[layout]\nname = \"flashnext-4gpu\"\n"));
     fail(opts, t.facts, "unknown floor hard_floors.memory.host_pool_mib");
     opts = t.standard();
-    opts.profile = t.file("floor-profile.toml", "[hard_floors.memory]\nhost_reserve_mib = 8192\n");
+    opts.profile = t.file("floor-profile.toml", "[hard_floors.memory]\nhost_reserve_mib = 32768\n");
     fail(opts, t.facts, "hard_floors: site-only");
     opts = t.standard();
     opts.sets = {"memory.host_reserve_mib=1"};
     fail(opts, t.facts, "derived, cannot override");
+    // Authored fractional/fixed reserve survives config validation and resolves to integer MiB for JCS.
+    opts = t.standard();
+    opts.sets = {"memory.host_system_reserve=0.25"};
+    r = tresolve(opts, t.facts);
+    assert(r.values.at("memory").at("host_system_reserve") == 32768);
+    assert(r.values.at("memory").at("host_reserve_mib") == 32768);
+    assert(r.provenance.at("memory.host_system_reserve").at("source").get<std::string>().find("0.25") != std::string::npos);
+    opts.sets = {"memory.host_system_reserve=40960"};
+    assert(tresolve(opts, t.facts).values.at("memory").at("host_reserve_mib") == 40960);
+    opts.sets = {"memory.host_system_reserve=1.1"};
+    fail(opts, t.facts, "memory.host_system_reserve");
+    opts.sets = {"memory.host_kv_mib=2x session"};
+    r = tresolve(opts, t.facts);
+    assert(r.host_kv_request == "2x session" && r.values.at("memory").at("host_kv_mib") == bc::serving::kHostKvProbeMib);
+    opts.sets = {"memory.host_kv_policy=auto"};
+    fail(opts, t.facts, "unknown key memory.host_kv_policy");
     // A refit in the calibration cache moves the reserve, and explain names the cache.
     opts = t.standard();
     opts.calibration_cache =
         t.file("reserve-refit.toml",
                "schema_version = 1\n[[entry]]\nkey = \"calibration.host_reserve.total_fraction_ppm\"\n"
-               "match = { layout = \"flashnext-4gpu\" }\nvalue = 100000\nseeded = \"2026-12-01\"\nevidence = "
+               "match = { layout = \"flashnext-4gpu\" }\nvalue = 300000\nseeded = \"2026-12-01\"\nevidence = "
                "\"refit\"\n");
     r = tresolve(opts, t.facts);
-    assert(r.values.at("memory").at("host_reserve_mib") == 13108);
+    assert(r.values.at("memory").at("host_reserve_mib") == 39322);
     assert(r.provenance.at("memory.host_reserve_mib")
                .at("source")
                .get<std::string>()
@@ -594,7 +611,7 @@ void host_ledger_plan() {
     constexpr uint64_t MiB = 1048576;
     // The measured host (flashnext-4gpu, 2026-11-02): 94082 MiB RAM, 83020 MiB available, pin cap 91076 MiB.
     Json host = {{"mem_total_mib", 94082},
-                 {"mem_available_mib", 83020},
+                 {"mem_available_mib", 83020}, {"mem_free_mib", 83020},
                  {"memory_cgroups", Json::array()},
                  {"memlock", {{"limit_mib", nullptr}, {"cap_ipc_lock", false}}},
                  {"amdgpu_pin", {{"loaded", true}, {"lifted", false}, {"cap_mib", 91076}}}};
@@ -613,7 +630,7 @@ void host_ledger_plan() {
     assert(l.explain.at("host_kv_why").get<std::string>().find("MemAvailable") != std::string::npos);
     assert(l.explain.at("checkpoints").at("why").get<std::string>().find("calibrated share (want)") !=
            std::string::npos);
-    assert(l.explain.at("limits").size() == 2);
+    assert(l.explain.at("limits").size() == 3);
     // The floor share plans only the floor and the tier takes the difference.
     in.checkpoints.share = "floor";
     l = bc::serving::host_ledger(in);
@@ -778,37 +795,147 @@ void host_ledger_plan() {
     rejects(bad, "arch: unknown member");
 }
 
-// RSC26: `memory.host_kv_policy = auto`. Round figures, not a model's.
-void host_kv_auto_rule() {
-    using bc::serving::host_kv_auto;
-    using bc::serving::HostKvDemand;
+// Extreme byte counts must refuse rather than wrap into apparently empty room.
+void host_ledger_overflow() {
+    using namespace bc::serving;
     constexpr uint64_t MiB = 1048576;
-    const HostKvDemand d{MiB, 16};
-    auto s = host_kv_auto(d, 100000);
-    assert(s.mib == 100000 && s.why.starts_with("all the host room"));
-    // Even below the old pool threshold, any complete block makes a useful tier.
-    assert(host_kv_auto(d, 119).mib == 119);
-    assert(host_kv_auto(d, 1).mib == 1);
-    s = host_kv_auto(d, 0);
-    assert(s.mib == 0 && s.why.find("cannot hold one paged KV block") != std::string::npos);
-    // 27B: max_sessions=2, max_context=450560, pool=959488 (~2.13 contexts).
-    // Pool and concurrency no longer enter the demand; 72 checkpoint slots also retain finished history.
-    s = host_kv_auto({802816, 16, 72, 450560}, 163605);
-    assert(s.mib == 163605 && s.mib > 43120 && s.why.starts_with("all the host room"));
-    assert(host_kv_auto({802816, 16, 72, 450560}, 1).mib == 1);
-    // Checkpoints, not concurrent sessions, bound independently resumable stateful histories.
-    s = host_kv_auto({MiB, 16, 8, 321}, 100000);
-    assert(s.mib == 8 * 21 && s.why.starts_with("the checkpoint-backed history capacity"));
-    assert(host_kv_auto({MiB + 1, 16, 8, 320}, 100000).mib == 161);
-    assert(host_kv_auto({MiB + 1, 16}, 1).mib == 0);
-    assert(host_kv_auto({MiB + 1, 16}, 2).mib == 2);
+    LedgerInputs base;
+    base.host_facts = {{"mem_available_mib", 1024}, {"mem_free_mib", 1024},
+                       {"memory_cgroups", Json::array()}, {"amdgpu_pin", {{"loaded", false}}},
+                       {"memlock", {{"limit_mib", nullptr}, {"cap_ipc_lock", false}}}};
+    const auto refuses = [&](const LedgerInputs& in, const std::string& name) {
+        bool refused = false;
+        try { (void)host_ledger(in); }
+        catch (const std::runtime_error& e) {
+            const std::string why(e.what());
+            refused = why.find("overflow") != std::string::npos && why.find(name) != std::string::npos;
+        }
+        assert(refused);
+    };
+    auto in = base;
+    in.checkpoints = {uint64_t{1} << 63, 2, 2, "measured", "want", "plan"};
+    refuses(in, "checkpoint");
+    in = base;
+    in.consumers = {{"enormous", UINT64_MAX}, {"one_more", 1}};
+    refuses(in, "one_more");
+    in = base;
+    in.reserve_mib = uint64_t{1} << 44;
+    refuses(in, "host_reserve_mib");
+    for (const auto* field : {"mem_available_mib", "mem_free_mib"}) {
+        in = base;
+        in.host_facts[field] = uint64_t{1} << 44;
+        refuses(in, field == std::string("mem_free_mib") ? "MemFree" : "MemAvailable");
+    }
+    in = base;
+    in.host_facts["memory_cgroups"].push_back({{"dir", "fixture"}, {"room_mib", uint64_t{1} << 44}});
+    refuses(in, "cgroup");
+    in = base;
+    in.host_facts["amdgpu_pin"] = {{"loaded", true}, {"lifted", false}, {"cap_mib", uint64_t{1} << 44}};
+    refuses(in, "pin cap");
+    in = base;
+    in.host_facts["memlock"]["limit_mib"] = uint64_t{1} << 44;
+    refuses(in, "MEMLOCK");
+    // Ceiling MiB conversion itself must be safe at UINT64_MAX.
+    in = base;
+    in.consumers = {{"enormous", UINT64_MAX}};
+    try { (void)host_ledger(in); assert(false); }
+    catch (const std::runtime_error& e) {
+        assert(std::string(e.what()).find("17592186044416 MiB planned") != std::string::npos);
+    }
+    in = base;
+    in.reserve_mib = 1;
+    in.checkpoints = {UINT64_MAX, 1, 1, "measured", "want", "plan"};
+    refuses(in, "reserve + checkpoint");
+    // The rounded slot give-back must not wrap when short_by + slot_bytes would overflow.
+    in = base;
+    in.host_facts["mem_available_mib"] = UINT64_MAX / MiB;
+    in.host_facts["mem_free_mib"] = UINT64_MAX / MiB;
+    in.checkpoints = {uint64_t{1} << 63, 0, 1, "measured", "want", "plan"};
+    in.min_tier_bytes = UINT64_MAX;
+    const auto rounded = host_ledger(in);
+    assert(rounded.checkpoint_slots == 0 && rounded.host_kv_mib == 0);
+    assert(host_ledger(base).host_kv_mib == 1024);
+    in = base;
+    in.reserve_mib = 512;
+    in.consumers = {{"exact", 512 * MiB}};
+    assert(host_ledger(in).host_kv_mib == 0);
+}
+
+// RSC26: `memory.host_kv_mib = auto`. Round figures, not a model's.
+void host_kv_auto_rule() {
+    using namespace bc::serving;
+    const std::string automatic(v2::kOwnerDefault_host_kv_auto);
+    constexpr uint64_t MiB = 1048576;
+    const auto size = [&](const HostKvDemand& d, uint64_t room, const Json& request) {
+        return size_host_kv(d, room, request, automatic);
+    };
+    for (const Json& value : {Json(0), Json(61440), Json("auto"), Json("1.5x kv"), Json("2x session"), Json("0.25x kv")})
+        (void)parse_host_kv_setting(value);
+    for (const Json& bad : {Json(-1), Json(1.5), Json(true), Json("0x kv"), Json("-1x kv"), Json("nanx kv"),
+                           Json("1e2x kv"), Json("2x cache"), Json("1.5 x kv"), Json("1.x kv"), Json("auto ")}) {
+        bool refused = false;
+        try { (void)parse_host_kv_setting(bad); }
+        catch (const std::invalid_argument& e) { refused = std::string(e.what()).find("memory.host_kv_mib") != std::string::npos; }
+        assert(refused);
+    }
+    const HostKvDemand d{MiB, 16, 0, 320, 640};
+    assert(size(d, 1000, "auto").mib == 60);
+    assert(size(d, 1000, "2x session").mib == 40);
+    assert(size(d, 1000, "0.25x kv").mib == 10);
+    assert(size(d, 1000, "0.3x kv").mib == 12);
+    assert(size(d, 1000, 17).mib == 17);
+    assert(size(d, 1000, 0).mib == 0);
+    for (const Json& request : {Json("auto"), Json("2x session"), Json(61440)}) {
+        assert(size(d, 7, request).mib == 7);
+        assert(size(d, 7, request).why.find("room after system reserve") != std::string::npos);
+        assert(size(d, 0, request).mib == 0);
+    }
+    assert(host_system_reserve_mib(4096, 192512) == 4096);
+    assert(host_system_reserve_mib(0.2, 1000) == 200);
+    assert(host_system_reserve_mib(0.2, 192512) == 38503);
+    for (const Json& bad : {Json(-1), Json(1.0), Json(0.0), Json(1.1), Json("20%"), Json(true)}) {
+        bool refused = false;
+        try { (void)host_system_reserve_mib(bad, 192512); }
+        catch (const std::invalid_argument& e) { refused = std::string(e.what()).find("memory.host_system_reserve") != std::string::npos; }
+        assert(refused);
+    }
+    // Real 2x450560 geometry. slot_bytes is aggregate across ranks; no extra TP factor.
+    const HostKvDemand incident{802816, 16, 72, 450560, 959488};
+    auto out = size(incident, 163605, "auto");
+    assert(out.mib == 68870 && out.mib < 163605 / 2);
+    assert(size(incident, 152740, "auto").mib == 68870); // never the incident's 149 GiB
+    assert(size(incident, 163605, "2x session").mib == 43120);
+    // Free-page room and reserve apply before every expression/fixed cap.
+    LedgerInputs in;
+    in.host_facts = {{"mem_total_mib", 192512}, {"mem_available_mib", 163605}, {"mem_free_mib", 120000},
+                     {"memory_cgroups", Json::array()}, {"amdgpu_pin", {{"loaded", false}}},
+                     {"memlock", {{"limit_mib", nullptr}, {"cap_ipc_lock", false}}}};
+    in.reserve_mib = host_system_reserve_mib(0.2, 192512);
+    in.consumers.push_back({"engine", 1000 * MiB, Residence::pageable, "measured", ""});
+    in.checkpoints = {MiB, 1, 72, "measured", "want", "plan"};
+    in.min_tier_bytes = incident.slot_bytes;
+    const auto ledger = host_ledger(in);
+    assert(ledger.host_kv_mib == 120000 - in.reserve_mib - 1000 - 72);
+    assert(ledger.explain.at("host_kv_why").get<std::string>().find("MemFree") != std::string::npos);
+    assert(size(incident, ledger.host_kv_mib, "auto").mib == 68870);
+    assert(size(incident, ledger.host_kv_mib, 149 * 1024).mib == ledger.host_kv_mib);
+    // Expression capacities ceil to sufficient MiB, while fixed and room caps stay ceilings.
+    const HostKvDemand uneven{MiB + 1, 16, 0, 16, 16};
+    assert(size(uneven, 10, "1x session").mib == 2);
+    assert(size(uneven, 10, "1x kv").mib == 2);
+    assert(size(uneven, 10, "1.5x kv").mib == 2);
+    assert(size(uneven, 10, "0.9999999x session").mib == 2);
+    assert(size(uneven, 10, "0.5x kv").mib == 0); // ceil target still cannot hold a block
+    assert(size(uneven, 1, "1x kv").mib == 0);
+    assert(size(uneven, 10, 1).mib == 0);
+    assert(size(uneven, 10, 2).mib == 2);
+    assert(size({MiB + 1, 16, 1, 16, 160}, 10, "100x kv").mib == 2);
+    // Checkpoint-backed history and exact manifest limits remain defensible bounds.
+    assert(size({MiB, 16, 8, 321, 100000}, 100000, "100x kv").mib == 168);
+    assert(size({MiB + 1, 16, 0, 320, 640}, 1, "auto").mib == 0);
     for (const HostKvDemand& none : {HostKvDemand{0, 16}, HostKvDemand{MiB, 0}})
-        assert(host_kv_auto(none, 100000).mib == 0);
-    constexpr uint64_t kMax = std::numeric_limits<uint64_t>::max();
-    assert(host_kv_auto({kMax, 1}, 1000).mib == 0);
-    s = host_kv_auto({MiB, 16}, kMax);
-    assert(s.mib == ((uint64_t{1} << std::numeric_limits<double>::digits) - 1) / MiB);
-    assert(s.why.starts_with("the manifest's exact integer byte capacity"));
+        assert(size(none, 100000, "auto").mib == 0);
+    assert(size({MiB, 16, 0, 16, UINT64_MAX}, UINT64_MAX, "999999999999999999999x kv").mib == kWireUintMax / MiB);
 }
 
 void measured_plan_cache(Fixture& t) {
@@ -3208,6 +3335,7 @@ int main(int argc, char** argv) {
         calibration_store(t);
         host_reserve(t);
         host_ledger_plan();
+        host_ledger_overflow();
         host_kv_auto_rule();
         measured_plan_cache(t);
         serve_has_no_lab_options();

@@ -85,8 +85,6 @@ Native kernel selection audit: upstream PLUGIN.md sections 2-5/9/11/13, core/plu
 
 Capture per-projection activation and weight encoding, scale/group/rotation, operand layout and selected/issued provider; mutation-sensitive native declaration and row oracles, mixed GU/down, real-view tails, incompatibility refusal before reserve. Compare complete chains and both eligible engine/helper roles under existing RCS27/RHP12 gates.
 
-H07: masked nice-15 -j4 RelWithDebInfo HIP compile/link succeeded for gfx1100 and gfx1030. Host contract unittest (2 methods) passed with mixed DOWN widths, prefill grids, named alignment/LDS/capability mutations; existing gemv_geometry_test passed. Fourteen masked CLI positive/refusal checks passed; opt-in exclusion verified by empty default build; git diff --check clean. Raw report/logs retained in the lead-designated H07 scratch.
-
 ## Effort & Risk
 
 High coupling: native MoeQ mixes route/scatter, weight tables, shared/protected branches, TP/norm/HC, row policy and expert issue. The proof must isolate external routed compute without altering arithmetic/order or forcing whole-engine replication, and preserve prequeued lanes and memory residency. If native standalone execution cannot be expressed, design the smallest core-owned reusable declaration/issue seam; stop for review before creating another executor.
@@ -131,7 +129,11 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice S04 (expected-route set CONTRACT MODEL; header-only, host-only, not called by any kernel). mailbox_route_expected.h models what a native replacement must verify: expected (token,slot) set derived independently from the router output versus the marked slots (complete, missing, duplicate, unexpected, wrong helper), empty and split chunks, stale epoch or generation, cancellation (never complete), and deterministic TP source selection. An independent review required splitting behaviour CHARACTERIZED from the retained code (mailbox_completion.h, moe_remote_shm.h, worker_combine.h, moe_mailbox_ops.hip) from PROTOCOL ADDITIONS the native replacement must define; header, test names and report now say which is which. 609 checks, 20 copied-header mutations each turning a named assertion red; no production source changed. Accepted after two independent review rounds. Production STILL has no expected-route completeness check; that F3 acceptance stays open until the native design supplies one. Also open: empty/split chunks and worker exit/restart on a real helper, exact TP merge, device done_sequence release, native context integration.
 
-H07 bounded slice: extended measurement-only legacy lab adapter to W4H2 DOWN plus OutputLane RB8 and Quad16 RB16 for GU/DOWN. Original production templates and production grids/arguments are compile-instantiated; no device execution path or executor linkage. README/disposition updated; no commit/push. Pending independent HIP review; no numerical, timing, device eligibility or replay fidelity proof.
+2026-12-03 W4 decode Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): tools/lab/radiance/w4-decode-check.cpp with wrapper, pytest, README and tooling disposition. Tests synthetic GU 256x128:128x128 (parts 2) and down 128x256:128x128 (parts 1) with an independent double-precision oracle versus the packed float stand-in, BF16 rounding, dropped and padding zero rows, adjacent live-view canaries, deterministic replay, ten required mutations, and oracle scale addressing separate from the fake with exact scale dots across rows, expert entries, both classes and projections. 3,874 selftest and 630 fake checks pass. The 27B draft had real defects (nibble byte indexing, wrong hand expectations, out-of-range codebook indices, a non-finite false-pass path, an out-of-bounds sparse row, detached redzone storage). Local CPU verification only: no row registration, no native relayout, no INT8, no device arithmetic, no M=129 chain, no performance. All migration gates remain open.
+
+2026-12-03 W4 prefill Slice 1 pilot (local 27B first draft, completed and corrected by Codex, independently reviewed twice): libr2 r2_w4_rows_contract host contract and test, scoped component registration, README. The 27B draft had no verified build and real defects (alignas placement, C++20 initializers in a C++17 target, target and CTest name mismatch, schema optionality changed, unchecked descriptor and stride arithmetic, an unsupported split accepted, part_pad failures not clearing ok, live view extents not governing bounds). After corrections and the independent review: 251 named host assertions, 54 of 54 copied-source boundary mutants and three original mutants rejected by name, ASan and UBSan clean, scoped component runner and guards pass. Host-only: no production rows, device code, GPU execution or performance qualification; gfx1030 promotion stays blocked; RUM19 remains pending.
+
+2026-12-03 H07 (L3 legacy lane microbench, second piece): the measurement-only adapter now also covers the W4H2 DOWN projection and the OutputLane RB8 and Quad16 RB16 prefill kernels for GU and DOWN, with contract additions (geometry, alignment, LDS, capability refusals with named messages) and compile-only launch skeletons that instantiate the production templates with the production template arguments and grids. Opt-in standalone target, no device execution path, no executor linkage. Masked gfx1100 and gfx1030 HIP compile and link pass; host contract tests with mixed DOWN widths, prefill grids and named mutations pass; fourteen CLI positive and refusal checks pass. NOT proved: numerical correctness, timing, device eligibility, replay fidelity. Deleted with the legacy executor at H5.
 
 ## Change Log
 
@@ -180,4 +182,10 @@ H07 bounded slice: extended measurement-only legacy lab adapter to W4H2 DOWN plu
 - 2026-12-02T23:56:03.281340+00:00 (updated-by): Updated: section:notes
 - RV4943
 - 2026-12-03T00:25:41.590023+00:00 (updated-by): Updated: section:notes
-- 2026-12-03T02:30:22.106565+00:00 (updated-by): Updated: section:validation, section:notes
+- RV4944
+- RV4945
+- 2026-12-03T02:39:06.999914+00:00 (updated-by): Updated: section:notes
+- RV4946
+- RV4947
+- 2026-12-03T02:49:09.896257+00:00 (updated-by): Updated: section:notes
+- 2026-12-03T04:10:50.015504+00:00 (updated-by): Updated: section:notes

@@ -64,6 +64,7 @@ struct CalibrationKey {
 struct Registry {
     std::string api_version, kind, schema_dialect, schema_id, title, ns, lifecycle;
     int64_t contract_version = 0;
+    std::map<std::string, std::pair<std::string, std::string>> owner_settings; // name -> (default, rationale)
     std::vector<Node> nodes;                     // nodes[root] is the document
     size_t root = SIZE_MAX;
     std::vector<Def> defs;                       // in file order

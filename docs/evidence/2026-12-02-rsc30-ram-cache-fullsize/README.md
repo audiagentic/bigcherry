@@ -149,3 +149,12 @@ tier off 16.0 s (b1, b2, restore-ref), tier overlap 20.0 s (d1, d2), tier overla
 - Slot count: 72 is fixed by max-num-seqs x (rungs + 1) under managed serving; a larger count means a config change in max-num-seqs or a code
   change, and each slot is 169.78 MiB of pinned memory.
 - copy-all at full size, and efficient-power stability of the tier path (the reply-stability page).
+
+## Later sizing follow-up (RSC33)
+
+The host-tier configuration now supports explicit cache/session multipliers and a named system
+reserve; see the [current serving contract](../../reference/engines/radiance/SERVING_MANIFEST.md).
+Its room calculation includes MemFree as well as MemAvailable. This follows the free-page concern
+above; it does not establish the cause of the recorded startup stalls or a safe registration size.
+A model-free host-pool registration timing probe remains required to derive a pin-capacity guard.
+The measurements and conclusions above are unchanged.
