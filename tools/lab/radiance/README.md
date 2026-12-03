@@ -742,6 +742,69 @@ build owner before hashing the selected library bytes.
 Every concrete cell side must declare `operand_shape`, `strides` and
 `activation_contract`. A same-format physical shape must match the common
 logical shape; missing declarations and incompatible operands are refused.
+
+### Cross-provider `aa`/`abba` (validated cell mapping)
+
+`aa --cells CELLS.json` and `abba --cells CELLS.json --b-side DIGEST` join
+two providers' report declarations for one logical cell. **Measurement admission
+is unavailable**: AA records `measurement_admission: unverified`; ABBA emits
+`unverified` / `inconclusive` even for rows labelled `ok`. Exit 0 is a completed
+offline analysis, not an admitted comparison. The join is the
+validated mapping, never report-name normalisation: each cell side optionally
+declares `row`, the EXACT physical case key its provider's report emits
+(`op`, `kernel_family`, `geometry`, `step_key`, `step`, `operands` — the same
+shape as `required_cases` keys). In cell mode a row is mandatory on every cell
+side and is checked for consistency with the side declaration
+(`row-op-mismatch`, `row-kernel-mismatch`, `row-dtype-mismatch`, parser-size-key
+violations, `duplicate-row` when one row serves two cells). Each provider's
+block reports must carry exactly the declared rows: an undeclared reported row
+is `unmatched-row` and an absent declared row is `missing-row` — both refuse by
+name. The providers' different row/dtype keys are preserved in the output
+(`a_binding`/`b_binding` per case: physical row, declared dtype, physical
+shape and named `layout_transform`); the original reports are read, never
+edited.
+
+Declared artifact identities are recorded as v2 digests: `--side` (A provider)
+and `--b-side` (B provider, required with `--cells`). These caller-supplied
+values do not attest which binary ran. Identical digests are
+`identical-artifacts`; the same physical row declared for both providers is
+`cross-provider-row`. The mapping file is frozen into the AA receipt by
+`cells_sha256` plus the per-cell A-side binding; `abba` re-checks both, so a
+transform or row edit after the AA freeze is refused
+(`calibration-mapping-differs`, `calibration-binding-differs`), and a
+calibration from the other join mode is refused (`calibration-mode-mismatch`).
+In cell mode `scope.json` `required_cases` holds the registered LOGICAL case
+descriptors (the cell's semantic identity plus its recomputed `cell_id`), not
+physical row keys; A and B reports must still name the same recorded fixture.
+Unchecked data keeps the H03 contract: a bound row not `ok` in every report of
+a side makes that cell `unverified` (named) and the run `inconclusive`, never a
+speed verdict. Logical-cell rows labelled `ok` also remain unverified with
+`missing-measurement-identity`: declarations cannot establish executed artifact,
+common fixture, conversions or checked/timed input identity.
+Exact-key `aa`/`abba` (no `--cells`) is unchanged. Host tests:
+`KbenchABCrossProviderTests` in `tools/tests/lab/test_kbench_ab.py`.
+
+The existing H13a owner emits schema1 launch JSON plus separate oracle JSON,
+not native Speed/Correctness Markdown. Passing either as an analyzer report
+refuses with `unsupported-measurement-format`. Its row-only event batches lack
+the native precision-stop `n`/`ci` fields and BF16 conversion timing. Neither a
+passing all-element oracle nor the hypothetical INT8 reference supplies a native
+execution receipt. No adapter can faithfully fill those gaps by computing a CI
+from six event batches or renaming rows. Native RKB v6 also lacks the common
+exact-byte import/full-output bridge documented in `docs/evidence/KAB04/`.
+
+The remaining interface belongs in these existing measurement owners: receipts
+must bind the actual binary/libraries/source/ABI, canonical fixture/BF16/routes,
+both conversion planes and physical layout roundtrip, full matching-dtype oracle
+output/guards, checked-versus-timed input equality and measured full-chain timer
+samples/convergence to each exact side row and process/block. Preserve raw bytes
+and cryptographic digests, BDF and registered cache/thermal/power scope. A native
+fixture provenance line is text identity, not the scope's fixture byte digest.
+Only after both owners supply that evidence can a validated reader admit it;
+there is no CLI override or synthetic receipt promotion path. The mapping,
+coverage checks, calibration freeze and refusal changes are independently
+publishable offline preparation; actual cross-provider measurement is blocked.
+
 ### H11 shared energy adapter (RUM19)
 
 `kbench_power.py` consumes existing `unit_stress.read_telemetry` records;

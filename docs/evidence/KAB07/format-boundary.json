@@ -1,0 +1,46 @@
+{
+  "masked": true,
+  "retained_receipts_only": true,
+  "new_device_execution": false,
+  "native_report_source_sha256": "11303261dbbe2666f384dff58c8a59205184dc6aa85c2d08f2e396c2aa40435c",
+  "native_report_source_lines": [
+    545,
+    550,
+    621
+  ],
+  "processes": [
+    {
+      "process": "1",
+      "launch_sha256": "275dfd50f8d27bcbb3a56c3a6132c4f93b34f531e44ceaaa634a9c063f2978d1",
+      "oracle_sha256": "c8af64861cb44fe084dd2be8bc152271a2174e71d7a1e0384310e76266be4719",
+      "analyzer": "unsupported-measurement-format",
+      "oracle_status": "pass"
+    },
+    {
+      "process": "2",
+      "launch_sha256": "33f4c3cdca226353e2b5ef4da7142442bf1c15d21d885331e07c9b4206e53131",
+      "oracle_sha256": "c8af64861cb44fe084dd2be8bc152271a2174e71d7a1e0384310e76266be4719",
+      "analyzer": "unsupported-measurement-format",
+      "oracle_status": "pass"
+    },
+    {
+      "process": "3",
+      "launch_sha256": "00e92035522973d5c2e327bd8abfe4e3e3e3ef9e97dd0c46246f83d7e384643c",
+      "oracle_sha256": "c8af64861cb44fe084dd2be8bc152271a2174e71d7a1e0384310e76266be4719",
+      "analyzer": "unsupported-measurement-format",
+      "oracle_status": "pass"
+    }
+  ],
+  "remaining": "No measured common native fixture/conversion/output/full-chain precision-stop contract; no JSON-to-Markdown conversion performed.",
+  "archived_native_report": {
+    "path": "docs/evidence/2026-11-17-work-root-results/kbench-libr3d/ab1/libr3.report.md",
+    "sha256": "0add2e4b1bea54dc5dcc9b5bb79c97c1825e176afe81cdc13e679e2c6e00b8b9",
+    "cases": 116,
+    "all_converged": false,
+    "verdicts": [
+      "timed"
+    ],
+    "new_device_execution": false,
+    "comparison_admitted": false
+  }
+}
