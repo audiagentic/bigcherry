@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.28.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.27.0...bc-platform-2.28.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench_ab v2 side resolver, paired blocks and fail-closed resume (H01-H03) ([#2136](https://github.com/audiagentic/bigcherry/issues/2136)) ([e0c06a1](https://github.com/audiagentic/bigcherry/commit/e0c06a1871fca08f77b11505f3cce55c5ee44342))
+
 ## [2.27.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.26.0...bc-platform-2.27.0) (2026-12-03)
 
 
