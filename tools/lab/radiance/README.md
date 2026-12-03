@@ -95,7 +95,7 @@ not a tested recipe for every architecture. Device stages require a lease.
 | L0 offline: build, scope, layout and refusal contracts? | `python3 tools/lab/radiance/unit_harness.py build --tree TREE --family FAMILY --arch ARCH --out BUILD_DIR`, with `unit_families.toml` defining families/support/coverage. `CHECK_ONLY_FREE=1 bash tools/lab/radiance/ggml-row-check.sh` runs the IQ2/router card-free stages with configured build/model metadata. | Build/resources and host tests do not establish device arithmetic. `--unit` is resource-only. Typed route-fixture validation and expanded independent layout/oracle coverage are proposed. |
 | L1 one logical op/cell: checked and plausibly fast? | Native `rad-kbench --skeleton` / `--record` prepare fixtures; checked replay uses `rad-kbench --fixture FIXTURE --all-rows --bench --report REPORT`. `PYTHONPATH=tools python3 tools/lab/radiance/kbench_ab.py probe`, `run` and `compare` use the existing documented arguments below. `python3 tools/lab/radiance/unit_harness.py determinism BUILD_DIR --bdf BDF --repeats N` checks family selftests/hashes; `bash tools/lab/radiance/ggml-row-check.sh` adds the leased IQ2/router device check. | Native replay needs no model/server; device correctness/timing still needs a card. The A/B driver is timing-only, with optional A-again, not checked ABBA. Missing family selftest/replay stays inconclusive. Paired blocks and stronger calibration are proposed. |
 | L2 actual routes and whole chain: does the benefit survive skew/tails/conversions? | Partial estimate: `python3 tools/lab/radiance/kbench_step.py GRAPH REPORT --rows ROWS --layers LAYERS --draft-passes PASSES` joins graph instances to timings offline. Existing worker `--replay` / `--replay-sweep` and `bash tools/lab/radiance/w4-replay-hash.sh` provide legacy capture anchors, requiring a card, worker and loaded model/experts, but no full server. | A route-fixture exporter and native route injection with checked whole-chain timings are proposed. Graph-weighted sums are estimates, synthetic routing is not real traffic, and concurrent durations cannot be added as step wall time. Worker FAST hashes alone are not an independent oracle. |
-| L3 matched legacy microbench: no worse than the optimized legacy implementation? | No standalone common legacy lane benchmark today. Helper-local OutputLane, Quad16/Quad8, RowLane and W4H2 launches are not native plugin rows reachable by `rad-kbench --kernels`. Existing worker replay remains an integration anchor. | Thin opt-in legacy lane microbench, exact logical cell mapping and matched L2 fixtures; same operands/layout contract, cold/warm policy, independent oracle, per-cell and whole-chain timing. No invented legacy comparator for IQ2. |
+| L3 matched legacy microbench: no worse than the optimized legacy implementation? | H13a has one opt-in W4H2 gate/up cell with an offline oracle; device execution remains unverified. No common multi-cell legacy benchmark today. Helper-local OutputLane, Quad16/Quad8, RowLane and W4H2 launches are not native plugin rows reachable by `rad-kbench --kernels`. Existing worker replay remains an integration anchor. | Thin opt-in legacy lane microbench, exact logical cell mapping and matched L2 fixtures; same operands/layout contract, cold/warm policy, independent oracle, per-cell and whole-chain timing. No invented legacy comparator for IQ2. |
 | L4 finalist integration: actual serving issue, quality, overlap and transport preserved? | Existing served A/B owner and recall tools: `python3 tools/lab/radiance/recall2.py BASE_URL --out RECALL_JSONL --sizes SIZES` (chat) and `recall.py` (completion). `bash tools/lab/radiance/lab-window.sh --help` documents stop/install/test/restore windows; `bash tools/lab/radiance/gate-e.sh TAG --result RESULT` checks installed release health on actual layouts. | The ladder's finalist receipt requires actual selected/issued provider, matched fresh-process ABBA, work equivalence and independent quality. Recall is narrow retrieval evidence; Gate E is release health, not performance parity. Full integration remains necessary for scheduling/transport effects. |
 | Cross-level receipts, energy and cost | Existing run.json/logs/reports, unit-harness receipts and stress telemetry remain with their owners; raw artifacts stay in the work root, compact reviewed proof in `docs/evidence/`. | Shared evidence emitter, matched energy telemetry and run-budget estimator are proposed. Existing stress telemetry is not yet a paired per-op joules receipt; forecasts are not measurements. |
 
@@ -453,6 +453,66 @@ This proves only the CPU pilot. No plugin, libref, native relayout, row selectio
 INT8, device arithmetic, concurrency, full-chain M=129, or performance is tested.
 `--rows-only` and `--fixture` explicitly refuse pending later slices.
 
+## W4NL64 host reference (RUM19 H05)
+
+`w4nl64-hostref.cpp` is a standalone scalar host reference and layout adapter for the
+W4NL64 (`w4nl64a8h`) packed-fp16 decode form. It reproduces `lane_moe_gemv_w4h2`'s kernel
+order (moe-remote/moe_lane_gemm.h:377-458) with file:line: the TK04 exact E4M3→f16
+activation staging (all 256 codes, denormal pass-through of codes 1..7, finite ±480 for
+0x7F/0xFF), the 16-entry codebook in its exact f16 bits, 16 fdot2 per 32-element group,
+the per-64 E4M3 weight scale times 2^-13 and per-128 f32 activation scale fold, the
+five-step wave32 shfl_down fold, one bf16 narrow, the GU part/column mapping and the expert
+parity/entry selection, plus the no-write refusals (grid past `off[experts]`, `n_base >= N`
+or `K % 64`, missing code or scale plane). It is judged against an independent
+double-precision oracle that reads the canonical codes (never the stored bytes or the
+reference's accessors), with an envelope derived from the counted f32 roundings
+(`c = 19*K/32 + 5`, `u32 = 2^-24`, plus one bf16 half-ulp and
+a double-precision oracle-rounding allowance) — not fitted to output.
+The layout adapter mirrors `moew4_permute` (libr4d/r4d_layout.cpp:1116-1129, inverse at
+:1168): the two step swaps, pinned by hand bytes (`40 51 62 73 C8 D9 EA FB` for codes
+0..15), an independent element-form store/load, 20k random roundtrips and a wrong-order
+non-tautology check; the plane contracts (table value-for-value, second level exactly
+2^-13, `[N][K/64]` scale plane stored unchanged) are refused by name. The toy GU classes
+are 256×128 and 128×128 (parts 2), down 128×256 and 128×128 (parts 1) and the miniature
+roundtrip fixture is 32×128 and 16×128 (parts 2, pitch 16): test geometries, not production
+model constants. The default-group plane validator also enforces positive N/K, N divisible
+by 16 and K divisible by 128 (r4d_layout.cpp:100-107; r4d_args.h:229,245).
+K=64/192 pass the raw kernel K%64 predicate but leave a required activation scale
+unstaged (:407 before :447); host execution refuses them. A long-K test crosses
+the U=4 lane-reuse boundary. This model establishes only wave32 host behavior.
+
+```bash
+bash tools/lab/radiance/w4nl64-hostref.sh "$OUT"
+# Or run an already built reference:
+"$OUT/w4nl64-hostref" --selftest
+"$OUT/w4nl64-hostref" --pipeline --tokens 1,4,9 --seed 17
+PYTHONPATH=tools python3 -m pytest tools/tests/lab/test_w4nl64_hostref.py
+```
+
+The wrapper masks devices and compiles with C++20 and warnings as errors.
+`--selftest` covers the hand values, all 256 E4M3 codes in three cross-checked decoders,
+TK04 widening (scalar and packed forms), the codebook in f32 and f16 bits, the layout
+adapter, the plane contracts, a two-group hand dot (exact bf16 bits), exact power-of-two
+scale dots across rows/entries/classes/groups, the envelope (accepts the model, rejects a
+2× error, stays tight on a sparse row), the miniature fixture roundtrip (adapter
+agreement, step inverse, unchanged scale plane, canary padding, bit-identical replay,
+oracle envelope), the refusals (missing planes, a launched grid row past the routed
+count, `K % 64`), the non-finite-reference guard and sixteen named faults on a
+denormal-dominated sensitive geometry where each one is guaranteed to bite. `--pipeline`
+runs the clean reference on the toy shapes against the oracle with three bit-identical
+repeats; `--pipeline-fault NAME` injects one fault and must exit 1 with a named failure
+(`nibble`, `sign`, `ftz`, `e4m3nan`, `group`, `ascale`, `unit`, `parity`, `expert`,
+`part`, `coef`, `canonical`, `noscale`, `nocodes`, `unwritten`, `redzone`). The live
+output has adjacent 128-cell canaries on both sides; dropped slots are zero rows,
+unowned class-padding columns are zero and nothing is written past the live view.
+pytest compiles source mutants (inverse layout step order, a TK04 bit shift, an
+off-by-one weight-scale row, weight-scale group, part column, second level, positive dimensions,
+and lane reuse) and requires the named selftest failures. Invalid
+configurations exit 2. The one host-unverifiable rounding assumption (each `fdot2` is
+one f32 rounding, the AMDGPU V_DOT2 model) is counted in the envelope; the f32/f16
+operands are exact, so it is the only per-product rounding. This proves only the CPU
+reference. No plugin, no native row, no INT8, no device arithmetic and no performance.
+
 ## Long-context recall check
 
 `recall.py` (v1, completion style) and `recall2.py` (v2, chat endpoint with reasoning left on) ask a served model for a code buried in a deterministic filler of distinct sentences, at a target prompt size, and score the reply. Question: does the model still retrieve a fact at a given prompt length, on this build and config? It says nothing about general long-context quality, and one request at a time says nothing about several full-length sessions at once.
@@ -492,8 +552,10 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 
 `legacy_lane_bench.hip` is a temporary, measurement-only lab adapter, deleted
 with the legacy executor at H5. It compiles W4H2, OutputLane and Quad16 for gate/up and DOWN through
-the original `moe_lane_gemm.h` templates. It has no device execution CLI, model
-loader, Runner, transport, queue or timing implementation. It is not installed,
+the original `moe_lane_gemm.h` templates. H13a adds one fixed-cell W4H2 gate/up
+execution mode with guarded buffers, event batches and raw output. See the
+[wire format, source rules, oracle and card checks](legacy_lane_h13a.md). It has
+no model loader, Runner, transport or queue. It is not installed,
 part of the runtime bundle, or included in a release archive.
 
 Build explicitly with the matched Radiance ABI and ROCm compiler:

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.14.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.14.0...bc-radiance-2041.14.1) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** derive replay geometry and register fixed-cell documentation ([#2143](https://github.com/audiagentic/bigcherry/issues/2143)) ([dfe0b3c](https://github.com/audiagentic/bigcherry/commit/dfe0b3c351d1970a03ccd0a6890022ae9b2b61fb))
+
 ## [2041.14.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.13.0...bc-radiance-2041.14.0) (2026-12-03)
 
 

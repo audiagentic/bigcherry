@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.31.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.2...bc-platform-2.31.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** add a scalar W4NL64 host reference ([#2150](https://github.com/audiagentic/bigcherry/issues/2150)) ([2b03952](https://github.com/audiagentic/bigcherry/commit/2b039525772886b024c9d30523890c735d2f6489))
+
+## [2.30.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.1...bc-platform-2.30.2) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** accept observed gfx1030 W4H2 wave32 receipts ([#2148](https://github.com/audiagentic/bigcherry/issues/2148)) ([2a078ef](https://github.com/audiagentic/bigcherry/commit/2a078eff9c103b005cc07e6053e6380de494dd80))
+
+## [2.30.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.30.0...bc-platform-2.30.1) (2026-12-03)
+
+
+### Fixes
+
+* **lab:** derive replay geometry and register fixed-cell documentation ([#2143](https://github.com/audiagentic/bigcherry/issues/2143)) ([dfe0b3c](https://github.com/audiagentic/bigcherry/commit/dfe0b3c351d1970a03ccd0a6890022ae9b2b61fb))
+
+## [2.30.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.29.0...bc-platform-2.30.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench route fixture decoder, typed manifest and checks (H04) ([#2140](https://github.com/audiagentic/bigcherry/issues/2140)) ([b1f6302](https://github.com/audiagentic/bigcherry/commit/b1f6302d21177dbefb7b586af1428581c83dd0f0))
+
 ## [2.29.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.28.0...bc-platform-2.29.0) (2026-12-03)
 
 

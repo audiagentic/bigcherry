@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261203_105627_fix-ci-ownership-and-tooling-r_5085",
+  "files": [
+    "tools/lab/radiance/legacy_lane_bench.hip",
+    "tools/lab/radiance/legacy_lane_bench_contract.h",
+    "tools/tests/lab/test_w4_decode_cell.py",
+    "docs/reference/tooling/TOOL_DISPOSITION.md"
+  ],
+  "plan-item-ids": [
+    "KAB03"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Derive H13a launch parameters from validated operand and capture header fields; size parity pointer tables and output sentinel plane from those parameters and validated geometry; emit receipt dimensions from actual parameters and strides. Register the H13a wire-contract Markdown document in the tooling disposition registry. Preserve fixed-cell refusal checks and add host assertions for parsed geometry propagation. No model-constant guard exceptions or policy changes.",
+  "timestamp-utc": "2026-12-03T10:56:27.316496Z",
+  "user-summary-candidate": "Fix CI ownership and tooling registry checks for the opt-in legacy replay lab."
+}
