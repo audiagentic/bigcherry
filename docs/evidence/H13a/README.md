@@ -86,5 +86,24 @@ constant-memory field, which is retained as raw telemetry and does not establish
 the kernel's constant-memory usage.
 
 [Receipt hashes and observations](gfx1030-first-check.json) record this
-functional cell check. Gfx1100 execution, device-side negative controls, native
-parity and full-chain performance remain open.
+functional cell check.
+
+## Gfx1030 device negative controls
+
+Two disposable builds changed only the final checked output, after its kernel
+synchronized and before guard readback. Both builds retained gfx1030 and
+gfx1100 code objects. Both controls ran on the RX 6900 XT against the same
+seed-17 operand file used for the positive check.
+
+| Control | Observed refusal |
+| --- | --- |
+| One finite BF16 output overwritten | The adapter exited 0 with guards intact. All other output elements matched the positive run. The receipt-bound E4M3 oracle exited 2 with `oracle mismatch: 1 / 12800`. |
+| Output guard prefix overwritten | The adapter exited 2 with `copy_guards:CanaryCorruption` and wrote no output. The oracle refused the receipt with `receipt failure`. |
+
+Both receipts recorded 63 launches and six finite positive event durations.
+Those durations describe the fault builds' launch sequence. The controls
+establish failure detection for the tested gfx1030 cell. Gfx1100 negative
+controls, native parity and full-chain qualification remain open.
+
+[Compact evidence](gfx1030-negative-controls.json) binds the operand, binaries,
+mutations and raw launch receipts by hash.
