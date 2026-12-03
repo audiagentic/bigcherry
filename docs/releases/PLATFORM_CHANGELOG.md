@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.29.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.28.0...bc-platform-2.29.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** shared power telemetry adapter for kbench evidence (H11) ([#2138](https://github.com/audiagentic/bigcherry/issues/2138)) ([3f0843d](https://github.com/audiagentic/bigcherry/commit/3f0843d5c807df62f00af7ee7c48b0c7ccc83c28))
+
 ## [2.28.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.27.0...bc-platform-2.28.0) (2026-12-03)
 
 
