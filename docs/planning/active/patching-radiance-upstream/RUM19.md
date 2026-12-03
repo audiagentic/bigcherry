@@ -123,6 +123,10 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 
 2026-12-03 F3 slice 2 (final scope, route contract CHARACTERIZATION). mailbox_route_contract.h states the decision contract of the retained mark and merge kernels (route bounds, bitwise weight equality, first-mark from a compare-and-swap result, helper tag, local-source and shadow-missing selection) and f3_route_contract_test.cpp checks it host-only with a serial CAS model and 13 copied-header mutations (eight requested ones with distinct first failures; stale sequence, epoch and slot share one assertion). The retained kernels do NOT call the header: an independent review found the six originally planned edits to moe_mailbox_ops.hip preserve source behaviour but change the compiled route-mark kernel substantially on gfx1100 and gfx1201 (shorter, combined predicate mask, changed branch structure and wait scheduling; add-rows and shadow-rows identical), too much production risk for temporary coverage on a file RUM19 H5 deletes; moe_mailbox_ops.hip is unchanged. The tests are the contract the native replacement must satisfy at H5, not protection of the current kernel. Also fixed a stale target list in tools/tests/release/test_bump_gates.py (it omitted three F3 tests already declared in component.toml). STILL OPEN for F3 acceptance: expected-route completeness (production has no such check), empty and split chunks, worker exit and restart, exact merge, device done_sequence release, native context integration.
 
+W4 prefill Slice 1 host-only pilot reviewed and corrected (RV4942). Added unchanged ten-operand schema metadata, explicit odd geometry admission, checked descriptor arithmetic and part mapping, live-view bounds, and component/CTest wiring. Host test, focused libr2 component registration, ASan/UBSan and three copied-source mutation reds pass; model-constants/docs-catalog/component/release-gate tests pass. No production rows, device code, GPU execution or performance qualification. Independent review follows; RUM19 remains pending and gfx1030 promotion remains blocked.
+
+R9 independent P2 follow-up incorporated (RV4943): parameter/refusal matrix expanded to 251 named host assertions, including expert/top-k/odd-width floors, zero/negative divisible dimensions, all missing/mistyped fields and null strings. All 54 new copied-source boundary mutants and the original three mutations rejected by named runtime assertions. README now documents host-test commands and scope. Host configure/build/CTest, scoped component runner, ASan/UBSan, 81 guard tests plus 55 subtests pass. No production implementation changes, GPU execution, commit or push. This closes the P2 review findings only; RUM19 remains pending and device qualification is unchanged.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -166,3 +170,7 @@ F5 ordering clarification: common F1/F2/F3 implementation and static safety revi
 - 2026-12-02T22:11:45.212960+00:00 (updated-by): Updated: section:notes
 - RV4941
 - 2026-12-02T22:54:37.045805+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
+- RV4942
+- 2026-12-03T01:31:53.085957+00:00 (updated-by): Updated: section:notes
+- RV4943
+- 2026-12-03T02:14:11.312075+00:00 (updated-by): Updated: section:notes

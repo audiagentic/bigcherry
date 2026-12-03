@@ -100,3 +100,18 @@ target_link_options(libr2 PRIVATE ${stub_obj})
 set_property(TARGET libr2 APPEND PROPERTY LINK_DEPENDS ${LIBR3}/r3_gen_stubs.py)
 
 target_include_directories(libr2 PRIVATE ${RADIANCE_SRC}/abi)
+
+# The W4NL64 prefill rows' host contract (W4 prefill design, Slice 1): parameter validation,
+# explicit moe_gemm_q schema positions, overflow checks, part mapping and the band decisions.
+# No device code and no row registration in this slice. Card-free.
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(r2_w4_rows_contract_test EXCLUDE_FROM_ALL
+    ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_test.cpp)
+  target_include_directories(r2_w4_rows_contract_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${RADIANCE_SRC}/abi)
+  set_target_properties(r2_w4_rows_contract_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+  # Keep the design's CTest filter and the component runner's target/name equality.
+  add_custom_target(r2_w4_rows_contract DEPENDS r2_w4_rows_contract_test)
+  add_test(NAME r2_w4_rows_contract COMMAND r2_w4_rows_contract_test)
+endif()

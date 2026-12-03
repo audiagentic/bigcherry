@@ -15,6 +15,11 @@ outputs = ["kernels/libr2.so"]
 [build]
 configure = { RADIANCE_SRC = "{engine_source}", R2_TARGETS = "{targets}" }
 
+# The card-free host-contract test (W4 prefill design, Slice 1): r2_w4_rows_contract.cpp and
+# r2_w4_rows_test.cpp, no device code, no row registration.
+[test]
+targets = ["r2_w4_rows_contract"]
+
 # libr2 reads no environment variable of its own (libr3's R3_* settings are read by libr3's native forms, which libr2 does not use).
 
 # Names crossing the Radiance build/runtime boundary. The core coupling gate
