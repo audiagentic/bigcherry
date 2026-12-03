@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.30.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.29.0...bc-platform-2.30.0) (2026-12-03)
+
+
+### New and changed
+
+* **lab:** kbench route fixture decoder, typed manifest and checks (H04) ([#2140](https://github.com/audiagentic/bigcherry/issues/2140)) ([b1f6302](https://github.com/audiagentic/bigcherry/commit/b1f6302d21177dbefb7b586af1428581c83dd0f0))
+
 ## [2.29.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.28.0...bc-platform-2.29.0) (2026-12-03)
 
 
