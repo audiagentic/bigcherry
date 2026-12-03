@@ -1,11 +1,25 @@
 #pragma once
 #include <cstdint>
+#include "host_kv_setting.h"
 #include <limits>
 #include <string>
+#include <stdexcept>
 #include <vector>
 #include <nlohmann/json.hpp>
 
 namespace bc::serving {
+
+// Refuse unrepresentable host accounting before an aggregate can wrap.
+inline uint64_t host_bytes_add(uint64_t a, uint64_t b, const std::string& name) {
+    if (b > std::numeric_limits<uint64_t>::max() - a)
+        throw std::runtime_error("host memory plan refused: " + name + " overflow");
+    return a + b;
+}
+inline uint64_t host_bytes_mul(uint64_t a, uint64_t b, const std::string& name) {
+    if (b && a > std::numeric_limits<uint64_t>::max() / b)
+        throw std::runtime_error("host memory plan refused: " + name + " overflow");
+    return a * b;
+}
 
 // Contract uint ceiling: integers exactly representable by binary64.
 inline constexpr int64_t kWireUintMax =
@@ -59,18 +73,19 @@ struct Ledger {
  * fall to 0. Refuses (with the largest consumer named) when the consumers, the floor and the reserve do not fit. */
 Ledger host_ledger(const LedgerInputs& in);
 
-/* Auto uses host room after consumers, checkpoints and reserve. Overlap's VRAM copies are reclaimable,
- * so neither the pool nor concurrent sessions bound retained history. With recurrent/window state,
- * checkpoint slots bound the number of independently resumable full contexts. Pure paged KV has
- * no such history bound. Also respect exact manifest byte capacity; require one complete block. */
+/* Evaluate a fixed amount or measured cache/session multiplier, then cap by room,
+ * checkpoint-backed history and exact wire bytes. No concurrency or pool-plus-one
+ * minimum; require one complete block. slot_bytes already sums every rank. */
 struct HostKvDemand {
     uint64_t slot_bytes = 0, block_tokens = 0;  // the plan's host_kv_tier
     uint64_t checkpoint_slots = 0, max_context = 0;  // 0 slots: no snapshot requirement
+    uint64_t pool_tokens = 0; // measured paged VRAM cache, host slot_bytes already aggregate all ranks
 };
 struct HostKvSize {
     uint64_t mib = 0;
     std::string why;
 };
-HostKvSize host_kv_auto(const HostKvDemand& demand, uint64_t room_mib);
+HostKvSize size_host_kv(const HostKvDemand& demand, uint64_t room_mib,
+                        const nlohmann::json& setting, const std::string& auto_expression);
 
 }  // namespace bc::serving

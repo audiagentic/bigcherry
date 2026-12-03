@@ -3832,7 +3832,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             round_options = in.options;
         }
     }
-    // memory.host_kv_policy = auto sized the tier to nothing: every later round of this start measures without one.
+    // memory.host_kv_mib = auto sized the tier to nothing: every later round of this start measures without one.
     std::vector<std::string> kv_off_sets;
     // Power is admitted once per start, whatever happens to a carried plan.
     bool power_asked = false, power_admitted = false;

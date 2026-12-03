@@ -1553,7 +1553,7 @@ bool load_registry(const std::string& toml_text, const std::string& source_name,
             fault(source_name, m.str());
         }
         refuse_floats(doc, source_name);
-        only_keys(doc, {"contract", "class_default", "calibration_key", "def", "field"}, source_name);
+        only_keys(doc, {"contract", "class_default", "calibration_key", "def", "field", "owner_setting"}, source_name);
         Loader l;
         const auto* c = doc["contract"].as_table();
         if (!c) fault(source_name, "missing [contract]");
@@ -1594,6 +1594,13 @@ bool load_registry(const std::string& toml_text, const std::string& source_name,
                 fn(*t, at);
             }
         };
+        each("owner_setting", [&](const toml::table& t, const std::string& at) {
+            only_keys(t, {"name", "default", "doc"}, at);
+            const auto name = str(t, "name", at);
+            if (!identifier(name)) fault(at, "name must be a C++ identifier");
+            if (!l.r.owner_settings.emplace(name, std::make_pair(str(t, "default", at), str(t, "doc", at))).second)
+                fault(at, "duplicate owner setting");
+        });
         each("calibration_key", [&](const toml::table& t, const std::string& at) { l.calibration_key(t, at); });
         each("def", [&](const toml::table& t, const std::string& at) { l.def(t, at); });
         each("field", [&](const toml::table& t, const std::string& at) { l.field(t, at); });
@@ -1901,6 +1908,8 @@ std::string emit_types(const Registry& r) {
     o << "// spec §11 amendment 8: the deepest container nesting a valid document can have (the root object is 1),\n"
          "// derived from the closed schema by the generator. The strict reader refuses anything deeper.\n";
     o << "inline constexpr size_t kMaxDepth = " << r.max_depth << ";\n\n";
+    for (const auto& [name, setting] : r.owner_settings)
+        o << "inline constexpr std::string_view kOwnerDefault_" << name << " = " << literal(setting.first) << ";\n";
     t.enums(o);
     o << "// A calibration value: an integer, a string or a boolean; each key fixes which (contract [[calibration_key]]).\n";
     o << "using CalibrationValue = std::variant<int64_t, std::string, bool>;\n\n";
@@ -1911,7 +1920,12 @@ std::string emit_types(const Registry& r) {
 }
 
 std::string emit_fields_md(const Registry& r) {
-    return FieldsWriter{r}.write();
+    std::ostringstream out;
+    out << FieldsWriter{r}.write();
+    out << "\n## Owner settings (resolved before wire publication)\n\n| Name | Default | Meaning |\n|---|---|---|\n";
+    for (const auto& [name, setting] : r.owner_settings)
+        out << "| `" << name << "` | `" << setting.first << "` | " << setting.second << " |\n";
+    return out.str();
 }
 
 std::string emit_codec_h(const Registry& r) { return CodecWriter(r).header(); }
