@@ -631,7 +631,7 @@ void host_ledger_plan() {
     assert(l.checkpoint_slots == 16 && l.host_kv_mib == 0);
     assert(l.explain.at("checkpoints").at("why").get<std::string>().find("reaching the floor") !=
            std::string::npos);
-    assert(l.explain.at("host_kv_why").get<std::string>().find("no whole session") != std::string::npos);
+    assert(l.explain.at("host_kv_why").get<std::string>().find("less than its minimum allocation") != std::string::npos);
     in.min_tier_bytes = 4 * 1024 * MiB;
     // The pin cap binds when the pinned consumers and the store leave less under it than MemAvailable does.
     in.host_facts["amdgpu_pin"]["cap_mib"] = 75000;
@@ -783,38 +783,32 @@ void host_kv_auto_rule() {
     using bc::serving::host_kv_auto;
     using bc::serving::HostKvDemand;
     constexpr uint64_t MiB = 1048576;
-    // slot 1 MiB covering 16 tokens; pool 1600 tokens = 100 slots; context 320 = 20 slots; 8 sessions = 160 slots.
-    const HostKvDemand d{MiB, 16, 1600, 8, 320};
+    const HostKvDemand d{MiB, 16};
     auto s = host_kv_auto(d, 100000);
-    assert(s.mib == 160 && s.why.starts_with("the whole working set"));
-    s = host_kv_auto(d, 130);  // host room caps it, still above pool + one session (120)
-    assert(s.mib == 130 && s.why.starts_with("all the host room"));
-    s = host_kv_auto(d, 120);  // exactly the pool and one session
-    assert(s.mib == 120);
-    s = host_kv_auto(d, 119);
-    assert(s.mib == 0 && s.why.starts_with("off: 119 MiB") && s.why.find("one session 120 MiB") != std::string::npos);
+    assert(s.mib == 100000 && s.why.starts_with("all the host room"));
+    // Even below the old pool threshold, any complete block makes a useful tier.
+    assert(host_kv_auto(d, 119).mib == 119);
+    assert(host_kv_auto(d, 1).mib == 1);
     s = host_kv_auto(d, 0);
-    assert(s.mib == 0);
-    // A working set the VRAM pool already holds (but for less than one session) needs no tier, whatever the room.
-    HostKvDemand small = d;
-    small.max_sessions = 5;  // 100 slots, under 120
-    assert(host_kv_auto(small, 100000).mib == 0);
-    // Partly filled blocks round up per session, not over the sum.
-    HostKvDemand odd = d;
-    odd.max_context = 321;  // 21 slots
-    assert(host_kv_auto(odd, 100000).mib == 8 * 21);
-    // Bytes round up to MiB.
-    HostKvDemand bytes = d;
-    bytes.slot_bytes = MiB + 1;
-    assert(host_kv_auto(bytes, 100000).mib == 161);
-    // Nothing indexed.
-    for (const HostKvDemand& none : {HostKvDemand{0, 16, 1600, 8, 320}, HostKvDemand{MiB, 0, 1600, 8, 320}})
+    assert(s.mib == 0 && s.why.find("cannot hold one paged KV block") != std::string::npos);
+    // 27B: max_sessions=2, max_context=450560, pool=959488 (~2.13 contexts).
+    // Pool and concurrency no longer enter the demand; 72 checkpoint slots also retain finished history.
+    s = host_kv_auto({802816, 16, 72, 450560}, 163605);
+    assert(s.mib == 163605 && s.mib > 43120 && s.why.starts_with("all the host room"));
+    assert(host_kv_auto({802816, 16, 72, 450560}, 1).mib == 1);
+    // Checkpoints, not concurrent sessions, bound independently resumable stateful histories.
+    s = host_kv_auto({MiB, 16, 8, 321}, 100000);
+    assert(s.mib == 8 * 21 && s.why.starts_with("the checkpoint-backed history capacity"));
+    assert(host_kv_auto({MiB + 1, 16, 8, 320}, 100000).mib == 161);
+    assert(host_kv_auto({MiB + 1, 16}, 1).mib == 0);
+    assert(host_kv_auto({MiB + 1, 16}, 2).mib == 2);
+    for (const HostKvDemand& none : {HostKvDemand{0, 16}, HostKvDemand{MiB, 0}})
         assert(host_kv_auto(none, 100000).mib == 0);
-    // Bounds saturate: no wrap to a small size.
     constexpr uint64_t kMax = std::numeric_limits<uint64_t>::max();
-    const auto huge = host_kv_auto({kMax, 1, 1, kMax, kMax}, 1000);
-    assert(huge.mib == 0 && huge.why.starts_with("off:"));
-    assert(host_kv_auto({1, 1, 1, kMax, kMax}, 1000).mib == 0);
+    assert(host_kv_auto({kMax, 1}, 1000).mib == 0);
+    s = host_kv_auto({MiB, 16}, kMax);
+    assert(s.mib == ((uint64_t{1} << std::numeric_limits<double>::digits) - 1) / MiB);
+    assert(s.why.starts_with("the manifest's exact integer byte capacity"));
 }
 
 void measured_plan_cache(Fixture& t) {

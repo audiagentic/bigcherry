@@ -1926,7 +1926,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
     };
     for (const Arm& arm : {Arm{"sized", {}, nullptr},
                            Arm{"fixed", {"memory.host_kv_mib=64"}, nullptr},
-                           Arm{"off", {}, "1000000000"},
+                           Arm{"large-pool", {}, "1000000000"},
                            Arm{"capped", {}, nullptr, "46800"},
                            Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 4096}}) {
         auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("host-kv-") + arm.name),
@@ -1954,10 +1954,6 @@ void host_kv_auto_sizes_the_admitted_tier() {
         // the fake tier: 262144 bytes per 16-token slot, so one full context per session is the whole working set
         const int64_t working_set_mib = (sessions * ((context + 15) / 16) * 262144 + 1048575) / 1048576;
         std::cerr << "host-kv " << arm.name << ": kv_mib " << host.kv_mib << " working set " << working_set_mib << " sessions " << sessions << " context " << context << " verify " << bool(host.kv_tier_verify) << std::endl;
-        if (std::string(arm.name) == "off") {
-            assert(host.kv_mib == 0 && !host.kv_tier_verify);
-            continue;
-        }
         assert(host.kv_tier_verify);
         if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "capped") assert(host.kv_mib >= 192 && host.kv_mib < working_set_mib);
@@ -1966,7 +1962,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
             assert(host.kv_mib >= 192 && host.kv_mib < 1024);
             std::ofstream(gtt) << "0\n";
         }
-        else assert(host.kv_mib == working_set_mib);
+        else assert(host.kv_mib > working_set_mib);
     }
 }
 

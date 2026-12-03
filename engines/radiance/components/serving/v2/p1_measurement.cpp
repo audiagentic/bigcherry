@@ -1,5 +1,6 @@
 #include "v2/p1_measurement.h"
 #include "admission.h"
+#include "ledger.h"
 
 #include <algorithm>
 #include <limits>
@@ -8,7 +9,7 @@
 namespace bc::serving::v2 {
 namespace {
 using Json = nlohmann::json;
-constexpr int64_t kWireMax = 9007199254740991LL;
+constexpr int64_t kWireMax = kWireUintMax;
 bool count(int64_t n) { return n >= 0 && n <= kWireMax; }
 bool positive(int64_t n) { return n > 0 && n <= kWireMax; }
 bool digest(const std::string& s) {
@@ -38,11 +39,10 @@ Result<Json> publish_p1_measurement(const P1Native& m) {
       !digest(m.layout_digest) || !digest(m.inventory_digest) ||
       !digest(m.owner_map.owner_map_sha256) || m.provenance.empty())
     return fail("identity", "complete model/build/layout/inventory/owner measurements required");
-  int64_t service_capacity = 0;
-  if (!positive(m.context_target_tokens) || m.retention_target_tokens < 0 ||   // 0: no host KV tier (amendment 19)
-      !positive(m.concurrent_sessions) ||
-      !product(m.context_target_tokens, m.concurrent_sessions, &service_capacity) ||
-      m.retention_target_tokens > service_capacity)
+  // Zero means no host KV tier; retained history still obeys the wire uint range.
+  if (!count(m.retention_target_tokens))
+    return fail("retention_target_tokens", "retention_target_tokens exceeds wire uint range");
+  if (!positive(m.context_target_tokens) || !positive(m.concurrent_sessions))
     return fail("targets", "missing or inconsistent context/session/retention targets");
   const auto& p = m.engine_plan;
   if (p.plan_version != 1 || p.producer != "radiance --plan-memory (rad0011)" ||

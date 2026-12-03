@@ -46,6 +46,19 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
   matched engine) offline: it uses the matched engine's config inspector without starting a server or helpers. The released bundle ships every `NAME.yaml`
   (`tools/bigcherry/release/runtime_assets.py NATIVE_RELEASE_PROFILES`).
 
+### Automatic host KV tier
+
+With `x-bigcherry.memory.host-kv-mib: auto`, the tier uses the host room left after consumers,
+checkpoint storage and reserve, including the free pin-memory limit. There is no concurrent
+working-set cap or VRAM pool minimum: the overlap method can reclaim host copies still in VRAM,
+and finished conversations add retained history beyond concurrent sessions. For recurrent/window state,
+the useful capacity cap is one full context per planned checkpoint slot: a reusable history needs
+a surviving snapshot. Blocks round up per context. Pure paged KV has no finite history cap. Both
+respect the manifest's exact integer byte budget (2^53 - 1 bytes). Auto is off if no
+paged KV group exists or the room cannot fit one block; retention `discard` also keeps the tier off.
+The explanation names the host-room, checkpoint-history or representable-capacity bound. Retention targets follow the
+host tier's measured bytes per token independently of concurrency.
+
 ### Power profile
 
 Shipped model configurations name no power profile, so they use `default` from `<work-root>/power-profiles.yaml`.
