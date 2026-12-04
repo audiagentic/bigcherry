@@ -263,3 +263,4 @@ Qwen4 follow-up: native F1C host probe now passes 6676 checks incl actual synthe
 
 - 2026-12-04T10:29:31.720680+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T10:48:25.856923+00:00 (updated-by): Updated: section:notes
+- RV9815
