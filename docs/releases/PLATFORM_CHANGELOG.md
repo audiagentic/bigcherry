@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.34.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.0...bc-platform-2.34.1) (2026-12-04)
+
+
+### Fixes
+
+* **build:** honor compile caps in runtime bundle commands ([#2176](https://github.com/audiagentic/bigcherry/issues/2176)) ([8bd8570](https://github.com/audiagentic/bigcherry/commit/8bd85704c5bd858efb170b20eba550604d9e6967))
+
 ## [2.34.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.33.0...bc-platform-2.34.0) (2026-12-03)
 
 

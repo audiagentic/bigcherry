@@ -21,7 +21,7 @@ from typing import Callable
 from ..core import components, engines, paths
 from ..core import config as campaign_config
 from ..core.process import run_checked
-from .build import resolve_launcher, rocm_configure_options
+from .build import cmake_build_args, resolve_launcher, rocm_configure_options
 
 Runner = Callable[[list[str], Path], None]
 #: (component build tree, cwd) -> every CTest test registered there, by name, with its labels
@@ -125,7 +125,7 @@ def build_runtime(
     launcher_options = tuple((k, resolve_launcher(v)) for k, v in platform.options if k.endswith("_COMPILER_LAUNCHER"))
     built: dict[str, str] = {}
     if layout.runtime_targets and engine_built:
-        runner(["cmake", "--build", str(build_dir), "-j", "--target", *layout.runtime_targets], source_root)
+        runner(cmake_build_args(build_dir, targets=layout.runtime_targets), source_root)
     declared = components.load_all(paths.REPO_ROOT, engine)
     if only is not None:
         unknown = set(only) - set(declared)
@@ -169,7 +169,7 @@ def build_runtime(
             options["CMAKE_CXX_COMPILER"] = cxx_compiler
         runner(["cmake", "-S", str(component.root), "-B", str(component_build), "-G", "Ninja",
                 *(f"-D{key}={value}" for key, value in sorted(options.items()))], source_root)
-        runner(["cmake", "--build", str(component_build), "-j"], source_root)
+        runner(cmake_build_args(component_build), source_root)
         for output in component.outputs:
             # rad_add_plugin emits into the component's runtime home; the
             # serving and worker executables emit into bin/ or helpers/.
@@ -224,7 +224,7 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
             continue
         tree = component_build_dir(build_dir, name, component.root)
         log = component_test_log(build_dir, name, component.root)
-        build = ["cmake", "--build", str(tree), "-j", "--target", *declared]
+        build = cmake_build_args(tree, targets=tuple(declared))
         try:
             runner(build, source_root)
         except subprocess.CalledProcessError as exc:
