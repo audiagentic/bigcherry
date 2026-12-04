@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261204_212434_clarify-native-iq2-queue-owner_6145",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/native_helper_executor.h"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Make native Ctx own its queue and let LaneWork borrow it; avoid writing native opaque handles through HIP handle pointer types and avoid duplicate native queue destruction. Remove unused native wire accessor and redundant unprepared-lane guard; residency changes clear on consumption rather than before rebinding. Cumulative product delta remains negative; hardware qualification pending GPU window.",
+  "timestamp-utc": "2026-12-04T21:24:34.430407Z",
+  "user-summary-candidate": "Clarify native IQ2 queue ownership before helper qualification."
+}

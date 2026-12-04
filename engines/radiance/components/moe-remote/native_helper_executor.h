@@ -123,7 +123,6 @@ public:
     // Called only after this lane's preceding request completed. The native
     // residency seam patches its existing tables; it never reloads a weight.
     int rebind(const std::function<void*(const rad::WeightInfo&)>& weights) {
-        changes_.clear();
         for (size_t i = 1; i < program_.weights.size(); ++i) {
             void* p = weights(program_.weights[i]);
             if (!p) return RAD_E_INVAL;
@@ -134,7 +133,6 @@ public:
         }
         return RAD_OK;
     }
-    const rad::arch::MoeQ::Wire& wire() const { return block_.w; }
     const rad::Program& program() const { return program_; }
     const std::vector<std::string>& errors() const { return errors_; }
 private:

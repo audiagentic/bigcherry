@@ -253,7 +253,7 @@ public:
         for (auto& l : lane_) {
             for (auto e : {l.sample_start, l.sample_stop, l.stage[0], l.stage[1], l.stage[2], l.stage[3]})
                 if (e) { if (native_format()) rad_event_destroy(reinterpret_cast<RadEvent>(e)); else (void)hipEventDestroy(e); }
-            if (l.stream) { if (native_format()) rad_stream_destroy(reinterpret_cast<RadStream>(l.stream)); else (void)hipStreamDestroy(l.stream); }
+            if (l.stream && !native_format()) (void)hipStreamDestroy(l.stream);
         }
         for (void* p : persistent_) if (p) (void)hipFree(p);
         if (plugin_opened_ && plugin_close_) plugin_close_();
@@ -592,12 +592,14 @@ public:
             LaneWork& w = lane_[lane];
             /* `open`: lanes that get a stream (a hardware queue); buffers only for an open lane of an enabled class. */
             if (open[lane] && !w.stream) {
-                if (native_format()) {
-                    if (rad_stream_create(reinterpret_cast<RadStream*>(&w.stream), 0) != RAD_OK) return false;
-                } else if (!hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "create lane stream")) return false;
-                for (auto* event : {&w.sample_start, &w.sample_stop, &w.stage[0], &w.stage[1], &w.stage[2], &w.stage[3]})
-                    if (native_format() ? rad_event_create(reinterpret_cast<RadEvent*>(event)) != RAD_OK :
-                        !hip_ok(hipEventCreate(event), "create lane event")) return false;
+                if (!native_format() && !hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "create lane stream")) return false;
+                for (auto* event : {&w.sample_start, &w.sample_stop, &w.stage[0], &w.stage[1], &w.stage[2], &w.stage[3]}) {
+                    RadEvent native = nullptr;
+                    if (native_format()) {
+                        if (rad_event_create(&native) != RAD_OK) return false;
+                        *event = reinterpret_cast<hipEvent_t>(native);
+                    } else if (!hip_ok(hipEventCreate(event), "create lane event")) return false;
+                }
             }
             if (!open[lane] || (cls < kSmallClasses && cls >= class_count_)) {   /* not ours or disabled: no buffers, no worker */
                 w.cap_rows = 0;
@@ -1349,7 +1351,9 @@ private:
                 return RAD_OK;
             });
         for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
-        return rc == RAD_OK && n.executor->prepare(reinterpret_cast<RadStream>(w.stream), 0) == RAD_OK;
+        if (rc != RAD_OK || n.executor->prepare(nullptr, 0) != RAD_OK) return false;
+        w.stream = reinterpret_cast<hipStream_t>(n.executor->stream()); // borrowed; Ctx owns the queue
+        return true;
     }
 
     int enqueue_native(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,
@@ -1385,7 +1389,6 @@ private:
             const auto& weight = down ? view.dn : view.gu;
             return wi.stored_bytes == weight.code_bytes ? weight.code : nullptr;
         };
-        if (!n.executor) return -EIO;
         n.ids.assign(size_t(rows) * shape_.top_k, -1);
         n.weights.assign(n.ids.size(), 0);
         const auto* routes = ptr<Route>(host_map, q->route_offset);
