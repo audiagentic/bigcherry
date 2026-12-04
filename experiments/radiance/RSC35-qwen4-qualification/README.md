@@ -1,0 +1,106 @@
+# RSC35 Qwen4-35B INT8 qualification preparation
+
+Candidate-only files; do not install these configurations into the production bundle.
+The converter branch stays pinned at dcf2c4f95c5873cdba5de13efb5d6c9a49195cdb
+while its existing conversion job runs. Fork abfa948e122ba231b55059159cbeeb9f1b14fad2
+is integrated in rad0097. Checkpoint 849378c8db0d4537b7c6731738147378729d8920
+has identical weight, config and tokenizer hashes to fork checkpoint c06f0c19
+(manifests differ only in README). No new model conversion or GPU test is started here.
+
+## Ordered gates
+
+1. Verify all 33 shards and manifest hash, build the matched patched Radiance
+   engine and plugin home, validate BF16 and INT8 declaration and exact per-weight
+   encodings. Review conversion receipt including 20,992 routed projections,
+   22,149 logical weights, recipe, tokenizer, n-gram table scale, SHA-256.
+   Do not treat a plan-only pass as successful inference.
+2. Use the matched build's r4d_selftest and component r3_selftest (build target
+   r3_selftest in libr3 component; same source and ABI). Under an exclusive
+   GPU lease for the correct card, run kernel_gate.py for each provider:
+   --selftest <binary> --plugin <matched-plugin.so> --output <fresh-run-dir>.
+   The eight H256/GQA8/page4 rows cover BF16/i8 prefill, decode, gate-quant
+   and rotated gate-quant. Preserve every log; fail on a skip, timeout, absent
+   row or failure. Upstream numeric checks include q_len 97, 1, 8 and
+   negative controls; gate-fold tests include 3 and 40 sequences.
+   Use libref adjacent to the provider. Record card BDF, ISA and build hash.
+   Existing libr3 rewrite pass is structural evidence only, not gfx1100
+   compilation or issue evidence. Do not add a second attention implementation
+   unless the current shared kernel fails correctness or performance.
+3. Use the existing bc-serve owner: explain with --native-config and --model-root
+   against the matched engine, then measured admission under a lease. The
+   model-root is the directory holding the candidate RAD. The config files
+   are engine-only, not legacy mailbox helpers. Port 18417 must be free.
+   Start with 4096 context, batch 64, one sequence, spec=0 and mm=0;
+   BF16 KV. R9700 first; XTX TP2 second. Host pool is per rank
+   (40 GiB total in both examples), an initial ceiling, not a measured fit.
+   RAM n-gram placement is requested; validate actual admission and no swap.
+   If MemFree/pinning/cgroup limits refuse the plan, reduce only after measured
+   working-set assessment; do not bypass the owner. No unqualified helper.
+4. Quality: convert a same-checkpoint BF16 reference using the matched converter
+   without a quant recipe, keeping tokenizer and all text weights identical.
+   Record the provided smoke-corpus.jsonl with the existing Radiance finite
+   quality capture (--kld-record DIR --kld-corpus FILE; full rows for this small
+   corpus). Score the candidate via bc-serve quality CONFIG --native-config YAML
+   --model-root DIR --kld-ref DIR --kld-out FILE. Use same token IDs, full BF16
+   KV, no speculation and no vision; compare reference CPU against Transformers
+   using the official pinned implementation before relying on the RAD reference.
+   Then compare candidate BF16 KV vs INT8 KV, and TP1 vs TP2. Record mean,
+   p99/p99.9 KL, top-1, per-document scores and greedy output. The ten prompts
+   are a smoke gate, not the full quality corpus or a production threshold.
+   Re-tokenize the wider existing held-out corpus for Qwen4; never reuse 27B
+   golden token IDs. Verify literal marker handling separately in raw and chat
+   paths against the official encoder. Report quality against current MEN17/
+   RAD08/RCS27 gates; no invented pass threshold.
+5. After short smoke, test sparse crossover around 2048 context (including
+   partial four-token pages), 4096, 16K, 64K, 131072, 262144, 400000,
+   then 1048576 with output allowance within the total context limit.
+   Vary one/two/four/eight sessions, prefill chunk size, cancellation and
+   repeat-prefix restore at page and recurrent checkpoint boundaries.
+   Compare cache-off/recompute to restored output on identical IDs. Measure
+   TTFT, prefill and decode throughput, p95/p99 inter-token latency, context
+   occupancy, per-rank KV/group bytes, RSS, pinned room, swap and errors.
+   Use existing RSC30 retention harness and current admission caps; host
+   retention is not active GPU KV capacity. Keep QSA BF16 index resident.
+6. Only after local native IQ8R parity/issue, qualify selected expert materialisation
+   via RUM19/RUM14/RUM17; verify real GU/down rows for every relevant M/K/N
+   including ragged decode, prefill and tail; whole expert ownership is
+   exactly-once across TP ranks. No legacy Runner IQ8R extension. R9700 helper
+   first, then 6900 XT only if native coverage and measured throughput/capacity
+   improve. Hold RHP13 live movement. Promote through normal patch admission
+   only after rollback, numerical, native kernel and serving receipts.
+
+## Capacity calculator
+
+Run capacity.py --tp 2 --kv i8 --context 400000 --sequences 8
+--kv-budget-gib 30 --offload-fraction 0.75 (illustrative assumptions).
+For 40 trunk layers, 256 experts, top-8, hidden 2048, expert width 512,
+the INT8 GU/down code plus BF16 group128 scale payload is 30.46875 GiB,
+excluding MTP. TP2 halves that only if each rank really owns its slice;
+offload fraction reduces the retained weight only if both ranks omit those
+experts. A 75% whole-expert offload releases 22.85 GiB aggregate, or
+11.43 GiB per rank before alignment and staging. R9700 alone cannot hold
+all experts plus runtime, so qualify tiering.
+
+The main KV has 10 layers, 2 KV heads, H256: BF16 20,480 bytes/token;
+INT8 with one FP16 K and V scale per head/token 10,320. The BF16
+QSA compressed block key is 128 values per four tokens, 640 bytes/token
+per rank across ten layers. With replicated index TP2: 21,760 and
+11,600 B/token respectively; eight 400K active sequences require 64.85 or
+34.57 GiB, plus GDN matrices (~0.469 GiB for eight) and all other overhead.
+At a hypothetical 30 GiB usable paged pool INT8 fits 2,776,918 tokens
+aggregate, not 3.2M. At least 34.57 GiB paged room is needed for that goal.
+TP2 aggregate 48 GiB leaves at most 13.43 GiB for everything else at
+3.2M INT8 tokens. Compute actual rank-by-rank constraints, not just sum
+VRAM. No MTP, packed formats, FP8 indexer or NVFP4 capacity claim here.
+Existing GQA8 rows only qualify BF16 and INT8 main KV. Actual QSA index
+replication, GDN sharding, allocator alignment and snapshot multiplicity
+must come from measured plans.
+
+## Evidence and limits
+
+Structural application against a previous composed source and libr3 native
+rewrite passed. YAML syntax and smoke JSONL parse, Python compile, numerical
+calculator checks, and fake selftest receipt checks are offline only. No
+native owner admission with candidate RAD, real selftest, device issue,
+BF16 logits or serving throughput has been measured. Active measurement
+lease blocks heavy work; keep production unchanged.

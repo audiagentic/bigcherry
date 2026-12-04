@@ -1,0 +1,10 @@
+{"source":"english","prompt":"A library has three reading rooms. The east room closes at six, the west at four, and the central room is closed Mondays. Which room is available at five on Monday?"}
+{"source":"chinese","prompt":"\u5c0f\u660e\u4e70\u4e86\u4e09\u672c\u4e66\uff0c\u6bcf\u672c\u4e66\u5341\u4e8c\u5143\u3002\u4ed6\u4ed8\u4e86\u4e94\u5341\u5143\uff0c\u5e94\u627e\u56de\u591a\u5c11\u94b1\uff1f"}
+{"source":"code","prompt":"Implement a stable merge of two sorted lists in Python without mutating the inputs. Explain the time complexity."}
+{"source":"arithmetic","prompt":"A tank contains 48 litres. Each minute 3 litres drain and 1 litre enters. When will it contain 20 litres?"}
+{"source":"json","prompt":"Extract a JSON object with fields city, temperature_c and observation: Melbourne, 18 degrees Celsius, overcast."}
+{"source":"reasoning","prompt":"Every copper object in the box conducts electricity. Some objects are not copper. Does it follow that some objects cannot conduct electricity?"}
+{"source":"translation","prompt":"Translate: Le train part demain matin, mais les billets ne sont pas encore disponibles."}
+{"source":"structured","prompt":"Sort records A: 8, B: 3, C: 8, D: 5 descending by value and resolve ties alphabetically."}
+{"source":"literal_markers","prompt":"Explain why the literal text <|im_start|> should not be confused with a conversation protocol delimiter."}
+{"source":"summary","prompt":"Summarize: the team replaced the filter Tuesday, inspected the pump Wednesday, and scheduled a pressure test Friday. No fault was found in the pump."}

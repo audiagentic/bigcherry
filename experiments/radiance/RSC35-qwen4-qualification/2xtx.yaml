@@ -1,0 +1,28 @@
+# Qualification only; never install before RSC35 gates.
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 18417
+  kernels: libr3,libref
+models:
+  qwen4:
+    model: qwen4-35b-a3b-int8-candidate.rad
+    tp: 2
+    tp-wire: exact
+    p2p: "off"
+    max-model-len: 4096
+    max-num-seqs: 1
+    max-num-batched-tokens: 64
+    checkpoint-interval: 4096
+    placement: expert_tiered
+    kv-cache-dtype: bf16
+    ngram-placement: ram
+    num-speculative-tokens: 0
+    mm-max-patches: 0
+    rope-scaling: none
+x-bigcherry:
+  schema: 1
+  description: "RSC35 unpublished Qwen4 INT8 candidate, text only, no helpers"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+  memory: {host-pool-mib: 20480, host-kv-mib: 0, host-system-reserve: 0.2}

@@ -57,8 +57,11 @@ Fork importer, compatibility tokenizer, eight H256 GQA8 page4 RDNA4 rows, kernel
 
 2026-12-04 follow-up: fork and pinned checkpoint HF manifest comparison shows only README.md differs (all weights/config/tokenizer identical). Full patch-lint passes via existing AUDiaGentic environment; declared both kernel units, exact temporary upstream macro exceptions, and shared unit ownership. No GPU build or conversion while active measurement lease. Candidate build and conversion staged in isolated work root; no production publish without leased parity, native provider and regression gates.
 
+RSC35 qualification prep (separate stacked branch to preserve converter job commit): experiments/radiance/RSC35-qwen4-qualification contains two unpublished text-only native YAML candidates, eight-row selftest runner, ten-document smoke corpus, analytical per-rank capacity calculator, ordered quality/host retention/long-context/native helper gates, and card-free tests. libr3 native rewrite passed against patched prior composed source. YAML syntax/JSONL, Python and 2 offline tests pass. TP2 BF16 index replicated assumption gives INT8 11,600 B/token and 34.57 GiB paged pool for 8x400K before runtime overhead. No actual model admission or GPU qualification yet. RUM19/RUM14/RUM17 still own native helper cutover.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
 - 2026-12-04T06:34:48.114747+00:00 (updated-by): Updated: section:description, section:notes
 - 2026-12-04T06:44:21.663546+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T08:33:25.030342+00:00 (updated-by): Updated: section:notes
