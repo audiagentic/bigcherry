@@ -188,6 +188,8 @@ def build_runtime(
     c_compiler, cxx_compiler = platform.c_compiler, platform.cxx_compiler
     launcher_options = tuple((k, resolve_launcher(v)) for k, v in platform.options if k.endswith("_COMPILER_LAUNCHER"))
     built: dict[str, str] = {}
+    if layout.runtime_targets and engine_built:
+        runner(cmake_build_args(build_dir, targets=layout.runtime_targets), source_root)
     declared = components.load_all(paths.REPO_ROOT, engine)
     if only is not None:
         unknown = set(only) - set(declared)
@@ -195,8 +197,6 @@ def build_runtime(
             raise RuntimeBundleError(f"no such component(s): {', '.join(sorted(unknown))}")
         declared = {name: component for name, component in declared.items() if name in only}
     if not declared:
-        if layout.runtime_targets and engine_built:
-            runner(cmake_build_args(build_dir, targets=layout.runtime_targets), source_root)
         return built
     if not layout.runtime_home:
         raise RuntimeBundleError(f"engine {engine!r} declares components but no build.runtime-home")
@@ -208,27 +208,6 @@ def build_runtime(
                 raise RuntimeBundleError(f"component {name} and {destinations[output]} both declare {output}")
             destinations[output] = name
     rocm_options = rocm_configure_options(platform, layout.rocm_paths)
-    if engine == engines.RADIANCE and "moe-remote" in declared:
-        component = declared["moe-remote"]
-        pinned_source = _cache_value(build_dir, "CMAKE_HOME_DIRECTORY")
-        hook = _cache_value(build_dir, "CMAKE_PROJECT_radiance_INCLUDE")
-        expected_hook = component.root / "native_build.cmake"
-        if (pinned_source is None or Path(pinned_source).resolve() != source_root.resolve()
-                or hook is None or Path(hook).resolve() != expected_hook.resolve()):
-            raise RuntimeBundleError("moe-remote requires the matched native source/build hook")
-        requested_toolchain = dict(rocm_options)
-        if c_compiler:
-            requested_toolchain["CMAKE_C_COMPILER"] = c_compiler
-        if cxx_compiler:
-            requested_toolchain["CMAKE_CXX_COMPILER"] = cxx_compiler
-        for key, expected in requested_toolchain.items():
-            actual = _cache_value(build_dir, key)
-            expected_path = Path(shutil.which(str(expected)) or str(expected)).resolve()
-            if actual is None or Path(actual).resolve() != expected_path:
-                raise RuntimeBundleError(f"moe-remote native toolchain mismatch: {key}")
-    if layout.runtime_targets and engine_built:
-        runner(cmake_build_args(build_dir, targets=layout.runtime_targets), source_root)
-    # Components run the same ROCm lookups as the engine, in their own configure: pin them to the same SDK.
     prefix = build_dir / "runtime-prefix"
     if prefix.exists():
         shutil.rmtree(prefix)
@@ -247,9 +226,6 @@ def build_runtime(
             for output in component.outputs:
                 if not (home / output).is_file():
                     raise RuntimeBundleError(f"component {name} did not produce {output}")
-                if ((build_dir / "components" / name / output).is_file()
-                        or (build_dir / "components" / name / layout.runtime_home / output).is_file()):
-                    raise RuntimeBundleError(f"component {name} produced ambiguous outputs for {output}")
             continue
         values = {"engine_source": str(source_root), "targets": ";".join(component.targets)}
         options = {key: value.format(**values) for key, value in component.configure}

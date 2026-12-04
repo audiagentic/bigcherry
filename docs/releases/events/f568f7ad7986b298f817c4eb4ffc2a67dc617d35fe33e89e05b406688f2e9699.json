@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_142856_simplify-native-worker-build-i_8390",
+  "files": [
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/native_build.cmake",
+    "tools/tests/campaign/test_runtime_bundle_source_path.py",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove duplicate matched-worker source/hook/compiler-cache and stale-output refusals; rely on the native CMake graph and migrate synthetic build fixtures. Retain component CTest labels for declaration enforcement in the shared graph.",
+  "timestamp-utc": "2026-12-04T14:28:56.504611Z",
+  "user-summary-candidate": "Simplify native worker build integration and repair offline component release gates."
+}

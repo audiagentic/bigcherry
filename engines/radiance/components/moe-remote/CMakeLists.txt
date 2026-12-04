@@ -5,12 +5,6 @@
 #
 # Registered in the matched engine graph by native_build.cmake.
 cmake_minimum_required(VERSION 3.21)
-if(NOT TARGET rad_core OR NOT TARGET radiance::abi)
-  message(FATAL_ERROR "moe-remote must be built in the matched radiance graph via native_build.cmake")
-endif()
-if(NOT RADIANCE_SRC STREQUAL CMAKE_SOURCE_DIR)
-  message(FATAL_ERROR "moe-remote source differs from the native core source")
-endif()
 find_package(Threads REQUIRED)
 
 # GPU targets: the card types of archs.yaml, unless -DR3MOE_TARGETS narrows them (a quick build for one card).

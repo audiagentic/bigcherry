@@ -138,16 +138,12 @@ class BuildRuntimeTests(unittest.TestCase):
             self.assertEqual(before, cache.read_bytes())  # the shared tree was not reconfigured
             self.assertTrue(marker.exists())
 
-    def test_runtime_outputs_are_unambiguous(self) -> None:
+    def test_native_runtime_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, build = Path(tmp) / "src", Path(tmp) / "build"
             declared = components.load_all(paths.REPO_ROOT, "radiance")
             name, comp = "moe-remote", declared["moe-remote"]
             platform = campaign_config.Platform(name="p", targets=(), options=(), stack="s", sdk=None, sdk_root=None)
-
-            cache = _cache(build, root)
-            cache.write_text(cache.read_text() +
-                             f"CMAKE_PROJECT_radiance_INCLUDE:FILEPATH={comp.root / 'native_build.cmake'}\n")
 
             def runner(cmd: list[str], cwd: Path) -> None:
                 self.assertNotEqual(cmd[:2], ["cmake", "-S"])
@@ -156,57 +152,15 @@ class BuildRuntimeTests(unittest.TestCase):
                         target = build / "radiance_home" / output
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text("current")
-                    if ambiguous:
-                        target = build / "components" / name / comp.outputs[0]
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_text("conflicting")
-
-            ambiguous = False
             with mock.patch.object(rb.components, "load_all", return_value={name: comp}), \
                     mock.patch.object(rb, "rocm_configure_options", return_value={}):
                 rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=runner)
                 self.assertEqual("current", (build / "radiance_home" / comp.outputs[1]).read_text())
-                ambiguous = True
-                with self.assertRaisesRegex(rb.RuntimeBundleError, "ambiguous outputs"):
-                    rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=runner)
 
             duplicate = replace(comp, name="duplicate")
             with mock.patch.object(rb.components, "load_all", return_value={name: comp, "duplicate": duplicate}):
                 with self.assertRaisesRegex(rb.RuntimeBundleError, "both declare"):
                     rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=lambda *_: None)
-
-    def test_native_worker_refuses_unmatched_source_or_registration(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root, build = Path(tmp) / "src", Path(tmp) / "build"
-            comp = components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"]
-            platform = campaign_config.Platform(name="p", targets=(), options=(), stack="s", sdk=None, sdk_root=None)
-            for source, hook in ((root, "other.cmake"), (root / "other", str(comp.root / "native_build.cmake"))):
-                cache = _cache(build, source)
-                cache.write_text(cache.read_text() + f"CMAKE_PROJECT_radiance_INCLUDE:FILEPATH={hook}\n")
-                with mock.patch.object(rb.components, "load_all", return_value={comp.name: comp}), \
-                        mock.patch.object(rb, "rocm_configure_options", return_value={}):
-                    runner = mock.Mock()
-                    with self.assertRaisesRegex(rb.RuntimeBundleError, "matched native source/build hook"):
-                        rb.build_runtime("radiance", source_root=root, build_dir=build,
-                                         platform=platform, runner=runner)
-                    runner.assert_not_called()
-
-    def test_native_worker_refuses_a_different_requested_compiler(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root, build = Path(tmp) / "src", Path(tmp) / "build"
-            comp = components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"]
-            cache = _cache(build, root)
-            cache.write_text(cache.read_text() +
-                             f"CMAKE_PROJECT_radiance_INCLUDE:FILEPATH={comp.root / 'native_build.cmake'}\n"
-                             f"CMAKE_CXX_COMPILER:FILEPATH={root / 'compiler-a'}\n")
-            platform = campaign_config.Platform(name="p", targets=(), options=(), stack="s", sdk=None, sdk_root=None,
-                                                cxx_compiler=str(root / "compiler-b"))
-            runner = mock.Mock()
-            with mock.patch.object(rb.components, "load_all", return_value={comp.name: comp}), \
-                    mock.patch.object(rb, "rocm_configure_options", return_value={}):
-                with self.assertRaisesRegex(rb.RuntimeBundleError, "toolchain mismatch: CMAKE_CXX_COMPILER"):
-                    rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=runner)
-            runner.assert_not_called()
 
     def test_native_component_tests_enforce_only_their_own_registered_namespace(self) -> None:
         comp = replace(components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"],

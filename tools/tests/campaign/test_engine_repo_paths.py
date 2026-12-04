@@ -18,6 +18,7 @@ class EngineRepoPathsTests(unittest.TestCase):
         self.assertEqual(dict(layout.repo_paths),
                          {"CMAKE_PROJECT_radiance_INCLUDE": "engines/radiance/components/moe-remote/native_build.cmake",
                           "BC_SERVING_V2_CMAKE": "engines/radiance/components/serving/bc_serving_v2.cmake",
+                          "BC_SCHEDULING_CMAKE": "engines/radiance/components/scheduling/CMakeLists.txt",
                           "BC_KV_CACHE_CMAKE": "engines/radiance/components/kv-cache/CMakeLists.txt",
                           "BC_RECORDER_CMAKE": "engines/radiance/components/recorder/CMakeLists.txt"})
         options = layout.repo_path_options(paths.REPO_ROOT)
