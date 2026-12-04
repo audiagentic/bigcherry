@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.36.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.35.1...bc-platform-2.36.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** engine snapshot and publication binding for the F3 route sidecar ([#2200](https://github.com/audiagentic/bigcherry/issues/2200)) ([82e52c6](https://github.com/audiagentic/bigcherry/commit/82e52c62519effbfa40854db9acbee65fe6892c6))
+
 ## [2.35.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.35.0...bc-platform-2.35.1) (2026-12-04)
 
 
