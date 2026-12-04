@@ -1,0 +1,76 @@
+{
+  "activation_scale_group": 128,
+  "active_experts": 1,
+  "cells": [
+    {
+      "cells": 128,
+      "native_us": 160.422,
+      "rows": 1,
+      "runner_us": 79.412,
+      "unequal_bits": 0
+    },
+    {
+      "cells": 1024,
+      "native_us": 237.721,
+      "rows": 8,
+      "runner_us": 83.435,
+      "unequal_bits": 0
+    },
+    {
+      "cells": 65536,
+      "native_us": 298.385,
+      "rows": 512,
+      "runner_us": 399.435,
+      "unequal_bits": 0
+    }
+  ],
+  "component_host_tests_passed": 56,
+  "container_experts": 4,
+  "engine_start_executed": false,
+  "hidden": 128,
+  "input_codes": "rotated E4M3",
+  "intermediate": 256,
+  "isa": "gfx1030",
+  "masked_tests": {
+    "passed": 1220,
+    "seconds": 185.07,
+    "skipped": 19,
+    "subtests_passed": 435
+  },
+  "native_declared_experts": 2,
+  "pairs": 32,
+  "production_lines_added": 0,
+  "production_lines_removed": 0,
+  "raw_scratch": "work/native-helper-adapter-2",
+  "reason": "decode timing failed; production replacement stopped",
+  "runner_loaded_experts": 2,
+  "sha256": {
+    "build-parity.py": "d6802d99a9f6e0f0d47b6ecb7bbab922d09d2f7332c2d5a777179b2a4309881c",
+    "candidate.h": "01f95d732b664c9db0d696b0b928bfccebd399dfa5dd5b77d800c39fa3f8c145",
+    "configure.log": "e91145db36eb70a9712de4aec43892916c6ef16de794a9d8fdc588c0e5a1485f",
+    "diag-run.log": "7b0fbf175b96d89debdd257c81b818e625054a2574b2bbece725e9f997d46d63",
+    "diag2-run.log": "15f00c8a27c967acf33e0b2413faffe0f9e928c4480b0058855ea73bd10ae217",
+    "final-masked-tests.log": "ee47221ded6e5a349aa6e0f70c73f880d8f12c4b50defc2e8f51873402e28a8c",
+    "final-run.log": "a83bad8bbfddbcd533ae5c0cc37117e6148a8482dc775765d0b6eb8ad8ebcbc1",
+    "host-build.log": "79073e319c392c294933020f7202d4f61701c8508c6de93eb081a084ee953998",
+    "host-tests.log": "557198ee188561352ff22f6ebe0b96a6f61f0d9e2d7d26035e059559ad86a6fb",
+    "libr2.so": "e7983f5d18ee64e13ec306793fd0cadf6d6ea2d368f47762ae677e4e90c5332f",
+    "parity": "72dd116ffdb6e13328e84011d8b63cd23c164f0c7ebe1b591ee6d71bf88e52bb",
+    "parity-run.log": "b152d4be794f07e8015ab0a950849d11f2dd8cd141f20d074dcf549b2ddb898a",
+    "parity.cpp": "06bf33e00fda5ab11f3c4c8b9ecacb460cfbcc4040bb28eb118f97608d5b3ca3",
+    "preflight.cpp": "2d0936c825024793f4abf06a7e3abb5c511af55b35c08620c54afeff4311903b",
+    "preflight.log": "a1326b96f4abffa26daa8c7a761f4ab2d4c6f0bbfe5718f190d6bb9df2ea3dcc",
+    "prepare.py": "46f7ceab339b943954f8be4678fe3a588d7bf6ecf99c8f2c65bfc492c93a3ebc",
+    "synthetic-final.rad": "06e4a4097c3970b5948f6c0c47d39b1eeb59ccb1a889d2fa6192585c732aabf9",
+    "worker-mailbox-build.log": "a24821160d3af9b776b47a79f94455ecb303dd44e253aa244e835e80f23b1581"
+  },
+  "source_composition": "7b60e5f2177b0c7ad5c930824a48c6ec",
+  "status": "NOT READY",
+  "timing": "median host monotonic microseconds, sync included; native inputs staged, Runner complete request",
+  "top_k": 1,
+  "weight_format": "w4nl64a8h",
+  "weight_scale_factor": "2^-13",
+  "weight_scale_group": 64,
+  "worker_mailbox_build_exit": 0,
+  "worktree_base": "f3a16ba51c7bc35d16677afd20cbe65fc46f189e"
+}
