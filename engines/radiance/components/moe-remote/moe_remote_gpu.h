@@ -458,8 +458,8 @@ public:
         const size_t key = size_t(layer) * experts() + expert;
         const Expert& x = experts_[key];
         if (!x.live || initial_locals_[key] != int32_t(local) ||
-            !x.gu.code || !x.gu.scale ||
-            !x.dn.code || !x.dn.scale) return false;
+            !x.gu.code || (x.gu.scale_bytes && !x.gu.scale) ||
+            !x.dn.code || (x.dn.scale_bytes && !x.dn.scale)) return false;
         for (const auto& s : slots_->ledger().slots())
             if (s.expert == key && s.state == r3::residency::State::ACTIVE &&
                 s.completed_planes == 15 && s.bytes == slots_->stride())
@@ -1681,7 +1681,7 @@ private:
         for (uint32_t weight = 0; weight < 2; ++weight) {
             int64_t cb = 0, sb = 0;
             if (!stored_bytes(model_.weight(l, e, weight), weight == 0, &cb, &sb) || cb <= 0 || sb < 0) return 0;
-            const uint64_t add = arena_round(cb) + arena_round(sb);
+            const uint64_t add = arena_round(cb) + (sb ? arena_round(sb) : 0);
             if (add > UINT64_MAX - total) return 0;
             total += add;
         }

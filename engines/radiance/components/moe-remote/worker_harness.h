@@ -278,7 +278,6 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
     }
     if (synthetic_protect)
         std::printf("synthetic_protect layer %u removed=8 regular=%u\n", layer, next_slot);
-    bool pinned = false;
     void* dev_map = nullptr;
     if (!r3_moe_gpu::hip_ok(
             hipHostRegister(map, lay.bytes, hipHostRegisterPortable | hipHostRegisterMapped),
@@ -286,7 +285,6 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         munmap(map, lay.bytes);
         return 1;
     }
-    pinned = true;
     if (!r3_moe_gpu::hip_ok(hipHostGetDevicePointer(&dev_map, map, 0),
                             "--compare hipHostGetDevicePointer")) {
         (void)hipHostUnregister(map);
@@ -303,6 +301,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         q->status = 0;
         q->layer = layer;
         q->slot = rank;
+        q->lane = lane;
         q->world = 1;
         q->consumer = 0;
         q->rows = rows;
@@ -445,7 +444,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         }
     }
 
-    if (pinned) (void)hipHostUnregister(map);
+    (void)hipHostUnregister(map);
     munmap(map, lay.bytes);
     return bad ? 1 : 0;
 }
