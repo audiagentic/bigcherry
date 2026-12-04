@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_113602_bring-shared-native-radiance-m_4541",
+  "files": [
+    "engines/radiance/patches/rad0094_f1c_iq8r_host_test/patch.py",
+    "tools/tests/patch/test_rad0094_f1c_iq8r_host_test.py",
+    "experiments/radiance/RSC35-qwen4-qualification/README.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RSC35",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Integrate merged native route sidecar, existing RDNA2 prototype and F2s gather diagnostic; allow native F1C whole-core test registration to compose with selected loader F2. Pinned combined source composition and host tests pass. No production admission.",
+  "timestamp-utc": "2026-12-04T11:36:02.894539Z",
+  "user-summary-candidate": "Bring shared native Radiance migration work into one Qwen4 integration branch."
+}

@@ -357,3 +357,23 @@ layer = "rewrite:libr3"
 name = "kVgprFilePerSimd"
 reason = "predates the naming rule"
 
+
+[[exception]]
+layer = "patch:rad0097_qwen4_converter_bridge"
+name = "R4D_ATTN_SYMBOL_TAG"
+reason = "Exact temporary fork instantiation macro; retain upstream spelling for removal at upstream cutover"
+
+[[exception]]
+layer = "patch:rad0097_qwen4_converter_bridge"
+name = "G8_BLOCK_SIZE"
+reason = "Exact temporary fork instantiation macro; retain upstream spelling for removal at upstream cutover"
+
+[[exception]]
+layer = "patch:rad0097_qwen4_converter_bridge"
+name = "R4D_ATTN_GQA"
+reason = "Exact temporary fork instantiation macro; retain upstream spelling for removal at upstream cutover"
+
+[[exception]]
+layer = "patch:rad0097_qwen4_converter_bridge"
+name = "R4D_ATTN_H128"
+reason = "Exact temporary fork instantiation macro; retain upstream spelling for removal at upstream cutover"

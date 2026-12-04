@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_123412_correct-qwen4-qualification-to_7671",
+  "files": [
+    "experiments/radiance/RSC35-qwen4-qualification/fit_context.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_hot_primary.py",
+    "experiments/radiance/RSC35-qwen4-qualification/README.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md",
+    "docs/planning/active/patching-radiance-upstream/RUM20.md"
+  ],
+  "plan-item-ids": [
+    "RSC35",
+    "RUM20"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Separate authored per-stream context cap and eight active slots from shared native KV pool; equal-share is diagnostic only. Owner 8/8 1000000 and 16/8 500000 targets. Nine offline tests pass; no serving admission or measured capacity.",
+  "timestamp-utc": "2026-12-04T12:34:12.595287Z",
+  "user-summary-candidate": "Correct Qwen4 qualification to use a shared KV pool and independent agent context limits."
+}

@@ -5,7 +5,12 @@ from bigcherry.patcher import Edit, FilePatch
 
 SOURCE = (Path(__file__).parent / "f1c_iq8r_test.cpp.src").read_text(encoding="utf-8")
 BEFORE = "set(RAD_TESTS_WHOLE_CORE shipped_plugins_test generator_lora_engine_test)"
-AFTER = "set(RAD_TESTS_WHOLE_CORE shipped_plugins_test generator_lora_engine_test f1c_iq8r_test)"
+# Keep the original list intact: F2 may already have registered its test
+# there. Append the native F1C target through ordinary CMake list composition.
+APPEND = "\nlist(APPEND RAD_TESTS_WHOLE_CORE f1c_iq8r_test)"
+AFTER = BEFORE + APPEND
+ANCHOR = re.escape(BEFORE[:-1]) + r"(?: f2_selected_load_test)?(?: f1_native_routed_test)?\)"
+GUARD = ANCHOR + re.escape(APPEND)
 PATCHES = (
     FilePatch(path="tests/f1c_iq8r_test.cpp", create=True, language="none",
               description="Bounded real native IQ8R routed host execution", edits=(
@@ -15,8 +20,8 @@ PATCHES = (
     )),
     FilePatch(path="tests/CMakeLists.txt", language="none",
               description="Use native whole-core test linkage and exports", edits=(
-        Edit(id="f1c-whole-core", anchor=re.escape(BEFORE), mode="replace", text=AFTER,
-             guard=re.escape(AFTER), expect_matches=1, max_span_lines=1,
-             rationale="Exact unique whole-core target list; refuse changed membership"),
+        Edit(id="f1c-whole-core", anchor=ANCHOR, mode="insert_after", text=APPEND,
+             guard=GUARD, expect_matches=1, max_span_lines=1,
+             rationale="Append to the existing native test list, including independently registered F2/F1 targets; refuse unknown membership"),
     )),
 )

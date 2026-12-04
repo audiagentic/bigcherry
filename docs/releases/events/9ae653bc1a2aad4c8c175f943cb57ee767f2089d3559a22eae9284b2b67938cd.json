@@ -1,0 +1,23 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_111512_prioritise-qwen4-hot-experts-a_3032",
+  "files": [
+    "experiments/radiance/RSC35-qwen4-qualification/fit_context.py",
+    "experiments/radiance/RSC35-qwen4-qualification/audit_placement.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_hot_primary.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_heat.py",
+    "experiments/radiance/RSC35-qwen4-qualification/README.md",
+    "experiments/radiance/RSC35-qwen4-qualification/2xtx-mtp-r9700.blocked.yaml",
+    "experiments/radiance/RSC35-qwen4-qualification/2xtx-mtp-r9700-6900xt.blocked.yaml",
+    "experiments/radiance/RSC35-qwen4-qualification/2xtx-mtp-r9700-6900xt-roundrobin.blocked.yaml",
+    "tools/lab/radiance/heat-placement/heat-invert.py",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Cold-first helper ranking for hot-XTX target, native roundrobin comparison, per-rank context proposals and actual residency audit. Offline checks only, no helper admission or launch.",
+  "timestamp-utc": "2026-12-04T11:15:12.910407Z",
+  "user-summary-candidate": "Prioritise Qwen4 hot experts and size INT8 KV to remaining XTX capacity."
+}

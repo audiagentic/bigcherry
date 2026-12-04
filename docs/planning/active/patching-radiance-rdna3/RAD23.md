@@ -110,6 +110,10 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 
 RUM19 replaces independent expert format admission/dispatch with actual native provider capability at destination. RAD23 remains transport/topology/combination only; preserve protocol axes, ticket, generation and method gates. No new format registry or custom expert compute in combine; shared numerical kernels reused where semantics match.
 
+2026-12-04 Qwen4 requested MTP plus native helpers: libr2 R2_EXPERIMENTAL_I8 (default OFF) adds a signed dot4 wave32 gfx1030 tile in shared moe_gemm_i8a8 and mod4, with a 1024-output exact device selftest. No legacy Runner/archs.yaml changes. Native rewrite and 12 syntax host/device passes (gfx1030 opt-in/default and quant units, gfx1100 regression) plus actual assembled gfx1030 ELF containing v_dot4_i32_i8; no full plugin link or actual device issue. Use RUM19 F1C/F3/F4/H4a exact Qwen4 group128 fwht128 GU [1024,2048], down [2048,512], top8, 256 experts and MTP; no separate executor. See libr2 README. RDNA2 experimental and blocked for production until leased numerical and full native helper tests; no performance claim.
+
+Qwen4 RDNA2 follow-up: opt-in R2_I8_TILE_REUSE_B retains lane-local B half and exchanges its partner; gfx1030 -O2 static counts 32 dot4 unchanged, ds_bpermute_b32 36->34. Original experimental default retained. Both require exact device oracle and native row A/B (few-row decode/MTP versus prefill, sorted-down tile geometry); no speed claim, no W4 threshold transplantation. See libr2 README.
+
 ## Current evidence reconciliation (2026-11-10)
 
 The old future-tense KLD/test notes were written before later runs. The 2G tail is the conservative named default; the 14G+CPU-combine flashnext-4gpu layout exists. RAD46 v1.17.0 4G/14G p99.9 gate failures supersede the earlier pass for current quality decisions. RHP10 closed the long-context tail matrix. See the linked status matrix; do not rerun it.
@@ -600,3 +604,5 @@ the R9700's 16-20 W idle (ASPM, root). Stage A of hot placement is in place reco
 - 2026-11-30T00:27:17.497939+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:51:05.826707+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T05:08:51.356215+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T10:15:54.263952+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T10:56:17.996615+00:00 (updated-by): Updated: section:notes

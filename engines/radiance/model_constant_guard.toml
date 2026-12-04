@@ -619,3 +619,9 @@ anchor = "N, K, E, TK = 1280, 2560, 512, 10"
 category = "B"
 owner = "KAB03"
 reason = "H13a synthetic fixture generator and independent host oracle for the single metadata-derived H13 cell; not product model selection or production execution. File readers and receipt validation require this exact case and reject mismatched dimensions. Device parameters come from the validated operand file."
+
+[[allow]]
+path = "tools/lab/radiance/qwen4-native-expert-contract/contract.cpp"
+anchor = 'selected_load(p,block,root+"/synthetic-layer-"+std::to_string(l)+".rad");'
+category = "B"
+reason = "RSC35/RUM19 synthetic RAD fixture generated in isolated scratch by the host-only selected-load regression; no production model filename or serving selection."

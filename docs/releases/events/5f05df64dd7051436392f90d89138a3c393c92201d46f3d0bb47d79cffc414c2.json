@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_083327_qwen4-int8-deployment-qualific_3797",
+  "files": [
+    "experiments/radiance/RSC35-qwen4-qualification/capacity.py",
+    "experiments/radiance/RSC35-qwen4-qualification/kernel_gate.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_prep.py",
+    "experiments/radiance/RSC35-qwen4-qualification/r9700.yaml",
+    "experiments/radiance/RSC35-qwen4-qualification/2xtx.yaml",
+    "experiments/radiance/RSC35-qwen4-qualification/smoke-corpus.jsonl",
+    "experiments/radiance/RSC35-qwen4-qualification/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Prepare isolated candidate YAML, GQA8 row qualification runner, same-checkpoint smoke corpus and analytical capacity calculator. No GPU tests or production admission.",
+  "timestamp-utc": "2026-12-04T08:33:27.350611Z",
+  "user-summary-candidate": "Qwen4 INT8 deployment qualification fixtures and capacity planning."
+}

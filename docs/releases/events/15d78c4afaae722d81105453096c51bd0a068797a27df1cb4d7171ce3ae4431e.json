@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_120635_align-qwen4-with-the-shared-na_4397",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md",
+    "experiments/radiance/RSC35-qwen4-qualification/README.md",
+    "tools/lab/radiance/qwen4-native-expert-contract/README.md",
+    "tools/lab/radiance/qwen4-native-expert-contract/routes.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM16",
+    "RUM19",
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Align Qwen4 with RUM16 native ownership, loader and measurement authority; exercise merged F3-A Arena and admission Ledger at Qwen4 route geometry, two rank terminal proof, split tail, repeated draft invocations and sticky faults. 24024 host checks, 26 repository guards and 9 qualification tests passed. No new runtime or device acceptance.",
+  "timestamp-utc": "2026-12-04T12:06:35.855807Z",
+  "user-summary-candidate": "Align Qwen4 with the shared native Radiance migration and verify existing ownership contracts."
+}
