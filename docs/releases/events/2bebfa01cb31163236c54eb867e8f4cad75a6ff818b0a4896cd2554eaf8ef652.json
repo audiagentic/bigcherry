@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_230202_recorded-measurements-for-the_6870",
+  "files": [
+    "docs/evidence/RUM19-w4-small-row-migration/README.md",
+    "docs/evidence/RUM19-w4-small-row-migration/egress-repeats.txt",
+    "docs/evidence/RUM19-w4-small-row-migration/egress-direct.patch.txt"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record W4 native direct result write and alternating base/egress repeats on gfx1100 and gfx1201: bit-exact, no-slower gate still fails, no cutover.",
+  "timestamp-utc": "2026-12-04T23:02:02.729392Z",
+  "user-summary-candidate": "Recorded measurements for the native W4 helper path; no behaviour change."
+}
