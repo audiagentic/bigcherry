@@ -21,4 +21,4 @@ x-bigcherry:
   description: DeepSeek IQ2 text-only offline fit probe
   ranks:
     - {arch: gfx1100, count: 2}
-  memory: {host-pool-mib: 81920, host-kv-mib: 0}
+  memory: {host-pool-mib: 66523, host-kv-mib: 0}

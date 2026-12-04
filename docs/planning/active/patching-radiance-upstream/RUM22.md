@@ -57,6 +57,8 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 
 2026-12-05 installed 2041.19.4 fit probe: docs/evidence/2026-12-05-deepseek-fit-probe and experiments/radiance/RUM22-deepseek. Offline TP2 explain passes parsed intent only, no memory plan; 81920 MiB/rank pool totals 171798691840 B, reserve 40489713664 B, combined exceeds 180000000000 B by 32288405504 B (configured arithmetic, not model minimum). Four-card helpers refuse 'an expert has no device layout size'; TP4 refuses gfx1030 engine role. Required pair-only ttl90m lease acquisition refused by existing Qwen4 canary holder; active Radiance process independently observed. No start/canary/peaks or smallest byte shortfall/SSD minimum available. BLOCKED-ON-XTX-LEASE for measurement, IQ2 shared native helper still absent; S2/S3 remain pending. Engine code +0/-0; local commit only.
 
+2026-12-05 leased follow-up: NOT WORKING (host admission). Pair ttl60m acquired immediately; clean stop/release, all cards free. Original81920 MiB/rank required212288405504 B vs available191129190400 B; shortfall21159215104 B. One config remedy66523 MiB/rank derived from180000000000 B ceiling minus40489713664 B reserve reached measured two-card plan: device KV16777216 B/rank, weights23928 MiB/rank, margins223232/321536 B; provisional host overflow47261/47126 MiB. Native owner then derived151746 MiB/rank pinned pool (318234427392 B aggregate), refused358724141056 B required vs191299059712 B available: shortfall167425081344 B, ceiling excess178724141056 B. No running/canary; retry12.874963s, exit97, stop0, sampled planning RSS98006392832 B and VRAM25280937984 B/card. Engram already disk103.00 GiB displayed; exact SSD minimum not emitted. Pool-only remedy fails; KV tiny vs gap; reconcile native derived pool vs provisional overflow before placement remedy; helpers still lack IQ2 layout, TP4 gfx1030 role refused. Evidence README includes full plan numbers, remedy ranking limits and raw hashes. S2/S3 remain pending. Engine code0/0; local commit only.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -64,3 +66,4 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 - 2026-12-02T20:10:33.833509+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:24:21.044978+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T16:56:03.511197+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T17:26:29.430029+00:00 (updated-by): Updated: section:notes
