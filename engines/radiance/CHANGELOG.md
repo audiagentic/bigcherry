@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.19.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.0...bc-radiance-2041.19.1) (2026-12-04)
+
+
+### Fixes
+
+* **radiance:** reapply missing Qwen4 review contracts ([#2209](https://github.com/audiagentic/bigcherry/issues/2209)) ([f9857e1](https://github.com/audiagentic/bigcherry/commit/f9857e12399c2d40fc8826d8fc4b98ae9c7d5ec9))
+
 ## [2041.19.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.18.0...bc-radiance-2041.19.0) (2026-12-04)
 
 

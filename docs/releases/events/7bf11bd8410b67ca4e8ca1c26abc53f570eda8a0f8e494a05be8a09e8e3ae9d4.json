@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_125545_repair-native-kernel-qualifica_8605",
+  "files": [
+    "tools/lab/radiance/unit_harness.py",
+    "tools/lab/radiance/unit_families.toml",
+    "tools/tests/lab/test_unit_harness.py",
+    "docs/planning/active/build-radiance-components/RCS27.md"
+  ],
+  "plan-item-ids": [
+    "RCS27",
+    "RUM16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Separate exact provider origin row from native selftest suite alias in existing qualification planner. Preserve fail-closed row coverage; 62 tests plus 32 subtests, real source plans expose uncovered INT8 and page4 rows on gfx1100/gfx1201.",
+  "timestamp-utc": "2026-12-04T12:55:45.650902Z",
+  "user-summary-candidate": "Repair native kernel qualification planning without relaxing coverage requirements."
+}

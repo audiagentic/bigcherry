@@ -65,6 +65,67 @@ class RuntimeBundleError(RuntimeError):
     """A runtime target or component did not build, or did not produce a declared output."""
 
 
+def converter_targets(engine: str, binary: str, plugins: tuple[str, ...], *,
+                      smoke: bool = False, extras: tuple[str, ...] = ()) -> tuple[str, ...]:
+    """Validate a caller-selected native plugin closure; CMake owns dependencies.
+    An explicit kind is needed to verify the output, not just a target name.
+    """
+    if engine != engines.RADIANCE or binary != "bin/rad-convert" or smoke or extras:
+        raise RuntimeBundleError("converter scope requires Radiance rad-convert, without runtime smoke or extra binaries")
+    if os.environ.get("BC_LANE_STAGE"):
+        raise RuntimeBundleError("converter scope cannot be used in a staged release build")
+    kinds = {"architectures", "kernels", "quantizers"}
+    if any(not re.fullmatch(r"(architectures|kernels|quantizers)/[A-Za-z][A-Za-z0-9_]*", p)
+           for p in plugins):
+        raise RuntimeBundleError("converter plugins must be exact kind/target names")
+    targets = [p.split("/")[1] for p in plugins]
+    if (len(targets) != len(set(targets)) or {p.split("/")[0] for p in plugins} != kinds):
+        raise RuntimeBundleError("select unique native architecture, kernel and quantizer targets")
+    return ("rad-info", *sorted(targets))
+
+
+def converter_query(build_dir: Path) -> None:
+    """Ask CMake itself for target types and output paths before compiling."""
+    query = build_dir / ".cmake/api/v1/query/client-bigcherry-converter/codemodel-v2"
+    query.parent.mkdir(parents=True, exist_ok=True)
+    query.touch()
+
+
+def verify_converter_targets(build_dir: Path, home: str, plugins: tuple[str, ...]) -> None:
+    """Do not allow an arbitrary CMake target (e.g. all/install) as a plugin."""
+    reply = build_dir / ".cmake/api/v1/reply"
+    try:
+        index = json.loads(sorted(reply.glob("index-*.json"))[-1].read_text())
+        descriptor = index["reply"]["client-bigcherry-converter"]["codemodel-v2"]
+        model = json.loads((reply / descriptor["jsonFile"]).read_text())
+        configs = model["configurations"]
+        if len(configs) != 1:
+            raise ValueError("converter requires a single CMake configuration")
+        targets = configs[0]["targets"]
+        for plugin in plugins:
+            name = plugin.split("/")[1]
+            matches = [t for t in targets if t["name"] == name]
+            if len(matches) != 1:
+                raise ValueError(f"{plugin}: missing or ambiguous native target")
+            info = json.loads((reply / matches[0]["jsonFile"]).read_text())
+            expected = (build_dir / home / f"{plugin}.so").resolve()
+            outputs = {(build_dir / p["path"]).resolve() for p in info.get("artifacts", ())}
+            if info["type"] != "MODULE_LIBRARY" or outputs != {expected}:
+                raise ValueError(f"{plugin}: not the requested native plugin output")
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+        raise RuntimeBundleError(f"converter CMake target verification failed: {exc}") from exc
+
+
+def converter_members(build_dir: Path, home: str, plugins: tuple[str, ...]) -> dict[str, Path]:
+    """Check exact selected plugin closure; reject missing or surplus DSOs."""
+    expected = {f"{home}/{p}.so": build_dir / home / f"{p}.so" for p in plugins}
+    actual = {p.relative_to(build_dir).as_posix() for p in (build_dir / home).rglob("*.so*")
+              if p.is_file() or p.is_symlink()}
+    if (actual != expected.keys() or any(not p.is_file() or p.is_symlink() for p in expected.values())):
+        raise RuntimeBundleError(f"converter plugin closure mismatch: missing={sorted(expected.keys()-actual)} extra={sorted(actual-expected.keys())}")
+    return expected
+
+
 def stage_marker(work_root: Path, stage: str) -> Path:
     """The file a staged lane build writes when its stage completed. The campaign pipeline records a stage's exception
     as text, so the CLI recognises a finished stage by this file, not by the error."""

@@ -119,16 +119,6 @@ public:
             cv_.wait_for(lock, std::chrono::milliseconds(5));
         }
     }
-    /* Setup only. Called under the ledger lock, never re-enter the ledger.
-     * A false retirement result retains the authoritative entry and payload. */
-    bool observe_retirement(std::function<bool(const StepTicket&)> observer,
-                            const std::function<bool()>& prepare) {
-        std::lock_guard<std::mutex> lock(mu_);
-        if (count_ || last_id_ || retirement_) return false;
-        if (!observer || !prepare || !prepare()) return false;
-        retirement_ = std::move(observer);
-        return true;
-    }
     bool bind(uint64_t id, int64_t scheduler_step) {
         std::lock_guard<std::mutex> lock(mu_);
         Entry* e = get(id);
@@ -136,20 +126,12 @@ public:
         e->bound = true; e->scheduler_step = scheduler_step;
         return true;
     }
-    bool reserved(const StepTicket& ticket) const {
-        std::lock_guard<std::mutex> lock(mu_);
-        const Entry* e = get(ticket.ticket_id);
-        return e && e->ticket.placement_epoch == ticket.placement_epoch &&
-            e->ticket.generation_slot == ticket.generation_slot &&
-            !ticket.reserved[0] && !ticket.reserved[1] && !ticket.reserved[2];
-    }
     bool valid(const StepTicket& ticket, uint32_t rank) const {
         std::lock_guard<std::mutex> lock(mu_);
         const Entry* e = get(ticket.ticket_id);
-        return !interrupted_ && !fault_ && e && e->bound && e->ticket.ticket_id == ticket.ticket_id &&
+        return e && e->bound && e->ticket.ticket_id == ticket.ticket_id &&
                e->ticket.placement_epoch == ticket.placement_epoch &&
-               e->ticket.generation_slot == ticket.generation_slot && rank < e->ranks &&
-               !ticket.reserved[0] && !ticket.reserved[1] && !ticket.reserved[2];
+               e->ticket.generation_slot == ticket.generation_slot && rank < e->ranks;
     }
     bool is_live(uint64_t id) const {
         std::lock_guard<std::mutex> lock(mu_);
@@ -365,21 +347,17 @@ private:
         return false;
     }
     void retire_locked() {
-        // Fault evidence is not a consumed proof, even after a later host poll.
-        if (fault_ || interrupted_) return;
         bool retired = false;
         while (count_) {
             Entry& e = at(last_id_ - count_ + 1);
             const uint32_t all = (1u << e.ranks) - 1u;
             if (!e.host_done || e.proven_mask != all) break;
-            if (retirement_ && !retirement_(e.ticket)) break;
             e = Entry{};
             --count_;
             retired = true;
         }
         if (retired) cv_.notify_all();
     }
-    std::function<bool(const StepTicket&)> retirement_;
     size_t capacity_ = 0;
     mutable std::mutex mu_;
     std::condition_variable cv_;

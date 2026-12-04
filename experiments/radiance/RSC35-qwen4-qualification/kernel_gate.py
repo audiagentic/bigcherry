@@ -13,7 +13,7 @@ def main():
     p.add_argument("--selftest", type=Path, required=True)
     p.add_argument("--plugin", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
-    p.add_argument("--timeout", type=int, default=180)
+    p.add_argument("--timeout", type=int, required=True)
     a=p.parse_args()
     a.output.mkdir(parents=True, exist_ok=False)
     results=[]

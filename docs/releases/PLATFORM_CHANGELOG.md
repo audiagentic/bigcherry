@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.37.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.37.0...bc-platform-2.37.1) (2026-12-04)
+
+
+### Fixes
+
+* **radiance:** reapply missing Qwen4 review contracts ([#2209](https://github.com/audiagentic/bigcherry/issues/2209)) ([f9857e1](https://github.com/audiagentic/bigcherry/commit/f9857e12399c2d40fc8826d8fc4b98ae9c7d5ec9))
+* **radiance:** remove the F3 sidecar wiring from the remote-MoE production path ([#2212](https://github.com/audiagentic/bigcherry/issues/2212)) ([58ac80a](https://github.com/audiagentic/bigcherry/commit/58ac80a75d4993d09ca5451c4b57df4d6c0dd3c0))
+
+## [2.37.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.36.0...bc-platform-2.37.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** integrate experimental Qwen4 native INT8 qualification ([#2197](https://github.com/audiagentic/bigcherry/issues/2197)) ([25092f3](https://github.com/audiagentic/bigcherry/commit/25092f3f9e93f49c75b3b11aa81c0e219ba1db4f))
+
+
+### Fixes
+
+* **radiance:** resolve native overlay origins independently of selftest aliases ([#2203](https://github.com/audiagentic/bigcherry/issues/2203)) ([8bb79fc](https://github.com/audiagentic/bigcherry/commit/8bb79fc702bd8c0bdded7a823f47b7d79218f23b))
+
 ## [2.36.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.35.1...bc-platform-2.36.0) (2026-12-04)
 
 

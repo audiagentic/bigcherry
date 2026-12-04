@@ -71,6 +71,7 @@ class CampaignLane:
     #: isolation against a source's normal framework patch-set, without
     #: needing a dedicated recipe/group per patch.
     experiment: str | None = None
+    converter_plugins: tuple[str, ...] = ()
     #: EC04: mirrors CampaignLaneExecutionSpec's own contract fields --
     #: see that dataclass's docstring for the identity-separation
     #: invariant these five fields must never violate.
@@ -112,6 +113,7 @@ class CampaignRequest:
     #: matches how --experiment is meant to be used (isolate one patch
     #: across the standard lane set, not mix-and-match per lane).
     experiment: str | None = None
+    converter_plugins: tuple[str, ...] = ()
 
 
 def lane_id(lane: CampaignLane) -> str:
@@ -212,6 +214,14 @@ def plan(
             raise CampaignPlannerError(f"duplicate lane {selector_id!r} in request")
         seen_lane_ids.add(selector_id)
         platform_cfg = cfg.platforms[selector.platform]
+        if request.converter_plugins:
+            from .runtime_bundle import converter_targets, RuntimeBundleError
+            try:
+                converter_targets(cfg.engine, selector.binary or request.binary_relative_path,
+                                  request.converter_plugins,
+                                  smoke=request.validation_by_build.get(selector.build) is not None)
+            except RuntimeBundleError as exc:
+                raise CampaignPlannerError(str(exc)) from exc
         lanes.append(CampaignLane(
             source_name=selector.source, build_name=selector.build,
             platform_name=selector.platform,
@@ -231,6 +241,7 @@ def plan(
             # every lane cannot express. Request-level remains the default for
             # "isolate one patch across the standard lane set".
             experiment=selector.experiment or request.experiment,
+            converter_plugins=request.converter_plugins,
         ))
     return tuple(lanes)
 
@@ -330,6 +341,7 @@ def _to_spec(lane: CampaignLane) -> CampaignLaneExecutionSpec:
         c_compiler=lane.c_compiler, cxx_compiler=lane.cxx_compiler,
         smoke_environment=lane.smoke_environment,
         experiment=lane.experiment,
+        converter_plugins=lane.converter_plugins,
         contract_id=lane.contract_id, optimization_id=lane.optimization_id,
         role=lane.role, workload_tag=lane.workload_tag, model_ref=lane.model_ref,
         boundary_dimension=lane.boundary_dimension, boundary_value=lane.boundary_value,

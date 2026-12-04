@@ -136,6 +136,7 @@ class CampaignLaneExecutionSpec:
     #: benching one experimental patch in isolation. None means "just the
     #: source's normal patch-set", identical to today's behavior.
     experiment: str | None = None
+    converter_plugins: tuple[str, ...] = ()
     #: EC04: Experiment Contract lane metadata (tools/bigcherry/
     #: experiment_contract.py). Deliberately provenance-only -- these five
     #: fields must NEVER be read by anything that computes build_plan_id,
@@ -739,6 +740,16 @@ def _execute_build_phase(
     variant_set = build_cfg.variant_set
     has_smoke = spec.validation is not None
 
+    # Narrow conversion scope uses the native CMake graph, not a second build pipeline.
+    from . import runtime_bundle
+    converter_plugins = tuple(sorted(spec.converter_plugins))
+    converter = bool(converter_plugins)
+    native_targets = (runtime_bundle.converter_targets(cfg.engine, spec.binary_relative_path,
+                      converter_plugins, smoke=has_smoke, extras=spec.extra_cmake_targets)
+                      if converter else ())
+    extra_targets = ("rad-info",) if converter else spec.extra_cmake_targets
+    requested_targets = ((Path(spec.binary_relative_path).name, *native_targets)
+                         if converter else (Path(spec.binary_relative_path).name, *extra_targets))
     build_plan = BuildPlan(
         source_slice_id=materialized.source_slice_id,
         phase=spec.build_name,
@@ -756,9 +767,7 @@ def _execute_build_phase(
         else (),
         # HI110: the real requested output set -- see BuildPlan's own
         # docstring for why this must participate in build_plan_id.
-        requested_targets=tuple(sorted(
-            {Path(spec.binary_relative_path).name, *spec.extra_cmake_targets}
-        )),
+        requested_targets=tuple(sorted(set(requested_targets))),
         # Generic over every declared need this lane resolved -- see
         # BuildPlan's own docstring for why this replaced the old
         # inventory_hash/winners_hash pair.
@@ -767,7 +776,9 @@ def _execute_build_phase(
                 [(name, ref.content_hash) for name, ref in input_refs.items()]
                 # RAD01 PR 8b: the engine's runtime (plugin targets, components by content) is part of what a build
                 # produces, so it is part of the build's identity.
-                + [(f"runtime-target:{target}", "") for target in layout.runtime_targets]
+                + ([(f"converter-plugin:{plugin}", "") for plugin in converter_plugins]
+                   + [("build-scope:converter", "v1")] if converter else
+                   [(f"runtime-target:{target}", "") for target in layout.runtime_targets])
                 + [(f"component:{name}", component.content_digest())
                    for name, component in components.load_all(paths.REPO_ROOT, cfg.engine).items()]
                 # The repository files the components read outside their own directories (engine.toml build.repo-inputs).
@@ -813,14 +824,15 @@ def _execute_build_phase(
         workload_id=workload_id,
         lane_inputs=input_refs,
         has_generate_stage=variant_set is not None,
-        cmake_targets=(Path(spec.binary_relative_path).name, *spec.extra_cmake_targets),
-        extra_binary_names=spec.extra_cmake_targets,
+        cmake_targets=requested_targets,
+        extra_binary_names=extra_targets,
+        converter_plugins=converter_plugins,
         # RE25.2: full typed lineage for the artifacts this worker publishes
         # -- the same source provenance and project identity every other
         # stage in this lane carries.
         source_provenance=materialized.source_provenance,
         project_revision=project_revision,
-        local_provenance_class=local_provenance_class,
+        local_provenance_class="diagnostic" if converter else local_provenance_class,
         backend=cfg.sources[spec.source_name].backend,
     )
     smoke_worker = None
@@ -928,6 +940,13 @@ def execute_campaign_lane(
     own proof/parity tooling) has a real reason to pass True -- it must
     never be an implicit default baked into the library function itself.
     """
+    if spec.converter_plugins:
+        from .runtime_bundle import converter_targets, RuntimeBundleError
+        try:
+            converter_targets(cfg.engine, spec.binary_relative_path, spec.converter_plugins,
+                              smoke=spec.validation is not None, extras=spec.extra_cmake_targets)
+        except RuntimeBundleError as exc:
+            raise CampaignLaneError(str(exc)) from exc
     effective_run_id = run_id or uuid.uuid4().hex[:12]
     campaign_root = context.work_root / "campaign-runs" / effective_run_id
     resource_root = context.work_root / "resource-locks"
