@@ -89,6 +89,8 @@ Capture per-projection activation and weight encoding, scale/group/rotation, ope
 
 F3-A host ownership slice: 460 direct C++17 warnings-as-errors assertions, same 460 ASan/UBSan assertions; 22 copied-source mutations compile and fail named assertions. Real scoped moe-remote component runner passes 57/57 host targets; touched catalog checks 76 passed and 18 subtests. Corrected-signal masked core/lab: 1219 passed, 18 skipped, 435 subtests in 180.04s. Hook host syntax compilation passes; no device execution or native completeness claim.
 
+F3-B card-free engine snapshot/publication slice: 215 direct boundary assertions and the same 215 under ASan/UBSan; 20 compiled behavioral mutations rejected at named assertions; matched hook and HIP host-only syntax checks pass. Actual scoped moe-remote component runner passes 58/58; masked core/lab passes 1219 with 18 skipped and 435 subtests; touched/catalog checks pass 76 plus 18 subtests. Live-source v26 contract migrated to follow frozen envelope output mapping and require pre-mask capture/pre-release binding. No GPU execution or device visibility claim.
+
 ## Effort & Risk
 
 High coupling: native MoeQ mixes route/scatter, weight tables, shared/protected branches, TP/norm/HC, row policy and expert issue. The proof must isolate external routed compute without altering arithmetic/order or forcing whole-engine replication, and preserve prequeued lanes and memory residency. If native standalone execution cannot be expressed, design the smallest core-owned reusable declaration/issue seam; stop for review before creating another executor.
@@ -173,6 +175,8 @@ F3-A implementation started in isolated task worktree: bounded parent/pass arena
 
 F3-A component-owned bounded parent/pass arena implemented with explicit declaring-owner budget, full ticket/epoch/slot plus invocation/context/range, immutable retained expectation/binding/log, sticky failure, revoked scoped reader leases and Ledger-controlled retirement. Missing declaration and CPU combine admission refuse; the next handoff slice must supply the finite declaration and actual snapshots/logs before admission/capture. Initial detached masked run's four interrupt-control failures resolved by restoring normal inherited SIGINT in the scratch launcher; unchanged lab-window tests then 31/31 and full suite passes. No commit/push; RUM19 remains pending for native/device integration and qualification.
 
+F3-B implements bounded generation-owned device snapshot storage using the F3-A owner budget and live parent/invocation binding, capturing all original route cells and exact transport BF16 bits before masking and freezing every helper envelope before request release. Request layout/core patches unchanged. RUM19 remains pending: declaring-owner budget call still must be supplied by integration; this slice does not import device evidence into the host Arena or implement claim authorization, shared helper access, reader gates or final delivery. Missing owner declaration/CPU combine remain refused. No commit/push authorized or performed; lead retains control.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -255,3 +259,4 @@ F3-A component-owned bounded parent/pass arena implemented with explicit declari
 - 2026-12-04T09:56:48.172298+00:00 (updated-by): Updated: section:validation, section:notes
 - 2026-12-04T10:56:00.760510+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:11:05.187225+00:00 (updated-by): Updated: section:validation, section:notes
+- 2026-12-04T12:05:51.650431+00:00 (updated-by): Updated: section:validation, section:notes

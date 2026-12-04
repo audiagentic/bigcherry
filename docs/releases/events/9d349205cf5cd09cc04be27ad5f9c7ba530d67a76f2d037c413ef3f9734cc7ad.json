@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_120516_prepare-independent-engine-rou_4449",
+  "files": [
+    "engines/radiance/components/moe-remote/route_sidecar_device.h",
+    "engines/radiance/components/moe-remote/route_sidecar_device_test.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_hook.h",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/moe_v26_gpu_contract_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add preallocated engine device snapshots bounded by the F3-A declaring-owner budget and parent/invocation identity. Capture original route cells and exact BF16 bits before helper masking; freeze all helper publication envelopes before request release. Retain global and normalized expert identity, nonconsumer ownership and empty-helper silence. Reject ambiguous ownership, omissions, overflow and stale bindings. Host boundary/mutation proof only; downstream claim/read gates remain separate F3 work.",
+  "timestamp-utc": "2026-12-04T12:05:16.750271Z",
+  "user-summary-candidate": "Prepare independent engine route snapshots and publication binding for F3-B; native/device completeness and serving qualification remain open."
+}
