@@ -106,7 +106,7 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 PIN_BLOBS = {
     RAD0002: {
         "abi/bc_moe_remote.h": (None, "74d5cd6"),
-        "arch/common/bc_moe_remote_block.h": (None, "4432a0b"),
+        "arch/common/bc_moe_remote_block.h": (None, "546c989"),
         "arch/common/rad_arch.h": ("2f976c8", "72c4e9d"),
         "arch/common/rad_block_hc.h": ("4819e74", "523cfe5"),
         "arch/common/rad_block_moe_q.h": ("c68a664", "cb1c572"),

@@ -20,6 +20,7 @@
 #include <memory>
 #include <deque>
 #include "rad_abi_layout.h"
+#include "native_helper_executor.h"
 
 namespace r3_moe_gpu {
 
@@ -150,7 +151,14 @@ public:
     /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared; FP8 block-scaled
      * switches to radiance's fp8a8 grouped GEMM and the plain quantisers, reads the container's planes as they are (that kernel's
      * layout is the checkpoint's own row-major bytes) and takes the grouped GEMM for decode too (no FP8 GEMV yet). */
+    bool native_format() const { return weight_format_ == MOE_FMT_IQ2_XXS; }
     bool set_weight_format(uint32_t fmt) {
+        if (fmt == MOE_FMT_IQ2_XXS) {
+            if (!moe_ggml_ || !moe_ggml_->layout || !moe_ggml_->relayout) return false;
+            weight_format_ = fmt;
+            gemv_ = false;
+            return native_registry_.load_plugin(plugin_path(), 0) == RAD_OK;
+        }
         if (fmt == MOE_FMT_W4NL64) {
             if (gemv_w4h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on - packed f16 W4 decode GEMV\n");
             return true;
@@ -183,6 +191,7 @@ public:
         lane_shape_.world = world;
         lane_shape_.slots = counts.slots;
         lane_.resize(counts.lanes);
+        native_lanes_.resize(counts.lanes);
         return true;
     }
     bool set_shape(const r3::moe_shm::LayoutShape& s) {
@@ -233,6 +242,7 @@ public:
         return n <= 1024 ? n : 0u;
     }
     ~Runner() {
+        native_lanes_.clear();
         if (copy_event_) (void)hipEventDestroy(copy_event_);
         if (copy_stream_) {
             // Pinned H2D source and resident arena must outlive any queued
@@ -686,6 +696,7 @@ public:
         if (!host_map || !device_map || lane >= lane_.size() || sequence == 0 || rows == 0 ||
             rows > lane_[lane].cap_rows)
             return -EINVAL;
+        if (native_format()) return enqueue_native(host_map, device_map, lane, sequence, rows, sample);
         const uint32_t rank = lane % lane_shape_.slots;
         LaneWork& w = lane_[lane];
         auto* hhost = static_cast<Header*>(host_map);
@@ -1198,6 +1209,7 @@ public:
             return false;
         *sampled_us += (double)ms * 1000.0;
         ++*samples;
+        if (native_format()) { w.sample_pending = false; return true; }
         hipEvent_t mark[LaneWork::kStages + 2] = {w.sample_start, w.stage[0], w.stage[1], w.stage[2], w.stage[3],
                                                   w.sample_stop};
         double stage_total = 0;
@@ -1308,6 +1320,111 @@ public:
     }
 
 private:
+    int enqueue_native(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,
+                       uint32_t rows, bool sample) {
+        using namespace r3::moe_shm;
+        auto* h = static_cast<Header*>(host_map);
+        auto* q = lane_request(host_map, lane, sequence);
+        if (!q || q->sequence != sequence || q->rows != rows || q->lane != lane ||
+            q->layer >= model_.layers || !request_lane_identity_valid(q->slot, q->world, q->layer,
+                lane % lane_shape_.slots, lane_shape_.world, lane_shape_.slots) ||
+            !q->placement_epoch || q->generation_slot >= r3::worker_tables::kGenerations ||
+            q->route_count > rows * shape_.top_k) return -EINVAL;
+        const auto* generation = generation_header(host_map, q->generation_slot);
+        if (!generation || generation->epoch != q->placement_epoch ||
+            q->hidden != shape_.hidden || q->activation_stride != shape_.hidden * sizeof(uint16_t) ||
+            q->route_offset != h->route_offset[lane % lane_shape_.slots] ||
+            q->activation_offset != h->activation_offset[lane % lane_shape_.slots]) return -EINVAL;
+        const auto ix = r3::worker_tables::table_index(q->generation_slot, q->layer, model_.layers);
+        if (ix >= native_generation_experts_.size() || native_generation_experts_[ix].size() != experts()) return -EINVAL;
+        const auto& views = native_generation_experts_[ix];
+        const auto* entry = model_.weight(q->layer, 0, 0);
+        if (!entry) return -EINVAL;
+        auto& n = native_lanes_[lane];
+        auto& w = lane_[lane];
+        auto borrowed = [&](const rad::WeightInfo& wi) -> void* {
+            int layer = -1, expert = -1;
+            const bool down = wi.name.find("down") != std::string::npos;
+            if (std::sscanf(wi.name.c_str(), down ? "blk.%d.ffn_down_exps.%d" : "blk.%d.ffn_gate_up_exps.%d",
+                            &layer, &expert) != 2 || expert < 0 || uint32_t(expert) >= experts()) return nullptr;
+            // Unrouted entries still need a non-null table binding. They are
+            // never selected: the request below contains only this helper's routes.
+            const Expert* view = &views[size_t(expert)];
+            if (!view->live) {
+                view = nullptr;
+                for (const auto& candidate : views) if (candidate.live) { view = &candidate; break; }
+                if (!view) return nullptr;
+            }
+            const auto& weight = down ? view->dn : view->gu;
+            return wi.stored_bytes == weight.code_bytes ? weight.code : nullptr;
+        };
+        if (!n.executor || n.encoding != entry->enc) {
+            n.executor = std::make_unique<r3::NativeHelperExecutor>();
+            rad::arch::Geom g{};
+            g.n_layer = 1; g.n_embd = shape_.hidden; g.n_ff = g.n_ff_all = shape_.intermediate;
+            g.max_tok = g.max_seqs = w.cap_rows; g.max_ctx = 1;
+            g.dtype = "bf16"; g.act_dtype = RAD_BF16; g.world = 1;
+            rad::arch::MoeQ::Config config{};
+            config.n_expert = config.n_expert_all = experts(); config.top_k = shape_.top_k;
+            config.n_ff_exp = shape_.intermediate; config.rows = w.cap_rows; config.expert_ggml = 1;
+            int rc = n.executor->declare(native_registry_, g, config,
+                [&](const std::string& name, const rad::Program&, rad::WeightSource* source) {
+                    const bool down = name.find("down") != std::string::npos;
+                    const auto* e = model_.weight(q->layer, 0, down ? 1 : 0);
+                    if (!e) return RAD_E_INVAL;
+                    source->rank = e->rank;
+                    for (uint32_t i = 0; i < e->rank; ++i) source->shape[i] = e->shape[i];
+                    source->enc = *model_.encoding(e);
+                    return RAD_OK;
+                });
+            for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
+            if (rc != RAD_OK || n.executor->bind(borrowed, reinterpret_cast<RadStream>(w.stream), 0) != RAD_OK) return -EIO;
+            n.encoding = entry->enc;
+        }
+        n.ids.assign(size_t(rows) * shape_.top_k, -1);
+        n.weights.assign(n.ids.size(), 0);
+        const auto* routes = ptr<Route>(host_map, q->route_offset);
+        for (uint32_t i = 0; i < q->route_count; ++i) {
+            const auto& route = routes[i];
+            if (route.token < 0 || uint32_t(route.token) >= rows || route.slot >= shape_.top_k ||
+                route.expert < 0 || uint32_t(route.expert) >= experts() || !views[size_t(route.expert)].live) return -EINVAL;
+            const size_t j = size_t(route.token) * shape_.top_k + route.slot;
+            if (n.ids[j] != -1) return -EINVAL;
+            n.ids[j] = route.expert; n.weights[j] = route.weight_bf16;
+        }
+        if (n.executor->rebind(borrowed) != RAD_OK) return -EIO;
+        auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
+            (static_cast<const uint8_t*>(p) - static_cast<const uint8_t*>(host_map)); };
+        const uint32_t slot = lane % lane_shape_.slots;
+        auto* output = static_cast<uint16_t*>(static_cast<void*>(dev_at(ptr<uint16_t>(host_map,
+            h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]))));
+        if (sample) {
+            if (!hip_ok(hipEventRecord(w.sample_start, w.stream), "native sample start")) return -EIO;
+            w.sample_sequence = sequence; w.sample_pending = true;
+        }
+        const r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.data(), n.weights.data(),
+            reinterpret_cast<const uint16_t*>(dev_at(ptr<uint16_t>(host_map, q->activation_offset))), output};
+        if (n.executor->enqueue(request) != RAD_OK) return -EIO;
+        if (sample && !hip_ok(hipEventRecord(w.sample_stop, w.stream), "native sample stop")) return -EIO;
+        if (q->combine_generation && chunk_helper_ < kCombineMaskBits)
+            hipLaunchKernelGGL(lane_native_chunks, dim3(1), dim3(1), 0, w.stream,
+                reinterpret_cast<uint32_t*>(dev_at(&h->chunks[q->consumer].seq[chunk_helper_][0])), rows, sequence);
+        auto* dq = reinterpret_cast<Request*>(dev_at(q));
+        auto* done = reinterpret_cast<uint32_t*>(dev_at(&h->lane[lane].done_sequence));
+        hipLaunchKernelGGL(lane_publish_done, dim3(1), dim3(1), 0, w.stream,
+            dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
+        return hip_ok(hipGetLastError(), "native completion") ? 0 : -EIO;
+    }
+    struct NativeLane {
+        std::unique_ptr<r3::NativeHelperExecutor> executor;
+        uint32_t encoding = UINT32_MAX;
+        std::vector<int32_t> ids;
+        std::vector<uint16_t> weights;
+    };
+    rad::Registry native_registry_;
+    std::vector<NativeLane> native_lanes_;
+    std::vector<std::vector<Expert>> native_generation_experts_;
+    const RadKernelInfo* moe_ggml_ = nullptr;
     const Container& model_;
     std::string arch_;
     uint32_t block_lds_bytes_ = 0;
@@ -1465,6 +1582,13 @@ private:
             }
             return nullptr;
         };
+        for (int i = 0; i < count(); ++i) {
+            const auto* row = at(i);
+            if (row && row->op && !std::strcmp(row->op, "moe_gemm_ggml") && row->layout && row->relayout) {
+                moe_ggml_ = row;
+                break;
+            }
+        }
         moe_ = find("moe_gemm_q", "moe_gemm_w4a8");
         had_quant_ = find("had_quant_act_fp8", "had_quant_act_fp8");
         gated_quant_ = find("gated_had_quant_fp8", "gated_had_quant_fp8");
@@ -1518,6 +1642,13 @@ private:
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
         const int64_t width = mid_w();
+        if (native_format()) {
+            MoeExpertDesc d{};
+            if (!bc::experts::describe_expert(model_, uint32_t(e->layer), uint32_t(e->expert), &d)) return false;
+            *code = r3::moe_backend::matrix_bytes(d.weight, nr, nc);
+            *scale = 0;
+            return *code > 0;
+        }
         if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {   // one byte a weight, one bf16 scale a 128x128 tile
             const int64_t rows = gate_up ? 2 * width : nr, cols = gate_up ? nc : width;
             if (gate_up ? (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden)
@@ -1542,7 +1673,7 @@ private:
         uint64_t total = 0;
         for (uint32_t weight = 0; weight < 2; ++weight) {
             int64_t cb = 0, sb = 0;
-            if (!stored_bytes(model_.weight(l, e, weight), weight == 0, &cb, &sb) || cb <= 0 || sb <= 0) return 0;
+            if (!stored_bytes(model_.weight(l, e, weight), weight == 0, &cb, &sb) || cb <= 0 || sb < 0) return 0;
             const uint64_t add = arena_round(cb) + arena_round(sb);
             if (add > UINT64_MAX - total) return 0;
             total += add;
@@ -1605,6 +1736,24 @@ private:
         const RadEncoding* enc = model_.encoding(e);
         if (!enc || !rad_enc_valid(enc)) return false;
         out->params = layout_params(e, gate_up);
+        if (native_format()) {
+            out->params.push_back(ps("type", ""));
+            // Exact type comes from the descriptor, not a codes-width heuristic.
+            MoeExpertDesc desc{};
+            if (!bc::experts::describe_expert(model_, e->layer, e->expert, &desc)) return false;
+            out->params.back() = ps("type", "iq2_xxs");
+            for (uint32_t i = 0; i < enc->n_planes; ++i) {
+                out->native_sel.push_back(int(i));
+                RadTensor t{};
+                int64_t nr = 0, nc = 0, pr = 0, pc = 0;
+                rad_enc_view(e->rank, e->shape, &nr, &nc);
+                rad_enc_plane_dims(&enc->plane[i], nr, nc, &pr, &pc);
+                t = tensor(nullptr, enc->plane[i].dtype, {pr, pc});
+                out->native_planes.push_back(t);
+            }
+            return moe_ggml_->layout(out->params.data(), int(out->params.size()), 1, enc,
+                out->native_sel.data(), out->native_planes.data(), int(enc->n_planes), &out->code) == RAD_OK;
+        }
         if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {   // E4M3 codes and one bf16 scale plane, in the layout the kernel reads
             const int c = rad_enc_find(enc, "codes"), sc = rad_enc_find_level(enc, "scale", 0);
             if (c < 0 || sc < 0) return false;
@@ -1691,6 +1840,22 @@ private:
         }
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
+        if (native_format()) {
+            std::vector<std::vector<uint8_t>> storage(p.native_planes.size());
+            for (size_t i = 0; i < storage.size(); ++i)
+                if (!load_plane_data(e, int(i), &p.native_planes[i], &storage[i])) return false;
+            std::vector<uint8_t> packed(size_t(p.code.bytes));
+            if (moe_ggml_->relayout(p.params.data(), int(p.params.size()), 1, model_.encoding(e),
+                    p.native_sel.data(), p.native_planes.data(), int(p.native_planes.size()),
+                    packed.data(), p.code.bytes) != RAD_OK) return false;
+            out->code = arena_take(packed.size());
+            out->scale = nullptr;
+            out->code_dtype = p.code.dtype;
+            out->scale_dtype = 0;
+            out->code_bytes = p.code.bytes;
+            out->scale_bytes = 0;
+            return out->code && transfer_plane(out->code, packed.data(), packed.size(), "upload native expert blocks");
+        }
         if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {
             /* the container's planes ARE the kernel's layout (fp8a8's hook is the checkpoint's own row-major bytes): no relayout */
             std::vector<uint8_t> code, scale;
@@ -1805,6 +1970,11 @@ private:
             if (es >= 0) slot_map[e] = (uint16_t)es;
         }
 
+        if (native_format()) {
+            native_generation_experts_.resize(size_t(r3::worker_tables::kGenerations) * model_.layers);
+            auto& views = native_generation_experts_[r3::worker_tables::table_index(generation,l,model_.layers)];
+            views.assign(experts_.begin() + size_t(l) * experts(), experts_.begin() + size_t(l + 1) * experts());
+        }
         LayerTables& lt = tables_[r3::worker_tables::table_index(generation,l,model_.layers)];
         lt.gu_code_dtype = gu_code_dtype_; lt.gu_scale_dtype = gu_scale_dtype_;
         lt.dn_code_dtype = dn_code_dtype_; lt.dn_scale_dtype = dn_scale_dtype_;
@@ -1896,6 +2066,7 @@ private:
     }
 
     bool prepare_lane_scratch(LaneWork& w, uint32_t rank, uint32_t rows, uint32_t routes) {
+        if (native_format()) return true; // native Ctx sizes its own declared scratch
         using namespace r3::moe_shm;
         size_t need = 1;
         std::vector<RadParam> aqp = {

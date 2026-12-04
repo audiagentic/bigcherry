@@ -34,6 +34,7 @@ static const RadParamSpec kPublishParams[] = {
     /* 1: the step's helper rows join the engine's fused gather (moe_mailbox_inject), which reads each helper's own plane,
      * so the step never asks for the R3_MOE_WORKER_COMBINE combine; 0: the add merges them and may use it (RAD49) */
     {"fused", RAD_P_INT, RAD_REQUIRED},
+    {"bf16_input", RAD_P_INT, 0}, // derived from native expert activation layout
 };
 static const RadOperandSpec kPublishOperands[] = {
     {"ids", RAD_OPD_INOUT, 0},
@@ -138,10 +139,10 @@ __global__ void mailbox_stage_kernel(
         float* staged_s = reinterpret_cast<float*>(
             base + h->activation_offset[slot] + seg_activation_scale_off(h));
         const uint64_t q16 = (uint64_t)rows * hidden / 16u;
-        for (uint64_t i = t0; i < q16; i += stride)
+        if (stage_bf16 != 2) for (uint64_t i = t0; i < q16; i += stride)
             reinterpret_cast<uint4*>(staged_q)[i] = reinterpret_cast<const uint4*>(aq)[i];
         const uint64_t s_total = (uint64_t)rows * (hidden / kActGroup);
-        for (uint64_t i = t0; i < s_total; i += stride) staged_s[i] = as[i];
+        if (stage_bf16 != 2) for (uint64_t i = t0; i < s_total; i += stride) staged_s[i] = as[i];
         if (stage_bf16) {
             uint16_t* staged_x = reinterpret_cast<uint16_t*>(base + h->activation_offset[slot]);
             const uint64_t x8 = (uint64_t)rows * hidden / 8u;
@@ -231,9 +232,9 @@ __global__ void mailbox_publish_kernel(
         uint8_t* staged_q = base + h->activation_offset[slot0] + seg_activation_q_off(h);
         float* staged_s = reinterpret_cast<float*>(
             base + h->activation_offset[slot0] + seg_activation_scale_off(h));
-        for (uint32_t i = threadIdx.x; i < rows * hidden / 16u; i += blockDim.x)
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * hidden / 16u; i += blockDim.x)
             reinterpret_cast<uint4*>(staged_q)[i] = reinterpret_cast<const uint4*>(st_aq)[i];
-        for (uint32_t i = threadIdx.x; i < rows * scale_cols; i += blockDim.x) staged_s[i] = st_as[i];
+        if (st_bf16 != 2) for (uint32_t i = threadIdx.x; i < rows * scale_cols; i += blockDim.x) staged_s[i] = st_as[i];
         if (st_bf16) {
             uint16_t* staged_x = reinterpret_cast<uint16_t*>(base + h->activation_offset[slot0]);
             for (uint32_t i = threadIdx.x; i < rows * hidden / 8u; i += blockDim.x)
@@ -957,6 +958,8 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     const long long n_expert = geti(a, "n_expert");
     const long long fused = geti(a, "fused");
     const long long rows = a->t[3].rank > 0 ? a->t[3].shape[0] : 0;
+    const bool bf16_input = geti(a, "bf16_input", 0) != 0;
+    const uint32_t stage_mode = bf16_input ? 2u : d->cpu_ref;
     /* Every refusal says why, once: "this kernel does not serve the shape" alone cost a debugging round (RAD13). */
     auto reject = [&](const char* why) {
         static std::atomic<int> said{0};
@@ -977,17 +980,18 @@ int publish_launch(const RadArgs* a, RadStream stream) {
         return reject("operand row counts differ");
     if (a->t[0].shape[1] != top_k || a->t[1].shape[1] != top_k) return reject("ids/weights width is not top_k");
     if (a->t[2].shape[1] != hidden || a->t[3].shape[1] != hidden || a->t[5].shape[1] != hidden) return reject("an activation width is not hidden");
-    if (a->t[4].shape[1] != hidden / kActGroup) return reject("scale plane width is not hidden / group");
-    if (a->t[0].dtype != RAD_I32 || a->t[1].dtype != RAD_BF16 || a->t[2].dtype != RAD_BF16 || a->t[3].dtype != RAD_F8E4M3 ||
-        a->t[4].dtype != RAD_F32 || a->t[5].dtype != RAD_F8E4M3)
+    if (a->t[4].shape[1] != (bf16_input ? hidden : hidden / kActGroup)) return reject("scale plane width is not hidden / group");
+    if (a->t[0].dtype != RAD_I32 || a->t[1].dtype != RAD_BF16 || a->t[2].dtype != RAD_BF16 || a->t[3].dtype != (bf16_input ? RAD_BF16 : RAD_F8E4M3) ||
+        a->t[4].dtype != (bf16_input ? RAD_BF16 : RAD_F32) || a->t[5].dtype != (bf16_input ? RAD_BF16 : RAD_F8E4M3))
         return reject("operand dtypes");
     for (int i = 0; i < 6; ++i)
         if (!rad_tensor_is_contiguous(&a->t[i])) return reject("a non-contiguous operand");
 
+    const uintptr_t row_bytes = uintptr_t(hidden) * (bf16_input ? 2u : 1u);
     const uintptr_t q = reinterpret_cast<uintptr_t>(a->t[3].data);
     const uintptr_t qb = reinterpret_cast<uintptr_t>(a->t[5].data);
-    if (q < qb || ((q - qb) % (uintptr_t)hidden) != 0 ||
-        (long long)((q - qb) / (uintptr_t)hidden) + rows > a->t[5].shape[0])
+    if (q < qb || ((q - qb) % row_bytes) != 0 ||
+        (long long)((q - qb) / row_bytes) + rows > a->t[5].shape[0])
         return reject("the staged rows are not inside the full activation buffer at a whole-row offset");
 
     /* kHidden is a multiple of 16, so the 16-byte copies cover every row exactly. */
@@ -1008,7 +1012,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
                        d->world, static_cast<const uint8_t*>(a->t[3].data),
                        static_cast<const float*>(a->t[4].data),
                        static_cast<const uint16_t*>(a->t[2].data), (uint32_t)rows, (uint32_t)hidden,
-                       d->cpu_ref);
+                       stage_mode);
     /* The route-count scratch is one LDS word per expert of the container, only when the histogram is on. */
     const size_t heat_lds = d->heat ? size_t(d->experts) * sizeof(uint32_t) : 0;
     if (heat_lds + 2u * sizeof(uint32_t) * d->helpers > r3::moe_shm::kMaxHeatLdsBytes) return reject("the route histogram of this expert count does not fit LDS");   /* refuse, never truncate */
@@ -1025,7 +1029,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
                        d->shadow, d->world,
                        fuse_stage ? static_cast<const uint8_t*>(a->t[3].data) : nullptr,
                        static_cast<const float*>(a->t[4].data),
-                       static_cast<const uint16_t*>(a->t[2].data), d->cpu_ref,
+                       static_cast<const uint16_t*>(a->t[2].data), stage_mode,
                        fused ? 0u : d->combine, d->trace_every);   /* a fused step never asks for the combine (see kPublishParams) */
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }

@@ -37,7 +37,8 @@ set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp PROPERTI
 add_executable(r3_moe_worker ${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp)
 set_property(TARGET r3_moe_worker PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
 target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} $ENV{ROCM_PATH}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_q8.h, r4d_fwht.h for moe_lane_quant.h
-target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__)
+target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__ RAD_ARCH_HAVE_GGML=1)
+target_include_directories(r3_moe_worker PRIVATE ${RADIANCE_SRC}/libquant)
 # The helper's queue warm-up (worker_queue_warm.h) creates its placeholder queues through the HSA runtime.
 if(NOT RAD_HSA_RUNTIME)
   find_library(RAD_HSA_RUNTIME hsa-runtime64 HINTS /opt/rocm/lib ENV ROCM_PATH PATH_SUFFIXES lib REQUIRED)

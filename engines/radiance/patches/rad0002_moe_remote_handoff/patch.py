@@ -702,7 +702,8 @@ struct BcMoeRemote {
         if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
         aq = c.expert_rot ? w.hr.q : w.h.q;
         as = c.expert_rot ? w.hr.s : w.h.s;
-        if (materialize) {
+        if (m.act_bf16()) aq = as = w.h.x;
+        if (materialize && !m.act_bf16()) {
             aq = decl_b(b, materialize->f("blk.%d.moe_mailbox.q", layer), RAD_F8E4M3, {g.max_tok, g.n_embd});
             as = decl_b(b, materialize->f("blk.%d.moe_mailbox.s", layer), RAD_F32,
                         {g.max_tok, g.n_embd / RAD_SCALE_GROUP});
@@ -713,7 +714,7 @@ struct BcMoeRemote {
                                RAD_NOWEIGHTS),
                               {w.h.x}, {aq, as});
         }
-        if (!aq || !as || (materialize && !quantize)) {
+        if (!aq || !as || (materialize && !m.act_bf16() && !quantize)) {
             std::fprintf(stderr, "radiance: MoE remote hand-off is missing the required E4M3 activation "
                          "planes or quantizer at layer %d\n", layer);
             return RAD_E_INVAL;
@@ -724,7 +725,8 @@ struct BcMoeRemote {
                              RAD_PARAMS(RAD_INT("owner", bc_moe_remote_owner(gen)), RAD_INT("layer", layer), RAD_RANGE("M", 1, c.rows),
                                         RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k),
                                         RAD_INT("expert_base", c.expert_base),
-                                        RAD_INT("n_expert", c.n_expert), RAD_INT("fused", f)),
+                                        RAD_INT("n_expert", c.n_expert), RAD_INT("fused", f),
+                                        RAD_INT("bf16_input", m.act_bf16() ? 1 : 0)),
                              RAD_NOWEIGHTS),
                    {w.ids, w.ew, w.h.x, aq, as}, {w.ids});
         return publish && publish_fused ? RAD_OK : RAD_E_INVAL;
@@ -794,7 +796,7 @@ struct BcMoeRemote {
                     brow_slice(w.ew, r0, rows, k),
                     brow_slice(w.h.x, r0, rows, g.n_embd),
                     brow_slice(aq, r0, rows, g.n_embd),
-                    brow_slice(as, r0, rows, g.n_embd / RAD_SCALE_GROUP),
+                    brow_slice(as, r0, rows, m.act_bf16() ? g.n_embd : g.n_embd / RAD_SCALE_GROUP),
                     brows(aq, T));
         if (!active(T)) return;
         if (inv.kind != RAD_OPK_NONE)

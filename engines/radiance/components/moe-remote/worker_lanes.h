@@ -131,7 +131,7 @@ private:
     /* A lane thread's entry: nothing escapes it; any failure stops the helper. */
     void run(uint32_t lane) noexcept {
         try {
-            r3::moe_shm::lane_is_small(lane, h_->slot_count) ? run_small(lane) : run_large(lane);
+            (!gpu_.native_format() && r3::moe_shm::lane_is_small(lane, h_->slot_count)) ? run_small(lane) : run_large(lane);
         } catch (const std::exception& e) {
             std::fprintf(stderr, "r3_moe_worker: lane %u: %s\n", lane, e.what());
             request_stop();

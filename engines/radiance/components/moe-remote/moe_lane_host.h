@@ -143,6 +143,8 @@ struct LaneWork {
 };
 
 struct WeightPlan {
+    std::vector<int> native_sel;
+    std::vector<RadTensor> native_planes;
     RadLayout code{};
     RadLayout scale{};
     std::vector<RadParam> params;

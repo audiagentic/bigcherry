@@ -156,6 +156,13 @@ __global__ void lane_stage_stamp(r3::moe_shm::Request* q, uint32_t i) {
     q->stage_trace[i] = wall_clock64();
 }
 
+// Native graph output is complete before this stream-ordered chunk release.
+__global__ void lane_native_chunks(uint32_t* sequences, uint32_t rows, uint32_t sequence) {
+    if (blockIdx.x || threadIdx.x) return;
+    for (uint32_t r = 0, i = 0; r < rows; r += r3::moe_shm::kCombineChunkRows, ++i)
+        lane_store_sys_rel(sequences + i, sequence);
+}
+
 __global__ void lane_publish_done(r3::moe_shm::Request* q, uint32_t* done_sequence, uint32_t sequence,
                                   const uint32_t* publish_limit) {
     if (blockIdx.x || threadIdx.x || !r3::lane_publish::permitted(sequence, __atomic_load_n(publish_limit, __ATOMIC_RELAXED))) return;

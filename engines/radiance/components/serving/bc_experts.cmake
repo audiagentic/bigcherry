@@ -6,12 +6,14 @@ if(NOT TARGET bc_experts)
   add_library(bc_experts STATIC "${CMAKE_CURRENT_LIST_DIR}/experts.cpp")
   # The native ggml layout and helper sizing share libquant's block definition.
   # Compile its source inside this build tree, as the kernel components do.
+  if(NOT TARGET rad_core) # matched native graph already owns these definitions
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bc-experts-libquant")
   foreach(unit lq_ggml_planes.cpp lq_ggml_tables.cpp)
     configure_file("${RADIANCE_SRC}/libquant/${unit}"
       "${CMAKE_CURRENT_BINARY_DIR}/bc-experts-libquant/${unit}" COPYONLY)
     target_sources(bc_experts PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/bc-experts-libquant/${unit}")
   endforeach()
+  endif()
   target_include_directories(bc_experts PRIVATE "${RADIANCE_SRC}/libquant")
   target_compile_features(bc_experts PUBLIC cxx_std_20)
   target_include_directories(bc_experts PUBLIC "${CMAKE_CURRENT_LIST_DIR}" "${CMAKE_CURRENT_LIST_DIR}/../moe-remote")
