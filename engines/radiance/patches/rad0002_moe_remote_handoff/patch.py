@@ -701,8 +701,8 @@ struct BcMoeRemote {
         gen = g.bc_remote;
         if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
         const bool native_i8 = c.expert_i8 && c.expert_rot;
-        aq = native_i8 ? w.hr.q8 : (c.expert_rot ? w.hr.q : w.h.q);
-        as = native_i8 ? w.hr.s8 : (c.expert_rot ? w.hr.s : w.h.s);
+        aq = native_i8 ? m.gin_q : (c.expert_rot ? w.hr.q : w.h.q);
+        as = native_i8 ? m.gin_s : (c.expert_rot ? w.hr.s : w.h.s);
         if (materialize && !native_i8) {
             aq = decl_b(b, materialize->f("blk.%d.moe_mailbox.q", layer), RAD_F8E4M3, {g.max_tok, g.n_embd});
             as = decl_b(b, materialize->f("blk.%d.moe_mailbox.s", layer), RAD_F32,
@@ -715,7 +715,7 @@ struct BcMoeRemote {
                               {w.h.x}, {aq, as});
         }
         if (!aq || !as || (materialize && !native_i8 && !quantize)) {
-            std::fprintf(stderr, "radiance: MoE remote hand-off is missing the required E4M3 activation "
+            std::fprintf(stderr, "radiance: MoE remote hand-off is missing the required activation "
                          "planes or quantizer at layer %d\n", layer);
             return RAD_E_INVAL;
         }

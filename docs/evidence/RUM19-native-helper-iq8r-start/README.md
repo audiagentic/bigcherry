@@ -1,7 +1,8 @@
 # Native IQ8R helper integration
 
-Status: **READY (partial)** — production integration and worker GPU gates pass;
-the requested four-GPU engine start and text canary remain unqualified.
+Status: **WORKING** — exclusive four-GPU Qwen4 start and all four temperature-zero
+canaries pass after correcting the native activation binding. Broader heat, model
+quality and production qualification remain open.
 
 The helper now recognises IQ8R from the container encoding (signed INT8 codes,
 BF16 scales per 128 columns, fwht128). Its existing layout/upload owner uses the
@@ -98,3 +99,54 @@ under `work/native-helper-iq8r-start`. The earlier scratch proof remains preserv
    qualify ownership/residency, MTP and model quality before production acceptance.
 
 No push, PR, merge or worktree cleanup is authorised by this pass.
+
+## Pass38 exclusive GPU window follow-up
+
+The initial uncontested attempt reached declaration and exposed a real binding
+bug: a rotated INT8 trunk feeds the routed arm through `w.h`, leaving `w.hr`
+absent. Publication now borrows MoeQ's already selected `gin_q/gin_s` instead
+of assuming `w.hr.q8/s8`. This replaces three lines with three lines; no new
+quantizer, executor, loader, selector or production component. The error message
+now names activation planes without assuming E4M3.
+
+First exclusive attempt: owner97, stop0, elapsed5.496813250007108 seconds.
+The official experiment-composed rebuild succeeds with FFmpeg ON; source
+`9912fdd886f69ea0f89b4ffe748bc7dc`, build
+`0f4748e5ac36c453db3ce3266b6f4211`. Scoped patch mechanics tests:2/2 pass.
+Canary checker mocks: good exits0; loop and garbage each correctly exit1.
+
+Corrected session6 holds all four cards only for start + canary + stop.
+Owner-to-running: **156.43219168600626 seconds**, including two native memory
+planning attempts and final loading. Total lease-command execution:
+160.16789679485373 seconds. Final engine reports loaded in55.1 seconds.
+INT8 KV, three speculative MTP tokens, two XTX engine ranks and both native
+IQ8R helpers remain enabled. The neutral unmeasured initial heat is unchanged.
+R9700 owns9838 experts,6900XT658 across41 layers. Actual helper traffic:
+R9700 served3822 requests/19968 rows/157247 routes;6900XT490/1318/8945.
+
+All four temperature-zero, max96-token canaries pass every checker gate:
+Paris (length),2 apples (stop),photosynthesis sentence (stop),42 (stop).
+See `window-canary.json`. These are serving checks, not BF16 parity or broad
+model quality qualification.
+
+Peak aggregate host process-family RSS: **30,903,775,232 bytes**. This is the
+maximum summed VmRSS of the owner and descendants, including planning/loading;
+shared pages may count more than once. Host RSS cannot be assigned separately
+to cards: both XTX ranks share the engine process. No per-card host peak is
+claimed. Samples run every0.1 seconds plus status-loop samples.
+
+| Card | Peak VRAM bytes | Idle baseline bytes | Exclusive peak minus baseline bytes |
+| --- | ---: | ---: | ---: |
+| gpu0 XTX | 2347741184 | 27959296 | 2319781888 |
+| gpu1 XTX | 2347745280 | 27959296 | 2319785984 |
+| gpu2 R9700 | 32879755264 | 59924480 | 32819830784 |
+| gpu3 6900XT | 16922812416 | 17199104 | 16905613312 |
+
+These are sampled high-water values across the whole command, not allocation
+accounting or steady-state use. All cards were uncontested. Stop and owner exit0;
+all recorded children exited. After release no KFD PID remained and all four
+cards returned exactly to their baseline. Raw session5/session6 logs, composed
+build, runner and commands are preserved under the existing raw root. See
+`window-receipt.json` for hashes and exact measurements. Earlier failed-attempt
+receipt remains historical; this section and window receipt supersede its startup
+status. No push, PR, merge or task cleanup performed.

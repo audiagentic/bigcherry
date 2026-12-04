@@ -1,0 +1,78 @@
+{
+  "url": "http://127.0.0.1:18417",
+  "model": "qwen4",
+  "max_tokens": 96,
+  "timeout": 180.0,
+  "all_passed": true,
+  "prompts": [
+    {
+      "prompt": "The capital of France is",
+      "keyword": "Paris",
+      "seconds": 1.563,
+      "completion_tokens": 96,
+      "finish_reason": "length",
+      "text": "Paris.\n\nIt's France's capital and largest city, sitting in the north-central part of the country along the Seine River. It has served as the seat of French government for most of the past millennium",
+      "checks": {
+        "non_empty": true,
+        "no_loop": true,
+        "no_garbage": true,
+        "keyword": true,
+        "finish": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "prompt": "If Ana has 3 apples and gives 1 away, how many remain? Answer briefly.",
+      "keyword": "2",
+      "seconds": 0.373,
+      "completion_tokens": 18,
+      "finish_reason": "stop",
+      "text": "2 apples.",
+      "checks": {
+        "non_empty": true,
+        "no_loop": true,
+        "no_garbage": true,
+        "keyword": true,
+        "finish": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "prompt": "Write one sentence about why plants need sunlight.",
+      "keyword": "photosynthesis",
+      "seconds": 0.799,
+      "completion_tokens": 50,
+      "finish_reason": "stop",
+      "text": "Plants need sunlight because it powers photosynthesis, the process by which they convert light energy, water, and carbon dioxide into the sugars that fuel their growth and development.",
+      "checks": {
+        "non_empty": true,
+        "no_loop": true,
+        "no_garbage": true,
+        "keyword": true,
+        "finish": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "prompt": "What is 7 times 6? Answer with just the number.",
+      "keyword": "42",
+      "seconds": 0.299,
+      "completion_tokens": 17,
+      "finish_reason": "stop",
+      "text": "42",
+      "checks": {
+        "non_empty": true,
+        "no_loop": true,
+        "no_garbage": true,
+        "keyword": true,
+        "finish": true
+      },
+      "ok": true,
+      "error": null
+    }
+  ],
+  "failures": []
+}

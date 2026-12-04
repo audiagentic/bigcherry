@@ -196,6 +196,10 @@ Pass34 production IQ8R helper integration: promoted native Ctx/MoeQ executor (13
 
 Pass34 final READY(partial): production IQ8R integration built and validated. Additional real converted Qwen4 payload test on6900XT loads experts0/1 from actual layers0/40 through existing worker loader; rows1/8/512 all pass scalar join gate, max rel_l2=0.00075475889, max_abs=0.001953125. Full requested four-GPU experiment startup attempted with neutral unmeasured initial heat (not model cold-first data); owner accepts IQ8R and chooses9838 R9700/658 6900XT experts but R9700 lane preparation fails: unrelated installed-release Radiance process holds31.47GiB; lease service shows other session's GPUs0–2 reservation. Owner97, stop0, elapsed4.481659s, no engine running or text canary. All task-started children exited, other actor untouched. Next: uncontested four-GPU lease; repeat measured start and fix/run temperature0 canaries/clean stop; record genuine Qwen4 heat and qualify ownership/residency/MTP/model quality. Preserve pending acceptance; no serving qualification, no push. Evidence docs/evidence/RUM19-native-helper-iq8r-start.
 
+Pass38: GPU window opened21:53:32Z. Continuing expressly named node/native-helper-formats, local commit only. Canary checker mock good passes, loop/garbage correctly fail. Single gpu0,gpu1,gpu2,gpu3 lease queued behind W4 pass; no other actor touched. Exact experiment-composed four-card measured start/canary/stop follows.
+
+Pass38 WORKING: exclusive GPU window start exposed and fixed native publisher assuming w.hr INT8 while rotated trunk supplies w.h. Borrow selected gin_q/gin_s; production +3/-3. Official experiment rebuild FFmpeg ON succeeds; patch mechanics2/2. Session6 running156.43219168600626s, total160.16789679485373s; all4 temperature0/max96 canaries pass Paris/2/photosynthesis/42, stop0 owner0 all children exited; no KFD processes and VRAM baseline restored. Peak aggregate family RSS30903775232B; per-card peak VRAM [2347741184,2347745280,32879755264,16922812416]B. RV9823 incorporated/closed. Evidence RUM19-native-helper-iq8r-start/window-receipt.json and window-canary.json. Neutral heat still unmeasured, no BF16 parity or broad production acceptance; RUM19 remains pending. Local commit only, no push.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -310,3 +314,6 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - RV9822
 - 2026-12-04T20:48:20.438917+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:55:50.596259+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T21:55:06.466793+00:00 (updated-by): Updated: section:notes
+- RV9823
+- 2026-12-04T22:02:59.606326+00:00 (updated-by): Updated: section:notes
