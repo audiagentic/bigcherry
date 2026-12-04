@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.34.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.1...bc-platform-2.34.2) (2026-12-04)
+
+
+### Fixes
+
+* **evidence:** count three arrays for STREAM Triad traffic ([#2179](https://github.com/audiagentic/bigcherry/issues/2179)) ([73685e6](https://github.com/audiagentic/bigcherry/commit/73685e6ebf59e49d3b925b6420b008cf49e249e3))
+
 ## [2.34.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.0...bc-platform-2.34.1) (2026-12-04)
 
 
