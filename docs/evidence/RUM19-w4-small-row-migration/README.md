@@ -251,3 +251,15 @@ bit-exact. The no-slower gate still fails: gfx1100 is faster at rows 1-4 and 1.0
 row 1 and about 1.02 at 512. Single cells vary by 10-40% between repeats. No cutover.
 
 Binary sha256: base `70ad920ad384ae497fcfdcfea076c4c567edc8d33bdb64a0a85344217f27e761`, egress `b4ef2d363fc310166ff345abd2967ba8612a7b5fba83a2c3d9e335bdd4c539d1`.
+
+## Provider rows on device-selected layer tables (RUM24 spike), gfx1030
+
+A raw operand on the managed step path has rank 2 at most, and the provider's weight-table operand needs rank 3, so
+`RAD_ISSUE` cannot carry a table a device kernel selected. The Runner already passes those tables to the provider row
+directly (`launch_on(moe_gemm_w4a8, table_tensor(...))`). With its private GEMV path switched off, the same two-layer
+request (scratch fixture, `device-tables-fixture.patch.txt`) is bit-exact against the default path on layers 0 and 1 at
+rows 1, 2, 4, 8, 32 and 512, and the layers give different outputs. A kernel trace shows `bc_moe_w4nl_rows_kernel` at
+row 1; at 512 rows both arms already run the provider's `moe_gemm_q_kernel`.
+
+`device-tables-gfx1030.txt`: five repeats, A/A judged. Ratios are 0.99-1.006; two cells (dense row 4, dropped row 32)
+exceed their own A/A spread by 0.1 and 0.3 points. gfx1100 and gfx1201 are not yet measured. No source change.

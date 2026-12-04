@@ -1,0 +1,21 @@
+# provider-row time / private-path time, median [AA = max |Runner2/Runner-1|] x samples; FAIL: slowdown above the cell AA spread
+gpu3 dense cells=90 unequal=0 1:0.999[AA 0.002]x15 2:1.002[AA 0.002]x15 4:1.003[AA 0.002]x15 FAIL 8:1.003[AA 0.025]x15 32:0.990[AA 0.001]x15 512:0.999[AA 0.007]x15
+gpu3 dropped cells=90 unequal=0 1:0.992[AA 0.004]x15 2:0.996[AA 0.018]x15 4:1.006[AA 0.011]x15 8:1.006[AA 0.007]x15 32:1.005[AA 0.002]x15 FAIL 512:0.999[AA 0.017]x15
+TABLES layer=0 rows=1 consumer=0 cells=2560 first_unequal=0 all_unequal=0 baseline_hash=946450246741db48 private=1/0/32
+TABLES layer=0 rows=2 consumer=0 cells=5120 first_unequal=0 all_unequal=0 baseline_hash=58e66562f912e3f0 private=1/0/32
+TABLES layer=0 rows=4 consumer=0 cells=10240 first_unequal=0 all_unequal=0 baseline_hash=3f021ad8df4bba0d private=1/0/32
+TABLES layer=0 rows=8 consumer=0 cells=20480 first_unequal=0 all_unequal=0 baseline_hash=7a59138feab82684 private=1/0/32
+TABLES layer=0 rows=32 consumer=0 cells=81920 first_unequal=0 all_unequal=0 baseline_hash=2429a1d1dfe26718 private=1/0/32
+TABLES layer=0 rows=512 consumer=0 cells=1310720 first_unequal=0 all_unequal=0 baseline_hash=3976730c40e0cb0d private=1/0/32
+TABLES layer=1 rows=1 consumer=0 cells=2560 first_unequal=0 all_unequal=0 baseline_hash=0a80d2a6e0cd3760 private=1/0/32
+TABLES layer=1 rows=2 consumer=0 cells=5120 first_unequal=0 all_unequal=0 baseline_hash=b5db145a2270a543 private=1/0/32
+TABLES layer=1 rows=4 consumer=0 cells=10240 first_unequal=0 all_unequal=0 baseline_hash=60490056cdbebdb4 private=1/0/32
+TABLES layer=1 rows=8 consumer=0 cells=20480 first_unequal=0 all_unequal=0 baseline_hash=798482d5197712d0 private=1/0/32
+TABLES layer=1 rows=32 consumer=0 cells=81920 first_unequal=0 all_unequal=0 baseline_hash=572be14ff6e1b37c private=1/0/32
+TABLES layer=1 rows=512 consumer=0 cells=1310720 first_unequal=0 all_unequal=0 baseline_hash=3c3279615c14b122 private=1/0/32
+TABLES layer=0 rows=1 consumer=0 cells=2560 first_unequal=0 all_unequal=0 baseline_hash=946450246741db48 private=1/0/32
+TABLES layer=0 rows=2 consumer=0 cells=5120 first_unequal=0 all_unequal=0 baseline_hash=58e66562f912e3f0 private=1/0/32
+TABLES layer=0 rows=4 consumer=0 cells=10240 first_unequal=0 all_unequal=0 baseline_hash=3f021ad8df4bba0d private=1/0/32
+TABLES layer=0 rows=8 consumer=0 cells=20480 first_unequal=0 all_unequal=0 baseline_hash=7a59138feab82684 private=1/0/32
+TABLES layer=0 rows=32 consumer=0 cells=81920 first_unequal=0 all_unequal=0 baseline_hash=2429a1d1dfe26718 private=1/0/32
+TABLES layer=0 rows=512 consumer=0 cells=1310720 first_unequal=0 all_unequal=0 baseline_hash=3976730c40e0cb0d private=1/0/32
