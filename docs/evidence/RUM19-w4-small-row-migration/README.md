@@ -183,3 +183,57 @@ Next three changes:
 Raw scratch: `$BC_WORK_ROOT/work/w4-small-row-migration`. `receipt.json` records
 observed numerical/timing cells and hashes the retained harnesses, providers and
 logs. This is a resumable implementation checkpoint, not shipping acceptance.
+
+## Open-window continuation
+
+The all-card window ran on the retained checkpoint with short command leases.
+`window.json` pins the input/output hashes, owner-map IDs, refusal traces and all
+request medians. The retained Flash-Next four-card manifest partitions layer0
+across helpers as214/230/68 experts, with no engine-local expert left. This is
+manifest proof, not a current engine publication/start. Its native configuration
+is TP1, and the helper declaration uses world1; missing `all_reduce` blocks the
+supplementary TP>1 projection diagnostic, not this W4 helper projection path.
+
+Shared-kernel oracles pass288 cases/68689920 cells on both XTXs and gfx1201;
+native unequal-class ABI projections pass144 cases/103034880 cells on each.
+The prepared q/s-only214/428 plain/acquire/readback trials at rows1/2 pass on
+both XTXs. The historical scatter fault did not reproduce; no causal fix is
+claimed. The original gfx1201 E512 request fixture was refused before issue:
+compare requires an unowned expert. Its outer scratch driver hid the failure;
+that status propagation was corrected, and E510 was tested as stress only.
+
+Two scratch changes replace CPU payload staging and mapped gather: native
+device gather plus native host-output copy, then direct mailbox q/s ingress
+through chunked native ranged copies. A failed intermediate passed an already
+translated HIP alias to native memcpy, which translates LOCKED host pointers;
+it faulted on row2. Using the original host output pointer passes all four card
+sweeps. The preserved fault and corrected candidate are separately hashed.
+
+The final candidate is bit-exact at rows1/2/4/8/32/512 for dense, chain2 and
+dropped-route requests on E214/E230/E510/E68; every timed native output is also
+checked. Direct empty-route requests return zero at all six rows. Request
+fixtures still use synthetic weights/contiguous expert IDs; actual checkpoint
+loading, owner-ID remapping and empty engine-local declaration remain open.
+Final gpu1/gpu2/gpu3 sweeps overlap on disjoint leased cards, so those timings
+are diagnostic rather than all-idle qualification.
+
+| Final native / Runner ratio at512 | dense | chain2 | dropped |
+| --- | ---: | ---: | ---: |
+| gfx1100 E214 |1.020|1.066|1.041|
+| gfx1100 E230 |1.030|0.992|1.002|
+| gfx1201 E510 stress |1.013|1.066|1.017|
+| gfx1030 E68 |0.878|0.883|0.790|
+
+Other slower cells remain in the receipt. No no-slower acceptance is claimed.
+A separate profiled gfx1100 E214 row512 observation reduces gather from about
+215us mapped to41us device-local; GU/down remain about1226/652us, scatter64us
+and gated quant48us. Profiled request timings include altered synchronization
+and are not compared as unprofiled performance gates.
+
+No production executor/cutover or Runner deletion was committed. Source+0/-0
+this pass; cumulative migration remains net+156. Fresh post-cutover masked,
+scoped and worker checks, net-negative migration, actual model ownership/loading
+and real engine declare/start/canary are still owed. No push. Raw candidates
+and logs remain under `$BC_WORK_ROOT/work/w4-small-row-migration`, in
+`window-original`, `window-device-alias-fault`, `window-host-result` and
+`window-direct-qs`; the final profile is `window-direct-qs-profile512.log`.

@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_220722_w4-native-migration-remains-pa_3165",
+  "files": [
+    "docs/evidence/RUM19-w4-small-row-migration/README.md",
+    "docs/evidence/RUM19-w4-small-row-migration/window.json",
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/patching-radiance-upstream/reviews/RUM19/RV9824.md"
+  ],
+  "plan-item-ids": [
+    "RUM16",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record leased W4 window oracles, native ABI projections, actual retained layer0 owner-map partition and all-card synthetic request evidence. Scratch device gather/native host-address output copy/direct chunked q-s ingress remains exact but fails strict no-slower; preserve original refusals/faults and hashes. No production/source changes, native cutover, deletion or engine-start acceptance.",
+  "timestamp-utc": "2026-12-04T22:07:22.889292Z",
+  "user-summary-candidate": "W4 native migration remains partial: numerical fixtures pass across supported cards, but request timing and real engine qualification still block cutover."
+}

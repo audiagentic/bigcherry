@@ -124,6 +124,8 @@ W4 waiting-window followup: scratch-only native ABI projection oracle now passes
 
 W4 continuation closes partial checkpoint after inherited ~45-minute pass bound, with GPU-WINDOW-OPEN never observed and production gpu0/1/2 untouched. Supplementary TP2/TP4 projection probe on gfx1030 is refused before issue because no native all_reduce row is loaded; no missing-row admission check relaxed or collective disabled. Native world1 unequal-class projection proof144 cases remains valid within its stated limits. Source+86/-84 this pass (net+2), cumulative migration net+156; no net-negative cutover, Runner deletion, all-card qualification, real start or push. Local implementation25c5e41ea and projection proof34619c31a; final evidence update follows. Resume three changes in continuation.json/coordinator report when window is available.
 
+W4 window partial RV9824: all newly tested shared kernel/native ABI oracles exact; final synthetic request dense/chain/drop/empty sweeps exact across all4 cards, but no-slower gates fail. Direct q/s/native device gather improves gpu0 dense5121.130x->1.020x, still insufficient. Actual retained layer0 owner map214/230/68 helpers and engine0 read; config TP1 so absent supplementary TP>1 all_reduce is not Flash-Next helper dependency. No product cutover/deletion/start, source+0/-0 this pass, cumulative migration+156. Evidence docs/evidence/RUM19-w4-small-row-migration/window.json; keep RUM16/RUM19 pending.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -183,3 +185,4 @@ W4 continuation closes partial checkpoint after inherited ~45-minute pass bound,
 - 2026-12-04T21:28:36.634558+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:39:26.743102+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:43:26.583314+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T22:06:55.958831+00:00 (updated-by): Updated: section:notes
