@@ -15,7 +15,7 @@ Captured 2026-11-18 to compare this host before and after increasing RAM from th
 
 ## Method
 
-`stream.c` runs Copy, Scale, Add, and Triad loops over three 512,000,000-byte arrays (1.43 GiB total), with OpenMP and 20 threads. Each run performs seven repetitions per kernel. The original harness counted two arrays for Copy/Scale/Triad and three for Add. This undercounts Triad traffic; see the correction note below. The table shows the best repetition within each run; means are also included to expose run variability. The 512 MiB working arrays exceed the reported 25 MiB L3.
+`stream.c` runs Copy, Scale, Add, and Triad loops over three 512,000,000-byte arrays (1.43 GiB total), with OpenMP and 20 threads. Each run performs seven repetitions per kernel. The original harness counted two arrays for Copy/Scale/Triad and three for Add. This undercounts Triad traffic; see the correction note below. The table shows the best repetition within each run; means are also included to expose run variability. The 512 MB (about 488 MiB) working arrays exceed the reported 25 MiB L3.
 
 Build and rerun from the repository root:
 

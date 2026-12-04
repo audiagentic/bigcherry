@@ -2,7 +2,7 @@
 id: MET05
 order: 5
 plan: patching-moe-expert-tiering
-state: pending
+state: completed
 created-at: '2026-10-02T04:45:07.116948+00:00'
 breadth: ''
 skill: advanced
@@ -60,6 +60,8 @@ Offline mechanics: apply, idempotence, missing-anchor fail-closed, and compositi
 
 Hardware queue: layer sets `none`, `20|44`, `8|20|32|44`, `4|12|20|28|36|44` at ub 512/1024/2048 with `DEST=ROCm3`. Required runtime evidence before promotion: trace that ROCm3 is not in Meta/AllReduce membership, greedy/KLD parity, no graph-capture regression, per-tier ROCm3 VRAM headroom, and throughput/copy-latency comparison against the same CPU-offloaded layers.
 
+Terminal rejection verified against `engines/llamacpp/patches/1328_aux_rocm_expert_backend/{README.md,SUMMARY.md,patch.toml}`. On b11474, one binary and chain c152 compared production with blocks 20 and 44 on the auxiliary GPU in ABBA at 8K, 24K and 98K. At 24K the activation markers per arm were 0/7605/7533/0. Every recorded B throughput result was below every A result for the same depth and phase. The evidence reports 7.5–11.2% lower prefill, 31–39% lower decode, and differing greedy text at all three depths.
+
 ## Effort & Risk
 
 High correctness risk is isolated to the routed/shared reduction boundary. The implementation deliberately supports only the observed Qwen4Exp shared-expert form and whole routed-expert layer placement; it rejects broader mixed cases rather than inferring semantics.
@@ -78,6 +80,8 @@ Patch-package conventions from `PATCH_SYSTEM.md` / `PATCH_AUTHORING.md`: anchore
 - Decode graph capture remains enabled on target Meta and aux ROCm3 subgraphs.
 - Offline mechanics tests and `patch-lint` pass before hardware execution.
 
+Terminal decision accepted on the recorded negative experiment. Patch 1328 remains rejected. The preceding promotion criteria are retained as historical requirements; closure records the rejection without qualifying correctness, graph capture, membership or the wider hardware matrix.
+
 ## Notes
 
 The 6900's value is absorbing many individually cold experts so CPU route mass stays <= 0.25-0.5%.
@@ -85,6 +89,8 @@ The 6900's value is absorbing many individually cold experts so CPU route mass s
 Implemented in the new `1328_aux_rocm_expert_backend` package with the exact v5+1327+1328 recipe, focused offline composition tests, and the ROCm3 12-cell layer/ub sweep queue. Hardware qualification remains pending; no performance/correctness promotion claim is made by this commit.
 
 2026-10-05, folded in from BCOP18 (audit backfill) - topology-aware 6900 XT qualification: separate resident-expert activation traffic from dynamic expert-weight transfer; the PCH-attached 6900 XT (8 GT/s x4) may work when weights stay resident even if it is poor as a miss-driven cache tier. (1) benchmark 4/10/32/128 KiB host-staged and any direct HIP peer transfers, independent of RCCL capability; (2) persistent pinned buffers, event-driven staging, ping/pong buffering, no per-token allocation or global sync; (3) score placement as route probability x (transfer in/out + expert compute + queue delay); (4) ROCm3 stays outside the primary Meta/RCCL collective group; (5) whole-layer auxiliary execution (the 1328 sweep, not yet run) before any expert-granular placement. Placement is decided on measured service cost, not nominal PCIe bandwidth.
+
+Closure disposition, 2026-12-04: Ended the auxiliary-backend experiment on the measured 2026-10-09 rejection. The stale-entry eviction improvement survived separately in 1358, with promotion evidence in `releases/evidence/1358_meta_split_cache_local_evict-promotion.md`.
 
 ## Change Log
 
@@ -97,3 +103,5 @@ Implemented in the new `1328_aux_rocm_expert_backend` package with the exact v5+
 
 - chg_20261008_071201_several-experimental-patches-r_2753
 - 2026-10-08T07:12:28.907113+00:00 (updated-by): Updated: section:ledger-events
+- 2026-12-04T05:53:18.239793+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
+- 2026-12-04T05:53:23.298045+00:00 (state-transition): State: pending → completed

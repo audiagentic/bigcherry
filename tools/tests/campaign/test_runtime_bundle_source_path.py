@@ -3,6 +3,7 @@ source path it was first configured from and CMake refuses another. The runtime 
 its own tree beside the existing one, and never touch (let alone wipe) the tree another run may be building in."""
 
 import hashlib
+import os
 from dataclasses import replace
 import tempfile
 import unittest
@@ -57,6 +58,44 @@ class ComponentTreeTests(unittest.TestCase):
 
 
 class BuildRuntimeTests(unittest.TestCase):
+    def test_build_commands_preserve_exact_argv_and_cwd_with_parallelism_caps(self) -> None:
+        for cap in (None, "2", "6"):
+            with self.subTest(cap=cap), tempfile.TemporaryDirectory() as tmp:
+                root, build = Path(tmp) / "src", Path(tmp) / "build"
+                layout = replace(rb.engines.load(paths.REPO_ROOT, "radiance"),
+                                 runtime_targets=("runtime-z", "runtime-a"))
+                component = replace(components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"],
+                                    outputs=(), test_targets=("test-z", "test-a"))
+                tree = build / "components" / component.name
+                calls: list[tuple[list[str], Path]] = []
+
+                def runner(cmd: list[str], cwd: Path) -> None:
+                    calls.append((list(cmd), cwd))
+
+                platform = campaign_config.Platform(name="p", targets=(), options=(), stack="s",
+                                                    sdk=None, sdk_root=None)
+                with mock.patch.dict(os.environ):
+                    os.environ.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+                    if cap is not None:
+                        os.environ["CMAKE_BUILD_PARALLEL_LEVEL"] = cap
+                    with mock.patch.object(rb.engines, "load", return_value=layout), \
+                            mock.patch.object(rb.components, "load_all", return_value={component.name: component}), \
+                            mock.patch.object(rb, "rocm_configure_options", return_value={}):
+                        rb.build_runtime("radiance", source_root=root, build_dir=build,
+                                         platform=platform, runner=runner)
+                        failures = rb.run_component_tests(
+                            "radiance", source_root=root, build_dir=build, runner=runner,
+                            lister=lambda *_: {target: [] for target in component.test_targets})
+                self.assertEqual([], failures)
+                jobs = ["-j"] if cap is None else []
+                self.assertEqual([
+                    (["cmake", "--build", str(build), *jobs,
+                      "--target", "runtime-z", "runtime-a"], root),
+                    (["cmake", "--build", str(tree), *jobs], root),
+                    (["cmake", "--build", str(tree), *jobs,
+                      "--target", "test-z", "test-a"], root),
+                ], [(cmd, cwd) for cmd, cwd in calls if cmd[:2] == ["cmake", "--build"]])
+
     def test_a_component_cached_for_another_checkout_is_built_in_its_own_tree(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             build, root = Path(tmp) / "build", Path(tmp) / "src"

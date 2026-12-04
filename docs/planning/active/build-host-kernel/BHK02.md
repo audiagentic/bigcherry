@@ -69,8 +69,11 @@ Plan-only follow-up to the earlier RAM baseline and timing investigation. BHK01 
 
 Prerequisite BHK01 exact ABI artifacts or an explicitly approved alternate boot. No authorization for deep testing or module loading is implied by plan creation.
 
+Closure check: the recorded custom-kernel build identity, `CONFIG_MODVERSIONS=y`, dangling custom build link and missing matching generated headers/`Module.symvers` establish the concrete ABI blocker (`experiments/host-kernel-gfxoff-7.0.13/README.md` and `docs/evidence/2026-11-18-gfxoff-kernel-recovery/README.md`). The memory baseline distinguishes advertised SPD profiles from unavailable active values. Missing validation: a pinned reader source audit documenting read-only MCHBAR mapping, supported Alder Lake DDR5 offsets and decoder, bounded reads, and the absence of register writes or an automatic installation path. Identify the exact candidate revision and record the audit before closing on the blocker branch. No live snapshot or module load is needed to document that branch.
+
 ## Change Log
 
 - 2026-11-18T01:29:35.902016+00:00 (created-by): Created by codex
 - 2026-11-18T01:35:27.906711+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria, section:notes
 - 2026-11-18T01:43:58.354221+00:00 (updated-by): Updated: section:effort_risk
+- 2026-12-04T04:54:09.322846+00:00 (updated-by): Updated: section:notes

@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.34.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.1...bc-platform-2.34.2) (2026-12-04)
+
+
+### Fixes
+
+* **evidence:** count three arrays for STREAM Triad traffic ([#2179](https://github.com/audiagentic/bigcherry/issues/2179)) ([73685e6](https://github.com/audiagentic/bigcherry/commit/73685e6ebf59e49d3b925b6420b008cf49e249e3))
+
+## [2.34.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.0...bc-platform-2.34.1) (2026-12-04)
+
+
+### Fixes
+
+* **build:** honor compile caps in runtime bundle commands ([#2176](https://github.com/audiagentic/bigcherry/issues/2176)) ([8bd8570](https://github.com/audiagentic/bigcherry/commit/8bd85704c5bd858efb170b20eba550604d9e6967))
+
 ## [2.34.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.33.0...bc-platform-2.34.0) (2026-12-03)
 
 
