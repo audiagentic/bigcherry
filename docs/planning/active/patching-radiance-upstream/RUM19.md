@@ -183,6 +183,8 @@ RSC35 additional consumer of shared Delivery A: native plain i8*bf16[1x128]/fwht
 
 F3-L simplification: remove Python source/hook/compiler-cache and stale output checks; native CMake graph owns source/toolchain and missing targets fail its build. Keep CTest component labels because component-tests enforces declarations in a shared engine test tree. Host-only configure/test receipts follow; broader RUM19 acceptance remains pending.
 
+2026-12-05 A3 bounded native-helper-adapter pass (RV9819): NOT READY; no production adapter/deletion (+0/-0 code). Scratch native Ctx/MoeQ callback binding preserves original native BF16 (202 assertions, 370176 output bytes) and IQ8R (1150 assertions, 185600 bytes) fixture outputs exactly against the historical F1 native core, NOT against Runner. Runner has no BF16 format and no host executor; its formats are W4NL64/block-FP8. Quantised native/legacy activation representations differ, so existing RUM19 cross-representation gates still apply. Two production enqueue sites (worker_lanes.h large/small), replay/compare enqueue, sync/drain/park, CPU compute_host and private layout/loading consumers remain unmigrated. No selector/shim/sidecar/GPU use. Masked core/lab 1220 passed, 19 skipped, 435 subtests; scoped native-graph component host tests 55/55 (factory-bind and GPU targets excluded). Evidence docs/evidence/2026-12-05-native-helper-adapter/ explicitly distinguishes the scratch callback probe from a request-bound adapter and lays out separate-control equality before a single production replacement. RUM16/RUM19 remain pending; full adapter, negative code delta, matched worker/HIP/provider proof and lead flashnext start/canary are still owed.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -287,3 +289,5 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - RV9818
 - 2026-12-04T14:27:59.465775+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T14:37:29.479021+00:00 (updated-by): Updated: section:validation
+- RV9819
+- 2026-12-04T18:30:03.830424+00:00 (updated-by): Updated: section:notes
