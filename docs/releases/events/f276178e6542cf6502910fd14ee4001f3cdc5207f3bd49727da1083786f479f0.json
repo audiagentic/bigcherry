@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261204_102742_prepare-matched-native-worker_6311",
+  "files": [
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/native_build.cmake",
+    "engines/radiance/components/moe-remote/component.toml",
+    "engines/radiance/engine.toml",
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "tools/tests/campaign/test_runtime_bundle_source_path.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "F3-L preparation: register moe-remote in the native engine CMake graph using deferred standard project include; whole-archive rad_core and export worker symbols. Stage existing helper/plugin outputs through runtime bundle owner with source/hook mismatch and duplicate output refusal. Native compilation and DSO load remain unverified while a shared measurement workload is active.",
+  "timestamp-utc": "2026-12-04T10:27:42.559715Z",
+  "user-summary-candidate": "Prepare matched native worker bundle build; qualification and native compilation remain pending."
+}

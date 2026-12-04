@@ -1,6 +1,7 @@
 #include "strict_json.h"
 
 #include <cstdint>
+#include <cmath>
 #include <set>
 #include <vector>
 
@@ -23,6 +24,7 @@ void locate(std::string_view bytes, size_t offset, ConfigError* e) {
 
 /* Builds the document while refusing what v1 forbids. Containers are held by pointer: an open container's parent is
  * never modified while it is open, so the pointers stay valid. */
+template<bool NativeInspector>
 class Sax : public nlohmann::json_sax<Json> {
 public:
     Json root;
@@ -39,7 +41,11 @@ public:
         if (v > static_cast<uint64_t>(kMaxSafe)) return fail_number(std::to_string(v));
         return place(Json(v));
     }
-    bool number_float(number_float_t, const string_t& text) override {
+    bool number_float(number_float_t value, const string_t& text) override {
+        if constexpr (NativeInspector)
+            if (paths_.size() == 4 && paths_[1] == "engine" && paths_[2] == "engine.x_bigcherry" &&
+                paths_[3] == "engine.x_bigcherry.memory" && key_ == "host-system-reserve" &&
+                std::isfinite(value) && value > 0 && value < 1) return place(Json(value));
         return fail(ConfigErrorCode::invalid_format, child_path(),
                     "non-integer number " + text + " (every v2 number is an integer within +/-(2^53 - 1))");
     }
@@ -125,7 +131,8 @@ private:
 
 }  // namespace
 
-Result<nlohmann::json> parse_strict_json(std::string_view bytes, const std::string& source) {
+template<bool NativeInspector>
+static Result<nlohmann::json> parse_json(std::string_view bytes, const std::string& source) {
     auto with_source = [&](ConfigError e) {
         e.source_file = source;
         return e;
@@ -145,7 +152,7 @@ Result<nlohmann::json> parse_strict_json(std::string_view bytes, const std::stri
         locate(bytes, at, &e);
         return e;
     }
-    Sax sax;
+    Sax<NativeInspector> sax;
     const bool ok = Json::sax_parse(bytes.begin(), bytes.end(), &sax, nlohmann::json::input_format_t::json, true);
     if (sax.error) {
         ConfigError e = with_source(*sax.error);
@@ -155,6 +162,13 @@ Result<nlohmann::json> parse_strict_json(std::string_view bytes, const std::stri
     if (!ok)
         return with_source(make_error(ConfigErrorCode::invalid_format, "", "malformed JSON", kHint));
     return std::move(sax.root);
+}
+
+Result<nlohmann::json> parse_strict_json(std::string_view bytes, const std::string& source) {
+    return parse_json<false>(bytes, source);
+}
+Result<nlohmann::json> parse_native_inspector_json(std::string_view bytes, const std::string& source) {
+    return parse_json<true>(bytes, source);
 }
 
 }  // namespace bc::serving::v2

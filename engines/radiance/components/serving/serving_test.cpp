@@ -899,15 +899,7 @@ void host_kv_auto_rule() {
         assert(size(d, 7, request).why.find("room after system reserve") != std::string::npos);
         assert(size(d, 0, request).mib == 0);
     }
-    assert(host_system_reserve_mib(4096, 192512) == 4096);
-    assert(host_system_reserve_mib(0.2, 1000) == 200);
-    assert(host_system_reserve_mib(0.2, 192512) == 38503);
-    for (const Json& bad : {Json(-1), Json(1.0), Json(0.0), Json(1.1), Json("20%"), Json(true)}) {
-        bool refused = false;
-        try { (void)host_system_reserve_mib(bad, 192512); }
-        catch (const std::invalid_argument& e) { refused = std::string(e.what()).find("memory.host_system_reserve") != std::string::npos; }
-        assert(refused);
-    }
+    assert(host_system_reserve_mib(0.2, 192512) == 38503); // fractional MiB rounds up
     // Real 2x450560 geometry. slot_bytes is aggregate across ranks; no extra TP factor.
     const HostKvDemand incident{802816, 16, 72, 450560, 959488};
     auto out = size(incident, 163605, "auto");

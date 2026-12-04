@@ -65,7 +65,7 @@ class BuildRuntimeTests(unittest.TestCase):
                 layout = replace(rb.engines.load(paths.REPO_ROOT, "radiance"),
                                  runtime_targets=("runtime-z", "runtime-a"))
                 component = replace(components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"],
-                                    outputs=(), test_targets=("test-z", "test-a"))
+                                    name="x", outputs=(), test_targets=("test-z", "test-a"))
                 tree = build / "components" / component.name
                 calls: list[tuple[list[str], Path]] = []
 
@@ -101,6 +101,7 @@ class BuildRuntimeTests(unittest.TestCase):
             build, root = Path(tmp) / "build", Path(tmp) / "src"
             _cache(build, root).write_text("BC_SERVING_CONTRACT_VERSION:STRING=3\n", encoding="utf-8")
             declared = components.load_all(paths.REPO_ROOT, "radiance")
+            declared.pop("moe-remote")
             name, comp = sorted(declared.items())[0]
             old = build / "components" / name
             cache = _cache(old, Path(tmp) / "other-checkout" / name)
@@ -113,7 +114,7 @@ class BuildRuntimeTests(unittest.TestCase):
                 if cmd[:2] == ["cmake", "-S"]:
                     src, tree = cmd[2], Path(cmd[cmd.index("-B") + 1])
                     configured.append((src, str(tree)))
-                    native_consumers = {str(declared[name].root) for name in ("serving", "moe-remote")}
+                    native_consumers = {str(declared[name].root) for name in ("serving",)}
                     self.assertEqual(src in native_consumers, "-DBC_SERVING_CONTRACT_VERSION=3" in cmd)
                     if src == str(declared["libr3"].root):
                         self.assertIn("-DR3_ONLY=", cmd)
@@ -128,7 +129,8 @@ class BuildRuntimeTests(unittest.TestCase):
                                 target.write_text("x", encoding="utf-8")
 
             platform = campaign_config.Platform(name="p", targets=(), options=(), stack="s", sdk=None, sdk_root=None)
-            with mock.patch.object(rb, "rocm_configure_options", return_value={}):
+            with mock.patch.object(rb, "rocm_configure_options", return_value={}), \
+                    mock.patch.object(rb.components, "load_all", return_value=declared):
                 rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=runner)
             mine = [tree for src, tree in configured if src == str(comp.root)]
             self.assertEqual(1, len(mine))
@@ -136,7 +138,7 @@ class BuildRuntimeTests(unittest.TestCase):
             self.assertEqual(before, cache.read_bytes())  # the shared tree was not reconfigured
             self.assertTrue(marker.exists())
 
-    def test_runtime_outputs_are_unambiguous(self) -> None:
+    def test_native_runtime_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root, build = Path(tmp) / "src", Path(tmp) / "build"
             declared = components.load_all(paths.REPO_ROOT, "radiance")
@@ -144,33 +146,38 @@ class BuildRuntimeTests(unittest.TestCase):
             platform = campaign_config.Platform(name="p", targets=(), options=(), stack="s", sdk=None, sdk_root=None)
 
             def runner(cmd: list[str], cwd: Path) -> None:
-                if cmd[:2] == ["cmake", "-S"]:
-                    tree = Path(cmd[cmd.index("-B") + 1])
-                    _cache(tree, Path(cmd[2]))
+                self.assertNotEqual(cmd[:2], ["cmake", "-S"])
+                if cmd[:2] == ["cmake", "--build"]:
                     for output in comp.outputs:
-                        target = tree / "radiance_home" / output
+                        target = build / "radiance_home" / output
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text("current")
-                    # An unqualified stale basename must not override the real output.
-                    (tree / Path(comp.outputs[1]).name).write_text("old")
-                    if ambiguous:
-                        target = tree / comp.outputs[0]
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_text("conflicting")
-
-            ambiguous = False
             with mock.patch.object(rb.components, "load_all", return_value={name: comp}), \
                     mock.patch.object(rb, "rocm_configure_options", return_value={}):
                 rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=runner)
                 self.assertEqual("current", (build / "radiance_home" / comp.outputs[1]).read_text())
-                ambiguous = True
-                with self.assertRaisesRegex(rb.RuntimeBundleError, "ambiguous outputs"):
-                    rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=runner)
 
             duplicate = replace(comp, name="duplicate")
             with mock.patch.object(rb.components, "load_all", return_value={name: comp, "duplicate": duplicate}):
                 with self.assertRaisesRegex(rb.RuntimeBundleError, "both declare"):
                     rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=lambda *_: None)
+
+    def test_native_component_tests_enforce_only_their_own_registered_namespace(self) -> None:
+        comp = replace(components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"],
+                       test_targets=("worker-test",))
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(rb.components, "load_all", return_value={comp.name: comp}):
+            tree = Path(tmp)
+            registered = {"worker-test": ["component-moe-remote"], "engine-test": []}
+            self.assertEqual([], rb.run_component_tests(
+                "radiance", source_root=tree, build_dir=tree,
+                runner=lambda *_: None, lister=lambda *_: registered))
+            registered["undeclared-worker-test"] = ["component-moe-remote"]
+            failures = rb.run_component_tests(
+                "radiance", source_root=tree, build_dir=tree,
+                runner=lambda *_: None, lister=lambda *_: registered)
+            self.assertEqual(1, len(failures))
+            self.assertIn("undeclared-worker-test", failures[0])
 
 
 if __name__ == "__main__":

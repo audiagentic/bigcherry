@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261204_103122_validate-matched-worker-cmake_5483",
+  "files": [
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/native_build.cmake",
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "tools/tests/campaign/test_runtime_bundle_source_path.py",
+    "tools/tests/campaign/test_engine_repo_paths.py",
+    "tools/tests/campaign/test_radiance_layout.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correct deferred registration to include component declarations in the native graph (CMake forbids deferred add_subdirectory); enable CTest before deferral, make component source paths explicit, and label component tests for declaration enforcement in the shared graph. Preserved historical F1 native configure/generate and one discrete existing host test pass. Full masked core/lab first run 1219 passed, 18 skipped; campaign 912 passed, 1 skipped. Native compile and DSO-load gates remain unverified; task not ready.",
+  "timestamp-utc": "2026-12-04T10:31:22.967455Z",
+  "user-summary-candidate": "Validate matched-worker CMake registration and bundle refusals offline; native build proof remains pending."
+}
