@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_204217_port-native-iq2-kernel-family_5143",
+  "files": [
+    "engines/radiance/components/libr2/CMakeLists.txt",
+    "engines/radiance/components/libr2/units.txt",
+    "engines/radiance/components/libr2/native/r4d_ds41_ggml.hip.rw",
+    "experiments/radiance/RUM22-deepseek/tp2-helpers.yaml",
+    "docs/evidence/RUM22-native-iq2-helper/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Enable shared native ggml IQ2 rows and BF16 gate unit through libr2 component; managed rewrite removes gfx12 cache hint and substitutes two f32 BF16 products for unsupported packed BF16 dot. Initial unsupported-instruction compile failures fixed; final component build underway, not hardware-qualified. gfx1030 already helper-only; helper YAML corrected to include topology plugin. Evidence distinguishes request canary, scalar-bound partial results, lease refusals and offline explain from actual helper start/fit.",
+  "timestamp-utc": "2026-12-04T20:42:17.015056Z",
+  "user-summary-candidate": "Port native IQ2 kernel family into the 6900 XT helper component; hardware and startup qualification remain pending."
+}

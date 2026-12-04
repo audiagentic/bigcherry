@@ -103,7 +103,7 @@ bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Back
     uint32_t mask = 0;
     const char* env = formats;
     if (!r3::moe_backend::parse_formats(env, &mask)) {
-        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FORMATS must list the weight formats this card runs (w4nl64, fp8_e4m3_block), got '%s'; "
+        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FORMATS must list the weight formats this card runs (w4nl64, fp8_e4m3_block, iq2_xxs), got '%s'; "
                              "the card types are engines/radiance/archs.yaml\n", env ? env : "");
         return false;
     }

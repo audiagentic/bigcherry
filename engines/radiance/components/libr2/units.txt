@@ -5,3 +5,6 @@
 r4d_moe
 r4d_fused_quant
 r4d_quant_act_fp8
+r4d_ds41_ggml
+r4d_ggml_wmma
+r4d_model_bf16
