@@ -2,7 +2,7 @@
 
 Upstream pin: `fe12b49a610b6b7f57f747a84369441a258fabe3`.
 
-49 composed patches; **846 anchor edits** (814 upstream, 32 on patch-created files; 864 expected match sites); 876 total edits, 30 in created files; 100 upstream files.
+49 composed patches; **847 anchor edits** (815 upstream, 32 on patch-created files; 865 expected match sites); 876 total edits, 29 in created files; 100 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -17,9 +17,9 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0083_prefix_early_publish` | 16 | 0 | 39 | 39 | 39 | 6411 | 30982 |
 | `rad0016_vtp14_rank_code_selection` | 11 | 5 | 38 | 38 | 43 | 5760 | 52292 |
 | `rad0045_expert_route_replay` | 15 | 0 | 36 | 36 | 36 | 3102 | 27790 |
+| `rad0036_prefill_governor` | 12 | 0 | 30 | 30 | 30 | 8113 | 30756 |
 | `rad0055_step_phase_trace` | 5 | 0 | 30 | 30 | 30 | 4777 | 15278 |
 | `rad0081_tier_verify` | 13 | 0 | 29 | 29 | 29 | 16441 | 21407 |
-| `rad0036_prefill_governor` | 11 | 1 | 29 | 29 | 30 | 8060 | 38014 |
 | `rad0080_tier_host_tokens` | 13 | 0 | 29 | 29 | 29 | 2887 | 10327 |
 | `rad0048_abi44_kv_contract` | 9 | 1 | 28 | 28 | 29 | 1542 | 9103 |
 | `rad0054_attn_prefill_fp8` | 11 | 0 | 25 | 24 | 25 | 1500 | 16621 |
@@ -89,6 +89,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `arch/common/rad_arch.h` | 4 | 9 | 1618 | `rad0002_moe_remote_handoff`, `rad0018_vtp14_n2_tp_ownership`, `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0054_attn_prefill_fp8` |
 | `core/server/dashboard.cpp` | 4 | 5 | 1237 | `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method` |
 | `tests/sched_test.cpp` | 4 | 5 | 322 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
+| `core/CMakeLists.txt` | 4 | 4 | 281 | `rad0036_prefill_governor`, `rad0055_step_phase_trace`, `rad0070_managed_native_entry`, `rad0082_kv_cache_method` |
 | `libr4d/r4d.h` | 4 | 4 | 614 | `rad0021_vtp14_weighted_twoshot_3rank`, `rad0032_ts3_duplex`, `rad0033_ts3_once`, `rad0052_b16_kv_geometries` |
 | `core/mem/prefix.cpp` | 3 | 23 | 15635 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_qk_norm_rope_gate.hip` | 3 | 22 | 1683 | `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0053_v4_kv_layouts` |
@@ -106,7 +107,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `core/sched/metrics.h` | 3 | 4 | 871 | `rad0036_prefill_governor`, `rad0080_tier_host_tokens`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_args.h` | 3 | 4 | 165 | `rad0012_helper_kernel_config`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `tests/sched_fakes.h` | 3 | 4 | 791 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
-| `core/CMakeLists.txt` | 3 | 3 | 228 | `rad0055_step_phase_trace`, `rad0070_managed_native_entry`, `rad0082_kv_cache_method` |
 | `libr4d/r4d_selftest.cpp` | 2 | 24 | 3433 | `rad0042_kv_b16_selftest`, `rad0049_qwen4exp_e4m3_kv` |
 | `core/runtime/tierexec.cpp` | 2 | 8 | 4007 | `rad0076_tier_kernels_per_rank`, `rad0081_tier_verify` |
 | `libr4d/r4d_moe.hip` | 2 | 7 | 535 | `rad0045_expert_route_replay`, `rad0046_retained_moe_rows` |

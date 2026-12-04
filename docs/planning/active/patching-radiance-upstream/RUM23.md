@@ -55,6 +55,8 @@ RV9811: authorized host-only parser guard finish in existing registry_test.cpp a
 
 RV9811 host guard finish complete and closed: native contract CTest 2/2; full masked core/lab/docs 1223 passed, 18 skipped, 435 subtests passed; 12 compiled negative mutations rejected including comment/raw-string extractor traps and final failure propagation; 2 controls passed; related patch suites 4 passed/7 skipped. CMake source path availability verified with testing on/off. No admitted values or model policy changed. Logs and handoff under artifacts/logs/manual/serving-kv-parser-guard-finish and artifacts/lab/queue-handoff/serving-kv-parser-guard.md. Ledger event chg_20261204_022959_catch-drift-between-managed-kv_8267 validated. Uncommitted/unpushed by explicit instruction; broader RUM23 audit remains pending.
 
+RSC35 additional optional audit cell: Qwen4 H256/GQA8/page4, 10 trunk+1 MTP full-attention, QSA BF16 index and native store/read/state contracts, TP1/2 actual local heads. INT8 primary, no lower-bit gate on RUM16 A or Qwen4 initial qualification. I4R/I6R native page4 body exists but exact row registration, layout and model admission unqualified; packed K6V4/V4/B16F8/B16I8 require separate exact native instantiations and geometry/streamed-store proof. Do not loosen GQA6/12 guards globally. Reuse existing descriptor, codec and RSC30 delivered/RSC31 follow-on retention lifecycle; actual accepted/rejected draft, ragged/partial page, sparse QSA boundary, restore and prefix identity. Any proposed extension after review/owner approval and measured benefit only; do not create another cache subsystem. Reference RSC35 capacity as hypothetical until owner rank receipts.
+
 ## Change Log
 
 - 2026-12-02T22:40:29.876752+00:00 (created-by): Created by agent
@@ -68,3 +70,4 @@ RV9811 host guard finish complete and closed: native contract CTest 2/2; full ma
 - RV9811
 - 2026-12-04T02:25:12.368103+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T02:32:20.594724+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:44.552663+00:00 (updated-by): Updated: section:notes

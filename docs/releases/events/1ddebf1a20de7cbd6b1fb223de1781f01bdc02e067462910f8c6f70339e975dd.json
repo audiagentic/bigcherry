@@ -1,0 +1,26 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_121647_keep-qwen4-and-shared-radiance_3935",
+  "files": [
+    "docs/planning/active/build-radiance-components/RCS27.md",
+    "docs/planning/active/build-radiance-components/RCS29.md",
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM20.md",
+    "docs/planning/active/patching-radiance-upstream/RUM21.md",
+    "docs/planning/active/patching-radiance-upstream/RUM23.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RCS27",
+    "RCS29",
+    "RUM16",
+    "RUM20",
+    "RUM21",
+    "RUM23",
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record reciprocal ongoing native migration ownership, exact Qwen4 row and catalogue handoff, native measured placement authority, component migration pattern, optional KV audit and retirement evidence; preserve existing A/B/C gate order. 26 repository checks pass.",
+  "timestamp-utc": "2026-12-04T12:16:47.566422Z",
+  "user-summary-candidate": "Keep Qwen4 and shared Radiance enhancements aligned with the existing native migration roadmap."
+}

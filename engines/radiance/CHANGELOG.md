@@ -1,5 +1,45 @@
 # Changelog
 
+## [2041.19.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.18.0...bc-radiance-2041.19.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** integrate experimental Qwen4 native INT8 qualification ([#2197](https://github.com/audiagentic/bigcherry/issues/2197)) ([25092f3](https://github.com/audiagentic/bigcherry/commit/25092f3f9e93f49c75b3b11aa81c0e219ba1db4f))
+
+## [2041.18.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.17.1...bc-radiance-2041.18.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** engine snapshot and publication binding for the F3 route sidecar ([#2200](https://github.com/audiagentic/bigcherry/issues/2200)) ([82e52c6](https://github.com/audiagentic/bigcherry/commit/82e52c62519effbfa40854db9acbee65fe6892c6))
+
+## [2041.17.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.17.0...bc-radiance-2041.17.1) (2026-12-04)
+
+
+### Fixes
+
+* **radiance:** bound the experimental F2s gather launch by the output view ([#2195](https://github.com/audiagentic/bigcherry/issues/2195)) ([8e9eb63](https://github.com/audiagentic/bigcherry/commit/8e9eb632bc7f64e7229aa87e406c7ffc4677bdd5))
+
+## [2041.17.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.16.0...bc-radiance-2041.17.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** bounded ownership and failure latch for the F3 route sidecar ([#2194](https://github.com/audiagentic/bigcherry/issues/2194)) ([ca05bd5](https://github.com/audiagentic/bigcherry/commit/ca05bd532d3bc688e89540466292fcf7faa0f9c9))
+
+
+### Fixes
+
+* **radiance:** validate complete remote expert admission ([#2193](https://github.com/audiagentic/bigcherry/issues/2193)) ([bfa27a0](https://github.com/audiagentic/bigcherry/commit/bfa27a00c77e85742c230e15c4bbd293088d99f2))
+
+## [2041.16.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.15.1...bc-radiance-2041.16.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** expected-route sidecar for F3 route completeness, host slice ([#2189](https://github.com/audiagentic/bigcherry/issues/2189)) ([b59f43d](https://github.com/audiagentic/bigcherry/commit/b59f43d66446979c639d0895d60778bd6b1045e4))
+
 ## [2041.15.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.15.0...bc-radiance-2041.15.1) (2026-12-03)
 
 

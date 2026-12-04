@@ -28,13 +28,16 @@ runtime-home = "radiance_home"
 # BigCherry source files radiance's CMake includes, as repository-relative paths the build passes as absolute -D values:
 # managed patch rad0011 links the shared serving manifest v1 library (one source list for the serving component and the
 # engine; it fails closed when this is not passed). rad0082 compiles the KV cache methods (components/kv-cache, RSC30).
-repo-paths = { CMAKE_PROJECT_radiance_INCLUDE = "engines/radiance/components/moe-remote/native_build.cmake", BC_SERVING_V2_CMAKE = "engines/radiance/components/serving/bc_serving_v2.cmake", BC_KV_CACHE_CMAKE = "engines/radiance/components/kv-cache/CMakeLists.txt", BC_RECORDER_CMAKE = "engines/radiance/components/recorder/CMakeLists.txt" }
+repo-paths = { BC_SCHEDULING_CMAKE = "engines/radiance/components/scheduling/CMakeLists.txt", CMAKE_PROJECT_radiance_INCLUDE = "engines/radiance/components/moe-remote/native_build.cmake", BC_SERVING_V2_CMAKE = "engines/radiance/components/serving/bc_serving_v2.cmake", BC_KV_CACHE_CMAKE = "engines/radiance/components/kv-cache/CMakeLists.txt", BC_RECORDER_CMAKE = "engines/radiance/components/recorder/CMakeLists.txt" }
 # Repository files the components read at configure or build time from outside their own directories. A build's identity
 # (build_plan_id) covers each one's bytes, so a change to one is a new build, never "already built": archs.yaml chooses
 # moe-remote's GPU targets (bc-serve reads the same file at run time from the release); layouts are run-time data (layouts/).
 # The kv-cache files are sources the engine itself compiles (rad0082).
 # tools/tests/campaign/test_build_identity_inputs.py fails when a component reads another such file undeclared.
-repo-inputs = ["engines/radiance/archs.yaml",
+repo-inputs = ["engines/radiance/components/scheduling/CMakeLists.txt",
+    "engines/radiance/components/scheduling/bc_prefill_governor.h",
+    "engines/radiance/components/scheduling/prefill_scheduler.inc",
+    "engines/radiance/archs.yaml",
     "engines/radiance/components/kv-cache/CMakeLists.txt",
     "engines/radiance/components/kv-cache/cache_method.h",
     "engines/radiance/components/kv-cache/copy_all.cpp",
