@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.35.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.3...bc-platform-2.35.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** bounded ownership and failure latch for the F3 route sidecar ([#2194](https://github.com/audiagentic/bigcherry/issues/2194)) ([ca05bd5](https://github.com/audiagentic/bigcherry/commit/ca05bd532d3bc688e89540466292fcf7faa0f9c9))
+* **radiance:** expected-route sidecar for F3 route completeness, host slice ([#2189](https://github.com/audiagentic/bigcherry/issues/2189)) ([b59f43d](https://github.com/audiagentic/bigcherry/commit/b59f43d66446979c639d0895d60778bd6b1045e4))
+
 ## [2.34.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.2...bc-platform-2.34.3) (2026-12-04)
 
 
