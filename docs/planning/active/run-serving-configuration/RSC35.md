@@ -69,6 +69,8 @@ Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack req
 
 Consolidated integration branch chatgpt/qwen4-native-integration off qualification 209cb58bd, merged expert 043052ff4 (main d3ab00c9a), RDNA2 e5c23506d and CI-passing F2s gather #2195 c77d14f3d, preserving canonical completed RV9815 and imported tail review as evidence. Combined existing rad0092/93/94+97 source composition passes after minimal diagnostic CMake registration append for F1C; 5 patch tests+5 subtests, 9 qualification tests, 3 gather/bridge tests, 20483 routes, 6676 selected host checks against prior matched archive. RCS27 unit_harness plan both architectures refuses existing iqr_gemm_m64 origin ambiguity; resolve with owner rather than bypass. RUM17 #2193 build failed and unfinished worker/latch not imported. No actual native helper runtime or overlay implementation, queued converter worktree unchanged.
 
+RUM16 alignment: Delivery A RUM14 selected loader + RUM19 shared native worker/owner + RUM17 F4 actual graph, then F5 review before leased qualification; Qwen4 consumes this work, not new baseline or duplicate executor. H3 W4/H4a existing IQ8R preservation first; Qwen4 model-specific cells and MTP/page4 under RSC35. Native RUM19 Arena/Ledger exercised at Qwen4 shape: 24024 host checks pass, including TP2 retirement, delayed scope, M129 split, draft ordinals and cross-rank fault/revoked reader; no device proof. Native owner plan/plan_cache_store_owned/decode_engine_rank_demand and sealed YAML/rank BDF admission authoritative (RUM16-S/RSC29); fit_context/capacity only proposals, claimable_bytes-fixed_bytes is not free KV. RUM20 B provider changes after A unless exact missing winning row; RUM21 C independent; RUM23 optional KV formats. rad0097 importer alias/tokenizer and GQA8 page4 temporary managed bridge; evaluate narrow public rad_add_plugin row overlay with native hooks and RCS27 before removing hunks. No private SDK/parallel parser/loader/selector. Current integration base incorporates merged #2193/#2194/#2195; existing merge gates and pinned conversion preserved.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -80,3 +82,4 @@ Consolidated integration branch chatgpt/qwen4-native-integration off qualificati
 - 2026-12-04T11:15:10.532394+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:24:38.387146+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:36:00.568109+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:05:01.377245+00:00 (updated-by): Updated: section:notes

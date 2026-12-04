@@ -448,3 +448,59 @@ bridge pinned until equivalent overlay or upstream support qualifies.
 Full link, actual GPU issue, native helper binding, real RAD conversion
 and production qualification are outstanding. The existing 27B lease
 still holds the shared measurement resources.
+
+## RUM16 native-first acceptance dependency (current)
+
+Qwen4 is a consumer, not a replacement for the Delivery A W4/Qwen35
+baselines or an additional gate on closing RUM16. The implementation
+authority and handoff are:
+
+| Concern | Existing authority | RSC35 requirement |
+|---|---|---|
+| Shared expert execution and lifecycle | RUM19 F1/F3 matched-core worker and F3-A owner | Native per-projection contracts, no Runner INT8 extension. Actual device destination, capture/event/retire proof before qualification. |
+| Selected loading | RUM14 F2 | Real converted weights and resolved layouts; no model-specific loader. |
+| Actual declaration/admission | RUM17 F4 | Native rad_tools_load_plugins/rad_container_sources/rad_tools_declare(instances=false); fresh matched per-rank declarations with spec0/3, page4, actual model metadata, explicit device misses; then actual local/worker issue. |
+| Kernel registration and tuning | RCS23/27; later RCS29 under RUM20 | rad_add_plugin and native RadKernelInfo hooks, real selected and issued row and independent oracle; first-compatible ordering not a performance ranking. No broad provider adoption before A, except exact missing winning cell under RUM19. |
+| Memory and placement | RUM16-S/RSC29 native Engine::plan, VramFacts, rank split and typed owner | Existing sealed native config and plan_cache_store_owned/decode_engine_rank_demand. Native per-BDF budgets, admitted expert residency and KV; no second planner or parser. |
+| KV and other contraction | RUM21 independent, RUM23 audit | Native typed KV descriptor and readers/stores, i8 first; optional lower-bit only after evidence. |
+
+The existing native F3-A Arena/Ledger now passes Qwen4-specific host
+tests (24024 route+owner checks total). This is a consumer-side
+diagnostic of actual component classes, not an alternate owner,
+not shared native device execution. F3 matched worker CMake,
+device readiness, actual capture/completion and RUM19 F5 are still
+required. Keep F2s as the only authorised pre-F5 risk spike.
+Run H3/H4a baseline preservation per RUM19; add actual Qwen4
+model-specific qualification under RSC35 rather than expanding
+the Delivery A closure. H5/H6 retirement gates stay untouched.
+
+Native memory authority: rad0011_plan_memory/patch.py emits the
+rank demand after the actual rank split; claimable_bytes is the
+measured free memory (not usable memory after reserve/drift), and
+required_bytes includes weight and KV pools. Subtracting fixed_bytes
+from claimable_bytes does NOT calculate residual KV after hot experts.
+The existing native plan owner seals measurement/config/rank BDF
+identity and checks live admission before weight load. capacity.py
+and fit_context.py remain exploratory proposal tools, never inputs
+that override measured rank demand or the native expert/KV split.
+Keep reserve and residency measured; change authored context and
+concurrency through arm_yaml and remeasure using the owner, not
+log parsing, manual manifest authoring or free-VRAM guesses.
+
+Temporary bridge rad0097: importer qwen4moe alias/tokenizer fallback
+remains a minimal necessary importer delta until upstream supplies
+it; native libquant owns INT8 quantisation. For GQA8 page4, examine
+the eight BF16/i8 rows and all matching native hooks, use a narrow
+public plugin overlay if source-matched kernel body/shape/layout/
+scratch/fusion contracts can be carried without private symbol
+coupling. Existing bc-gfx12/bc-iqr lifecycle is precedent, not its
+private dlsym. Retain minimal generic seam where public ABI lacks
+it; no injection of another executor, scheduler, allocator or
+registry. RCS27 planner currently refuses existing origin ambiguity.
+Do not retire row patches merely because another library has a
+similar name. Test real row/fusion/layout/codec, per-role issue,
+same-checkpoint quality, performance and rollback; count stock and
+union source anchors/files and patch-created bytes before/after.
+Once official Qwen4 support arrives, compare exact checkpoint and
+native architecture/encoding and reconvert if necessary, qualify,
+then archive superseded bridge. No unqualified production changes.

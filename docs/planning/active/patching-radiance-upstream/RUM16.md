@@ -103,6 +103,8 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 
 2026-12-03 Delivery A progress. Done and merged: F0 draft register; F1 slice 1 (rad0091); F2 host level (rad0092); F2s early device spike (device Ctx, native events, y==x, 20 clean cycles; gather tail overrun finding); F3 slice 1 (host contract tests); F4 world-1 declaration receipts for Qwen IQ8R, Flash-Next W4 and DeepSeek IQ2; F5 leased recipe; RUM22 S1 (gfx11 ggml rows enabled and passed on a card). Production now runs the local 27B on a 2x450,560-token config (static YaRN x4, recall verified to 400K with a corrected test) from release 2041.9.1; Gate E passed on 2041.9.0 and 2041.9.1. In progress: F3 slice 2 (route contract). Open before RUM16 can close: F3 remainder (empty and split chunks, worker exit and restart, exact merge, missing-route completeness requirement), F5 independent review, H3 W4 static cutover and H4 IQ8R under leases (production window scheduled by the lead), H5 deletion of the legacy executor, loader and format switch after parity, H6 matched-upgrade and shared-kernel proof. Process rules in force: every slice gets an independent GPT review before it is called done; plans and evidence are updated as slices land.
 
+2026-12-04 owner direction: RSC35 Qwen4 is an additional consumer of Delivery A native execution, selected materialisation and admission, not a replacement baseline or a new condition for closing A. Reuse RUM19/F3 matched-core worker, F4 native declaration and RCS27 row/chain gates; no Qwen4 legacy Runner, new format registry or source-injected executor. Preserve existing H3/H4a/H5/H6 acceptance. RSC35 owns actual checkpoint BF16/I8, page4 GQA8, MTP and throughput/capacity qualification; reuse B/RSC29 native Engine::plan, typed rank receipt and owner for hot expert residency/remaining KV (offline estimates not admission). Broad provider adoption stays B/RCS29 and unrelated C/RUM21 independent. Temporary rad0097 bridge must contract to actual missing importer/attention seam via public plugin overlay only where exact ABI and hook parity permit; remove only after upstream replacement, real same-pin parity and rollback. Optional lower-bit KV under RUM23, not helper gate.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -151,3 +153,4 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 - 2026-12-02T21:24:51.505237+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T21:26:22.373345+00:00 (updated-by): Updated: section:description
 - 2026-12-02T22:55:12.296049+00:00 (updated-by): Updated: section:detailed_solution, section:acceptance_criteria
+- 2026-12-04T12:04:45.628644+00:00 (updated-by): Updated: section:notes

@@ -177,6 +177,8 @@ F3-A component-owned bounded parent/pass arena implemented with explicit declari
 
 Qwen4 follow-up: native F1C host probe now passes 6676 checks incl actual synthetic RAD selected loader for 24 full-size GU/down code/scale planes across trunk and MTP, six transactional refusals per layer, no destination/pointer publication on failure. Existing F3 sidecar at 4ec2f62e tested at Qwen4 geometry, 20483 host checks (256 experts top8, M1..129, layer0/40, rank0/1, empty helper, stale/wrong/duplicate/missing claims and tail latch). No real checkpoint payload or GPU/TP/runtime helper proof. Preserve native owner rather than add alternate protocol.
 
+RSC35 additional consumer of shared Delivery A: native plain i8*bf16[1x128]/fwht128, layer 0/40, E256 top8, TP2 rank-local engine/full-width helper, MTP draft/verify. Existing RUM19 host Arena and Ledger now exercised by Qwen4 lab routes.cpp: 24024 checks incl two-rank terminal proof, delayed completion, M129 split tail, repeated same layer/range draft invocation, revoked scoped reader, sticky cross-rank stale-layer fault and authoritative retirement. Fixture budget is not serving admission. Extend actual F4/H4a-style Qwen4 cell under RSC35 after shared F5; do not enlarge RUM16 A closure or relax F2s exception. F3 device capture, matched worker core, readiness and actual issue remain open; legacy RUM17 strict pair check is containment not INT8 helper admission.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -264,3 +266,4 @@ Qwen4 follow-up: native F1C host probe now passes 6676 checks incl actual synthe
 - 2026-12-04T10:29:31.720680+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T10:48:25.856923+00:00 (updated-by): Updated: section:notes
 - RV9815
+- 2026-12-04T12:04:53.253507+00:00 (updated-by): Updated: section:notes

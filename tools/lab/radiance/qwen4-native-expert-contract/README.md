@@ -113,3 +113,20 @@ rad_tools_load_plugins / rad_container_sources / rad_tools_declare
 (instances=false) for the actual converted Qwen4, including MTP and
 both TP ranks in the matched device build. The existing F4 scratch
 f4-declare tool and receipts are precedents, not a new public ABI.
+
+## RUM16 alignment and newly merged ownership layer
+
+Current baseline main 8e9eb632b includes RUM17 admission #2193,
+F3-A bounded ownership #2194 and F2s gather #2195. The Qwen4 lab
+routes.cpp now consumes the actual component route_sidecar_state.h
+and admission_ledger.h in addition to the original sidecar. Build with
+the merged component include path and -pthread. PASS 24024 checks
+(20483 original + 3541 added). The new cells exercise the real Arena
+and Ledger together with Qwen4 E256/top8, both TP rank identities,
+trunk layer0, MTP layer40, split 128+1 and empty-helper variant;
+delayed scope completion, unique repeated draft invocation, both-rank
+terminal proof, reader/event drain and authoritative retirement.
+A later rank1 wrong-layer completion revokes an outstanding rank0
+reader and latches the failed parent; late proof cannot retire it.
+The explicit finite fixture budget is only for this diagnostic.
+No actual event/transport/compute or MTP acceptance proof.
