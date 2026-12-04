@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_053809_correct-triad-byte-accounting_5745",
+  "files": [
+    "docs/evidence/2026-11-18-memory-baseline/stream.c"
+  ],
+  "plan-item-ids": [
+    "BHK04"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correct STREAM-style Triad traffic from two to three arrays with k >= 2. Static counts and extracted deterministic host arithmetic verify all four kernels; six incorrect accounting alternatives rejected. Historical README and benchmark arithmetic/timing unchanged. No measurement performed or review timings used.",
+  "timestamp-utc": "2026-12-04T05:38:09.220340Z",
+  "user-summary-candidate": "Correct Triad byte accounting while retaining historical results. BHK04 remains open for qualified post-upgrade measurements."
+}

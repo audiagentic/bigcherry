@@ -43,7 +43,8 @@ int main(int argc, char **argv) {
                 else a[i] = b[i] + 3.0 * c[i];
             }
             double seconds = now() - t0;
-            double gbps = (double)n * sizeof(double) * (k == 2 ? 3.0 : 2.0) / seconds / 1e9;
+            const double traffic_arrays = (k >= 2) ? 3.0 : 2.0;
+            const double gbps = (double)n * sizeof(double) * traffic_arrays / seconds / 1e9;
             if (gbps > best[k]) best[k] = gbps;
             total[k] += gbps;
         }

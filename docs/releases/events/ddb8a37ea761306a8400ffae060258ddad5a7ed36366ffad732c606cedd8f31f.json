@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_053921_clarify-decimal-and-binary-uni_5778",
+  "files": [
+    "docs/evidence/2026-11-18-memory-baseline/README.md"
+  ],
+  "plan-item-ids": [
+    "BHK04"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correct array-size unit label from 512 MiB to 512 MB (about 488 MiB): 64000000 doubles occupy 512000000 bytes. Preserve all historical rates and table.",
+  "timestamp-utc": "2026-12-04T05:39:21.219835Z",
+  "user-summary-candidate": "Clarify decimal and binary units in historical memory baseline methodology."
+}
