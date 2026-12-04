@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.37.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.37.1...bc-platform-2.37.2) (2026-12-04)
+
+
+### Fixes
+
+* **serving:** admit fractional reserve in sealed inspector reports ([#2215](https://github.com/audiagentic/bigcherry/issues/2215)) ([d6f47b8](https://github.com/audiagentic/bigcherry/commit/d6f47b86e8943568cf8d7069e70e2f3dea70c45d))
+* **serving:** drop MemFree admission floor ([#2218](https://github.com/audiagentic/bigcherry/issues/2218)) ([3f8a52c](https://github.com/audiagentic/bigcherry/commit/3f8a52c2c7ce9f2be8d7831418f8730a8d5c8759))
+
 ## [2.37.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.37.0...bc-platform-2.37.1) (2026-12-04)
 
 
