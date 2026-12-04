@@ -81,6 +81,12 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 
 2026-12-05 candidate identity recovered; matched metadata/recipe and 8/8 R9700 native row tests pass. Offline explain fails fractional reserve, passes equivalent fixed reserve. Permanent inspector correction open (RV9817). See [evidence](../../../evidence/2026-12-05-rsc35-native-admission.md). Full inference and production remain unverified.
 
+2026-12-05 diagnostic canary pass: stopped at step 1 per brief. Native runtime build radiance:stock:linux-radiance+qwen4-converter-bridge failed in CMake configuration: RAD_WITH_FFMPEG=ON but libavformat/libavcodec/libavutil/libswscale/libswresample were not found. Build plan 333504db86ae72c15e7aff2a892b252c; no bundle published. Smallest fix is provision FFmpeg development dependencies in build environment, preserve enabled feature, repeat native build. Explain, GPU lease, admission/start and canary not attempted. No code change. Evidence: docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md. NOT WORKING; full inference remains pending.
+
+2026-12-05 continuation: FFmpeg 6 resolved build configure; detached native build RSC35-canary-b passes, build plan 70aa5c3d4d09fac4a1c5f81dd2b38d14, source slice 9e120be73d03408da0dc79da9167e165. Original fractional-reserve diagnostic explain passes (exit 0). R9700-only leased serve stopped before declaration/admission: owner exit 2, no --configs or BIGCHERRY_CONFIGS and executable is not a verified release prefix. Smallest invocation correction: supply --configs experiments/radiance/RSC35-qwen4-qualification. No engine or inference started, stop exit 0, lease released. Stop-at-first-failure gate observed; NOT WORKING. Code 0/0. Evidence: docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md. Installed current became 2041.19.4, unchanged by this pass; experiment build uses this branch's 2041.19.3 base. Follow-up must reconcile serving composition before measuring admission; no MemFree workaround applied.
+
+2026-12-05 continuation C WORKING: merged origin/main including 2041.19.4. Detached native experiment build RSC35-canary-c PASS (22.86 s), plan 3f4b61aa33ac177477ad34d52331399f, source 9e120be73d03408da0dc79da9167e165; explain PASS. R9700-only leased native start with explicit --configs and original r9700.yaml passed measured admission, running at 42.718 s; temperature-0 prompts returned Paris, 2 apples, coherent photosynthesis sentence. Peak sampled process-family RSS 60,120,006,656 B, VRAM 33,959,428,096 B. Stop/owner exits 0, lease free. No page-cache workaround or source change. First answer truncated at max_tokens96, remaining two finish normally. Diagnostic only; no BF16 numerical comparison or TP2/MTP/helper/production qualification. Evidence docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md. Local commit only, no push.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -104,3 +110,6 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 - RV9816
 - RV9817
 - 2026-12-04T14:16:32.581855+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T15:25:49.992870+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T16:17:09.384019+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T16:26:28.641120+00:00 (updated-by): Updated: section:notes

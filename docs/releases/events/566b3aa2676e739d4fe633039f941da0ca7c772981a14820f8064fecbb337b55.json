@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_152601_qwen4-diagnostic-canary-remain_1346",
+  "files": [
+    "docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record RSC35 diagnostic native runtime build configure failure: enabled FFmpeg development libraries absent; stop before explain/admission/GPU/canary.",
+  "timestamp-utc": "2026-12-04T15:26:01.382373Z",
+  "user-summary-candidate": "Qwen4 diagnostic canary remains unverified: bundle build blocked by missing FFmpeg build dependencies."
+}

@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_161728_qwen4-diagnostic-bundle-now-bu_8875",
+  "files": [
+    "docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC35 continuation: FFmpeg-enabled experiment build and fractional reserve explain pass; R9700 leased owner exits before declaration because invocation omitted --configs. No inference, no code change.",
+  "timestamp-utc": "2026-12-04T16:17:28.264677Z",
+  "user-summary-candidate": "Qwen4 diagnostic bundle now builds and explains; native start requires explicit config directory before canary can proceed."
+}
