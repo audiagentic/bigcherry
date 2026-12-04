@@ -1,0 +1,26 @@
+    // The resolved M is a band capacity; issue may supply a smaller tail view.
+    const long long band_M = r3d_geti_or(a, "M", 0);
+    const long long n = r3d_geti_or(a, "n", 0), top_k = r3d_geti_or(a, "top_k", 0);
+    if (band_M <= 0 || n <= 0 || top_k <= 0 || top_k > kGatherSlots)
+        return R3D_NO(RAD_E_SHAPE);
+    long long M = 0, Mw = 0, Te = 0;
+    const long long yp = r3d_rows_pitch(y, n, &M);
+    const long long ep = r3d_rows_pitch(ew, top_k, &Mw);
+    const long long xp = r3d_rows_pitch(ye, n, &Te);
+    if (yp < n || ep < top_k || xp < n || M <= 0 || M > band_M || Mw < M)
+        return R3D_NO(RAD_E_SHAPE);
+    // All launch arguments narrow to uint32_t; route indices narrow to int32_t.
+    if (M > INT32_MAX / top_k || n > UINT32_MAX || yp > UINT32_MAX ||
+        ep > UINT32_MAX || xp > UINT32_MAX || Te < M * top_k)
+        return R3D_NO(RAD_E_SHAPE);
+    const RadTensor* shared = r3d_opt(a, 3), *gate = r3d_opt(a, 4);
+    if ((shared != nullptr) != (gate != nullptr)) return R3D_NO(RAD_E_INVAL);
+    if (shared) {
+        long long sr = 0, gr = 0;
+        const long long sp = r3d_rows_pitch(shared, n, &sr);
+        const long long gp = r3d_rows_pitch(gate, 1, &gr);
+        if (!r3d_p(shared) || !r3d_p(gate) || shared->dtype != RAD_BF16 || gate->dtype != RAD_BF16)
+            return R3D_NO(RAD_E_INVAL);
+        if (sp < n || gp < 1 || sp > UINT32_MAX || gp > UINT32_MAX || sr < M || gr < M)
+            return R3D_NO(RAD_E_SHAPE);
+    }

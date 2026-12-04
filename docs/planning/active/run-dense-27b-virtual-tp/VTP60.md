@@ -87,6 +87,8 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 
 2026-11-30 RV4898: VTP63 absorbed as actual serving stage, not completed. Host/simulation and real workload acceptance distinct; reuse exact VTP59 evidence and shared current cohort, no replay of passed 4096 cells without changed scope. RCS27 now owns former RCS26 affected selection and discrete kernel gates. No changes to scheduler or settings.
 
+2026-12-04 rad0036 narrow scheduling component slice (RV9815): moved exact existing governor header and Scheduler key/load definitions to components/scheduling with managed CMake/build identity attachment. Scheduler::init, step clock/reservation and Config/service/metrics semantics preserved. Exact-pin stock41/tier45 composition, configured actual scheduler/config/tests syntax and native parser 11 checks passed. Full masked gates 1297 passed/19 skipped/435 subtests. Full native scheduler execution and broader qualification remain outstanding; measurement lease prevented heavy archive build. No GPU checks, production settings, commit or push. Progressive receipt ${COORD_ROOT}/slices/03-rad0036-prefill-governor/report.md. Ledger chg_20261204_092525_move-the-existing-prefill-gove_1832. Item remains pending; this is not qualification closure.
+
 ## Change Log
 
 - 2026-11-27T10:22:17.436914+00:00 (created-by): Created by agent
@@ -116,3 +118,5 @@ Exact candidate TP3 IQ8R collective geometry ABBA 4x256/2x256/2x256/4x256: same 
 - 2026-11-30T05:56:22.832154+00:00 (updated-by): Updated: section:title
 - 2026-11-30T05:56:30.664592+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T05:56:38.850296+00:00 (updated-by): Updated: section:notes
+- RV9815
+- 2026-12-04T09:29:06.383664+00:00 (updated-by): Updated: section:notes

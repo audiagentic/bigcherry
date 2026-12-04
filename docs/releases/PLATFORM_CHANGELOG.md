@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.35.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.35.0...bc-platform-2.35.1) (2026-12-04)
+
+
+### Fixes
+
+* **radiance:** bound the experimental F2s gather launch by the output view ([#2195](https://github.com/audiagentic/bigcherry/issues/2195)) ([8e9eb63](https://github.com/audiagentic/bigcherry/commit/8e9eb632bc7f64e7229aa87e406c7ffc4677bdd5))
+* **radiance:** validate complete remote expert admission ([#2193](https://github.com/audiagentic/bigcherry/issues/2193)) ([bfa27a0](https://github.com/audiagentic/bigcherry/commit/bfa27a00c77e85742c230e15c4bbd293088d99f2))
+
 ## [2.35.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.3...bc-platform-2.35.0) (2026-12-04)
 
 
