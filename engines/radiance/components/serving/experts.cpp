@@ -44,7 +44,16 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
     const RadFileEntry* dn = f.weight(l, e, 1);
     if (!gu || !dn || !out) return false;
     const RadEncoding* enc = f.encoding(gu);
-    if (!enc || !rad_enc_valid(enc)) return false;
+    // A helper owns the complete expert, not just its gate/up projection.
+    // The current single-format backend requires both matrices to have the
+    // same native encoding and the shape declared by the container.
+    const RadEncoding* down_enc = f.encoding(dn);
+    if (!enc || !rad_enc_valid(enc) || !rad_enc_equal(enc, down_enc) ||
+        gu->n_planes != enc->n_planes || dn->n_planes != enc->n_planes ||
+        gu->rank != 2 || dn->rank != 2 ||
+        gu->shape[0] != 2 * int64_t(f.intermediate) || gu->shape[1] != f.hidden ||
+        dn->shape[0] != f.hidden || dn->shape[1] != f.intermediate)
+        return false;
     MoeExpertDesc d{};
     const int codes = rad_enc_find(enc, "codes");
     const int table = rad_enc_find(enc, "table");
@@ -96,25 +105,35 @@ bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Back
 }
 
 /* Whether this card's backend can run the container's experts, and why not when it cannot. */
-bool backend_accepts(const Container& f, const char* arch, const char* formats, bool verbose) {
+bool backend_accepts(const Container& f, const char* arch, const char* formats, bool verbose,
+                     MoeWeightDesc* accepted) {
     MoeShape shape{};
-    MoeExpertDesc d{};
-    if (!container_shape(f, &shape) || !describe_expert(f, 0, 0, &d)) {
-        std::fprintf(stderr, "r3_moe_worker: the container's first expert could not be described\n");
-        return false;
-    }
-    shape.top_k = 1;      // the container does not carry the engine's top-k; the check here is the format and geometry
     r3::moe_backend::Backend backend{};
-    if (!helper_backend(arch, formats, &backend)) return false;
-    const int rc = r3::moe_backend::probe(backend, shape, d.weight);
-    if (verbose || rc != MOE_OK)
-        std::fprintf(stderr,
-                     "r3_moe_worker: container: %u layers, %u experts, hidden %u, expert width %u, weight format %s "
-                     "(scale dtype %u, tile %ux%u), %s backend: %s\n",
-                     shape.layers, shape.experts, shape.hidden, shape.intermediate, r3::moe_backend::format_name(d.weight.format),
-                     d.weight.scale_dtype, d.weight.block_n, d.weight.block_k, backend.name,
-                     rc == MOE_OK ? "supported" : rc == MOE_UNSUPPORTED_FORMAT ? "weight format not supported" : "geometry not supported");
-    return rc == MOE_OK;
+    if (!container_shape(f, &shape) || !helper_backend(arch, formats, &backend)) return false;
+    if (!shape.top_k) shape.top_k = 1; // legacy metadata without top-k
+    const RadEncoding* encoding = nullptr;
+    MoeExpertDesc first{};
+    for (uint32_t l = 0; l < f.layers; ++l)
+        for (uint32_t e = 0; e < f.experts; ++e) {
+            const auto* gu = f.weight(l, e, 0);
+            const auto* dn = f.weight(l, e, 1);
+            if (!gu && !dn) continue; // no remote pair (e.g. protected expert)
+            MoeExpertDesc d{};
+            if (!describe_expert(f, l, e, &d) ||
+                (encoding && !rad_enc_equal(encoding, f.encoding(gu))) ||
+                r3::moe_backend::probe(backend, shape, d.weight) != MOE_OK) {
+                std::fprintf(stderr, "r3_moe_worker: expert (%u,%u): incompatible or unsupported pair/format %s on %s\n",
+                             l, e, r3::moe_backend::format_name(d.weight.format), backend.name);
+                return false;
+            }
+            if (!encoding) { encoding = f.encoding(gu); first = d; }
+        }
+    if (!encoding) return false;
+    if (accepted) *accepted = first.weight;
+    if (verbose)
+        std::fprintf(stderr, "r3_moe_worker: %s backend supports %s expert descriptors\n",
+                     backend.name, r3::moe_backend::format_name(first.weight.format));
+    return true;
 }
 
 /* Bytes one expert takes on the device. With a GPU this is the backend contract's size for the container's own description of the
@@ -139,7 +158,7 @@ bool select_owned(const Container& f, const OwnerPolicy& policy, const std::stri
         std::fprintf(stderr, "r3_moe_worker: no helper budget\n");
         return false;
     }
-    if (!backend_accepts(f, arch.c_str(), policy.formats.c_str(), false))
+    if (!backend_accepts(f, arch.c_str(), policy.formats.c_str(), false, nullptr))
         return false;
     if (layout_check) {
         const auto checked = layout_check.invoke("experts.layout_check");
