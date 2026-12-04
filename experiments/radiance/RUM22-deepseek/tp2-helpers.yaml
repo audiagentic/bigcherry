@@ -2,7 +2,7 @@ cards: [0, 1]
 server:
   host: 127.0.0.1
   port: 18418
-  kernels: libbciqr,libr3,libr4d,libr2,libref
+  kernels: libbciqr,libr3,libr4d,libr2,libr3moe,libref
 models:
   deepseek:
     model: radiance/bakon3/DeepSeek-V4.1-Flash-1017-IQ2XXS-vision-uncensored-rad/deepseek-v4.1-flash-1017-iq2xxs-vision-uncensored.rad
