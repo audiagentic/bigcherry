@@ -59,6 +59,8 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 
 2026-12-05 leased follow-up: NOT WORKING (host admission). Pair ttl60m acquired immediately; clean stop/release, all cards free. Original81920 MiB/rank required212288405504 B vs available191129190400 B; shortfall21159215104 B. One config remedy66523 MiB/rank derived from180000000000 B ceiling minus40489713664 B reserve reached measured two-card plan: device KV16777216 B/rank, weights23928 MiB/rank, margins223232/321536 B; provisional host overflow47261/47126 MiB. Native owner then derived151746 MiB/rank pinned pool (318234427392 B aggregate), refused358724141056 B required vs191299059712 B available: shortfall167425081344 B, ceiling excess178724141056 B. No running/canary; retry12.874963s, exit97, stop0, sampled planning RSS98006392832 B and VRAM25280937984 B/card. Engram already disk103.00 GiB displayed; exact SSD minimum not emitted. Pool-only remedy fails; KV tiny vs gap; reconcile native derived pool vs provisional overflow before placement remedy; helpers still lack IQ2 layout, TP4 gfx1030 role refused. Evidence README includes full plan numbers, remedy ranking limits and raw hashes. S2/S3 remain pending. Engine code0/0; local commit only.
 
+2026-12-05 owner direction: add IQ2 and 6900 XT helper ability. Measured native admission of the text-only TP2 config needs about 358.7 GB of pinned host memory against 191.3 GB available (docs/evidence/2026-12-05-deepseek-fit-probe); only about 50 GB of experts fit in the XTX pair VRAM, so the R9700 and 6900 XT must take expert shards as helpers. Work, in order: IQ2_XXS expert layout in the native expert layout code (clears the 'expert has no device layout size' refusal); format-keyed helper executor dispatch at the single execution point; IQ2_XXS rows for gfx1030, gfx1201 and gfx1100 through the component mechanism, ported from the S1 gfx11 rows, one kernel family; the gfx1030 helper role; unit proof at real DeepSeek geometry read from the RAD metadata; changed-bundle explain with real planner numbers; then a measured start. SSD tier byte ceiling still needs an owner number.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -67,3 +69,4 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 - 2026-12-02T21:24:21.044978+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T16:56:03.511197+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T17:26:29.430029+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:16:18.462894+00:00 (updated-by): Updated: section:notes
