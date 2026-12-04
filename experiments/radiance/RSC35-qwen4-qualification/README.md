@@ -142,3 +142,24 @@ assume old RAD reuse. Preserve current qualified provider choices and rollback
 artifact. Remove temporary patch membership, file payloads and shared-unit
 ownership exception only after replacement is qualified. Keep the independent
 BigCherry native helper work and existing KV enhancements. No auto-promotion.
+
+## Tokenizer preflight (before matched build)
+
+With the existing pinned 2.4.1 rad-tokcheck (not the new candidate binary),
+the exact verified checkpoint's tokenizer-compat/tokenizer.json parses and
+agrees with the built-in reference encoder:
+- Ten smoke prompts plus separate literal-marker text: 273 tokens in
+  protocol-marker mode, 286 in user-text mode; zero differences in both.
+- The official README-tokenizer.md user content example ending in literal
+  <think> yields exactly the 14 published token IDs in user-text mode
+  (7734,264,12654,709,310,10562,1330,10300,10278,11140,13,361,26003,29).
+  No injected control-token ID. The rad-tokcheck --hf-dir fixture uses
+  these published IDs, not a fresh HF encoder run. Both references agree.
+- Raw logs: tokcheck-compat.log, tokcheck-user.log, tokcheck-official-literal.log
+  in the conversion work root. No GPU, model loading or heavy build.
+- This does not establish parity for chat rendering, tools, multimodal
+  ordering or the official Python encoder on the wider corpus. Those remain
+  required before production; repeat the raw test with the matched binary.
+- The fork is reference/provenance only: rad0097 and all recipe/qualification
+  code are versioned in BC, build uses our pinned upstream plus patches.
+  Do not install the fork or use a fork-produced serving binary.
