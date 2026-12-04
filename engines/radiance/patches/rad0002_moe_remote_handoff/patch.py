@@ -691,8 +691,8 @@ struct BcMoeRemote {
         return m.ar_out_take != kArOutNorm && active(T) && !fused(m, T);
     }
 
-    /* Keep mailbox-only buffers beside their first use in the declared graph. The helpers
-     * consume group-128 E4M3, even when the local grouped GEMM uses rotated int8. */
+    /* Preserve the native group-128 activation pair. E4M3-only graphs materialize it
+     * beside publication; IQ8R publishes its existing rotated signed INT8 pair. */
     template <class Moe>
     int declare_publish(RadBuilder* b, const Moe& m, int layer, Names* materialize = nullptr) {
         const auto& c = m.c;
@@ -700,9 +700,10 @@ struct BcMoeRemote {
         const auto& w = m.w;
         gen = g.bc_remote;
         if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
-        aq = c.expert_rot ? w.hr.q : w.h.q;
-        as = c.expert_rot ? w.hr.s : w.h.s;
-        if (materialize) {
+        const bool native_i8 = c.expert_i8 && c.expert_rot;
+        aq = native_i8 ? w.hr.q8 : (c.expert_rot ? w.hr.q : w.h.q);
+        as = native_i8 ? w.hr.s8 : (c.expert_rot ? w.hr.s : w.h.s);
+        if (materialize && !native_i8) {
             aq = decl_b(b, materialize->f("blk.%d.moe_mailbox.q", layer), RAD_F8E4M3, {g.max_tok, g.n_embd});
             as = decl_b(b, materialize->f("blk.%d.moe_mailbox.s", layer), RAD_F32,
                         {g.max_tok, g.n_embd / RAD_SCALE_GROUP});
@@ -713,7 +714,7 @@ struct BcMoeRemote {
                                RAD_NOWEIGHTS),
                               {w.h.x}, {aq, as});
         }
-        if (!aq || !as || (materialize && !quantize)) {
+        if (!aq || !as || (materialize && !native_i8 && !quantize)) {
             std::fprintf(stderr, "radiance: MoE remote hand-off is missing the required E4M3 activation "
                          "planes or quantizer at layer %d\n", layer);
             return RAD_E_INVAL;

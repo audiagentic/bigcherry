@@ -1,0 +1,130 @@
+{
+  "status": "READY (partial)",
+  "production_iq8r_dispatch": true,
+  "engine_reached_running": false,
+  "temperature_zero_canaries": 0,
+  "bundle_source_slice": "972d0c2798ba8415697de849dfd12db8",
+  "bundle_build_source_key": "a95810c6f674b070f16b0b4706acdb93",
+  "bundle_build_plan": "d9dbc35c9c994c49eb4ed89e674ed4f5",
+  "bundle_build_exit": 0,
+  "worker_graph_build_exit": 0,
+  "scoped_host": {
+    "passed": 56,
+    "failed": 0
+  },
+  "masked_core_lab": {
+    "passed": 1220,
+    "skipped": 19,
+    "subtests": 437,
+    "seconds": 439.24
+  },
+  "synthetic_gpu": {
+    "arches": [
+      "gfx1030",
+      "gfx1201"
+    ],
+    "layers": [
+      0,
+      1
+    ],
+    "rows": [
+      1,
+      8,
+      512
+    ],
+    "max_relative_l2": 0.00020911818,
+    "gate_relative_l2_lt": 0.005,
+    "max_abs": 2,
+    "cross_device_hashes_equal": true
+  },
+  "real_payload_gpu": {
+    "arch": "gfx1030",
+    "layers": [
+      0,
+      40
+    ],
+    "experts_per_layer": 2,
+    "rows": [
+      1,
+      8,
+      512
+    ],
+    "max_relative_l2": 0.00075475889,
+    "max_abs": 0.001953125,
+    "checkpoint_bytes": 58882686976,
+    "checkpoint_pinned_prior_sha256": "67a2851666f030e4542354a69355fff58a2dd1bb288eb3c6282b3d3fcc546d2b"
+  },
+  "startup": {
+    "owner_exit": 97,
+    "stop_exit": 0,
+    "elapsed_seconds": 4.4816592750139534,
+    "helper0_selected_experts": 9838,
+    "helper1_selected_experts": 658,
+    "blocker": "Unrelated live Radiance session holds31.47GiB on R9700; its GPUs0-2 reservation prevents further four-GPU work.",
+    "heat": "Neutral unmeasured initial zero counters; derived protocol128 layers x actual256 experts; not recorded heat",
+    "all_task_children_exited": true,
+    "exclusive_vram_peak": null,
+    "seconds_to_running": null
+  },
+  "raw_root": "work/native-helper-iq8r-start",
+  "raw_sha256": {
+    "2xtx-mtp-native-helpers.yaml": "de991d847e105799a40937679f2a4b71b2870b43dc66fd348b6a2e1e89475f5b",
+    "attempt1-canary-run.log": "5793473bdedfcfad3e94e6e4226d23304d0fc209f257fd304c4223accd875a1a",
+    "attempt1-result.json": "5793473bdedfcfad3e94e6e4226d23304d0fc209f257fd304c4223accd875a1a",
+    "attempt1-serve.log": "e48b675e5fe14b709325a33bd64b3797eb332ee32793b77673fb16357ad13c81",
+    "attempt1-stop.log": "6a23d363e82b3d33110f29ebf92f979dabc89fb15f19283a4898ae1a4195734e",
+    "attempt2-canary-run.log": "f5951bbb347939f386258a0ad04b6de38615126bfd7097eb476f726e18417de6",
+    "attempt2-result.json": "f5951bbb347939f386258a0ad04b6de38615126bfd7097eb476f726e18417de6",
+    "attempt2-serve.log": "3d23a552669732bc20bf7ffc428ba29e9643c677692556aefb063702bf67195a",
+    "attempt2-stop.log": "c72a45cbd0b1c9d58b930342762efdd87f4428d7b6c3204456d6d0a1612e0c63",
+    "attempt3-canary-run.log": "b28389836b3bb3d636fc371be0597e0e739702c640dd12ecbfab2a64ed5be10f",
+    "attempt3-result.json": "b28389836b3bb3d636fc371be0597e0e739702c640dd12ecbfab2a64ed5be10f",
+    "attempt3-serve.log": "113b540cf444947cc6ca5ecee03720448358163d3f13921269fb677e068fb8fa",
+    "attempt3-stop.log": "3a6efd7d3e8c536558c72aba7181b1646f60221a5494c4e7a08041af718b6d76",
+    "build-bundle.py": "85fce59538d8d44be88a5dee5d8999f5a5c30f15271147342005d08386a359bf",
+    "bundle-build-dev.log": "a82f1a5ca2ad18d80b5fd47fb81a7dc30a168880be52e4fcbc35ccfef9ac4be3",
+    "bundle-build-dev2.log": "932f0a72b416132018b1d6bbc4f74296db24cef16e162944329de8a904db5b7e",
+    "bundle-build.log": "5e3666e63df4d682600c90a3cfe479cad96f9daab69cac080d1b90f3a3c81326",
+    "bundle-graph-refresh.log": "2696fc9196b06c9d65a6ebd6931f52d4cf1b850ea1fd32c39f6ce4121676728e",
+    "canary-run.log": "4724a11fe6f8a4206aba6878382bac6794b64eb44b3b62bcf0981df1f11f38ba",
+    "coupling-tests.log": "575cdb831cff6b105a7c038c72c454bf85b6f00adfec306eb8f4ca8723eb2337",
+    "edit.py": "ac5b570f982f41985daa1ba15f79c290c1217ffa69001ad96f42ee90820bf788",
+    "final-graph-build.log": "43699eea672578276399631b30d0baca7ccf23439f1c31bec744f6221addee75",
+    "gfx1030-real-payload.log": "4e6484d72d074b026e8fad57b3e742326c4e765ddb2f8c2249b08c547b3c4570",
+    "gfx1030-worker.log": "e45b8ab793b412e79b5100668a8e6a7e1d09251f9a148a8df0fb5ded413502fc",
+    "gfx1201-worker.log": "e0b0495ea135261a2afa3856d72e41eb329bcf9cec65b78ce6649d94667a7ef2",
+    "host-tests.log": "612aa59d6e2df0d3e5a068b054981234c17b7350c7d10f033dcf46a774a05d1e",
+    "integrate.py": "837964ec092b6df54d3d1263125cc97c920a1c9c86dc6f9ae79262a58a60a072",
+    "layout-tests.log": "d27b4b74f17843d2597af1d60ec58ecbbf08e87208ecf227b3bfc71af5159227",
+    "masked-tests.log": "885130204690c257ebea56d218242bdc6f4bbe2757a0e94692a175ab06039c34",
+    "neutral-initial.heat": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471",
+    "preliminary-receipt.json": "7a9e37252246cc54557c985298bd04385bbca1c9b9d1b548ea4cc59fbf763272",
+    "real-payload-build-result.log": "96d76440d9cafb99d4b217d5e483ceb78f80ea98043e162ad0c2330dca083aa1",
+    "real-payload-build.log": "51d4ecec0d80e3e0928c7402820bb0f65ab5b4091fbe17dbffb17da1948f4d84",
+    "real-payload.cpp": "893afdcb231ee1b928095e2b8a4525543c9b70794d66ae08300f7d15996b7cda",
+    "real-payload.py": "ffefffccb1821ce724781c8c2dcb359233bb714893d89cff1410b0cf4cdba362",
+    "receipt.py": "9df442e1903d8441dd081038ba3c61b29399e2f1977080cddc99656382a18a49",
+    "result.json": "4724a11fe6f8a4206aba6878382bac6794b64eb44b3b62bcf0981df1f11f38ba",
+    "run.py": "7cb2866ad4bc12cb9988fec26821505b990fa541a4cb651ce6411de61c409700",
+    "serve.log": "390725ca32e5704817aecd26332b6243363b4a968b95ac54a956aac1cc3b7e75",
+    "status.json": "7eebced6384ea15b82c87bb2a1ad564edbc65eaf2f8e895ddc20842035d8895a",
+    "stop.log": "8941bcb662de2dc29b77673b6c5f30504e7bdbcda4f9754b4a5e94b35bed1e17",
+    "streams.py": "1de6c85f556f2096761fdcb06a5278a286ce10e0ff6be9ed4c9d462d0b78b8c8",
+    "test-build.log": "ec5d30659405a2356f8930a8eb87fc153d03095b5d1153f714f58f26996802a0",
+    "test-configure.log": "5d452c8a39ab99cf25af9ccc2b5f2ecf5326a68f236f38d66c00e19716a9b8f4",
+    "test-edit.py": "cb4607a09f139d32d3f6168c8f559654866704bcf7bd1b4e809615a356d40f1e",
+    "worker-build.log": "d671cb77b37ce78a3c369021d2af13efc0a855543f4b85c4b1f2ae748b695c8f"
+  },
+  "bundle_binary_sha256": {
+    "bin/radiance": "e1526a476a5a6e34b8db572e71d27979f3782185621211f4bd74f3ee655d2f6f",
+    "radiance_home/helpers/r3_moe_worker": "245871b2570c251a9c29e4924843e52e26661ab7e334158b8a99cfd157af380a",
+    "radiance_home/kernels/libr3moe.so": "80da0edda4ac732bf1909813651ca9a4183c22b07d768ba1a1202cfce710a665",
+    "radiance_home/bin/bc-serve": "741f95bea63bc777e1ab6e3e05abc59239017f059930a58ec3cee98a8190f05d",
+    "radiance_home/kernels/libr2.so": "db2ffdd28582b28aee9508fd37326a898be2897fb688beb5ad12c7237484dcb2",
+    "radiance_home/kernels/libr3.so": "c56b0c4b7184b5d5cf013a6bbbccf756a9546afdb1a9cc9a0836108487240124",
+    "radiance_home/kernels/libr4d.so": "10319f9d8234bcc94f5086996c984bd202e081cd2999c2c24feba90c40a37774"
+  },
+  "ledger_event": "chg_20261204_205446_adds-native-iq8r-expert-loadin_5727",
+  "review": "RV9822",
+  "no_push": true
+}

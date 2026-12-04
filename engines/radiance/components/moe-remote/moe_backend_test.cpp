@@ -74,6 +74,18 @@ int main() {
     check(probe(w4_only, qwen, fp8) == MOE_UNSUPPORTED_FORMAT, "a W4-only backend refuses the Qwen3.6 FP8 experts");
     check(std::strcmp(w4_only.name, "card-b") == 0, "the backend keeps its card's name");
 
+    const MoeWeightDesc iq8r{MOE_FMT_IQ8R, MOE_ACT_I8_GROUP, MOE_SCALE_BF16, 1, 128, 0};
+    const MoeShape qwen4{41, 256, 2048, 8, 512, 0, 512};
+    check(expert_bytes(expert_for(qwen4, iq8r)) == (1024ll*2048 + 2048ll*512) * 130 / 128,
+          "Qwen4 native codes and BF16 group-128 scale bytes");
+    const Backend native = backend("native", "iq8r");
+    check(probe(native, qwen4, iq8r) == MOE_OK, "IQ8R backend admission");
+    check(probe(w4_only, qwen4, iq8r) == MOE_UNSUPPORTED_FORMAT, "no implicit IQ8R admission");
+    auto wrong_group = iq8r; wrong_group.block_k = 256;
+    check(matrix_bytes(wrong_group, 1024, 2048) == MOE_BAD_GEOMETRY, "IQ8R rejects other scale geometry");
+    auto wrong_scale = iq8r; wrong_scale.scale_dtype = MOE_SCALE_E4M3;
+    check(matrix_bytes(wrong_scale, 1024, 2048) == MOE_BAD_GEOMETRY, "IQ8R preserves BF16 weight scales");
+    check(matrix_bytes(iq8r, UINT64_MAX / 2, 2048) == MOE_OVERFLOW, "IQ8R sizing checks overflow");
     std::puts("r3_moe_backend_test: ok");
     return 0;
 }

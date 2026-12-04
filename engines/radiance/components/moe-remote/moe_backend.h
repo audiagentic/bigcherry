@@ -16,12 +16,15 @@
 
 enum MoeWeightFormat : uint32_t {
     MOE_FMT_NONE = 0,
+    MOE_FMT_IQ8R = 3,          // signed INT8, BF16 scales per 128 columns, fwht128
+
     MOE_FMT_W4NL64 = 1,         // 4-bit nonlinear codes, one E4M3 scale per 64 columns (Flash-Next, "w4nl64a8h")
     MOE_FMT_FP8_E4M3_BLOCK = 2, // E4M3 codes, one scale per block_n x block_k tile (Qwen3.6-35B-A3B-FP8: 128 x 128)
 };
 
 enum MoeActivationFormat : uint32_t {
     MOE_ACT_NONE = 0,
+    MOE_ACT_I8_GROUP = 4,
     MOE_ACT_FP8_E4M3_GROUP = 1, // E4M3 activations with a group scale (the W4 path's "a8h")
     MOE_ACT_FP16 = 2,
     MOE_ACT_BF16 = 3,
@@ -102,6 +105,13 @@ inline int64_t matrix_bytes(const MoeWeightDesc& w, uint64_t rows, uint64_t cols
             if (!mul_ok(rows, cols / kW4Group, &scales)) return MOE_OVERFLOW;
             scales *= scale_bytes(w.scale_dtype ? w.scale_dtype : MOE_SCALE_E4M3);
             break;
+        case MOE_FMT_IQ8R: {
+            if (w.block_n != 1 || w.block_k != 128 || w.scale_dtype != MOE_SCALE_BF16 || cols % w.block_k)
+                return MOE_BAD_GEOMETRY;
+            if (!mul_ok(rows, cols, &codes) || !mul_ok(rows, cols / w.block_k, &scales) ||
+                !mul_ok(scales, scale_bytes(w.scale_dtype), &scales)) return MOE_OVERFLOW;
+            break;
+        }
         case MOE_FMT_FP8_E4M3_BLOCK: {
             const uint32_t sb = scale_bytes(w.scale_dtype);
             if (!w.block_n || !w.block_k || !sb) return MOE_BAD_GEOMETRY;
@@ -147,7 +157,7 @@ struct Backend {
 };
 
 inline const char* format_name(uint32_t fmt) {
-    return fmt == MOE_FMT_W4NL64 ? "w4nl64" : fmt == MOE_FMT_FP8_E4M3_BLOCK ? "fp8_e4m3_block" : "unrecognised";
+    return fmt == MOE_FMT_IQ8R ? "iq8r" : fmt == MOE_FMT_W4NL64 ? "w4nl64" : fmt == MOE_FMT_FP8_E4M3_BLOCK ? "fp8_e4m3_block" : "unrecognised";
 }
 
 // "w4nl64,fp8_e4m3_block" -> a format mask. False (mask untouched) on an empty list, an unknown name or a repeat.
@@ -158,7 +168,7 @@ inline bool parse_formats(const char* text, uint32_t* mask) {
         const char* e = p;
         while (*e && *e != ',') ++e;
         uint32_t bit = 0;
-        static const uint32_t kKnown[2] = {MOE_FMT_W4NL64, MOE_FMT_FP8_E4M3_BLOCK};
+        static const uint32_t kKnown[] = {MOE_FMT_W4NL64, MOE_FMT_FP8_E4M3_BLOCK, MOE_FMT_IQ8R};
         for (uint32_t f : kKnown) {
             const char* n = format_name(f);
             if ((size_t)(e - p) == std::strlen(n) && std::strncmp(p, n, (size_t)(e - p)) == 0) bit = 1u << f;

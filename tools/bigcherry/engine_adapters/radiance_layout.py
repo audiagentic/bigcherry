@@ -16,7 +16,7 @@ from pathlib import Path
 from ..core import paths
 
 SCHEMA = 1
-WEIGHT_FORMATS = ("w4nl64", "fp8_e4m3_block")   # the names moe_backend.h knows (parse_formats)
+WEIGHT_FORMATS = ("w4nl64", "fp8_e4m3_block", "iq8r")   # the names moe_backend.h knows (parse_formats)
 ROLES = ("engine", "helper")
 PLACEMENTS = ("head", "tail")
 _SCHEMA = Path("engines/radiance/components/moe-remote/topology-v26.schema.json")
