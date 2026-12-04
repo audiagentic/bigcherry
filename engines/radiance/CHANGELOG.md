@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.19.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.1...bc-radiance-2041.19.2) (2026-12-04)
+
+
+### Fixes
+
+* **radiance:** remove the F3 sidecar wiring from the remote-MoE production path ([#2212](https://github.com/audiagentic/bigcherry/issues/2212)) ([58ac80a](https://github.com/audiagentic/bigcherry/commit/58ac80a75d4993d09ca5451c4b57df4d6c0dd3c0))
+
 ## [2041.19.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.0...bc-radiance-2041.19.1) (2026-12-04)
 
 
