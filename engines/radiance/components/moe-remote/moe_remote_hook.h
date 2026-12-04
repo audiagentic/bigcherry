@@ -3,8 +3,6 @@
 #include <cstdint>
 #include <cstddef>
 
-namespace r3 { namespace route_sidecar { struct HostState; }}
-
 struct R3MoeShadowLayerStats {
     uint64_t rows = 0;
     uint64_t elems = 0;
@@ -99,7 +97,6 @@ struct R3MoeMailboxDevice {
     void* mailbox = nullptr;
     const uint8_t* owner[2]{};  /* fixed pointers, indexed by this pass's ticket */
     const R3MoeOwnerBinding* owner_binding = nullptr; /* device-resident metadata per slot */
-    r3::route_sidecar::HostState* sidecar_host = nullptr; /* host-only, serialized; never dereference on GPU */
     StepTicket* ticket = nullptr;  /* fixed device address, independent per engine rank */
     ConsumptionStamp* consumed = nullptr;  /* mapped coherent rank-local completion ring (seal kernel writes) */
     ConsumptionStamp* stamps = nullptr;    /* device-memory counting ring, same index */
@@ -179,9 +176,3 @@ extern "C" int r3_moe_mailbox_schema_count(void);
  * query does not synchronize serving. Live coordinator wiring is later work. */
 extern "C" int r3_moe_owner_generation_upload(uint64_t hook, int rank, uint32_t slot, uint64_t epoch, uint64_t digest);
 extern "C" int r3_moe_owner_generation_ready(uint64_t hook, int rank, uint32_t slot, uint64_t epoch, uint64_t digest);
-
-/* F3-A host ownership seam. The declaring owner must supply finite bounds
- * before any admission/capture. This does not enable device completeness or
- * CPU combine; those need their own input and reader gates. */
-namespace r3 { namespace route_sidecar { struct Budget; class Arena; }}
-extern "C" int r3_moe_sidecar_declare(uint64_t hook, const r3::route_sidecar::Budget* budget);
