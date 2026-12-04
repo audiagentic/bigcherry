@@ -67,7 +67,7 @@ def converter_targets(engine: str, binary: str, plugins: tuple[str, ...], *,
     """Validate a caller-selected native plugin closure; CMake owns dependencies.
     An explicit kind is needed to verify the output, not just a target name.
     """
-    if engine != "radiance" or binary != "bin/rad-convert" or smoke or extras:
+    if engine != engines.RADIANCE or binary != "bin/rad-convert" or smoke or extras:
         raise RuntimeBundleError("converter scope requires Radiance rad-convert, without runtime smoke or extra binaries")
     if os.environ.get("BC_LANE_STAGE"):
         raise RuntimeBundleError("converter scope cannot be used in a staged release build")
