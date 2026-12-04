@@ -2,7 +2,7 @@
 id: BRBC04
 order: 0
 plan: build-reusable-build-campaign
-state: pending
+state: completed
 created-at: '2026-11-02T08:21:21.252801+00:00'
 breadth: ''
 skill: intermediate
@@ -53,6 +53,10 @@ Card-free tests:
 - the final failure message contains the log path.
 Real check: one in-container radiance-lab build, success and a deliberate failure, inspecting the files.
 
+Verified real in-container Radiance build receipts under `${WORK_ROOT}/build-logs/`. Successful stock lane `rsc19-config-owner-retry-20261127` completed materialize, configure and build (plan `927a24bf85c2ac29d3dbe0b779063323`). The central log tree and the build-directory copy match byte for byte. SHA-256 of `summary.json`: `719a23246de078da6cfcb84599cf2a14e978c13b82ed6706432a8f709d3f798e`.
+
+Controlled negative `brbc04-deliberate-dirty-20261204`: ran the same stock lane through `python3 -m bigcherry build` with both GPU masks set to 99. A temporary tracked change in the isolated checkout deliberately tripped materialize's clean-tree gate, then the original bytes were restored. Exit 1 named the invocation, materialize and lane log paths. Both stage/lane logs contain the traceback, and `summary.json` records failed materialize and lane with no resolved build identity. SHA-256 of `summary.json`: `a9e14dc7eb34461331049d8b9262abecd55e0001cb7a2ecf72885de534632774`. Both invocations have distinct run-ID-owned advisory records. The existing build logging suite covers forced configure, non-overwrite and retention.
+
 ## Effort & Risk
 
 
@@ -77,3 +81,5 @@ Pairs with the run-script defect found the same day: a wrapper called `set --` b
 
 - chg_20261102_090807_every-build-now-keeps-its-own_5704
 - 2026-11-02T09:08:13.207624+00:00 (updated-by): Updated: section:ledger-events
+- 2026-12-04T04:55:38.411539+00:00 (updated-by): Updated: section:validation
+- 2026-12-04T04:55:43.515168+00:00 (state-transition): State: pending → completed
