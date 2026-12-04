@@ -52,7 +52,8 @@
     "max_relative_l2": 0.00075475889,
     "max_abs": 0.001953125,
     "checkpoint_bytes": 58882686976,
-    "checkpoint_pinned_prior_sha256": "67a2851666f030e4542354a69355fff58a2dd1bb288eb3c6282b3d3fcc546d2b"
+    "checkpoint_pinned_prior_sha256": "67a2851666f030e4542354a69355fff58a2dd1bb288eb3c6282b3d3fcc546d2b",
+    "checkpoint_reverified_sha256": "67a2851666f030e4542354a69355fff58a2dd1bb288eb3c6282b3d3fcc546d2b"
   },
   "startup": {
     "owner_exit": 97,
