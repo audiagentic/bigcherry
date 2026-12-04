@@ -1,5 +1,6 @@
 #define _GNU_SOURCE 1
 #include "native_fleet_config.h"
+#include "xbigcherry.h"
 #include "jcs.h"
 #include "sha256.h"
 #include "v2/document_bytes.h"
@@ -14,6 +15,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -107,7 +109,6 @@ void test_x_bigcherry_subtree() {
 void test_native_variant_contract();
 
 int main() {
-    test_native_variant_contract();
     test_x_bigcherry_subtree();
     const std::string original = "# café\r\ncards: [0]\r\nmodels:\r\n  tiny:\r\n"
                                  "    model: tiny.rad\r\n    mixed-step-target-ms: 17\r\n"
@@ -295,8 +296,15 @@ int main() {
               report.dump().find(inspected_yaml) == std::string::npos,
           "native inspect report changed identity, ordering, parsed values or exposed source YAML");
 
-    {   // per-op timing set in the native YAML reaches the owner through the inspector's parsed settings
-        const int fd = sealed_memfd(inspected_yaml + "    profile-ops: true\n");
+    // Exercise the sealed inspector bytes through the owner's strict reader and typed extension decoder.
+    for (const auto& [setting, expected] : std::vector<std::pair<std::string, Json>>{
+             {"    profile-ops: true\n", true}, {"    kv-cache-method: copy-all\n", "copy-all"},
+             {"0.2", 0.2}, {"4096", 4096}, {"0", 0}, {"1", 1},
+             {"0.0", nullptr}, {"1.0", nullptr}, {"-1", nullptr}, {".nan", nullptr},
+             {"1e300", nullptr}, {"4294967296", nullptr}, {"true", nullptr}, {"20%", nullptr}}) {
+        const bool extension = setting.front() != ' ';
+        const int fd = sealed_memfd(inspected_yaml + (extension
+            ? "x-bigcherry: {schema: 1, description: reserve, ranks: [{arch: gfx1201, count: 1}], memory: {host-system-reserve: " + setting + "}}\n" : setting));
         const auto arg = std::to_string(fd);
         char* argv[] = {command, inspect, const_cast<char*>(arg.c_str()), nullptr};
         std::ostringstream buf;
@@ -304,29 +312,28 @@ int main() {
         const auto status = bc::serving::inspect_native_fleet_config_command(3, argv);
         std::cout.rdbuf(saved);
         ::close(fd);
-        check(status && *status == 0 && Json::parse(buf.str()).at("engine").at("settings").at("profile_ops") == true,
-              "a native profile-ops: true is not reported by the inspector");
+        check(status && *status == 0, "sealed setting inspection failed");
+        const auto parsed = v2::parse_native_inspector_json(buf.str(), "sealed inspector receipt");
+        bool admitted = false;
+        if (parsed) {
+            try {
+                if (extension) (void)bc::serving::decode_x_bigcherry(parsed.value().at("engine").at("x_bigcherry"));
+                admitted = true;
+            } catch (const std::invalid_argument&) {}
+        }
+        check(admitted == !expected.is_null(), ("sealed reserve admission disagrees with contract: " + setting).c_str());
+        if (admitted) check(parsed.value().at("engine").at(extension ? "x_bigcherry" : "settings")
+            .at(extension ? "memory" : (expected.is_boolean() ? "profile_ops" : "kv_cache_method")) ==
+                (extension ? Json{{"host-system-reserve", expected}} : expected), "inspector changed stated setting");
+        if (setting == "0.2") check(!v2::parse_strict_json(buf.str(), "manifest"), "manifest admitted fraction");
     }
 
-    {   // RSC30: a stated cache method is reported among the engine's settings, and adds nothing else to the report. An
-        // engine without the seam (no rad0082) refuses the key, so there is nothing to report.
-        const int fd = sealed_memfd(inspected_yaml + "    kv-cache-method: copy-all\n");
-        const auto arg = std::to_string(fd);
-        char* argv[] = {command, inspect, const_cast<char*>(arg.c_str()), nullptr};
-        std::ostringstream buf;
-        auto* saved = std::cout.rdbuf(buf.rdbuf());
-        const auto status = bc::serving::inspect_native_fleet_config_command(3, argv);
-        std::cout.rdbuf(saved);
-        ::close(fd);
-        if (status && *status == 0) {
-            const Json stated = Json::parse(buf.str());
-            Json settings = report.at("engine").at("settings");
-            settings["kv_cache_method"] = "copy-all";
-            check(stated.size() == report.size() && stated.at("engine").size() == report.at("engine").size() &&
-                      stated.at("engine").at("settings") == settings,
-                  "a stated kv-cache-method is not reported among the engine settings alone");
-        }
-    }
+    for (const std::string& invalid : {std::string(R"({"engine.x_bigcherry.memory.host-system-reserve":0.2})"),
+             std::string(R"({"engine":{"x_bigcherry":{"memory":{"host-system-reserve":0.2,"host-system-reserve":0.3}}}})"),
+             std::string(R"({"port":0.2})"), std::string(R"({"port":9007199254740992})"),
+             std::string("{\"x\":\"") + char(0xff) + "\"}", oversize,
+             std::string(v2::kMaxDepth + 1, '[') + "0" + std::string(v2::kMaxDepth + 1, ']')})
+        check(!v2::parse_native_inspector_json(invalid, "invalid inspector"), "native JSON strict guard weakened");
 
     for (const auto& mode : {std::string("0"), std::string("auto"), std::string("auto:1")}) {
         const int fd = sealed_memfd(inspected_yaml + "    prefill-interleave: " + mode +
@@ -415,4 +422,5 @@ int main() {
     check(bad_text_result && *bad_text_result == 2 && errors.str().find("UTF-8") != std::string::npos,
           "native inspect accepted a YAML that is not UTF-8 text");
 #endif
+    test_native_variant_contract();
 }
