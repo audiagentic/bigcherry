@@ -192,6 +192,8 @@ Native adapter C: real Flash-Next geometry gate underway: model config hidden256
 
 Adapter C gate completed at real Flash-Next D2560/F640/top-k10 and production layer0 expert counts136/428/460 on6900XT and both XTXs, rows1/2/4/8/32/512. Decode remains slower and strict BF16 parity fails at several rows. Native device-event profiles show grouped up/down GEMMs dominate; gate/up is first observed one-row divergence on gfx1030. Existing W4==1 small-row shortcut cannot select W4NL64 by a selector-only edit: code/scale layouts differ. No patch or production replacement; all Runner consumers remain live. Fresh masked worker/mailbox graph builds, scoped host56/56, masked core/lab1220 passed19 skipped435 subtests. Evidence docs/evidence/RUM19-native-helper-real-geometry; review RV9820. Keep pending; no engine start/canary/native cutover claim. Local commit only.
 
+2026-12-05 native-helper-iq2 pass: stopped at the first failing IQ2 layout/admission stage per the coordination brief. Fresh host probe of current experts.cpp against the actual DeepSeek RAD reports layers=43 (container directory including auxiliary layers), hidden=5120, intermediate=2304, experts=384, top_k=6, described=1, format=0, device_bytes=-1. Installed 2041.19.4 masked explain reproduces 'memory.helper_budgets_mib: an expert has no device layout size'. Native ggml layout exists in libr4d/r4d_ds41_ggml_layout.cpp; the required pass-30 format dispatch/native loaded-weight executor has no local commit (branch still e2d1e4948), and its report identifies absent admission/views and transport seams. Do not fabricate a packed byte count or advertise IQ2 before that consumer exists. gfx1030 is already helper-only in archs.yaml and flashnext-4gpu.yaml uses it as tail helper; no engine-role broadening is needed. libr2 does not opt into R3_DECLARE_GGML and its units.txt omits the native ggml units. No product changes, GPU lease, model start or new fit claim. Re-entry: merge pass-30 implementation, extend its single shared executor/layout binding for IQ2, qualify native rows on each card, then explain with that bundle. Evidence: docs/evidence/RUM22-native-iq2-prerequisite/README.md. S2/S3 remain pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -303,3 +305,4 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - 2026-12-04T19:25:43.271849+00:00 (updated-by): Updated: section:notes
 - RV9820
 - 2026-12-04T19:34:50.757919+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:08:27.466106+00:00 (updated-by): Updated: section:notes
