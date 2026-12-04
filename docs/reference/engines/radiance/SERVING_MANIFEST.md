@@ -80,9 +80,8 @@ checkpoint storage, while leaving a system reserve free. `memory.host_system_res
 (YAML `host-system-reserve`) accepts integer MiB or a fraction of MemTotal strictly between
 zero and one. Its proposed contract default is **0.2 (20%)**, pending owner confirmation:
 about 38 GiB on a 188 GiB system. The effective reserve is the maximum of this request,
-the calibrated reserve and the site's hard floor. Effective room uses the smaller of
-MemAvailable and MemFree, and also respects effective memory cgroups and live driver pin
-headroom. MemFree is conservative: it avoids assuming reclaimable pages can be pinned promptly.
+the calibrated reserve and the site's hard floor. Effective room uses MemAvailable
+and respects effective memory cgroups and live driver pin headroom.
 This is not a measured pin-registration capacity guarantee.
 
 For recurrent/window state, the useful capacity cap is one full context per planned checkpoint

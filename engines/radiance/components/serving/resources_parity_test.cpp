@@ -137,7 +137,7 @@ int main() {
             "host": {
                 "mem_total_mib": 16384,
                 "mem_available_mib": 8000,
-                "mem_free_mib": 8000,
+                "mem_free_mib": 1,
                 "memory_cgroups": [{"room_mib": 8000}],
                 "amdgpu_pin": {"loaded": true, "lifted": false, "cap_mib": 14000}
             }
