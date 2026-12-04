@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_191255_native-w4-helper-parity-passes_3911",
+  "files": [
+    "docs/evidence/RUM19-native-helper-w4-gate/README.md",
+    "docs/evidence/RUM19-native-helper-w4-gate/receipt.json",
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM16",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record actual gfx1030 single-active-expert W4NL64 Runner/native request parity: 66688 output cells bit-identical using identical loaded device weight pointers and quantized operands. Native staged execution is 2.02x/2.85x slower at rows1/8; stop replacement. Preserve unconsumed candidate/reproducer in task scratch; production code unchanged. Worker/mailbox native graph build and 56 scoped host tests pass; masked core/lab 1220 passed,19 skipped,435 subtests. No engine start or production geometry qualification.",
+  "timestamp-utc": "2026-12-04T19:12:55.442500Z",
+  "user-summary-candidate": "Native W4 helper parity passes on synthetic inputs, but decode timing blocks replacing Runner."
+}
