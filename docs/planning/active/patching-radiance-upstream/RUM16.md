@@ -114,6 +114,8 @@ Final validation for native W4 gate: masked core/lab 1220 passed,19 skipped,435 
 
 Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownership measured on gfx1030 and both gfx1100 helpers. Native decode remains slower and strict equality fails; no Runner deletion or production lines changed (+0/-0). Existing native one-row W4==1 kernel has incompatible layout/scales for W4NL64, requiring native implementation work rather than a selector-only change. RUM19 evidence docs/evidence/RUM19-native-helper-real-geometry, findings RV9820. Worker/mailbox masked build and56 host tests pass; core/lab1220 passed19 skipped435 subtests. Local commit, no push; remain pending.
 
+RUM19 W4 small-row partial implementation under RV9822: one shared packed-half arithmetic body for Runner and native libr2/libr3 rows; explicit FMA resolves contraction mismatch, six-row gfx1100 equality and decode request-time diagnostic now pass. Row512 request still ~5% slower; gfx1030/gfx1201 final corrected qualification blocked by other actors' leases, gfx1201 product integration still missing. Runner enqueue/glue remains live and code delta is positive at this checkpoint. Evidence docs/evidence/RUM19-w4-small-row-migration, scratch work/w4-small-row-migration. No RUM16 contraction acceptance, cutover or real start/canary; remain pending.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -168,3 +170,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-04T19:13:18.346403+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T18:30:09.051318+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T19:35:09.211255+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:40:18.898689+00:00 (updated-by): Updated: section:notes

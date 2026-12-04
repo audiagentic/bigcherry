@@ -2,6 +2,7 @@
 
 // Lane expert GEMV (decode) and few-rows GEMM kernels (pure move of moe_remote_gpu.h, RCS02).
 #include "moe_lane_common.h"
+#include "../libr3/r3_w4nl_rows.h"
 
 namespace r3_moe_gpu {
 
@@ -364,16 +365,6 @@ __global__ __launch_bounds__(256) void lane_moe_gemv_h2(
  * The weight layout is the relayout's (moew4_permute): in a dword, byte b holds element b in its low nibble and element b+4 in its high
  * nibble, so a dword is elements 0..7 and the low nibbles are 0..3. The activation row is staged as f16 in element order, so a dword's
  * eight activations are one sixteen-byte LDS read. K must be a multiple of 64. */
-__device__ __forceinline__ void w4nl_to_h2x2(uint32_t nib, h2v* p01, h2v* p23) {   /* four codes, one a byte (bits 0..3) */
-    /* f16 of the levels 1.125 3.25 5.5 8 11 14 18 22: low bytes 80 80 80 00 80 00 80 80, high bytes 3C 42 45 48 49 4B 4C 4D */
-    const uint32_t idx = nib & 0x07070707u;
-    const uint32_t lo = __builtin_amdgcn_perm(0x80800080u, 0x00808080u, idx);   /* selector s < 4 reads src1, 4..7 src0 */
-    const uint32_t hi = __builtin_amdgcn_perm(0x4D4C4B49u, 0x4845423Cu, idx);
-    const uint32_t sg = __builtin_amdgcn_perm(0u, nib & 0x08080808u, 0x010C000Cu) << 4;   /* sign bits 3 -> 15 and 31 */
-    const uint32_t sg2 = __builtin_amdgcn_perm(0u, nib & 0x08080808u, 0x030C020Cu) << 4;
-    *p01 = __builtin_bit_cast(h2v, __builtin_amdgcn_perm(hi, lo, 0x05010400u) | sg);
-    *p23 = __builtin_bit_cast(h2v, __builtin_amdgcn_perm(hi, lo, 0x07030602u) | sg2);
-}
 template <bool TOKEN>
 __global__ __launch_bounds__(256) void lane_moe_gemv_w4h2(
     const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
@@ -395,66 +386,12 @@ __global__ __launch_bounds__(256) void lane_moe_gemv_w4h2(
     const uint32_t N = cls ? n1 : n0, K = cls ? k1 : k0;
     const uint32_t n_base = blockIdx.y * kGemvTile;
     if (n_base >= N || (K & 63u)) return;
-    uint16_t* a = reinterpret_cast<uint16_t*>(gemv_lds);
-    float* asc = reinterpret_cast<float*>(gemv_lds + (uint64_t)K * sizeof(uint16_t));
-    const uint32_t arow = TOKEN ? (uint32_t)sorted[r] / top_k : r;
-    const uint8_t* ar = aq + (uint64_t)arow * a_stride;
-    const float* asr = as + (uint64_t)arow * (a_stride / 128u);
-    for (uint32_t k = threadIdx.x; k < K; k += blockDim.x) {
-        const uint32_t h = (((uint32_t)ar[k] & 0x7Fu) << 7) | (((uint32_t)ar[k] & 0x80u) << 8);
-        a[k] = __builtin_bit_cast(uint16_t, (_Float16)(__builtin_bit_cast(_Float16, (uint16_t)h) * (_Float16)256.0f));
-    }
-    for (uint32_t g = threadIdx.x; g < K / 128u; g += blockDim.x) asc[g] = asr[g];
-    __syncthreads();
-
-    const uint8_t* codes = static_cast<const uint8_t*>(cls ? code1[ix] : code0[ix]);
-    const uint8_t* scales = static_cast<const uint8_t*>(cls ? scale1[ix] : scale0[ix]);
-    if (!codes || !scales) return;
-    const uint32_t lane = threadIdx.x % warpSize, wave = threadIdx.x / warpSize, waves = blockDim.x / warpSize;
-    const uint32_t k32 = K / 32u;                 /* sixteen-byte groups of 32 codes in a row */
-    constexpr uint32_t U = 4;
-    const uint4* a4 = reinterpret_cast<const uint4*>(a);   /* eight f16 activations a uint4 */
-    for (uint32_t j = wave; j < kGemvTile; j += waves) {
-        const uint32_t n = n_base + j;
-        if (n >= N) break;
-        const uint4* crow = reinterpret_cast<const uint4*>(codes + (uint64_t)n * (K / 2u));
-        const uint8_t* srow = scales + (uint64_t)n * (K / 64u);
-        float acc = 0.0f;
-        for (uint32_t d0 = lane; d0 < k32; d0 += U * warpSize) {
-            uint4 v[U];
-#pragma unroll
-            for (uint32_t u = 0; u < U; ++u) {
-                const uint32_t d = d0 + u * warpSize;
-                v[u] = d < k32 ? crow[d] : make_uint4(0u, 0u, 0u, 0u);
-            }
-#pragma unroll
-            for (uint32_t u = 0; u < U; ++u) {
-                const uint32_t d = d0 + u * warpSize;
-                if (d >= k32) break;
-                const uint32_t ws[4] = {v[u].x, v[u].y, v[u].z, v[u].w};
-                float part = 0.0f;
-#pragma unroll
-                for (uint32_t q = 0; q < 4; ++q) {        /* dword q: elements 32d + 8q .. +7 */
-                    const uint4 x = a4[4u * d + q];       /* activations e0..e7 as four half2 */
-                    h2v w01, w23, w45, w67;
-                    w4nl_to_h2x2(ws[q] & 0x0F0F0F0Fu, &w01, &w23);
-                    w4nl_to_h2x2((ws[q] >> 4) & 0x0F0F0F0Fu, &w45, &w67);
-                    part = __builtin_amdgcn_fdot2(w01, __builtin_bit_cast(h2v, x.x), part, false);
-                    part = __builtin_amdgcn_fdot2(w23, __builtin_bit_cast(h2v, x.y), part, false);
-                    part = __builtin_amdgcn_fdot2(w45, __builtin_bit_cast(h2v, x.z), part, false);
-                    part = __builtin_amdgcn_fdot2(w67, __builtin_bit_cast(h2v, x.w), part, false);
-                }
-                acc += part * (gemv_e4m3_fast(srow[(32u * d) / 64u]) * asc[(32u * d) / 128u]);
-            }
-        }
-        for (uint32_t o = warpSize / 2; o; o >>= 1) acc += __shfl_down(acc, o);
-        if (lane == 0) {
-            uint32_t u = __float_as_uint(acc * 0x1p-13f);
-            u += 0x7fffu + ((u >> 16) & 1u);
-            const uint32_t col = TOKEN && part_pitch && n >= N / 2 ? n - N / 2 + part_pitch : n;
-            out[(uint64_t)r * out_stride + col] = (uint16_t)(u >> 16);
-        }
-    }
+    bc_w4nl::rows(aq, as,
+        static_cast<const uint8_t*>(cls ? code1[ix] : code0[ix]),
+        static_cast<const uint8_t*>(cls ? scale1[ix] : scale0[ix]),
+        out, gemv_lds, r, TOKEN ? (uint32_t)sorted[r] / top_k : r,
+        N, K, n_base, a_stride, a_stride / 128u, K / 2u, K / 64u, out_stride,
+        TOKEN ? part_pitch : 0u);
 }
 
 /* MULTI-ROW WIDE FP8 DECODE GEMV (RAD14). lane_moe_gemv_wide with the expert's rows batched: one block an (expert, 64 outputs) handles the
@@ -874,8 +811,8 @@ __global__ __launch_bounds__(128) void lane_moe_rows_w4_quaddpp(
     };
     auto decode = [](uint32_t w) {
         h2v a01, a23, b01, b23;
-        w4nl_to_h2x2(w & 0x0F0F0F0Fu, &a01, &a23);
-        w4nl_to_h2x2((w >> 4) & 0x0F0F0F0Fu, &b01, &b23);
+        bc_w4nl::w4nl_to_h2x2(w & 0x0F0F0F0Fu, &a01, &a23);
+        bc_w4nl::w4nl_to_h2x2((w >> 4) & 0x0F0F0F0Fu, &b01, &b23);
         return make_uint4(__builtin_bit_cast(uint32_t, a01), __builtin_bit_cast(uint32_t, a23),
                           __builtin_bit_cast(uint32_t, b01), __builtin_bit_cast(uint32_t, b23));
     };

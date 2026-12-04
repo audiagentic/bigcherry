@@ -1,0 +1,457 @@
+{
+  "activation_contract": "rotated E4M3 codes with f32 per128 scales; exact FP16 staging, row nibble W4NL64 weights, E4M3 per64 scales times 2^-13",
+  "all_requested_final_card_rows_qualified": false,
+  "data": "synthetic weights, activations and routes at real geometry; no traffic replay",
+  "engine_start": false,
+  "fma_proof": "fma-gfx1100.log uses preserved pre-FMA Runner executable with explicit-FMA native provider; row8 all intermediates/final bit-equal",
+  "geometry": {
+    "container_experts": 512,
+    "gfx1030_loaded": 136,
+    "gfx1100_loaded": 428,
+    "gfx1201_loaded": 136,
+    "hidden": 2560,
+    "intermediate": 640,
+    "top_k": 10
+  },
+  "observations": {
+    "batch-gfx1100.log": [
+      {
+        "cells": 2560,
+        "max_abs": 0.0,
+        "native_us": 199.822,
+        "rel_l2": 0.0,
+        "rows": 1,
+        "runner_us": 205.186,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 5120,
+        "max_abs": 0.0,
+        "native_us": 249.781,
+        "rel_l2": 0.0,
+        "rows": 2,
+        "runner_us": 240.465,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 10240,
+        "max_abs": 0.0,
+        "native_us": 325.725,
+        "rel_l2": 0.0,
+        "rows": 4,
+        "runner_us": 332.207,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 20480,
+        "max_abs": 0.0,
+        "native_us": 428.264,
+        "rel_l2": 0.0,
+        "rows": 8,
+        "runner_us": 415.297,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 81920,
+        "max_abs": 0.0,
+        "native_us": 1057.741,
+        "rel_l2": 0.0,
+        "rows": 32,
+        "runner_us": 1087.414,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 1310720,
+        "max_abs": 0.0,
+        "native_us": 3492.639,
+        "rel_l2": 0.0,
+        "rows": 512,
+        "runner_us": 3299.495,
+        "unequal_bits": 0
+      }
+    ],
+    "diag-gfx1030.log": [
+      {
+        "cells": 2560,
+        "max_abs": 0.0,
+        "native_us": 280.228,
+        "rel_l2": 0.0,
+        "rows": 1,
+        "runner_us": 140.391,
+        "unequal_bits": 0
+      }
+    ],
+    "diag-gfx1100.log": [
+      {
+        "cells": 2560,
+        "max_abs": 0.0,
+        "native_us": 327.942,
+        "rel_l2": 0.0,
+        "rows": 1,
+        "runner_us": 134.287,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 5120,
+        "max_abs": 0.0,
+        "native_us": 400.0,
+        "rel_l2": 0.0,
+        "rows": 2,
+        "runner_us": 232.621,
+        "unequal_bits": 0
+      }
+    ],
+    "fma-gfx1100.log": [
+      {
+        "cells": 20480,
+        "max_abs": 0.0,
+        "native_us": 422.583,
+        "rel_l2": 0.0,
+        "rows": 8,
+        "runner_us": 316.602,
+        "unequal_bits": 0
+      }
+    ],
+    "four-input-gfx1100.log": [
+      {
+        "cells": 2560,
+        "max_abs": 0.0,
+        "native_us": 175.654,
+        "rel_l2": 0.0,
+        "rows": 1,
+        "runner_us": 205.94,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 5120,
+        "max_abs": 0.0,
+        "native_us": 221.222,
+        "rel_l2": 0.0,
+        "rows": 2,
+        "runner_us": 246.561,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 10240,
+        "max_abs": 0.0,
+        "native_us": 291.539,
+        "rel_l2": 0.0,
+        "rows": 4,
+        "runner_us": 336.206,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 20480,
+        "max_abs": 0.0,
+        "native_us": 413.634,
+        "rel_l2": 0.0,
+        "rows": 8,
+        "runner_us": 417.38,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 81920,
+        "max_abs": 0.0,
+        "native_us": 1045.453,
+        "rel_l2": 0.0,
+        "rows": 32,
+        "runner_us": 1086.724,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 1310720,
+        "max_abs": 0.0,
+        "native_us": 3097.067,
+        "rel_l2": 0.0,
+        "rows": 512,
+        "runner_us": 2952.802,
+        "unequal_bits": 0
+      }
+    ],
+    "mapped-gfx1100.log": [
+      {
+        "cells": 2560,
+        "max_abs": 3.875,
+        "native_us": 175.783,
+        "rel_l2": 1.0,
+        "rows": 1,
+        "runner_us": 204.849,
+        "unequal_bits": 2560
+      }
+    ],
+    "raw-gfx1100.log": [
+      {
+        "cells": 2560,
+        "max_abs": 0.0,
+        "native_us": 186.391,
+        "rel_l2": 0.0,
+        "rows": 1,
+        "runner_us": 206.111,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 5120,
+        "max_abs": 0.0,
+        "native_us": 252.366,
+        "rel_l2": 0.0,
+        "rows": 2,
+        "runner_us": 252.053,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 10240,
+        "max_abs": 0.0,
+        "native_us": 454.98,
+        "rel_l2": 0.0,
+        "rows": 4,
+        "runner_us": 279.585,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 20480,
+        "max_abs": 0.0,
+        "native_us": 780.393,
+        "rel_l2": 0.0,
+        "rows": 8,
+        "runner_us": 393.561,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 81920,
+        "max_abs": 0.0,
+        "native_us": 2811.37,
+        "rel_l2": 0.0,
+        "rows": 32,
+        "runner_us": 1011.212,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 1310720,
+        "max_abs": 0.0,
+        "native_us": 15972.894,
+        "rel_l2": 0.0,
+        "rows": 512,
+        "runner_us": 3187.573,
+        "unequal_bits": 0
+      }
+    ],
+    "sweep-gfx1030.log": [
+      {
+        "cells": 2560,
+        "max_abs": 0.0,
+        "native_us": 267.225,
+        "rel_l2": 0.0,
+        "rows": 1,
+        "runner_us": 135.484,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 5120,
+        "max_abs": 0.0,
+        "native_us": 312.214,
+        "rel_l2": 0.0,
+        "rows": 2,
+        "runner_us": 178.17,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 10240,
+        "max_abs": 0.0,
+        "native_us": 392.248,
+        "rel_l2": 0.0,
+        "rows": 4,
+        "runner_us": 261.871,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 20480,
+        "max_abs": 0.015625,
+        "native_us": 551.123,
+        "rel_l2": 0.000428817112,
+        "rows": 8,
+        "runner_us": 424.82,
+        "unequal_bits": 206
+      },
+      {
+        "cells": 81920,
+        "max_abs": 0.0,
+        "native_us": 1612.933,
+        "rel_l2": 0.0,
+        "rows": 32,
+        "runner_us": 1535.503,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 1310720,
+        "max_abs": 0.0,
+        "native_us": 41196.435,
+        "rel_l2": 0.0,
+        "rows": 512,
+        "runner_us": 44484.629,
+        "unequal_bits": 0
+      }
+    ],
+    "sweep-gfx1201.log": [
+      {
+        "cells": 2560,
+        "max_abs": 0.0,
+        "native_us": 345.87,
+        "rel_l2": 0.0,
+        "rows": 1,
+        "runner_us": 115.41,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 5120,
+        "max_abs": 0.0,
+        "native_us": 395.79,
+        "rel_l2": 0.0,
+        "rows": 2,
+        "runner_us": 179.309,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 10240,
+        "max_abs": 0.0,
+        "native_us": 466.953,
+        "rel_l2": 0.0,
+        "rows": 4,
+        "runner_us": 242.087,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 20480,
+        "max_abs": 0.015625,
+        "native_us": 649.439,
+        "rel_l2": 0.000428817112,
+        "rows": 8,
+        "runner_us": 423.023,
+        "unequal_bits": 206
+      },
+      {
+        "cells": 81920,
+        "max_abs": 0.0,
+        "native_us": 1617.487,
+        "rel_l2": 0.0,
+        "rows": 32,
+        "runner_us": 1420.893,
+        "unequal_bits": 0
+      },
+      {
+        "cells": 1310720,
+        "max_abs": 0.0,
+        "native_us": 1896.124,
+        "rel_l2": 0.0,
+        "rows": 512,
+        "runner_us": 1544.993,
+        "unequal_bits": 0
+      }
+    ]
+  },
+  "product_source_sha256": {
+    "engines/radiance/components/libr2/native/r4d_moe.hip.rw": "b18403587c8c819eba20049e7d51e2a52956e49f76bbe9c1130e144700da7c19",
+    "engines/radiance/components/libr3/native/r4d_moe.hip.rw": "7d414db2c36c736b5cc81831313a56ab9828055f7f46e3e64d6352db9224ba59",
+    "engines/radiance/components/libr3/r3_w4nl_native.h": "414d893e8bd87e2858a1d8870f70fb9cc82cc98f03be974118641f30c04ff306",
+    "engines/radiance/components/libr3/r3_w4nl_rows.h": "f0aeb08068c03bd3a130c0c68d895bb8c2926bcae1f857ab2429075ce956fff9",
+    "engines/radiance/components/moe-remote/moe_lane_gemm.h": "6a8487788f714f72a672172d2d136e075d3e56a27fd4f24d8473a2d52a56d7f3"
+  },
+  "production_cutover": false,
+  "provider_stage": "chain-aware libr2/libr3 provider DSOs built before final bound-only source followup; gfx1201 disposable rewrite provider built, not integrated into product",
+  "pushed": false,
+  "raw_scratch": "work/w4-small-row-migration",
+  "sha256": {
+    "add-native.py": "ad931dfa107a309e1c8823d5400064993b902891e2e48c4fc25c627c23730676",
+    "batch-build-summary.log": "b14f24ae01a008a8c8f864aaa3662508735dfbfd95e0f9ef7da12cdc430e6136",
+    "batch-gfx1030.log": "2af3bd1e77f3ef22085d3061f483fb29eef8ea77baacaf2176a34c88af58286c",
+    "batch-gfx1100.log": "3a3b4ca5173580c59d7df6263655b750bf3cf4846004de4b6d4edeb5a09bfd4d",
+    "batch-gfx1201.log": "a1b214aadf300d065e825ff2b1eb19779a6d96a9556c3b12e75317fa1dae1261",
+    "batch-input.py": "f622e5b6875e959a24856ab50f339a75f21883dd50583e7be19a6b4f690eb8bc",
+    "build-gfx12.py": "51e4f73e7bc5198a77cfb1feb6e105986cfb0451662f587229b87115f60e1275",
+    "build-parity.py": "3a88b9d256050d9319f0cb935c1b47e8eeae6f4404e7b4af1d8dba3a21025fe7",
+    "build-summary.log": "8e09c6d112e3873d471615305bc3e24e84aca9224cf6d04d74d6efd11a8d6f8e",
+    "configure.log": "3f94d841a6be706a174d2f1f7ccb8174bf10c9a6407315798b454efa28e78cf0",
+    "copydiag-build-summary.log": "b14f24ae01a008a8c8f864aaa3662508735dfbfd95e0f9ef7da12cdc430e6136",
+    "diag-gfx1030.log": "96cdff2201a656e56084d86c77cbebdad6e71082a317a5cc3e7beb185585fc74",
+    "diag-gfx1100.log": "48fbc2ff676d55a5a3ba03ac36da4965b967825b9cf8d59c638e295e29a9e48b",
+    "final-r2-rewrite.log": "9118752c330ba44c3202d52e379e1a2bb75c196cb73869397eebf1d20dfa1fb5",
+    "final-r2-syntax.log": "b5ae07700153c154e0f0e92629876e20babb1e942bbcae8923b1bc05622b52f6",
+    "final-r3-rewrite.log": "4740367735a60086c2abac20e86c2f769db0be25e6aff525b4c5167b82f6b7cb",
+    "final-r3-syntax.log": "b5ae07700153c154e0f0e92629876e20babb1e942bbcae8923b1bc05622b52f6",
+    "fma-gfx1100.log": "c5000e7906b2733d2bb9b3d9e32cf73af56e9283286c5cf6225ad9b6ffe5e8d4",
+    "fma-probe.hip": "6990a2737b5adda9a1455cfe94988c499f09d07f2dcfaf5ca703ab5c6702be08",
+    "fma-provider.ll": "38300a2556887845bb67687b1b93bdd6d7e67f3455fa7a39a199503fadeeac39",
+    "fma-provider.s": "0899c1c6ef4eef57739fab0b4585b71f7e52b480f4db374fea7f6dc27f5d1a04",
+    "fma-worker.ll": "cbaef9d95167b0da1e5f684d1aa0324295c85d427c05796a99eafa44e0e80c78",
+    "fma-worker.s": "9edf0b2bc1fa2f465b8a4b12f35eeffd3c01bd0dca4d8fa4a9dca3e8e1e31ee2",
+    "four-input-build-summary.log": "b14f24ae01a008a8c8f864aaa3662508735dfbfd95e0f9ef7da12cdc430e6136",
+    "four-input-gfx1100.log": "0497a95022b36da4b196c282a0166e2046007e7748eb1b63de47c30b8ae5cfde",
+    "host-tests.log": "a66e6510ce3dfeb7e935ed16b0c6ac3cf180fed4a5a3f2e762cabcb7305b938c",
+    "libr2-configure.log": "e6a3fec58d8e748d8532bc12fb45b52a3b98485b937b9ab0ddd058b0228100a3",
+    "libr4d.so": "68d2ad334d0e65d5339cd047ee8af92825e823be2953e3f3e4f696a367ab2288",
+    "mapped-build-summary.log": "b14f24ae01a008a8c8f864aaa3662508735dfbfd95e0f9ef7da12cdc430e6136",
+    "mapped-gfx1100.log": "1516c8a88640664ea3d6b530c7aee1437befe4ab14173059e4b3956a2697f571",
+    "masked-tests.log": "c08cdec5f4f8a649a2fb6c047f69fd27766635cfd92020f86f57b52c74c3a795",
+    "native_helper_executor-batch.h": "04e75c9bbf5bb7fa046742228b7da57e13f16ce8c152a90500d8f6d664bb50fd",
+    "native_helper_executor-before-batch.h": "4cfe910c3429ee3da40ae01dbc89441b5070f7555fff8ecea65d847c178262e0",
+    "native_helper_executor-mapped-failed.h": "ffb3bc0057ffe8e0bd5ab0e7cf3af570e8a334a1ff383d0e411d693eb7ce95bd",
+    "native_helper_executor-raw.h": "5327b9c9d1f1286e0fa52f6b784ec5e10cd27b1bbdb3e69851115f876904f9fa",
+    "native_helper_executor.h": "cb94d0bfb7bba429b62e7ccb2583e7f6f483ec819e90b69f8a807e48067a1ea6",
+    "parity": "44fec5bf6dd678875fb7e166364b82705edcabcd6cab7773b850589d3909a924",
+    "parity-batch": "283e86937ab335abb38e4e47c729b4d6f473a7fc675b5e809afaedcfa9112a41",
+    "parity-before-fma": "b30713dab782a8e4685926814b2e129f6cf435a7d7640ab17c942359f884a8cd",
+    "parity-build.log": "2180864840ecc0edd10f7f21d40ec2d2491a24eb8e3706e6b14c9798c8d39a14",
+    "parity-copydiag.cpp": "db55ff3aad4cc9316bbe086cbf287426a1841e69a09486acf328243e1c2ff93c",
+    "parity-mapped-failed": "c1c726478db9a4b5bcd7e29252b430f8b13fd74a2490709b211c49285ae1b1d1",
+    "parity-raw": "ed2f41bfebd6c46da1e3e7cbf7b1af9652de22697f67894e798b693cb4668e3f",
+    "parity.cpp": "db55ff3aad4cc9316bbe086cbf287426a1841e69a09486acf328243e1c2ff93c",
+    "prepare.py": "1f50d0abc4f537e06d7be302c6699d7dcf4d62de655f976977b7dd05521d63fe",
+    "profile-build-summary.log": "8e09c6d112e3873d471615305bc3e24e84aca9224cf6d04d74d6efd11a8d6f8e",
+    "profile512-gfx1100.log": "2beb16c22458fe251a2bc0fe920ad59cc7761c6d2ed16cc8d92f89819af68ad7",
+    "r2-build.log": "e9d36831c7be0762985969bee81e22ac0cb35b8916229ed4fd0dec7584c69ffc",
+    "r2-chain-build.log": "77b2cbb5296194cc708781039d60116c086a61ce6054189170e5033345e896c1",
+    "r2-configure.log": "790590e50da3168d468c1876ce3a47d0e1775ca7dab74754e4c12f880d492cbb",
+    "r2-fma-build.log": "42fe2be243aa0907bb4a1fc4692ddcb5df8d9add9d807d46f493a1ea17b8f8d6",
+    "r2/radiance_home/kernels/libr2.so": "996a8e5f06db90397fd522918d2a024c9645acf620a82b54c6c4c3d604b3f809",
+    "r3-build.log": "64ddd35e432b4be45458a5b5df12cd498ebdb0dd08453aa52004b0eb9b64cb35",
+    "r3-chain-build.log": "1cb4384a1680c81407bbd9b9886ffeb37ea952cc5ba510d1fa5bd3d0fdf00596",
+    "r3-configure.log": "938149a0980f50519de9386f1df2c1fbd4e760c92946ffaff1a1e3259a76332d",
+    "r3-fma-build.log": "f22061b282746aaefa3124f9ced350e1bd6922ed88d599112f056df6f7ecaad1",
+    "r3/radiance_home/kernels/libr3.so": "fa3446b15167d94fa9655e35a642aa78a2dde6fbd8a297b23d9f94cf2c6dea02",
+    "r4-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "r4-chain-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "r4-compile.log": "67ac0fceb6bdce557e9d96ae1f61678d1a5c5c4c1474493f092f4829b878a3ca",
+    "r4-fma-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "r4-link.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw-build-summary.log": "1fbe4550c6d84ae494806f4cf2b1531d56f022a72e029689ef997c26ee1106fb",
+    "raw-gfx1100.log": "f3b819ad3028532b5e1849231fbf43c31d00014a1cfa2a5f49a4f27b75ab5dc6",
+    "raw-input.py": "3ecb925ccb7309d6e037d91c611f38238e1810f5de73e649f8d5586ec85ccf77",
+    "receipts.py": "f95cfef7c7920f6dee353d4818e81fe82a5ea1a4d4982aaf2226a68dd0fc40d0",
+    "share-native.py": "10db4c6d72e4728909f4df7519096af78f6aee17614fc3490dd7aa98e57c064e",
+    "sweep-gfx1030.log": "48d2ca4c0abe6ae2c0be377802c96e3fd10670a02672344475ebfa07512237a4",
+    "sweep-gfx1201.log": "97b70c71162bc004b487f162d31ef1a44a2da52d7972c54b11f5bfda4b939831",
+    "validate.py": "6f18d0110be3d6a01cd7541ed2a697cebdce872246e96606d8faf3d8d0832cec",
+    "worker-mailbox-host-build.log": "87ba43c80839a581e3bec048fe7c0430bfac1db9043f91836c2e9046f71a61b3"
+  },
+  "source_composition": "7b60e5f2177b0c7ad5c930824a48c6ec",
+  "status": "partial; not ready for cutover",
+  "timing": "32 alternating native full request/enqueue+completion and Runner enqueue+completion pairs; host median sample16; functional diagnostics, own initial host builds and later other actors on other cards prevent final qualification claim",
+  "validation": {
+    "final_bound_host_device_syntax": {
+      "libr2": 0,
+      "libr3": 0
+    },
+    "full_provider_rebuild_after_bound_followup": false,
+    "gfx1201_disposable_compile": 0,
+    "initial_scoped_host_tests": 56,
+    "initial_worker_mailbox_native_graph_build": 0,
+    "libr2_final_compile": 0,
+    "libr3_final_compile": 0,
+    "masked_core_lab": {
+      "passed": 1220,
+      "seconds": 189.1,
+      "skipped": 19,
+      "subtests": 436
+    }
+  },
+  "worktree_base": "f8c045959b5ef4db31a685d9d0259c379f7bed57"
+}

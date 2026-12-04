@@ -192,6 +192,10 @@ Native adapter C: real Flash-Next geometry gate underway: model config hidden256
 
 Adapter C gate completed at real Flash-Next D2560/F640/top-k10 and production layer0 expert counts136/428/460 on6900XT and both XTXs, rows1/2/4/8/32/512. Decode remains slower and strict BF16 parity fails at several rows. Native device-event profiles show grouped up/down GEMMs dominate; gate/up is first observed one-row divergence on gfx1030. Existing W4==1 small-row shortcut cannot select W4NL64 by a selector-only edit: code/scale layouts differ. No patch or production replacement; all Runner consumers remain live. Fresh masked worker/mailbox graph builds, scoped host56/56, masked core/lab1220 passed19 skipped435 subtests. Evidence docs/evidence/RUM19-native-helper-real-geometry; review RV9820. Keep pending; no engine start/canary/native cutover claim. Local commit only.
 
+W4 small-row migration pass started under RV9822 in node/w4-small-row-migration. Extract actual Runner W4H2 arithmetic into libr3 shared header consumed by both Runner and native libr2/libr3 launch rewrites. Native uses rotated E4M3/per128 f32 scales directly; FP16 is exact staging only. Qualify real D2560/F640/top-k10 at rows1/2/4/8/32/512 on gfx1030/1100/1201 before any Runner cutover. Full enqueue/copy/completion timing required; local commit only per brief.
+
+W4 small-row partial checkpoint (RV9822): native libr2/libr3 W4NL64 dispatch and Runner now share packed-half dot2 arithmetic. Explicit FMA fixes native -ffp-contract=off versus legacy contracted accumulation; preserved legacy Runner binary validates row8 exact stage equality on gfx1100, and all rows1/2/4/8/32/512 are bit-equal in later gfx1100 sweep. Latest scratch native complete-request candidate native/Runner us:175.654/205.940,221.222/246.561,291.539/336.206,413.634/417.380,1045.453/1086.724,3097.067/2952.802. Decode diagnostic passes;512 remains ~5% slower. First pre-FMA gfx1030/gfx1201 sweeps also retained; final corrected repeats blocked by other actors' leases. Mapped-input trial is correct but PCIe-bound; q/s-only-copy trial fails/faults, exact cause unresolved. Common native wrapper supports chain protocol; gfx1201 integration still disposable only. Native stage512 profiling attributes mapped gather~216us plus grouped projections~1640/892us. Fresh initial worker/mailbox build, scoped host56/56 and masked core/lab1220 passed19 skipped436 subtests; final native chain-aware providers built; last layout-derived bound-only follow-up host/device syntax passes, full rebuild remains. Evidence docs/evidence/RUM19-w4-small-row-migration; retained scratch work/w4-small-row-migration. Next: fix/qualify ingress/egress no-slower512, integrate gfx1201 and all-card/chain/class/padding repeats, then replace both enqueue sites+harness and delete dead Runner code/net-negative, followed by lead real start/canary. No cutover, engine start, push or completion claim. Remain pending.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -303,3 +307,6 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - 2026-12-04T19:25:43.271849+00:00 (updated-by): Updated: section:notes
 - RV9820
 - 2026-12-04T19:34:50.757919+00:00 (updated-by): Updated: section:notes
+- RV9822
+- 2026-12-04T20:16:12.452771+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:40:01.583733+00:00 (updated-by): Updated: section:notes
