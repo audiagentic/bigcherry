@@ -49,6 +49,28 @@ int main(int argc, char** argv) {
     bc::experts::Container f;
     assert(f.open(model.c_str()) && f.layers == 4 && f.experts == 16 && f.hidden == 128 && f.intermediate == 128);
     assert(bc::experts::laid_out_bytes(f, true, 0, 0) == 25344);
+    // RUM17: a later expert is part of the same backend contract as the first.
+    {
+        bc::experts::Container bad;
+        assert(bad.open(model.c_str()));
+        assert(bc::experts::backend_accepts(bad, "gfx1100", "w4nl64", false, nullptr));
+        auto* down = const_cast<RadFileEntry*>(bad.weight(1, 3, 1));
+        const auto cols = down->shape[1];
+        down->shape[1] = cols / 2;
+        assert(!bc::experts::backend_accepts(bad, "gfx1100", "w4nl64", false, nullptr));
+        down->shape[1] = cols;
+        bad.enc_store.push_back(bad.enc_store[0]);
+        bad.encs = bad.enc_store.data();
+        bad.hdr.enc_count = bad.enc_store.size();
+        bad.enc_store[1].plane[2].dtype = RAD_BF16;
+        down->enc = 1;
+        assert(!bc::experts::backend_accepts(bad, "gfx1100", "w4nl64", false, nullptr));
+        down->enc = 0;
+        bad.expert[1 * bad.experts + 3][1] = nullptr;
+        assert(!bc::experts::backend_accepts(bad, "gfx1100", "w4nl64", false, nullptr));
+        bad.expert[1 * bad.experts + 3][0] = nullptr;
+        assert(bc::experts::backend_accepts(bad, "gfx1100", "w4nl64", false, nullptr));
+    }
     // A heat ranking: uint32[128 layers][16 experts], a different order in every layer.
     std::vector<uint32_t> heat(128 * 16, 0);
     for (uint32_t l = 0; l < 4; ++l)

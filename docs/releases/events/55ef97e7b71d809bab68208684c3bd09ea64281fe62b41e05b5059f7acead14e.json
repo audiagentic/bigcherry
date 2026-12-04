@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "RUM17-admission-pair-check-20261202",
+  "files": [
+    "engines/radiance/components/serving/experts.cpp",
+    "engines/radiance/components/serving/experts.h",
+    "engines/radiance/components/serving/experts_test.cpp",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_shape.h"
+  ],
+  "plan-item-ids": [
+    "RUM17"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use one shared full expert-pair preflight in planner and worker before ownership or GPU setup; verify native encoding equality, plane counts, matrix shape and homogeneous supported encoding. Preserve W4/FP8 descriptor acceptance on actual models; unsupported formats remain refused. Card-free red/green ownership and HIP syntax tests pass; runtime qualification pending.",
+  "timestamp-utc": "2026-12-02T04:50:51.049221Z",
+  "user-summary-candidate": "Reject incompatible expert weight pairs before remote allocation using the same admission check in planner and helper."
+}
