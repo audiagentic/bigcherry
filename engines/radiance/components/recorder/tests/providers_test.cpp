@@ -1,4 +1,5 @@
 #include "providers.h"
+#include "session.h"
 #include "sched/scheduler.h"
 #include "recorder.h"
 
@@ -103,6 +104,56 @@ int main(int argc, char** argv) {
             std::cout << first << '\n' << off << '\n' << bad << '\n';
             return 0;
         }
+        // Exercise the same component wiring Engine::serve uses, without a device.
+        struct TierSource {
+            T totals;
+            bool enabled = true;
+            T stats() const { return totals; }
+            bool host_on() const { return enabled; }
+        };
+        struct Rank { TierSource tiers; };
+        struct Published {
+            M totals;
+            M observed_metrics() const { return totals; }
+#ifdef BC_TIER_ATTRIBUTION
+            std::vector<uint64_t> restore_landed_bins() const {
+                std::vector<uint64_t> bins(rad::StepHistogram::kBins, 0);
+                bins[900] = 2;
+                return bins;
+            }
+#endif
+        } published;
+        std::vector<std::unique_ptr<Rank>> ranks;
+        ranks.push_back(std::make_unique<Rank>());
+        ranks[0]->tiers.totals.to_host = 23;
+        published.totals.steps = 31;
+        published.totals.prefix_ckpt_lru = 7;
+        Session serving("A model/one", ranks, published);
+        check(serving.registry() != nullptr, "serving registry ready");
+        const auto wired = serving.registry()->capture();
+        check(has(wired, "\"model_instance\":\"m_A_model_one\""), "served identity sanitised");
+        check(has(wired, "\"to_host\":23"), "rank zero bound by component");
+        check(has(wired, "\"steps\":31"), "published scheduler bound by component");
+#ifdef BC_TIER_ATTRIBUTION
+        check(has(wired, "\"store_full\":7"), "component binds experimental store full");
+        check(has(wired, "\"data_version\":2"), "component selects experimental provider v2");
+        check(has(wired, "\"restore_landed_hist\":["), "component binds experimental bins");
+#else
+        check(has(wired, "\"data_version\":1"), "component keeps base provider v1");
+#endif
+        published.totals.steps = 32;
+        ranks[0]->tiers.enabled = false;
+        const auto next = serving.registry()->capture();
+        check(has(next, "\"steps\":32"), "component reads current published totals");
+        check(has(next, "\"host_on\":false"), "disabled tier still registered");
+        check(has(next, "\"to_host\":0"), "disabled tier values preserved");
+        std::vector<std::unique_ptr<Rank>> empty;
+        Session another("", empty, published);
+        check(another.registry() != nullptr, "empty rank set remains observable");
+        const auto empty_capture = another.registry()->capture();
+        check(has(empty_capture, "\"model_instance\":\"m_2\""), "empty identity uses lifecycle generation");
+        check(has(empty_capture, "\"engine_instance\":2"), "new serving lifecycle identity");
+        check(has(empty_capture, "\"host_on\":false"), "empty ranks disable tier observation");
         std::atomic<bool> ok{true};
         std::thread stepping([&] {
             for (int n = 0; n < 12000; ++n) steps.store(n + 10);

@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_104828_verify-qwen4-expert-plane-load_8123",
+  "files": [
+    "tools/lab/radiance/qwen4-native-expert-contract/contract.cpp",
+    "tools/lab/radiance/qwen4-native-expert-contract/run.py",
+    "tools/lab/radiance/qwen4-native-expert-contract/routes.cpp",
+    "tools/lab/radiance/qwen4-native-expert-contract/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM19",
+    "RUM14"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Actual synthetic RAD selected loader and model-specific F3 sidecar route fixtures. Host checks pass; no device proof.",
+  "timestamp-utc": "2026-12-04T10:48:28.879749Z",
+  "user-summary-candidate": "Verify Qwen4 expert plane loading and speculative-route ownership contracts."
+}
