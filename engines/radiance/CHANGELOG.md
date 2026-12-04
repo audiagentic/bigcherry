@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.17.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.17.0...bc-radiance-2041.17.1) (2026-12-04)
+
+
+### Fixes
+
+* **radiance:** bound the experimental F2s gather launch by the output view ([#2195](https://github.com/audiagentic/bigcherry/issues/2195)) ([8e9eb63](https://github.com/audiagentic/bigcherry/commit/8e9eb632bc7f64e7229aa87e406c7ffc4677bdd5))
+
 ## [2041.17.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.16.0...bc-radiance-2041.17.0) (2026-12-04)
 
 
