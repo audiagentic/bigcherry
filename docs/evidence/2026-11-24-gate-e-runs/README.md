@@ -81,6 +81,9 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.12.0 | 428b93f7 | 193 s | 23 s | Host KV sizing expressions and system reserve (`host-kv-mib` auto is 1.5x the VRAM KV cache within the free room), the F3 expected-route model and the decode oracle; PASS. Production restarted on this release with an explicit 61,440 MiB tier. |
 | 2041.13.0 | c0c1d45e | 232 s | 21 s | W4 prefill rows host contract, legacy lane bench DOWN and OutputLane lab work and the libr2 header declarations; PASS. Production restarted on this release with an explicit 61,440 MiB tier. |
 | 2041.14.0 | da7a6b63 | 201 s | 26 s | Adds the experimental stream keepalive patch rad0095 (not in the production recipe) and the long-context evidence; PASS. Production restarted on this release with an explicit 61,440 MiB tier. |
+| 2041.19.0 | 77366b7b | n/a | 23 s | FAIL flashnext-4gpu: the engine's declare phase refused the remote-MoE mailbox kernels ("called in the wrong phase"): the F3 ownership and snapshot wiring required a finite budget that no product code supplied. 27B passed. Wiring reverted (#2212). |
+| 2041.19.2 | 79e8b94b | n/a | 24 s | FAIL flashnext-4gpu: declare passes; the host memory plan was refused under MemFree (71.7 GB free against 101 GB planned) because reading the checkpoint filled the page cache while MemAvailable was ample. 27B passed. Floor removed (#2218). |
+| 2041.19.4 | 7d6da0f2 | 205 s | 21 s | Removes the F3 sidecar wiring and the MemFree admission floor, accepts the fractional host reserve in the sealed inspector and registers the remote worker in the engine's CMake graph; PASS on both layouts. |
 
 ## How to read this, and when Gate E need not be run again
 
