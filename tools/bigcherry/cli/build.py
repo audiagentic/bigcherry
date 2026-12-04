@@ -72,6 +72,19 @@ def _cmd_build_new(args: Namespace, logs) -> int:
     except campaign_config.ConfigError as exc:
         print(f"build: {exc}", file=sys.stderr)
         return 2
+    scope = getattr(args, "build_scope", "runtime")
+    converter_plugins = tuple(getattr(args, "converter_plugin", ()))
+    if scope == "converter":
+        from ..campaign.runtime_bundle import converter_targets, RuntimeBundleError
+        try:
+            converter_targets(engine, args.binary_relative_path or "bin/rad-convert",
+                              converter_plugins, smoke=bool(args.model))
+        except RuntimeBundleError as exc:
+            print(f"build: {exc}", file=sys.stderr)
+            return 2
+    elif converter_plugins:
+        print("build: --converter-plugin requires --build-scope converter", file=sys.stderr)
+        return 2
     context = ProjectContext.resolve(
         engine=engine, work_root=None, upstream_repo=Path(args.llama_root) if args.llama_root else None
     )
@@ -170,7 +183,9 @@ def _cmd_build_new(args: Namespace, logs) -> int:
         architectures=architectures,
         inputs_by_build=inputs_by_build,
         validation_by_build=validation_by_build,
-        binary_relative_path=args.binary_relative_path or engines.load(paths.REPO_ROOT, engine).build_binary,
+        binary_relative_path=args.binary_relative_path or (
+            "bin/rad-convert" if scope == "converter" else engines.load(paths.REPO_ROOT, engine).build_binary),
+        converter_plugins=tuple(sorted(converter_plugins)),
         c_compiler=args.c_compiler,
         cxx_compiler=args.cxx_compiler,
         smoke_environment=smoke_environment_for_backend("hip", args.hip_visible_devices),

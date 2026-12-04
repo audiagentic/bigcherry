@@ -1172,6 +1172,10 @@ def build_parser() -> argparse.ArgumentParser:
         "flag of the same name (re14_real_run.py); every lane in the "
         "request gets the same value, there is no per-lane override",
     )
+    new_build_cmd.add_argument("--build-scope", choices=("runtime", "converter"), default="runtime",
+                               help="converter: build only native Radiance conversion targets")
+    new_build_cmd.add_argument("--converter-plugin", action="append", default=[],
+                               help="exact native plugin kind/target, repeatable (converter scope only)")
     new_build_cmd.add_argument("--c-compiler", default=None)
     new_build_cmd.add_argument("--cxx-compiler", default=None)
     new_build_cmd.add_argument("--run-id", default=None)

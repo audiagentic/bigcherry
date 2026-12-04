@@ -108,6 +108,8 @@ def _rehydrate_arm(
     )
     binary_ref = store.rehydrate(arm.binary_artifact_id, expected_kind="binary")
     manifest = json.loads(bundle_ref.path.read_text(encoding="utf-8"))
+    if manifest.get("build_scope") == "converter":
+        raise ComparisonError("conversion-only bundle is not a serving or benchmark runtime")
     for member_name, member_hash in manifest["members"].items():
         member_relative = bundle_ref.path.parent.relative_to(store.root) / member_name
         if not store.verify(member_relative, member_hash):
