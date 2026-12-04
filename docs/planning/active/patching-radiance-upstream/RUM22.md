@@ -55,9 +55,12 @@ DeepSeek IQ2 text runs on the XTX pair layout through the native shared expert p
 
 Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RUM19 closes W4 and IQ8R shared native migration first; IQ2 is not a RUM19 close dependency. Use same shared providers, no legacy format extension. Refresh earlier fit report after #2084/#2085; native gfx11 row availability is no longer the same blocker, but actual whole-model/TP/Engram and small SSD fit remain unproved. Record 180 GB host limit in decimal bytes, per-BDF physical VRAM, pinned/pageable, KV/staging/Engram backing and minimum SSD; owner approves actual SSD ceiling. No fourth card assumed, no row-only inference claim.
 
+2026-12-05 installed 2041.19.4 fit probe: docs/evidence/2026-12-05-deepseek-fit-probe and experiments/radiance/RUM22-deepseek. Offline TP2 explain passes parsed intent only, no memory plan; 81920 MiB/rank pool totals 171798691840 B, reserve 40489713664 B, combined exceeds 180000000000 B by 32288405504 B (configured arithmetic, not model minimum). Four-card helpers refuse 'an expert has no device layout size'; TP4 refuses gfx1030 engine role. Required pair-only ttl90m lease acquisition refused by existing Qwen4 canary holder; active Radiance process independently observed. No start/canary/peaks or smallest byte shortfall/SSD minimum available. BLOCKED-ON-XTX-LEASE for measurement, IQ2 shared native helper still absent; S2/S3 remain pending. Engine code +0/-0; local commit only.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
 - 2026-12-02T17:28:08.876436+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-02T20:10:33.833509+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:24:21.044978+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T16:56:03.511197+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,24 @@
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 18418
+  kernels: libbciqr,libr3,libr4d,libr2,libref
+models:
+  deepseek:
+    model: radiance/bakon3/DeepSeek-V4.1-Flash-1017-IQ2XXS-vision-uncensored-rad/deepseek-v4.1-flash-1017-iq2xxs-vision-uncensored.rad
+    tp: 2
+    tp-wire: exact
+    max-model-len: 2048
+    max-num-seqs: 1
+    max-num-batched-tokens: 64
+    placement: expert_tiered
+    num-speculative-tokens: 0
+    mm-max-patches: 0
+    rope-scaling: yarn:16:65536
+    p2p: "off"
+x-bigcherry:
+  schema: 1
+  description: DeepSeek IQ2 text-only offline fit probe
+  ranks:
+    - {arch: gfx1100, count: 2}
+  memory: {host-pool-mib: 81920, host-kv-mib: 0}
