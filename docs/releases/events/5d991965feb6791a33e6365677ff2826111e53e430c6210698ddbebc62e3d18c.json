@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_165628_deepseek-fit-remains-unmeasure_6357",
+  "files": [
+    "experiments/radiance/RUM22-deepseek/tp2-host.yaml",
+    "experiments/radiance/RUM22-deepseek/tp2-helpers.yaml",
+    "experiments/radiance/RUM22-deepseek/tp4-host.yaml",
+    "docs/evidence/2026-12-05-deepseek-fit-probe/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM22.md"
+  ],
+  "plan-item-ids": [
+    "RUM22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record installed 2041.19.4 offline DeepSeek TP2 parsed-intent pass and four-card helper/layout refusals; measured start blocked by occupied XTX lease. Engine code unchanged.",
+  "timestamp-utc": "2026-12-04T16:56:28.942711Z",
+  "user-summary-candidate": "DeepSeek fit remains unmeasured; diagnostic configurations and precise admission boundaries recorded."
+}

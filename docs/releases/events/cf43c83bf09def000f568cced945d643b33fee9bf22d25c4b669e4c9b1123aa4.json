@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_172637_deepseek-iq2-xtx-pair-remains_1297",
+  "files": [
+    "docs/evidence/2026-12-05-deepseek-fit-probe/README.md",
+    "experiments/radiance/RUM22-deepseek/tp2-host.yaml",
+    "docs/planning/active/patching-radiance-upstream/RUM22.md"
+  ],
+  "plan-item-ids": [
+    "RUM22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Measured leased DeepSeek TP2 start and one ceiling-derived host-pool remedy. Planner requests 318234427392 B pinned pools and refuses 358724141056 B total versus 191299059712 B available, exceeding 180 GB ceiling by 178724141056 B. Preserve plan numbers, raw hashes, planning peaks and remedy limitations. No running/canary; clean stop and lease release; no engine changes.",
+  "timestamp-utc": "2026-12-04T17:26:37.915964Z",
+  "user-summary-candidate": "DeepSeek IQ2 XTX pair remains blocked by measured host memory admission after one config remedy."
+}
