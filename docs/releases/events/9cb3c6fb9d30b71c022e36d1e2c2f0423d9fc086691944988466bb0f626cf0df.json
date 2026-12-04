@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_110803_prepare-bounded-host-ownership_9044",
+  "files": [
+    "engines/radiance/components/moe-remote/route_sidecar_state.h",
+    "engines/radiance/components/moe-remote/route_sidecar_state_test.cpp",
+    "engines/radiance/components/moe-remote/admission_ledger.h",
+    "engines/radiance/components/moe-remote/moe_remote_hook.h",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add declaring-owner-budgeted host parent/pass arena, immutable expectation/binding and bounded attempt retention, invocation/context/range identity, sticky failure and revoked scoped leases. Couple healthy reclamation to authoritative ledger retirement; retain fault evidence through generation teardown. Require budget declaration before remote admission and refuse CPU combine without immutable shared access. Host ownership slice only; device snapshot, native execution and device reader gates remain separate work.",
+  "timestamp-utc": "2026-12-04T11:08:03.611170Z",
+  "user-summary-candidate": "Prepare bounded host ownership and sticky failure handling for remote route validation; remote admission requires explicit owner bounds."
+}
