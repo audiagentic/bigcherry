@@ -139,6 +139,9 @@ class ComponentGateTests(unittest.TestCase):
                 home = tree / "radiance_home"
                 for directory in radiance_bump.PLUGIN_DIRS:
                     (home / directory).mkdir(parents=True, exist_ok=True)
+                for output in components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"].outputs:
+                    (home / output).parent.mkdir(parents=True, exist_ok=True)
+                    (home / output).write_bytes(b"x")
                 (home / "kernels" / "libr4d.so").write_bytes(b"x")
                 (home / "architectures" / "qwen.so").write_bytes(b"x")
                 (home / "quantizers" / "q4.so").write_bytes(b"x")
@@ -147,11 +150,14 @@ class ComponentGateTests(unittest.TestCase):
         """A fake `ctest --show-only=json-v1`: the component's declared tests (unless withheld), moe-remote's two
         GPU tests labelled gpu, as its CMakeLists registers them, and any extra a test adds."""
         self.calls.append(["ctest-list", str(tree)])
-        declared = runtime_bundle.components.load_all(paths.REPO_ROOT, "radiance")[tree.name].test_targets
+        name = tree.name if tree.parent.name == "components" else "moe-remote"
+        declared = runtime_bundle.components.load_all(paths.REPO_ROOT, "radiance")[name].test_targets
         tests = {t: [] for t in declared if t not in self.unregistered}
-        if tree.name == "moe-remote":
+        if name == "moe-remote":
             tests.update({"r3_route_compact_test": ["gpu"], "r3_ticket_replay_test": ["gpu"]})
-        tests.update(self.extra.get(tree.name, {}))
+        tests.update(self.extra.get(name, {}))
+        if name == "moe-remote":
+            tests = {t: [*labels, "component-moe-remote"] for t, labels in tests.items()}
         return tests
 
     def with_targets(self, component: str, targets: tuple[str, ...]):
@@ -369,13 +375,14 @@ class ComponentGateTests(unittest.TestCase):
             if not component.test_targets:
                 self.assertNotIn(name, ctests)
                 continue
-            call = ctests[name]
+            call = ctests[runtime_bundle.component_build_dir(self.work / "radiance-build", name).name]
             self.assertIn("--no-tests=error", call)
             self.assertEqual(call[call.index("-R") + 1], "^(" + "|".join(map(re.escape, component.test_targets)) + ")$")
             self.assertEqual(call[call.index("--output-log") + 1],
                              str(runtime_bundle.component_test_log(self.work / "radiance-build", name)))
         # the GPU-only tests are registered with CTest but never declared, so CI's card-free run never selects them
-        moe = ctests["moe-remote"][ctests["moe-remote"].index("-R") + 1]
+        call = ctests["radiance-build"]
+        moe = call[call.index("-R") + 1]
         self.assertNotIn("r3_route_compact_test", moe)
         self.assertNotIn("r3_ticket_replay_test", moe)
 

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from bigcherry.core import paths
+from bigcherry.core import components, paths
 from bigcherry.engine_adapters import radiance_layout as rl
 
 
@@ -44,7 +44,7 @@ class BuildTargetsTests(unittest.TestCase):
         self.assertIn("archs.yaml", cmake)
         self.assertIn("HIP_ARCHITECTURES ${R3MOE_TARGETS}", cmake)
         toml = (moe / "component.toml").read_text(encoding="utf-8")
-        configure = re.search(r"^configure\s*=\s*\{([^}]*)\}", toml, re.M).group(1)
+        configure = dict(components.load(moe, "radiance").configure)
         self.assertNotIn("R3MOE_TARGETS", configure, "the lane build must not pin the helper's architectures; archs.yaml decides")
         # no architecture named as a build target in the helper's CMake (comments aside)
         for line in cmake.splitlines():

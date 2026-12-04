@@ -89,6 +89,8 @@ Capture per-projection activation and weight encoding, scale/group/rotation, ope
 
 F3-A host ownership slice: 460 direct C++17 warnings-as-errors assertions, same 460 ASan/UBSan assertions; 22 copied-source mutations compile and fail named assertions. Real scoped moe-remote component runner passes 57/57 host targets; touched catalog checks 76 passed and 18 subtests. Corrected-signal masked core/lab: 1219 passed, 18 skipped, 435 subtests in 180.04s. Hook host syntax compilation passes; no device execution or native completeness claim.
 
+F3-L slim host validation: masked core/lab/release/campaign suites 2624 passed, 22 skipped, 713 subtests; focused bump gates/runtime bundle 45 passed, 11 subtests; real scoped component-tests 56/56 host tests pass (two GPU tests excluded). Historical F1 graph configure/generate registers worker/mailbox targets and 58 labelled component tests; scoped test dependency build also compiles/links native worker and mailbox. No current-release engine start, GPU execution or numerical/performance qualification claimed.
+
 ## Effort & Risk
 
 High coupling: native MoeQ mixes route/scatter, weight tables, shared/protected branches, TP/norm/HC, row policy and expert issue. The proof must isolate external routed compute without altering arithmetic/order or forcing whole-engine replication, and preserve prequeued lanes and memory residency. If native standalone execution cannot be expressed, design the smallest core-owned reusable declaration/issue seam; stop for review before creating another executor.
@@ -178,6 +180,8 @@ F3-A component-owned bounded parent/pass arena implemented with explicit declari
 Qwen4 follow-up: native F1C host probe now passes 6676 checks incl actual synthetic RAD selected loader for 24 full-size GU/down code/scale planes across trunk and MTP, six transactional refusals per layer, no destination/pointer publication on failure. Merged F3 sidecar #2189 and ownership/latch follow-up #2194 tested at Qwen4 geometry, 20483 host checks (256 experts top8, M1..129, layer0/40, rank0/1, empty helper, stale/wrong/duplicate/missing claims and tail latch). No real checkpoint payload or GPU/TP/runtime helper proof. Preserve native owner rather than add alternate protocol.
 
 RSC35 additional consumer of shared Delivery A: native plain i8*bf16[1x128]/fwht128, layer 0/40, E256 top8, TP2 rank-local engine/full-width helper, MTP draft/verify. Existing RUM19 host Arena and Ledger now exercised by Qwen4 lab routes.cpp: 24024 checks incl two-rank terminal proof, delayed completion, M129 split tail, repeated same layer/range draft invocation, revoked scoped reader, sticky cross-rank stale-layer fault and authoritative retirement. Fixture budget is not serving admission. Extend actual F4/H4a-style Qwen4 cell under RSC35 after shared F5; do not enlarge RUM16 A closure or relax F2s exception. F3 device capture, matched worker core, readiness and actual issue remain open; legacy RUM17 strict pair check is containment not INT8 helper admission.
+
+F3-L simplification: remove Python source/hook/compiler-cache and stale output checks; native CMake graph owns source/toolchain and missing targets fail its build. Keep CTest component labels because component-tests enforces declarations in a shared engine test tree. Host-only configure/test receipts follow; broader RUM19 acceptance remains pending.
 
 ## Change Log
 
@@ -277,3 +281,9 @@ F3-B implements bounded generation-owned device snapshot storage using the F3-A 
 - 2026-12-04T13:26:43.800498+00:00 (updated-by): Updated: section:notes
 
 2026-12-05 (lead): Gate E on 2041.19.0 failed flashnext-4gpu at declare time: the F3-A/F3-B sidecar wiring required a finite budget that no product code supplied, and the publish kernel swept every route on one thread per layer and step with no consumer. The production wiring of F3-A (#2194) and F3-B (#2200) is reverted; the standalone sidecar library (#2189) stays unused by the product. The route-completeness chain is to land as one integrated change that derives its budget from the layout, is measured on the hot path, and passes the flashnext start check before merge. The device-check obligations recorded for F3-B no longer apply until then.
+F3-L host build/staging preparation is a separately reviewable slice: standard CMake project-include registration places moe-remote in the existing native engine graph, links the worker whole-archive to rad_core with exports, preserves runtime output paths, and refuses source/hook/requested-toolchain mismatch and duplicate output staging. Offline bundle tests and historical configure/generate prove registration and refusal behavior only. No current matched worker/mailbox compilation, native provider DSO loading, device visibility, numerical parity or performance qualification is claimed. Those remain F3-L acceptance gates; RUM19 remains pending under lead control. No new lab/tool entrypoint is introduced; native_build.cmake belongs to the existing moe-remote component, so no TOOL_DISPOSITION row is required. Lead must reconcile with later component/engine changes before shipment.
+
+- 2026-12-04T13:14:37.470402+00:00 (updated-by): Updated: section:notes
+- RV9818
+- 2026-12-04T14:27:59.465775+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T14:37:29.479021+00:00 (updated-by): Updated: section:validation

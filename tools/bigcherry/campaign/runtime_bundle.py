@@ -2,8 +2,8 @@
 
 Some engines load plugins at run time (radiance: kernel libraries from ``RADIANCE_HOME``). After the lane builds the
 engine binary, this builds the engine's declared runtime targets in the same build tree, then each component the
-engine declares (core/components.py): configured against the engine installed from this build and the lane's own
-materialised source, built, and its outputs copied into the build's runtime home. An engine without runtime targets
+engine declares (core/components.py). ABI plugins build against its installed package; the native worker shares the
+engine graph and toolchain. Outputs are staged in the build's runtime home. An engine without runtime targets
 or components (llama.cpp) gets nothing here.
 """
 
@@ -44,11 +44,14 @@ def _cache_value(tree: Path, name: str) -> str | None:
 def component_build_dir(build_dir: Path, name: str, source: Path | None = None) -> Path:
     """Where ``build_runtime`` configures and builds component ``name`` from ``source`` (its CMakeLists directory).
 
-    A build dir is content-addressed, so every checkout with the same sources shares it, but a component's CMake cache
+    The native moe-remote component shares the engine tree. Other components
+    use a separate tree: a build dir is content-addressed, so every checkout with the same sources shares it. Its cache
     pins the source path it was first configured from and CMake refuses another. The plain ``components/<name>`` tree
     serves the first path (and any later run from it); a run from a different path gets its own
     ``components/<name>@<hash of the path>`` tree beside it. The existing tree is never reconfigured or removed: another
     run may be building in it. Without ``source`` the plain directory is returned."""
+    if name == "moe-remote":
+        return build_dir
     plain = build_dir / "components" / name
     if source is None:
         return plain
@@ -204,7 +207,6 @@ def build_runtime(
             if output in destinations:
                 raise RuntimeBundleError(f"component {name} and {destinations[output]} both declare {output}")
             destinations[output] = name
-    # Components run the same ROCm lookups as the engine, in their own configure: pin them to the same SDK.
     rocm_options = rocm_configure_options(platform, layout.rocm_paths)
     prefix = build_dir / "runtime-prefix"
     if prefix.exists():
@@ -216,6 +218,15 @@ def build_runtime(
     serving_edition = _cache_value(build_dir, "BC_SERVING_CONTRACT_VERSION") if engine == engines.RADIANCE else None
     for name, component in sorted(declared.items()):
         component_build = component_build_dir(build_dir, name, component.root)
+        if engine == engines.RADIANCE and name == "moe-remote":
+            # This component is registered in the engine graph: never configure a
+            # second core or consume an unrelated installed ABI package.
+            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe")), source_root)
+            built[name] = component.content_digest()
+            for output in component.outputs:
+                if not (home / output).is_file():
+                    raise RuntimeBundleError(f"component {name} did not produce {output}")
+            continue
         values = {"engine_source": str(source_root), "targets": ";".join(component.targets)}
         options = {key: value.format(**values) for key, value in component.configure}
         for key, value in launcher_options:
@@ -294,6 +305,9 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
             continue
         try:
             registered = lister(tree, source_root)
+            if engine == engines.RADIANCE and name == "moe-remote":
+                registered = {test: labels for test, labels in registered.items()
+                              if "component-moe-remote" in labels}
         except subprocess.CalledProcessError as exc:
             failures.append(f"{name}: listing the CTest tests in {tree} failed (exit {exc.returncode})")
             continue
