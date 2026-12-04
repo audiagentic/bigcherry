@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_165754_both-qwen4-xtx-text-canary-tar_8321",
+  "files": [
+    "docs/evidence/2026-12-05-qwen4-xtx-canary/README.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record leased Qwen4 TP2 XTX BF16 and MTP+i8 native starts, coherent temperature-0 answers, sampled memory and draft acceptance; no code/config change.",
+  "timestamp-utc": "2026-12-04T16:57:54.156182Z",
+  "user-summary-candidate": "Both Qwen4 XTX text canary targets run successfully; full numerical and production qualification remain pending."
+}
