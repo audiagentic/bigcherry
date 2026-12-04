@@ -2,7 +2,9 @@
 # is included through its managed CMake seam. Its sources have no GPU dep.
 if(TARGET rad_core)
   target_sources(rad_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/recorder.cpp"
-                                  "${CMAKE_CURRENT_LIST_DIR}/providers.cpp")
+                                  "${CMAKE_CURRENT_LIST_DIR}/providers.cpp"
+                                  "${CMAKE_CURRENT_LIST_DIR}/session.cpp"
+                                  "${CMAKE_CURRENT_LIST_DIR}/server.cpp")
   target_include_directories(rad_core PUBLIC "${CMAKE_CURRENT_LIST_DIR}")
   if(RAD_BUILD_TESTS)
     add_executable(bc_recorder_test "${CMAKE_CURRENT_LIST_DIR}/tests/recorder_test.cpp")
