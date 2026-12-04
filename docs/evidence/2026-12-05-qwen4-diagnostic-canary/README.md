@@ -43,3 +43,47 @@ Steps 2–3 skipped because step 1 failed. Canary prompts/answers: none.
 Seconds to running and peak host/VRAM: unmeasured. No GPU lease acquired,
 no server started, installed release unchanged. Code added/removed: 0/0.
 This failure does not establish a model or device defect.
+
+## Continuation B: build and explain pass; owner invocation fails
+
+**NOT WORKING: step 3, owner invocation before declaration/admission.**
+The FFmpeg dependency blocker above is resolved. Native build invocation
+`RSC35-canary-b` passed in 1,245.8 seconds with FFmpeg enabled, using the
+build tooling's captured CMake prefix environment and FFmpeg 6 development
+libraries. The original run ID refused an existing log directory; a unique
+invocation ID preserved that prior evidence without source changes.
+
+Composition: branch base 2041.19.3 plus `qwen4-converter-bridge`, same pin
+and ABI47 as above; source slice `9e120be73d03408da0dc79da9167e165`,
+build plan `70aa5c3d4d09fac4a1c5f81dd2b38d14`, effective build
+`1363b971675bde6f830fb439989aa7ec`. Engine SHA-256:
+`0dff35f92cb231e6ed947957c7c82e06e301cee75196a9f536acf3c811577653`.
+The installed current release became 2041.19.4 during this build; this pass
+did not modify it. The experiment owner retains this branch's older serving
+composition. Follow-up must reconcile that composition before claiming the
+2041.19.4 admission behavior; no page-cache workaround was applied.
+
+Step 2: experiment bundle's own `bc-serve explain r9700`, original native
+YAML above, candidate RAD, explicit experiment engine and runtime home
+passed (exit 0). Fractional reserve resolved to 38,614 MiB; host pool
+40,960 MiB. This is offline reconciliation, not measured fit.
+
+Step 3: acquired only the R9700 lease and attempted native `serve` with the
+same engine, runtime home, native YAML and model root. It exited 2:
+
+```text
+bc-serve: serve: no --configs or BIGCHERRY_CONFIGS and executable is not a verified release prefix
+```
+
+The command omitted `--configs`. Smallest correction is to add
+`--configs experiments/radiance/RSC35-qwen4-qualification`; no source fix is
+justified. Stopped at this failure per brief. No engine started, no
+convert/load/declare/plan/kernel/step defect established. Owner elapsed
+1.024 seconds; time to running, host peak and active VRAM peak unmeasured.
+Observed baseline VRAM 59,924,480 bytes. Stop returned 0 (no session owner),
+and lease status was free afterward. No prompts were sent; temperature-0
+canary and BF16 comparison remain unperformed. Code added/removed: 0/0.
+
+Raw build, explain, serve, lease, stop and result records are retained in
+the task's work-root run directory; their absolute locations are in the
+coordinator report. No PR or push requested for this pass.
