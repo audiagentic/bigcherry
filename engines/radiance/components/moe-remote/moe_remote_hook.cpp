@@ -5,8 +5,6 @@
 #include "../serving/bc_engine_settings.h"
 #include "admission_completion.h"
 #include "admission_ledger.h"
-#include "route_sidecar_state.h"
-#include "route_sidecar_device.h"
 #include "generation_close.h"
 #include "engine_admission_gate.h"
 #include "engine_rank_coordinator.h"
@@ -48,7 +46,6 @@ using namespace r3::moe_shm;
 
 struct RankState {
     R3MoeMailboxDevice dev{};
-    r3::route_snapshot::Storage snapshot{};
     int device = -1;
     uint8_t* owner[2]{};
     R3MoeOwnerBinding* owner_binding = nullptr;
@@ -132,9 +129,6 @@ struct R3MoeHook {
      * clean stop leaves the ledger healthy. */
     std::atomic<bool> closing{false};
     bool opened = false;   /* a generation holds this hook: set by the factory, cleared by the generation's close */
-    // Lock order: ledger -> route_state.mutex in retirement. Never call the ledger
-    // while route_state.mutex is held. Hook close already parks callers before teardown.
-    r3::route_sidecar::HostState route_state;
     r3::admission::Ledger ledger{0}; /* configured by the engine before map replay */
     std::deque<RankCompletion> completion;
     R3MoeDrainSnapshot closed_snapshot{};
@@ -236,12 +230,6 @@ int admit_ticket(HookState& g, StepTicket* out, int try_only, int world_size) {
         g.ledger.fault();
         return RAD_E_STATE;
     }
-    // The handoff owner must declare its finite invocation/storage budget.
-    // Until then this slice cannot admit remote work with unbounded ownership.
-    {
-        std::lock_guard<std::mutex> lock(g.route_state.mutex);
-        if (!g.route_state.arena.configured()) return RAD_E_STATE;
-    }
     /* Reclaim with event queries only; no serving-path waits for capacity. */
     poll_tickets(g);
     using Result = r3::admission::Ledger::Result;
@@ -261,31 +249,13 @@ int admit_ticket(HookState& g, StepTicket* out, int try_only, int world_size) {
 }
 
 int bind_ticket(HookState& g, StepTicket ticket, int64_t step) {
-    if (!ticket.ticket_id || !g.ledger.reserved(ticket) || !g.ledger.bind(ticket.ticket_id, step)) return RAD_E_STATE;
-    bool ok = false;
-    {
-        std::lock_guard<std::mutex> lock(g.route_state.mutex);
-        ok = g.route_state.arena.bind(r3::route_sidecar::identity(ticket));
-    }
-    if (!ok) { g.ledger.fault(); return RAD_E_STATE; }
-    return RAD_OK;
+    return ticket.ticket_id && g.ledger.bind(ticket.ticket_id, step) ? RAD_OK : RAD_E_STATE;
 }
 int cancel_ticket(HookState& g, StepTicket ticket) {
-    if (!ticket.ticket_id) return RAD_OK;
-    if (!g.ledger.reserved(ticket)) return RAD_E_STATE;
-    if (g.ledger.cancel(ticket.ticket_id)) return RAD_OK; // only unused reservations
-    std::lock_guard<std::mutex> lock(g.route_state.mutex);
-    (void)g.route_state.arena.cancel(r3::route_sidecar::identity(ticket));
-    return RAD_E_STATE;
+    return !ticket.ticket_id || g.ledger.cancel(ticket.ticket_id) ? RAD_OK : RAD_E_STATE;
 }
 int host_done_ticket(HookState& g, StepTicket ticket) {
     if (!ticket.ticket_id) return RAD_OK;
-    bool ok = false;
-    {
-        std::lock_guard<std::mutex> lock(g.route_state.mutex);
-        ok = g.route_state.arena.close(r3::route_sidecar::identity(ticket));
-    }
-    if (!ok) { g.ledger.fault(); return RAD_E_STATE; }
     if (!g.ledger.host_complete(ticket.ticket_id)) return RAD_E_STATE;
     poll_tickets(g);
     return g.ledger.stopped() ? RAD_E_STATE : RAD_OK;
@@ -298,12 +268,6 @@ int before_pass(HookState& g, int rank, StepTicket value, void* stream) {
     if (!value.ticket_id && !g.remote_possible) return RAD_OK;
     if (rank < 0 || rank >= (int)g.rank.size() || !stream ||
         !g.ledger.valid(value, (uint32_t)rank)) return RAD_E_STATE;
-    bool sidecar_ok = false;
-    {
-        std::lock_guard<std::mutex> lock(g.route_state.mutex);
-        sidecar_ok = g.route_state.arena.begin_invocation(r3::route_sidecar::identity(value), (uint32_t)rank) != 0;
-    }
-    if (!sidecar_ok) { g.ledger.fault(); return RAD_E_STATE; }
     const R3MoeMailboxDevice* dev = nullptr;
     {
         std::lock_guard<std::mutex> lock(g.mu);
@@ -347,16 +311,8 @@ bool rank_completion_ok(bool prepared) {
 /* One ledger pass over host-complete parents; per rank it stops at the
  * first pending event (Ledger::poll). No allocation, no device switch. */
 void poll_tickets(HookState& g) {
-    if (helper_faulted(g)) {
-        { std::lock_guard<std::mutex> lock(g.route_state.mutex); g.route_state.arena.fault(); }
-        g.ledger.fault(); return;
-    }
+    if (helper_faulted(g)) { g.ledger.fault(); return; }
     (void)g.ledger.poll([&](const StepTicket& t, uint32_t rank) {
-        {
-            std::lock_guard<std::mutex> lock(g.route_state.mutex);
-            if (g.route_state.arena.failed(r3::route_sidecar::identity(t)))
-                return r3::admission::Ledger::Proof::Fault;
-        }
         return g.completion[rank].prove(t);
     });
 }
@@ -591,10 +547,6 @@ void free_owner_generations(RankState& s) {
  * a failed attach has only its private owner-upload stream to drain. */
 void release_rank(RankState& s, RankCompletion& completion) {
     completion.release();
-    if (s.snapshot.parents) (void)hipFree(s.snapshot.parents);
-    if (s.snapshot.passes) (void)hipFree(s.snapshot.passes);
-    if (s.snapshot.cells) (void)hipFree(s.snapshot.cells);
-    if (s.snapshot.publications) (void)hipFree(s.snapshot.publications);
     free_owner_generations(s);
     if (s.heat_host) (void)hipHostFree(s.heat_host);
     if (s.dev.shadow_first) (void)hipFree(s.dev.shadow_first);
@@ -1026,11 +978,7 @@ int cb_cancel(void* self, StepTicket t) { return cancel_ticket(hook(self), t); }
 int cb_host_done(void* self, StepTicket t) { return host_done_ticket(hook(self), t); }
 int cb_rank_done(void* self, int rank, StepTicket t, void* stream) { return rank_done_ticket(hook(self), rank, t, stream); }
 /* The fault stop: interrupt so every blocked admission and completion wait fails now. A clean stop never calls this. */
-void cb_fault(void* self) {
-    auto& g = hook(self);
-    { std::lock_guard<std::mutex> lock(g.route_state.mutex); g.route_state.arena.fault(); }
-    g.ledger.interrupt();
-}
+void cb_fault(void* self) { hook(self).ledger.interrupt(); }
 void cb_finish_admission(void* self) { (void)hook(self).ledger.finish_admission(); }
 int cb_wait_finished(void* self, int64_t ms) { return wait_finished_tickets(hook(self), ms); }
 void cb_close(void* self) {
@@ -1075,26 +1023,6 @@ extern "C" int bc_moe_remote_plugin_open(const EngineOpenArgs* args, EnginePlugi
 /* The hook a kernel's init belongs to: the engine's claimed tp_group is the slot span's base the generation opened. */
 extern "C" uint64_t r3_moe_hook_for_owner(uint64_t owner, long long tp_group, int rank, int world_size) {
     return g_live.serial_for_owner(owner, tp_group, rank, world_size);
-}
-
-extern "C" int r3_moe_sidecar_declare(uint64_t h, const r3::route_sidecar::Budget* budget) {
-    auto borrow = g_live.borrow(h);
-    if (!borrow || !budget) return RAD_E_STATE;
-    HookState& g = *borrow;
-    if (!g.hdr || !g.pinned || bc_engine_settings_snapshot().combine ||
-        budget->parents != g.ledger.capacity() ||
-        budget->ranks != g.hdr->rank_count || budget->layers != g.hdr->layer_count ||
-        budget->helpers != g.hdr->helper_count) return RAD_E_INVAL;
-    // Setup runs under the admission lock, then route_state.mutex, before the first
-    // reservation. No admitted ticket can miss allocation or retirement binding.
-    const bool ok = g.ledger.observe_retirement([&g](const StepTicket& t) {
-        std::lock_guard<std::mutex> lock(g.route_state.mutex);
-        return g.route_state.arena.retire(r3::route_sidecar::identity(t));
-    }, [&] {
-        std::lock_guard<std::mutex> lock(g.route_state.mutex);
-        return g.route_state.arena.configure(*budget);
-    });
-    return ok ? RAD_OK : RAD_E_STATE;
 }
 
 extern "C" int r3_moe_close_admission(uint64_t h, R3MoeDrainSnapshot* out) {
@@ -1316,25 +1244,6 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
         !hip_ok(hipEventSynchronize(s.owner_event[active_slot]),
                 "finish bootstrap owner upload"))
         return RAD_E_DEVICE;
-    // The declaring owner supplies all bounds before rank/tape setup. Storage
-    // shares F3-A parent-ring lifetime; only a newly bound ticket can reuse it.
-    const auto& budget = g.route_state.arena.budget();
-    size_t pb=0, sb=0, cb=0, bb=0;
-    if (!g.route_state.arena.configured() ||
-        !r3::route_snapshot::bytes(budget.parents,budget.passes,budget.routes,budget.helpers,pb,sb,cb,bb))
-        return RAD_E_STATE;
-    auto& snapshot = s.snapshot;
-    snapshot.parent_capacity=budget.parents; snapshot.pass_capacity=budget.passes;
-    snapshot.cell_capacity=budget.routes; snapshot.helpers=budget.helpers;
-    snapshot.parent_rows=budget.parent_rows; snapshot.top_k=budget.top_k;
-    snapshot.ranks=budget.ranks; snapshot.layers=budget.layers;
-    snapshot.lanes=g.hdr->counts.lanes; snapshot.ring_slots=kLaneSlots; snapshot.hidden=g.hdr->hidden;
-    if (!hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.parents),pb), "snapshot parents") ||
-        !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.passes),sb), "snapshot passes") ||
-        !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.cells),cb), "snapshot cells") ||
-        !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.publications),bb), "snapshot bindings") ||
-        !hip_ok(hipMemset(snapshot.parents,0,pb), "initialize snapshot parents")) return RAD_E_DEVICE;
-    s.dev.snapshot=&snapshot;
     r3::moe_shm::v26::gpu::Scratch scratch{};
     r3::moe_shm::v26::gpu::FinishLaunch finish{};
     int max_threads = 0;
@@ -1396,7 +1305,6 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
         !rank_completion_ok(completion.prepare(g.ledger.capacity(), s.consumed_host)))
         return RAD_E_DEVICE;
     std::memset(s.consumed_host, 0, consume_bytes);
-    s.dev.sidecar_host = &g.route_state;
     s.dev.consumed_capacity = (uint32_t)g.ledger.capacity();
     s.dev.stamps = s.stamps;
     s.dev.consumed_rec = s.consumed_rec;

@@ -275,3 +275,5 @@ F3-B implements bounded generation-owned device snapshot storage using the F3-A 
 - 2026-12-04T12:05:51.650431+00:00 (updated-by): Updated: section:validation, section:notes
 - 2026-12-04T13:26:03.588203+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T13:26:43.800498+00:00 (updated-by): Updated: section:notes
+
+2026-12-05 (lead): Gate E on 2041.19.0 failed flashnext-4gpu at declare time: the F3-A/F3-B sidecar wiring required a finite budget that no product code supplied, and the publish kernel swept every route on one thread per layer and step with no consumer. The production wiring of F3-A (#2194) and F3-B (#2200) is reverted; the standalone sidecar library (#2189) stays unused by the product. The route-completeness chain is to land as one integrated change that derives its budget from the layout, is measured on the hot path, and passes the flashnext start check before merge. The device-check obligations recorded for F3-B no longer apply until then.
