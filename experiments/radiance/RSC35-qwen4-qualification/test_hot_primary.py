@@ -70,3 +70,14 @@ class HotPrimaryTests(unittest.TestCase):
         worse[0]["location"]="xtx"; worse[0]["resident_ranks"]=[0,1]
         worse[255]["location"]="host"; worse[255]["resident_ranks"]=[]
         self.assertGreater(audit_placement.audit(a.tobytes(),worse)["xtx_hot_coverage_gap"],0)
+
+    def test_blocked_templates_declare_qualification(self):
+        import yaml
+        templates = list(pathlib.Path(__file__).parent.glob("*.blocked.yaml"))
+        self.assertEqual(len(templates), 3)
+        for path in templates:
+            with self.subTest(path=path.name):
+                q = yaml.safe_load(path.read_text())["x-bigcherry"]["qualification"]
+                self.assertEqual(q["status"], "blocked")
+                self.assertTrue(q["reason-code"])
+                self.assertTrue(q["reason"])

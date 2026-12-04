@@ -32,3 +32,25 @@ def test_missing_anchor(tmp_path):
     target.parent.mkdir(parents=True)
     target.write_text("unrelated\n")
     assert not apply_patch(patch, tmp_path).ok
+
+
+def test_bridge_preserves_existing_rows_and_options():
+    # An exact fork import may add declarations, never subtract existing rows
+    # or built-in option vocabulary from the matched pinned source.
+    import re
+    for path, hunks in MOD["EDITS"].items():
+        if path not in {"libr4d/r4d_rows.cpp", "libr4d/r4d_plugin.h", "libr4d/CMakeLists.txt"}:
+            continue
+        for before, after in hunks:
+            tokens = lambda s: set(re.findall(r'"([^"\n]+)"', s))
+            assert tokens(before) <= tokens(after), path
+
+
+def test_serving_kv_vocabulary_preserved():
+    # main's full built-in enum; i4r/i6r remain governed by their existing
+    # independent guards. Qwen4 adds no global cache-format admission gate.
+    source = (ROOT / "engines/radiance/components/serving/serving.cpp").read_text()
+    start = source.index('add("engine.kv_cache_dtype"')
+    block = source[start:source.index(";", start)]
+    for dtype in ("bf16", "fp8", "fp8_v4", "k6_v4", "bf16_fp8", "bf16_i8", "i8"):
+        assert f'"{dtype}"' in block
