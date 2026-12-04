@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_233606_recorded-helper-kernel-timing_5393",
+  "files": [
+    "docs/evidence/RUM19-w4-small-row-migration/README.md",
+    "docs/evidence/RUM19-w4-small-row-migration/device-tables-all-cards-2.txt"
+  ],
+  "plan-item-ids": [
+    "RUM24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "gfx1201 W4 provider-row gap is in the down projection (about 0.7-1.1 us) and not closed by an identity-index specialisation; gfx1030 ten repeats leave two dropped-route cells slightly over the A/A floor.",
+  "timestamp-utc": "2026-12-04T23:36:06.269167Z",
+  "user-summary-candidate": "Recorded helper kernel timing; no behaviour change."
+}
