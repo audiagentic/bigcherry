@@ -29,6 +29,10 @@ models:
     rope-scaling: none
 x-bigcherry:
   schema: 1
+  qualification:
+    status: blocked
+    reason-code: native_int8_helper_unqualified
+    reason: "RUM19 native INT8 helper binding, model-specific heat, residency and device parity evidence are required before admission."
   description: "Qwen4 INT8 TP2 with MTP and R9700 helper target (blocked)"
   ranks:
     - {arch: "gfx1100", count: 2}

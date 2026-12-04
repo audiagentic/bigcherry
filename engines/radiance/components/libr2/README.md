@@ -9,7 +9,7 @@ replacement for Radiance's upstream kernel library.
 
 ## Outcome
 
-Limited to the rows listed in `units.txt`. By default, unsupported integer-matrix and
+Limited to the rows listed in `units.txt`. Unsupported W4 integer-matrix and
 attention units are omitted. Each added row requires a successful build and
 comparison against the host reference. The standalone W4 host contract test
 below covers the prefill pilot; it does not qualify device rows.
@@ -19,7 +19,7 @@ below covers the prefill pilot; it does not qualify device rows.
 The `r3_mma16.h` compatibility tile uses shared-memory permutation and
 FP32 operations where RDNA2 lacks WMMA. `r2_registry.cpp` registers only
 built rows. `rewrites.txt` adapts the store-wait instruction. The block rule in
-`native/r4d_moe.hip.rw` omits integer WMMA entry points by default from the shared MoE unit, preserving the
+`native/r4d_moe.hip.rw` keeps signed INT8 entry points and omits W4 integer WMMA entry points from the shared MoE unit, preserving the
 E4M3 activation forms used by the helper. The build
 reuses the shared rewriter and compatibility headers from `../libr3`.
 
@@ -58,7 +58,8 @@ end-to-end tail gather behavior, production selection or performance.
 
 ## Experimental native rotated INT8 (Qwen4 / RUM19)
 
-R2_EXPERIMENTAL_I8 is OFF by default. The opt-in build restores only
+R2_EXPERIMENTAL_I8 is ON by default. Disabling it fails configuration with
+a declared-capability diagnostic. The normal gfx1030 build includes
 moe_gemm_i8a8 and moe_gemm_i8a8_mod4 from the matched native libr4d source.
 The shared launch, scratch, layout, route sorting, GU/down classes and
 quantisation remain upstream's; the gfx1030-specific signed INT8 tile is
@@ -67,8 +68,12 @@ lane exchange and four signed v_dot4_i32_i8 instructions per output per
 16-K tile. No float round trip, unsigned or INT4 support, private helper
 executor, alternate encoding, or legacy backend admission. The CMake
 switch is isolated to this component and refuses other GPU targets.
-Production archs.yaml, default component builds and serving capabilities
-are unchanged. This is a correctness-first tile, not a measured speedup.
+The registry requires both rows exactly once with real launch functions;
+`R2_DECLARED_I8_ROW_UNAVAILABLE` names a missing, duplicate or stubbed declaration;
+missing, duplicate or stubbed declarations refuse native plugin open with
+RAD_E_NOKERNEL and a row-specific reason. Plugin metadata declares
+signed INT8 qualification as unqualified. Production qualification still requires
+the device and model gates below. This is a correctness-first tile, not a measured speedup.
 
 Build only in a scratch directory against the exact matched source and SDK:
 ```sh
@@ -106,12 +111,11 @@ model correctness and performance gates pass.
 
 2026-12-04 card-free evidence (pinned BC-composed source 9920e798...):
 rewrite succeeded; 12 host/device syntax passes (gfx1030 tile test,
-moe opt-in/default, fused quant, quant_act_fp8; gfx1100 default moe).
+moe enabled/disabled syntax controls, fused quant, quant_act_fp8; gfx1100 default moe).
 The small tile test's device assembly was assembled into an actual
 gfx1030 ELF and disassembled: 32 v_dot4_i32_i8 instructions in the
 loop body, wavefront_size 32. No full plugin code generation/link,
-GPU test or timing yet. Logs and ELF retained in
-$BC_WORK_ROOT/work/qwen4-native-i8-helpers-check/.
+GPU test or timing yet.
 
 ## INT8 tile A/B investigation
 

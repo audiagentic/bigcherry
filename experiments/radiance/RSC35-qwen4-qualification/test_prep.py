@@ -50,7 +50,7 @@ class PrepTests(unittest.TestCase):
             return subprocess.CompletedProcess(args,0,"  ok    "+row+" numeric\n","")
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d)/"results"
-            with patch.object(sys,"argv",["gate","--selftest","test","--plugin","plugin","--output",str(root)]), patch.object(kernel_gate.subprocess,"run",side_effect=fake):
+            with patch.object(sys,"argv",["gate","--selftest","test","--plugin","plugin","--output",str(root),"--timeout","180"]), patch.object(kernel_gate.subprocess,"run",side_effect=fake):
                 rc=kernel_gate.main()
             self.assertEqual(len(list(root.glob("*.log"))),8)
             self.assertTrue((root/"receipt.json").is_file())

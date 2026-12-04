@@ -17,7 +17,7 @@ has identical weight, config and tokenizer hashes to fork checkpoint c06f0c19
 2. Use the matched build's r4d_selftest and component r3_selftest (build target
    r3_selftest in libr3 component; same source and ABI). Under an exclusive
    GPU lease for the correct card, run kernel_gate.py for each provider:
-   --selftest <binary> --plugin <matched-plugin.so> --output <fresh-run-dir>.
+   --selftest <binary> --plugin <matched-plugin.so> --output <fresh-run-dir> --timeout <lease-owner-seconds>.
    The eight H256/GQA8/page4 rows cover BF16/i8 prefill, decode, gate-quant
    and rotated gate-quant. Preserve every log; fail on a skip, timeout, absent
    row or failure. Upstream numeric checks include q_len 97, 1, 8 and
@@ -301,8 +301,8 @@ heat-invert for older models remains hot-first.
    intended batch and concurrency. Do not subtract those allocations
    twice. Extract and record the two conservative MiB amounts from
    matched evidence; do not use free VRAM from an unrelated process
-   or sum the cards. Keep the additional explicit 512 MiB/rank
-   exploratory safety reserve (configurable).
+   or sum the cards. The native owner must declare any additional
+   per-rank reserve; the diagnostic supplies no default.
 5. Author eight active slots (max-num-seqs: 8) with an independent
    per-stream context cap. For the 8/8 agent layout use 1,000,000 tokens;
    for 16/8 use 500,000 tokens while keeping eight engine slots. Both
@@ -509,3 +509,7 @@ union source anchors/files and patch-created bytes before/after.
 Once official Qwen4 support arrives, compare exact checkpoint and
 native architecture/encoding and reconvert if necessary, qualify,
 then archive superseded bridge. No unqualified production changes.
+
+See [RESOURCE_AUDIT.md](RESOURCE_AUDIT.md) for resource defaults removed and exact model/layout bindings requiring owner decisions.
+
+Blocked templates declare `x-bigcherry.qualification` status and reasons. The closed native schema rejects these design annotations; they cannot grant admission.
