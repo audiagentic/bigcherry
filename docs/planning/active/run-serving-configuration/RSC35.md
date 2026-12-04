@@ -89,6 +89,8 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 
 2026-12-05 XTX TP2 canary WORKING: reused unchanged diagnostic experiment composition on fresh main 28db53527, source9e120be73d03408da0dc79da9167e165 / plan3f4b61aa33ac177477ad34d52331399f. Original 2xtx.yaml and 2xtx-mtp-i8.yaml offline explain and leased measured starts pass. Native planner remeasures host pool20480 to33975 MiB. Running46.658s /40.488s; peak sampled RSS96229613568/96293019648 B, VRAM18553954304/19113664512 B per card. Three coherent temperature0 answers per run; Paris truncated at96 tokens. MTP87/201 drafts accepted (43.28%); sunlight exact match, France/apples wording differs with same meaning. Stop/owner exits0 and leases free. No config/code change, helper/long-context/BF16 reference or production qualification. Evidence docs/evidence/2026-12-05-qwen4-xtx-canary/README.md. Local commit only; no push.
 
+2026-12-05 status: Qwen4-35B serves natively from the experiment-composed bundle (current release plus the converter bridge) with coherent temperature-0 text on the R9700 alone (docs/evidence/2026-12-05-qwen4-diagnostic-canary) and on the XTX pair for TP2 and for MTP with int8 KV (docs/evidence/2026-12-05-qwen4-xtx-canary). Not claimed: BF16 numerical parity, long context, helper targets, production. Helper targets (R9700 and 6900 XT) depend on the native IQ8R helper executor (format-keyed dispatch) and the gfx1030 helper role; the converter bridge stays an experiment until an upstream release carries Qwen4.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -116,3 +118,4 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 - 2026-12-04T16:17:09.384019+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T16:26:28.641120+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T16:57:54.061900+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:16:29.148491+00:00 (updated-by): Updated: section:notes

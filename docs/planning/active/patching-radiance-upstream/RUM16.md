@@ -114,6 +114,8 @@ Final validation for native W4 gate: masked core/lab 1220 passed,19 skipped,435 
 
 Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownership measured on gfx1030 and both gfx1100 helpers. Native decode remains slower and strict equality fails; no Runner deletion or production lines changed (+0/-0). Existing native one-row W4==1 kernel has incompatible layout/scales for W4NL64, requiring native implementation work rather than a selector-only change. RUM19 evidence docs/evidence/RUM19-native-helper-real-geometry, findings RV9820. Worker/mailbox masked build and56 host tests pass; core/lab1220 passed19 skipped435 subtests. Local commit, no push; remain pending.
 
+2026-12-05 owner direction and revised H3 order. Flash-Next W4 cutover is gated on migrating the legacy W4NL64 small-row decode kernels (lane_moe_gemv_w4h2 and its fused prologue/epilogue, plus any large-lane pieces for rows up to 32) into the engine's native kernel set as libr3/libr2 component rows or a managed patch, so the engine selector serves them to every caller; one kernel family, no second selector. Measured at real geometry (D2560/F640/top-k10): native request path is 1.8-2.2x slower on gfx1100 and 7.6-11.6x on gfx1030 at decode rows 1-32 and not bit-equal at several rows (RUM19 evidence docs/evidence/RUM19-native-helper-real-geometry). Order: (1) migrate small-row W4NL64 rows, loop until native is bit-equal (or within the stated numerical gate, with reason) and no slower than the Runner at rows 1-32 and 512 on gfx1030, gfx1100 and gfx1201; (2) replace the large-lane/prequeue/harness enqueues and delete Runner glue and its kernel copies (net code down; no flag, dual path or shim); (3) real flashnext start/canary before merge. The helper transport and ownership (mailbox, routing, expert ownership, worker process, completion events) stays; only the private executor is removed. Formats the Runner cannot serve (IQ8R for Qwen4, IQ2_XXS for DeepSeek) run on the native executor selected by the loaded weight format and need no Runner comparison.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -168,3 +170,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-04T19:13:18.346403+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T18:30:09.051318+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T19:35:09.211255+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:16:13.219254+00:00 (updated-by): Updated: section:notes
