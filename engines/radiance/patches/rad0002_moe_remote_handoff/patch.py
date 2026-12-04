@@ -114,6 +114,10 @@ void bc_moe_remote_close(BcMoeRemoteGeneration* g);
 void bc_moe_remote_destroy(BcMoeRemoteGeneration* g);
 /* The generation bound to an instance slot, or NULL (unclaimed, cleared, out of range). Init-time only. */
 BcMoeRemoteGeneration* bc_moe_remote_lookup(int slot);
+/* The generation of the instance a builder is declaring for. The shared blocks ask this, so no architecture plugin
+ * has to carry it. Declare-time only: a block keeps what it read. */
+struct RadBuilder;
+BcMoeRemoteGeneration* bc_moe_remote_of_build(struct RadBuilder* b);
 
 /* Runtime step gate: remote transport's typed manifest max_rows (min is zero), captured when the generation opened. */
 int bc_moe_remote_wanted(const BcMoeRemoteGeneration* g, int64_t step_rows);
@@ -907,6 +911,14 @@ PATCHES = (
         description="Call the remote-MoE extension point from the MoE block: declare, publish, merge, all-reduce.",
         edits=(
             Edit(
+                id="bc-remote-adopt-moe",
+                anchor=r"^    g = geom; c = src\.cfg; w = wire; layer = l;$",
+                text="\n    g.bc_remote = bc_moe_remote_of_build(b);",
+                guard=r"^    g\.bc_remote = bc_moe_remote_of_build\(b\);",
+                expect_matches=1,
+                rationale="MoeQ keeps its own copy of the geometry; this is the line that takes it.",
+            ),
+            Edit(
                 id="include-bc-moe-remote-block",
                 anchor=r'^#include "rad_device\.h"$',
                 text='\n#include "bc_moe_remote_block.h"',
@@ -979,6 +991,14 @@ PATCHES = (
         description="Keep HyperConn's fused gather / reducing write off on a handed-off step of a MoE-fed connection that does not fuse.",
         edits=(
             Edit(
+                id="bc-remote-adopt-hc",
+                anchor=r"^    g = geom; c = cfg; w = wire;$",
+                text="\n    g.bc_remote = bc_moe_remote_of_build(b);",
+                guard=r"^    g\.bc_remote = bc_moe_remote_of_build\(b\);",
+                expect_matches=1,
+                rationale="HyperConn must see the same generation as the MoE block, from its own geometry copy.",
+            ),
+            Edit(
                 id="include-bc-moe-remote-block-hc",
                 anchor=r'^#include "rad_linear\.h"$',
                 text='\n#include "bc_moe_remote_block.h"',
@@ -1041,6 +1061,20 @@ PATCHES = (
         path="core/engine_bringup.cpp",
         description="Publish helper-owned expert units as never-read placeholders instead of loading them.",
         edits=(
+            Edit(
+                id="bc-remote-of-build",
+                anchor=r"^RadBuildCtx Engine::build_ctx\(int rank, int64_t max_tok\) const \{$",
+                mode="insert_before",
+                text='''extern "C" BcMoeRemoteGeneration* bc_moe_remote_of_build(RadBuilder* b) {
+    if (!b) return nullptr;
+    return bc_moe_remote_lookup(rad_build_slot(&static_cast<Builder*>(b)->program().ctx));
+}
+
+''',
+                guard=r"bc_moe_remote_of_build\(RadBuilder\* b\)",
+                expect_matches=1,
+                rationale="The builder already holds the declaring instance's build context; the core can name Builder.",
+            ),
             Edit(
                 id="include-bc-moe-remote-place-bringup",
                 anchor=r'^#include "engine_priv\.h"$',
@@ -1129,15 +1163,6 @@ PATCHES = (
                 guard=r"^    BcMoeRemoteGeneration\* bc_remote = nullptr;",
                 expect_matches=1,
                 rationale="Geom's first member line is unique; blocks reach the generation through the Geom they already hold.",
-            ),
-            Edit(
-                id="bc-remote-geom-lookup",
-                anchor=r"^    g\.n_layer   = m->n_layers;$",
-                mode="insert_before",
-                text="    g.bc_remote = bc_moe_remote_lookup(rad_build_slot(c));\n",
-                guard=r"g\.bc_remote = bc_moe_remote_lookup\(rad_build_slot\(c\)\);",
-                expect_matches=1,
-                rationale="The one init-time lookup of an architecture's declare: c is checked and its rank range-checked just above.",
             ),
         ),
     ),
@@ -1358,6 +1383,7 @@ PATCHES = (
 
 /* Architecture fixtures run without a remote helper or the engine core. */
 extern "C" BcMoeRemoteGeneration* bc_moe_remote_lookup(int) { return nullptr; }
+extern "C" BcMoeRemoteGeneration* bc_moe_remote_of_build(RadBuilder*) { return nullptr; }
 extern "C" int bc_moe_remote_wanted(const BcMoeRemoteGeneration*, int64_t) { return 0; }
 extern "C" int bc_moe_remote_wanted_upto(const BcMoeRemoteGeneration*, int64_t) { return 0; }
 extern "C" uint64_t bc_moe_remote_owner(const BcMoeRemoteGeneration*) { return 0; }

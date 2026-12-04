@@ -54,10 +54,13 @@ ValueClass class_of(const std::string &path) {
 }
 } // namespace
 
-std::optional<int64_t> derived_host_pool_mib(const MeasuredResourceInputs &r) {
+// The pool is pinned once per engine rank, and a rank holds only its own TP shard of an expert.
+std::optional<int64_t> derived_host_pool_mib(const MeasuredResourceInputs &r, int64_t engine_ranks) {
   int64_t margin_bytes, pool_bytes;
+  if (engine_ranks <= 0 || r.unowned_expert_bytes < 0) return std::nullopt;
+  const int64_t shard = r.unowned_expert_bytes / engine_ranks + (r.unowned_expert_bytes % engine_ranks != 0);
   if (!mul(r.host_pool_margin_calibration.mib, kMiB, &margin_bytes) ||
-      !add(r.host_embedding_bytes, r.unowned_expert_bytes, &pool_bytes) ||
+      !add(r.host_embedding_bytes, shard, &pool_bytes) ||
       !add(pool_bytes, r.staging_bytes, &pool_bytes) ||
       !add(pool_bytes, margin_bytes, &pool_bytes))
     return std::nullopt;
@@ -240,7 +243,7 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
   // This is the S7 resource ledger's byte-exact host-pool/KV arithmetic,
   // now taking only the S9 typed, engine-measured resource inputs.
   int64_t retained_bytes;
-  const auto pool = derived_host_pool_mib(r);
+  const auto pool = derived_host_pool_mib(r, m.engine_ranks);
   if (!pool || !mul(r.kv_bytes_per_token, r.retention_target_tokens, &retained_bytes)) {
     return fail(ConfigErrorCode::invalid_value, scope_path,
                 "derived host budget overflow");

@@ -105,14 +105,14 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 # prerequisites, after they are applied), `after` the file with the package applied.
 PIN_BLOBS = {
     RAD0002: {
-        "abi/bc_moe_remote.h": (None, "74d5cd6"),
+        "abi/bc_moe_remote.h": (None, "d22a40d"),
         "arch/common/bc_moe_remote_block.h": (None, "546c989"),
-        "arch/common/rad_arch.h": ("2f976c8", "72c4e9d"),
-        "arch/common/rad_block_hc.h": ("4819e74", "523cfe5"),
-        "arch/common/rad_block_moe_q.h": ("c68a664", "cb1c572"),
+        "arch/common/rad_arch.h": ("2f976c8", "1137850"),
+        "arch/common/rad_block_hc.h": ("4819e74", "9eede15"),
+        "arch/common/rad_block_moe_q.h": ("c68a664", "c7e432c"),
         "core/engine.cpp": ("e0abf79", "a27107c"),
         "core/engine.h": ("635db2a", "45c77c7"),
-        "core/engine_bringup.cpp": ("e1637fd", "8e3c44d"),
+        "core/engine_bringup.cpp": ("e1637fd", "f7746f5"),
         "core/place/bc_moe_remote.cpp": (None, "5e9e660"),
         "core/place/bc_moe_remote_engine.h": (None, "20e811a"),
         "core/place/bc_moe_remote_place.h": (None, "a36fbb7"),
@@ -120,11 +120,11 @@ PIN_BLOBS = {
         "core/runtime/ctx.cpp": ("8448060", "ee70606"),
         "core/runtime/ctx.h": ("e7cd0df", "464f0c5"),
         # Only the upstream include block is needed for this test-only edit.
-        "tests/arch_fakes.h": ("0058824", "d320fed"),
+        "tests/arch_fakes.h": ("0058824", "1aa8a58"),
     },
     RAD0004: {
         "arch/common/bc_moe_remote_diag.h": (None, "e96b5d5"),
-        "arch/common/rad_block_moe_q.h": ("cb1c572", "c35941e"),
+        "arch/common/rad_block_moe_q.h": ("c7e432c", "aa78031"),
     },
     RAD0070: {
         "core/CMakeLists.txt": ("28155e5", "fd1635c"),
@@ -289,7 +289,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 if not p.create and not p.path.startswith("tests/")
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
-            self.assertEqual(sum(core_edits.values()), 39)
+            self.assertEqual(sum(core_edits.values()), 41)
             self.assertEqual(sum(1 for p in patches if p.create), 5)
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:

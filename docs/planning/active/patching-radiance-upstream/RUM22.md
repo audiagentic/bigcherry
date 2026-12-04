@@ -69,6 +69,8 @@ Pass36 continuing locally per owner brief; review RV9822 tracks native lane star
 
 Pass36 actual gfx1030 milestone: managed libr2 complete and exact composed FFmpeg-ON bundle built. Native Ctx prepared at lane startup; loaded IQ2 weights no separate scale, fixing slot rounding/residency pointer checks exposed by real worker. Correct internal compare producer lane identity. Real actual-checkpoint layers0/1 rows1/8/512 loader/generation/request/completion finite/nonzero checks all pass. Fresh scalar two processes192/192 checks pass with identical output hashes; retain unexplained initial process GPU fault. Independent NumPy/C decode32768 floats bit-identical; final44-file manifest verifies, but external oracle down step casts encoded BF16 words as integers. Left independent files unchanged; supplemental f64 down outputs following its published contract yield full-FFN relativeL2 .0023353646/.00231764743/.00234391321 at rows1/8/512 under existing.005 gate. Product70added72removed net-2. No full engine start/W4 regression or native measured host-demand receipt; serving pre-split native footprint remains open; gpu0-2 untouched awaiting marker.
 
+Additional gfx1030 shared W4 actual-checkpoint worker regression passes existing host scalar oracle: rows1/8/512 relL2=0/.0004923108/.0012099935, max_abs=0/.000061035156/.00024414062; helper harness only, real engine-start gate remains open. All task GPU3 leases released. Final changed bundle5753c1a34afed96fae4be1c4576b946f built FFmpeg ON, no later source edits. Independent reference source and44 manifest-verified vector files retained in work-root snapshot with source hash matching contract receipt. GPU-WINDOW-OPEN still absent; production gpu0-2 untouched.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -86,3 +88,4 @@ Pass36 actual gfx1030 milestone: managed libr2 complete and exact composed FFmpe
 - RV9822
 - 2026-12-04T20:57:58.498419+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:40:36.848252+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T21:49:02.195271+00:00 (updated-by): Updated: section:notes

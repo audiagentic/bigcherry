@@ -795,7 +795,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         v2::MeasuredResourceInputs measured_inputs;
         if (const auto e = v2::decode(s10.p1_record.at("resource_inputs"), "p1.resource_inputs", &measured_inputs))
             throw std::runtime_error(e->message);
-        const auto derived = v2::derived_host_pool_mib(measured_inputs);
+        const auto derived = v2::derived_host_pool_mib(measured_inputs, static_cast<int64_t>(plan->plan.vram.cards.size()));
         if (!derived) throw std::runtime_error("the derived host pool overflows");
         if (*derived != plan->plan.host_pool_mib) {
             outcome.kind = NativeWriterOutcome::Kind::host_pool_change;

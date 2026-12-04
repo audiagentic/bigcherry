@@ -116,7 +116,7 @@ Result<S8Resolution> resolve_s8(const S8Measured &measured,
 
 // The pinned host pool S8 derives from the measured inputs: host embeddings, unowned experts, staging and the margin,
 // rounded up to whole MiB. A plan measured with another pool is re-measured with this one (bc-serve exit 11).
-std::optional<int64_t> derived_host_pool_mib(const MeasuredResourceInputs &inputs);
+std::optional<int64_t> derived_host_pool_mib(const MeasuredResourceInputs &inputs, int64_t engine_ranks);
 
 // The measuring manifest declares a host-KV budget; S8 writes the actual
 // measured retained-token tier, which may be smaller. The pool and reserve

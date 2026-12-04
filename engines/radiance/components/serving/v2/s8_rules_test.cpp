@@ -180,6 +180,13 @@ int main() {
   assert(result.evidence_by_path.at("/spec/handoff/transport/max_rows")
              .find("maxrows-run") != std::string::npos);
 
+  // A rank pins only its own shard of the unowned experts.
+  auto sharded = fixture_input.resource_inputs;
+  sharded.unowned_expert_bytes = 6 * MiB;
+  assert(s8::derived_host_pool_mib(sharded, 1).value() == 18); // 8+6+2+2
+  assert(s8::derived_host_pool_mib(sharded, 2).value() == 15); // 8+3+2+2
+  assert(!s8::derived_host_pool_mib(sharded, 0));
+
   auto multirank = fixture_input;
   multirank.engine_ranks = 3;
   multirank.resource_inputs.mem_available_bytes = 30 * MiB;

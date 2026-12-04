@@ -1785,7 +1785,8 @@
                     "items": {
                       "enum": [
                         "w4nl64",
-                        "fp8_e4m3_block"
+                        "fp8_e4m3_block",
+                        "iq2_xxs"
                       ]
                     },
                     "minItems": 1,
