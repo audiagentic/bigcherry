@@ -183,6 +183,10 @@ RSC35 additional consumer of shared Delivery A: native plain i8*bf16[1x128]/fwht
 
 F3-L simplification: remove Python source/hook/compiler-cache and stale output checks; native CMake graph owns source/toolchain and missing targets fail its build. Keep CTest component labels because component-tests enforces declarations in a shared engine test tree. Host-only configure/test receipts follow; broader RUM19 acceptance remains pending.
 
+Native W4 request gate (docs/evidence/RUM19-native-helper-w4-gate): scratch Builder/Program/MoeQ/Ctx executor consumes hr_in rotated E4M3 operands and borrows Runner-loaded device weight views; all 66688 cells bit-identical at rows1/8/512. One active expert, D128/F256/top_k1; native declares 2 loaded experts, Runner container4/loaded2, all routes expert0. Native staged execution / full Runner request medians (us, 32 alternating pairs): 160.422/79.412, 237.721/83.435, 298.385/399.435. Decode fails no-slower gate even with native input/output copies excluded. Native grouped W4 row differs from Runner W4H2/fused small lane; native two-expert rows8 crosses generic selector into prefill. No layout/scale failure; no stage-specific causal attribution. Stop before replacement as brief directs: preserve candidate/reproducer in task scratch, retain no unused production executor; production code +0/-0 and every Runner consumer remains live. Worker+mailbox build passed in cached composition; 56/56 scoped host tests passed. Final masked core/lab receipt follows. No engine start/canary, no push. Remains pending.
+
+Final validation for native W4 gate: masked core/lab 1220 passed,19 skipped,435 subtests (185.07s), including the coupling check after removing the unused product candidate. Fresh worker/mailbox build and 56/56 scoped host tests pass. Evidence: docs/evidence/RUM19-native-helper-w4-gate/receipt.json. Native request/Runner output parity is exact in this synthetic cell; decode timing gate fails. No production cutover or engine start.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -287,3 +291,6 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - RV9818
 - 2026-12-04T14:27:59.465775+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T14:37:29.479021+00:00 (updated-by): Updated: section:validation
+- RV9819
+- 2026-12-04T19:11:55.639807+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T19:13:23.308813+00:00 (updated-by): Updated: section:notes

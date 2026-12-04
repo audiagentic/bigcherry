@@ -107,6 +107,10 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 
 Ongoing cross-model migration rule (owner direction 2026-12-04): for every RSC35 or other model enablement enhancement, classify the delta before implementation as existing native API reuse, independent registered provider, minimal generic core seam, or temporary importer compatibility. Route the work to its existing owning plan (A RUM14/17/19; B RUM20/RCS29; C RUM21; RCS27 shared qualification; optional RUM23 KV); record the upstream successor and retained reason. Never extend the retired executor or duplicate owner. Each completed change feeds its source/ABI/role/row parity, actual removed stock/union anchors and bytes, rollback and outstanding cells back into the owner plan and evidence. RSC35 is a consumer, not a new A closure prerequisite. The merged #2187 scheduling component is a concrete C-pattern to reuse, not a public scheduler ABI. Keep A/B/C ordering and independent acceptance unchanged.
 
+Native W4 request gate (docs/evidence/RUM19-native-helper-w4-gate): scratch Builder/Program/MoeQ/Ctx executor consumes hr_in rotated E4M3 operands and borrows Runner-loaded device weight views; all 66688 cells bit-identical at rows1/8/512. One active expert, D128/F256/top_k1; native declares 2 loaded experts, Runner container4/loaded2, all routes expert0. Native staged execution / full Runner request medians (us, 32 alternating pairs): 160.422/79.412, 237.721/83.435, 298.385/399.435. Decode fails no-slower gate even with native input/output copies excluded. Native grouped W4 row differs from Runner W4H2/fused small lane; native two-expert rows8 crosses generic selector into prefill. No layout/scale failure; no stage-specific causal attribution. Stop before replacement as brief directs: preserve candidate/reproducer in task scratch, retain no unused production executor; production code +0/-0 and every Runner consumer remains live. Worker+mailbox build passed in cached composition; 56/56 scoped host tests passed. Final masked core/lab receipt follows. No engine start/canary, no push. Remains pending.
+
+Final validation for native W4 gate: masked core/lab 1220 passed,19 skipped,435 subtests (185.07s), including the coupling check after removing the unused product candidate. Fresh worker/mailbox build and 56/56 scoped host tests pass. Evidence: docs/evidence/RUM19-native-helper-w4-gate/receipt.json. Native request/Runner output parity is exact in this synthetic cell; decode timing gate fails. No production cutover or engine start.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -157,3 +161,5 @@ Ongoing cross-model migration rule (owner direction 2026-12-04): for every RSC35
 - 2026-12-02T22:55:12.296049+00:00 (updated-by): Updated: section:detailed_solution, section:acceptance_criteria
 - 2026-12-04T12:04:45.628644+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:05.198712+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T19:12:00.619510+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T19:13:18.346403+00:00 (updated-by): Updated: section:notes
