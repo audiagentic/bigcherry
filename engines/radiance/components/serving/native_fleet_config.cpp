@@ -95,30 +95,9 @@ std::string authored_step_probe(const EngineConfig& cfg) {
 }
 }  // namespace
 
-// The top-level x-bigcherry subtree of the sealed YAML as JSON, null when the file has none. Radiance's parser skips
-// x-* keys and keeps its tree private, so the same bytes are parsed once more here with the same library (with
-// anchors and merge keys resolved as it does): the one YAML parser; bc-serve receives JSON and decodes it against the
-// closed schema. A duplicate key anywhere below x-bigcherry is refused, naming its YAML path.
+// Use the same YAML-to-JSON conversion as the sealed power profile; duplicates retain their full YAML path.
 nlohmann::json x_bigcherry_subtree(const std::string& yaml_utf8) {
-    try {
-        ryml::Callbacks callbacks;
-        callbacks.set_error_basic(&on_basic).set_error_parse(&on_parse).set_error_visit(&on_visit);
-        ryml::EventHandlerTree handler(callbacks);
-        ryml::Parser parser(&handler);
-        ryml::Tree tree(callbacks);
-        ryml::parse_in_arena(&parser, ryml::to_csubstr("native config"), ryml::to_csubstr(yaml_utf8), &tree);
-        tree.resolve();
-        if (tree.empty() || !tree.crootref().has_children()) return nullptr;
-        ryml::ConstNodeRef root = tree.crootref();
-        if (root.is_stream()) root = root.first_child();
-        if (!root.is_map()) return nullptr;
-        for (ryml::ConstNodeRef child : root.children())
-            if (std::string_view(child.key().str, child.key().len) == "x-bigcherry")
-                return yaml_json(child, "x-bigcherry");
-    } catch (const XBigcherryError& error) {
-        throw std::invalid_argument(std::string("native config x-bigcherry: ") + error.what());
-    }
-    return nullptr;
+    return yaml_document_json(yaml_utf8, "native config").value("x-bigcherry", nlohmann::json(nullptr));
 }
 
 nlohmann::json yaml_document_json(const std::string& yaml_utf8, const char* name) {

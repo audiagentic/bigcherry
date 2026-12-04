@@ -17,6 +17,8 @@ namespace bc::serving::v2 {
 
 /* The parsed document, or BC_CFG_INVALID_FORMAT (size, encoding, syntax, number) or BC_CFG_DUPLICATE_FIELD, with
  * `source` as the error's source file and, for syntax errors, its line and column. */
+// Same strict reader; only the native reserve field may carry a finite fraction in (0, 1).
+Result<nlohmann::json> parse_native_inspector_json(std::string_view bytes, const std::string& source);
 Result<nlohmann::json> parse_strict_json(std::string_view bytes, const std::string& source);
 
 }  // namespace bc::serving::v2

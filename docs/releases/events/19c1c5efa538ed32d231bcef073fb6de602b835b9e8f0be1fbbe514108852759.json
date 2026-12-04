@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_143320_documented-fractional-host-sys_6350",
+  "files": [
+    "engines/radiance/components/serving/v2/strict_json.cpp",
+    "engines/radiance/components/serving/v2/strict_json.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "engines/radiance/components/serving/native_fleet_config_test.cpp",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Share strict JSON guards between integer-only manifests and native inspector reports, allowing finite reserve fractions only at the actual engine/x_bigcherry/memory/host-system-reserve field. Reuse the existing YAML document converter and replace isolated reserve-validation cases with sealed inspector-to-owner regression coverage, including strict guard refusals. Host-only exact candidate explain resolves the fraction to integer MiB with unchanged installed engine/layout; full native catalog has an unrelated existing coverage/source mismatch.",
+  "timestamp-utc": "2026-12-04T14:33:20.928720Z",
+  "user-summary-candidate": "Documented fractional host system reserves now pass native configuration inspection while canonical serving manifests remain integer-only."
+}

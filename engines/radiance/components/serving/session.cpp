@@ -2667,9 +2667,7 @@ NativeConfigInspection inspect_native_config(const fs::path& engine, const Nativ
         if (result.exit != 0)
             throw PlanFailed("native config inspector: matched Radiance rejected the admitted YAML snapshot: " +
                              tail_text(result.err));
-        if (result.out.empty() || result.out.size() > v2::kMaxDocumentBytes)
-            throw PlanFailed("native config inspector: report is empty or exceeds the strict JSON limit");
-        const auto report = v2::parse_strict_json(result.out, "native config inspector report");
+        const auto report = v2::parse_native_inspector_json(result.out, "native config inspector report");
         if (!report || !report.value().is_object())
             throw PlanFailed("native config inspector: report failed strict protocol or snapshot identity validation");
         return report.value();
