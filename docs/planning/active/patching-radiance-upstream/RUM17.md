@@ -104,3 +104,5 @@ F5 must regenerate device candidate table from actual matched compiled registry,
 - 2026-12-02T20:56:07.096288+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:23:56.220265+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T21:26:45.905564+00:00 (updated-by): Updated: section:notes
+
+2026-12-04 (lead): offline admission fix rebased onto current main. Planner and worker admission validate every complete expert pair, both encodings and geometry before allocation or ownership; shared native encoding equality is reused and the duplicate worker scan removed (components/serving experts, moe-remote worker_shape). Evidence docs/evidence/2026-12-02-rum17-admission/README.md. No GPU qualification and no new format support; RUM17 stays open.
