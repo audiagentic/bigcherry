@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261204_022959_catch-drift-between-managed-kv_8267",
+  "files": [
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/contract/registry_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add host KV dtype contract guard against the composed parser rejection/admission branch and the real pinned packed-layout table/lookup. Reject source shape changes and comment/raw-string decoys; compare registry and resolver enum; retain i4r/i6r omissions and packed additions. Require explicit source availability for component contract tests. Correct generated-file count and propagate final test failures.",
+  "timestamp-utc": "2026-12-04T02:29:59.004817Z",
+  "user-summary-candidate": "Catch drift between managed KV dtype choices and the matched engine parser without changing admitted values or model policy."
+}
