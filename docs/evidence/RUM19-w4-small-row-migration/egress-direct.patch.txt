@@ -1,0 +1,40 @@
+--- a/native_helper_executor.h
++++ b/native_helper_executor.h
+@@ -109,6 +109,7 @@
+         const uint8_t* activations;
+         const float* scales;
+         uint16_t* result;
++        uint16_t* result_device;
+     };
+     // Enqueue native copies and expert work on the native stream. Request
+     // storage and borrowed weights live through the stream completion event.
+@@ -170,7 +171,7 @@
+         batch.phase = request.rows == 1 ? RAD_PHASE_DECODE : RAD_PHASE_PREFILL;
+         rc = run_step(&batch);
+         if (rc != RAD_OK) return rc;
+-        return rad_memcpy_async(request.result, buf_ptr(w.h.x), m * d * 2, stream());
++        return RAD_OK;
+     }
+     const rad::arch::MoeQ::Wire& wire() const { return block_.w; }
+     const rad::Program& program() const { return program_; }
+@@ -200,7 +201,7 @@
+             brows(w.sorted,m*k),brows(w.eoff,e+1),
+             RAD_WTAB(b.w_dn[1],e/2),RAD_WTAB(b.w_dns[1],e/2),brows(w.edn,m*k));
+         RAD_ISSUE_N(c,b.op_gather,m,brows(w.edn,m*k),RAD_P_T2(q.weights,RAD_BF16,m,k),
+-            brows(w.sorted,m*k),RAD_NONE,RAD_NONE,brows(w.h.x,m));
++            brows(w.sorted,m*k),RAD_NONE,RAD_NONE,RAD_P_T2(q.result_device,RAD_BF16,m,b.g.n_embd));
+ 
+     }
+     void* stage_ = nullptr;
+--- a/parity.cpp
++++ b/parity.cpp
+@@ -72,7 +72,8 @@
+  std::vector<uint16_t> got(m*D);
+  void* mapped_device=nullptr;require(hipHostGetDevicePointer(&mapped_device,map,0)==hipSuccess,"native mapped alias");
+  auto device_view=[&](const void* p){return static_cast<uint8_t*>(mapped_device)+(static_cast<const uint8_t*>(p)-static_cast<const uint8_t*>(map));};
+- r3::NativeHelperExecutor::Request request{m,1,ids.data(),weights.data(),ptr<uint8_t>(map,q->activation_q_offset),ptr<float>(map,q->activation_s_offset),ptr<uint16_t>(map,h->result_offset[result_index(0,q->consumer)])};
++ r3::NativeHelperExecutor::Request request{m,1,ids.data(),weights.data(),ptr<uint8_t>(map,q->activation_q_offset),ptr<float>(map,q->activation_s_offset),ptr<uint16_t>(map,h->result_offset[result_index(0,q->consumer)]),nullptr};
++ request.result_device=reinterpret_cast<uint16_t*>(device_view(request.result));
+  auto run=[&](){request.sequence=++batch.step;require(native.enqueue(request)==RAD_OK,"native step");require(rad_stream_sync(native.stream())==RAD_OK,"native sync");};
+  require(native.enqueue(request)==RAD_OK,"native request enqueue");require(rad_stream_sync(native.stream())==RAD_OK,"result sync");
+  std::memcpy(got.data(),ptr<uint16_t>(map,h->result_offset[result_index(0,q->consumer)]),got.size()*sizeof(uint16_t));

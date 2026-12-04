@@ -237,3 +237,17 @@ and real engine declare/start/canary are still owed. No push. Raw candidates
 and logs remain under `$BC_WORK_ROOT/work/w4-small-row-migration`, in
 `window-original`, `window-device-alias-fault`, `window-host-result` and
 `window-direct-qs`; the final profile is `window-direct-qs-profile512.log`.
+
+## Direct result write (egress), 2026-12-05
+
+The scratch executor's gather now writes the mailbox result plane directly, using the mapped device alias as the raw
+kernel operand, and the separate result copy is gone. A host pointer there faults: raw operands need the device alias,
+while the native copy API takes the host pointer. The change is in `egress-direct.patch.txt` (scratch harness, not
+product source).
+
+`egress-repeats.txt`: old (base) and egress binaries run alternately, 5 repeats per cell, on both gfx1100 cards (214 and
+230 experts) and gfx1201 (510-expert stress fixture). Figures are median [min-max] native/Runner time; every repeat is
+bit-exact. The no-slower gate still fails: gfx1100 is faster at rows 1-4 and 1.00-1.07 at 512; gfx1201 is 1.06-1.16 at
+row 1 and about 1.02 at 512. Single cells vary by 10-40% between repeats. No cutover.
+
+Binary sha256: base `70ad920ad384ae497fcfdcfea076c4c567edc8d33bdb64a0a85344217f27e761`, egress `b4ef2d363fc310166ff345abd2967ba8612a7b5fba83a2c3d9e335bdd4c539d1`.
