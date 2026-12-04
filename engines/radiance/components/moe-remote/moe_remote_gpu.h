@@ -2,6 +2,7 @@
 #include "worker_plugin_config.h"
 
 #include "moe_lane_common.h"
+#include "native_iq8r_executor.h"
 #include "moe_lane_front.h"
 #include "moe_lane_gemm.h"
 #include "gemv_geometry.h"
@@ -155,6 +156,16 @@ public:
             if (gemv_w4h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on - packed f16 W4 decode GEMV\n");
             return true;
         }
+        if (fmt == MOE_FMT_IQ8R) {
+            if (native_registry_.load_plugin(plugin_path(), 0) != RAD_OK) return false;
+            moe_ = nullptr;
+            for (const auto& row : native_registry_.rows())
+                if (std::strcmp(row.info->name, "moe_gemm_i8a8") == 0) moe_ = row.info;
+            if (!moe_) return false;
+            dtype_ = "i8a8h";
+            weight_format_ = fmt;
+            return true;
+        }
         if (fmt != MOE_FMT_FP8_E4M3_BLOCK) {
             std::fprintf(stderr, "r3_moe_worker: no kernels for weight format %u\n", fmt);
             return false;
@@ -195,7 +206,7 @@ public:
                          s.hidden, s.intermediate, s.act_group);
             return false;
         }
-        if (block_lds_bytes_) {
+        if (block_lds_bytes_ && weight_format_ != MOE_FMT_IQ8R) {
             const auto gu = select_gemv<true>(gemv_, s.hidden, s.hidden, s.act_group);
             const auto dn = select_gemv<false>(gemv_, s.intermediate, s.intermediate, s.act_group);
             if (const auto* failed = std::get_if<gemv_geometry::Refuse>(&gu)) {
@@ -233,6 +244,8 @@ public:
         return n <= 1024 ? n : 0u;
     }
     ~Runner() {
+        for (auto& n : native_lanes_) if (n) (void)rad_stream_sync(n->executor.stream());
+        native_lanes_.clear();
         if (copy_event_) (void)hipEventDestroy(copy_event_);
         if (copy_stream_) {
             // Pinned H2D source and resident arena must outlive any queued
@@ -242,9 +255,15 @@ public:
         }
         if (move_host_) (void)hipHostFree(move_host_);
         for (auto& l : lane_) {
-            if (l.sample_start) (void)hipEventDestroy(l.sample_start);
-            if (l.sample_stop) (void)hipEventDestroy(l.sample_stop);
-            if (l.stream) (void)hipStreamDestroy(l.stream);
+            if (weight_format_ == MOE_FMT_IQ8R) {
+                for (auto event : {l.sample_start, l.sample_stop, l.stage[0], l.stage[1], l.stage[2], l.stage[3]})
+                    if (event) rad_event_destroy((RadEvent)event);
+                if (l.stream) rad_stream_destroy((RadStream)l.stream);
+            } else {
+                if (l.sample_start) (void)hipEventDestroy(l.sample_start);
+                if (l.sample_stop) (void)hipEventDestroy(l.sample_stop);
+                if (l.stream) (void)hipStreamDestroy(l.stream);
+            }
         }
         for (void* p : persistent_) if (p) (void)hipFree(p);
         if (plugin_opened_ && plugin_close_) plugin_close_();
@@ -283,6 +302,7 @@ public:
         if (!load_plugin()) return false;
         experts_.resize((size_t)model_.layers * experts());
         tables_.resize(size_t(r3::worker_tables::kGenerations) * model_.layers);
+        native_views_.resize(tables_.size());
         initial_locals_.assign(size_t(model_.layers)*experts(),-1);
         fixed_locals_.assign(size_t(model_.layers)*experts(),-1);
         /* hidden width and expert count are the container's; row capacity, top-k and group are the protocol's until negotiated */
@@ -324,6 +344,7 @@ public:
         const uint64_t tables = r3::worker_footprint::pointer_bank_bytes(footprint_shape());
         uint64_t lanes = 0;
         for (const LaneWork& w : lane_) lanes += lane_bytes(w);
+        for (const auto& n : native_lanes_) if (n) lanes += n->executor.arena_bytes();
         const auto plan = r3::worker_slots::budget_plan(budget, largest, n);
         *out = {largest, lanes, tables, r3::worker_footprint::slot_map_bytes(footprint_shape()), plan.expert_slots};
         return largest && plan.expert_slots > 0;
@@ -581,6 +602,16 @@ public:
             const uint32_t cls = lane_class(lane, lane_shape_.slots);
             LaneWork& w = lane_[lane];
             /* `open`: lanes that get a stream (a hardware queue); buffers only for an open lane of an enabled class. */
+            if (open[lane] && !w.stream && weight_format_ == MOE_FMT_IQ8R) {
+                RadStream stream = nullptr;
+                if (rad_stream_create(&stream, 0) != RAD_OK) return false;
+                w.stream = (hipStream_t)stream;
+                for (auto* event : {&w.sample_start, &w.sample_stop, &w.stage[0], &w.stage[1], &w.stage[2], &w.stage[3]}) {
+                    RadEvent native = nullptr;
+                    if (rad_event_create(&native) != RAD_OK) return false;
+                    *event = (hipEvent_t)native;
+                }
+            }
             if (open[lane] && !w.stream &&
                 (!hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "hipStreamCreate lane") ||
                  !hip_ok(hipEventCreate(&w.sample_start), "hipEventCreate lane start") ||
@@ -606,7 +637,7 @@ public:
                                                             cls == kSmallClasses) ||
                 !hip_ok(hipMemset(w.d_publish_limit.p, 0xff, sizeof(uint32_t)), "lane publish limit"))
                 return false;
-            if (!prepare_lane_scratch(w, rank, cap, routes) ||
+            if (!(weight_format_ == MOE_FMT_IQ8R ? prepare_native_lane(lane, cap) : prepare_lane_scratch(w, rank, cap, routes)) ||
                 !hip_ok(hipMemset(w.d_stats.p, 0, 3 * sizeof(uint64_t)), "zero lane stats"))
                 return false;
         }
@@ -658,9 +689,13 @@ public:
         std::vector<RadParam> aqp = {
             pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16")
         };
-        if (launch_on(had_quant_,
+        const RadKernelInfo* compare_quant = had_quant_;
+        if (weight_format_ == MOE_FMT_IQ8R)
+            for (const auto& row : native_registry_.rows())
+                if (std::strcmp(row.info->name, "had_quant_act_i8g") == 0) compare_quant = row.info;
+        if (launch_on(compare_quant,
                       { tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}),
-                        tensor(w.d_aq.p, RAD_F8E4M3, {rows, shape_.hidden}),
+                        tensor(w.d_aq.p, weight_format_ == MOE_FMT_IQ8R ? RAD_I8 : RAD_F8E4M3, {rows, shape_.hidden}),
                         tensor(w.d_as.p, RAD_F32, {rows, shape_.hidden / kGroup}) },
                       aqp, w.stream, w.scratch) < 0)
             return false;
@@ -682,6 +717,8 @@ public:
     /* rows: the fixed small-lane size (pre-queued), or the request's own row count on a large lane. */
     int enqueue_lane(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,
                      uint32_t rows, bool sample) {
+        if (weight_format_ == MOE_FMT_IQ8R)
+            return enqueue_native_lane(host_map, device_map, lane, sequence, rows, sample);
         using namespace r3::moe_shm;
         if (!host_map || !device_map || lane >= lane_.size() || sequence == 0 || rows == 0 ||
             rows > lane_[lane].cap_rows)
@@ -1193,7 +1230,7 @@ public:
         if (!w.sample_pending || r3::moe_shm::seq_after(w.sample_sequence, done_sequence))
             return true;
         float ms = 0.0f;
-        if (!hip_ok(hipEventElapsedTime(&ms, w.sample_start, w.sample_stop),
+        if (!hip_ok(lane_event_elapsed(&ms, w.sample_start, w.sample_stop),
                     "lane timing elapsed"))
             return false;
         *sampled_us += (double)ms * 1000.0;
@@ -1204,7 +1241,7 @@ public:
         bool complete_stages = true;
         for (int i = 0; i <= LaneWork::kStages; ++i) {
             float part = 0.0f;
-            if (hipEventElapsedTime(&part, mark[i], mark[i + 1]) == hipSuccess) {
+            if (lane_event_elapsed(&part, mark[i], mark[i + 1]) == hipSuccess) {
                 w.stage_us[i] += (double)part * 1000.0;
                 stage_total += (double)part * 1000.0;
             } else complete_stages = false;
@@ -1308,6 +1345,12 @@ public:
     }
 
 private:
+    hipError_t lane_event_elapsed(float* ms, hipEvent_t start, hipEvent_t stop) const {
+        if (weight_format_ == MOE_FMT_IQ8R)
+            return rad_event_elapsed_ms((RadEvent)start, (RadEvent)stop, ms) == RAD_OK ? hipSuccess : hipErrorUnknown;
+        return hipEventElapsedTime(ms, start, stop);
+    }
+#include "native_iq8r_lane.h"
     const Container& model_;
     std::string arch_;
     uint32_t block_lds_bytes_ = 0;
@@ -1331,6 +1374,14 @@ private:
     const char* dtype_ = kDtype;
     std::vector<Expert> experts_;
     std::vector<LayerTables> tables_;
+    rad::Registry native_registry_;
+    struct NativeLane {
+        r3::NativeHelperExecutor executor;
+        std::vector<int32_t> ids;
+        std::vector<uint16_t> weights;
+    };
+    std::vector<std::unique_ptr<NativeLane>> native_lanes_;
+    std::vector<std::vector<Expert>> native_views_;
     std::vector<uint8_t> layer_loaded_;
     std::vector<void*> persistent_;
     static uint64_t lane_bytes(const LaneWork& w) {
@@ -1518,6 +1569,12 @@ private:
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
         const int64_t width = mid_w();
+        if (weight_format_ == MOE_FMT_IQ8R) {
+            if (nc % 128) return false;
+            *code = nr * nc;
+            *scale = nr * (nc / 128) * sizeof(uint16_t);
+            return true;
+        }
         if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {   // one byte a weight, one bf16 scale a 128x128 tile
             const int64_t rows = gate_up ? 2 * width : nr, cols = gate_up ? nc : width;
             if (gate_up ? (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden)
@@ -1592,12 +1649,14 @@ private:
     std::vector<RadParam> layout_params(const RadFileEntry* e, bool gate_up) const {
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
-        return {
+        std::vector<RadParam> params = {
             pi("M", 1), pi("N", nr), pi("K", nc), pi("N_odd", nr), pi("K_odd", nc),
             pi("parts", gate_up ? 2 : 1), pi("n_expert", experts()),
             pi("top_k", shape_.top_k), pi("group", kGroup),
             ps("a_order", gate_up ? "token" : "sorted"), ps("dtype", dtype_)
         };
+        if (weight_format_ == MOE_FMT_IQ8R) params.push_back(pi("a_group", kGroup));
+        return params;
     }
 
     bool plan_weight(const RadFileEntry* e, bool gate_up, WeightPlan* out) {
@@ -1605,14 +1664,17 @@ private:
         const RadEncoding* enc = model_.encoding(e);
         if (!enc || !rad_enc_valid(enc)) return false;
         out->params = layout_params(e, gate_up);
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {   // E4M3 codes and one bf16 scale plane, in the layout the kernel reads
+        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK || weight_format_ == MOE_FMT_IQ8R) {   // Native identity planes and one bf16 scale plane, in the layout the kernel reads
             const int c = rad_enc_find(enc, "codes"), sc = rad_enc_find_level(enc, "scale", 0);
             if (c < 0 || sc < 0) return false;
             /* the identity layout is right only if the planes ARE the kernel's: E4M3 codes one byte a weight, a bf16 scale a 128x128 tile,
              * nothing else (no zero point, table, transform or second scale level) */
-            if (enc->n_planes != 2 || enc->plane[c].dtype != RAD_F8E4M3 || enc->plane[c].block[1] != 1 ||
-                enc->plane[sc].dtype != RAD_BF16 || enc->plane[sc].kind != RAD_PLANE_TILED || enc->plane[sc].block[0] != 128 ||
-                enc->plane[sc].block[1] != 128 || std::strlen(enc->transform) != 0) return false;
+            const bool i8 = weight_format_ == MOE_FMT_IQ8R;
+            if (enc->n_planes != 2 || enc->plane[c].dtype != (i8 ? RAD_I8 : RAD_F8E4M3) ||
+                (i8 && enc->plane[c].block[0] != 1) || enc->plane[c].block[1] != 1 ||
+                enc->plane[sc].dtype != RAD_BF16 || enc->plane[sc].kind != RAD_PLANE_TILED ||
+                enc->plane[sc].block[0] != (i8 ? 1 : 128) || enc->plane[sc].block[1] != 128 ||
+                std::strcmp(enc->transform, i8 ? "fwht128" : "") != 0) return false;
             int64_t rows = 1, cols = 1;
             rad_enc_view(e->rank, e->shape, &rows, &cols);
             int64_t pr = 0, pc = 0;
@@ -1691,7 +1753,7 @@ private:
         }
         int64_t nr = 1, nc = 1;
         rad_enc_view(e->rank, e->shape, &nr, &nc);
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {
+        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK || weight_format_ == MOE_FMT_IQ8R) {
             /* the container's planes ARE the kernel's layout (fp8a8's hook is the checkpoint's own row-major bytes): no relayout */
             std::vector<uint8_t> code, scale;
             RadTensor ct = p.code_planes[0], st = p.scale_planes[0];
@@ -1805,6 +1867,12 @@ private:
             if (es >= 0) slot_map[e] = (uint16_t)es;
         }
 
+        if (weight_format_ == MOE_FMT_IQ8R) {
+            auto& views = native_views_[r3::worker_tables::table_index(generation,l,model_.layers)];
+            views.assign(experts(), Expert{});
+            for (uint32_t e = 0; e < experts(); ++e)
+                if (slot_of_expert[e] >= 0) views[e] = experts_[size_t(l) * experts() + e];
+        }
         LayerTables& lt = tables_[r3::worker_tables::table_index(generation,l,model_.layers)];
         lt.gu_code_dtype = gu_code_dtype_; lt.gu_scale_dtype = gu_scale_dtype_;
         lt.dn_code_dtype = dn_code_dtype_; lt.dn_scale_dtype = dn_scale_dtype_;

@@ -340,9 +340,10 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
             break;
         }
 
+        if (gpu.weight_format() == MOE_FMT_IQ8R) store(&h->lane[lane].request_sequence, sequence);
         /* Queue the production lane before publishing the sequence, as the service worker does. */
         const int erc = gpu.enqueue_lane(map, dev_map, lane, sequence,
-                                         lane_is_small(lane, h->slot_count) ? h->small_class_rows[lane_class(lane, h->slot_count)] : rows, false);
+                                         lane_is_small(lane, h->slot_count) ? h->small_class_rows[lane_class(lane, h->slot_count)] : rows, gpu.weight_format() == MOE_FMT_IQ8R);
         if (erc != 0) {
             std::fprintf(stderr, "r3_moe_worker: --compare lane rank %u enqueue failed rc=%d\n",
                          rank, erc);
@@ -357,6 +358,15 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
                          rank, q->status, load(&h->lane[lane].done_sequence));
             bad = true;
             break;
+        }
+        if (gpu.weight_format() == MOE_FMT_IQ8R) {
+            double us = 0; uint64_t samples = 0;
+            if (!gpu.collect_lane_timing(lane, sequence, &us, &samples) || samples != 1) {
+                bad = true;
+                break;
+            }
+            std::printf("native_iq8r_request layer %u rows %u device_us=%.3f samples=%llu\n",
+                        layer, rows, us, (unsigned long long)samples);
         }
         /* The helper's per-token rows, taken before the host reference rewrites the same slot. */
         const uint16_t* res = ptr<uint16_t>(map, h->result_offset[result_index(rank, q->consumer)]);
@@ -397,7 +407,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         }
 
         std::vector<uint16_t> want_route;
-        const int hrc = gpu.weight_format() == MOE_FMT_FP8_E4M3_BLOCK ? compute_host_engine_fp8(model, map, q, &want_route)
+        const int hrc = gpu.weight_format() != MOE_FMT_W4NL64 ? compute_host_engine_quantized(model, map, q, &want_route)
                                                                       : compute_host_engine(model, map, q, &want_route);
         if (hrc != 0 || want_route.size() != (size_t)nr * hid) {
             std::fprintf(stderr,

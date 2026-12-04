@@ -1,0 +1,22 @@
+{
+  "change-class": "audit",
+  "event-id": "chg_20261204_201207_native-iq8r-request-experiment_7570",
+  "files": [
+    "docs/evidence/RUM19-native-helper-iq8r-formats/README.md",
+    "docs/evidence/RUM19-native-helper-iq8r-formats/receipt.json",
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/active/patching-radiance-upstream/RUM22.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RUM16",
+    "RUM19",
+    "RUM22",
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record native IQ8R request-bound scratch proof at Qwen4 full candidate D2048/F512/E256/top-k8 on host/gfx1030/gfx1201, unchanged F1C scalar projection/gather gate and same-ISA bit equality at rows1/8/512, request timing and masked worker/mailbox/component/core/lab validation. Document absent IQ8R helper admission/device views, E4M3-only mailbox and unfinished dynamic-layer/generation integration. Production +0/-0; W4NL64 and block-FP8 Runner unchanged; NOT READY, no actual engine/helper start or capability dispatch implemented.",
+  "timestamp-utc": "2026-12-04T20:12:07.227530Z",
+  "user-summary-candidate": "Native IQ8R request experiments pass scalar and binding checks on both helper GPU families, but production helper format dispatch remains unfinished. Existing Flash-Next execution is unchanged."
+}
