@@ -57,7 +57,9 @@ class Vtp42PatchTests(unittest.TestCase):
             for hook in ("gov_.gate(", "gov_reserved_ = false;", "gov_.full(prefill_load(false)"):
                 self.assertIn(hook, scheduler)
             self.assertIn('"--prefill-governor"', (root / "core/config.cpp").read_text())
-            self.assertIn("struct PrefillGovernor", (root / "core/sched/prefill_governor.h").read_text())
+            self.assertFalse((root / "core/sched/prefill_governor.h").exists())
+            self.assertIn('#include "prefill_scheduler.inc"', scheduler)
+            self.assertIn("struct PrefillGovernor", (ROOT / "engines/radiance/components/scheduling/bc_prefill_governor.h").read_text())
 
 
 if __name__ == "__main__":
