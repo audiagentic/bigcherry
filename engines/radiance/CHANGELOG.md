@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.20.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.4...bc-radiance-2041.20.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** run IQ8R expert helpers on the native executor ([#2228](https://github.com/audiagentic/bigcherry/issues/2228)) ([f875df6](https://github.com/audiagentic/bigcherry/commit/f875df68b52d065ff708d5ebb3f0a8431f484365))
+
 ## [2041.19.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.3...bc-radiance-2041.19.4) (2026-12-04)
 
 
