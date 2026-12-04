@@ -1,0 +1,141 @@
+{
+  "bf16_baseline": {
+    "exit": 0,
+    "bytes": 370176,
+    "sha256": "3f54b6ebdda928a31c9b700d499f565894e385c2c13a4946fb53d05864c5b547"
+  },
+  "bf16_adapter": {
+    "exit": 0,
+    "bytes": 370176,
+    "sha256": "3f54b6ebdda928a31c9b700d499f565894e385c2c13a4946fb53d05864c5b547"
+  },
+  "iq8r_baseline": {
+    "exit": 0,
+    "bytes": 185600,
+    "sha256": "e98e88c03e31873e21743c665e30c16bba3aa4511f5f1cc39fbfb92bfb7126e3"
+  },
+  "iq8r_adapter": {
+    "exit": 0,
+    "bytes": 185600,
+    "sha256": "e98e88c03e31873e21743c665e30c16bba3aa4511f5f1cc39fbfb92bfb7126e3"
+  },
+  "scope": "Historical F1 native fixtures. Baseline is native fixture, NOT legacy Runner.",
+  "inputs": [
+    {
+      "name": "native_helper_executor.h",
+      "bytes": 733,
+      "sha256": "6aacc1da55cd78c5f5f0ced60be1cb7e415b962cc8922690302a0656f0636251"
+    },
+    {
+      "name": "bf16_baseline.cpp",
+      "bytes": 27542,
+      "sha256": "afcb66c514f908963b78871f48794fa087736fa920f6c8d148d32c7176de06b8"
+    },
+    {
+      "name": "bf16_adapter.cpp",
+      "bytes": 27606,
+      "sha256": "6f880009eab8d048c02ae5667fd42b83a14a94ae3e377a05f779935e95d70804"
+    },
+    {
+      "name": "iq8r_baseline.cpp",
+      "bytes": 21450,
+      "sha256": "f4a3b1a29d3e3edbae2933afd6e8c79da00970ffefce345ae19bee826f76f255"
+    },
+    {
+      "name": "iq8r_adapter.cpp",
+      "bytes": 21514,
+      "sha256": "63d1bc2f54cff80362e8069d700dde417308361dc74e07948c60f4dd0ce465c3"
+    },
+    {
+      "name": "librad_core.a",
+      "bytes": 24561132,
+      "sha256": "a690738f722971813dda7316004bae3d6231781291f82aec467a8723444f6d6d"
+    },
+    {
+      "name": "libref.so",
+      "bytes": 3567440,
+      "sha256": "1c481e5a0a11f32fd30870f4db398e7e363b70254f51ed47ec60e22d9b7e55e2"
+    },
+    {
+      "name": "libavx.so",
+      "bytes": 11407416,
+      "sha256": "112ab9b777b9e4f82980521a584fde4ccc0c1a496a78fc1de5a828b529b16a99"
+    },
+    {
+      "name": "7b60e5f2177b0c7ad5c930824a48c6ec.metadata.json",
+      "bytes": 8488,
+      "sha256": "0387805bc256dccda3ebca1785ff58fc010c33434403d8989e1d24a9f0fbfa52"
+    }
+  ],
+  "decision": "NOT READY",
+  "production_code_added": 0,
+  "production_code_removed": 0,
+  "direct_byte_comparison": {
+    "bf16": true,
+    "iq8r": true
+  },
+  "validation": {
+    "masked_core_lab": {
+      "passed": 1220,
+      "skipped": 19,
+      "subtests_passed": 435
+    },
+    "component_host": {
+      "passed": 55,
+      "excluded": [
+        "r3_moe_factory_bind_test",
+        "r3_route_compact_test",
+        "r3_ticket_replay_test"
+      ]
+    },
+    "native_graph": {
+      "source_materialization_id": "7b60e5f2177b0c7ad5c930824a48c6ec",
+      "source_classification": "experimental",
+      "release_matched": false,
+      "configure_exit": 0,
+      "rad_core_build_exit": 0,
+      "hip_compile_targets": [
+        "gfx1030"
+      ],
+      "device_execution": false
+    }
+  },
+  "logs": [
+    {
+      "name": "masked-tests.log",
+      "sha256": "a67e43df1149f159ce834a75cf16d4525d043e6cbaa1f9cd545cddd8460f4d97"
+    },
+    {
+      "name": "component-build.log",
+      "sha256": "2f43775ba3d336e9f875eb7b7de27aa43a3c9d676b17c8c8710e5c8cc47c1891"
+    },
+    {
+      "name": "component-tests.log",
+      "sha256": "36e9e3951ddd05d6b70d5e236bc0c58ed7bed2ca9a15e70432237a0ac650d5c9"
+    },
+    {
+      "name": "configure.log",
+      "sha256": "5c81656bac42317eac7ea7852ffe5fdf5bb1dc3193c12afe207d4985935687b1"
+    },
+    {
+      "name": "core-build.log",
+      "sha256": "76c142f1a217fcbf5d27635ef5159693cd87bb6ffdf47a751e012d7c7a0351b1"
+    },
+    {
+      "name": "bf16_baseline-run.log",
+      "sha256": "5822a36c058b1d5e155e44ba75a1b897064e936561fe7a5df0d4e3500bc80488"
+    },
+    {
+      "name": "bf16_adapter-run.log",
+      "sha256": "dfab05832182e999007dfe1d9e67836b6974fe7d922a17487bfec45abd74c05d"
+    },
+    {
+      "name": "iq8r_baseline-run.log",
+      "sha256": "7e87119a9c88b9ca3f8296480669a473d1ced18848af5d3c51d2511ba25dccce"
+    },
+    {
+      "name": "iq8r_adapter-run.log",
+      "sha256": "aca70b3a541be2eb5336ca4c8f53c1903cf8d272f83d924e24ddf7ccb27d436b"
+    }
+  ]
+}

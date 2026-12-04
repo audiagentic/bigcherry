@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_183059_document-the-native-helper-mig_3836",
+  "files": [
+    "docs/evidence/2026-12-05-native-helper-adapter/README.md",
+    "docs/evidence/2026-12-05-native-helper-adapter/host-probe.json",
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/patching-radiance-upstream/reviews/RUM19/RV9819.md"
+  ],
+  "plan-item-ids": [
+    "RUM16",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record A3 NOT READY evidence: scratch native Ctx/MoeQ binding preserves historical BF16/IQ8R native fixture bytes, but no BF16/host Runner baseline exists and the request adapter/production consumers remain unmigrated. Masked core/lab and 55 scoped component host tests pass; experimental cached native graph configures and rad_core compiles including gfx1030 HIP objects without device execution. No production code change or contraction; no release/helper parity claim.",
+  "timestamp-utc": "2026-12-04T18:30:59.446768Z",
+  "user-summary-candidate": "Document the native helper migration's remaining execution and parity work; no runtime behavior changes."
+}
