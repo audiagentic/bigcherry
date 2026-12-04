@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.19.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.3...bc-radiance-2041.19.4) (2026-12-04)
+
+
+### Fixes
+
+* **serving:** drop MemFree admission floor ([#2218](https://github.com/audiagentic/bigcherry/issues/2218)) ([3f8a52c](https://github.com/audiagentic/bigcherry/commit/3f8a52c2c7ce9f2be8d7831418f8730a8d5c8759))
+
 ## [2041.19.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.2...bc-radiance-2041.19.3) (2026-12-04)
 
 
