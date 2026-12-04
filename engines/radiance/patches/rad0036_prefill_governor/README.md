@@ -3,7 +3,7 @@
 ## Summary
 
 VTP42 puts the scheduler's prefill admission and ordering policy behind one engine option and one header,
-`core/sched/prefill_governor.h`, so a policy can be swapped or added without new options or new scheduler code
+`components/scheduling/bc_prefill_governor.h`, so a policy can be swapped or added without new options or new scheduler code
 paths. The spec is `kind=K;key=value;...`:
 
 | key | meaning |
@@ -75,3 +75,12 @@ Mechanics: tools/tests/patch/test_vtp42_prefill_governor.py passes and patch-lin
 Activation: the -long configs serve with `--prefill-governor kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000` (owner decision 2026-11-16); the arms of docs/evidence/2026-11-16-vtp42-prefill-governor/README.md differ only in that spec and show different admission behaviour (15/218 s waits for B, 3-5 s for X).
 Identity: one-stream greedy text sha identical under the default budget spec (2 starts) and kind=arrival at 302, 1085 and 4019 prompt tokens, 128 new tokens (prq-rad0036/ident, 2026-11-16); the governor only orders and admits prefill work, so a lone stream is unchanged by construction (this is weak evidence under contention).
 A/B: hardware, eight ~100k prompts plus waves of ~450/4k/8k/16k: 100k mean first token 299 -> 227 s (-24%), last 100k 477 -> 388 s, mid-size first-token times held at 3-28 s, every request 200, no preemptions (VTP42 evidence README, two starts an arm); 4 decode streams beside the mix: 16.6 chunks/s (~4.15/stream) against 10.35 (~2.59/stream) under the cap spec, +60%, gap p50 ~44 ms both, 100k mean 279 vs 330 s (prq-rad0036/mix, two starts an arm, 0 preemptions). Not measured: fp8 -long, a steady arrival stream.
+
+### Component ownership
+
+`components/scheduling/bc_prefill_governor.h` owns the governor policy and parser;
+`prefill_scheduler.inc` owns the scheduler-private request key and load observations.
+The managed patch attaches these through `BC_SCHEDULING_CMAKE`. `Scheduler::init`
+still parses and logs the policy; Scheduler retains the clock, reservation and all
+request/plan state. Config, serving settings, admission rollback and metrics keep
+their existing behavior. This is an internal source component, with no plugin ABI.

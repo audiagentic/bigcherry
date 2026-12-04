@@ -190,13 +190,13 @@
   "totals": {
     "composed_patches": 49,
     "edits": 876,
-    "anchors": 846,
-    "upstream_anchors": 814,
+    "anchors": 847,
+    "upstream_anchors": 815,
     "created_target_anchors": 32,
-    "anchor_sites": 864,
-    "anchor_bytes": 156843,
-    "inserted_bytes": 785965,
-    "created_edits": 30,
+    "anchor_sites": 865,
+    "anchor_bytes": 156896,
+    "inserted_bytes": 778707,
+    "created_edits": 29,
     "upstream_files": 100
   },
   "patches": [
@@ -582,6 +582,52 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0036_prefill_governor",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/CMakeLists.txt",
+        "core/config.cpp",
+        "core/rad_core.h",
+        "core/sched/metrics.h",
+        "core/sched/scheduler.cpp",
+        "core/sched/scheduler.h",
+        "core/server/adapters.h",
+        "core/server/iface.h",
+        "core/server/metrics.cpp",
+        "core/server/metrics.h",
+        "tests/config_test.cpp",
+        "tests/sched_test.cpp"
+      ],
+      "upstream_files": [
+        "core/CMakeLists.txt",
+        "core/config.cpp",
+        "core/rad_core.h",
+        "core/sched/metrics.h",
+        "core/sched/scheduler.cpp",
+        "core/sched/scheduler.h",
+        "core/server/adapters.h",
+        "core/server/iface.h",
+        "core/server/metrics.cpp",
+        "core/server/metrics.h",
+        "tests/config_test.cpp",
+        "tests/sched_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 30,
+      "anchors": 30,
+      "upstream_anchors": 30,
+      "created_target_anchors": 0,
+      "anchor_sites": 30,
+      "anchor_bytes": 8113,
+      "inserted_bytes": 30756,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0055_step_phase_trace",
       "sources": [
         "radiance-diag"
@@ -657,53 +703,6 @@
       "anchor_bytes": 16441,
       "inserted_bytes": 21407,
       "created_edits": 0
-    },
-    {
-      "patch": "rad0036_prefill_governor",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "core/config.cpp",
-        "core/rad_core.h",
-        "core/sched/metrics.h",
-        "core/sched/prefill_governor.h",
-        "core/sched/scheduler.cpp",
-        "core/sched/scheduler.h",
-        "core/server/adapters.h",
-        "core/server/iface.h",
-        "core/server/metrics.cpp",
-        "core/server/metrics.h",
-        "tests/config_test.cpp",
-        "tests/sched_test.cpp"
-      ],
-      "upstream_files": [
-        "core/config.cpp",
-        "core/rad_core.h",
-        "core/sched/metrics.h",
-        "core/sched/scheduler.cpp",
-        "core/sched/scheduler.h",
-        "core/server/adapters.h",
-        "core/server/iface.h",
-        "core/server/metrics.cpp",
-        "core/server/metrics.h",
-        "tests/config_test.cpp",
-        "tests/sched_test.cpp"
-      ],
-      "created_files": [
-        "core/sched/prefill_governor.h"
-      ],
-      "edits": 30,
-      "anchors": 29,
-      "upstream_anchors": 29,
-      "created_target_anchors": 0,
-      "anchor_sites": 29,
-      "anchor_bytes": 8060,
-      "inserted_bytes": 38014,
-      "created_edits": 1
     },
     {
       "patch": "rad0080_tier_host_tokens",
@@ -1985,7 +1984,7 @@
       "anchors": 44,
       "anchor_sites": 44,
       "anchor_bytes": 7339,
-      "inserted_bytes": 15549,
+      "inserted_bytes": 15546,
       "patch_count": 13
     },
     {
@@ -2216,7 +2215,7 @@
       "anchors": 22,
       "anchor_sites": 22,
       "anchor_bytes": 4520,
-      "inserted_bytes": 13135,
+      "inserted_bytes": 11573,
       "patch_count": 5
     },
     {
@@ -2316,7 +2315,7 @@
       "anchors": 11,
       "anchor_sites": 11,
       "anchor_bytes": 770,
-      "inserted_bytes": 4203,
+      "inserted_bytes": 4206,
       "patch_count": 4
     },
     {
@@ -2359,6 +2358,20 @@
       "anchor_sites": 5,
       "anchor_bytes": 322,
       "inserted_bytes": 29506,
+      "patch_count": 4
+    },
+    {
+      "path": "core/CMakeLists.txt",
+      "patch_ids": [
+        "rad0036_prefill_governor",
+        "rad0055_step_phase_trace",
+        "rad0070_managed_native_entry",
+        "rad0082_kv_cache_method"
+      ],
+      "anchors": 4,
+      "anchor_sites": 4,
+      "anchor_bytes": 281,
+      "inserted_bytes": 2752,
       "patch_count": 4
     },
     {
@@ -2581,19 +2594,6 @@
       "anchor_sites": 4,
       "anchor_bytes": 791,
       "inserted_bytes": 2014,
-      "patch_count": 3
-    },
-    {
-      "path": "core/CMakeLists.txt",
-      "patch_ids": [
-        "rad0055_step_phase_trace",
-        "rad0070_managed_native_entry",
-        "rad0082_kv_cache_method"
-      ],
-      "anchors": 3,
-      "anchor_sites": 3,
-      "anchor_bytes": 228,
-      "inserted_bytes": 2537,
       "patch_count": 3
     },
     {
