@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.19.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.2...bc-radiance-2041.19.3) (2026-12-04)
+
+
+### Fixes
+
+* **serving:** admit fractional reserve in sealed inspector reports ([#2215](https://github.com/audiagentic/bigcherry/issues/2215)) ([d6f47b8](https://github.com/audiagentic/bigcherry/commit/d6f47b86e8943568cf8d7069e70e2f3dea70c45d))
+
 ## [2041.19.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.19.1...bc-radiance-2041.19.2) (2026-12-04)
 
 
