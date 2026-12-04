@@ -4,7 +4,6 @@
 #include <cstddef>
 
 namespace r3 { namespace route_sidecar { struct HostState; }}
-namespace r3 { namespace route_snapshot { struct Storage; }}
 
 struct R3MoeShadowLayerStats {
     uint64_t rows = 0;
@@ -101,7 +100,6 @@ struct R3MoeMailboxDevice {
     const uint8_t* owner[2]{};  /* fixed pointers, indexed by this pass's ticket */
     const R3MoeOwnerBinding* owner_binding = nullptr; /* device-resident metadata per slot */
     r3::route_sidecar::HostState* sidecar_host = nullptr; /* host-only, serialized; never dereference on GPU */
-    r3::route_snapshot::Storage* snapshot = nullptr; /* host descriptor of generation-owned device storage */
     StepTicket* ticket = nullptr;  /* fixed device address, independent per engine rank */
     ConsumptionStamp* consumed = nullptr;  /* mapped coherent rank-local completion ring (seal kernel writes) */
     ConsumptionStamp* stamps = nullptr;    /* device-memory counting ring, same index */

@@ -6,7 +6,6 @@
 #include "admission_completion.h"
 #include "admission_ledger.h"
 #include "route_sidecar_state.h"
-#include "route_sidecar_device.h"
 #include "generation_close.h"
 #include "engine_admission_gate.h"
 #include "engine_rank_coordinator.h"
@@ -48,7 +47,6 @@ using namespace r3::moe_shm;
 
 struct RankState {
     R3MoeMailboxDevice dev{};
-    r3::route_snapshot::Storage snapshot{};
     int device = -1;
     uint8_t* owner[2]{};
     R3MoeOwnerBinding* owner_binding = nullptr;
@@ -591,10 +589,6 @@ void free_owner_generations(RankState& s) {
  * a failed attach has only its private owner-upload stream to drain. */
 void release_rank(RankState& s, RankCompletion& completion) {
     completion.release();
-    if (s.snapshot.parents) (void)hipFree(s.snapshot.parents);
-    if (s.snapshot.passes) (void)hipFree(s.snapshot.passes);
-    if (s.snapshot.cells) (void)hipFree(s.snapshot.cells);
-    if (s.snapshot.publications) (void)hipFree(s.snapshot.publications);
     free_owner_generations(s);
     if (s.heat_host) (void)hipHostFree(s.heat_host);
     if (s.dev.shadow_first) (void)hipFree(s.dev.shadow_first);
@@ -1316,25 +1310,6 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
         !hip_ok(hipEventSynchronize(s.owner_event[active_slot]),
                 "finish bootstrap owner upload"))
         return RAD_E_DEVICE;
-    // The declaring owner supplies all bounds before rank/tape setup. Storage
-    // shares F3-A parent-ring lifetime; only a newly bound ticket can reuse it.
-    const auto& budget = g.route_state.arena.budget();
-    size_t pb=0, sb=0, cb=0, bb=0;
-    if (!g.route_state.arena.configured() ||
-        !r3::route_snapshot::bytes(budget.parents,budget.passes,budget.routes,budget.helpers,pb,sb,cb,bb))
-        return RAD_E_STATE;
-    auto& snapshot = s.snapshot;
-    snapshot.parent_capacity=budget.parents; snapshot.pass_capacity=budget.passes;
-    snapshot.cell_capacity=budget.routes; snapshot.helpers=budget.helpers;
-    snapshot.parent_rows=budget.parent_rows; snapshot.top_k=budget.top_k;
-    snapshot.ranks=budget.ranks; snapshot.layers=budget.layers;
-    snapshot.lanes=g.hdr->counts.lanes; snapshot.ring_slots=kLaneSlots; snapshot.hidden=g.hdr->hidden;
-    if (!hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.parents),pb), "snapshot parents") ||
-        !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.passes),sb), "snapshot passes") ||
-        !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.cells),cb), "snapshot cells") ||
-        !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.publications),bb), "snapshot bindings") ||
-        !hip_ok(hipMemset(snapshot.parents,0,pb), "initialize snapshot parents")) return RAD_E_DEVICE;
-    s.dev.snapshot=&snapshot;
     r3::moe_shm::v26::gpu::Scratch scratch{};
     r3::moe_shm::v26::gpu::FinishLaunch finish{};
     int max_threads = 0;
