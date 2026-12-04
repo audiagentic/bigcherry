@@ -73,15 +73,9 @@ public:
         registry_ = &registry;
         return RAD_OK;
     }
-    // Bind the helper's already laid-out, device-resident weight views. The
-    // callback receives native view metadata, including source and selectors.
-    int bind(const std::function<void*(const rad::WeightInfo&)>& weights,
-             RadStream stream, int device) {
-        for (size_t i = 1; i < program_.weights.size(); ++i) {
-            auto& w = program_.weights[i];
-            w.ptr = weights(w);
-            if (!w.ptr) return RAD_E_INVAL;
-        }
+    // Reserve the native arena and pointer tables before expert selection.
+    // Residency supplies weight views only when a request binds its generation.
+    int prepare(RadStream stream, int device) {
         rad::CtxDesc d{};
         d.program = &program_;
         d.registry = registry_;

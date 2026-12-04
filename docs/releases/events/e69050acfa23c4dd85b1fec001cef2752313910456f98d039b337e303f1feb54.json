@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_210536_improve-native-iq2-helper-star_8249",
+  "files": [
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Prepare native IQ2 Ctx arenas and pointer tables during lane preparation before worker expert selection and memory admission, replacing lazy first-request allocation. Include measured prepared allocation delta in worker fit; use native queues/events and registered host addresses, and resolve inert borrowed view once per request. Serving-side pre-split native sizing and full start qualification remain pending.",
+  "timestamp-utc": "2026-12-04T21:05:36.008485Z",
+  "user-summary-candidate": "Improve native IQ2 helper startup memory admission and request stream handling; hardware and full serving qualification remain incomplete."
+}

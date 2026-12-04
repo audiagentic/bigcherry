@@ -16,7 +16,6 @@
 #include "worker_move_slots.h"
 #include "worker_generation_tables.h"
 #include "worker_bootstrap_timing.h"
-#include "worker_footprint.h"
 #include <memory>
 #include <deque>
 #include "rad_abi_layout.h"
@@ -252,9 +251,9 @@ public:
         }
         if (move_host_) (void)hipHostFree(move_host_);
         for (auto& l : lane_) {
-            if (l.sample_start) (void)hipEventDestroy(l.sample_start);
-            if (l.sample_stop) (void)hipEventDestroy(l.sample_stop);
-            if (l.stream) (void)hipStreamDestroy(l.stream);
+            for (auto e : {l.sample_start, l.sample_stop, l.stage[0], l.stage[1], l.stage[2], l.stage[3]})
+                if (e) { if (native_format()) rad_event_destroy(reinterpret_cast<RadEvent>(e)); else (void)hipEventDestroy(e); }
+            if (l.stream) { if (native_format()) rad_stream_destroy(reinterpret_cast<RadStream>(l.stream)); else (void)hipStreamDestroy(l.stream); }
         }
         for (void* p : persistent_) if (p) (void)hipFree(p);
         if (plugin_opened_ && plugin_close_) plugin_close_();
@@ -334,6 +333,7 @@ public:
         const uint64_t tables = r3::worker_footprint::pointer_bank_bytes(footprint_shape());
         uint64_t lanes = 0;
         for (const LaneWork& w : lane_) lanes += lane_bytes(w);
+        lanes = std::max(lanes, prepared_lane_bytes_);
         const auto plan = r3::worker_slots::budget_plan(budget, largest, n);
         *out = {largest, lanes, tables, r3::worker_footprint::slot_map_bytes(footprint_shape()), plan.expert_slots};
         return largest && plan.expert_slots > 0;
@@ -591,15 +591,14 @@ public:
             const uint32_t cls = lane_class(lane, lane_shape_.slots);
             LaneWork& w = lane_[lane];
             /* `open`: lanes that get a stream (a hardware queue); buffers only for an open lane of an enabled class. */
-            if (open[lane] && !w.stream &&
-                (!hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "hipStreamCreate lane") ||
-                 !hip_ok(hipEventCreate(&w.sample_start), "hipEventCreate lane start") ||
-                 !hip_ok(hipEventCreate(&w.sample_stop), "hipEventCreate lane stop") ||
-                 !hip_ok(hipEventCreate(&w.stage[0]), "hipEventCreate lane stage") ||
-                 !hip_ok(hipEventCreate(&w.stage[1]), "hipEventCreate lane stage") ||
-                 !hip_ok(hipEventCreate(&w.stage[2]), "hipEventCreate lane stage") ||
-                 !hip_ok(hipEventCreate(&w.stage[3]), "hipEventCreate lane stage")))
-                return false;
+            if (open[lane] && !w.stream) {
+                if (native_format()) {
+                    if (rad_stream_create(reinterpret_cast<RadStream*>(&w.stream), 0) != RAD_OK) return false;
+                } else if (!hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "create lane stream")) return false;
+                for (auto* event : {&w.sample_start, &w.sample_stop, &w.stage[0], &w.stage[1], &w.stage[2], &w.stage[3]})
+                    if (native_format() ? rad_event_create(reinterpret_cast<RadEvent*>(event)) != RAD_OK :
+                        !hip_ok(hipEventCreate(event), "create lane event")) return false;
+            }
             if (!open[lane] || (cls < kSmallClasses && cls >= class_count_)) {   /* not ours or disabled: no buffers, no worker */
                 w.cap_rows = 0;
                 continue;
@@ -616,7 +615,8 @@ public:
                                                             cls == kSmallClasses) ||
                 !hip_ok(hipMemset(w.d_publish_limit.p, 0xff, sizeof(uint32_t)), "lane publish limit"))
                 return false;
-            if (!prepare_lane_scratch(w, rank, cap, routes) ||
+            if ((native_format() && !prepare_native_lane(lane)) ||
+                !prepare_lane_scratch(w, rank, cap, routes) ||
                 !hip_ok(hipMemset(w.d_stats.p, 0, 3 * sizeof(uint64_t)), "zero lane stats"))
                 return false;
         }
@@ -636,6 +636,8 @@ public:
                 return false;
             }
         }
+        if (!hip_ok(hipMemGetInfo(&free_bytes, &total_bytes), "hipMemGetInfo after lane preparation")) return false;
+        prepared_lane_bytes_ = free_before_lanes_ > free_bytes ? free_before_lanes_ - free_bytes : 0;
         return true;
     }
     r3::worker_footprint::Shape footprint_shape() const {
@@ -658,6 +660,7 @@ public:
         using namespace r3::moe_shm;
         if (!host_map || !activation || lane >= lane_.size() || rows == 0 || rows > lane_[lane].cap_rows)
             return false;
+        if (native_format()) return true; // the harness already published native BF16
         const uint32_t rank = lane % lane_shape_.slots;
         LaneWork& w = lane_[lane];
         const size_t xbytes = (size_t)rows * shape_.hidden * sizeof(uint16_t);
@@ -1204,7 +1207,7 @@ public:
         if (!w.sample_pending || r3::moe_shm::seq_after(w.sample_sequence, done_sequence))
             return true;
         float ms = 0.0f;
-        if (!hip_ok(hipEventElapsedTime(&ms, w.sample_start, w.sample_stop),
+        if (!hip_ok(lane_event_elapsed(&ms, w.sample_start, w.sample_stop),
                     "lane timing elapsed"))
             return false;
         *sampled_us += (double)ms * 1000.0;
@@ -1216,7 +1219,7 @@ public:
         bool complete_stages = true;
         for (int i = 0; i <= LaneWork::kStages; ++i) {
             float part = 0.0f;
-            if (hipEventElapsedTime(&part, mark[i], mark[i + 1]) == hipSuccess) {
+            if (lane_event_elapsed(&part, mark[i], mark[i + 1]) == hipSuccess) {
                 w.stage_us[i] += (double)part * 1000.0;
                 stage_total += (double)part * 1000.0;
             } else complete_stages = false;
@@ -1320,6 +1323,35 @@ public:
     }
 
 private:
+    hipError_t lane_event_elapsed(float* ms, hipEvent_t start, hipEvent_t stop) const {
+        return native_format() ? (rad_event_elapsed_ms(reinterpret_cast<RadEvent>(start),
+            reinterpret_cast<RadEvent>(stop), ms) == RAD_OK ? hipSuccess : hipErrorUnknown) : hipEventElapsedTime(ms, start, stop);
+    }
+    bool prepare_native_lane(uint32_t lane) {
+        auto& n = native_lanes_[lane];
+        auto& w = lane_[lane];
+        n.executor = std::make_unique<r3::NativeHelperExecutor>();
+        rad::arch::Geom g{};
+        g.n_layer = 1; g.n_embd = shape_.hidden; g.n_ff = g.n_ff_all = shape_.intermediate;
+        g.max_tok = g.max_seqs = w.cap_rows; g.max_ctx = 1;
+        g.dtype = "bf16"; g.act_dtype = RAD_BF16; g.world = 1;
+        rad::arch::MoeQ::Config config{};
+        config.n_expert = config.n_expert_all = experts(); config.top_k = shape_.top_k;
+        config.n_ff_exp = shape_.intermediate; config.rows = w.cap_rows; config.expert_ggml = 1;
+        int rc = n.executor->declare(native_registry_, g, config,
+            [&](const std::string& name, const rad::Program&, rad::WeightSource* source) {
+                const bool down = name.find("down") != std::string::npos;
+                const auto* e = model_.weight(0, 0, down ? 1 : 0);
+                if (!e) return RAD_E_INVAL;
+                source->rank = e->rank;
+                for (uint32_t i = 0; i < e->rank; ++i) source->shape[i] = e->shape[i];
+                source->enc = *model_.encoding(e);
+                return RAD_OK;
+            });
+        for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
+        return rc == RAD_OK && n.executor->prepare(reinterpret_cast<RadStream>(w.stream), 0) == RAD_OK;
+    }
+
     int enqueue_native(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,
                        uint32_t rows, bool sample) {
         using namespace r3::moe_shm;
@@ -1338,10 +1370,10 @@ private:
         const auto ix = r3::worker_tables::table_index(q->generation_slot, q->layer, model_.layers);
         if (ix >= native_generation_experts_.size() || native_generation_experts_[ix].size() != experts()) return -EINVAL;
         const auto& views = native_generation_experts_[ix];
-        const auto* entry = model_.weight(q->layer, 0, 0);
-        if (!entry) return -EINVAL;
         auto& n = native_lanes_[lane];
         auto& w = lane_[lane];
+        const auto inert = std::find_if(views.begin(), views.end(), [](const Expert& e) { return e.live; });
+        if (inert == views.end()) return -EINVAL;
         auto borrowed = [&](const rad::WeightInfo& wi) -> void* {
             int layer = -1, expert = -1;
             const bool down = wi.name.find("down") != std::string::npos;
@@ -1349,38 +1381,11 @@ private:
                             &layer, &expert) != 2 || expert < 0 || uint32_t(expert) >= experts()) return nullptr;
             // Unrouted entries still need a non-null table binding. They are
             // never selected: the request below contains only this helper's routes.
-            const Expert* view = &views[size_t(expert)];
-            if (!view->live) {
-                view = nullptr;
-                for (const auto& candidate : views) if (candidate.live) { view = &candidate; break; }
-                if (!view) return nullptr;
-            }
-            const auto& weight = down ? view->dn : view->gu;
+            const auto& view = views[size_t(expert)].live ? views[size_t(expert)] : *inert;
+            const auto& weight = down ? view.dn : view.gu;
             return wi.stored_bytes == weight.code_bytes ? weight.code : nullptr;
         };
-        if (!n.executor || n.encoding != entry->enc) {
-            n.executor = std::make_unique<r3::NativeHelperExecutor>();
-            rad::arch::Geom g{};
-            g.n_layer = 1; g.n_embd = shape_.hidden; g.n_ff = g.n_ff_all = shape_.intermediate;
-            g.max_tok = g.max_seqs = w.cap_rows; g.max_ctx = 1;
-            g.dtype = "bf16"; g.act_dtype = RAD_BF16; g.world = 1;
-            rad::arch::MoeQ::Config config{};
-            config.n_expert = config.n_expert_all = experts(); config.top_k = shape_.top_k;
-            config.n_ff_exp = shape_.intermediate; config.rows = w.cap_rows; config.expert_ggml = 1;
-            int rc = n.executor->declare(native_registry_, g, config,
-                [&](const std::string& name, const rad::Program&, rad::WeightSource* source) {
-                    const bool down = name.find("down") != std::string::npos;
-                    const auto* e = model_.weight(q->layer, 0, down ? 1 : 0);
-                    if (!e) return RAD_E_INVAL;
-                    source->rank = e->rank;
-                    for (uint32_t i = 0; i < e->rank; ++i) source->shape[i] = e->shape[i];
-                    source->enc = *model_.encoding(e);
-                    return RAD_OK;
-                });
-            for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
-            if (rc != RAD_OK || n.executor->bind(borrowed, reinterpret_cast<RadStream>(w.stream), 0) != RAD_OK) return -EIO;
-            n.encoding = entry->enc;
-        }
+        if (!n.executor) return -EIO;
         n.ids.assign(size_t(rows) * shape_.top_k, -1);
         n.weights.assign(n.ids.size(), 0);
         const auto* routes = ptr<Route>(host_map, q->route_offset);
@@ -1396,16 +1401,16 @@ private:
         auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
             (static_cast<const uint8_t*>(p) - static_cast<const uint8_t*>(host_map)); };
         const uint32_t slot = lane % lane_shape_.slots;
-        auto* output = static_cast<uint16_t*>(static_cast<void*>(dev_at(ptr<uint16_t>(host_map,
-            h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]))));
+        auto* output = ptr<uint16_t>(host_map,
+            h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]);
         if (sample) {
-            if (!hip_ok(hipEventRecord(w.sample_start, w.stream), "native sample start")) return -EIO;
+            if (!(rad_event_record(reinterpret_cast<RadEvent>(w.sample_start), n.executor->stream()) == RAD_OK)) return -EIO;
             w.sample_sequence = sequence; w.sample_pending = true;
         }
         const r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.data(), n.weights.data(),
-            reinterpret_cast<const uint16_t*>(dev_at(ptr<uint16_t>(host_map, q->activation_offset))), output};
+            ptr<uint16_t>(host_map, q->activation_offset), output};
         if (n.executor->enqueue(request) != RAD_OK) return -EIO;
-        if (sample && !hip_ok(hipEventRecord(w.sample_stop, w.stream), "native sample stop")) return -EIO;
+        if (sample && !(rad_event_record(reinterpret_cast<RadEvent>(w.sample_stop), n.executor->stream()) == RAD_OK)) return -EIO;
         if (q->combine_generation && chunk_helper_ < kCombineMaskBits)
             hipLaunchKernelGGL(lane_native_chunks, dim3(1), dim3(1), 0, w.stream,
                 reinterpret_cast<uint32_t*>(dev_at(&h->chunks[q->consumer].seq[chunk_helper_][0])), rows, sequence);
@@ -1417,7 +1422,6 @@ private:
     }
     struct NativeLane {
         std::unique_ptr<r3::NativeHelperExecutor> executor;
-        uint32_t encoding = UINT32_MAX;
         std::vector<int32_t> ids;
         std::vector<uint16_t> weights;
     };
@@ -1471,7 +1475,7 @@ private:
         void release(void* p) { (void)hipFree(p); }
     } slot_allocator_;
     std::unique_ptr<r3::worker_slots::Pool<HipSlotAllocator>> slots_;
-    uint64_t free_before_lanes_ = 0;
+    uint64_t free_before_lanes_ = 0, prepared_lane_bytes_ = 0;
     bool lane_free_sampled_ = false;
     std::vector<int32_t> initial_locals_; // bootstrap's retained per-layer logical index
     std::vector<int32_t> fixed_locals_; // engine's immutable per-layer expert map
