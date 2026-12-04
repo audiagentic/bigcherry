@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0097_qwen4_converter_bridge"
+order = 97
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC35"]
+requires = []
+conflicts = []
+tags = ["quantization"]
