@@ -44,7 +44,8 @@ def test_managed_package_and_native_build_identity_inputs():
     )
     component = PREFIX / "components/recorder"
     for rel in ("CMakeLists.txt", "recorder.h", "recorder.cpp", "providers.h",
-                "providers.cpp", "tests/recorder_test.cpp",
+                "providers.cpp", "session.h", "session.cpp", "recorder_server.h",
+                "server.cpp", "tests/recorder_test.cpp",
                 "tests/providers_test.cpp", "tests/validate_wire.py",
                 "tests/validate_providers_wire.py"):
         path = component / rel

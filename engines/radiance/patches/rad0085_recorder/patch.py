@@ -17,11 +17,11 @@ PATCHES = (
     )),
     FilePatch(path='core/engine.cpp', language="none", description="MRC09 recorder integration", edits=(
         _edit('recorder-include', '#include "server/liveview.h"\n',
-              '#include "server/liveview.h"\n#include "providers.h"\n#include "recorder.h"\n', '#include "providers.h"'),
+              '#include "server/liveview.h"\n#include "session.h"\n', '#include "session.h"'),
         _edit('recorder-lifecycle', '    server::Deps d{};\n',
-              '    server::Deps d{};\n    // One model-serving lifecycle, immutable for every pull of this instance.\n    static std::atomic<uint64_t> recorder_generation{0};\n    const uint64_t instance = recorder_generation.fetch_add(1, std::memory_order_relaxed) + 1;\n    if (!instance) return RAD_E_STATE;\n    bc::recorder::HostTierProvider tier_provider(\n        [this] { return ranks_.empty() ? IdleTiers::Stats{} : ranks_[0]->tiers.stats(); },\n        [this] { return !ranks_.empty() && ranks_[0]->tiers.host_on(); });\n    bc::recorder::SchedulerStepsProvider steps_provider(\n        [this] { return sched_.observed_metrics(); });\n    // The served identity, not a request-selected label, with schema-safe ASCII.\n    std::string recorder_model = "m_";\n    for (char ch : cfg_.served_model_name) {\n        const bool safe = (ch >= \'a\' && ch <= \'z\') ||\n                          (ch >= \'A\' && ch <= \'Z\') ||\n                          (ch >= \'0\' && ch <= \'9\') ||\n                          ch == \'_\' || ch == \'.\' || ch == \'-\';\n        recorder_model.push_back(safe ? ch : \'_\');\n    }\n    if (recorder_model.size() == 2) recorder_model += std::to_string(instance);\n    bc::recorder::Registry recorder(instance, instance, std::move(recorder_model));\n    try {\n        recorder.register_provider(tier_provider);\n        recorder.register_provider(steps_provider);\n        recorder.freeze();\n    } catch (const std::exception& e) {\n        RAD_ERR("recorder startup failed: %s", e.what());\n        return RAD_E_STATE;\n    }\n    RAD_INFO("recorder: worst-case snapshot size %zu bytes", recorder.worst_case_serialized_size());\n', 'static std::atomic<uint64_t> recorder_generation{0}'),
+              '    server::Deps d{};\n    bc::recorder::Session recorder(cfg_.served_model_name, ranks_, sched_);\n    if (!recorder.registry()) return RAD_E_STATE;\n', 'bc::recorder::Session recorder('),
         _edit('recorder-dependency', '    d.sched = &sched_bridge;\n',
-              '    d.sched = &sched_bridge;\n    d.recorder = &recorder;\n', '    d.recorder = &recorder;'),
+              '    d.sched = &sched_bridge;\n    d.recorder = recorder.registry();\n', 'd.recorder = recorder.registry();'),
     )),
     FilePatch(path='core/server/server.h', language="none", description="MRC09 recorder integration", edits=(
         _edit('recorder-forward', 'namespace rad {\nnamespace server {\n',
@@ -33,15 +33,14 @@ PATCHES = (
     )),
     FilePatch(path='core/server/server.cpp', language="none", description="MRC09 recorder integration", edits=(
         _edit('recorder-include', '#include "server_priv.h"\n',
-              '#include "server_priv.h"\n#include "recorder.h"\n', '#include "recorder.h"'),
+              '#include "server_priv.h"\n#include "recorder_server.h"\n', '#include "recorder_server.h"'),
         _edit('recorder-route', '    router_.get ("/sessions",            [this](const HttpRequest& q) { return handle_sessions(q); });\n',
-              '    router_.get ("/sessions",            [this](const HttpRequest& q) { return handle_sessions(q); });\n    router_.get_guarded("/admin/recorder/snapshot", [this](const HttpRequest& q) { return handle_recorder_snapshot(q); });\n', 'router_.get_guarded("/admin/recorder/snapshot"'),
-        _edit('recorder-handler', '/* Workers beyond the admission ceiling.',
-              '// Direct on-demand snapshot: no timer, no scheduler-step hooks, no response reuse.\nHttpResponse Server::handle_recorder_snapshot(const HttpRequest& req) {\n    auto no_store = [](HttpResponse r) {\n        r.set_header("Cache-Control", "no-store");\n        return r;\n    };\n    if (opt_.api_key.empty() && !local_operator(req)) {\n        ApiError e;\n        e.status = 403;\n        e.type = "permission_error";\n        e.message = "recorder snapshots require operator access";\n        return no_store(error_response(e, req.peer));\n    }\n    if (!deps_.recorder) {\n        ApiError e;\n        e.status = 404;\n        e.type = "not_found_error";\n        e.message = "recorder unavailable for this model";\n        return no_store(error_response(e, req.peer));\n    }\n    try {\n        HttpResponse r = HttpResponse::json_body(200, deps_.recorder->capture());\n        r.content_type = "application/json";\n        r.set_header("Cache-Control", "no-store");\n        metrics_.observe_http(200);\n        return r;\n    } catch (...) {\n        ApiError e;\n        e.status = 500;\n        e.type = "internal_server_error";\n        e.message = "recorder capture failed";\n        return no_store(error_response(e, req.peer));\n    }\n}\n\n/* Workers beyond the admission ceiling.', 'HttpResponse Server::handle_recorder_snapshot(const HttpRequest& req)'),
+              '    router_.get ("/sessions",            [this](const HttpRequest& q) { return handle_sessions(q); });\n    bc::recorder::install_route(router_, [this](const HttpRequest& q) { return handle_recorder_snapshot(q); });\n', 'bc::recorder::install_route('),
     )),
     FilePatch(path='core/server/front.cpp', language="none", description="MRC09 recorder integration", edits=(
+        _edit('recorder-front-include', '#include "server/front.h"\n', '#include "server/front.h"\n#include "recorder_server.h"\n', '#include "recorder_server.h"'),
         _edit('recorder-read', '           p == "/server_info" || p == "/admin/control-vector" || p == "/admin/control-vectors";\n',
-              '           p == "/server_info" || p == "/admin/control-vector" || p == "/admin/control-vectors" ||\n           p == "/admin/recorder/snapshot";\n', 'p == "/admin/recorder/snapshot"'),
+              '           p == "/server_info" || p == "/admin/control-vector" || p == "/admin/control-vectors" ||\n           bc::recorder::snapshot_read(p);\n', 'bc::recorder::snapshot_read(p)'),
     )),
     FilePatch(path='tests/front_test.cpp', language="none", description="MRC09 recorder integration", edits=(
         _edit("recorder-test-include", "#include \"server/front.h\"\n", "#include \"server/front.h\"\n#include \"recorder.h\"\n", "#include \"recorder.h\""),

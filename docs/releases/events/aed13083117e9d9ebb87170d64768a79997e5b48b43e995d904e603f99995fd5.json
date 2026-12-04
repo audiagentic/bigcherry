@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_083752_the-recorder-component-now-own_2875",
+  "files": [
+    "engines/radiance/components/recorder/session.cpp",
+    "engines/radiance/components/recorder/server.cpp",
+    "engines/radiance/patches/rad0085_recorder/patch.py",
+    "engines/radiance/patches/rad0086_tier_tail_attribution/patch.py"
+  ],
+  "plan-item-ids": [
+    "MRC09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move recorder session/provider ownership and snapshot route policy into the recorder component, keeping the Radiance engine and server attachment points small. Preserve tier attribution and step-probe composition.",
+  "timestamp-utc": "2026-12-04T08:37:52.082932Z",
+  "user-summary-candidate": "The recorder component now owns snapshot routing and provider lifetime."
+}
