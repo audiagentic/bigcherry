@@ -81,6 +81,8 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 
 2026-12-05 candidate identity recovered; matched metadata/recipe and 8/8 R9700 native row tests pass. Offline explain fails fractional reserve, passes equivalent fixed reserve. Permanent inspector correction open (RV9817). See [evidence](../../../evidence/2026-12-05-rsc35-native-admission.md). Full inference and production remain unverified.
 
+2026-12-05 diagnostic canary pass: stopped at step 1 per brief. Native runtime build radiance:stock:linux-radiance+qwen4-converter-bridge failed in CMake configuration: RAD_WITH_FFMPEG=ON but libavformat/libavcodec/libavutil/libswscale/libswresample were not found. Build plan 333504db86ae72c15e7aff2a892b252c; no bundle published. Smallest fix is provision FFmpeg development dependencies in build environment, preserve enabled feature, repeat native build. Explain, GPU lease, admission/start and canary not attempted. No code change. Evidence: docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md. NOT WORKING; full inference remains pending.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -104,3 +106,4 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 - RV9816
 - RV9817
 - 2026-12-04T14:16:32.581855+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T15:25:49.992870+00:00 (updated-by): Updated: section:notes
