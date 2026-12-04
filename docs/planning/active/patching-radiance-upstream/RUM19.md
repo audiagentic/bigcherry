@@ -87,6 +87,8 @@ Capture per-projection activation and weight encoding, scale/group/rotation, ope
 
 2026-12-04 final host source: derive 1700 assertions; evaluate/log/latch 1983 assertions with C++17 -Wall -Wextra -Werror and ASan/UBSan; real scoped runtime_bundle.run_component_tests 56/56 (both new targets rebuilt, visibility vars=99); 18 compiled source mutants exit at named assertions; masked core/lab 1219 passed,18 skipped,435 subtests; touched/catalog 76 passed,18 subtests. See docs/evidence/2026-12-04-f3-host-sidecar/README.md. GPU-labelled tests excluded; unchanged HIP dependencies built but no GPU execution.
 
+F3-A host ownership slice: 460 direct C++17 warnings-as-errors assertions, same 460 ASan/UBSan assertions; 22 copied-source mutations compile and fail named assertions. Real scoped moe-remote component runner passes 57/57 host targets; touched catalog checks 76 passed and 18 subtests. Corrected-signal masked core/lab: 1219 passed, 18 skipped, 435 subtests in 180.04s. Hook host syntax compilation passes; no device execution or native completeness claim.
+
 ## Effort & Risk
 
 High coupling: native MoeQ mixes route/scatter, weight tables, shared/protected branches, TP/norm/HC, row policy and expert issue. The proof must isolate external routed compute without altering arithmetic/order or forcing whole-engine replication, and preserve prequeued lanes and memory residency. If native standalone execution cannot be expressed, design the smallest core-owned reusable declaration/issue seam; stop for review before creating another executor.
@@ -166,6 +168,10 @@ Companion GEMV/transport evidence (RV9807) independently checked all 52 entries,
 2026-12-04 F3 host finish (RV9814): independent draft review confirmed hard-coded generation slot bound, placeholder evaluate bodies and missing split range binding. Implementing host-only derive/evaluate/bounded attempts/sticky parent slice under lead F3-DECISIONS A–E. No commit/push/native/GPU work; readiness requires component runner, mutations and masked validation. Broader RUM19 and RUM16 acceptance remains open.
 
 2026-12-04 combined F3 host finish complete for serial coordinator shipment (RV9814/RV9815 incorporated and closed). Immutable snapshot/plan binding, evaluate, bounded failed-attempt log, parent latch and final delivery gate under decisions A–E. Concurrent writer collision reconciled after preserving evidence. No commit/push. RUM19 remains pending: no production/native/device completeness claimed; RUM16 independent review and F5/H3–H6 acceptance requirements preserved in receipt.
+
+F3-A implementation started in isolated task worktree: bounded parent/pass arena and sticky latch, component-only, explicit declaring-owner budget, authoritative ledger retirement. No commit/push; broader F3 remains pending.
+
+F3-A component-owned bounded parent/pass arena implemented with explicit declaring-owner budget, full ticket/epoch/slot plus invocation/context/range, immutable retained expectation/binding/log, sticky failure, revoked scoped reader leases and Ledger-controlled retirement. Missing declaration and CPU combine admission refuse; the next handoff slice must supply the finite declaration and actual snapshots/logs before admission/capture. Initial detached masked run's four interrupt-control failures resolved by restoring normal inherited SIGINT in the scratch launcher; unchanged lab-window tests then 31/31 and full suite passes. No commit/push; RUM19 remains pending for native/device integration and qualification.
 
 2026-12-04 Qwen4 full-width native declaration lab (tools/lab/radiance/qwen4-native-expert-contract): actual native Builder/MoeQ against matched existing F1C libavx host build, 6224 checks passed. Layer0 and layer40 MTP expert subgraph, 256 experts top8, GU 1024x2048, down 2048x512, group128 fwht128, identity codes/BF16 scale views, token/sorted order, native separate silu_mul and had_quant_act_i8g (not forced fused), wrong group256 refused RAD_E_DTYPE. No allocation, issue, real payload, TP/helper binding or MTP acceptance proof. Add exact geometry to RUM19 F3 and H4a tests, use RUM14 selected loader and native route/event contract; no duplicate executor. Host declaration only.
 
@@ -251,6 +257,9 @@ Qwen4 follow-up: native F1C host probe now passes 6676 checks incl actual synthe
 - 2026-12-04T09:44:00.815896+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T09:45:55.211802+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T09:56:48.172298+00:00 (updated-by): Updated: section:validation, section:notes
+- 2026-12-04T10:56:00.760510+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T11:11:05.187225+00:00 (updated-by): Updated: section:validation, section:notes
+
 
 - 2026-12-04T10:29:31.720680+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T10:48:25.856923+00:00 (updated-by): Updated: section:notes
