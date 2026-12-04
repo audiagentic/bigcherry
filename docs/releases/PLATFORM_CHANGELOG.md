@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.37.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.36.0...bc-platform-2.37.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** integrate experimental Qwen4 native INT8 qualification ([#2197](https://github.com/audiagentic/bigcherry/issues/2197)) ([25092f3](https://github.com/audiagentic/bigcherry/commit/25092f3f9e93f49c75b3b11aa81c0e219ba1db4f))
+
+
+### Fixes
+
+* **radiance:** resolve native overlay origins independently of selftest aliases ([#2203](https://github.com/audiagentic/bigcherry/issues/2203)) ([8bb79fc](https://github.com/audiagentic/bigcherry/commit/8bb79fc702bd8c0bdded7a823f47b7d79218f23b))
+
 ## [2.36.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.35.1...bc-platform-2.36.0) (2026-12-04)
 
 
