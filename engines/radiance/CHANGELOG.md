@@ -1,5 +1,24 @@
 # Changelog
 
+## [2041.17.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.16.0...bc-radiance-2041.17.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** bounded ownership and failure latch for the F3 route sidecar ([#2194](https://github.com/audiagentic/bigcherry/issues/2194)) ([ca05bd5](https://github.com/audiagentic/bigcherry/commit/ca05bd532d3bc688e89540466292fcf7faa0f9c9))
+
+
+### Fixes
+
+* **radiance:** validate complete remote expert admission ([#2193](https://github.com/audiagentic/bigcherry/issues/2193)) ([bfa27a0](https://github.com/audiagentic/bigcherry/commit/bfa27a00c77e85742c230e15c4bbd293088d99f2))
+
+## [2041.16.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.15.1...bc-radiance-2041.16.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** expected-route sidecar for F3 route completeness, host slice ([#2189](https://github.com/audiagentic/bigcherry/issues/2189)) ([b59f43d](https://github.com/audiagentic/bigcherry/commit/b59f43d66446979c639d0895d60778bd6b1045e4))
+
 ## [2041.15.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.15.0...bc-radiance-2041.15.1) (2026-12-03)
 
 

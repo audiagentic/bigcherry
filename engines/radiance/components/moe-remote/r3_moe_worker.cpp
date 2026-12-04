@@ -236,34 +236,20 @@ int main(int argc, char** argv) {
     const bool cpu = cfg.cpu && !compare;
     std::unique_ptr<r3_moe_gpu::Runner> gpu;
     if (!cpu) {
+        // The planner and worker admit the same complete set before any GPU
+        // weight setup. The actual provider still checks its device/layout.
+        MoeWeightDesc weight{};
+        if (!bc::experts::backend_accepts(model, settings.role.c_str(), settings.formats.c_str(),
+                                         false, &weight))
+            return 1;
         gpu = std::make_unique<r3_moe_gpu::Runner>(model);
         if (!gpu->open()) {
             std::fprintf(stderr, "r3_moe_worker: GPU backend open failed\n");
             return 1;
         }
-        {   // the container's own weight format picks the kernels (RAD13); an unsupported one was refused by name above
-            MoeExpertDesc first{};
-            for (uint32_t l = 0; l < model.layers && !first.weight.format; ++l)
-                for (uint32_t e = 0; e < model.experts && !first.weight.format; ++e)
-                    if (model.weight(l, e, 0) && model.weight(l, e, 1)) (void)describe_expert(model, l, e, &first);
-            if (!first.weight.format) {
-                std::fprintf(stderr, "r3_moe_worker: no expert of this container has a weight format the worker knows\n");
-                return 1;
-            }
-            for (uint32_t l = 0; l < model.layers; ++l)   // one table of experts takes one encoding
-                for (uint32_t e = 0; e < model.experts; ++e) {
-                    MoeExpertDesc d{};
-                    if (model.weight(l, e, 0) && model.weight(l, e, 1) && describe_expert(model, l, e, &d) &&
-                        (d.weight.format != first.weight.format || d.weight.block_k != first.weight.block_k ||
-                         d.weight.scale_dtype != first.weight.scale_dtype)) {
-                        std::fprintf(stderr, "r3_moe_worker: experts (%u,%u) and the first differ in weight format\n", l, e);
-                        return 1;
-                    }
-                }
-            if (!gpu->set_weight_format(first.weight.format)) {
-                std::fprintf(stderr, "r3_moe_worker: GPU weight-format setup failed\n");
-                return 1;
-            }
+        if (!gpu->set_weight_format(weight.format)) {
+            std::fprintf(stderr, "r3_moe_worker: GPU weight-format setup failed\n");
+            return 1;
         }
     }
 

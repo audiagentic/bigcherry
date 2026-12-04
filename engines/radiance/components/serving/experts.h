@@ -164,7 +164,9 @@ int64_t canonical_expert_bytes(const Container& f, uint32_t l, uint32_t e);
 bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* out);
 bool container_shape(const Container& f, MoeShape* s);
 bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Backend* out);
-bool backend_accepts(const Container& f, const char* arch, const char* formats, bool verbose);
+// Full pair inventory admission. The descriptor is written only on success.
+bool backend_accepts(const Container& f, const char* arch, const char* formats, bool verbose,
+                     MoeWeightDesc* accepted);
 /* Bytes one expert takes on the device: with the device layout, the backend contract's size for the container's own
  * description of the expert (moe_backend.h); without, the container's stored size. */
 int64_t laid_out_bytes(const Container& f, bool device_layout, uint32_t l, uint32_t e);
