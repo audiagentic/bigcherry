@@ -578,6 +578,7 @@
     "moe_remote_gpu.h": [],
     "worker_lanes.h": []
   },
+  "pass_exit_reason": "Inherited approximately45-minute pass bound exceeded while GPU window remained closed; partial local checkpoint.",
   "pre_band_chain_row32_slower_runs_preserved": true,
   "preserved_candidate_v2": {
     "kernel-corners.hip": "5d8a193bea8180cd9451b6c22b956cc18731a9f1642fc28e3f2307f8cfda3d16",
@@ -669,6 +670,18 @@
     "removed": 84
   },
   "status": "READY (partial); production NOT READY",
+  "supplemental_tp_projection_probe": {
+    "architecture": "gfx1030",
+    "limits": "Does not prove TP payload slicing or TP execution.",
+    "reason": "No loaded native all_reduce row on gfx1030; whole declared TP graph admission remains refused. No missing-row check relaxed and no collective disabled.",
+    "sha256": {
+      "gfx1030-tp.log": "d0fe7c8581e79d311f369d4fabb1948b387cf20a5a98a3de104247c7a74c997a",
+      "projection-tp": "40406e456a64c6de32542bf6d8a9d23f79df6f8e023d0b5df9efaa4dec195825",
+      "projection-tp-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "projection-tp.cpp": "62feb937a835716b80b6aaf74bbcf2aa22d1bdb582e91cfa2a567823bc8504e0"
+    },
+    "status": "blocked at declaration before issue"
+  },
   "timing": "32 native/Runner alternating AB/BA pairs; host monotonic median sample16. Native includes input staging, enqueue, completion and mapped output delivery. Every timed native result checked outside timing. Production active on other cards: diagnostic, not all-idle qualification.",
   "validation": {
     "band_focused": 24,

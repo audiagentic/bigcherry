@@ -74,6 +74,10 @@ projection-level native ABI gap on gfx1030 only; actual TP slice loading,
 whole-chain Runner parity for unequal classes, other cards and real ownership/
 engine-start proof remain open. The initial fixture declaration refusal is kept.
 
+A supplementary TP2/TP4 projection fixture is refused at declaration on gfx1030
+because that provider has no native `all_reduce` row. No missing-row admission
+check is relaxed, and no collective is disabled. Its refusal is retained.
+
 Production continued on other cards, so even the final batch is diagnostic rather
 than all-idle qualification. gpu0/gpu1/gpu2 were never acquired: the window marker
 remained absent. The original q/s-only fault does not reproduce on gfx1030 rows1/2,

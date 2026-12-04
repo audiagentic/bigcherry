@@ -202,6 +202,8 @@ W4 continuation RV9823 checkpoint: consolidated native W4 rules with cycle-check
 
 W4 waiting-window followup: scratch-only native ABI projection oracle now passes gfx1030 144 cases/103034880 BF16 cells exact through actual Builder/MoeQ/Registry/Program/Ctx. Covers2/4 unequal classes, chain0/2, GU/down separately, rows1/2/4/8/32/512, partial/all drops and zero class padding. Synthetic heterogeneous source extents640/512/384/256 atD2560,E8,topk4; initial logical-shape fixture refusal retained. This is not actual TP slice loading or whole-chain unequal-class Runner parity. Hashes and limits in continuation.json. No production code changed; GPU3 lease released; gpu0/1/2 still untouched while window marker absent. Continue pending gates, no cutover/start/push.
 
+W4 continuation closes partial checkpoint after inherited ~45-minute pass bound, with GPU-WINDOW-OPEN never observed and production gpu0/1/2 untouched. Supplementary TP2/TP4 projection probe on gfx1030 is refused before issue because no native all_reduce row is loaded; no missing-row admission check relaxed or collective disabled. Native world1 unequal-class projection proof144 cases remains valid within its stated limits. Source+86/-84 this pass (net+2), cumulative migration net+156; no net-negative cutover, Runner deletion, all-card qualification, real start or push. Local implementation25c5e41ea and projection proof34619c31a; final evidence update follows. Resume three changes in continuation.json/coordinator report when window is available.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -320,3 +322,4 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - 2026-12-04T21:01:30.334490+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:28:41.668387+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:39:21.835477+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T21:43:31.523506+00:00 (updated-by): Updated: section:notes
