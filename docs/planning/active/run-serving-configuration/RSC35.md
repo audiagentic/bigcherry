@@ -65,6 +65,8 @@ Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack req
 
 2026-12-04 owner direction: throughput-first; keep core/attention/GDN/MTP and hot routed shards on TP2 XTX, offload remaining experts R9700 first then optional 6900 XT, reduce INT8 KV context/concurrency to measured remaining room; 8x400K stretch only. Native helper selector sorts ascending, so Qwen4 blocked templates now use validated cold-first raw heat; legacy hot-first default unchanged. Added equal-share roundrobin two-helper blocked control, fit_context.py per-rank limiting room with MTP/state and configurable 512 MiB/rank reserve; generates context/concurrency-only YAML via existing arm_yaml from operator-provided receipt. audit_placement.py validates complete 41x256 owner/residency export with both TP shards for XTX and route coverage vs hottest same-count ideal. 9 offline tests and all three blocked YAML syntax pass. No actual heat/residency/measurement receipt, native admission or serving proof; lower-bit KV optional. RUM19 helper gate unchanged; 27B lease blocks build/conversion.
 
+2026-12-04 cross-branch adoption review: F3 #2189 merged main d3ab00c9a into Qwen4 native expert branch and 20483 route checks rerun against identical merged headers. Adopt active matched-worker CMake/core, F3a ownership latch and gather-tail fixes only after owner ships; RUM17 #2193 remains legacy strict refusal, use actual native F4 declaration for Qwen4. RCS29 libhalo i8a8h group128 native expert candidate, H256 GQA8 page16 not page4; libr3d IQR specialized 512/top10/K2560 not Qwen4. Use RCS23/27 native overlay lifecycle for any winning missing row; no private dlsym, duplicate selector or full provider migration. rad0097 converter pinned; consider splitting narrow GQA8 overlay after matched standalone hook evidence, keep importer alias/tokenizer minimum, native quantizer unchanged. RUM23 optional packed KV audit reused. See qualification README, no production change or WIP branch cherry-pick.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -74,3 +76,4 @@ Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack req
 - 2026-12-04T09:45:34.214261+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T10:57:31.012848+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:15:10.532394+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T11:24:38.387146+00:00 (updated-by): Updated: section:notes

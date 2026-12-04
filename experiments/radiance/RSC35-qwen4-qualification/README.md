@@ -332,3 +332,69 @@ existing queued conversion. 9 card-free unit tests cover cold-first
 ranking with legacy preservation, rank asymmetry, insufficient room,
 candidate YAML, and residency coverage/contradictions. No real model
 heat or native memory receipt available yet.
+
+## Reuse active native integration work (reviewed 2026-12-04)
+
+Baseline main d3ab00c9a. The Qwen4 native expert test branch adopted
+merged F3 #2189 (b59f43d66) and reran 20483 host route checks against
+the actual merged headers. Preserve this dependency, not a private
+sidecar export or another owner. RUM19's matched-worker-build,
+F3a-ownership-latch and F3-tail-gather-bounds worktrees are active
+uncommitted work; consume their reviewed/merged results rather than
+copying their diffs. The worker build uses CMake native_build.cmake
+DEFER plus matched whole-archive rad_core; this is a core-linked
+consumer, not a new public helper plugin ABI. RUM14's production
+materializer is already exercised by our synthetic RAD selected-load
+test; use it for actual payloads. RUM17 #2193 tightens legacy full-pair
+admission, still refuses IQ8R/INT8: no new legacy format enum.
+Reuse the F4 native startup declaration path for Qwen4 real RAD
+(rad_tools_load_plugins, rad_container_sources, rad_tools_declare,
+instances=false), adding spec3, TP1/2 rank-specific and full-width helper
+cells, with exact encoding/layout/activation/selected bands. Do not
+interpret prior host-only TP2 collective misses as device failure.
+Coordinate F5 and H4a under RUM19/RUM17, not a second helper roadmap.
+
+### Native provider and overlay review
+
+Pinned composed 9920e79817bde217dda7682711f3c2fc (upstream fe12b49a):
+libhalo/halo_rows.cpp:5528-5534 cMoeGemmI8 covers group128, a_group
+128/256, N divisible64, K divisible128 and i8a8h. Its registered
+moe_gemm_i8a8 and mod4 rows (10081-10128) have native layout hooks.
+libhalo supports gfx1100; candidate for actual Qwen4 expert A/B,
+not a whole-provider replacement. Its H256 GQA8 BF16/I8 constraints
+(4617-4653) require block_size16; cannot replace Qwen4 page4 attention.
+libr3d/r3d_rows.cpp:1520-1527 IQR-specific gate rows require
+K2560, 512 experts, top10 and different class widths; they do not
+cover Qwen4's 256/top8, K2048/512 pair. Do not pick either merely by
+name, or put libhalo globally first without exact graph coverage and
+performance proof. Existing libr3/libr4d native rows are the
+baseline. libr2's experimental INT8 path still requires numerical
+qualification. RCS29 owns later family-by-family provider adoption;
+do not turn it into a Qwen4 prerequisite except an actual missing row.
+
+RCS23 overlay components bc-gfx12 and bc-iqr already use rad_add_plugin
+and public row registration. Reuse that lifecycle, origins, constraints,
+ABI fingerprint and RCS27 unit_harness.py/unit_families.toml plus
+rad-kbench and actual graph/issue evidence. Existing overlays have
+private dlsym/layout coupling: do not copy that anti-pattern. Public
+RadKernelInfo shape/layout/relayout, fusion, scratch and concurrency
+contracts must hold for every band, including helper/MTP. Registry
+order is first compatible library, not a speed competition.
+
+rad0097 is the isolated temporary converter bridge; its checkpoint.cpp
+alias/tokenizer fallback is importer behavior (not a new quantizer).
+The plain INT8 recipe uses existing native quantization, so no new
+quantizer plugin is warranted. For the GQA8/page4 additions, evaluate
+a narrowly registered overlay using the matched shared kernel body
+rather than extending the global libr4d table. Prove standalone
+symbols/headers, exact schemas, hooks and no duplicated launch/layout
+math before retiring source hunks. Existing generic body needs the
+unique symbol-tag seam; do not assume a public ABI-only build can
+include private kernel internals unchanged. If that seam is necessary
+retain the minimal managed patch until upstream support. The existing
+queued converter commit stays pinned; any later overlay candidate
+needs a separate matched build/plan and repeat of all gates. No
+production hierarchy or capability changes in this review.
+RUM23 owns the native packed KV audit; optional lower-bit work
+uses the same typed layout/codec and native store/reader contracts,
+not a second KV subsystem.
