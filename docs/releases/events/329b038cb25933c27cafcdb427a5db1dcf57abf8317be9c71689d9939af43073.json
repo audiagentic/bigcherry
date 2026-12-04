@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_094723_host-only-route-admission-work_2934",
+  "files": [
+    "engines/radiance/components/moe-remote/route_sidecar.h",
+    "engines/radiance/components/moe-remote/route_sidecar_evaluate_test.cpp",
+    "engines/radiance/components/moe-remote/route_sidecar_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "F3 host draft finish: ring-owned generation bound, range-bound evaluate, bounded attempt retention and sticky parent failure with executed host tests. Concurrent duplicate Codex process modified the same header during work, leaving conflicting API definitions; NOT READY, single-owner reconciliation and fresh validation required. Preliminary 453 assertions preceded collision and do not certify current tree.",
+  "timestamp-utc": "2026-12-04T09:47:23.132413Z",
+  "user-summary-candidate": "Host-only route admission work in progress; shipping blocked by concurrent writer collision; no native/device claim."
+}

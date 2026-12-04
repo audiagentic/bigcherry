@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_095648_host-only-expected-route-valid_7213",
+  "files": [
+    "engines/radiance/components/moe-remote/route_sidecar.h",
+    "engines/radiance/components/moe-remote/route_sidecar_test.cpp",
+    "engines/radiance/components/moe-remote/route_sidecar_evaluate_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py",
+    "docs/evidence/2026-12-04-f3-host-sidecar/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reconciled concurrent F3 host drafts into one immutable sidecar/sequence/range binding, stateless chunk/final-union evaluator, dense-cell-bounded failed-attempt log with sticky overflow, and parent latch/delivery authority. Generation bound uses owning v26 constant. Empty helpers remain silent, exact BF16 bits retained. Final host proof: 1700 derive + 1983 evaluate assertions, ASan/UBSan, 18 compiled named mutants, actual scoped component-tests 56/56, masked core/lab 1219/18 skips/435 subtests, touched/catalog 76/18 subtests. Resolves collision recorded by chg_20261204_094723_host-only-route-admission-work_2934. No native/wire changes or GPU execution; RUM19 and RUM16 acceptance remains pending.",
+  "timestamp-utc": "2026-12-04T09:56:48.244201Z",
+  "user-summary-candidate": "Host-only expected-route validation now rejects missing, duplicated, stale or mismatched claims and preserves parent failure through later polls; production native integration remains pending."
+}
