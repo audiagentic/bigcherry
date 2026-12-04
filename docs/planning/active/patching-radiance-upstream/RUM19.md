@@ -159,6 +159,8 @@ Reviewed lane/row preservation and A2 corrections (RV9806): verified 19 lane/row
 
 Companion GEMV/transport evidence (RV9807) independently checked all 52 entries, portable source anchors, token-or-sorted parts1 and source-bounded absence statements. Historical timing remains historical, and device and cutover gates remain UNKNOWN.
 
+2026-12-04 Qwen4 full-width native declaration lab (tools/lab/radiance/qwen4-native-expert-contract): actual native Builder/MoeQ against matched existing F1C libavx host build, 6224 checks passed. Layer0 and layer40 MTP expert subgraph, 256 experts top8, GU 1024x2048, down 2048x512, group128 fwht128, identity codes/BF16 scale views, token/sorted order, native separate silu_mul and had_quant_act_i8g (not forced fused), wrong group256 refused RAD_E_DTYPE. No allocation, issue, real payload, TP/helper binding or MTP acceptance proof. Add exact geometry to RUM19 F3 and H4a tests, use RUM14 selected loader and native route/event contract; no duplicate executor. Host declaration only.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -234,3 +236,4 @@ Companion GEMV/transport evidence (RV9807) independently checked all 52 entries,
 
 - RV9807
 - 2026-12-03T15:08:59.611787+00:00 (updated-by): Updated: section:reviews
+- 2026-12-04T10:29:31.720680+00:00 (updated-by): Updated: section:notes
