@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_232826_recorded-helper-kernel-timing_1897",
+  "files": [
+    "docs/evidence/RUM19-w4-small-row-migration/README.md",
+    "docs/evidence/RUM19-w4-small-row-migration/device-tables-all-cards.txt"
+  ],
+  "plan-item-ids": [
+    "RUM24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Native provider W4 rows on device-selected tables: bit-exact on all cards; no-slower passes on gfx1100, fails rows 1-2 on gfx1201 by about 1 us. No source change.",
+  "timestamp-utc": "2026-12-04T23:28:26.700011Z",
+  "user-summary-candidate": "Recorded helper kernel timing; no behaviour change."
+}
