@@ -268,3 +268,13 @@ All cards, same fixture (`device-tables-all-cards.txt`, five repeats, A/A judged
 cards pass every cell (0.990-1.006, with A/A floors up to 0.22 at rows 1-4). gfx1201 passes rows 8, 32 and 512 and
 fails rows 1 and 2 (1.006-1.013 against floors of 0.004-0.007, about 1 us a request). gfx1030 is the earlier result.
 Nothing is removed or rerouted until those cells pass.
+
+Follow-up (`device-tables-all-cards-2.txt`; gfx1201 after the specialisation trial below, gfx1030 with ten repeats):
+
+- gfx1201 kernel trace: gate/up time is equal; the whole gap is the down projection (23.14 against 22.52 us at row 1,
+  40.44 against 39.38 at row 2) with the same grid, LDS and VGPR count, and equivalent inner loops in the disassembly.
+  Fixing the identity row index at compile time in the provider kernel left it at 23.30 us; the trial was reverted.
+- gfx1030, ten repeats: dense passes every row; dropped rows 4 and 32 stay over their floors (1.006 against 0.003,
+  1.004 against 0.001).
+
+The removal stays on hold.
