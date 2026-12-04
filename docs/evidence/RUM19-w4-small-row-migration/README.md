@@ -65,6 +65,15 @@ passes288 cases and68,689,920 output/guard cells, covering two/four unequal clas
 one/two parts, table/stacked weights, strides/padding, activation order and dropped
 tails. This is kernel-body evidence, not native ABI/resolver unequal-class proof.
 
+A later native ABI projection probe on gfx1030 passes144 cases and103,034,880
+BF16 cells exactly. It declares and issues through Builder/MoeQ/Registry/Program/
+Ctx with two/four unequal classes, chain0/2, both projections separately, all six
+row counts, partial/all dropped tails and zero class padding. Source extents are
+synthetic heterogeneous widths640/512/384/256 at D2560, E8/top-k4. This closes the
+projection-level native ABI gap on gfx1030 only; actual TP slice loading,
+whole-chain Runner parity for unequal classes, other cards and real ownership/
+engine-start proof remain open. The initial fixture declaration refusal is kept.
+
 Production continued on other cards, so even the final batch is diagnostic rather
 than all-idle qualification. gpu0/gpu1/gpu2 were never acquired: the window marker
 remained absent. The original q/s-only fault does not reproduce on gfx1030 rows1/2,

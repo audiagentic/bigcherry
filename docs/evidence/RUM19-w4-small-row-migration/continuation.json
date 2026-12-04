@@ -81,12 +81,50 @@
     "engines/radiance/components/libr3/w4nl/rewrites.txt": "5b915322b57c5364616780e09d92479a71dbd6c74ccf0340fac51e0e5d1a0a5a",
     "engines/radiance/components/moe-remote/native_build.cmake": "386ecac8b6e0cd5e7462f818547e62cb23a247bc6d5d3b9999b3786f2d965e2f"
   },
+  "native_abi_projection_oracle": {
+    "architecture": "gfx1030",
+    "bf16_cells": 103034880,
+    "cases": 144,
+    "covers": [
+      "two/four unequal classes",
+      "native Builder/MoeQ/Registry/Program/Ctx issue",
+      "gate/up and down separately",
+      "rows1/2/4/8/32/512",
+      "chain modes0/2",
+      "partial/all dropped tails",
+      "zero padding between unequal class extents"
+    ],
+    "geometry": {
+      "class_widths": [
+        640,
+        512,
+        384,
+        256
+      ],
+      "experts": 8,
+      "hidden": 2560,
+      "max_intermediate": 640,
+      "top_k": 4
+    },
+    "limits": "Synthetic heterogeneous logical source extents and exact-value projection oracle; not actual TP slice loading, whole-chain Runner parity or real ownership/start evidence. The first fixture declaration refusal is retained.",
+    "sha256": {
+      "build-summary.log": "f891dbdfc0402cd4ba60fab1be3245dfec559c5d7afc7e21b87e795a73d05e5f",
+      "build.py": "f7be68d5d29943984965abb40e6d0bb76c83dc85b029d3745e0d3102bd6ec93b",
+      "gfx1030-declare-failed.log": "ae53b40c84c835f0a1c802f67c543c60c69d0dbb5f5f4556c18626a91d722d4a",
+      "gfx1030.log": "610933b75dc428f08100f3b9eeed37238cfe0457c093362bb31231c643095c54",
+      "native_helper_executor.h": "d272cc96c3e7a0f5c96a814028cfc16628e5042d9959126d73ea5bdf21184043",
+      "projection": "de982ac91f28ca27623a6e42fa77960bd6505ae3bfdfd662d1d49b430ba04649",
+      "projection-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "projection.cpp": "fa47c0fb6c20f4da62e53289ba93b48296d0fe9df179ebeb60cebf714044233f"
+    },
+    "unequal": 0
+  },
   "native_empty": "direct native graph outputs zero all six rows; Runner rejects empty requests, so no Runner timing comparison.",
   "native_source_composition": "7b60e5f2177b0c7ad5c930824a48c6ec",
   "net_negative_cutover_gate_met": false,
   "next_three": [
     "Leased corrected E214/E230 gfx1100 and actual-map gfx1201 six-row batches after window marker; bisect original q/s-only gfx1100 fault. Preserve all slow/mismatch traces.",
-    "Finish native ABI/resolver unequal-class and padding cases on all cards, current R9700 map/empty-local ownership proof, and all-idle no-slower repeats, refining staging/scheduling as observed failures require.",
+    "Repeat native ABI/resolver unequal-class/padding and all-idle timing cases on gfx1100/gfx1201, verify actual R9700 map/empty-local ownership and TP slice loading; refine staging/scheduling as measured failures require.",
     "Only after every gate passes, replace enqueue/prequeue/harness calls, delete dead Runner glue/kernel copies with net code decrease, rerun final host/provider/worker checks and lead real Flash-Next declare/start/canary."
   ],
   "observations": {

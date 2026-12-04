@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261204_213926_record-partial-native-w4-unequ_6398",
+  "files": [
+    "docs/evidence/RUM19-w4-small-row-migration/README.md",
+    "docs/evidence/RUM19-w4-small-row-migration/continuation.json"
+  ],
+  "plan-item-ids": [
+    "RUM19",
+    "RUM16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend partial W4 validation with actual native declaration/selector/issue projection probe on gfx1030:144 cases and103034880 exact BF16 cells for2/4 unequal classes, chain0/2, both projections, six row counts and dropped/padded tails. Synthetic heterogeneous logical source extents; initial fixture refusal preserved. No product code changes, actual TP slice loading/whole-chain unequal-class/all-card/current-map/cutover/start gates remain open.",
+  "timestamp-utc": "2026-12-04T21:39:26.837753Z",
+  "user-summary-candidate": "Record partial native W4 unequal-class projection validation on gfx1030; production migration remains pending."
+}

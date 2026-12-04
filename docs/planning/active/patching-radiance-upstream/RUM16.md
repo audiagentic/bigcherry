@@ -120,6 +120,8 @@ RUM19 W4 continuation RV9823: inherited real-geometry evidence overstated produc
 
 W4 continuation RV9823 checkpoint: consolidated native W4 rules with cycle-checked shared block includes, gfx1201 rewritten build-tree unit integrated into existing native CMake target (full provider build + masked ldd pass), chunked ranged-copy scratch ingress, existing native decode/prefill band retained for chain scheduling. Corrected historical helper layer0 ownership214/230/68 (projection timers were428/460/136). Final gfx1030 E68 dense/chain2/dropped rows1/2/4/8/32/512 bit-equal and no slower in diagnostic medians; direct native empty rows zero. Shared-launcher oracle288 cases/68689920 cells exact; not ABI/resolver unequal-class qualification. Earlier chain32 slow runs retained. q/s-only gfx1100 fault unresolved (gfx1030 rows1/2 did not reproduce). All final provider builds, worker/mailbox and56 scoped host pass; final masked1220 passed19 skipped436 subtests184.26s; focused24 pass. Production active on gpu0/1/2 and window absent, so no all-idle/all-card qualification. No cutover, real start, net-negative migration or push. Evidence docs/evidence/RUM19-w4-small-row-migration/continuation.json. Next: corrected all-card/window repeats and q/s bisect; native ABI class/padding + actual R9700 map and timing gates; only then native cutover/deletion/net-negative and lead real start.
 
+W4 waiting-window followup: scratch-only native ABI projection oracle now passes gfx1030 144 cases/103034880 BF16 cells exact through actual Builder/MoeQ/Registry/Program/Ctx. Covers2/4 unequal classes, chain0/2, GU/down separately, rows1/2/4/8/32/512, partial/all drops and zero class padding. Synthetic heterogeneous source extents640/512/384/256 atD2560,E8,topk4; initial logical-shape fixture refusal retained. This is not actual TP slice loading or whole-chain unequal-class Runner parity. Hashes and limits in continuation.json. No production code changed; GPU3 lease released; gpu0/1/2 still untouched while window marker absent. Continue pending gates, no cutover/start/push.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -177,3 +179,4 @@ W4 continuation RV9823 checkpoint: consolidated native W4 rules with cycle-check
 - 2026-12-04T20:40:18.898689+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:02:54.374023+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:28:36.634558+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T21:39:26.743102+00:00 (updated-by): Updated: section:notes
