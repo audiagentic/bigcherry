@@ -1,5 +1,12 @@
 # Changelog
 
+## [2041.16.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.15.1...bc-radiance-2041.16.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** expected-route sidecar for F3 route completeness, host slice ([#2189](https://github.com/audiagentic/bigcherry/issues/2189)) ([b59f43d](https://github.com/audiagentic/bigcherry/commit/b59f43d66446979c639d0895d60778bd6b1045e4))
+
 ## [2041.15.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.15.0...bc-radiance-2041.15.1) (2026-12-03)
 
 
