@@ -44,6 +44,7 @@ struct Container {
     const RadEncoding* encs = nullptr;
     const RadFileProfile* profile = nullptr;
     uint32_t layers = 0;
+    uint32_t text_layers = 0; // metadata n_layers: auxiliary/draft entries are not trunk helper ownership
     uint32_t experts = 0;      /* routed experts per layer: the highest expert id in the directory + 1 */
     uint32_t hidden = 0;       /* model hidden width: rows of an expert's down matrix */
     uint32_t top_k = 0;        /* routed experts per token (metadata n_expert_used); 0 when the container does not say */
@@ -98,10 +99,13 @@ struct Container {
                 meta.resize((size_t)hdr.meta_count);
                 if (pread_full(hdr.str_off, strs.data(), (size_t)hdr.str_bytes) &&
                     pread_full(hdr.meta_off, meta.data(), meta.size() * sizeof(RadFileKV)))
-                    for (const RadFileKV& kv : meta)
+                    for (const RadFileKV& kv : meta) {
+                        if (kv.type == RAD_P_INT && kv.key < hdr.str_bytes && std::strcmp(&strs[(size_t)kv.key], "n_layers") == 0 &&
+                            kv.v.i > 0 && kv.v.i <= r3::moe_shm::kMaxLayers) text_layers = uint32_t(kv.v.i);
                         if (kv.type == RAD_P_INT && kv.key < hdr.str_bytes && std::strcmp(&strs[(size_t)kv.key], "n_expert_used") == 0 &&
                             kv.v.i > 0 && kv.v.i <= 64)
                             top_k = (uint32_t)kv.v.i;
+                    }
             }
         }
         dir = dir_store.data();
@@ -110,11 +114,11 @@ struct Container {
         profile = profile_store.empty() ? nullptr : profile_store.data();
         int32_t max_layer = -1, max_expert = -1;
         for (uint64_t i = 0; i < hdr.dir_count; ++i)
-            if (dir[i].layer >= 0 && dir[i].expert >= 0) {
+            if (dir[i].layer >= 0 && dir[i].expert >= 0 && (!text_layers || uint32_t(dir[i].layer) < text_layers)) {
                 max_layer = std::max(max_layer, dir[i].layer);
                 max_expert = std::max(max_expert, dir[i].expert);
             }
-        layers = (uint32_t)(max_layer + 1);
+        layers = text_layers ? text_layers : (uint32_t)(max_layer + 1);
         experts = (uint32_t)(max_expert + 1);
         for (uint64_t i = 0; i < hdr.dir_count && !hidden; ++i)
             if (dir[i].layer >= 0 && dir[i].expert >= 0 && dir[i].slot == 1) {
@@ -128,6 +132,7 @@ struct Container {
         for (uint64_t i = 0; i < hdr.dir_count; ++i) {
             const auto& e = dir[i];
             if (e.layer < 0 || e.expert < 0 || e.expert >= (int)experts || e.slot < 0 || e.slot >= 2) continue;
+            if (text_layers && uint32_t(e.layer) >= text_layers) continue;
             if ((uint32_t)e.layer >= layers || e.enc >= hdr.enc_count || e.plane_first + e.n_planes > hdr.plane_count) return false;
             for (uint32_t p = 0; p < e.n_planes; ++p)
                 if (!range(planes[e.plane_first + p].offset, planes[e.plane_first + p].bytes)) return false;

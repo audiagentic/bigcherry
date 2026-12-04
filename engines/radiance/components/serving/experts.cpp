@@ -1,5 +1,6 @@
 #include "experts.h"
 #include "worker_share.h"
+#include "lq_ggml_planes.h"
 
 #include <algorithm>
 #include <cmath>
@@ -70,6 +71,14 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
             d.weight = MoeWeightDesc{MOE_FMT_FP8_E4M3_BLOCK, MOE_ACT_FP8_E4M3_GROUP, scale_dtype_of(sp.dtype),
                                      (uint32_t)sp.block[0], (uint32_t)sp.block[1], 0};
         }
+    }
+    for (const auto type : {lq::ggml::GGML_TYPE_IQ2_XXS}) {
+        const auto* kind = lq::ggml::plane_kind(type);
+        const auto encoding = lq::ggml::encoding_of(type);
+        if (kind && rad_enc_equal(enc, &encoding))
+            d.weight = MoeWeightDesc{MOE_FMT_IQ2_XXS,
+                                    MOE_ACT_BF16, MOE_SCALE_NONE, 0,
+                                    uint32_t(kind->block), uint32_t(kind->block_bytes)};
     }
     int64_t gr = 1, gc = 1, dr = 1, dc = 1;
     rad_enc_view(gu->rank, gu->shape, &gr, &gc);

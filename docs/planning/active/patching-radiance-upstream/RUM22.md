@@ -61,6 +61,8 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 
 2026-12-05 native-helper-iq2 pass: stopped at the first failing IQ2 layout/admission stage per the coordination brief. Fresh host probe of current experts.cpp against the actual DeepSeek RAD reports layers=43 (container directory including auxiliary layers), hidden=5120, intermediate=2304, experts=384, top_k=6, described=1, format=0, device_bytes=-1. Installed 2041.19.4 masked explain reproduces 'memory.helper_budgets_mib: an expert has no device layout size'. Native ggml layout exists in libr4d/r4d_ds41_ggml_layout.cpp; the required pass-30 format dispatch/native loaded-weight executor has no local commit (branch still e2d1e4948), and its report identifies absent admission/views and transport seams. Do not fabricate a packed byte count or advertise IQ2 before that consumer exists. gfx1030 is already helper-only in archs.yaml and flashnext-4gpu.yaml uses it as tail helper; no engine-role broadening is needed. libr2 does not opt into R3_DECLARE_GGML and its units.txt omits the native ggml units. No product changes, GPU lease, model start or new fit claim. Re-entry: merge pass-30 implementation, extend its single shared executor/layout binding for IQ2, qualify native rows on each card, then explain with that bundle. Evidence: docs/evidence/RUM22-native-iq2-prerequisite/README.md. S2/S3 remain pending.
 
+2026-12-05 pass33 owner override: implement missing pass30 prerequisites here; local commits only, no full DeepSeek load. IQ2 descriptor/sizing implemented using libquant PlaneKind and exact encoding; fresh actual candidate probe reports format3 and device_bytes9123840 (D5120/F2304/E384/K6). Serving rebuild and native request-bound execution work underway; this is not yet helper capability qualification.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -70,3 +72,4 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 - 2026-12-04T16:56:03.511197+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T17:26:29.430029+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:08:22.323772+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:18:23.559688+00:00 (updated-by): Updated: section:notes
