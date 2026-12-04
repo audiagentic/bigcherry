@@ -78,7 +78,7 @@ layers the code and BF16 group128 scale payload is 30.46875 GiB. The MTP
 expert layer adds 0.76171875 GiB, total 31.23046875 GiB with speculation.
 Whole-expert offload is only credited when both ranks omit those experts.
 
-With 3 draft tokens, TP2 and 8 x 400K committed context, provision a page
+Historical stress calculation only (not a deployment target): with 3 draft tokens, TP2 and 8 x 400K committed context, provision a page
 of speculative slack per sequence (not an admission guarantee).
 The native main KV group includes 10 trunk plus one MTP attention layer;
 the QSA BF16 index is replicated per rank. INT8 main + index = 12,760
@@ -195,7 +195,7 @@ For initial helper target the 4 GiB host pool per engine rank is merely
 an exploratory request; actual measured fit governs. No heat file fabricated.
 MTP adds a full-attention layer and routed experts; the updated calculator
 includes their analytical payloads but is NOT a production capacity estimate.
-Measure MTP groups before increasing context/concurrency. Eight 400K sessions are a stretch target, not a production requirement. Host KV
+Measure MTP groups before increasing context/concurrency. Eight active streams share the actual KV pool; eight full 400K contexts are not a target. Host KV
 retention is not active GPU capacity. Do not enable packed KV before
 GQA8 packed-row support qualifies.
 
@@ -260,7 +260,7 @@ Owner direction 2026-12-04: keep the core model, attention, GDN, MTP
 and frequently routed expert shards on the two XTX cards; use R9700
 and optionally 6900 XT for the remainder, with host n-grams and
 host-tier overflow. Do not sacrifice throughput or evict hot experts
-just to attain eight 400K sessions. First qualify INT8 and spec3 with
+to reserve equal-sized contexts per stream. First qualify INT8 and spec3 with
 R9700 only, then A/B the second helper. All helper templates remain
 blocked by RUM19 native INT8 helper admission.
 
@@ -303,24 +303,29 @@ heat-invert for older models remains hot-first.
    matched evidence; do not use free VRAM from an unrelated process
    or sum the cards. Keep the additional explicit 512 MiB/rank
    exploratory safety reserve (configurable).
-5. Run fit_context.py for each desired concurrency separately, using
-   matched room for that concurrency. It chooses a proposal from the
-   more constrained rank, includes MTP page slack and live state,
-   rounds down to the chosen alignment unless the requested cap fits,
-   and refuses insufficient room. The 400K cap is optional. Example
-   (illustrative room only; no measured memory claim):
+5. Author eight active slots (max-num-seqs: 8) with an independent
+   per-stream context cap. For the 8/8 agent layout use 1,000,000 tokens;
+   for 16/8 use 500,000 tokens while keeping eight engine slots. Both
+   consume the same native shared KV pool subject to actual measured
+   context-dependent allocations. There is no reservation of eight
+   full-length contexts or enforced one-eighth share. Use fit_context.py
+   only as a shared-payload diagnostic and to copy the requested cap
+   into an experimental YAML. Example (illustrative room only):
    python fit_context.py --rank-room-mib 12000 10000 --sequences 8
-   returns 188416 tokens. For a real candidate add
-   --measurement-receipt PATH --base 2xtx-mtp-r9700.blocked.yaml
-   --out NEW_DIR. The script calls the existing arm_yaml.py to edit
-   only max-model-len and max-num-seqs. It records evidence and
-   config digests, but the supplied receipt is not authenticated by
-   this diagnostic. It cannot unblock native helpers or admit a
-   launch. Do not use fixture receipts for real serving.
+   --cap 1000000 --reserve-mib 512 --alignment 4096
+   The estimate includes state for eight active slots, page slack,
+   the limiting rank, the shared pool and separate single-stream and
+   equal-share illustrations. The latter never controls the cap.
+   For candidate output add --measurement-receipt PATH --base
+   2xtx-mtp-r9700.blocked.yaml --out NEW_DIR. The receipt is not
+   authenticated by the diagnostic; it cannot grant admission.
+   Actual capacity comes from native carved groups/rank receipts and
+   the existing rad0074 capacity report. Do not generate a fixed
+   per-stream quota or assume the entire authored context fits.
 6. Re-measure exact generated YAML using the matched native owner under
-   lease. Context can affect other allocations; if the rank plan
-   refuses, reduce context and remeasure, not reserve or local hot
-   expert residency. Record final admitted context/concurrency,
+   lease. Context can affect other allocations. If the rank plan refuses,
+   record the exact shortfall and review the intended cap with the owner;
+   do not silently lower it to a per-stream equal share or evict hot experts. Record final admitted context/concurrency,
    exact owner coverage, quality/spec parity and p99/tokens per second.
    After initial qualification, consider measured host KV retention
    (host-kv-mib: auto); this is not active GPU capacity. I6R/I4R

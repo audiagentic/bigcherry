@@ -1,10 +1,12 @@
-"""Offline TP2 Qwen4 context proposal from measured per-rank remaining room.
+"""Offline TP2 Qwen4 shared-pool estimate and independent context-cap proposal.
 
 Does not query GPUs, choose owners, allocate memory or grant serving admission.
 Room must exclude all weights (including retained experts), scratch, runtime
 overheads, checkpoints and other non-live-KV/state allocations for this exact
 topology, batch, speculation and concurrency. Use a separate measured input
-for each concurrency if those allocations differ.
+for each concurrency and authored cap if those allocations differ.
+The configured per-request cap is never derived from an equal share of KV.
+This does not size the native pool; only the existing serving owner can.
 """
 import argparse
 import hashlib
@@ -17,43 +19,54 @@ import capacity
 
 MIB = 1 << 20
 
-def fit(rank_room_mib, seqs, reserve_mib=512, cap=400000, alignment=4096):
-    if (len(rank_room_mib)!=2 or any(type(x)!=int or not 0<=x<=24576 for x in rank_room_mib)
-            or type(seqs)!=int or not 1<=seqs<=8
+def fit(rank_room_mib, seqs, reserve_mib, cap, alignment):
+    if (len(rank_room_mib)!=2 or any(type(x)!=int or x<0 for x in rank_room_mib)
+            or type(seqs)!=int or seqs<1
             or type(reserve_mib)!=int or reserve_mib<0
-            or type(cap)!=int or not 4096<=cap<=1048576
-            or type(alignment)!=int or alignment<4 or alignment%4):
-        raise ValueError("invalid two-XTX room, reserve, concurrency or context limits")
+            or type(alignment)!=int or alignment<4 or alignment%4
+            or type(cap)!=int or not alignment<=cap<=1048576):
+        raise ValueError("invalid TP2 room, reserve, concurrency or context limits")
     g=capacity.estimate(2,"i8",1,seqs,0,spec=3)
-    # All model geometry in capacity.py is symmetric under TP2. The
-    # result is a lower bound, not a substitute for measured admission.
+    # State is reserved for active slots. Pages are shared, not partitioned
+    # per slot. Native plans may have additional fixed and paged costs.
     state=int(g["total_live_state_gib"]*capacity.GIB)//2
     page=g["aggregate_bytes_per_token"]*4//2
     budgets=[max(0,(x-reserve_mib)*MIB) for x in rank_room_mib]
-    n_pages=[max(0,b-state)//(seqs*page) for b in budgets]
-    limit=max(0,min(n_pages)*4-3)
-    context=cap if limit>=cap else min(cap,limit)//alignment*alignment
-    if context<4096:
-        context=0
-    demand=(state+seqs*((context+3+3)//4)*page) if context else None
-    assert demand is None or all(demand<=b for b in budgets)
-    return {"status":"candidate_only_remeasure_required" if context else "insufficient_room",
+    rank_pages=[max(0,b-state)//page for b in budgets]
+    pool_pages=min(min(rank_pages),seqs*((cap+3+3)//4))
+    # One minimum page per active slot is a diagnostic lower bound only.
+    # Do not claim the native planner admits a given capacity.
+    sufficient=pool_pages>=seqs and all(b>=state for b in budgets)
+    equal_share=min(cap,max(0,4*(pool_pages//seqs)-3))
+    single=min(cap,max(0,4*pool_pages-3))
+    # Worst-case 3 draft tokens and up to 3 padding tokens per nonempty
+    # sequence, so this is a conservative aggregate payload illustration.
+    committed=max(0,min(seqs*cap,4*pool_pages-6*seqs))
+    estimated=state+pool_pages*page if sufficient else None
+    assert estimated is None or all(estimated<=b for b in budgets)
+    return {"status":"candidate_only_remeasure_required" if sufficient else "insufficient_room",
             "rank_room_mib":rank_room_mib,"reserve_mib_per_rank":reserve_mib,
             "kv_cache_dtype":"i8","speculative_tokens":3,"sequences":seqs,
             "bytes_per_page_per_rank":page,"state_bytes_per_rank":state,
-            "usable_bytes_per_rank":budgets,"page_limit_per_sequence_by_rank":n_pages,
-            "raw_context_limit":limit,"context":context,"cap":cap,
-            "alignment":alignment,"estimated_live_bytes_per_rank":demand,
+            "usable_bytes_per_rank":budgets,"estimated_pages_by_rank":rank_pages,
+            "estimated_shared_pool_pages":pool_pages,
+            "estimated_shared_pool_token_slots":pool_pages*4,
+            "estimated_aggregate_committed_tokens_conservative":committed,
+            "estimated_single_stream_context_bound":single,
+            "estimated_equal_share_context":equal_share,
+            "context":cap if sufficient else 0,"cap":cap,
+            "alignment":alignment,"estimated_live_bytes_per_rank":estimated,
             "limiting_rank":min(range(2),key=lambda i:budgets[i]),
-            "excluded":"all non-live-KV/state allocations must already be removed; remeasure exact candidate"}
+            "excluded":"all non-live-KV/state allocations must already be removed; native pool and admission must be remeasured; equal share is not a limit"}
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--rank-room-mib",type=int,nargs=2,required=True)
     p.add_argument("--sequences",type=int,required=True)
-    p.add_argument("--reserve-mib",type=int,default=512)
-    p.add_argument("--cap",type=int,default=400000)
-    p.add_argument("--alignment",type=int,default=4096)
+    p.add_argument("--reserve-mib",type=int,required=True)
+    p.add_argument("--cap",type=int,required=True,help="authored per-stream limit, independent of shared pool (e.g. 1000000 for 8/8 or 500000 for 16/8)")
+    p.add_argument("--alignment",type=int,required=True,help="minimum acceptable authored cap, not pool partitioning")
     p.add_argument("--measurement-receipt",type=Path,help="existing matched owner measurement, retained by digest (not parsed or authenticated here)")
     p.add_argument("--base",choices=["2xtx-mtp-i8.yaml","2xtx-mtp-r9700.blocked.yaml","2xtx-mtp-r9700-6900xt.blocked.yaml","2xtx-mtp-r9700-6900xt-roundrobin.blocked.yaml"])
     p.add_argument("--out",type=Path,help="new candidate directory; requires measurement receipt and base")

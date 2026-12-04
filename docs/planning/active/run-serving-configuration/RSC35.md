@@ -73,6 +73,8 @@ RUM16 alignment: Delivery A RUM14 selected loader + RUM19 shared native worker/o
 
 Maintain reciprocal native migration handoffs: RUM16 classifies every new delta by public native reuse/provider/minimal generic core seam/temporary importer; RUM20 active owner for former RSC29 plan/placement contraction; RUM21 owns C component pattern (merged #2187 scheduling, now main bb3e5775a / 2041.17.1), RCS27 exact affected row catalogue and origin ambiguity repair, RCS29 provider/overlay retirement, RUM23 optional KV, RSC31 host KV follow-ons. Do not reopen superseded/completed RSC29/RCS23/RSC30 or create a new umbrella. Next concrete implementation: preserve rad0097 pinned conversion, resolve RCS27 origin refusal and prove narrow GQA8 page4 plugin feasibility with public callbacks and actual source/ABI; if unsupported keep minimal managed seam. Record matched row, role, parity, physical capacity and footprint receipts to existing owners for each change. Baseline A unaffected; shared F3 matched worker and F5 remain gating for native helpers, no early GPU beyond authorized F2s. No model-specific legacy executor, allocator or tuning registry.
 
+Owner correction 2026-12-04: supersedes the earlier 8x400K stretch target and equal-share cap. Eight active engine streams share the maximum native KV pool left after core and hot expert residency; no fixed per-stream reservation. Interpret 8/8 as eight agents/eight active streams with 1,000,000-token authored per-stream cap, and 16/8 as sixteen agents sharing eight active streams with 500,000-token cap. max-num-seqs remains 8 in both serving arms; actual agent queue scheduling is separate. Native measured carved capacity and rad0074 remain authoritative; one stream may consume available pool up to its cap, subject to actual admission and other live contexts. fit_context.py corrected to estimate shared pool from limiting rank and separate equal-share illustration from authored cap; never lower max-model-len to an equal division. 9 offline qualification tests pass. Existing small smoke arms remain unchanged. Historical 8x400K calculations are stress illustrations only. No actual measured capacity or production launch asserted.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -86,3 +88,4 @@ Maintain reciprocal native migration handoffs: RUM16 classifies every new delta 
 - 2026-12-04T11:36:00.568109+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:05:01.377245+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:52.332587+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:33:53.261108+00:00 (updated-by): Updated: section:notes

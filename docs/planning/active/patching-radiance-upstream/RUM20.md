@@ -53,6 +53,8 @@ Every named child plan closed or explicitly superseded with evidence, no waived 
 
 RUM22 IQ2 static model enablement remains ahead of unrelated B refactors on the helper critical path; do not make B a dependency of RUM22 or divert its necessary kernel/fit work. Independent scoped work only with lead coordination.
 
+RSC35 owner correction: eight active streams share the native carved KV pool; do not partition into eight equal contexts or equate agent count to engine slots. 8/8 and 16/8 layouts use authored per-stream caps 1,000,000 and 500,000 respectively with eight engine slots, subject to real native admission. The corrected diagnostic separates cap from shared-payload estimate; use native plan, rank/BDF receipts and rad0074 capacity report to determine actual available capacity. Verify skewed mixed-length streams, single long stream, prefix reuse and exhaustion/refusal, no fixed quota or secondary planner. Preserve RUM19 and RUM20 ordering.
+
 ## Change Log
 
 - 2026-12-02T10:54:05.412685+00:00 (created-by): Created by agent
@@ -61,3 +63,4 @@ RUM22 IQ2 static model enablement remains ahead of unrelated B refactors on the 
 - 2026-12-02T21:24:35.872484+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T21:26:30.106037+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:12.868863+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-04T12:34:01.162358+00:00 (updated-by): Updated: section:notes

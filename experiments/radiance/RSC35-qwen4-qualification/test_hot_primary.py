@@ -12,16 +12,22 @@ import fit_context
 
 class HotPrimaryTests(unittest.TestCase):
     def test_limiting_rank(self):
-        balanced=fit_context.fit([15000,15000],8)
-        asymmetric=fit_context.fit([24000,6000],8)
+        balanced=fit_context.fit([15000,15000],8,512,1000000,4096)
+        asymmetric=fit_context.fit([24000,6000],8,512,1000000,4096)
         self.assertEqual(asymmetric["limiting_rank"],1)
-        self.assertLess(asymmetric["context"],balanced["context"])
+        self.assertEqual(asymmetric["context"],1000000)
+        self.assertEqual(balanced["context"],1000000)
+        self.assertLess(asymmetric["estimated_shared_pool_pages"],balanced["estimated_shared_pool_pages"])
         self.assertLessEqual(asymmetric["estimated_live_bytes_per_rank"],(6000-512)*(1<<20))
-        self.assertEqual(fit_context.fit([0,24000],8)["context"],0)
-        self.assertEqual(fit_context.fit([24000,24000],8)["context"],400000)
-        self.assertGreater(fit_context.fit([12000,12000],4)["context"],fit_context.fit([12000,12000],8)["context"])
+        self.assertEqual(fit_context.fit([0,24000],8,512,1000000,4096)["context"],0)
+        smaller=fit_context.fit([24000,6000],8,512,500000,4096)
+        self.assertEqual(smaller["context"],500000)
+        self.assertEqual(smaller["sequences"],8)
+        self.assertEqual(smaller["estimated_shared_pool_pages"],asymmetric["estimated_shared_pool_pages"])
+        self.assertGreater(asymmetric["estimated_single_stream_context_bound"],asymmetric["estimated_equal_share_context"])
+        self.assertLess(asymmetric["estimated_single_stream_context_bound"],1000000)
         with self.assertRaises(ValueError):
-            fit_context.fit([24577,10000],8)
+            fit_context.fit([-1,10000],8,512,1000000,4096)
     def test_candidate_yaml(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d)
@@ -29,12 +35,13 @@ class HotPrimaryTests(unittest.TestCase):
             receipt=root/"fixture.json"
             receipt.write_text('{"synthetic":true}')
             cmd=[sys.executable,str(pathlib.Path(fit_context.__file__)),"--rank-room-mib","12000","10000",
-                 "--sequences","8","--measurement-receipt",str(receipt),
+                 "--sequences","8","--cap","1000000","--reserve-mib","512","--alignment","4096","--measurement-receipt",str(receipt),
                  "--base","2xtx-mtp-r9700.blocked.yaml","--out",str(out)]
             subprocess.run(cmd,check=True,capture_output=True,text=True)
             r=json.loads((out/"context-proposal.json").read_text())
             yaml=(out/"2xtx-mtp-r9700.blocked.yaml").read_text()
-            self.assertIn(f"max-model-len: {r['context']}",yaml)
+            self.assertEqual(r["context"],1000000)
+            self.assertIn("max-model-len: 1000000",yaml)
             self.assertIn("max-num-seqs: 8",yaml)
             self.assertIn("num-speculative-tokens: 3",yaml)
             self.assertIn("kv-cache-dtype: i8",yaml)
