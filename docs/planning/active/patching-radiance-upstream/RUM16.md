@@ -109,6 +109,8 @@ Ongoing cross-model migration rule (owner direction 2026-12-04): for every RSC35
 
 2026-12-05 A3 bounded native-helper-adapter pass (RV9819): NOT READY; no production adapter/deletion (+0/-0 code). Scratch native Ctx/MoeQ callback binding preserves original native BF16 (202 assertions, 370176 output bytes) and IQ8R (1150 assertions, 185600 bytes) fixture outputs exactly against the historical F1 native core, NOT against Runner. Runner has no BF16 format and no host executor; its formats are W4NL64/block-FP8. Quantised native/legacy activation representations differ, so existing RUM19 cross-representation gates still apply. Two production enqueue sites (worker_lanes.h large/small), replay/compare enqueue, sync/drain/park, CPU compute_host and private layout/loading consumers remain unmigrated. No selector/shim/sidecar/GPU use. Masked core/lab 1220 passed, 19 skipped, 435 subtests; scoped native-graph component host tests 55/55 (factory-bind and GPU targets excluded). Evidence docs/evidence/2026-12-05-native-helper-adapter/ explicitly distinguishes the scratch callback probe from a request-bound adapter and lays out separate-control equality before a single production replacement. RUM16/RUM19 remain pending; full adapter, negative code delta, matched worker/HIP/provider proof and lead flashnext start/canary are still owed.
 
+Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownership measured on gfx1030 and both gfx1100 helpers. Native decode remains slower and strict equality fails; no Runner deletion or production lines changed (+0/-0). Existing native one-row W4==1 kernel has incompatible layout/scales for W4NL64, requiring native implementation work rather than a selector-only change. RUM19 evidence docs/evidence/RUM19-native-helper-real-geometry, findings RV9820. Worker/mailbox masked build and56 host tests pass; core/lab1220 passed19 skipped435 subtests. Local commit, no push; remain pending.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -160,3 +162,4 @@ Ongoing cross-model migration rule (owner direction 2026-12-04): for every RSC35
 - 2026-12-04T12:04:45.628644+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:05.198712+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T18:30:09.051318+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T19:35:09.211255+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_193637_real-helper-geometry-confirms_2616",
+  "files": [
+    "docs/evidence/RUM19-native-helper-real-geometry/README.md",
+    "docs/evidence/RUM19-native-helper-real-geometry/receipt.json",
+    "docs/planning/active/patching-radiance-upstream/RUM16.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/completed/patching-radiance-upstream/reviews/RUM19/RV9820.md"
+  ],
+  "plan-item-ids": [
+    "RUM16",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Measured actual Runner/native W4NL64 request paths at Flash-Next D2560/F640/top-k10, layer0 ownership136/428/460, rows1/2/4/8/32/512 on gfx1030 and both gfx1100 cards. Decode slower and strict BF16 parity fails at several rows. Warmed Ctx device-event profiling localizes bulk time to grouped up/down GEMMs; row1 gfx1030 first observed divergence is gate/up. Existing W4==1 row shortcut cannot consume W4NL64 code/scale layout by selector-only widening. No product or managed patch changes; stop cutover. Masked fresh worker/mailbox graph and scoped56 host tests pass; core/lab1220 passed19 skipped435 subtests. SHA256 receipts retained; no engine start claim.",
+  "timestamp-utc": "2026-12-04T19:36:37.999086Z",
+  "user-summary-candidate": "Real helper geometry confirms native W4NL64 decode and equality gates fail; retain Runner until native small-row and arithmetic qualification succeeds."
+}
