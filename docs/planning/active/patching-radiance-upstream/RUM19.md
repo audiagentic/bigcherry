@@ -199,6 +199,9 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 Pass38: GPU window opened21:53:32Z. Continuing expressly named node/native-helper-formats, local commit only. Canary checker mock good passes, loop/garbage correctly fail. Single gpu0,gpu1,gpu2,gpu3 lease queued behind W4 pass; no other actor touched. Exact experiment-composed four-card measured start/canary/stop follows.
 
 Pass38 WORKING: exclusive GPU window start exposed and fixed native publisher assuming w.hr INT8 while rotated trunk supplies w.h. Borrow selected gin_q/gin_s; production +3/-3. Official experiment rebuild FFmpeg ON succeeds; patch mechanics2/2. Session6 running156.43219168600626s, total160.16789679485373s; all4 temperature0/max96 canaries pass Paris/2/photosynthesis/42, stop0 owner0 all children exited; no KFD processes and VRAM baseline restored. Peak aggregate family RSS30903775232B; per-card peak VRAM [2347741184,2347745280,32879755264,16922812416]B. RV9823 incorporated/closed. Evidence RUM19-native-helper-iq8r-start/window-receipt.json and window-canary.json. Neutral heat still unmeasured, no BF16 parity or broad production acceptance; RUM19 remains pending. Local commit only, no push.
+Native adapter C: real Flash-Next geometry gate underway: model config hidden2560/F640/top-k10; production helper2 layer0 receipt136 experts. Reusing actual Runner/native harness; no product cutover before equality/timing gates. Local-only pass, no push.
+
+Adapter C gate completed at real Flash-Next D2560/F640/top-k10 and production layer0 expert counts136/428/460 on6900XT and both XTXs, rows1/2/4/8/32/512. Decode remains slower and strict BF16 parity fails at several rows. Native device-event profiles show grouped up/down GEMMs dominate; gate/up is first observed one-row divergence on gfx1030. Existing W4==1 small-row shortcut cannot select W4NL64 by a selector-only edit: code/scale layouts differ. No patch or production replacement; all Runner consumers remain live. Fresh masked worker/mailbox graph builds, scoped host56/56, masked core/lab1220 passed19 skipped435 subtests. Evidence docs/evidence/RUM19-native-helper-real-geometry; review RV9820. Keep pending; no engine start/canary/native cutover claim. Local commit only.
 
 ## Change Log
 
@@ -317,3 +320,6 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - 2026-12-04T21:55:06.466793+00:00 (updated-by): Updated: section:notes
 - RV9823
 - 2026-12-04T22:02:59.606326+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T19:25:43.271849+00:00 (updated-by): Updated: section:notes
+- RV9820
+- 2026-12-04T19:34:50.757919+00:00 (updated-by): Updated: section:notes
