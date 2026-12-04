@@ -159,6 +159,8 @@ Reviewed lane/row preservation and A2 corrections (RV9806): verified 19 lane/row
 
 Companion GEMV/transport evidence (RV9807) independently checked all 52 entries, portable source anchors, token-or-sorted parts1 and source-bounded absence statements. Historical timing remains historical, and device and cutover gates remain UNKNOWN.
 
+F3-L host build/staging preparation is a separately reviewable slice: standard CMake project-include registration places moe-remote in the existing native engine graph, links the worker whole-archive to rad_core with exports, preserves runtime output paths, and refuses source/hook/requested-toolchain mismatch and duplicate output staging. Offline bundle tests and historical configure/generate prove registration and refusal behavior only. No current matched worker/mailbox compilation, native provider DSO loading, device visibility, numerical parity or performance qualification is claimed. Those remain F3-L acceptance gates; RUM19 remains pending under lead control. No new lab/tool entrypoint is introduced; native_build.cmake belongs to the existing moe-remote component, so no TOOL_DISPOSITION row is required. Lead must reconcile with later component/engine changes before shipment.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -234,3 +236,4 @@ Companion GEMV/transport evidence (RV9807) independently checked all 52 entries,
 
 - RV9807
 - 2026-12-03T15:08:59.611787+00:00 (updated-by): Updated: section:reviews
+- 2026-12-04T13:14:37.470402+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_103311_refuse-staging-a-native-worker_7311",
+  "files": [
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "tools/tests/campaign/test_runtime_bundle_source_path.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Before native worker bundle build or staging, compare explicitly requested C/C++ compilers and selected ROCm compiler/runtime paths against the shared native CMake cache; refuse mismatch without invoking the runner. Added refusal test. F3-L native compile and DSO-load gates remain open.",
+  "timestamp-utc": "2026-12-04T10:33:11.742504Z",
+  "user-summary-candidate": "Refuse staging a native worker from a different requested toolchain."
+}
