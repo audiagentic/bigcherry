@@ -108,6 +108,19 @@ class PlanTests(unittest.TestCase):
         lanes = plan(request, cfg)
         self.assertIsNone(lanes[0].experiment)
 
+    def test_converter_scope_is_explicit_and_threads_to_worker(self):
+        from bigcherry.campaign.planner import _to_spec
+        plugins = ("architectures/model_arch", "kernels/kernel_provider", "quantizers/quant_provider")
+        request = CampaignRequest(
+            selectors=(campaign_config.CampaignLaneSelector(
+                source="src-a", build="stock", platform="linux-multi"),),
+            binary_relative_path="bin/rad-convert", converter_plugins=plugins)
+        with self.assertRaises(CampaignPlannerError):
+            plan(request, _cfg())
+        lane, = plan(request, _cfg(engine="radiance"))
+        self.assertEqual(_to_spec(lane).converter_plugins, plugins)
+        self.assertEqual(_to_spec(lane).binary_relative_path, "bin/rad-convert")
+
     def test_plan_expands_named_profile(self):
         cfg = _cfg()
         request = CampaignRequest(profile_name="standard", architectures=("gfx1100",))

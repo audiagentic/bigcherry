@@ -293,6 +293,7 @@ def make_build_worker(
     has_generate_stage: bool = True,
     cmake_targets: tuple[str, ...] = (),
     extra_binary_names: tuple[str, ...] = (),
+    converter_plugins: tuple[str, ...] = (),
     source_provenance: provenance.SourceProvenance | None = None,
     project_revision: str = "",
     local_provenance_class: provenance.ProvenanceClass = "production",
@@ -318,6 +319,22 @@ def make_build_worker(
     -- this parameter only controls bundle membership, not what gets built.
     """
     lane_inputs = lane_inputs or {}
+    converter_plugins = tuple(sorted(converter_plugins))
+    converter = bool(converter_plugins)
+    converter_home = engines.load(paths.REPO_ROOT, context.engine).runtime_home if converter else ""
+    if not converter and ("build-scope:converter" in dict(build_plan.input_hashes)
+                          or any(k.startswith("converter-plugin:") for k, _ in build_plan.input_hashes)):
+        raise campaign_build.CampaignBuildError("converter scope requires its declared plugin closure")
+    if converter:
+        expected_targets = runtime_bundle.converter_targets(context.engine, binary_relative_path, converter_plugins)
+        if (set(cmake_targets) != {"rad-convert", *expected_targets}
+                or set(build_plan.requested_targets) != set(cmake_targets)
+                or extra_binary_names != ("rad-info",)
+                or dict(build_plan.input_hashes).get("build-scope:converter") != "v1"
+                or {k for k, _ in build_plan.input_hashes if k.startswith("converter-plugin:")}
+                   != {f"converter-plugin:{p}" for p in converter_plugins}
+                or local_provenance_class != "diagnostic"):
+            raise campaign_build.CampaignBuildError("converter build identity or provenance mismatch")
     expected_source = _source_attestation(
         source_root,
         source_slice_id=source_slice_id,
@@ -402,6 +419,12 @@ def make_build_worker(
         # every downstream resolve_runtime_artifacts() call site (reuse-hash
         # check, fresh-build metadata, publish loop) sees the same set.
         extra_binaries = tuple(binary.parent / name for name in extra_binary_names)
+
+        def bundle_files() -> dict[str, Path]:
+            members = {p.name: p for p in resolve_runtime_artifacts(binary, extra_binaries=extra_binaries)}
+            if converter:
+                members.update(runtime_bundle.converter_members(build_dir, converter_home, converter_plugins))
+            return members
         # toolchain_request is a tuple of tuples; metadata is read back from
         # JSON, which only knows lists. Normalize once, to the same
         # JSON-round-tripped shape on both the write and the reuse-check
@@ -442,6 +465,9 @@ def make_build_worker(
                 # takes a plain dict -- binding it only after validation keeps
                 # the 'None means no validated identity' invariant exact.
                 cached_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                if converter and (cached_metadata.get("build_scope") != "converter"
+                        or cached_metadata.get("converter_plugins") != list(converter_plugins)):
+                    raise BuildIdentityError("converter scope metadata mismatch")
                 # Computed from whatever is CURRENTLY on disk next to the
                 # cached binary, not trusted from metadata -- validate_reuse
                 # compares this against the recorded runtime_bundle_hash, so
@@ -455,12 +481,13 @@ def make_build_worker(
                 # so only compute a comparable hash when every expected
                 # member is actually present.
                 extras_present = all(p.is_file() for p in extra_binaries)
+                if converter and not extras_present:
+                    raise BuildIdentityError("converter inspection binary missing from cached build")
                 if binary.is_file() and extras_present:
                     current_runtime_hash = runtime_bundle_hash(
                         {
-                            artifact.name: binary_hash(artifact)
-                            for artifact in resolve_runtime_artifacts(
-                                binary, extra_binaries=extra_binaries)
+                            name: binary_hash(artifact)
+                            for name, artifact in bundle_files().items()
                         }
                     )
                 validate_reuse(
@@ -579,7 +606,11 @@ def make_build_worker(
                 raise campaign_build.CampaignBuildError(f"unknown BC_LANE_STAGE {stage!r}")
             with ccache_paths.stable_paths(context.work_root, source_root, build_dir):
                 with build_logs.stage("configure"):
+                    if converter:
+                        runtime_bundle.converter_query(build_dir)
                     run_logged(configure_args, cwd=source_root, check=True)
+                    if converter:
+                        runtime_bundle.verify_converter_targets(build_dir, converter_home, converter_plugins)
                 if has_generate_stage:
                     generated_tree.verify_tree(cmake_generated_root, tree_document)
                 if stage.startswith("component:"):
@@ -608,9 +639,10 @@ def make_build_worker(
                 # The engine's runtime beside the binary (plugins, components); nothing for an engine without one.
                 # RAD18: forward the platform's compiler-launcher options (e.g. ccache) -- each component is
                 # configured through its own separate cmake invocation, which otherwise never gets ccache at all.
-                runtime_bundle.build_runtime(
-                    context.engine, source_root=source_root, build_dir=build_dir, platform=platform,
-                )
+                if not converter:
+                    runtime_bundle.build_runtime(
+                        context.engine, source_root=source_root, build_dir=build_dir, platform=platform,
+                    )
 
             # A source mutation during configure/compile invalidates the
             # provenance claim even if the compiler produced an executable.
@@ -640,9 +672,8 @@ def make_build_worker(
                 build_dir / "CMakeCache.txt"
             )
             runtime_artifacts = {
-                artifact.name: binary_hash(artifact)
-                for artifact in resolve_runtime_artifacts(
-                    binary, extra_binaries=extra_binaries)
+                name: binary_hash(artifact)
+                for name, artifact in bundle_files().items()
             }
             metadata = {
                 "source_slice_id": source_slice_id,
@@ -656,6 +687,9 @@ def make_build_worker(
                 "runtime_artifacts": runtime_artifacts,
                 "runtime_bundle_hash": runtime_bundle_hash(runtime_artifacts),
             }
+            if converter:
+                metadata["build_scope"] = "converter"
+                metadata["converter_plugins"] = list(converter_plugins)
             metadata_path.write_text(
                 json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8"
             )
@@ -788,8 +822,8 @@ def make_build_worker(
         # already trusts, so a downstream consumer has one self-describing
         # reference instead of having to re-derive the bundle shape itself.
         bundle_members: dict[str, str] = {}
-        for artifact in resolve_runtime_artifacts(binary, extra_binaries=extra_binaries):
-            member_relative = f"{prefix}/{artifact.name}"
+        for member_name, artifact in bundle_files().items():
+            member_relative = f"{prefix}/{member_name}"
             member_digest = store.publish_file(member_relative, artifact)
             if not store.verify(member_relative, member_digest):
                 raise campaign_build.CampaignBuildError(
@@ -801,8 +835,10 @@ def make_build_worker(
                 # something a later stage runs, not a passive shared
                 # library -- same reasoning as binary_ref's own chmod above.
                 member_path.chmod(member_path.stat().st_mode | stat.S_IXUSR)
-            bundle_members[artifact.name] = member_digest
+            bundle_members[member_name] = member_digest
         computed_runtime_bundle_hash = runtime_bundle_hash(bundle_members)
+        if converter and computed_runtime_bundle_hash != metadata["runtime_bundle_hash"]:
+            raise campaign_build.CampaignBuildError("converter bundle changed during publication")
         bundle_manifest = {
             "entrypoint": binary.name,
             "members": bundle_members,
@@ -815,6 +851,9 @@ def make_build_worker(
             "generated_inputs_verification": metadata.get("generated_inputs_verification"),
             "toolchain": expected_toolchain,
         }
+        if converter:
+            bundle_manifest["build_scope"] = "converter"
+            bundle_manifest["converter_plugins"] = list(converter_plugins)
         # Content-addressed by a hash of the FULL manifest, not just
         # runtime_bundle_hash (member file bytes only): the same build_plan_id
         # can legitimately recompile to a different generated catalog on a

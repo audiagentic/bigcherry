@@ -272,6 +272,70 @@ class FreshBuildTests(unittest.TestCase):
             self.assertIn("CMAKE_C_COMPILER", metadata["effective_configure"])
 
 
+class ConverterScopeTests(unittest.TestCase):
+    def test_selected_plugins_are_hashed_and_serving_components_skipped(self):
+        from dataclasses import replace
+        from bigcherry.campaign.runtime_bundle import converter_targets
+        from bigcherry.build.builds import binary_hash
+        plugins = ("architectures/model_arch", "kernels/kernel_provider", "quantizers/quant_provider")
+        with tempfile.TemporaryDirectory() as directory, patch.dict("os.environ", {"BC_LANE_STAGE": ""}):
+            h = _Harness(Path(directory))
+            h.context = replace(h.context, engine="radiance")
+            targets = ("rad-convert", *converter_targets("radiance", "bin/rad-convert", plugins))
+            full = replace(h.build_plan, requested_targets=("rad-convert",), variant_set=None)
+            h.build_plan = replace(full, requested_targets=tuple(sorted(targets)),
+                input_hashes=(("build-scope:converter", "v1"),
+                              *((f"converter-plugin:{p}", "") for p in plugins)))
+            self.assertNotEqual(full.build_plan_id, h.build_plan.build_plan_id)
+            build_dir = build_directory(h.context, h.source_slice_id, h.build_plan)
+            def worker():
+                return campaign_workers.make_build_worker(
+                    context=h.context, source_root=h.directory/"source",
+                    run_id=h.run_id, build_plan=h.build_plan, platform=h.platform,
+                    build=replace(h.build_cfg, variant_set=None, needs=frozenset()),
+                    store=h.store, binary_relative_path="bin/rad-convert",
+                    source_slice_id=h.source_slice_id, workload_id=None,
+                    has_generate_stage=False, cmake_targets=targets,
+                    extra_binary_names=("rad-info",), converter_plugins=plugins,
+                    local_provenance_class="diagnostic")
+            def compile_fixture(cmd, **kwargs):
+                h.calls.append(list(cmd))
+                if "--build" in cmd:
+                    for binary in ("rad-convert", "rad-info"):
+                        p = build_dir/"bin"/binary
+                        p.parent.mkdir(parents=True, exist_ok=True)
+                        p.write_bytes(binary.encode())
+                    for plugin in plugins:
+                        p = build_dir/"radiance_home"/f"{plugin}.so"
+                        p.parent.mkdir(parents=True, exist_ok=True)
+                        p.write_bytes(plugin.encode())
+                else:
+                    (build_dir/"CMakeCache.txt").write_text(_CMAKE_CACHE)
+                return subprocess.CompletedProcess(cmd, 0)
+            with (patch("bigcherry.campaign.workers.campaign_build.cmake_configure_args", return_value=["cmake", "-S", "fixture"]),
+                  patch("bigcherry.campaign.workers.runtime_bundle.verify_converter_targets") as verify,
+                  patch("bigcherry.campaign.workers.runtime_bundle.build_runtime") as runtime,
+                  patch("bigcherry.campaign.workers.subprocess.run", side_effect=compile_fixture)):
+                refs = worker()(())
+                self.assertEqual(len(h.calls), 2)
+                verify.assert_called_once()
+                runtime.assert_not_called()
+                manifest = json.loads(refs[1].path.read_text())
+                self.assertEqual(manifest["build_scope"], "converter")
+                self.assertEqual(refs[1].provenance["project"]["provenance_class"], "diagnostic")
+                self.assertEqual(set(manifest["members"]), {"rad-convert", "rad-info", *(f"radiance_home/{p}.so" for p in plugins)})
+                for plugin in plugins:
+                    key = f"radiance_home/{plugin}.so"
+                    self.assertEqual(manifest["members"][key], binary_hash(build_dir/key))
+                    self.assertTrue(h.store.verify(refs[1].path.parent.relative_to(h.store.root)/key, manifest["members"][key]))
+                worker()(())
+                self.assertEqual(len(h.calls), 2)
+                (build_dir/"radiance_home/kernels/kernel_provider.so").write_bytes(b"tampered")
+                with self.assertRaisesRegex(CampaignBuildError, "runtime bundle hash"):
+                    worker()(())
+                self.assertEqual(len(h.calls), 2)
+
+
 class BackendThreadingTests(unittest.TestCase):
     """RE30 phase 3: make_build_worker's backend= parameter must actually
     reach the real configure argv, not just default silently to HIP."""
