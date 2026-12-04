@@ -112,3 +112,31 @@ gfx1030 ELF and disassembled: 32 v_dot4_i32_i8 instructions in the
 loop body, wavefront_size 32. No full plugin code generation/link,
 GPU test or timing yet. Logs and ELF retained in
 $BC_WORK_ROOT/work/qwen4-native-i8-helpers-check/.
+
+## INT8 tile A/B investigation
+
+The baseline uses four B exchanges and 32 A exchanges per wave tile.
+The optional R2_I8_TILE_REUSE_B=ON (requires R2_EXPERIMENTAL_I8=ON)
+uses the lane's own B half and exchanges only the other half. The A
+half selection follows it; the integer sum is unchanged algebraically.
+The original experimental form remains the default. Compile the same
+r2_i8_tile_test and libr2 in two separate directories. GCC/ROCm matched
+build inputs and plugin order must otherwise be identical.
+Card-free clang gfx1030 device assembly at -O2: baseline 32 signed dot4
+and 36 ds_bpermute_b32 instructions; reuse-B 32 and 34 respectively.
+These are static instruction counts, not measured latency or throughput.
+Both variants must pass the exact device test before any full-row run.
+
+For decode, the key question is whether few-row grouped GEMM spends
+time on tile exchanges or weight loads. Measure M=1,2,4,8,16 and sparse
+top8 routes, full-width GU and down, warm/cold expert sets, MTP verify
+and draft. For prefill, use M=32,64,128,129,256 and realistic expert
+histograms. The shared r4d_moe launcher already has a wider 256-column
+sorted-down path for INT8 when every class is whole tiles; its dynamic
+64-row crossover is presently W4/I8-specific, not INT8-weight evidence.
+Do not transplant W4 crossover thresholds. Compare existing native
+row bands first, then add a few-row/output-lane or larger-tile candidate
+only if profiling shows benefit. Use native moe_gemm_q declaration,
+layout and gather rather than another helper-specific kernel ABI.
+Require numerical parity, issued row identity, helper transport and
+full-serving metrics. No GPU measurement, full build, or promotion.

@@ -9,20 +9,36 @@ __device__ __forceinline__ r3_i8 r2_mma_i8(r3_i2 a, r3_i2 b, r3_i8 acc) {
     const unsigned lane = r3_lane();
     const unsigned col = lane & 15u;
     const unsigned row0 = (lane >> 4) * 8u;
+    // The column already owns one half of B. Exchange only the other half.
+    // Pair the matching A half below; summing the two halves in either order
+    // is exact within the signed i32 bound. Retain the original four-fetch
+    // form as a compile-time laboratory control (not a runtime policy).
+#if !defined(R2_I8_TILE_REUSE_B)
     // Fetch B from the matching column in both halves. Source lanes are
     // absolute within the wave32; every lane participates in every exchange.
     const unsigned b00 = r3_from_lane(col, static_cast<unsigned>(b.x));
     const unsigned b01 = r3_from_lane(col, static_cast<unsigned>(b.y));
     const unsigned b10 = r3_from_lane(col + 16u, static_cast<unsigned>(b.x));
     const unsigned b11 = r3_from_lane(col + 16u, static_cast<unsigned>(b.y));
+#else
+    const unsigned b00 = static_cast<unsigned>(b.x);
+    const unsigned b01 = static_cast<unsigned>(b.y);
+    const unsigned b10 = r3_from_lane(lane ^ 16u, b00);
+    const unsigned b11 = r3_from_lane(lane ^ 16u, b01);
+#endif
     r3_i8 out = acc;
 #pragma unroll
     for (unsigned j = 0; j < 8; ++j) {
         const unsigned row = row0 + j;
-        const unsigned a00 = r3_from_lane(row, static_cast<unsigned>(a.x));
-        const unsigned a01 = r3_from_lane(row, static_cast<unsigned>(a.y));
-        const unsigned a10 = r3_from_lane(row + 16u, static_cast<unsigned>(a.x));
-        const unsigned a11 = r3_from_lane(row + 16u, static_cast<unsigned>(a.y));
+#if !defined(R2_I8_TILE_REUSE_B)
+        const unsigned first = row;
+#else
+        const unsigned first = row + (lane & 16u);
+#endif
+        const unsigned a00 = r3_from_lane(first, static_cast<unsigned>(a.x));
+        const unsigned a01 = r3_from_lane(first, static_cast<unsigned>(a.y));
+        const unsigned a10 = r3_from_lane(first ^ 16u, static_cast<unsigned>(a.x));
+        const unsigned a11 = r3_from_lane(first ^ 16u, static_cast<unsigned>(a.y));
         int sum = acc[j];
         // Signed four-byte products. No saturating modifier, no f32 round
         // trip: a 128-K dot is bounded by 128*128*128 < INT32_MAX.
