@@ -398,3 +398,53 @@ production hierarchy or capability changes in this review.
 RUM23 owns the native packed KV audit; optional lower-bit work
 uses the same typed layout/codec and native store/reader contracts,
 not a second KV subsystem.
+
+## Consolidated native integration branch (2026-12-04)
+
+chatgpt/qwen4-native-integration is stacked on Qwen4 qualification
+209cb58bd, includes merged main d3ab00c9a via the native expert branch
+043052ff4, RDNA2 branch e5c23506d and the exact F2s tail fix PR #2195
+head c77d14f3d (CI-pass success at inspection). This keeps the queued
+converter worktree and commit dcf2c4f95 immutable. The tail fix is
+experimental only; existing libr3/libr2 already use the live view
+extent, and this does not qualify GPU execution. The duplicate RV9815
+review ID on the imported branch was preserved as evidence under
+docs/evidence/2026-12-04-f3-host-sidecar/imported-tail-review-RV9815.md;
+the completed main review remains canonical. No edits to other agents'
+worktrees. RUM17 #2193 had failed Radiance build and ci-pass checks at
+head bae03390b, so it was not imported. Uncommitted worker/latch work
+also remains with its owners.
+
+Use existing named patches and native tooling for the shared
+experimental composition (not a new production recipe):
+```sh
+python -m bigcherry --engine radiance patch-compose-check \
+  --source radiance --experiment qwen4-converter-bridge \
+  --patch rad0092_selected_load --patch rad0093_f2s_device_routed_test \
+  --patch rad0094_f1c_iq8r_host_test --compile none --json
+```
+Actual pinned composition passed. F1C had an exact closed CMake list
+anchor incompatible with the existing F2 registration. The integration
+branch changes only that diagnostic test registration to append the
+target after the existing known whole-core list, retaining F2/F1 list
+membership and idempotence. Five F1C patch tests and five subtests
+passed including composition variants. No additional production source
+injection or helper ABI.
+
+Combined branch validation: nine qualification unittest cases; three
+pytest cases (gather-tail replay incl red mutation, two converter
+mechanics); 20,483 route checks against merged main header; 6,676
+declaration and selected-loader checks using the existing matched F1C
+host archive/plugin, not a freshly built integration engine; composed
+source rewrite gate PASS (compile=none). RCS27 unit_harness.py plan was
+attempted on an actual composed converter+F2+F2s source for both
+gfx1100 and gfx1201 against installed bc-radiance-2041.16.0. Both
+refused: "overlay iqr_gemm_m64: expected one target origin for case
+gemm_iqr". Do not weaken the catalogue to get a green result; resolve
+with RCS27 owner, then extend exact GQA8 page4/INT8 MoE family coverage
+and prove a narrow public-plugin overlay. No standalone attention
+overlay implementation claimed here. Keep the existing importer/row
+bridge pinned until equivalent overlay or upstream support qualifies.
+Full link, actual GPU issue, native helper binding, real RAD conversion
+and production qualification are outstanding. The existing 27B lease
+still holds the shared measurement resources.

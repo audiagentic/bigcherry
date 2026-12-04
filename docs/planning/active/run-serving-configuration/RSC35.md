@@ -67,6 +67,8 @@ Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack req
 
 2026-12-04 cross-branch adoption review: F3 #2189 merged main d3ab00c9a into Qwen4 native expert branch and 20483 route checks rerun against identical merged headers. Adopt active matched-worker CMake/core, F3a ownership latch and gather-tail fixes only after owner ships; RUM17 #2193 remains legacy strict refusal, use actual native F4 declaration for Qwen4. RCS29 libhalo i8a8h group128 native expert candidate, H256 GQA8 page16 not page4; libr3d IQR specialized 512/top10/K2560 not Qwen4. Use RCS23/27 native overlay lifecycle for any winning missing row; no private dlsym, duplicate selector or full provider migration. rad0097 converter pinned; consider splitting narrow GQA8 overlay after matched standalone hook evidence, keep importer alias/tokenizer minimum, native quantizer unchanged. RUM23 optional packed KV audit reused. See qualification README, no production change or WIP branch cherry-pick.
 
+Consolidated integration branch chatgpt/qwen4-native-integration off qualification 209cb58bd, merged expert 043052ff4 (main d3ab00c9a), RDNA2 e5c23506d and CI-passing F2s gather #2195 c77d14f3d, preserving canonical completed RV9815 and imported tail review as evidence. Combined existing rad0092/93/94+97 source composition passes after minimal diagnostic CMake registration append for F1C; 5 patch tests+5 subtests, 9 qualification tests, 3 gather/bridge tests, 20483 routes, 6676 selected host checks against prior matched archive. RCS27 unit_harness plan both architectures refuses existing iqr_gemm_m64 origin ambiguity; resolve with owner rather than bypass. RUM17 #2193 build failed and unfinished worker/latch not imported. No actual native helper runtime or overlay implementation, queued converter worktree unchanged.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -77,3 +79,4 @@ Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack req
 - 2026-12-04T10:57:31.012848+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:15:10.532394+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:24:38.387146+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T11:36:00.568109+00:00 (updated-by): Updated: section:notes
