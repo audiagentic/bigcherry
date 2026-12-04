@@ -163,3 +163,37 @@ agrees with the built-in reference encoder:
 - The fork is reference/provenance only: rad0097 and all recipe/qualification
   code are versioned in BC, build uses our pinned upstream plus patches.
   Do not install the fork or use a fork-produced serving binary.
+
+## Required serving target: MTP plus helpers (owner direction)
+
+The engine-only BF16/no-MTP YAMLs are diagnostic controls, not the desired
+deployment. The target is TP2 on the two XTX cards, three MTP draft tokens,
+INT8 paged KV, host-resident n-gram table and at least the R9700 expert
+helper. The 6900 XT tail is a second helper candidate, qualified separately.
+Use 2xtx-mtp-i8.yaml as an isolation control, then
+2xtx-mtp-r9700.blocked.yaml and 2xtx-mtp-r9700-6900xt.blocked.yaml as topology
+targets. These last two use current owner YAML keys, but are NOT runnable:
+libr3moe is the existing mailbox provider, not proof of a native IQ8R helper.
+The model-specific heat file is intentionally unresolved. Native provider
+binding must be adapted to the RUM19 owner contract when that lands; do not
+add INT8 to the retired Runner or reuse Flash-Next expert placement.
+The present experts.cpp describe_expert (45-75) identifies W4NL64 and
+block FP8 only, not rotated INT8, and helper_backend (84-99) accepts only
+those two formats. Refusal is correct until native admission qualifies
+the candidate's exact i8*bf16[1x128]/fwht128 GU/down and MTP expert planes.
+A recipe alone cannot make the current helper work.
+
+Start with 4096 context, one sequence, batch 64 and three speculative tokens,
+then grow under measured admission. At matching context, compare spec=0
+and spec=3 with fixed seeds and greedy tokens, acceptance counts, verification
+correctness across page/checkpoint boundaries and quality. Compare helper
+off/on with exact owner coverage, provider issue receipt, no silent local
+fallback, and matched output. Record n-gram host residence, resident
+weights, per-rank KV bytes, helper VRAM, PCIe transfer and p99 latency.
+For initial helper target the 4 GiB host pool per engine rank is merely
+an exploratory request; actual measured fit governs. No heat file fabricated.
+MTP adds a full-attention layer and routed experts; the existing capacity
+calculator omits MTP and is therefore NOT a production capacity estimate.
+Measure MTP groups before extending to eight 400K sessions. Host KV
+retention is not active GPU capacity. Do not enable packed KV before
+GQA8 packed-row support qualifies.
