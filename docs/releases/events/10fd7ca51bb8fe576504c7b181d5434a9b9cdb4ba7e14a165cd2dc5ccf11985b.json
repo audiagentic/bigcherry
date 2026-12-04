@@ -1,0 +1,36 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_132815_preserve-declared-qwen4-kernel_6036",
+  "files": [
+    "docs/evidence/2026-12-04-f3-host-sidecar/imported-tail-review-RV9815.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md",
+    "engines/radiance/components/libr2/CMakeLists.txt",
+    "engines/radiance/components/libr2/README.md",
+    "engines/radiance/components/libr2/component.toml",
+    "engines/radiance/components/libr2/native/r4d_moe.hip.rw",
+    "engines/radiance/components/libr2/r2_registry.cpp",
+    "engines/radiance/patches/rad0097_qwen4_converter_bridge/SUMMARY.md",
+    "experiments/radiance/RSC35-qwen4-qualification/2xtx-mtp-r9700-6900xt-roundrobin.blocked.yaml",
+    "experiments/radiance/RSC35-qwen4-qualification/2xtx-mtp-r9700-6900xt.blocked.yaml",
+    "experiments/radiance/RSC35-qwen4-qualification/2xtx-mtp-r9700.blocked.yaml",
+    "experiments/radiance/RSC35-qwen4-qualification/README.md",
+    "experiments/radiance/RSC35-qwen4-qualification/capacity.py",
+    "experiments/radiance/RSC35-qwen4-qualification/kernel_gate.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_hot_primary.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_prep.py",
+    "tools/tests/patch/test_rad0093_f2s_device_routed_test.py",
+    "tools/tests/patch/test_rad0097_qwen4_converter_bridge.py",
+    "docs/planning/active/run-serving-configuration/reviews/RSC35/RV9816.md",
+    "engines/radiance/components/libr2/r2_registry_test.cpp",
+    "experiments/radiance/RSC35-qwen4-qualification/RESOURCE_AUDIT.md"
+  ],
+  "plan-item-ids": [
+    "RSC35",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reapply missing Qwen4 review corrections after #2197/#2204: merged sidecar references, duplicate evidence removal, bridge exit/archive inventory, required resource inputs, default-on gfx1030 signed INT8 with named registry refusal and host membership test, KV/option preservation guards and blocked qualification fields. Preserve current shared-pool estimator; native layout/model bindings remain owner decisions in RESOURCE_AUDIT.md.",
+  "timestamp-utc": "2026-12-04T13:28:15.338430Z",
+  "user-summary-candidate": "Preserve declared Qwen4 kernel availability and explicit qualification limits; record unresolved resource ownership."
+}

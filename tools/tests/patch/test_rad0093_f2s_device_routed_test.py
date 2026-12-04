@@ -1,5 +1,6 @@
 """Fail-closed mechanics for the experimental F2s device test."""
 import importlib.util
+import shutil
 from pathlib import Path
 import tempfile
 import tomllib
@@ -25,6 +26,9 @@ class F2sPatchTest(unittest.TestCase):
         if text is None:
             text = (pinned_checkout('radiance') / 'tests/CMakeLists.txt').read_text()
         (root / 'tests/CMakeLists.txt').write_text(text)
+        (root / 'libr3d').mkdir()
+        shutil.copyfile(pinned_checkout('radiance') / 'libr3d/r3d_moe_gather.hip',
+                        root / 'libr3d/r3d_moe_gather.hip')
         return root
 
     def test_pristine_apply_and_byte_identical_replay(self):
@@ -34,7 +38,8 @@ class F2sPatchTest(unittest.TestCase):
         self.assertTrue(all(e.status == 'applied' for r in first for e in r.results))
         paths = [root / p.path for p in mod.PATCHES]
         before = [p.read_bytes() for p in paths]
-        self.assertEqual(before[0], (PACKAGE / 'f2s_device_routed_test.cpp.src').read_bytes())
+        self.assertEqual((root / 'tests/f2s_device_routed_test.cpp').read_bytes(),
+                         (PACKAGE / 'f2s_device_routed_test.cpp.src').read_bytes())
         self.assertEqual((root / 'tests/CMakeLists.txt').read_text().count(mod.AFTER), 1)
         second = apply_all(mod.PATCHES, root)
         self.assertTrue(all(r.ok for r in second), second)
@@ -47,13 +52,13 @@ class F2sPatchTest(unittest.TestCase):
                 root = self.fixture(text)
                 result = apply_all(mod.PATCHES, root)
                 self.assertTrue(any(not r.ok for r in result), result)
-                self.assertFalse((root / mod.PATCHES[0].path).exists())
+                self.assertFalse((root / 'tests/f2s_device_routed_test.cpp').exists())
                 self.assertEqual((root / 'tests/CMakeLists.txt').read_text(), text)
 
     def test_created_file_collision_and_wrong_guard_refused(self):
         for source in ('int unrelated;\n', mod.SOURCE + 'int appended;\n', mod.SOURCE.replace('constexpr int E = 4', 'constexpr int E = 5')):
             root = self.fixture(mod.BEFORE + '\nif(TARGET quant_ggml_test)')
-            target = root / mod.PATCHES[0].path
+            target = root / 'tests/f2s_device_routed_test.cpp'
             target.write_text(source)
             results = apply_all(mod.PATCHES, root)
             self.assertTrue(any(not r.ok for r in results), results)

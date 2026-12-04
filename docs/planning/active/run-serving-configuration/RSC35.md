@@ -75,6 +75,8 @@ Maintain reciprocal native migration handoffs: RUM16 classifies every new delta 
 
 Owner correction 2026-12-04: supersedes the earlier 8x400K stretch target and equal-share cap. Eight active engine streams share the maximum native KV pool left after core and hot expert residency; no fixed per-stream reservation. Interpret 8/8 as eight agents/eight active streams with 1,000,000-token authored per-stream cap, and 16/8 as sixteen agents sharing eight active streams with 500,000-token cap. max-num-seqs remains 8 in both serving arms; actual agent queue scheduling is separate. Native measured carved capacity and rad0074 remain authoritative; one stream may consume available pool up to its cap, subject to actual admission and other live contexts. fit_context.py corrected to estimate shared pool from limiting rank and separate equal-share illustration from authored cap; never lower max-model-len to an equal division. 9 offline qualification tests pass. Existing small smoke arms remain unchanged. Historical 8x400K calculations are stress illustrations only. No actual measured capacity or production launch asserted.
 
+Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until an upstream release tag contains Qwen4; SUMMARY.md lists exact edited/added files and eight rows. Archive superseded bridge unchanged, never delete. Resource policy defaults removed where missing; RESOURCE_AUDIT.md enumerates model/native layout binding decisions. Signed INT8 gfx1030 production availability is independent of unqualified numerical status. Host-only proof does not grant production qualification.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -89,3 +91,9 @@ Owner correction 2026-12-04: supersedes the earlier 8x400K stretch target and eq
 - 2026-12-04T12:05:01.377245+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:52.332587+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:33:53.261108+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV9816
+- 2026-12-04T13:26:08.904648+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T13:26:51.036215+00:00 (updated-by): Updated: section:notes
