@@ -2,7 +2,7 @@
 id: MET09
 order: 9
 plan: patching-moe-expert-tiering
-state: pending
+state: completed
 created-at: '2026-10-06T14:53:14.519034+00:00'
 breadth: ''
 skill: advanced
@@ -35,7 +35,7 @@ work: S
 
 ## Validation
 
-
+The b11552 Gate 0 source audit and disposable F32/permutation controls are recorded above and corroborated in `docs/planning/completed/patching-bc-optimizations/BCOP141.md` (10/10 static checks). They distinguish fused MoE routing, ARGSORT and QSA TOP_K, and show why physical-index tie handling and arithmetic ordering are separate hypotheses.
 
 ## Effort & Risk
 
@@ -47,11 +47,13 @@ work: S
 
 ## Acceptance Criteria
 
-
+Close the completed host diagnosis under the owner’s measurement deferral. The source routing and range-dedup findings and the bounded follow-up method are recorded. Runtime first-divergence cause and permutation equivalence remain unresolved.
 
 ## Notes
 
 2026-11-22 owner handoff from decision-only BCOP141: Bounded next action / terminal gate. Source-bounded action/stop rule: One MTP-off, matched original-versus-reordered first-divergence trace: executed fused/ARGSORT route; F32 router scores at cutoff; inverse-mapped original IDs, weights, MMVQ/MMQ/range-dedup path, per-rank partials and logits. Exact cutoff tie with changed old IDs => MET11 B2 mapping validation, not another tie kernel. Identical IDs/weights with numerical drift => arithmetic/dispatch attribution only. No reproduced mismatch => close tie hypothesis; Q8_1 range-dedup already admitted => retire duplicate dedup proposal. No GPU or new BigCherry throughput result in this audit; source-static checks 10/10 after correcting QSA file location, host permutation/F32/dedup fixture passed. See MET09 for technical gates. See docs/planning/completed/patching-bc-optimizations/BCOP141.md for the complete source/shape/negative case and evidence. MET09 is the only active implementation owner; this handoff does not qualify a kernel, change a source pin or authorize extra dispatch code.
+
+2026-12-04 owner direction — DEFERRED (MET09): instrumented MTP-off original/reordered first-divergence capture, Gate 2 classification, full logits/KLD, repeated replay and performance attribution. No root-cause or parity claim. MET08/MET11 promotion must retain the unresolved attribution dependency.
 
 ## Authoritative b11552 audit — 2026-10-12 (supersedes the original Steps and cause ranking)
 
@@ -101,3 +103,5 @@ The 2026-10-06 draft inferred that 1281 disabled broadcast dedup and proposed a 
 ## Change Log
 
 - 2026-11-22T05:19:16.175576+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T06:08:06.751497+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
+- 2026-12-04T06:08:11.855238+00:00 (state-transition): State: pending → completed

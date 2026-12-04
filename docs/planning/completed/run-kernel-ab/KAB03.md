@@ -2,7 +2,7 @@
 id: KAB03
 order: 0
 plan: run-kernel-ab
-state: pending
+state: completed
 created-at: '2026-12-03T10:15:18.338777+00:00'
 breadth: ''
 skill: ''
@@ -48,6 +48,8 @@ Independent finish: corrected receipt capability domains; final focused 12 tests
 
 CI correction independently reproduced lead's guard/registry failures; execution geometry now parsed from validated headers, exact-cell admission classified A and diagnostic fixture/oracle declaration B with KAB03 ownership; no scanner/guard weakening. Unique disposition includes contract Markdown. Fresh full masked tools/tests/core + tools/tests/lab + docs/catalog: 1170 passed,11 skipped,446 subtests; only two unchanged native KLD reference-arm baseline failures queue-3/40. Both core defects pass. Fresh gfx1030/gfx1100 adapter rebuild exits0; missing-input refusal exits2 before device access with zero launches/no observed attributes. Current source/build/log hashes retained in H13a proof ci_correction.
 
+Merged H13a evidence in `docs/evidence/H13a/`: gfx1030 positive smoke checked 3 × 12,800 BF16 values; two independent corruption controls refused the bad output and guard failure. Gfx1100 positive receipts cover six processes with the same full-output oracle; `decode-load-pilot.md` records the negative scheduling result. These receipts establish execution and checked output for the fixed legacy cell.
+
 ## Effort & Risk
 
 >
@@ -63,6 +65,8 @@ CI correction independently reproduced lead's guard/registry failures; execution
 ## Acceptance Criteria
 
 Offline independent review, receipt corrections, authoritative identity reconciliation and canonical H04 integration complete; main H13 KAB02 and reviews preserved. KAB03 remains pending for exact leased card checks in legacy_lane_h13a.md: real launch/caps/guards/all 12,800 outputs/event/determinism/conversion parity. Native layout bridge and full conversion-chain timing remain before H13 comparison. CPU/compile checks do not establish device parity; ready to ship no for hardware-qualified execution. Two queue-3/40 baseline failures documented, not absorbed. No commit/push.
+
+Close the implemented legacy fixed-cell adapter on merged positive smoke for both shipped ISAs and gfx1030 device rejection controls. Native replay and conversion remain separate H13 gates. Comparative qualification is deferred under owner direction.
 
 ## Notes
 
@@ -83,6 +87,8 @@ RV9809: both reviewed gfx1030 post-launch negative controls passed. The finite B
 Independent gfx1100 evidence review RV9810 rebound six positive executions to the shipped checker and sealed binary, with all 12800 BF16 values per process passing. Seven host mutations were refused and one input-rebound map removal was admitted, limiting addressing discrimination. The supplemental driver and lease transcripts were unavailable. Gfx1030 negative controls remain separately documented. Native parity and performance remain pending.
 
 Closed the U1/U2 packed-weight load scheduling candidate after the matched 44-process gpu3 H13a pilot. Both fixture orderings had complete checked byte parity. Neither variant showed a repeatable row-time improvement. The pilot cannot resolve small effects at the existing repeatability qualification level. The raw-batch evidence and follow-up budget are in docs/evidence/H13a/decode-load-pilot.md. H13a device and native qualification obligations remain separately tracked.
+
+2026-12-04 owner direction — DEFERRED (KAB03): repeat gfx1100 device fault matrix, expanded timing/repeatability, and detailed conversion/native parity or full-chain timing. Existing bounded legacy execution and oracle receipts stand. KAB06 and RUM19 continue to own the separate native replay and conversion integration work; no native parity claim.
 
 ## work: M
 
@@ -130,3 +136,5 @@ Closed the U1/U2 packed-weight load scheduling candidate after the matched 44-pr
 - 2026-12-03T14:25:53.299224+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T15:31:13.956645+00:00 (updated-by): Updated: section:notes
 - 2026-12-03T20:55:09.944437+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T06:08:16.953498+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria, section:notes
+- 2026-12-04T06:08:22.049574+00:00 (state-transition): State: pending → completed
