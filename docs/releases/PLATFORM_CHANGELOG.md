@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.37.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.37.0...bc-platform-2.37.1) (2026-12-04)
+
+
+### Fixes
+
+* **radiance:** reapply missing Qwen4 review contracts ([#2209](https://github.com/audiagentic/bigcherry/issues/2209)) ([f9857e1](https://github.com/audiagentic/bigcherry/commit/f9857e12399c2d40fc8826d8fc4b98ae9c7d5ec9))
+* **radiance:** remove the F3 sidecar wiring from the remote-MoE production path ([#2212](https://github.com/audiagentic/bigcherry/issues/2212)) ([58ac80a](https://github.com/audiagentic/bigcherry/commit/58ac80a75d4993d09ca5451c4b57df4d6c0dd3c0))
+
 ## [2.37.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.36.0...bc-platform-2.37.0) (2026-12-04)
 
 
