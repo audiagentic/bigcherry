@@ -223,6 +223,45 @@ class ComponentGateTests(unittest.TestCase):
         self.assertIn("no runtime home", checks["components-build"].run()[0])
         self.assertEqual(self.calls, [])
 
+    def test_engine_build_honours_the_inherited_parallel_level(self):
+        # BU02/RV4231: the bump adapter's own engine build goes through cmake_build_args, so a bare -j
+        # is kept only when no CMAKE_BUILD_PARALLEL_LEVEL is inherited, and dropped when one is set
+        # (Ninja then honours the cap). The build dir, working directory and no-target order are unchanged.
+        # The cap is read by cmake_build_args at build() time (not at check-construction time), so the
+        # environment must be pinned for the duration of the .run() call below.
+        engine_build_dir = self.work / "radiance-build"
+        saved = os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL")
+        real_runner = self.runner
+        recorded = []
+
+        def record(argv, cwd):
+            recorded.append((list(argv), cwd))
+            return real_runner(argv, cwd)
+
+        try:
+            with patch.object(self, "runner", side_effect=record):
+                for cap in (None, "2", "6"):
+                    with self.subTest(cap=cap):
+                        if cap is None:
+                            os.environ.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+                        else:
+                            os.environ["CMAKE_BUILD_PARALLEL_LEVEL"] = cap
+                        self.calls.clear()
+                        recorded.clear()
+                        checks = self.checks()
+                        self.assertEqual(checks["components-build"].run(), [])
+                        # The engine build follows configure, before the runtime-target build
+                        # in the same directory. Pin its position as well as its arguments.
+                        expected = ["cmake", "--build", str(engine_build_dir)]
+                        if cap is None:
+                            expected.append("-j")
+                        self.assertEqual(recorded[1], (expected, self.source))
+        finally:
+            if saved is None:
+                os.environ.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+            else:
+                os.environ["CMAKE_BUILD_PARALLEL_LEVEL"] = saved
+
     def test_configure_uses_the_build_platforms_compilers_options_and_targets(self):
         checks = self.checks()
         self.assertEqual(checks["components-build"].run(), [])

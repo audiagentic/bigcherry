@@ -165,7 +165,10 @@ class ComponentGate:
                 c_compiler=platform.c_compiler, cxx_compiler=platform.cxx_compiler, targets_option=self.layout.targets_option,
                 rocm_paths=self.layout.rocm_paths, engine_options=self.layout.repo_path_options(paths.REPO_ROOT))
             self.runner(argv, self.source_dir)
-            self.runner(["cmake", "--build", str(self.build_dir), "-j"], self.source_dir)
+            # Route the engine build through cmake_build_args so an inherited CMAKE_BUILD_PARALLEL_LEVEL
+            # (BU02/RV4231) is honoured instead of being masked by a bare -j; the historical -j default
+            # is kept when no level is set, and the working directory and no-target order are unchanged.
+            self.runner(campaign_build.cmake_build_args(self.build_dir), self.source_dir)
             # RAD18: forward the platform's compiler-launcher options (e.g. ccache) into each component's own
             # separate cmake configure -- without this, a declared component (libr3's 92-99 HIP "units" among
             # them) never got ccache at all and recompiled from scratch on every single build.

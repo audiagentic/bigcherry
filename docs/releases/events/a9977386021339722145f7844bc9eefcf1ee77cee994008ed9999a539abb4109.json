@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_053836_radiance-pin-bump-engine-build_8519",
+  "files": [
+    "tools/bigcherry/engine_adapters/radiance_bump.py",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "BU02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Route the Radiance bump gate engine build through existing cmake_build_args, preserving unset bare -j and source cwd while honoring inherited caps. Recording-runner coverage asserts exact argv, cwd and call position for unset, 2 and 6; six scratch mutations discriminate regressions.",
+  "timestamp-utc": "2026-12-04T05:38:36.052144Z",
+  "user-summary-candidate": "Radiance pin-bump engine builds honor inherited CMake parallelism limits while retaining the default build behavior."
+}
