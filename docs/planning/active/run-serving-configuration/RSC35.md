@@ -77,6 +77,8 @@ RV9816 implementation: normal gfx1030 builds now include signed INT8 rows; R2_EX
 
 RV9816 final host proof: combined masked core/lab/patch found only two stale F2s fixture failures (2853 passed, 82 skipped, 676 subtests). Fixed pinned gather fixture and positional created-file assumptions; focused four tests and final full patch catalog pass: 1636 tests, 63 skipped, 241 subtests. Ten prep tests, 27 scoped tests/60 subtests, W4 host contract, four registry cases, four gfx1030 host/device syntax passes, 24024 route/ownership and 6676 selected-loader checks pass. Ledger sync clean. Native model/layout resource bindings remain explicitly inventoried for owner decision; no device or production qualification.
 
+Maintain reciprocal native migration handoffs: RUM16 classifies every new delta by public native reuse/provider/minimal generic core seam/temporary importer; RUM20 active owner for former RSC29 plan/placement contraction; RUM21 owns C component pattern (merged #2187 scheduling, now main bb3e5775a / 2041.17.1), RCS27 exact affected row catalogue and origin ambiguity repair, RCS29 provider/overlay retirement, RUM23 optional KV, RSC31 host KV follow-ons. Do not reopen superseded/completed RSC29/RCS23/RSC30 or create a new umbrella. Next concrete implementation: preserve rad0097 pinned conversion, resolve RCS27 origin refusal and prove narrow GQA8 page4 plugin feasibility with public callbacks and actual source/ABI; if unsupported keep minimal managed seam. Record matched row, role, parity, physical capacity and footprint receipts to existing owners for each change. Baseline A unaffected; shared F3 matched worker and F5 remain gating for native helpers, no early GPU beyond authorized F2s. No model-specific legacy executor, allocator or tuning registry.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -89,10 +91,11 @@ RV9816 final host proof: combined masked core/lab/patch found only two stale F2s
 - 2026-12-04T11:24:38.387146+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:36:00.568109+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:05:01.377245+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:09:58.923136+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:16.632940+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:52.332587+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:20:58.123423+00:00 (updated-by): Updated: section:notes
 
 ## Reviews
 
 - RV9816
-- 2026-12-04T12:09:58.923136+00:00 (updated-by): Updated: section:notes
-- 2026-12-04T12:15:16.632940+00:00 (updated-by): Updated: section:notes
-- 2026-12-04T12:20:58.123423+00:00 (updated-by): Updated: section:notes

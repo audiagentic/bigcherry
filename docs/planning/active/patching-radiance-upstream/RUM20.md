@@ -23,7 +23,7 @@ Open the child plans listed above in their own order once RUM19 is closed; each 
 
 ## Detailed Solution & Technical Design
 
-
+Consume RSC35's hot-XTX/cold-helper placement and measured-capacity work as additional test cells of the transferred RSC29 S1-S3 serving contraction. RSC29 is superseded; this item is the active owner, not a reason to reopen RSC29. Use native Engine::plan, VramFacts and final rank split, components/serving/rank_demand.cpp decode_engine_rank_demand and plan_cache_store_owned, sealed native YAML/manifest admission and existing owner map. Measure actual per-BDF weight/KV/resident/host/transient allocations; claimable_bytes is raw free, not available KV after reserves; retain rad0011 refit/admission until exact equivalent. RSC35 fit_context/capacity and audit_placement are diagnostic consumers only; graduate or retire estimates once native receipts suffice. Existing RHP01/09 observation and calibration, RHP11/12 safety and RCS29 provider migration own policy changes. Qualify cold-first vs hot-first and head/tail vs share-based helper allocation from real route/issue/PCIe evidence, not equal expert counts; verify actual hot local residency on both TP shards. No new live moves or automatic policy promotion. Only after Delivery A, except coordinated read-only evidence and actual missing native cells; RHP13 existing re-entry holds remain.
 
 ## Code Samples & Guidance
 
@@ -60,3 +60,4 @@ RUM22 IQ2 static model enablement remains ahead of unrelated B refactors on the 
 - 2026-12-02T21:24:28.503448+00:00 (updated-by): Updated: section:description
 - 2026-12-02T21:24:35.872484+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-12-02T21:26:30.106037+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:12.868863+00:00 (updated-by): Updated: section:detailed_solution
