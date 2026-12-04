@@ -59,9 +59,12 @@ Fork importer, compatibility tokenizer, eight H256 GQA8 page4 RDNA4 rows, kernel
 
 RSC35 qualification prep (separate stacked branch to preserve converter job commit): experiments/radiance/RSC35-qwen4-qualification contains two unpublished text-only native YAML candidates, eight-row selftest runner, ten-document smoke corpus, analytical per-rank capacity calculator, ordered quality/host retention/long-context/native helper gates, and card-free tests. libr3 native rewrite passed against patched prior composed source. YAML syntax/JSONL, Python and 2 offline tests pass. TP2 BF16 index replicated assumption gives INT8 11,600 B/token and 34.57 GiB paged pool for 8x400K before runtime overhead. No actual model admission or GPU qualification yet. RUM19/RUM14/RUM17 still own native helper cutover.
 
+2026-12-04 20:29 AEDT: all 33 checkpoint shards verified; 1,466 tensors match checkpoint index, 20,992 routed projections. Compose gate 1 and 112 host/device syntax checks passed on gfx1201 and gfx1100 (no codegen or device qualification). New plan_gate.py tests exact group128 rotated INT8 expert encoding and full paired BF16/i8 source plans; three offline tests pass. Shared MoeQ::probe already handles expert_i8; no additional wiring solely for that flag. Supersession checklist in qualification README: matched upstream revision, reconvert if required, repeat all gates, then retire only temporary bridge membership. Build still held by 27B lease.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
 - 2026-12-04T06:34:48.114747+00:00 (updated-by): Updated: section:description, section:notes
 - 2026-12-04T06:44:21.663546+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T08:33:25.030342+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T09:45:34.214261+00:00 (updated-by): Updated: section:notes

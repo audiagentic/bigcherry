@@ -104,3 +104,41 @@ calculator checks, and fake selftest receipt checks are offline only. No
 native owner admission with candidate RAD, real selftest, device issue,
 BF16 logits or serving throughput has been measured. Active measurement
 lease blocks heavy work; keep production unchanged.
+
+## 2026-12-04: pre-build evidence and supersession gate
+
+- All 33 checkpoint shards independently SHA-256 verified; checkpoint index
+  agrees with 1,466 safetensors header entries (1,463 BF16 and 3 I64), 41
+  stacked GU tensors of shape [256,1024,2048], 41 stacked down tensors
+  [256,2048,512], 128 n-gram shards. Receipt in the RSC35 conversion work root.
+- Pre-bridge CPU plan-only probe with explicit architecture/tokenizer and
+  libr4d:libavx:libref failed on H256/GQA8/page4 device rows (11 layers
+  including MTP); host-domain misses also reported. No candidate generated.
+- Exact pinned composition plus rad0097: rewrite gate and 112 syntax-only
+  host/device checks PASS across gfx1201 and gfx1100; includes the new
+  r4d_attn_paged_h256_gqa8_bs4 translation unit on both. This is not object
+  generation, link or device issue. Full output retained in conversion work
+  root compose-syntax.log.
+- Shared native MoeQ::probe sets expert_i8 for group128 rotated INT8
+  (arch/common/rad_block_moe_q.h:755-803); qwen4exp uses the probe at :561
+  and sets its rotated activation arm at :899-918. No additional architecture
+  override is needed solely to wire expert_i8. Native helper eligibility
+  must be proved with the exact Qwen4 payload, GU/down shapes and groups:
+  RUM19 F1C host evidence is not whole-engine or device-helper coverage.
+- plan_gate.py requires exactly 22,149 unique weight names, every one of
+  20,992 expert projections in layers 0..40, correct GU/down dimensions and
+  exact i8*bf16[1x128]/fwht128 encodings, and identical logical source maps
+  between BF16 and INT8 cache declarations. Synthetic positive and mutation
+  tests pass; actual conversion declaration not yet run.
+
+Retain rad0097 opt-in only until this candidate passes full production
+admission. When upstream adds support, pin that revision in a separate
+bump worktree, compare all fork changes (importer alias, tokenizer discovery,
+kernel rows and tests, calibration) against upstream equivalents; rerun the
+same source-inventory, plan, tokenizer, BF16 reference, attention, expert,
+native helper, KV retention and concurrent-serving gates on matched builds.
+Reconvert from the verified source if container ABI/encoding changes; do not
+assume old RAD reuse. Preserve current qualified provider choices and rollback
+artifact. Remove temporary patch membership, file payloads and shared-unit
+ownership exception only after replacement is qualified. Keep the independent
+BigCherry native helper work and existing KV enhancements. No auto-promotion.
