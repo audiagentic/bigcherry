@@ -196,9 +196,11 @@ def overlay_origins(tree: Path, components: Path, arch: str, inventory: dict[str
         if f"kernels/{spec['plugin']}.so" not in meta["outputs"]:
             raise HarnessError(f"overlay {name}: plugin not declared by component")
         units = tomllib.loads((component / "origins.toml").read_text(encoding="utf-8"))["unit"]
-        origins = [u for u in units if spec["case"] in u.get("base-rows", ()) and arch in u.get("architectures", ())]
+        # A selftest selector can be a suite alias, not a registry row.
+        origin_row = spec.get("origin-row", spec["case"])
+        origins = [u for u in units if origin_row in u.get("base-rows", ()) and arch in u.get("architectures", ())]
         if len(origins) != 1:
-            raise HarnessError(f"overlay {name}: expected one target origin for case {spec['case']}")
+            raise HarnessError(f"overlay {name}: expected one target origin for row {origin_row} (case {spec['case']})")
         origin = origins[0]
         base_rows, overlay_rows = origin["base-rows"], origin["overlay-rows"]
         if len(base_rows) != len(overlay_rows) or len(set(base_rows)) != len(base_rows) or len(set(overlay_rows)) != len(overlay_rows):

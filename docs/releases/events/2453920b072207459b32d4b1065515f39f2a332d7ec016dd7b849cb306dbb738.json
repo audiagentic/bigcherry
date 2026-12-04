@@ -1,0 +1,26 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_132328_build-radiance-converters-with_6138",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC35.md",
+    "docs/reference/build/BUILD.md",
+    "tools/bigcherry/campaign/comparison.py",
+    "tools/bigcherry/campaign/lane.py",
+    "tools/bigcherry/campaign/planner.py",
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "tools/bigcherry/campaign/workers.py",
+    "tools/bigcherry/cli/build.py",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/lifecycle.py",
+    "tools/tests/campaign/test_campaign_planner.py",
+    "tools/tests/campaign/test_campaign_workers_build.py",
+    "tools/tests/campaign/test_runtime_bundle_stages.py"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Explicit Radiance converter-only build scope uses native CMake target closure and verifies exact module output paths; separate identity, hashed plugin artifacts and non-serving provenance. 87 tests and 2 subtests passed. Existing matched Qwen4 five-plugin declaration matches full bundle at all 22149 rows; fresh native scoped build remains unmeasured.",
+  "timestamp-utc": "2026-12-04T13:23:28.298483Z",
+  "user-summary-candidate": "Build Radiance converters without compiling unrelated serving components."
+}
