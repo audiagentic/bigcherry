@@ -145,7 +145,10 @@ static bool live_contract(const std::string& hip, const std::string& host) {
         if (has(hip, bad) || has(host, bad)) return false;
     // Deliberately match the *live* GPU path, not only the offline geometry.
     for (const auto* required : {
-            "q->result_offset = h->result_offset[slot]",
+            "frozen[k]={seq,h->route_offset[slot],h->result_offset[slot]",
+            "q->result_offset = frozen.result_offset",
+            "r3::route_snapshot::capture(snapshot",
+            "r3::route_snapshot::bind(snapshot",
             "combine_index(rank, h->slot_count)",
             "rec[lanes].sequence = cg", "rec[lane]",
             "h->lane[lane].consumed_sequence",
@@ -161,6 +164,9 @@ static bool live_contract(const std::string& hip, const std::string& host) {
             "s.dev.ticket_begin = scratch.ticket_begin",
             "gpu::finish_launch", "s.dev.finish_threads = finish.threads"})
         if (!has(host, required)) return false;
+    if (hip.find("r3::route_snapshot::capture(snapshot") > hip.find("ids[i] = -1") ||
+        hip.find("r3::route_snapshot::bind(snapshot") >
+            hip.find("store_sys_rel(&h->lane[lane].request_sequence, seq)")) return false;
     size_t finish_uses = 0;
     for (size_t at = 0; (at = hip.find("mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads)", at)) != std::string::npos; ++finish_uses)
         ++at;
@@ -190,9 +196,13 @@ static void live_contract_mutation_guards() {
           "mutation: old compiled slot ceiling is caught");
     check(!live_contract(change(hip, "rec[lanes].sequence = cg", "rec->combine_sequence = cg"), host),
           "mutation: old ACK record base is caught");
-    check(!live_contract(change(hip, "q->result_offset = h->result_offset[slot]",
-                                "q->result_offset = h->result_offset[result_index(slot, rank)]"), host),
+    check(!live_contract(change(hip, "frozen[k]={seq,h->route_offset[slot],h->result_offset[slot]",
+                                "frozen[k]={seq,h->route_offset[slot],h->result_offset[result_index(slot, rank)]"), host),
           "mutation: old result plane index is caught");
+    check(!live_contract(change(hip,"r3::route_snapshot::capture(snapshot", "removed_capture(snapshot"),host),
+          "mutation: independent pre-mask capture is required");
+    check(!live_contract(change(hip,"r3::route_snapshot::bind(snapshot", "removed_binding(snapshot"),host),
+          "mutation: all-helper binding is required before release");
     check(!live_contract(hip, change(host, "scratch.published_bytes",
                                      "(kMaxSlots + 1u) * sizeof(uint32_t)")),
           "mutation: old fixed GPU scratch allocation is caught");

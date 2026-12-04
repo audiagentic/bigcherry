@@ -256,3 +256,8 @@ F3-A component-owned bounded parent/pass arena implemented with explicit declari
 - 2026-12-04T10:56:00.760510+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:11:05.187225+00:00 (updated-by): Updated: section:validation, section:notes
 - RV9815
+F3-B card-free engine snapshot/publication slice: 215 direct boundary assertions and the same 215 under ASan/UBSan; 20 compiled behavioral mutations rejected at named assertions; matched hook and HIP host-only syntax checks pass. Actual scoped moe-remote component runner passes 58/58; masked core/lab passes 1219 with 18 skipped and 435 subtests; touched/catalog checks pass 76 plus 18 subtests. Live-source v26 contract migrated to follow frozen envelope output mapping and require pre-mask capture/pre-release binding. No GPU execution or device visibility claim.
+
+F3-B implements bounded generation-owned device snapshot storage using the F3-A owner budget and live parent/invocation binding, capturing all original route cells and exact transport BF16 bits before masking and freezing every helper envelope before request release. Request layout/core patches unchanged. RUM19 remains pending: declaring-owner budget call still must be supplied by integration; this slice does not import device evidence into the host Arena or implement claim authorization, shared helper access, reader gates or final delivery. Missing owner declaration/CPU combine remain refused. No commit/push authorized or performed; lead retains control.
+
+- 2026-12-04T12:05:51.650431+00:00 (updated-by): Updated: section:validation, section:notes
