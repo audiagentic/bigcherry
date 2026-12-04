@@ -7,6 +7,7 @@
 #include "admission_ledger.h"
 #include "route_sidecar_state.h"
 #include "route_sidecar_device.h"
+#include "mailbox_claim_log.h"
 #include "generation_close.h"
 #include "engine_admission_gate.h"
 #include "engine_rank_coordinator.h"
@@ -49,6 +50,7 @@ using namespace r3::moe_shm;
 struct RankState {
     R3MoeMailboxDevice dev{};
     r3::route_snapshot::Storage snapshot{};
+    r3::mailbox_claim::Storage claims{};
     int device = -1;
     uint8_t* owner[2]{};
     R3MoeOwnerBinding* owner_binding = nullptr;
@@ -347,7 +349,13 @@ bool rank_completion_ok(bool prepared) {
 /* One ledger pass over host-complete parents; per rank it stops at the
  * first pending event (Ledger::poll). No allocation, no device switch. */
 void poll_tickets(HookState& g) {
-    if (helper_faulted(g)) {
+    bool claim_fault=false;
+    {
+        std::lock_guard<std::mutex> lock(g.route_state.mutex);
+        for (const auto& rank : g.rank)
+            claim_fault |= r3::mailbox_claim::latch_failure(rank.claims,rank.snapshot.parent_capacity,g.route_state.arena);
+    }
+    if (claim_fault || helper_faulted(g)) {
         { std::lock_guard<std::mutex> lock(g.route_state.mutex); g.route_state.arena.fault(); }
         g.ledger.fault(); return;
     }
@@ -591,10 +599,16 @@ void free_owner_generations(RankState& s) {
  * a failed attach has only its private owner-upload stream to drain. */
 void release_rank(RankState& s, RankCompletion& completion) {
     completion.release();
+    if (s.snapshot.current) (void)hipFree(s.snapshot.current);
     if (s.snapshot.parents) (void)hipFree(s.snapshot.parents);
     if (s.snapshot.passes) (void)hipFree(s.snapshot.passes);
     if (s.snapshot.cells) (void)hipFree(s.snapshot.cells);
     if (s.snapshot.publications) (void)hipFree(s.snapshot.publications);
+    if (s.claims.sweeps) (void)hipFree(s.claims.sweeps);
+    if (s.claims.envelopes) (void)hipFree(s.claims.envelopes);
+    if (s.claims.attempts) (void)hipFree(s.claims.attempts);
+    if (s.claims.seen) (void)hipFree(s.claims.seen);
+    if (s.claims.faults) (void)hipHostFree(s.claims.faults);
     free_owner_generations(s);
     if (s.heat_host) (void)hipHostFree(s.heat_host);
     if (s.dev.shadow_first) (void)hipFree(s.dev.shadow_first);
@@ -1329,12 +1343,27 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
     snapshot.parent_rows=budget.parent_rows; snapshot.top_k=budget.top_k;
     snapshot.ranks=budget.ranks; snapshot.layers=budget.layers;
     snapshot.lanes=g.hdr->counts.lanes; snapshot.ring_slots=kLaneSlots; snapshot.hidden=g.hdr->hidden;
-    if (!hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.parents),pb), "snapshot parents") ||
+    if (!hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.current),sizeof(size_t)), "snapshot cursor") ||
+        !hip_ok(hipMemset(snapshot.current,0xff,sizeof(size_t)), "initialize snapshot cursor") ||
+        !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.parents),pb), "snapshot parents") ||
         !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.passes),sb), "snapshot passes") ||
         !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.cells),cb), "snapshot cells") ||
         !hip_ok(hipMalloc(reinterpret_cast<void**>(&snapshot.publications),bb), "snapshot bindings") ||
         !hip_ok(hipMemset(snapshot.parents,0,pb), "initialize snapshot parents")) return RAD_E_DEVICE;
     s.dev.snapshot=&snapshot;
+    size_t cs=0, ce=0, ca=0;
+    if (!r3::mailbox_claim::bytes(budget.parents,budget.passes,budget.helpers,budget.attempts,cs,ce,ca))
+        return RAD_E_STATE;
+    auto& claims=s.claims;
+    claims.attempt_capacity=budget.attempts;
+    if (!hip_ok(hipMalloc(reinterpret_cast<void**>(&claims.sweeps),cs), "claim sweeps") ||
+        !hip_ok(hipMalloc(reinterpret_cast<void**>(&claims.envelopes),ce), "claim envelopes") ||
+        !hip_ok(hipMalloc(reinterpret_cast<void**>(&claims.attempts),ca), "claim attempts") ||
+        !hip_ok(hipMalloc(reinterpret_cast<void**>(&claims.seen),cb/sizeof(r3::route_snapshot::Cell)*sizeof(uint32_t)), "claim membership") ||
+        !hip_ok(hipHostMalloc(reinterpret_cast<void**>(&claims.faults),budget.parents*sizeof(uint32_t),hipHostMallocMapped), "claim failure latch") ||
+        !hip_ok(hipMemset(claims.sweeps,0,cs), "initialize claim sweeps")) return RAD_E_DEVICE;
+    std::memset(claims.faults,0,budget.parents*sizeof(uint32_t));
+    s.dev.claims=&claims;
     r3::moe_shm::v26::gpu::Scratch scratch{};
     r3::moe_shm::v26::gpu::FinishLaunch finish{};
     int max_threads = 0;

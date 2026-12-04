@@ -1,0 +1,24 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_134352_prepare-bounded-remote-expert_7865",
+  "files": [
+    "engines/radiance/components/moe-remote/mailbox_claim_log.h",
+    "engines/radiance/components/moe-remote/mailbox_claim_log_test.cpp",
+    "engines/radiance/components/moe-remote/mailbox_completion.h",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_hook.h",
+    "engines/radiance/components/moe-remote/route_sidecar_device.h",
+    "engines/radiance/components/moe-remote/moe_v26_gpu_contract_test.cpp",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/tests/release/test_bump_gates.py"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add owner-budgeted per-pass immutable claim envelopes and bounded pre-CAS attempt retention with a separate stream-ordered exact F3-B snapshot union finalizer. Preserve failed CAS and overflow/replay evidence, bind the actual captured rank pass, and bridge released device failure flags into F3-A sticky parent failure. Finalize before existing output waits and reader launches. Card-free/sanitized 3966 checks, 32 compiled controls rejected, 59 component tests and matched HIP/hook host syntax pass. Device visibility/native qualification remain pending.",
+  "timestamp-utc": "2026-12-04T13:43:52.938581Z",
+  "user-summary-candidate": "Prepare bounded remote-expert claim validation against immutable engine expectations, with retained failure evidence and sticky refusal before readers. Offline proof only; device and native helper qualification remain open."
+}

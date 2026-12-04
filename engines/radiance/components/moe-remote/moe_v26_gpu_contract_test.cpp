@@ -174,7 +174,8 @@ static bool live_contract(const std::string& hip, const std::string& host) {
     size_t ticket_offset_uses = 0;
     for (size_t at = 0; (at = hip.find("d->ticket_begin", at)) != std::string::npos; ++ticket_offset_uses)
         ++at;
-    if (ticket_offset_uses != 3) return false;
+    // Three consumption finish sites plus the add/shadow and inject claim finalizers.
+    if (ticket_offset_uses != finish_uses + 2) return false;
     size_t dynamic_finish_offsets = 0;
     for (size_t at = 0; (at = hip.find("published_ticket_offset(d->slots, d->max_rows)", at)) != std::string::npos; ++dynamic_finish_offsets)
         ++at;

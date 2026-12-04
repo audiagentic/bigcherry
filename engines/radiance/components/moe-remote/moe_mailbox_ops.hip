@@ -6,6 +6,7 @@
 #include "route_sidecar_device.h"
 #include "route_sidecar_state.h"
 #include "mailbox_completion.h"
+#include "mailbox_claim_log.h"
 #include "mailbox_inverse_kernel.h"
 #include "moe_remote_shm.h"
 #include "rad_abi.h"
@@ -250,6 +251,7 @@ __global__ void mailbox_publish_kernel(
             consumer_of(layer,world),uint32_t((qptr-qbase)/hidden),rows,top_k,
             ids,ew,expert_base,h->expert_count,n_expert,slot_map,owner,
             (h->owner_map_bytes+7u)/8u,snapshot_index)) __builtin_trap();
+    if (threadIdx.x == 0) *snapshot.current=snapshot_index;
     __syncthreads();
     if (heat) {
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
@@ -529,57 +531,82 @@ __global__ void mailbox_mask_ref_kernel(
 }
 
 /* Per-step maps the merge and shadow kernels read instead of scanning the step: rmask[flat] is 1 + the
- * slot index k of the helper that computed the slot (0 when none; checked against the router's weight),
+ * slot index k of the helper that computed the slot (0 when none; checked against the frozen snapshot),
  * inv[flat] is the engine's sorted row for a slot it computed locally (-1 otherwise). Linear in the step,
  * so a 4096-row prefill step costs the same per row as a decode step. */
-__global__ void mailbox_route_mark_kernel(
-    uint8_t* base, const uint32_t* sequence,
-    const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
-    const uint16_t* ew, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k) {
-    Header* h = reinterpret_cast<Header*>(base);
-    /* The four immutable ticket words are L2-resident from publish, and
-     * independent threads can decode them. No per-block LDS exchange/barrier.
-     * This is the only Request identity gate before all add/shadow reads. */
+// All three kernels use the last captured pass in this rank's ordered stream.
+__device__ size_t claim_pass(r3::route_snapshot::Storage s) {
+    const size_t i=*s.current;
+    if (!r3::mailbox_claim::index_valid(s,i)) __builtin_trap();
+    return i;
+}
+__global__ void mailbox_claim_begin_kernel(
+    uint8_t* base, const uint32_t* sequence, const uint32_t* published,
+    uint32_t rank,uint32_t world,uint32_t helpers,uint32_t rows,uint32_t top_k,
+    r3::route_snapshot::Storage snapshot,r3::mailbox_claim::Storage log) {
+    auto* h=reinterpret_cast<Header*>(base);
     StepTicket ticket{};
-    if (!r3::mailbox_completion::pass_ticket(published, published_ticket_offset(h->slot_count, h->max_rows), &ticket)) __builtin_trap();
-    for (uint32_t k = 0; k < helpers; ++k) {
-        const uint32_t slot = slot_of(k, rank, world);
-        const Request* q = slot_request(base, sequence, published, slot);
-        if (!q) continue;
-        const uint32_t lane = lane_of(slot, published[slot] - 1u, h->slot_count);
-        /* The routes are the engine's own, so marking them needs no helper to be done. Outside a combined step the wait
-         * kernel has seen every helper finish, which is checked here; a combined step's helpers may still be writing
-         * (RAD42), and its tail wait checks them after the add. */
-        const bool chunked = published[h->slot_count] != 0u;
-        if (!chunked && (load_sys_acq(&h->lane[lane].done_sequence) != sequence[lane] || q->status != 0))
-            __builtin_trap();
-        /* publish wrote rank/rows/hidden/layer, with the layer already
-         * range-checked. They are engine-owned, immutable until retirement.
-         * Only the sequence/epoch/slot must be revalidated at the consumer. */
-        if (!r3::mailbox_completion::matches_request(ticket, sequence[lane], *q) ||
-            q->route_count == 0 || q->route_count > rows * top_k)
-            __builtin_trap();
-        const Route* route = reinterpret_cast<const Route*>(base + q->route_offset);
-        for (uint32_t j = blockIdx.x * blockDim.x + threadIdx.x; j < q->route_count;
-             j += gridDim.x * blockDim.x) {
-            const Route r = route[j];
-            if (r.token < 0 || (uint32_t)r.token >= rows || r.slot >= top_k) __builtin_trap();
-            const uint32_t flat = (uint32_t)r.token * top_k + r.slot;
-            /* Publish generated this Route from the ticket-selected bitmap;
-             * route-mark only checks its identity and router-weight integrity. */
-            if (r.weight_bf16 != ew[flat]) __builtin_trap();
-            if (atomicCAS(rmask + flat, 0u, k + 1u) != 0u) __builtin_trap();   /* two routes for one slot */
+    (void)r3::mailbox_completion::pass_ticket(published,published_ticket_offset(h->slot_count,h->max_rows),&ticket);
+    const size_t i=claim_pass(snapshot);
+    (void)r3::mailbox_claim::begin(log,snapshot,i,ticket,rows,top_k);
+    // Failed identity/geometry still records all addressable envelopes. Replay
+    // preserves the original sealed evidence and is rejected by finalization.
+    if (log.sweeps[i].replay) return;
+    for (uint32_t k=0;k<helpers;++k) {
+        r3::mailbox_claim::Envelope e{};
+        const uint32_t slot=slot_of(k,rank,world);
+        e.published=published[slot];
+        e.route_capacity=h->route_slot_bytes[slot]/sizeof(Route);
+        if (e.published && e.published<=h->counts.lanes/h->slot_count) {
+            e.lane=lane_of(slot,e.published-1u,h->slot_count);
+            e.sequence=sequence[e.lane];
+            if (e.sequence) {
+                e.request=r3::mailbox_completion::claim_envelope(*slot_request(base,sequence,published,slot));
+            }
         }
+        r3::mailbox_claim::envelope(log,snapshot,i,k,e);
+    }
+}
+__global__ void mailbox_route_mark_kernel(
+    uint8_t* base,uint32_t* rmask,uint32_t rows,uint32_t top_k,
+    r3::route_snapshot::Storage snapshot,r3::mailbox_claim::Storage log) {
+    const size_t i=claim_pass(snapshot);
+    if (log.sweeps[i].sealed || log.sweeps[i].replay) return;
+    for (uint32_t k=0;k<snapshot.helpers;++k) {
+        const auto& e=log.envelopes[i*snapshot.helpers+k];
+        const Route* routes=reinterpret_cast<const Route*>(base+e.request.route_offset);
+        for (size_t j=size_t(blockIdx.x)*blockDim.x+threadIdx.x;j<e.addressable;j+=size_t(gridDim.x)*blockDim.x) {
+            const Route r=routes[j];
+            auto* attempt=r3::mailbox_claim::record(log,snapshot,i,k,j,r);
+            // Retain the attempt BEFORE bounds rejection or CAS. Even overflow
+            // sweeps finish; only the finalizer can reject/authorize a reader.
+            if (!attempt || r.token<0 || uint32_t(r.token)>=rows || r.slot>=top_k) continue;
+            const uint32_t flat=uint32_t(r.token)*top_k+r.slot;
+            const bool won=atomicCAS(rmask+flat,0u,k+1u)==0u;
+            if (attempt) attempt->cas=won;
+        }
+    }
+}
+__global__ void mailbox_claim_finalize_kernel(const uint32_t* published,uint32_t ticket_offset,
+    r3::route_snapshot::Storage snapshot,r3::mailbox_claim::Storage log) {
+    StepTicket ticket{};
+    const bool valid=r3::mailbox_completion::pass_ticket(published,ticket_offset,&ticket);
+    const size_t i=claim_pass(snapshot);
+    if (!valid || !r3::route_snapshot::same(ticket,log.sweeps[i].ticket)) log.sweeps[i].fault=true;
+    if (!r3::mailbox_claim::finalize(log,snapshot,i)) {
+        // Failure is visible to the existing host F3-A latch even when the
+        // trap prevents the parent's terminal event from completing.
+        __hip_atomic_store(log.faults+i/snapshot.pass_capacity,1u,__ATOMIC_RELEASE,__HIP_MEMORY_SCOPE_SYSTEM);
+        __builtin_trap();
     }
 }
 
 
-/* Stream-ordered identity gate: launch_maps runs mailbox_route_mark_kernel
- * first and verifies each engine-owned Request's sequence/epoch/slot against
- * the immutable pass ticket. No second per-token (or per-route) mapped-host
- * read is added here. On a combined step chunks may be read before the final
- * helper done_sequence; the ordered tail wait validates completion afterward,
- * and finish must follow both this kernel and that tail wait. */
+/* Stream ordering is begin -> all mark blocks -> union finalizer -> output
+ * wait -> reader. Finalization uses only frozen engine expectations and the
+ * retained attempts; live router weights may already have changed. Combined
+ * completion still requires its existing tail wait, and CPU combine admission
+ * remains refused until the separate shared-sidecar reader work is complete. */
 /* Each helper returns ONE row a token: the router-weighted sum of that token's experts it computed, in slot
  * order with an f32 accumulator, narrowed once to bf16. The merge adds each helper's row to the token's
  * locally computed slots (f32, slot order) and the shared expert. Mask-only mode 1 merges the engine's own
@@ -1081,18 +1108,24 @@ int mask_ref_launch(const RadArgs* a, RadStream stream) {
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
-/* Wait for the helper, then build the step's slot maps (see mailbox_route_mark_kernel). */
-int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, const uint16_t* ew,
-                uint32_t rows, uint32_t hidden, uint32_t top_k) {
+/* Retain and finalize all input claims, then acquire output completion before readers. */
+int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted,
+                uint32_t rows, uint32_t top_k) {
     const uint32_t slots = rows * top_k;
-    hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
-                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
     if (hipMemsetAsync(d->rmask, 0, (size_t)slots * sizeof(uint32_t), (hipStream_t)stream) != hipSuccess ||
         hipMemsetAsync(d->inv, 0xff, (size_t)slots * sizeof(int32_t), (hipStream_t)stream) != hipSuccess)
         return RAD_E_DEVICE;
+    if (!d->snapshot || !d->claims) return RAD_E_STATE;
+    hipLaunchKernelGGL(mailbox_claim_begin_kernel,dim3(1),dim3(1),0,(hipStream_t)stream,
+        static_cast<uint8_t*>(d->mailbox),d->sequence,d->published,d->rank,d->world,d->helpers,
+        (uint32_t)rows,(uint32_t)top_k,*d->snapshot,*d->claims);
     hipLaunchKernelGGL(mailbox_route_mark_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
-                       d->sequence, d->published, d->rank, d->world, d->helpers, ew, d->rmask, rows, hidden, top_k);
+                       d->rmask, rows, top_k, *d->snapshot, *d->claims);
+    hipLaunchKernelGGL(mailbox_claim_finalize_kernel,dim3(1),dim3(1),0,(hipStream_t)stream,
+        d->published,d->ticket_begin,*d->snapshot,*d->claims);
+    hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
+                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
     hipLaunchKernelGGL(r3_mailbox_inverse::mailbox_inverse_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
                        (hipStream_t)stream, sorted, d->inv, slots);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
@@ -1128,8 +1161,7 @@ int add_launch(const RadArgs* a, RadStream stream) {
     if (!ok) return RAD_E_SHAPE;
 
     if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data),
-                    static_cast<const uint16_t*>(a->t[2].data),
-                    (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k) != RAD_OK)
+                    (uint32_t)rows, (uint32_t)top_k) != RAD_OK)
         return RAD_E_DEVICE;
     hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows), dim3(256), sizeof(uint32_t) * d->helpers,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
@@ -1187,18 +1219,21 @@ int inject_launch(const RadArgs* a, RadStream stream) {
     }
     const uint32_t consumer = consumer_of((uint32_t)layer, d->world);
     const uint32_t slots = (uint32_t)rows * (uint32_t)top_k;
-    /* the helpers' completion and the requests' identity, as the add checks them (the route-mark reads the router weights
-     * before the inject overwrites the injected slots' weights). A fused step has no combine (inject_init checks), so the
-     * wait sees every helper done and there is no combine tail to wait for. */
-    hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
-                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
+    /* Finalize frozen input claims before acquiring helper completion and
+     * injecting output. Fused steps have no combine or combine tail wait. */
     if (hipMemsetAsync(d->rmask, 0, (size_t)slots * sizeof(uint32_t), (hipStream_t)stream) != hipSuccess)
         return RAD_E_DEVICE;
+    if (!d->snapshot || !d->claims) return RAD_E_STATE;
+    hipLaunchKernelGGL(mailbox_claim_begin_kernel,dim3(1),dim3(1),0,(hipStream_t)stream,
+        static_cast<uint8_t*>(d->mailbox),d->sequence,d->published,d->rank,d->world,d->helpers,
+        (uint32_t)rows,(uint32_t)top_k,*d->snapshot,*d->claims);
     hipLaunchKernelGGL(mailbox_route_mark_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
-                       d->sequence, d->published, d->rank, d->world, d->helpers,
-                       static_cast<const uint16_t*>(a->t[2].data), d->rmask, (uint32_t)rows, (uint32_t)hidden,
-                       (uint32_t)top_k);
+                       d->rmask, (uint32_t)rows, (uint32_t)top_k, *d->snapshot, *d->claims);
+    hipLaunchKernelGGL(mailbox_claim_finalize_kernel,dim3(1),dim3(1),0,(hipStream_t)stream,
+        d->published,d->ticket_begin,*d->snapshot,*d->claims);
+    hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
+                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
     hipLaunchKernelGGL(mailbox_inject_init_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
                        d->inject_next, static_cast<const int32_t*>(a->t[3].data), (uint32_t)n_expert, d->published, d->slots);
     hipLaunchKernelGGL(mailbox_inject_kernel, dim3((uint32_t)rows), dim3(256), sizeof(uint32_t) * d->helpers, (hipStream_t)stream,
@@ -1234,8 +1269,7 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
     const uint32_t rows = (uint32_t)(slots / top_k);
 
     if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data),
-                    static_cast<const uint16_t*>(a->t[2].data), rows, (uint32_t)hidden,
-                    (uint32_t)top_k) != RAD_OK)
+                    rows, (uint32_t)top_k) != RAD_OK)
         return RAD_E_DEVICE;
     hipLaunchKernelGGL(mailbox_add_tail_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
                        static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);

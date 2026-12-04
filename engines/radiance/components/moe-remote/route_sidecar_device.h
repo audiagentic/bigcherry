@@ -41,6 +41,7 @@ struct Storage {
     size_t parent_capacity = 0, pass_capacity = 0, cell_capacity = 0;
     uint32_t helpers = 0, parent_rows = 0, top_k = 0;
     uint32_t ranks = 0, layers = 0, lanes = 0, ring_slots = 0, hidden = 0;
+    size_t* current = nullptr; // rank-private stream cursor, set only by successful publication
 };
 R3_SNAPSHOT_HD inline bool same(StepTicket a, StepTicket b) {
     return a.ticket_id && a.ticket_id == b.ticket_id && a.placement_epoch == b.placement_epoch &&

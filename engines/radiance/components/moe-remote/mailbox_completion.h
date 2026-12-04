@@ -3,7 +3,9 @@
  * or shadow reads helper output; wait only acquires the helper's exact
  * done_sequence and checks its status, as on main. The helper's independent
  * last epoch/slot identity is corroborated at drain ACK. The predicate is
- * shared with card-free tests to detect removal of the route-mark guard. */
+ * shared with card-free tests. mailbox_claim_log.h additionally binds every
+ * helper envelope and attempted claim to the immutable engine snapshot; its
+ * stream-ordered finalizer must succeed before a reader may execute. */
 #pragma once
 #include "moe_remote_hook.h"
 #include "moe_remote_shm.h"
@@ -49,6 +51,20 @@ R3_MAILBOX_HD inline bool matches_request(const StepTicket& t, uint32_t sequence
            sequence && q.sequence == sequence &&
            q.placement_epoch == t.placement_epoch &&
            q.generation_slot == t.generation_slot;
+}
+
+// Copy only engine-owned immutable claim envelope words. Helpers concurrently
+// write completion/status/trace words; those are acquired by the existing
+// output wait after claim finalization and are not input authorization.
+R3_MAILBOX_HD inline Request claim_envelope(const Request& q) {
+    Request e{};
+    e.sequence=q.sequence; e.placement_epoch=q.placement_epoch; e.generation_slot=q.generation_slot;
+    e.layer=q.layer; e.slot=q.slot; e.world=q.world; e.rows=q.rows; e.hidden=q.hidden;
+    e.route_count=q.route_count; e.route_offset=q.route_offset;
+    e.result_offset=q.result_offset; e.result_stride=q.result_stride;
+    e.helper=q.helper; e.lane=q.lane; e.lane_slot=q.lane_slot;
+    e.row_base=q.row_base; e.consumer=q.consumer;
+    return e;
 }
 
 }} // namespace r3::mailbox_completion
