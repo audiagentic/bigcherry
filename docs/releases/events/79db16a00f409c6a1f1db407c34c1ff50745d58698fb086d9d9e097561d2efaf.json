@@ -1,0 +1,22 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_121412_preserve-qwen4-int8-kernel-ava_3986",
+  "files": [
+    "engines/radiance/components/libr2",
+    "engines/radiance/patches/rad0097_qwen4_converter_bridge",
+    "experiments/radiance/RSC35-qwen4-qualification",
+    "tools/tests/patch/test_rad0097_qwen4_converter_bridge.py",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md",
+    "docs/evidence/2026-12-04-f3-host-sidecar/imported-tail-review-RV9815.md"
+  ],
+  "plan-item-ids": [
+    "RSC35",
+    "RUM19",
+    "RAD23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Make signed INT8 rows normal gfx1030 build capabilities with unqualified metadata and strict nonstub registry checks; retain CMake options with explicit refusal of disabling required rows. Add host registry cases and bridge/KV preservation guards. Require owner resource policy inputs, list remaining exact model/layout declaration bindings, expose helper blocking reason, inventory exact temporary bridge retirement/archive contract, remove duplicate evidence and stale sidecar/scratch references.",
+  "timestamp-utc": "2026-12-04T12:14:12.064077Z",
+  "user-summary-candidate": "Preserve Qwen4 INT8 kernel availability and make temporary bridge, helper blocking and resource assumptions explicit. GPU qualification and native model/layout binding remain pending."
+}

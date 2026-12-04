@@ -17,7 +17,7 @@ has identical weight, config and tokenizer hashes to fork checkpoint c06f0c19
 2. Use the matched build's r4d_selftest and component r3_selftest (build target
    r3_selftest in libr3 component; same source and ABI). Under an exclusive
    GPU lease for the correct card, run kernel_gate.py for each provider:
-   --selftest <binary> --plugin <matched-plugin.so> --output <fresh-run-dir>.
+   --selftest <binary> --plugin <matched-plugin.so> --output <fresh-run-dir> --timeout <lease-owner-seconds>.
    The eight H256/GQA8/page4 rows cover BF16/i8 prefill, decode, gate-quant
    and rotated gate-quant. Preserve every log; fail on a skip, timeout, absent
    row or failure. Upstream numeric checks include q_len 97, 1, 8 and
@@ -301,15 +301,16 @@ heat-invert for older models remains hot-first.
    intended batch and concurrency. Do not subtract those allocations
    twice. Extract and record the two conservative MiB amounts from
    matched evidence; do not use free VRAM from an unrelated process
-   or sum the cards. Keep the additional explicit 512 MiB/rank
-   exploratory safety reserve (configurable).
+   or sum the cards. Ask the native owner to declare any additional per-rank reserve;
+   the diagnostic supplies no default.
 5. Run fit_context.py for each desired concurrency separately, using
    matched room for that concurrency. It chooses a proposal from the
    more constrained rank, includes MTP page slack and live state,
    rounds down to the chosen alignment unless the requested cap fits,
-   and refuses insufficient room. The 400K cap is optional. Example
+   and refuses insufficient room. The owner must supply cap, reserve and alignment. Example
    (illustrative room only; no measured memory claim):
    python fit_context.py --rank-room-mib 12000 10000 --sequences 8
+   --reserve-mib 512 --cap 400000 --alignment 4096
    returns 188416 tokens. For a real candidate add
    --measurement-receipt PATH --base 2xtx-mtp-r9700.blocked.yaml
    --out NEW_DIR. The script calls the existing arm_yaml.py to edit
@@ -504,3 +505,7 @@ union source anchors/files and patch-created bytes before/after.
 Once official Qwen4 support arrives, compare exact checkpoint and
 native architecture/encoding and reconvert if necessary, qualify,
 then archive superseded bridge. No unqualified production changes.
+
+See [RESOURCE_AUDIT.md](RESOURCE_AUDIT.md) for removed resource guesses and the exact remaining model/layout declaration bindings.
+
+The blocked templates carry `x-bigcherry.qualification` with status and reason. This is a design annotation: the current closed native schema rejects it, so it cannot accidentally grant admission. The declaring owner must resolve the named gates before producing an admissible configuration.

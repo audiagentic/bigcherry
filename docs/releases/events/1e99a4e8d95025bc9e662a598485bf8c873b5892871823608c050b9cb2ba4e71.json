@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261204_121813_restore-offline-f2s-patch-regr_6554",
+  "files": [
+    "tools/tests/patch/test_rad0093_f2s_device_routed_test.py"
+  ],
+  "plan-item-ids": [
+    "RSC35",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Refresh F2s fixture to include pinned libr3d gather input added by merged source patch and select the created regression file by path rather than obsolete first-entry position. Resolves both masked broad-suite failures without changing patch payload.",
+  "timestamp-utc": "2026-12-04T12:18:13.011010Z",
+  "user-summary-candidate": "Restore offline F2s patch regression coverage after gather-bounds integration."
+}

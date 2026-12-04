@@ -71,6 +71,12 @@ Consolidated integration branch chatgpt/qwen4-native-integration off qualificati
 
 RUM16 alignment: Delivery A RUM14 selected loader + RUM19 shared native worker/owner + RUM17 F4 actual graph, then F5 review before leased qualification; Qwen4 consumes this work, not new baseline or duplicate executor. H3 W4/H4a existing IQ8R preservation first; Qwen4 model-specific cells and MTP/page4 under RSC35. Native RUM19 Arena/Ledger exercised at Qwen4 shape: 24024 host checks pass, including TP2 retirement, delayed scope, M129 split, draft ordinals and cross-rank fault/revoked reader; no device proof. Native owner plan/plan_cache_store_owned/decode_engine_rank_demand and sealed YAML/rank BDF admission authoritative (RUM16-S/RSC29); fit_context/capacity only proposals, claimable_bytes-fixed_bytes is not free KV. RUM20 B provider changes after A unless exact missing winning row; RUM21 C independent; RUM23 optional KV formats. rad0097 importer alias/tokenizer and GQA8 page4 temporary managed bridge; evaluate narrow public rad_add_plugin row overlay with native hooks and RCS27 before removing hunks. No private SDK/parallel parser/loader/selector. Current integration base incorporates merged #2193/#2194/#2195; existing merge gates and pinned conversion preserved.
 
+Review RV9816: bridge exit is an upstream release tag containing Qwen4 support, followed by matched converter/metadata and row coverage comparison, reconversion when needed, and repeated qualification gates. Remove active membership and archive the entire rad0097 directory unchanged, never delete the payload. Exact seven edited/five added files and eight H256/GQA8/page4 BF16/i8 prefill/decode/decode_gq/decode_ghq rows are inventoried in rad0097 SUMMARY.md. No widening. Canonical tail review is completed VTP60/RV9815; duplicate imported evidence removed. fit_context now requires owner reserve/cap/alignment and capacity CLI requires context/concurrency/payload budget; these are proposals only.
+
+RV9816 implementation: normal gfx1030 builds now include signed INT8 rows; R2_EXPERIMENTAL_I8 remains present, defaults ON and refuses OFF explicitly. Registry enforces nonstub unique row presence, plugin metadata retains unqualified status; four card-free registry modes and W4 host contract pass. Both MoE and tile host/device syntax checks pass on gfx1030, without GPU execution. Resource audit in experiments/radiance/RSC35-qwen4-qualification/RESOURCE_AUDIT.md precisely lists remaining model/layout constants for native owner binding. Ten prep tests pass including machine-readable blocked reasons; blocked design annotations intentionally remain outside the admissible closed native YAML schema. No production qualification. Review remains open pending broad suite results and owner binding decision.
+
+RV9816 final host proof: combined masked core/lab/patch found only two stale F2s fixture failures (2853 passed, 82 skipped, 676 subtests). Fixed pinned gather fixture and positional created-file assumptions; focused four tests and final full patch catalog pass: 1636 tests, 63 skipped, 241 subtests. Ten prep tests, 27 scoped tests/60 subtests, W4 host contract, four registry cases, four gfx1030 host/device syntax passes, 24024 route/ownership and 6676 selected-loader checks pass. Ledger sync clean. Native model/layout resource bindings remain explicitly inventoried for owner decision; no device or production qualification.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -83,3 +89,10 @@ RUM16 alignment: Delivery A RUM14 selected loader + RUM19 shared native worker/o
 - 2026-12-04T11:24:38.387146+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:36:00.568109+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:05:01.377245+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV9816
+- 2026-12-04T12:09:58.923136+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:16.632940+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:20:58.123423+00:00 (updated-by): Updated: section:notes

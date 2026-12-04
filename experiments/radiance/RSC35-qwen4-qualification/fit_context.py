@@ -17,13 +17,13 @@ import capacity
 
 MIB = 1 << 20
 
-def fit(rank_room_mib, seqs, reserve_mib=512, cap=400000, alignment=4096):
-    if (len(rank_room_mib)!=2 or any(type(x)!=int or not 0<=x<=24576 for x in rank_room_mib)
-            or type(seqs)!=int or not 1<=seqs<=8
+def fit(rank_room_mib, seqs, reserve_mib, cap, alignment):
+    if (len(rank_room_mib)!=2 or any(type(x)!=int or x<0 for x in rank_room_mib)
+            or type(seqs)!=int or seqs<1
             or type(reserve_mib)!=int or reserve_mib<0
-            or type(cap)!=int or not 4096<=cap<=1048576
-            or type(alignment)!=int or alignment<4 or alignment%4):
-        raise ValueError("invalid two-XTX room, reserve, concurrency or context limits")
+            or type(alignment)!=int or alignment<4 or alignment%4
+            or type(cap)!=int or not alignment<=cap<=1048576):
+        raise ValueError("invalid TP2 room, reserve, concurrency or context limits")
     g=capacity.estimate(2,"i8",1,seqs,0,spec=3)
     # All model geometry in capacity.py is symmetric under TP2. The
     # result is a lower bound, not a substitute for measured admission.
@@ -33,7 +33,7 @@ def fit(rank_room_mib, seqs, reserve_mib=512, cap=400000, alignment=4096):
     n_pages=[max(0,b-state)//(seqs*page) for b in budgets]
     limit=max(0,min(n_pages)*4-3)
     context=cap if limit>=cap else min(cap,limit)//alignment*alignment
-    if context<4096:
+    if context<alignment:
         context=0
     demand=(state+seqs*((context+3+3)//4)*page) if context else None
     assert demand is None or all(demand<=b for b in budgets)
@@ -51,9 +51,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--rank-room-mib",type=int,nargs=2,required=True)
     p.add_argument("--sequences",type=int,required=True)
-    p.add_argument("--reserve-mib",type=int,default=512)
-    p.add_argument("--cap",type=int,default=400000)
-    p.add_argument("--alignment",type=int,default=4096)
+    p.add_argument("--reserve-mib",type=int,required=True)
+    p.add_argument("--cap",type=int,required=True)
+    p.add_argument("--alignment",type=int,required=True)
     p.add_argument("--measurement-receipt",type=Path,help="existing matched owner measurement, retained by digest (not parsed or authenticated here)")
     p.add_argument("--base",choices=["2xtx-mtp-i8.yaml","2xtx-mtp-r9700.blocked.yaml","2xtx-mtp-r9700-6900xt.blocked.yaml","2xtx-mtp-r9700-6900xt-roundrobin.blocked.yaml"])
     p.add_argument("--out",type=Path,help="new candidate directory; requires measurement receipt and base")

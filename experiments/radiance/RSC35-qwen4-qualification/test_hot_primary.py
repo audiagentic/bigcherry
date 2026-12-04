@@ -6,22 +6,31 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import yaml
 
 import audit_placement
 import fit_context
 
 class HotPrimaryTests(unittest.TestCase):
+    def test_blocked_templates_declare_reason(self):
+        for path in pathlib.Path(__file__).parent.glob("*.blocked.yaml"):
+            with self.subTest(template=path.name):
+                declaration=yaml.safe_load(path.read_text())["x-bigcherry"]["qualification"]
+                self.assertEqual(declaration["status"], "blocked")
+                self.assertEqual(declaration["reason-code"], "native_int8_helper_unqualified")
+                self.assertTrue(declaration["reason"].strip())
+
     def test_limiting_rank(self):
-        balanced=fit_context.fit([15000,15000],8)
-        asymmetric=fit_context.fit([24000,6000],8)
+        balanced=fit_context.fit([15000,15000],8,512,400000,4096)
+        asymmetric=fit_context.fit([24000,6000],8,512,400000,4096)
         self.assertEqual(asymmetric["limiting_rank"],1)
         self.assertLess(asymmetric["context"],balanced["context"])
         self.assertLessEqual(asymmetric["estimated_live_bytes_per_rank"],(6000-512)*(1<<20))
-        self.assertEqual(fit_context.fit([0,24000],8)["context"],0)
-        self.assertEqual(fit_context.fit([24000,24000],8)["context"],400000)
-        self.assertGreater(fit_context.fit([12000,12000],4)["context"],fit_context.fit([12000,12000],8)["context"])
+        self.assertEqual(fit_context.fit([0,24000],8,512,400000,4096)["context"],0)
+        self.assertEqual(fit_context.fit([24000,24000],8,512,400000,4096)["context"],400000)
+        self.assertGreater(fit_context.fit([12000,12000],4,512,400000,4096)["context"],fit_context.fit([12000,12000],8,512,400000,4096)["context"])
         with self.assertRaises(ValueError):
-            fit_context.fit([24577,10000],8)
+            fit_context.fit([-1,10000],8,512,400000,4096)
     def test_candidate_yaml(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d)
@@ -29,7 +38,7 @@ class HotPrimaryTests(unittest.TestCase):
             receipt=root/"fixture.json"
             receipt.write_text('{"synthetic":true}')
             cmd=[sys.executable,str(pathlib.Path(fit_context.__file__)),"--rank-room-mib","12000","10000",
-                 "--sequences","8","--measurement-receipt",str(receipt),
+                 "--sequences","8","--reserve-mib","512","--cap","400000","--alignment","4096","--measurement-receipt",str(receipt),
                  "--base","2xtx-mtp-r9700.blocked.yaml","--out",str(out)]
             subprocess.run(cmd,check=True,capture_output=True,text=True)
             r=json.loads((out/"context-proposal.json").read_text())

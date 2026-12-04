@@ -3,6 +3,15 @@
 #include "rad_abi.h"
 
 #include <vector>
+#include <cstring>
+#include <cstdio>
+#include <cstdint>
+#include <stdexcept>
+#include <string>
+
+// Production availability is independent of numerical qualification.
+// Required gfx1030 rows remain unqualified until leased device evidence.
+constexpr const char* required_i8_rows[] = {"moe_gemm_i8a8", "moe_gemm_i8a8_mod4"};
 
 extern "C" {
 int r4d_up_kernel_schema_count(void);
@@ -19,8 +28,8 @@ extern const char r3_stub_end[];
 
 namespace {
 bool is_stub(const void* fn) {
-    const char* p = static_cast<const char*>(fn);
-    return p >= r3_stub_begin && p < r3_stub_end;
+    const auto p = reinterpret_cast<uintptr_t>(fn);
+    return p >= reinterpret_cast<uintptr_t>(r3_stub_begin) && p < reinterpret_cast<uintptr_t>(r3_stub_end);
 }
 struct LiveRow { int upstream = -1; const RadKernelInfo* custom = nullptr; };
 const std::vector<LiveRow>& live() {
@@ -31,16 +40,38 @@ const std::vector<LiveRow>& live() {
             const RadKernelInfo* k = r4d_up_kernel_at(i);
             if (k && k->launch && !is_stub(reinterpret_cast<const void*>(k->launch))) out.push_back({i, nullptr});
         }
+        for (const char* name : required_i8_rows) {
+            int found = 0;
+            for (const auto& row : out) {
+                const auto* k = r4d_up_kernel_at(row.upstream);
+                if (k->name && !std::strcmp(k->name, name)) ++found;
+            }
+            if (found != 1) throw std::runtime_error(
+                std::string("libr2 gfx1030: declared INT8 row ") + name +
+                " missing, duplicate or stubbed (qualification: unqualified)");
+        }
         return out;
     }();
     return rows;
 }
 }  // namespace
 
+// Validate before selection through the native lifecycle hook. Exceptions stay
+// inside the plugin; a broken required declaration is an error, not an ISA skip.
+extern "C" int rad_plugin_open(void) {
+    try {
+        (void)live();
+        return RAD_OK;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "%s\n", error.what());
+        return RAD_E_NOKERNEL;
+    }
+}
+
 extern "C" const RadPluginInfo* rad_plugin_info(void) {
     static const RadPluginInfo info = {
         RAD_PLUGIN_KERNEL, "libr2", "0.0.1",
-        "libr4d gfx10.3 kernels", R2_TARGETS,
+        "libr4d gfx10.3 kernels; signed INT8 qualification: unqualified", R2_TARGETS,
     };
     return &info;
 }
