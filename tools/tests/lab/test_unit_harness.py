@@ -98,6 +98,28 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(uh.HarnessError, "no vocabulary-weighted head"):
             uh.vocab_partitions("output.weight bf16", lambda offset, count: [], 2)
 
+    def test_overlay_selftest_alias_uses_explicit_origin_row(self):
+        from bigcherry.patch import compose_check
+        components = PATH.parents[3] / "engines/radiance/components"
+        spec = uh.overlays()["iqr_gemm_m64"]
+        inventory = {"r4d_gemm_iqr": "gemm", "r4d_gemm_iqr_p1": "gemm"}
+        with patch.object(compose_check, "affected_units", return_value=list(inventory)):
+            for arch in ("gfx1100", "gfx1201"):
+                result = uh.overlay_origins(Path("."), components, arch, inventory,
+                                            {"m64": spec})["m64"]
+                self.assertEqual(result["selftest_case"], "gemm_iqr")
+                self.assertIn("gemm_iqr_nt_m64", result["base_rows"])
+                self.assertEqual(set(result["units"]), set(inventory))
+                plan = uh.resolve_group_plan(inventory, set(inventory), {}, {"m64": result},
+                                             [], list(inventory))
+                self.assertEqual(set(plan["runs"][0]["other_rows_need_evidence"]),
+                                 set(result["base_rows"]))
+                _, rows = uh.resolve_rows(["bc_gemm_iqr_nt_m64"], {}, {"m64": result})
+                self.assertEqual(rows[0]["status"], "uncovered")
+            with self.assertRaises(uh.HarnessError):
+                uh.overlay_origins(Path("."), components, "gfx1100", inventory,
+                                   {"m64": {**spec, "origin-row": "not_a_row"}})
+
     def test_vocab_partition_overlay_entry(self):
         env = uh.overlays()["iqr_vocab_parts"]["env"]
         entries = env["UH_VOCAB_PARTS"].split(";")

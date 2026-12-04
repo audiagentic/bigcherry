@@ -147,6 +147,8 @@ RUM19 H3/H4a preservation register is a required affected-row input. Include leg
 
 2026-12-03 H12 documentation: see [Light harness ladder design](../../../design/radiance-light-harness-ladder.md) and [lab entry point](../../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4). [READ] Existing rad-kbench/kbench_ab, graph-weighted kbench_step, unit_harness and IQ2/router checks remain the owners. [PROPOSED/UNVERIFIED] Real-route fixture exporter, matched legacy L3 microbench, shared evidence/energy/budget extensions and stronger A/A-calibrated paired-block escalation are design contracts, not delivered qualification. Use light affected-cell checks first; no hand-picked escalation threshold, no missing/unconverged/timing-only pass. L4 only for finalists or documented integration-only defects, run by Codex or the lead under a lead-scheduled lease, never to search variants. RCS27/MEN17 retain promotion and retirement authority. H12 is documentation only; no device, numerical or performance proof and no plan completion claimed.
 
+2026-12-04 RUM16/RCS27 card-free planner repair: actual bc-iqr origin base rows gemm_iqr_nt_m64/gemm_iqr_gated/gemm_iqr_tiled differ from selftest suite alias gemm_iqr (native r4d_selftest.cpp iqr_gemm_case selects row or suite alias; gated path also accepts alias). Added optional exact origin-row to unit_families.toml and resolve only origin identity via it; case still drives selftest and cannot confer row coverage. Red regression reproduced previous refusal; 62 tests + 32 subtests pass across unit_harness/stress/burst. Actual Qwen4 composed scratch tree (prior pinned rad0097+F2/F2s), canonical 135-unit inventory and installed 2041.17.1 reference: gfx1100/gfx1201 plan no longer aborts; both exit 1 diagnostic, moe_gemm_i8a8 and attn_decode_h256_gqa8_bs4_i8 explicitly uncovered, page4 unit uncovered, existing W4 family selected not INT8 evidence. Next add exact independently checked native row families only after actual reference and supported oracle coverage; do not weaken missing/ambiguous or promote from catalogue. No production or GPU changes; RUM19 active owners untouched.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -193,3 +195,4 @@ RUM19 H3/H4a preservation register is a required affected-row input. Include leg
 - 2026-12-02T21:24:11.709463+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:38:50.940932+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T23:29:53.437213+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:55:24.438701+00:00 (updated-by): Updated: section:notes
