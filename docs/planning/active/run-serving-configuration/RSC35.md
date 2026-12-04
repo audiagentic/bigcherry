@@ -87,6 +87,8 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 
 2026-12-05 continuation C WORKING: merged origin/main including 2041.19.4. Detached native experiment build RSC35-canary-c PASS (22.86 s), plan 3f4b61aa33ac177477ad34d52331399f, source 9e120be73d03408da0dc79da9167e165; explain PASS. R9700-only leased native start with explicit --configs and original r9700.yaml passed measured admission, running at 42.718 s; temperature-0 prompts returned Paris, 2 apples, coherent photosynthesis sentence. Peak sampled process-family RSS 60,120,006,656 B, VRAM 33,959,428,096 B. Stop/owner exits 0, lease free. No page-cache workaround or source change. First answer truncated at max_tokens96, remaining two finish normally. Diagnostic only; no BF16 numerical comparison or TP2/MTP/helper/production qualification. Evidence docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md. Local commit only, no push.
 
+2026-12-05 XTX TP2 canary WORKING: reused unchanged diagnostic experiment composition on fresh main 28db53527, source9e120be73d03408da0dc79da9167e165 / plan3f4b61aa33ac177477ad34d52331399f. Original 2xtx.yaml and 2xtx-mtp-i8.yaml offline explain and leased measured starts pass. Native planner remeasures host pool20480 to33975 MiB. Running46.658s /40.488s; peak sampled RSS96229613568/96293019648 B, VRAM18553954304/19113664512 B per card. Three coherent temperature0 answers per run; Paris truncated at96 tokens. MTP87/201 drafts accepted (43.28%); sunlight exact match, France/apples wording differs with same meaning. Stop/owner exits0 and leases free. No config/code change, helper/long-context/BF16 reference or production qualification. Evidence docs/evidence/2026-12-05-qwen4-xtx-canary/README.md. Local commit only; no push.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -113,3 +115,4 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 - 2026-12-04T15:25:49.992870+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T16:17:09.384019+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T16:26:28.641120+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T16:57:54.061900+00:00 (updated-by): Updated: section:notes
