@@ -263,3 +263,8 @@ row 1; at 512 rows both arms already run the provider's `moe_gemm_q_kernel`.
 
 `device-tables-gfx1030.txt`: five repeats, A/A judged. Ratios are 0.99-1.006; two cells (dense row 4, dropped row 32)
 exceed their own A/A spread by 0.1 and 0.3 points. gfx1100 and gfx1201 are not yet measured. No source change.
+
+All cards, same fixture (`device-tables-all-cards.txt`, five repeats, A/A judged; every cell bit-exact): both gfx1100
+cards pass every cell (0.990-1.006, with A/A floors up to 0.22 at rows 1-4). gfx1201 passes rows 8, 32 and 512 and
+fails rows 1 and 2 (1.006-1.013 against floors of 0.004-0.007, about 1 us a request). gfx1030 is the earlier result.
+Nothing is removed or rerouted until those cells pass.
