@@ -1,7 +1,10 @@
 # BLOCKED design target: native INT8 helper support must qualify under RUM19.
 # Current helper YAML vocabulary describes placement, not a working INT8 backend.
 # Do not start via legacy mailbox Runner. Do not substitute Flash-Next heat.
+# Cold-first helper ranking keeps hot experts eligible for XTX residency.
 # The model-specific heat path below is intentionally unresolved until measured.
+# Actual local resident expert IDs and per-rank room must be verified.
+# Head/tail is an A/B topology, not a qualified workload balance.
 cards: [0, 1]
 server:
   host: 127.0.0.1
@@ -32,4 +35,4 @@ x-bigcherry:
   helpers:
     - {arch: "gfx1201", count: 1, placement: "head"}
   memory: {host-pool-mib: 4096, host-kv-mib: 0, host-system-reserve: 0.2}
-  handoff: {heat: "@bundle/heat/qwen4-35b-a3b-int8.hot-first", histogram-period-s: 1}
+  handoff: {heat: "@bundle/heat/qwen4-35b-a3b-int8.cold-first", histogram-period-s: 1}

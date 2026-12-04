@@ -195,7 +195,7 @@ For initial helper target the 4 GiB host pool per engine rank is merely
 an exploratory request; actual measured fit governs. No heat file fabricated.
 MTP adds a full-attention layer and routed experts; the updated calculator
 includes their analytical payloads but is NOT a production capacity estimate.
-Measure MTP groups before extending to eight 400K sessions. Host KV
+Measure MTP groups before increasing context/concurrency. Eight 400K sessions are a stretch target, not a production requirement. Host KV
 retention is not active GPU capacity. Do not enable packed KV before
 GQA8 packed-row support qualifies.
 
@@ -207,7 +207,7 @@ histograms, including MTP. Only after the matched model has actually run,
 copy its final immutable rank0 snapshot (TP router replicated; do not sum
 replicated rank counts). Convert offline with:
 ```sh
-python tools/lab/radiance/heat-placement/heat-invert.py   "$MATCHED_QWEN4_RANK0_SNAPSHOT" "$NEW_HOT_FIRST"   --experts 256 --active-layers 41 --receipt "$NEW_HEAT_RECEIPT"
+python tools/lab/radiance/heat-placement/heat-invert.py   "$MATCHED_QWEN4_RANK0_SNAPSHOT" "$NEW_COLD_FIRST"   --experts 256 --active-layers 41 --helper-order cold-first --receipt "$NEW_HEAT_RECEIPT"
 ```
 The native histogram is 128x256 uint32 (131072 bytes); require every
 active layer including layer 40 to have routes and inactive padding zero.
@@ -252,3 +252,83 @@ retention. Compare against same-checkpoint BF16 and INT8 with matched
 quality, acceptance and timing. Do not activate low-bit formats or alter
 the already queued INT8 conversion. No low-bit row implementation or
 hardware qualification is claimed by this audit.
+
+
+## Primary deployment strategy: hot XTX experts, adaptive INT8 KV
+
+Owner direction 2026-12-04: keep the core model, attention, GDN, MTP
+and frequently routed expert shards on the two XTX cards; use R9700
+and optionally 6900 XT for the remainder, with host n-grams and
+host-tier overflow. Do not sacrifice throughput or evict hot experts
+just to attain eight 400K sessions. First qualify INT8 and spec3 with
+R9700 only, then A/B the second helper. All helper templates remain
+blocked by RUM19 native INT8 helper admission.
+
+The native helper selector in components/serving/experts.cpp sorts
+the input heat ascending. The previous inverted hot-first seed would
+therefore offer the hottest experts to helpers. Use the original
+validated counts (--helper-order cold-first) for the hot-XTX arm.
+This is a correction to the intended ranking, not proof that the
+remaining experts are device-resident. Host tiering may leave some
+unowned experts off-card. Never infer XTX residency solely from
+the complement of the helper owner map. The existing default of
+heat-invert for older models remains hot-first.
+
+1. Collect matched authenticated rank0 heat with layer40 routes, then
+   freeze it. Compare cold-first and existing hot-first as lab A/B,
+   keeping actual model, engine, batch, contexts and sampling fixed.
+2. Use the native owner to select experts and record per-helper
+   owner identities, actual device layout bytes, per-rank engine
+   resident experts and host overflow. No new production owner.
+   The head/tail selector gives the head first picks in the ranking:
+   with cold-first, the tail may get warmer experts, so do not assume
+   the 6900 XT tail is the slow-card optimum. Compare the new equal
+   share round-robin control (both helpers head), and then vary native
+   helpers[].share and budget-mib with measured capacity and time.
+   Do not reuse Flash-Next balance coefficients for this model.
+3. Normalize the matched actual residency export into the schema of
+   audit_placement.py (one row for every logical expert, both TP
+   shards explicitly verified for xtx; host if any shard spills).
+   Run it against raw heat. Record route fraction by device, per-layer
+   helper load and gap versus ideal hottest local set of same size.
+   This is an offline audit, not an authentication or timing claim.
+   Measure PCIe, helper waits, decode, prefill and MTP acceptance
+   alongside it; route counts alone are not workload cost.
+4. Freeze the selected owner map and use the native owner's measured
+   memory plan to determine each XTX's remaining usable room AFTER
+   weights (including retained experts), non-live-KV/state scratch,
+   runtime buffers, allocator overhead and checkpoint copies for the
+   intended batch and concurrency. Do not subtract those allocations
+   twice. Extract and record the two conservative MiB amounts from
+   matched evidence; do not use free VRAM from an unrelated process
+   or sum the cards. Keep the additional explicit 512 MiB/rank
+   exploratory safety reserve (configurable).
+5. Run fit_context.py for each desired concurrency separately, using
+   matched room for that concurrency. It chooses a proposal from the
+   more constrained rank, includes MTP page slack and live state,
+   rounds down to the chosen alignment unless the requested cap fits,
+   and refuses insufficient room. The 400K cap is optional. Example
+   (illustrative room only; no measured memory claim):
+   python fit_context.py --rank-room-mib 12000 10000 --sequences 8
+   returns 188416 tokens. For a real candidate add
+   --measurement-receipt PATH --base 2xtx-mtp-r9700.blocked.yaml
+   --out NEW_DIR. The script calls the existing arm_yaml.py to edit
+   only max-model-len and max-num-seqs. It records evidence and
+   config digests, but the supplied receipt is not authenticated by
+   this diagnostic. It cannot unblock native helpers or admit a
+   launch. Do not use fixture receipts for real serving.
+6. Re-measure exact generated YAML using the matched native owner under
+   lease. Context can affect other allocations; if the rank plan
+   refuses, reduce context and remeasure, not reserve or local hot
+   expert residency. Record final admitted context/concurrency,
+   exact owner coverage, quality/spec parity and p99/tokens per second.
+   After initial qualification, consider measured host KV retention
+   (host-kv-mib: auto); this is not active GPU capacity. I6R/I4R
+   become optional later experiments, not deployment prerequisites.
+
+All generated arms are diagnostic. No live owner moves, no legacy
+Runner extension, no production launch or forced changes to the
+existing queued conversion. 9 card-free unit tests cover cold-first
+ranking with legacy preservation, rank asymmetry, insufficient room,
+candidate YAML, and residency coverage/contradictions. No real model
+heat or native memory receipt available yet.

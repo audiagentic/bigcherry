@@ -63,6 +63,8 @@ RSC35 qualification prep (separate stacked branch to preserve converter job comm
 
 Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack requires INT8 38.52 GiB live KV+state (19.26/rank), 31.23047 GiB routed weights incl MTP before offload; hypothetical I6R 30.13/I4R 21.74 GiB KV+state, not qualified. Existing heat-invert tool now accepts exact 256 experts / 41 active layers with padding, digest and refusal tests; no live heat fabricated. GQA8 lower-bit source audit in qualification README: i4r/i6r native page4 body exists, register exact rows in separate opt-in patch; packed RAD_KVQ require explicit instantiations and probe/admission guards, never widen alone. 6 offline tests passed. Existing 27B lease blocks build/conversion and actual native helper and MTP execution.
 
+2026-12-04 owner direction: throughput-first; keep core/attention/GDN/MTP and hot routed shards on TP2 XTX, offload remaining experts R9700 first then optional 6900 XT, reduce INT8 KV context/concurrency to measured remaining room; 8x400K stretch only. Native helper selector sorts ascending, so Qwen4 blocked templates now use validated cold-first raw heat; legacy hot-first default unchanged. Added equal-share roundrobin two-helper blocked control, fit_context.py per-rank limiting room with MTP/state and configurable 512 MiB/rank reserve; generates context/concurrency-only YAML via existing arm_yaml from operator-provided receipt. audit_placement.py validates complete 41x256 owner/residency export with both TP shards for XTX and route coverage vs hottest same-count ideal. 9 offline tests and all three blocked YAML syntax pass. No actual heat/residency/measurement receipt, native admission or serving proof; lower-bit KV optional. RUM19 helper gate unchanged; 27B lease blocks build/conversion.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -71,3 +73,4 @@ Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack req
 - 2026-12-04T08:33:25.030342+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T09:45:34.214261+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T10:57:31.012848+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T11:15:10.532394+00:00 (updated-by): Updated: section:notes

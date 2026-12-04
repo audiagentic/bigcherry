@@ -19,6 +19,10 @@ class HeatTests(unittest.TestCase):
         self.assertEqual(b[0],48)
         self.assertEqual(r["layer_totals"][40],48)
         self.assertEqual(len(out),131072)
+        cold,cr=heat.invert(a.tobytes(),256,41,"cold-first")
+        self.assertEqual(cold,a.tobytes())
+        self.assertEqual(cr["helper_order"],"cold-first")
+        self.assertEqual(r["helper_order"],"hot-first")
         for bad in (a.tobytes()[:-4],bytes(131072)):
             with self.assertRaises(ValueError):
                 heat.invert(bad,256,41)
