@@ -188,6 +188,10 @@ Native W4 request gate (docs/evidence/RUM19-native-helper-w4-gate): scratch Buil
 Final validation for native W4 gate: masked core/lab 1220 passed,19 skipped,435 subtests (185.07s), including the coupling check after removing the unused product candidate. Fresh worker/mailbox build and 56/56 scoped host tests pass. Evidence: docs/evidence/RUM19-native-helper-w4-gate/receipt.json. Native request/Runner output parity is exact in this synthetic cell; decode timing gate fails. No production cutover or engine start.
 2026-12-05 A3 bounded native-helper-adapter pass (RV9819): NOT READY; no production adapter/deletion (+0/-0 code). Scratch native Ctx/MoeQ callback binding preserves original native BF16 (202 assertions, 370176 output bytes) and IQ8R (1150 assertions, 185600 bytes) fixture outputs exactly against the historical F1 native core, NOT against Runner. Runner has no BF16 format and no host executor; its formats are W4NL64/block-FP8. Quantised native/legacy activation representations differ, so existing RUM19 cross-representation gates still apply. Two production enqueue sites (worker_lanes.h large/small), replay/compare enqueue, sync/drain/park, CPU compute_host and private layout/loading consumers remain unmigrated. No selector/shim/sidecar/GPU use. Masked core/lab 1220 passed, 19 skipped, 435 subtests; scoped native-graph component host tests 55/55 (factory-bind and GPU targets excluded). Evidence docs/evidence/2026-12-05-native-helper-adapter/ explicitly distinguishes the scratch callback probe from a request-bound adapter and lays out separate-control equality before a single production replacement. RUM16/RUM19 remain pending; full adapter, negative code delta, matched worker/HIP/provider proof and lead flashnext start/canary are still owed.
 
+Native adapter C: real Flash-Next geometry gate underway: model config hidden2560/F640/top-k10; production helper2 layer0 receipt136 experts. Reusing actual Runner/native harness; no product cutover before equality/timing gates. Local-only pass, no push.
+
+Adapter C gate completed at real Flash-Next D2560/F640/top-k10 and production layer0 expert counts136/428/460 on6900XT and both XTXs, rows1/2/4/8/32/512. Decode remains slower and strict BF16 parity fails at several rows. Native device-event profiles show grouped up/down GEMMs dominate; gate/up is first observed one-row divergence on gfx1030. Existing W4==1 small-row shortcut cannot select W4NL64 by a selector-only edit: code/scale layouts differ. No patch or production replacement; all Runner consumers remain live. Fresh masked worker/mailbox graph builds, scoped host56/56, masked core/lab1220 passed19 skipped435 subtests. Evidence docs/evidence/RUM19-native-helper-real-geometry; review RV9820. Keep pending; no engine start/canary/native cutover claim. Local commit only.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -296,3 +300,6 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - 2026-12-04T19:11:55.639807+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T19:13:23.308813+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T18:30:03.830424+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T19:25:43.271849+00:00 (updated-by): Updated: section:notes
+- RV9820
+- 2026-12-04T19:34:50.757919+00:00 (updated-by): Updated: section:notes
