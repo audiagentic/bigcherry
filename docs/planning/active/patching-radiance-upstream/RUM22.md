@@ -63,6 +63,8 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 
 2026-12-05 pass33 owner override: implement missing pass30 prerequisites here; local commits only, no full DeepSeek load. IQ2 descriptor/sizing implemented using libquant PlaneKind and exact encoding; fresh actual candidate probe reports format3 and device_bytes9123840 (D5120/F2304/E384/K6). Serving rebuild and native request-bound execution work underway; this is not yet helper capability qualification.
 
+2026-12-05 pass33 READY(partial), local commits93dd59d09/e3af583e4: native IQ2 sizing and request executor implemented, not another docs-only prerequisite stop. Actual rad-info text40/D5120/F2304/E384/K6; metadata-bound ownership excludes auxiliary MXFP4 entries for this no-speculation/no-vision config. All text experts admit and size9123840 bytes. Native Builder/MoeQ/Ctx/residency borrows existing helper generation views and BF16 mailbox region; W4/FP8 Runner branch retained. Worker/mailbox build passes;56 scoped host tests, expert/backend tests,3 patch applicability/idempotence/admission tests pass. Real gfx1201 native request finite/written canary rows1/8/512 passes,75.55MiB arena; scalar row reference bounds30/30 pass but cached checker overall192/4 fails cross-pass drop-bit equality. Fresh checker built; rerun and other cards obstructed by new leases. Managed libr2 native ggml/BF16 port is building after fixing unsupported prefetch and packed BF16 dot through component rewrite. No engine-role broadening: gfx1030 already helper-only; missing libr3moe in helper YAML fixed. Changed bc-serve offline explain admits intent with explicit heat placeholder and derives28985/13753MiB helper budgets, but has no measured host-pool/191GB shortfall. No full278GB model start, no push. Next3: native arena/budget and real helper/start+W4 canary; fresh three-card rows1/8/512 qualification; real heat seed + changed bundle plan-only native memory receipt. Evidence docs/evidence/RUM22-native-iq2-helper. S2/S3 pending.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -73,3 +75,4 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 - 2026-12-04T17:26:29.430029+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:08:22.323772+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:18:23.559688+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T20:42:43.413053+00:00 (updated-by): Updated: section:notes
