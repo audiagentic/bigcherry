@@ -61,6 +61,8 @@ RSC35 qualification prep (separate stacked branch to preserve converter job comm
 
 2026-12-04 20:29 AEDT: all 33 checkpoint shards verified; 1,466 tensors match checkpoint index, 20,992 routed projections. Compose gate 1 and 112 host/device syntax checks passed on gfx1201 and gfx1100 (no codegen or device qualification). New plan_gate.py tests exact group128 rotated INT8 expert encoding and full paired BF16/i8 source plans; three offline tests pass. Shared MoeQ::probe already handles expert_i8; no additional wiring solely for that flag. Supersession checklist in qualification README: matched upstream revision, reconvert if required, repeat all gates, then retire only temporary bridge membership. Build still held by 27B lease.
 
+Qwen4 MTP+helpers follow-up: analytical TP2 8x400K with spec3 and page slack requires INT8 38.52 GiB live KV+state (19.26/rank), 31.23047 GiB routed weights incl MTP before offload; hypothetical I6R 30.13/I4R 21.74 GiB KV+state, not qualified. Existing heat-invert tool now accepts exact 256 experts / 41 active layers with padding, digest and refusal tests; no live heat fabricated. GQA8 lower-bit source audit in qualification README: i4r/i6r native page4 body exists, register exact rows in separate opt-in patch; packed RAD_KVQ require explicit instantiations and probe/admission guards, never widen alone. 6 offline tests passed. Existing 27B lease blocks build/conversion and actual native helper and MTP execution.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -68,3 +70,4 @@ RSC35 qualification prep (separate stacked branch to preserve converter job comm
 - 2026-12-04T06:44:21.663546+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T08:33:25.030342+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T09:45:34.214261+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T10:57:31.012848+00:00 (updated-by): Updated: section:notes

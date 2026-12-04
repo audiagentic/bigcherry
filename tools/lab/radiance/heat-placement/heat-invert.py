@@ -1,36 +1,64 @@
 #!/usr/bin/env python3
-"""Turn a recorded route histogram into the launcher's --heat file (RHP08).
+"""Turn a recorded native route histogram into a hot-first placement file (RHP08).
 
-The engine (R3_MOE_WORKER_HISTOGRAM, or the launcher's --record-heat) writes uint32[128][512] route counts. A helper given
-R3_MOE_WORKER_HEAT owns the COLDEST experts first, so the hottest-first placement the launcher wants is max - count.
-Usage: heat-invert.py <histogram> <out>
+The raw native-endian uint32[128][experts] snapshot must already have been
+authenticated by the serving owner for the intended model/session. This
+offline lab tool does not authenticate a launch or permit live owner moves.
 """
+import argparse
+import array
+import hashlib
+import json
+from pathlib import Path
 import sys
-import numpy as np
 
 LAYERS, EXPERTS = 128, 512
 
+def invert(data, experts=EXPERTS, active_layers=None):
+    if experts <= 0 or active_layers is not None and not 1 <= active_layers <= LAYERS:
+        raise ValueError("invalid model geometry")
+    if len(data) != LAYERS*experts*4:
+        raise ValueError(f"histogram holds {len(data)} bytes, want {LAYERS*experts*4}")
+    counts = array.array("I")
+    if counts.itemsize != 4:
+        raise ValueError("native unsigned integer is not uint32")
+    counts.frombytes(data)
+    totals = [sum(counts[l*experts:(l+1)*experts]) for l in range(LAYERS)]
+    if not any(totals):
+        raise ValueError("all zeros (no routes recorded)")
+    if active_layers is not None:
+        if not all(totals[:active_layers]):
+            raise ValueError("missing active-layer routes (including draft layer if required)")
+        if any(totals[active_layers:]):
+            raise ValueError("nonzero inactive padding: wrong geometry or recording")
+    maximum = max(counts)
+    output = array.array("I",(maximum-v for v in counts)).tobytes()
+    return output,dict(experts=experts,physical_layers=LAYERS,required_active_layers=active_layers,
+                       layer_totals=totals,route_count=sum(totals),maximum=maximum,
+                       source_sha256=hashlib.sha256(data).hexdigest(),
+                       output_sha256=hashlib.sha256(output).hexdigest(),
+                       status="offline_transform_only_not_launch_attestation")
 
-def main() -> int:
-    if len(sys.argv) != 3:
-        print(__doc__, file=sys.stderr)
-        return 2
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("histogram",type=Path)
+    p.add_argument("out",type=Path)
+    p.add_argument("--experts",type=int,default=EXPERTS)
+    p.add_argument("--active-layers",type=int,help="require all active layers nonzero and padding zero")
+    p.add_argument("--receipt",type=Path)
+    a=p.parse_args()
     try:
-        counts = np.fromfile(sys.argv[1], dtype=np.uint32)
-    except OSError as exc:
-        print(f"heat-invert: {exc}", file=sys.stderr)
+        if a.histogram.resolve()==a.out.resolve() or (a.receipt and a.receipt.resolve() in (a.histogram.resolve(),a.out.resolve())):
+            raise ValueError("input, output and receipt must be distinct")
+        output,receipt=invert(a.histogram.read_bytes(),a.experts,a.active_layers)
+        a.out.write_bytes(output)
+        if a.receipt:
+            a.receipt.write_text(json.dumps(receipt,indent=2)+"\n")
+        print(f"heat-invert: {receipt['route_count']} routes, max {receipt['maximum']}, wrote {a.out}")
+    except (OSError,ValueError) as exc:
+        print(f"heat-invert: {exc}",file=sys.stderr)
         return 1
-    if counts.size != LAYERS * EXPERTS:
-        print(f"heat-invert: {sys.argv[1]} holds {counts.size} counts, want {LAYERS * EXPERTS}", file=sys.stderr)
-        return 1
-    if not counts.any():
-        print(f"heat-invert: {sys.argv[1]} is all zeros (no routes recorded)", file=sys.stderr)
-        return 1
-    wide = counts.astype(np.int64)
-    (wide.max() - wide).astype(np.uint32).tofile(sys.argv[2])
-    print(f"heat-invert: {int(wide.sum())} routes, max {int(wide.max())}, wrote {sys.argv[2]}")
     return 0
 
-
-if __name__ == "__main__":
+if __name__=="__main__":
     sys.exit(main())

@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_105743_prepare-qwen4-memory-budgeting_4412",
+  "files": [
+    "experiments/radiance/RSC35-qwen4-qualification/capacity.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_prep.py",
+    "experiments/radiance/RSC35-qwen4-qualification/test_heat.py",
+    "experiments/radiance/RSC35-qwen4-qualification/README.md",
+    "tools/lab/radiance/heat-placement/heat-invert.py",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Qwen4 MTP-inclusive KV/state estimates, shape-aware offline histogram inversion, six offline tests and source-level lower-bit KV engineering audit; no serving admission or low-bit implementation.",
+  "timestamp-utc": "2026-12-04T10:57:43.034293Z",
+  "user-summary-candidate": "Prepare Qwen4 memory budgeting and model-specific expert placement; identify exact lower-bit KV integration work."
+}

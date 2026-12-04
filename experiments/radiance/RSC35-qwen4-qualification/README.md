@@ -72,29 +72,30 @@ has identical weight, config and tokenizer hashes to fork checkpoint c06f0c19
 ## Capacity calculator
 
 Run capacity.py --tp 2 --kv i8 --context 400000 --sequences 8
---kv-budget-gib 30 --offload-fraction 0.75 (illustrative assumptions).
-For 40 trunk layers, 256 experts, top-8, hidden 2048, expert width 512,
-the INT8 GU/down code plus BF16 group128 scale payload is 30.46875 GiB,
-excluding MTP. TP2 halves that only if each rank really owns its slice;
-offload fraction reduces the retained weight only if both ranks omit those
-experts. A 75% whole-expert offload releases 22.85 GiB aggregate, or
-11.43 GiB per rank before alignment and staging. R9700 alone cannot hold
-all experts plus runtime, so qualify tiering.
+--spec 3 --kv-budget-gib 30 --offload-fraction 0.75. The budget is usable
+room after non-KV allocations, NOT installed VRAM. For 40 trunk routed
+layers the code and BF16 group128 scale payload is 30.46875 GiB. The MTP
+expert layer adds 0.76171875 GiB, total 31.23046875 GiB with speculation.
+Whole-expert offload is only credited when both ranks omit those experts.
 
-The main KV has 10 layers, 2 KV heads, H256: BF16 20,480 bytes/token;
-INT8 with one FP16 K and V scale per head/token 10,320. The BF16
-QSA compressed block key is 128 values per four tokens, 640 bytes/token
-per rank across ten layers. With replicated index TP2: 21,760 and
-11,600 B/token respectively; eight 400K active sequences require 64.85 or
-34.57 GiB, plus GDN matrices (~0.469 GiB for eight) and all other overhead.
-At a hypothetical 30 GiB usable paged pool INT8 fits 2,776,918 tokens
-aggregate, not 3.2M. At least 34.57 GiB paged room is needed for that goal.
-TP2 aggregate 48 GiB leaves at most 13.43 GiB for everything else at
-3.2M INT8 tokens. Compute actual rank-by-rank constraints, not just sum
-VRAM. No MTP, packed formats, FP8 indexer or NVFP4 capacity claim here.
-Existing GQA8 rows only qualify BF16 and INT8 main KV. Actual QSA index
-replication, GDN sharding, allocator alignment and snapshot multiplicity
-must come from measured plans.
+With 3 draft tokens, TP2 and 8 x 400K committed context, provision a page
+of speculative slack per sequence (not an admission guarantee).
+The native main KV group includes 10 trunk plus one MTP attention layer;
+the QSA BF16 index is replicated per rank. INT8 main + index = 12,760
+bytes/token. GDN matrices, GDN convolution, QSA raw tail and PLE state
+total 0.494 GiB. Paged KV plus live state is approximately:
+- INT8: 38.52 GiB total, 19.26 GiB per rank.
+- I6R: 30.13 GiB total (unqualified).
+- I4R: 21.74 GiB total (unqualified).
+
+With 30 GiB usable room, the estimated INT8 maximum is 310,357 committed
+tokens per sequence at concurrency eight; actual admission depends on
+per-rank measured capacity. 8x400K INT8 leaves only 9.48 GiB across the
+two XTX cards for everything else. The 30 GiB example excludes checkpoint
+copies, page/allocator overhead, runtime scratch, all weights and transport
+buffers; it is not an assertion those allocations fit. Use --spec 0 to
+recover the non-speculative comparison. The index stays BF16 in all arms.
+Do not use hypothetical formats for production without matched evidence.
 
 ## Evidence and limits
 
@@ -192,8 +193,62 @@ fallback, and matched output. Record n-gram host residence, resident
 weights, per-rank KV bytes, helper VRAM, PCIe transfer and p99 latency.
 For initial helper target the 4 GiB host pool per engine rank is merely
 an exploratory request; actual measured fit governs. No heat file fabricated.
-MTP adds a full-attention layer and routed experts; the existing capacity
-calculator omits MTP and is therefore NOT a production capacity estimate.
+MTP adds a full-attention layer and routed experts; the updated calculator
+includes their analytical payloads but is NOT a production capacity estimate.
 Measure MTP groups before extending to eight 400K sessions. Host KV
 retention is not active GPU capacity. Do not enable packed KV before
 GQA8 packed-row support qualifies.
+
+
+## Qwen4 placement heat and lower-bit KV follow-up
+
+Use the existing serving owner to collect authenticated native route
+histograms, including MTP. Only after the matched model has actually run,
+copy its final immutable rank0 snapshot (TP router replicated; do not sum
+replicated rank counts). Convert offline with:
+```sh
+python tools/lab/radiance/heat-placement/heat-invert.py   "$MATCHED_QWEN4_RANK0_SNAPSHOT" "$NEW_HOT_FIRST"   --experts 256 --active-layers 41 --receipt "$NEW_HEAT_RECEIPT"
+```
+The native histogram is 128x256 uint32 (131072 bytes); require every
+active layer including layer 40 to have routes and inactive padding zero.
+Wrong size, all-zero, missing MTP and nonzero padding fail. Retain source
+and output SHA256 and per-layer totals; the offline receipt is not launch
+attestation. If native instrumentation has no MTP layer, fail and extend
+the existing owner instrumentation, never synthesize counts. Keep the
+default Flash-Next 128x512 invocation unchanged. No model heat generated.
+
+### Lower-bit GQA8/page4 engineering audit
+
+Pinned source fe12b49a plus the existing BC composition: the shared
+libr4d/r4d_attn_paged_gqa8.hip already instantiates I4R/I6R at page4
+(260/388 bytes per H256 head/token, including K and V scales).
+rad0097 creates a distinct GQA8/page4 instantiation and registers only
+BF16/INT8. Thus the rotated cache work is a row/contract integration
+candidate, not another codec or another inference architecture.
+Add an independent opt-in patch after rad0097, registering the prefill,
+decode, gated decode and gated-Hadamard decode rows for each of i4r/i6r
+with exact H256/GQA8/page4, causal/varlen and q_len<=8 decode constraints.
+Reuse matching native launch/scratch functions and native shape/fusion
+hooks. Mirror r4d_rows.cpp R4D_ROT_ATTN_ROWS for GQA6/12; preserve
+dynamic-prefill split flags. Use explicit prototype declarations in
+r4d_plugin.h and ensure unique bs4 symbol tags; no row-name alias to GQA6.
+Verify actual layout/store/reader matching, not merely syntax.
+
+The other packed layouts (k6_v4, fp8_v4, bf16_fp8, bf16_i8) are separate
+RAD_KVQ layouts; their G8_BYTE_ENTRIES are currently instantiated only
+for GQA6/12/page4. qwen4exp_fp8.cpp native_e4m3_geometry, packed
+admission and architecture probe also restrict those formats to GQA6/12.
+They need additional exact instantiation, row/layout/streamed-store and
+probe evidence before a geometry guard may change. The sparse prefill
+shape-key path currently refuses GQA8; preserve its unknown/fallback
+behavior until a matched trace proves the correct GQA8 grid key. Do not
+globally widen guards or use GQA6's tuning or unverified row names.
+
+Qualification: actual resolved/issued native rows on gfx1201 then gfx1100;
+existing selftest's codec oracle, asymmetric ragged decode q_len1/4/8,
+causal prefill at the 2051 dense/QSA boundary, long context, split/merge,
+both gate folds, MTP verify/reject, checkpoint restore and host KV
+retention. Compare against same-checkpoint BF16 and INT8 with matched
+quality, acceptance and timing. Do not activate low-bit formats or alter
+the already queued INT8 conversion. No low-bit row implementation or
+hardware qualification is claimed by this audit.
