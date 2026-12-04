@@ -1,5 +1,11 @@
 # Qwen4 native routed expert declaration probe
 
+Plan item: RSC35 / RUM19
+Status: experimental host diagnostic
+Owner: RSC35 qualification / RUM19 native migration
+Question state: host contracts verified; device and full model qualification open
+Canonical-state mutation: none; isolated scratch output only
+
 RUM19 / RSC35, host-only declaration evidence. Build and execute a real
 native Builder and MoeQ against the existing matched F1C IQ8R host build.
 This lab test is separate from the live F1C/F3 implementation and does not
