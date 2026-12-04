@@ -79,3 +79,31 @@ wrong weight/expert and failed claims refuse. A 128+1 parent pass cannot
 deliver until the tail completes, and a stale tail fault latches.
 These are native F3 host contract tests only, not actual MTP generation,
 TP arithmetic, IPC, GPU event or serving-owner binding proof.
+
+## Cross-branch adoption (2026-12-04)
+
+Merged origin/main d3ab00c9a into this isolated branch at c07a85e11.
+The F3 host sidecar merged as b59f43d66 (#2189); route_sidecar.h and
+moe_remote_shm.h have identical git blob IDs to the previously tested
+4ec2f62e5 versions (b58154db7ca5bfbcfed8c87448467c93204f4e8d and
+11df01b170321aa189a485967f46969b49cec4e3). Recompiled routes.cpp using
+this checkout's component directory directly: PASS 20483. No external
+branch export is now needed for this cell. RUM19 notes conflict resolved
+by retaining both the main F3 review history and the Qwen4 test evidence.
+Host-only, no actual native helper issue.
+
+Read-only review of other active work: node/rum19-f3-matched-worker-bundle
+(at 47ba0d3aa, uncommitted) registers the worker through native_build.cmake,
+CMake DEFER and whole-archive matched rad_core, not a patched-in worker
+core or invented installed SDK. Adopt that build after its owner ships
+it. node/rum19-f3a-ownership-latch (d3ab00c9a, uncommitted) integrates
+route_sidecar_state.h with the existing hook/ledger; node/rum19-f3-tail-
+gather-bounds (47ba0d3aa, uncommitted) owns the M129 regression and
+rad0093 diagnostic. Do not copy or modify those worktrees.
+RUM17 #2193 (bae03390b) strengthens complete GU/down admission but retains
+the legacy W4/FP8 backend refusal. Do not extend its format enum for INT8;
+use RUM19's native declared per-projection contract. Use RUM17 F4's
+rad_tools_load_plugins / rad_container_sources / rad_tools_declare
+(instances=false) for the actual converted Qwen4, including MTP and
+both TP ranks in the matched device build. The existing F4 scratch
+f4-declare tool and receipts are precedents, not a new public ABI.
