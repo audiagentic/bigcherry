@@ -11,7 +11,7 @@ PATCHES = tuple(
         edits=tuple(Edit(id=f"qwen4-{Path(path).stem}-{i}", anchor=re.escape(before),
             mode="replace", text=after, guard=re.escape(after), expect_matches=1,
             max_span_lines=before.count("\n")+1,
-            rationale="Exact reviewed fork hunk; fail closed if upstream changes")
+            rationale="long-anchor: preserve exact contextual fork hunk and reject upstream drift")
             for i,(before,after) in enumerate(hunks)))
     for path,hunks in EDITS.items()
 )

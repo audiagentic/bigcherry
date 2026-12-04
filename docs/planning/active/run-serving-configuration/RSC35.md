@@ -55,7 +55,10 @@ Revision 849378c8db0d4537b7c6731738147378729d8920; no RUM19 legacy helper change
 
 Fork importer, compatibility tokenizer, eight H256 GQA8 page4 RDNA4 rows, kernel and tests, calibration and IQR-V4 reference imported exactly in rad0097. All 12 files byte-identical to fork on pristine base and idempotent on prior BC composed source. R9700 TP1 BF16/i8 first; XTX GQA8 page4 requires actual native provider coverage, not assumed from RDNA4. FP8 host PLE scale 0.005126953125 from Qwen4 FP8 release via fork, verify on our revision 849378c8 vs fork c06f0c19. Rotated INT8 group128 trunk/shared/routed; BF16 HC/indexer/router/vision. Test with same token IDs and chat protocol literal handling. No packed/NVFP4 guard changes. Existing RUM19 owns remote helper.
 
+2026-12-04 follow-up: fork and pinned checkpoint HF manifest comparison shows only README.md differs (all weights/config/tokenizer identical). Full patch-lint passes via existing AUDiaGentic environment; declared both kernel units, exact temporary upstream macro exceptions, and shared unit ownership. No GPU build or conversion while active measurement lease. Candidate build and conversion staged in isolated work root; no production publish without leased parity, native provider and regression gates.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
 - 2026-12-04T06:34:48.114747+00:00 (updated-by): Updated: section:description, section:notes
+- 2026-12-04T06:44:21.663546+00:00 (updated-by): Updated: section:notes
