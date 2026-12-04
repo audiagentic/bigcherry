@@ -173,6 +173,12 @@ F3-A implementation started in isolated task worktree: bounded parent/pass arena
 
 F3-A component-owned bounded parent/pass arena implemented with explicit declaring-owner budget, full ticket/epoch/slot plus invocation/context/range, immutable retained expectation/binding/log, sticky failure, revoked scoped reader leases and Ledger-controlled retirement. Missing declaration and CPU combine admission refuse; the next handoff slice must supply the finite declaration and actual snapshots/logs before admission/capture. Initial detached masked run's four interrupt-control failures resolved by restoring normal inherited SIGINT in the scratch launcher; unchanged lab-window tests then 31/31 and full suite passes. No commit/push; RUM19 remains pending for native/device integration and qualification.
 
+2026-12-04 Qwen4 full-width native declaration lab (tools/lab/radiance/qwen4-native-expert-contract): actual native Builder/MoeQ against matched existing F1C libavx host build, 6224 checks passed. Layer0 and layer40 MTP expert subgraph, 256 experts top8, GU 1024x2048, down 2048x512, group128 fwht128, identity codes/BF16 scale views, token/sorted order, native separate silu_mul and had_quant_act_i8g (not forced fused), wrong group256 refused RAD_E_DTYPE. No allocation, issue, real payload, TP/helper binding or MTP acceptance proof. Add exact geometry to RUM19 F3 and H4a tests, use RUM14 selected loader and native route/event contract; no duplicate executor. Host declaration only.
+
+Qwen4 follow-up: native F1C host probe now passes 6676 checks incl actual synthetic RAD selected loader for 24 full-size GU/down code/scale planes across trunk and MTP, six transactional refusals per layer, no destination/pointer publication on failure. Existing F3 sidecar at 4ec2f62e tested at Qwen4 geometry, 20483 host checks (256 experts top8, M1..129, layer0/40, rank0/1, empty helper, stale/wrong/duplicate/missing claims and tail latch). No real checkpoint payload or GPU/TP/runtime helper proof. Preserve native owner rather than add alternate protocol.
+
+RSC35 additional consumer of shared Delivery A: native plain i8*bf16[1x128]/fwht128, layer 0/40, E256 top8, TP2 rank-local engine/full-width helper, MTP draft/verify. Existing RUM19 host Arena and Ledger now exercised by Qwen4 lab routes.cpp: 24024 checks incl two-rank terminal proof, delayed completion, M129 split tail, repeated same layer/range draft invocation, revoked scoped reader, sticky cross-rank stale-layer fault and authoritative retirement. Fixture budget is not serving admission. Extend actual F4/H4a-style Qwen4 cell under RSC35 after shared F5; do not enlarge RUM16 A closure or relax F2s exception. F3 device capture, matched worker core, readiness and actual issue remain open; legacy RUM17 strict pair check is containment not INT8 helper admission.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -255,7 +261,13 @@ F3-A component-owned bounded parent/pass arena implemented with explicit declari
 - 2026-12-04T09:56:48.172298+00:00 (updated-by): Updated: section:validation, section:notes
 - 2026-12-04T10:56:00.760510+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T11:11:05.187225+00:00 (updated-by): Updated: section:validation, section:notes
+
+
+- 2026-12-04T10:29:31.720680+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T10:48:25.856923+00:00 (updated-by): Updated: section:notes
 - RV9815
+- 2026-12-04T12:04:53.253507+00:00 (updated-by): Updated: section:notes
+
 F3-B card-free engine snapshot/publication slice: 215 direct boundary assertions and the same 215 under ASan/UBSan; 20 compiled behavioral mutations rejected at named assertions; matched hook and HIP host-only syntax checks pass. Actual scoped moe-remote component runner passes 58/58; masked core/lab passes 1219 with 18 skipped and 435 subtests; touched/catalog checks pass 76 plus 18 subtests. Live-source v26 contract migrated to follow frozen envelope output mapping and require pre-mask capture/pre-release binding. No GPU execution or device visibility claim.
 
 F3-B implements bounded generation-owned device snapshot storage using the F3-A owner budget and live parent/invocation binding, capturing all original route cells and exact transport BF16 bits before masking and freezing every helper envelope before request release. Request layout/core patches unchanged. RUM19 remains pending: declaring-owner budget call still must be supplied by integration; this slice does not import device evidence into the host Arena or implement claim authorization, shared helper access, reader gates or final delivery. Missing owner declaration/CPU combine remain refused. No commit/push authorized or performed; lead retains control.

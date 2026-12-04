@@ -1,0 +1,19 @@
+# RSC35: temporary Qwen4 INT8 recipe, not yet qualified.
+# Model-specific PLE scale from Qwen/Qwen4-35B-A3B-FP8 revision 7e689cc8aa1658cac9c3186dacd502852f312385 (fork abfa948e).
+# Group 128 rotated INT8 linears and routed experts; BF16 HC, router, indexer, norms, vision.
+# The n-gram table is FP8 host-resident; validate scale on pinned BF16 revision.
+blk.*.ple_key.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ple_value.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_*_exps.*.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.attn_qg.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.attn_k.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.attn_v.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.attn_output.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ssm_inz.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ssm_out.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_gate_up_shexp.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+blk.*.ffn_down_shexp.weight rtn codes=i8 group=128 scale=bf16 transform=fwht128 clamp=sym rule=search
+output.weight rtn codes=i8 group=128 scale=bf16 clamp=sym rule=search
+blk.*.ple_ngram.weight rtn codes=fp8_e4m3 block=*x* scale=bf16 rule=fixed scale_value=0.005126953125
+# Keep MTP full output head at INT8; optional u2 draft head only for later speculative qualification.
+mtp.draft_head.weight rtn codes=u2 zero=u8 group=128 scale=f16

@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_062649_experimental-qwen4-conversion_6457",
+  "files": [
+    "engines/radiance/patches/rad0097_qwen4_converter_bridge/patch.py",
+    "engines/radiance/patches/rad0097_qwen4_converter_bridge/patch.toml",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/model-recipes/qwen4-35b-a3b-int8-candidate.recipe",
+    "tools/tests/patch/test_rad0097_qwen4_converter_bridge.py"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add opt-in Qwen4 MoE checkpoint architecture mapping and isolated INT8 candidate recipe; patch application and idempotence tested, conversion and execution remain unqualified.",
+  "timestamp-utc": "2026-12-04T06:26:49.944392Z",
+  "user-summary-candidate": "Experimental Qwen4 conversion bridge; no production configuration change."
+}

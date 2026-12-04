@@ -1,0 +1,38 @@
+# BLOCKED design target: native INT8 helper support must qualify under RUM19.
+# Current helper YAML vocabulary describes placement, not a working INT8 backend.
+# Do not start via legacy mailbox Runner. Do not substitute Flash-Next heat.
+# Cold-first helper ranking keeps hot experts eligible for XTX residency.
+# The model-specific heat path below is intentionally unresolved until measured.
+# Actual local resident expert IDs and per-rank room must be verified.
+# Head/tail is an A/B topology, not a qualified workload balance.
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 18417
+  kernels: libr3,libr3moe,libref
+models:
+  qwen4:
+    model: qwen4-35b-a3b-int8-candidate.rad
+    tp: 2
+    tp-wire: exact
+    p2p: "off"
+    max-model-len: 4096
+    max-num-seqs: 1
+    max-num-batched-tokens: 64
+    checkpoint-interval: 4096
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    ngram-placement: ram
+    num-speculative-tokens: 3
+    mm-max-patches: 0
+    prefix-resume: nearest
+    rope-scaling: none
+x-bigcherry:
+  schema: 1
+  description: "Qwen4 INT8 TP2 with MTP and R9700 helper target (blocked)"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+  helpers:
+    - {arch: "gfx1201", count: 1, placement: "head"}
+  memory: {host-pool-mib: 4096, host-kv-mib: 0, host-system-reserve: 0.2}
+  handoff: {heat: "@bundle/heat/qwen4-35b-a3b-int8.cold-first", histogram-period-s: 1}

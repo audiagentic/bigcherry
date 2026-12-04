@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_105620_prepare-a-measured-ab-path-fo_9741",
+  "files": [
+    "engines/radiance/components/libr2/r2_i8_tile.h",
+    "engines/radiance/components/libr2/CMakeLists.txt",
+    "engines/radiance/components/libr2/README.md",
+    "docs/planning/active/patching-radiance-rdna3/RAD23.md"
+  ],
+  "plan-item-ids": [
+    "RAD23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Opt-in RDNA2 tile B-half reuse candidate with compiler comparison, default baseline unchanged. 32 signed dot4 unchanged and 36 to 34 lane exchanges; unqualified.",
+  "timestamp-utc": "2026-12-04T10:56:20.170778Z",
+  "user-summary-candidate": "Prepare a measured A/B path for reducing 6900 XT INT8 expert tile exchange overhead."
+}

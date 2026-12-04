@@ -59,6 +59,8 @@ Owner 2026-12-02 helper-first: broad libr3d/libhalo adoption, private-symbol rem
 
 Native plugin audit: libbciqr is registered via rad_add_plugin, has origin/exclusion ownership, but dlsym private layout/launch and mangled split-counter/narrow helpers couples it to libr3/libr4d. Both overlays return concurrent=0, several IQR rows lack opd_shape; quantify lost overlap and fixture gaps, never flip concurrency without state isolation proof. libbcgfx12 installed but absent from checked shipped YAML hierarchies; no assumed pickup. Audit actual effective settings/graph and delegation, avoid broad first-library match or private fallback that masks winner. Native callbacks/shared provider source or minimal managed patch if private shared state essential. Broad cleanup later; only affected W4/IQ8R blockers now. Preserve owned faster rows, origin integration and archive/rollback.
 
+RSC35 additional provider consumer: native libhalo gfx1100 i8a8h group128 expert row is an eligible-by-constraints candidate, not proof of actual layout/issue or speed. H256 GQA8 native libhalo rows at reviewed pin require page16, not Qwen4 page4; libr3d IQR specialized 512/top10/K2560 rows do not cover Qwen4. Keep libr3/libr4d as matched baseline; evaluate native halo family only on exact Qwen4 GU/down and shared existing-model cells. For missing GQA8 page4 use narrow public rad_add_plugin/RadKernelInfo overlay with matched source body, exact constraints, opd_shape/layout/relayout/fusion/scratch/concurrency and unique symbols; no private dlsym, duplicate registry or broad provider ordering. If public ABI cannot carry required hooks, retain smallest managed generic seam. Coordinate RCS27 catalogue failure and existing RUM20 ordering; no blanket substitution or new A prerequisite. Record actual issued winners and retired source bytes, preserve current optimized rows and rollback. RSC35 owns model-specific bridge lifecycle.
+
 ## Change Log
 
 - 2026-11-30T04:22:54.499538+00:00 (created-by): Created by agent
@@ -68,3 +70,4 @@ Native plugin audit: libbciqr is registered via rad_add_plugin, has origin/exclu
 - 2026-11-30T07:23:17.187077+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:01:22.091441+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:38:58.751573+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:36.557710+00:00 (updated-by): Updated: section:notes

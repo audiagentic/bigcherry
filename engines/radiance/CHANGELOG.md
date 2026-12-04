@@ -1,5 +1,19 @@
 # Changelog
 
+## [2041.19.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.18.0...bc-radiance-2041.19.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** integrate experimental Qwen4 native INT8 qualification ([#2197](https://github.com/audiagentic/bigcherry/issues/2197)) ([25092f3](https://github.com/audiagentic/bigcherry/commit/25092f3f9e93f49c75b3b11aa81c0e219ba1db4f))
+
+## [2041.18.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.17.1...bc-radiance-2041.18.0) (2026-12-04)
+
+
+### New and changed
+
+* **radiance:** engine snapshot and publication binding for the F3 route sidecar ([#2200](https://github.com/audiagentic/bigcherry/issues/2200)) ([82e52c6](https://github.com/audiagentic/bigcherry/commit/82e52c62519effbfa40854db9acbee65fe6892c6))
+
 ## [2041.17.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.17.0...bc-radiance-2041.17.1) (2026-12-04)
 
 

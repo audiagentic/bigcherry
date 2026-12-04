@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_102941_verify-native-qwen4-expert-wei_6532",
+  "files": [
+    "tools/lab/radiance/qwen4-native-expert-contract/contract.cpp",
+    "tools/lab/radiance/qwen4-native-expert-contract/run.py",
+    "tools/lab/radiance/qwen4-native-expert-contract/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Native Qwen4 full-width rotated INT8 expert and MTP-layer declaration test against actual F1C host Builder and libavx. 6224 checks passed; incompatible group256 rejected. No device issue or helper runtime proof.",
+  "timestamp-utc": "2026-12-04T10:29:41.073128Z",
+  "user-summary-candidate": "Verify native Qwen4 expert weight and activation declarations before helper deployment."
+}

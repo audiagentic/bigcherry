@@ -643,7 +643,7 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/lab/radiance/barrier-value-stage-a.sh` | **TRANSITIONAL** | `radiance` lab topic file; runner for barrier-value-bench: cross-process BARRIER_VALUE latency, then XTX idle power and GFX activity with 0/1/2/4/8 queues held at an unsatisfied barrier. |
 | `tools/lab/radiance/event-fence-bench.hip` | **TRANSITIONAL** | `radiance` lab topic file; RAD20 diagnosis: does a completion event recorded after every request slow the next request's weight-streaming kernels (GPU-clock timed). |
 | `tools/lab/radiance/gpu-read-bw.hip` | **TRANSITIONAL** | `radiance` lab topic file; RAD23: plain 16-byte read bandwidth of one card at 64 MB to 1.2 GB, the floor against which a kernel's achieved GB/s is read (R9700: 616-639 GB/s). |
-| `tools/lab/radiance/heat-placement/heat-invert.py` | **TRANSITIONAL** | `radiance` lab topic file; RHP08: turns a recorded route histogram (uint32[128][512]) into the launcher's `--heat` file (max - count). |
+| `tools/lab/radiance/heat-placement/heat-invert.py` | **TRANSITIONAL** | RHP08/RSC35 offline recorded-route ranking; legacy hot-first max-count and optional validated cold-first for native ascending helper selection. Not an owner or launch authority. |
 | `tools/lab/radiance/heat-placement/heat-drift.py` | **TRANSITIONAL** | `radiance` lab topic file; RHP05 stage A check: the share of live routes (a --record-heat histogram) that the active heat file sends to the heads and the tail against a re-ranked file; exits 3 and writes the re-ranked hot-first file when the tail takes more than --ratio x its re-ranked share (RAD23: matched heat ~1.5%, mismatched 4-12%). Restart with --heat to activate. |
 | `tools/lab/radiance/heat-placement/heat-watch.py` | **TRANSITIONAL** | `radiance` lab topic file; RHP05 stage A, recommend-only: beside a server started with --record-heat it judges the last --window seconds of live routes with heat-drift.py every --every seconds and, when a re-rank is advised, writes the re-ranked hot-first file and prints the restart command (never restarts itself). |
 | `tools/lab/radiance/heat-placement/rhp01-evidence-off.json` | **TRANSITIONAL** | `radiance` lab topic file; RHP01 diagnostics-off experiment input for the coverage runner. |
@@ -776,6 +776,10 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/verify_slice_a.py` | **MOVE** | HI24 plan-specific verifier moved to non-package `tools/lab/hi24-slice-a/`; root wrapper retained for tests/legacy CLI. |
 
 | `tools/bigcherry/bench/radiance_lab_records.py` | **KEEP** | Platform MRC06 adapter for native C++ calibration receipts, needle/image and leased RSC02 evidence; never imported into the C++ serving runtime. |
+
+| `tools/lab/radiance/qwen4-native-expert-contract/contract.cpp` | **TRANSITIONAL** | RSC35/RUM19 native host declaration and synthetic RAD selected-load diagnostic; retire or graduate into existing native qualification after real model cells pass. |
+| `tools/lab/radiance/qwen4-native-expert-contract/routes.cpp` | **TRANSITIONAL** | RSC35/RUM19 host fixture exercising existing F3 route sidecar at Qwen4 geometry; no device or production ownership. |
+| `tools/lab/radiance/qwen4-native-expert-contract/run.py` | **TRANSITIONAL** | RSC35/RUM19 isolated lab driver reusing matched native F1C host archive and plugin; writes only scratch receipts, no production build or serving authority. |
 
 ## Exit status
 
