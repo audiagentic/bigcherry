@@ -105,6 +105,8 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 
 2026-12-04 owner direction: RSC35 Qwen4 is an additional consumer of Delivery A native execution, selected materialisation and admission, not a replacement baseline or a new condition for closing A. Reuse RUM19/F3 matched-core worker, F4 native declaration and RCS27 row/chain gates; no Qwen4 legacy Runner, new format registry or source-injected executor. Preserve existing H3/H4a/H5/H6 acceptance. RSC35 owns actual checkpoint BF16/I8, page4 GQA8, MTP and throughput/capacity qualification; reuse B/RSC29 native Engine::plan, typed rank receipt and owner for hot expert residency/remaining KV (offline estimates not admission). Broad provider adoption stays B/RCS29 and unrelated C/RUM21 independent. Temporary rad0097 bridge must contract to actual missing importer/attention seam via public plugin overlay only where exact ABI and hook parity permit; remove only after upstream replacement, real same-pin parity and rollback. Optional lower-bit KV under RUM23, not helper gate.
 
+Ongoing cross-model migration rule (owner direction 2026-12-04): for every RSC35 or other model enablement enhancement, classify the delta before implementation as existing native API reuse, independent registered provider, minimal generic core seam, or temporary importer compatibility. Route the work to its existing owning plan (A RUM14/17/19; B RUM20/RCS29; C RUM21; RCS27 shared qualification; optional RUM23 KV); record the upstream successor and retained reason. Never extend the retired executor or duplicate owner. Each completed change feeds its source/ABI/role/row parity, actual removed stock/union anchors and bytes, rollback and outstanding cells back into the owner plan and evidence. RSC35 is a consumer, not a new A closure prerequisite. The merged #2187 scheduling component is a concrete C-pattern to reuse, not a public scheduler ABI. Keep A/B/C ordering and independent acceptance unchanged.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -154,3 +156,4 @@ REL02 closed on 2026-12-02, follow-on index REL04. Helper-first F0-F5 governs th
 - 2026-12-02T21:26:22.373345+00:00 (updated-by): Updated: section:description
 - 2026-12-02T22:55:12.296049+00:00 (updated-by): Updated: section:detailed_solution, section:acceptance_criteria
 - 2026-12-04T12:04:45.628644+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:05.198712+00:00 (updated-by): Updated: section:notes

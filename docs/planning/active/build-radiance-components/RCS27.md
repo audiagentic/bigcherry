@@ -147,6 +147,8 @@ RUM19 H3/H4a preservation register is a required affected-row input. Include leg
 
 2026-12-03 H12 documentation: see [Light harness ladder design](../../../design/radiance-light-harness-ladder.md) and [lab entry point](../../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4). [READ] Existing rad-kbench/kbench_ab, graph-weighted kbench_step, unit_harness and IQ2/router checks remain the owners. [PROPOSED/UNVERIFIED] Real-route fixture exporter, matched legacy L3 microbench, shared evidence/energy/budget extensions and stronger A/A-calibrated paired-block escalation are design contracts, not delivered qualification. Use light affected-cell checks first; no hand-picked escalation threshold, no missing/unconverged/timing-only pass. L4 only for finalists or documented integration-only defects, run by Codex or the lead under a lead-scheduled lease, never to search variants. RCS27/MEN17 retain promotion and retirement authority. H12 is documentation only; no device, numerical or performance proof and no plan completion claimed.
 
+RSC35 handoff: the current Qwen4 composed-source planner on gfx1100/gfx1201 refused existing iqr_gemm_m64 origin ambiguity ('expected one target origin for case gemm_iqr'). Reproduce with unit_harness.py plan --tree <matched composed> --arch gfx1100|gfx1201 --release <matched> --unit r4d_attn_paged_h256_gqa8_bs4 --unit r4d_moe --row moe_gemm_i8a8 --row attn_decode_h256_gqa8_bs4_i8. Correct origin ownership in the existing catalogue/fixtures, not a bypass; keep ambiguous/missing scope fail-closed. Add only exact reachable Qwen4 cells: page4 H256 GQA8 BF16/i8 prefill/decode/gated/gated-Hadamard; group128 i8a8h GU N1024 K2048, down N2048 K512, E256 top8 full-width helper and declared rank shards; M1/2/3/4/8/16/32/64/128/129, split/tail, draft and verify. Use actual F4 declaration/issue and independent libref oracle, native rad-kbench, existing origin/affected-unit ledger. Check both role provider/layout/scratch/fusion and fallback, exact source/ABI/row; no synthetic-only promotion. gfx1030 via existing libr2 selftest and RUM19/RAD23 leased gate, not a universal harness rewrite. Retain RUM19 H3/H4a baseline and separate RSC35 model-specific acceptance.
+
 ## Change Log
 
 - 2026-11-26T01:36:30.551307+00:00 (created-by): Created by agent
@@ -193,3 +195,4 @@ RUM19 H3/H4a preservation register is a required affected-row input. Include leg
 - 2026-12-02T21:24:11.709463+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:38:50.940932+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T23:29:53.437213+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T12:15:28.818788+00:00 (updated-by): Updated: section:notes
