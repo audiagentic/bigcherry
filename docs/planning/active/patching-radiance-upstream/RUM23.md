@@ -51,6 +51,10 @@ Document each format and geometry as supported, refused or unverified. Distingui
 
 Owner direction 2026-12-03: separate deep code review; additional work optional if implementation is sound. Coordinate RUM21 and RSC30 without duplication.
 
+RV9811: authorized host-only parser guard finish in existing registry_test.cpp and CMake wiring. Verify exact rejection conjunction/admission assignment and real pinned packed lookup; retain seven managed names and explicit i4r/i6r omissions. Validate native contract targets, >=5 source mutations including false-positive extractor trap, masked core/lab and docs catalog. No GPU, production, commit or push; broader audit acceptance remains pending.
+
+RV9811 host guard finish complete and closed: native contract CTest 2/2; full masked core/lab/docs 1223 passed, 18 skipped, 435 subtests passed; 12 compiled negative mutations rejected including comment/raw-string extractor traps and final failure propagation; 2 controls passed; related patch suites 4 passed/7 skipped. CMake source path availability verified with testing on/off. No admitted values or model policy changed. Logs and handoff under artifacts/logs/manual/serving-kv-parser-guard-finish and artifacts/lab/queue-handoff/serving-kv-parser-guard.md. Ledger event chg_20261204_022959_catch-drift-between-managed-kv_8267 validated. Uncommitted/unpushed by explicit instruction; broader RUM23 audit remains pending.
+
 ## Change Log
 
 - 2026-12-02T22:40:29.876752+00:00 (created-by): Created by agent
@@ -58,3 +62,9 @@ Owner direction 2026-12-03: separate deep code review; additional work optional 
 - 2026-12-02T22:41:29.370982+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-02T22:41:49.933905+00:00 (updated-by): Updated: section:validation
 - 2026-12-02T22:42:15.911682+00:00 (updated-by): Updated: section:steps, section:files
+
+## Reviews
+
+- RV9811
+- 2026-12-04T02:25:12.368103+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T02:32:20.594724+00:00 (updated-by): Updated: section:notes
