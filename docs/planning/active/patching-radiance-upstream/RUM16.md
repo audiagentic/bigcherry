@@ -116,6 +116,10 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 
 RUM19 W4 small-row partial implementation under RV9822: one shared packed-half arithmetic body for Runner and native libr2/libr3 rows; explicit FMA resolves contraction mismatch, six-row gfx1100 equality and decode request-time diagnostic now pass. Row512 request still ~5% slower; gfx1030/gfx1201 final corrected qualification blocked by other actors' leases, gfx1201 product integration still missing. Runner enqueue/glue remains live and code delta is positive at this checkpoint. Evidence docs/evidence/RUM19-w4-small-row-migration, scratch work/w4-small-row-migration. No RUM16 contraction acceptance, cutover or real start/canary; remain pending.
 
+RUM19 W4 continuation RV9823: inherited real-geometry evidence overstated production helper expert counts2x. Bootstrap Relayout scope is per GU/down projection; counts428/460/136 correspond214/230/68 experts (bytes corroborate2534400 per expert pair). Prior timing/equality sweeps are double-count fixtures, not production ownership qualification. Historical helpers sum512 layer0, so local R9700 zero inferred for that old receipt; verify current map. Shared W4 native rules and gfx1201 graph integration host prep underway; no cutover, GPU window absent/cards held. Broader acceptance remains pending.
+
+W4 continuation RV9823 checkpoint: consolidated native W4 rules with cycle-checked shared block includes, gfx1201 rewritten build-tree unit integrated into existing native CMake target (full provider build + masked ldd pass), chunked ranged-copy scratch ingress, existing native decode/prefill band retained for chain scheduling. Corrected historical helper layer0 ownership214/230/68 (projection timers were428/460/136). Final gfx1030 E68 dense/chain2/dropped rows1/2/4/8/32/512 bit-equal and no slower in diagnostic medians; direct native empty rows zero. Shared-launcher oracle288 cases/68689920 cells exact; not ABI/resolver unequal-class qualification. Earlier chain32 slow runs retained. q/s-only gfx1100 fault unresolved (gfx1030 rows1/2 did not reproduce). All final provider builds, worker/mailbox and56 scoped host pass; final masked1220 passed19 skipped436 subtests184.26s; focused24 pass. Production active on gpu0/1/2 and window absent, so no all-idle/all-card qualification. No cutover, real start, net-negative migration or push. Evidence docs/evidence/RUM19-w4-small-row-migration/continuation.json. Next: corrected all-card/window repeats and q/s bisect; native ABI class/padding + actual R9700 map and timing gates; only then native cutover/deletion/net-negative and lead real start.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent
@@ -171,3 +175,5 @@ RUM19 W4 small-row partial implementation under RV9822: one shared packed-half a
 - 2026-12-04T18:30:09.051318+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T19:35:09.211255+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:40:18.898689+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T21:02:54.374023+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T21:28:36.634558+00:00 (updated-by): Updated: section:notes

@@ -1,0 +1,41 @@
+# RUM19: migrate the Runner packed-half W4NL64 decode arithmetic.
+@@ find 1
+template <bool I8 = false>
+__global__ __launch_bounds__(4 * kWave) void moe_w4_rows_kernel(
+@@ replace
+#include "r3_w4nl_native.h"
+
+template <bool I8 = false>
+__global__ __launch_bounds__(4 * kWave) void moe_w4_rows_kernel(
+@@ end
+
+@@ find 1
+    MoeTab tabv{};
+@@ replace
+    // Decode rows use the same dot2 arithmetic as the helper, on native views.
+    // T is routed slots; token rows are T/top_k for both projections.
+    if constexpr (W4 == 2 && !I8) {
+        // Bound decode staging by the existing prefill tile footprint.
+        if (T <= 32 * top_k && parts <= 2 &&
+            (2 * K + (K / 128) * sizeof(float)) <= (kPrefillRows + kPrefillCols) * kFK) {
+            auto issue_rows = [&](auto ch) {
+                return R4D_EMIT(stream, (bc_moe_w4nl_rows_kernel<decltype(ch)>),
+                dim3((unsigned)T, (unsigned)(N / 64)), dim3(256),
+                (unsigned)(2 * K + (K / 128) * sizeof(float)),
+                (const uint8_t*)Aq->data, (const float*)As->data, ce, co, c2, c3,
+                (const int32_t*)sorted->data, (const int32_t*)off->data,
+                (uint16_t*)Y->data, (uint32_t)T, (uint32_t)N,
+                (uint32_t)n_expert, (uint32_t)top_k,
+                (uint32_t)a_ld, (uint32_t)as_ld, (uint32_t)y_ld, mode);
+            };
+            // As in the native grouped GEMM, prefill-sized runs keep the queue barrier.
+            emit_rc = r4d_geti_or(a, "chain", 0) && r4d_moe_decode_band(T, n_expert)
+                ? issue_rows(r4dchain{}) : issue_rows(R4dUnchained{});
+            if (emit_rc != RAD_OK) return emit_rc;
+            R4D_MOE_CHK();
+            return RAD_OK;
+        }
+    }
+
+    MoeTab tabv{};
+@@ end

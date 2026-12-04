@@ -130,6 +130,32 @@ class RewriteCheckScriptTests(unittest.TestCase):
         self.assertFalse((out / "rows.inc").exists())
         self.assertFalse((out / "uses.cpp").exists())
 
+    def test_shared_blocks_apply_in_order_and_still_detect_drift(self):
+        root = _tmp(self)
+        component = _component(root)
+        shared = component.root / "shared.rw"
+        shared.write_text("@@ find 1\nline 1 native\n@@ replace\nshared line\n@@ end\n")
+        rule = component.root / "native/k.hip.rw"
+        rule.write_text(rule.read_text() + "\n@@ include ../shared.rw\n")
+        self.assertEqual(radiance_bump.rewrite_drift(component, root / "src"), {})
+        shared.write_text(shared.read_text().replace("line 1 native", "missing anchor"))
+        failures = radiance_bump.rewrite_drift(component, root / "src")
+        self.assertIn("missing anchor", str(failures))
+
+    def test_recursive_block_include_fails_without_writing(self):
+        root = _tmp(self)
+        component = _component(root)
+        rule = component.root / "native/k.hip.rw"
+        rule.write_text("@@ include k.hip.rw\n")
+        done = subprocess.run([sys.executable, str(component.root / "r3_rewrite.py"),
+                               "--source", str(root / "src/libr4d"),
+                               "--rules", str(component.root / "rewrites.txt"),
+                               "--native", str(component.root / "native"), "--out", str(root / "out")],
+                              capture_output=True, text=True)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("recursive block include", done.stderr)
+        self.assertFalse((root / "out").exists())
+
     def test_a_script_that_does_not_answer_is_a_check_that_could_not_run(self):
         component = _component(_tmp(self))
         broken = subprocess.CompletedProcess([], 2, stdout="", stderr="usage: boom")

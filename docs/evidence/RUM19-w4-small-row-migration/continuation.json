@@ -1,0 +1,654 @@
+{
+  "all_card_gates_pass": false,
+  "base_commit": "9acd430fbf3cce3d638f2d178af5fb58956bcc0e",
+  "builds": {
+    "band_followup": {
+      "gfx1201_native_graph_libr4d": 0,
+      "libr2": 0,
+      "libr3": 0
+    },
+    "gfx1201_masked_ldd_undefined_symbols": 0,
+    "initial_final_gfx1201_native_graph_provider": 0,
+    "initial_final_libr2": 0,
+    "initial_final_libr3": 0,
+    "worker_mailbox_native_graph": 0
+  },
+  "engine_start": false,
+  "geometry": {
+    "bytes_per_expert_pair": 2534400,
+    "container_experts": 512,
+    "corrected_historical_helper_experts": [
+      214,
+      230,
+      68
+    ],
+    "current_r9700_map_observed": false,
+    "hidden": 2560,
+    "historical_layer0_bytes": [
+      542361600,
+      582912000,
+      172339200
+    ],
+    "intermediate": 640,
+    "prior_sweep_experts": [
+      428,
+      460,
+      136
+    ],
+    "r9700_layer0_local_experts_inferred": 0,
+    "timer_scope": "one relayout scope per projection; two projections per expert",
+    "top_k": 10
+  },
+  "gpu_cards_executed": [
+    "gpu3"
+  ],
+  "gpu_window_open_observed": false,
+  "kernel_unit_oracle": {
+    "build": {
+      "compiler": "ROCm7.2.4 hipcc",
+      "flags": [
+        "-O3",
+        "--offload-arch=gfx1030",
+        "--offload-arch=gfx1100",
+        "--offload-arch=gfx1201"
+      ],
+      "include": "engines/radiance/components/libr3",
+      "source": "kernel-corners.hip"
+    },
+    "cases": 288,
+    "cases_cover": [
+      "rows1/2/4/8/32/512",
+      "two/four unequal classes",
+      "one/two parts",
+      "table/stacked weights",
+      "activation/scale/code/output padding strides",
+      "token/sorted activation order",
+      "partial/all dropped tails"
+    ],
+    "checked_output_and_guard_cells": 68689920,
+    "scope": "direct instantiation of shared production launcher body; independent exact-value oracle. Not native ABI/resolver unequal-class qualification.",
+    "unequal": 0
+  },
+  "ledger_event": "chg_20261204_212925_prepare-shared-native-w4-small_1906",
+  "modified_product_source_sha256": {
+    "engines/radiance/components/bc-gfx12/native_build.cmake": "cdc4392c30cb7f69127315377735b2ac424db9f7dc8bce39960a16adcb14b1d0",
+    "engines/radiance/components/libr2/CMakeLists.txt": "1b5823c7b9cf7d814b23802a69ad6c99987dc884503901c49b00142d0bf71ae6",
+    "engines/radiance/components/libr2/native/r4d_moe.hip.rw": "b122fd989468b15ae89cfadefb864b6332c7aca2510b00e89d36023b98d0b0a6",
+    "engines/radiance/components/libr3/CMakeLists.txt": "b5fc85267112149cd9bc32c1360733c2dc00e72fa2d19bc09c0a94e63c511425",
+    "engines/radiance/components/libr3/native/r4d_moe.hip.rw": "8356d73a9ba37664d2ab440a6197c675de096277f7c121fc127ef70f45875705",
+    "engines/radiance/components/libr3/r3_rewrite.py": "bfae9888add517bf8c4e45832ba8aac010c84bd8d3ef7a3fff041d608be5d4b3",
+    "engines/radiance/components/libr3/w4nl/r4d_moe.hip.rw": "48be77d6fcf5f310a2eb2bb42078ebf209669c725ce931ad9dbabfd614ac5fcc",
+    "engines/radiance/components/libr3/w4nl/rewrites.txt": "5b915322b57c5364616780e09d92479a71dbd6c74ccf0340fac51e0e5d1a0a5a",
+    "engines/radiance/components/moe-remote/native_build.cmake": "386ecac8b6e0cd5e7462f818547e62cb23a247bc6d5d3b9999b3786f2d965e2f"
+  },
+  "native_empty": "direct native graph outputs zero all six rows; Runner rejects empty requests, so no Runner timing comparison.",
+  "native_source_composition": "7b60e5f2177b0c7ad5c930824a48c6ec",
+  "net_negative_cutover_gate_met": false,
+  "next_three": [
+    "Leased corrected E214/E230 gfx1100 and actual-map gfx1201 six-row batches after window marker; bisect original q/s-only gfx1100 fault. Preserve all slow/mismatch traces.",
+    "Finish native ABI/resolver unequal-class and padding cases on all cards, current R9700 map/empty-local ownership proof, and all-idle no-slower repeats, refining staging/scheduling as observed failures require.",
+    "Only after every gate passes, replace enqueue/prequeue/harness calls, delete dead Runner glue/kernel copies with net code decrease, rerun final host/provider/worker checks and lead real Flash-Next declare/start/canary."
+  ],
+  "observations": {
+    "band-gpu3-chain.log": [
+      {
+        "Runner_us": "135.798",
+        "cells": "2560",
+        "max_abs": "0",
+        "native_us": "109.001",
+        "rel_l2": "0",
+        "rows": "1",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "176.509",
+        "cells": "5120",
+        "max_abs": "0",
+        "native_us": "153.274",
+        "rel_l2": "0",
+        "rows": "2",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "260.897",
+        "cells": "10240",
+        "max_abs": "0",
+        "native_us": "239.901",
+        "rel_l2": "0",
+        "rows": "4",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "424.339",
+        "cells": "20480",
+        "max_abs": "0",
+        "native_us": "418.884",
+        "rel_l2": "0",
+        "rows": "8",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "1496.646",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1480.405",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "35962.920",
+        "cells": "1310720",
+        "max_abs": "0",
+        "native_us": "31970.312",
+        "rel_l2": "0",
+        "rows": "512",
+        "unequal_bits": "0"
+      }
+    ],
+    "band-gpu3-dense.log": [
+      {
+        "Runner_us": "135.174",
+        "cells": "2560",
+        "max_abs": "0",
+        "native_us": "108.620",
+        "rel_l2": "0",
+        "rows": "1",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "176.805",
+        "cells": "5120",
+        "max_abs": "0",
+        "native_us": "148.960",
+        "rel_l2": "0",
+        "rows": "2",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "259.980",
+        "cells": "10240",
+        "max_abs": "0",
+        "native_us": "232.128",
+        "rel_l2": "0",
+        "rows": "4",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "422.727",
+        "cells": "20480",
+        "max_abs": "0",
+        "native_us": "410.387",
+        "rel_l2": "0",
+        "rows": "8",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "1505.846",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1492.632",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "36037.739",
+        "cells": "1310720",
+        "max_abs": "0",
+        "native_us": "31926.916",
+        "rel_l2": "0",
+        "rows": "512",
+        "unequal_bits": "0"
+      }
+    ],
+    "band-gpu3-dropped.log": [
+      {
+        "Runner_us": "129.332",
+        "cells": "2560",
+        "max_abs": "0",
+        "native_us": "106.614",
+        "rel_l2": "0",
+        "rows": "1",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "172.085",
+        "cells": "5120",
+        "max_abs": "0",
+        "native_us": "142.184",
+        "rel_l2": "0",
+        "rows": "2",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "216.363",
+        "cells": "10240",
+        "max_abs": "0",
+        "native_us": "193.645",
+        "rel_l2": "0",
+        "rows": "4",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "332.865",
+        "cells": "20480",
+        "max_abs": "0",
+        "native_us": "321.888",
+        "rel_l2": "0",
+        "rows": "8",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "1106.836",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1037.153",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "29144.536",
+        "cells": "1310720",
+        "max_abs": "0",
+        "native_us": "23049.520",
+        "rel_l2": "0",
+        "rows": "512",
+        "unequal_bits": "0"
+      }
+    ],
+    "band-gpu3-empty.log": [
+      {
+        "cells": "2560",
+        "rows": "1",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "5120",
+        "rows": "2",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "10240",
+        "rows": "4",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "20480",
+        "rows": "8",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "81920",
+        "rows": "32",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "1310720",
+        "rows": "512",
+        "unequal_zero": "0"
+      }
+    ],
+    "corners-gpu3-chain1-32.log": [
+      {
+        "Runner_us": "1483.708",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1458.823",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      }
+    ],
+    "corners-gpu3-chain2-32.log": [
+      {
+        "Runner_us": "1485.475",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1468.729",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      }
+    ],
+    "followup-gpu3-chain32-a.log": [
+      {
+        "Runner_us": "1608.497",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1997.547",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      }
+    ],
+    "followup-gpu3-chain32-b.log": [
+      {
+        "Runner_us": "1601.567",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "2008.605",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      }
+    ],
+    "repeat-gpu3-chain.log": [
+      {
+        "Runner_us": "135.764",
+        "cells": "2560",
+        "max_abs": "0",
+        "native_us": "111.570",
+        "rel_l2": "0",
+        "rows": "1",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "176.938",
+        "cells": "5120",
+        "max_abs": "0",
+        "native_us": "154.154",
+        "rel_l2": "0",
+        "rows": "2",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "263.741",
+        "cells": "10240",
+        "max_abs": "0",
+        "native_us": "247.699",
+        "rel_l2": "0",
+        "rows": "4",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "423.312",
+        "cells": "20480",
+        "max_abs": "0",
+        "native_us": "409.651",
+        "rel_l2": "0",
+        "rows": "8",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "1491.953",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1502.168",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "36212.134",
+        "cells": "1310720",
+        "max_abs": "0",
+        "native_us": "31894.740",
+        "rel_l2": "0",
+        "rows": "512",
+        "unequal_bits": "0"
+      }
+    ],
+    "repeat-gpu3-dense.log": [
+      {
+        "Runner_us": "136.076",
+        "cells": "2560",
+        "max_abs": "0",
+        "native_us": "111.457",
+        "rel_l2": "0",
+        "rows": "1",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "176.186",
+        "cells": "5120",
+        "max_abs": "0",
+        "native_us": "151.034",
+        "rel_l2": "0",
+        "rows": "2",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "260.177",
+        "cells": "10240",
+        "max_abs": "0",
+        "native_us": "233.212",
+        "rel_l2": "0",
+        "rows": "4",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "423.092",
+        "cells": "20480",
+        "max_abs": "0",
+        "native_us": "405.395",
+        "rel_l2": "0",
+        "rows": "8",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "1495.942",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1441.302",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "35893.189",
+        "cells": "1310720",
+        "max_abs": "0",
+        "native_us": "31795.752",
+        "rel_l2": "0",
+        "rows": "512",
+        "unequal_bits": "0"
+      }
+    ],
+    "repeat-gpu3-dropped.log": [
+      {
+        "Runner_us": "135.761",
+        "cells": "2560",
+        "max_abs": "0",
+        "native_us": "107.179",
+        "rel_l2": "0",
+        "rows": "1",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "178.132",
+        "cells": "5120",
+        "max_abs": "0",
+        "native_us": "143.993",
+        "rel_l2": "0",
+        "rows": "2",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "222.620",
+        "cells": "10240",
+        "max_abs": "0",
+        "native_us": "198.712",
+        "rel_l2": "0",
+        "rows": "4",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "338.798",
+        "cells": "20480",
+        "max_abs": "0",
+        "native_us": "316.947",
+        "rel_l2": "0",
+        "rows": "8",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "1099.004",
+        "cells": "81920",
+        "max_abs": "0",
+        "native_us": "1027.982",
+        "rel_l2": "0",
+        "rows": "32",
+        "unequal_bits": "0"
+      },
+      {
+        "Runner_us": "29047.029",
+        "cells": "1310720",
+        "max_abs": "0",
+        "native_us": "23003.786",
+        "rel_l2": "0",
+        "rows": "512",
+        "unequal_bits": "0"
+      }
+    ],
+    "repeat-gpu3-empty.log": [
+      {
+        "cells": "2560",
+        "rows": "1",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "5120",
+        "rows": "2",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "10240",
+        "rows": "4",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "20480",
+        "rows": "8",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "81920",
+        "rows": "32",
+        "unequal_zero": "0"
+      },
+      {
+        "cells": "1310720",
+        "rows": "512",
+        "unequal_zero": "0"
+      }
+    ]
+  },
+  "overlapping_product_lines": {
+    "moe_mailbox_ops.hip": [],
+    "moe_remote_gpu.h": [],
+    "worker_lanes.h": []
+  },
+  "pre_band_chain_row32_slower_runs_preserved": true,
+  "preserved_candidate_v2": {
+    "kernel-corners.hip": "5d8a193bea8180cd9451b6c22b956cc18731a9f1642fc28e3f2307f8cfda3d16",
+    "moe-remote/worker_harness.h": "27bd57ad05c5f40aeb6ba3f9eb416df5362484a0985412f8727778f90ed924fb",
+    "native_helper_executor.h": "bffb0ba6f880b34220c8d3cb68fecf9fe62b25c32647bbcae3bfd9e7e888a8e4",
+    "parity": "2ccc09c59ab99c7691e742f3502201392ce7995647b6a89290442219a15dba9c",
+    "parity-qsonly": "849ad80fbad4f86311cda139ff97cbd5c1b664e38a5d195c882dc90c0b3508d5",
+    "parity.cpp": "e603acb2291924a4164b3fc4de75e5b2842a214076be40dc68187f8f3ded7be6",
+    "providers/libr2.so": "55b62d39bfc7d02ee6c53f30a1ce6216b328644c3e426290b9f4c15405fa6963",
+    "providers/libr3.so": "97eee47945ba524bea34bf0347fbf57295a86a380e730ab9572d359e31b4fdea",
+    "providers/libr4d.so": "cd7afedabf093b39339e35fa6fe2d7eaecd7ff0bdbae9592c143e31e9a0af319",
+    "qsonly/native_helper_executor.h": "9ab66d113956899e24dc7dbe93105eeced58860310bee0efa6d65b7ebc8a42b0"
+  },
+  "preserved_final_candidate_v3": {
+    "kernel-corners": "ede041dc16f8c05a2ea4a66dc4291c3b96321fc2f341e0793dd679b759ccf93f",
+    "kernel-corners.hip": "5d8a193bea8180cd9451b6c22b956cc18731a9f1642fc28e3f2307f8cfda3d16",
+    "libr2.so": "99750a3e152651ecaff5760a7fb83ab26e7fff766921f7003e5efc4e315488f8",
+    "libr3.so": "19b57f78d9502d960635e6c84d039d7cd2f042c920ab73c53463f9ba51da644b",
+    "libr4d.so": "2defa516ee86059ba3c5ae02350976cacf761cf0e1f014de860306f8694bd94b",
+    "native_helper_executor.h": "bffb0ba6f880b34220c8d3cb68fecf9fe62b25c32647bbcae3bfd9e7e888a8e4",
+    "parity": "2ccc09c59ab99c7691e742f3502201392ce7995647b6a89290442219a15dba9c",
+    "parity.cpp": "e603acb2291924a4164b3fc4de75e5b2842a214076be40dc68187f8f3ded7be6",
+    "r4d_moe.hip.rw": "48be77d6fcf5f310a2eb2bb42078ebf209669c725ce931ad9dbabfd614ac5fcc",
+    "worker_harness.h": "27bd57ad05c5f40aeb6ba3f9eb416df5362484a0985412f8727778f90ed924fb"
+  },
+  "production_cutover": false,
+  "q_s_copy_fault": "not reproduced on gfx1030 rows1/2; plain, extra acquire and readback trials pass. gfx1100 original fault unresolved.",
+  "raw_scratch": "work/w4-small-row-migration",
+  "raw_sha256": {
+    "band-focused-tests.log": "54b285b56e126fdab683adaef08c95e73ce29192e835ff074adec2e0ca698c7f",
+    "band-gpu3-chain.log": "07fd219df895c44b7dabec323bd2e59dbb9ed7a00c845f2827462c2521640563",
+    "band-gpu3-dense.log": "05d7921b91320c235a27961ee7bb9f55d230fb2cd04f6c3a1ffbf835076289fc",
+    "band-gpu3-dropped.log": "71ee912cc64c51334af03d7cfc15d6b1b047ec7722d194042fc15309484eb390",
+    "band-gpu3-empty.log": "aeec47e85a3ad16b1cb4a2b69d0ddd81ff6c156ed6b9a2809257493e91a736ca",
+    "band-kernel-corners-gpu3.log": "bb29b3b3d7c3e423ed6259e833a6e9afe87fb28cf7440e998d58f6a431202a65",
+    "band-masked-core-lab.log": "34e135f3d5191c993850dce547189409538bd9a0035cb213da8a135ee26c9aa2",
+    "band-masked-summary.log": "d4544e3cfbd143b486651a3c6c46d9bb0d08a80cd9f7a3967198423869ae234a",
+    "build-band.log": "89dde68eb07df60d5d7863e7524911d765e0811abcc9e1e53c1d9151feeb7da4",
+    "build-parity.py.final.log": "b14f24ae01a008a8c8f864aaa3662508735dfbfd95e0f9ef7da12cdc430e6136",
+    "corners-gpu3-chain1-32.log": "04d6a1697a8c5d73d9337bf3aaab99070b3a5edcc5ea3cb1959f67dd7d36f120",
+    "corners-gpu3-chain2-32.log": "fde77025980a3b3de402fd5608b61c0dfa536b173fe7df3d38ae87e93daf2fdb",
+    "corners-gpu3-native-empty.log": "aeec47e85a3ad16b1cb4a2b69d0ddd81ff6c156ed6b9a2809257493e91a736ca",
+    "corners-gpu3-profile-chain2-32.log": "07c258e2780c647fd6939ef47505befb8138f1274cc2ccd949978c62353a8cb6",
+    "corners-gpu3-unchained32.log": "0732015cc9c57c4e4678ac62ac75b0627624387c1d71866262c26c02d8ce653c",
+    "final-gpu3-chain.log": "0a270261b03473b60ae05b959e70f1483cf241e4ac677fdc7d80cfa238e6a282",
+    "final-gpu3-dense.log": "3ff6da09cb570a23bcfa9b3dd908e511d944fc79c82a8c927117bc97476d8731",
+    "final-gpu3-dropped.log": "fbaececc9da94476fdb0cf4870589cb7773c9bb5b51bc00fd2cf4a32aec0df5a",
+    "final-gpu3-empty.log": "a0b33090afd83bab552b926639305c5e98fb703812eb28adbca1f773b0fc8cc3",
+    "final-lab-window.log": "60581969e189cd028af069e335a1b3d7f2e1a989edfa3e11ab32e3690cfdd65c",
+    "final-masked-core-lab.log": "f31960eaaa6fe4aef7e8660669891a690ff0a3341071cf169e843ad5cf6876ed",
+    "final-masked-corrected.log": "29f001133762aaa533e2e18366625b1d04f96048b8e25fadccfeacd11480cf61",
+    "final-validation-summary.log": "fe168c1a9aee066e9ab84cdbb31a2c0ec6ccc6a61c9686a3d628aea5d79f1891",
+    "followup-gpu3-chain32-a.log": "a4da62e0352c00745543c4076f92e7222a8a14bbfd8555ce75553f2483f1042e",
+    "followup-gpu3-chain32-b.log": "854b1b26c5beb5e53705cdcdb695af45051157cac8bc7875e958e7b8664c03b8",
+    "followup-gpu3-empty.log": "3a1a03f72a4caa6877a149c741349f6773ae0f30764b7d520b5ec4d2fff58543",
+    "gfx12-native-object-build.log": "86663ac388b98bd25e1694ed352ccdd9e42f17f10bed0f3262ee406bbfe0ba75",
+    "gfx12-provider-build.log": "b91eec7a446dc15ff72898556800cf726f1492a9a417b5c4ae583cc7046dcb56",
+    "gpu3-band-repeat.log": "2bda73050e449a3b9c3b4f905bd623466ee2f01fe132e70fa20184b270db7d11",
+    "gpu3-batch.log": "d6eaf0f1509bbe8537946ad4014b88a1e854e28461d81ebbb98b2d9d8097ad50",
+    "gpu3-final-repeat.log": "2bda73050e449a3b9c3b4f905bd623466ee2f01fe132e70fa20184b270db7d11",
+    "gpu3-followup.log": "5354e652c2a5116913c40ad8ee0410d0035d20821d4dff7998fafb02cabd2a00",
+    "gpu3-profile-chain.log": "7f62414bbb37faf59674b06d78f816c3b34254c07b311fe96a584d8e7e59294e",
+    "graph12-band-build.log": "7ad4254a9ea79cff68782f17ffce2f998966a36c2897f0d1716474146431b20c",
+    "host-tests.log": "ab03165009ed2d6448009d80b6a5bb8be6c4f69df013fa3d54d6733f390fe2e6",
+    "kernel-corners-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "kernel-corners-gpu3.log": "bb29b3b3d7c3e423ed6259e833a6e9afe87fb28cf7440e998d58f6a431202a65",
+    "qsonly-gpu3-acquire-1.log": "02399848d279460e2d36f56d8e18ca711b5151ce95281a1e6b8c7d4f8da277d4",
+    "qsonly-gpu3-acquire-2.log": "6862cc292c3e4c5e8933ad2f5d0d9e4dc8af82b45360d4eea108bb4d0f724722",
+    "qsonly-gpu3-plain-1.log": "b5b1c4038d437f1d5bbe230fb2cb8e3ca50885ed1e4e69c2e8babd8d15926e07",
+    "qsonly-gpu3-plain-2.log": "15fe9dd6dbb3ea55ff5261bdea81df731c1570ec8e5a0fd5bde9bd0394eba629",
+    "qsonly-gpu3-readback-1.log": "705fccaa2a2913d77aa48c76d6c216b65a8b0ffa12008036f6a66f1183e5a7bb",
+    "qsonly-gpu3-readback-2.log": "46edee6ab62385df203c16a9f3b5ddabcebf93b668eb6521b46ccf7c07d99d21",
+    "r2-band-build.log": "adb8428c3a18e72a1d71e7512b77bcb6dc7d35d74b54ba443b7b57695118a8d8",
+    "r3-band-build.log": "55351c029272b558d1ad7854896991b066aee749dc1323f4a166069ac1947e9d",
+    "repeat-gpu3-chain.log": "2164391b12fa042f036b76f689b64029952b73e707fc192bfc36089791f5c970",
+    "repeat-gpu3-dense.log": "2828403b6bc3883eb73d4651de49467568ca56355167475fe85e72c697946899",
+    "repeat-gpu3-dropped.log": "5bfd0208e1c9ba3e8045388c4c7d728d5a95c785044e7d870f1ce40bf318ee7c",
+    "repeat-gpu3-empty.log": "aeec47e85a3ad16b1cb4a2b69d0ddd81ff6c156ed6b9a2809257493e91a736ca",
+    "worker-mailbox-host-build.log": "8ff2c8f250cea920dff2efbf10089a685b100d8ba17604afd2190cb8b76bf9bc"
+  },
+  "review": "RV9823 incorporated and closed; RUM16/RUM19 pending",
+  "scheduling_followup": "Shared W4 launcher chains only in existing r4d_moe_decode_band(T,n_expert); prefill-sized runs retain queue barrier, as native grouped GEMM does. Final gfx1030 E68 batch passes all timed rows for dense, chain2, partial drops; earlier slow runs retained. Other cards and all-idle qualification remain open.",
+  "scope": "local-only continuation; no push or production cutover",
+  "source_line_delta": {
+    "added": 86,
+    "cumulative_net_since_pre_migration": 156,
+    "net": 2,
+    "prior_checkpoint_net": 154,
+    "removed": 84
+  },
+  "status": "READY (partial); production NOT READY",
+  "timing": "32 native/Runner alternating AB/BA pairs; host monotonic median sample16. Native includes input staging, enqueue, completion and mapped output delivery. Every timed native result checked outside timing. Production active on other cards: diagnostic, not all-idle qualification.",
+  "validation": {
+    "band_focused": 24,
+    "band_masked": {
+      "passed": 1220,
+      "seconds": 184.26,
+      "skipped": 19,
+      "subtests": 436
+    },
+    "focused_subtests": 10,
+    "launcher_issue": "initial four lab-window interrupt failures; inherited ignored SIGINT restored, targeted31 and full suite pass.",
+    "masked_corrected": {
+      "passed": 1220,
+      "seconds": 191.98,
+      "skipped": 19,
+      "subtests": 436
+    },
+    "rewrite_configure_identity_coupling_tests": 32,
+    "scoped_host_tests": 56
+  }
+}

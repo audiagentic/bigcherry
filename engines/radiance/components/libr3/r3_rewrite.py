@@ -10,7 +10,7 @@ Blank lines and lines starting with '#' are ignored. A rule that matches nowhere
 changed and the rule has to be looked at again.
 
 --native names a directory of block rules, one file per libr4d source: <source name>.rw. They replace a
-kernel's own lines with a native gfx11 form (see native/). A block is
+kernel's own lines with a native form (see native/). A block is
 
     @@ find <count>
     <lines to find, exactly>
@@ -18,11 +18,12 @@ kernel's own lines with a native gfx11 form (see native/). A block is
     <lines to put there>
     @@ end
 
-and must occur exactly <count> times in that source, or the configure step fails: the kernel changed upstream and
+A block must occur exactly <count> times in that source, or the configure step fails: the kernel changed upstream and
 the native form has to be looked at again. Lines outside blocks are comments. A header `@@ find <count> or 0` also
 accepts no occurrence: used in pairs, one block for the text of the production source and one for the text an
 experiment patch (kv-bf16-packed) leaves, so a build with or without the patch passes and an upstream change still
 fails the pair (check: at least one of a pair's blocks must match, see the unpaired rule below).
+A top-level `@@ include <relative path>` shares blocks between native providers.
 
 Usage: r3_rewrite.py --source <libr4d dir> --rules <rewrites.txt> [--native <native dir>] (--out <out dir> | --check)
 
@@ -52,10 +53,15 @@ def rules(path: Path) -> list[tuple[str, str]]:
     return out
 
 
-def blocks(path: Path) -> list[tuple[int, str, str, bool]]:
+def blocks(path: Path, parents: tuple[Path, ...] = ()) -> list[tuple[int, str, str, bool]]:
+    path = path.resolve()
+    if path in parents:
+        raise SystemExit(f"{path}: recursive block include")
     out, state, count, find, replace, opt = [], "", 0, [], [], False
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if line.startswith("@@ find "):
+        if line.startswith("@@ include ") and not state:
+            out.extend(blocks(path.parent / line.removeprefix("@@ include "), (*parents, path)))
+        elif line.startswith("@@ find "):
             if state:
                 raise SystemExit(f"{path}:{number}: '@@ find' inside a block")
             words = line.split()

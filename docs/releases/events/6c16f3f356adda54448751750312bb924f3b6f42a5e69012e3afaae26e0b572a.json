@@ -1,0 +1,27 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261204_212925_prepare-shared-native-w4-small_1906",
+  "files": [
+    "engines/radiance/components/libr3/r3_rewrite.py",
+    "engines/radiance/components/libr3/w4nl/r4d_moe.hip.rw",
+    "engines/radiance/components/libr3/w4nl/rewrites.txt",
+    "engines/radiance/components/libr3/CMakeLists.txt",
+    "engines/radiance/components/libr3/native/r4d_moe.hip.rw",
+    "engines/radiance/components/libr2/CMakeLists.txt",
+    "engines/radiance/components/libr2/native/r4d_moe.hip.rw",
+    "engines/radiance/components/bc-gfx12/native_build.cmake",
+    "engines/radiance/components/moe-remote/native_build.cmake",
+    "tools/tests/release/test_native_rewrite_drift.py",
+    "docs/evidence/RUM19-w4-small-row-migration/README.md",
+    "docs/evidence/RUM19-w4-small-row-migration/continuation.json",
+    "docs/evidence/RUM19-native-helper-real-geometry/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM19",
+    "RUM16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Consolidate W4NL64 native rewrite blocks with cycle-checked includes; integrate gfx1201 MoE into the existing native CMake target using a rewritten build-tree source, and reuse the native decode/prefill band for chain scheduling. Correct inherited projection-count/expert-count evidence. Full providers and host checks pass; final gfx1030 E68 dense/chain/dropped six-row diagnostics are bit-equal and no slower, direct native empty rows zero, shared-launcher oracle288 cases exact. All-idle/all-arch, native ABI unequal-class, actual R9700 map, gfx1100 copy-fault, cutover/net-negative and real-start gates remain open. No Runner consumer retired.",
+  "timestamp-utc": "2026-12-04T21:29:25.011128Z",
+  "user-summary-candidate": "Prepare shared native W4 small-row execution on all three GPU architectures, correct historical ownership counts and retain partial gfx1030 equality/timing proof. Production migration remains pending."
+}

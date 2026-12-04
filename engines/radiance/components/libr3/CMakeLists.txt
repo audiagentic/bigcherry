@@ -34,7 +34,7 @@ set(r4d ${CMAKE_CURRENT_BINARY_DIR}/r4d-src)
 set(native_arg)
 if(R3_NATIVE)
   set(native_arg --native ${CMAKE_CURRENT_SOURCE_DIR}/native)
-  file(GLOB native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw)
+  file(GLOB native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw ${CMAKE_CURRENT_SOURCE_DIR}/w4nl/*.rw)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${native_rules})
 endif()
 execute_process(

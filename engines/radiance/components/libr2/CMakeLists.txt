@@ -44,7 +44,7 @@ if(NOT rewrite_rc EQUAL 0)
   message(FATAL_ERROR "libr2: r3_rewrite.py failed: ${rewrite_err}")
 endif()
 # Regenerate the copied sources when any rewriter input changes, including added or removed files.
-file(GLOB native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw)
+file(GLOB native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw ${LIBR3}/w4nl/*.rw)
 file(GLOB r4d_inputs CONFIGURE_DEPENDS ${RADIANCE_SRC}/libr4d/*.hip ${RADIANCE_SRC}/libr4d/*.h ${RADIANCE_SRC}/libr4d/*.cpp
      ${RADIANCE_SRC}/libr4d/*.inc ${RADIANCE_SRC}/libr4d/CMakeLists.txt)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS

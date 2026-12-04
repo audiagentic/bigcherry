@@ -4,19 +4,20 @@ Native decode remains slower at real helper geometry, and strict BF16 equality
 fails at several row counts. Both Runner enqueue sites remain unchanged.
 No selector, managed patch, executor, format flag or compatibility path was added.
 
-The model's `target-hf/config.json` declares hidden size 2560, expert intermediate
-size 640, 512 experts and top-k 10. The retained Flash-Next production bootstrap
-receipt `20261130T132233Z-486131` (helper0) and `20261130T132234Z-486131`
-(helpers1/2) supplies layer-0 owned expert counts: 428 and 460 on the two XTXs,
-136 on the 6900 XT. These are the receipt's per-layer `relayout` counts,
-not invented evenly divided counts or the totals across 49 layers.
-Each projection pair occupies 2,534,400 relaid-out bytes per expert;
-layer-0 totals are 542,361,600 / 582,912,000 / 172,339,200 bytes respectively.
-Input configuration and source/provider hashes are pinned in `receipt.json`.
+The model's `target-hf/config.json` declares hidden size2560, expert intermediate
+size640, 512 experts and top-k10. Correction from the W4 continuation: bootstrap
+`Relayout` counts are per projection, not per expert. Retained production receipts
+`20261130T132233Z-486131` (helper0) and `20261130T132234Z-486131`
+(helpers1/2) report428/460/136 calls, corresponding to214/230/68 experts.
+Each projection pair occupies2,534,400 bytes; layer0 totals542,361,600 /
+582,912,000 /172,339,200 confirm those counts. The sweeps below actually loaded
+428/460/136 experts, twice the historical ownership. The measurements remain
+valid fixture observations; production ownership qualification is withdrawn.
+See [the continuation](../RUM19-w4-small-row-migration/README.md).
 
 This is a one-layer actual Runner/native comparison with **synthetic weights,
 activations and routes at real geometry**, not a real traffic replay or engine
-start. The container has 512 experts; each run loads/declares its helper's
+start. The container has 512 experts; each run loads/declares twice its helper's
 layer-0 count. All ten slots select owned experts, with expert index
 `(token * 5 + slot) % owned_experts`. This is a controlled dense owned-route
 case, not a claim about the distribution of production helper requests or

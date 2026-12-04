@@ -8,6 +8,71 @@ pointer or stacked weight tables, activation/weight pitches, padding and dropped
 routes. The common launcher carries the native chain wait/done protocol. No vendor
 or pinned-source files were edited.
 
+## Continuation: ownership correction and native build integration
+
+The inherited ownership interpretation was wrong. The bootstrap timer counts one
+`Relayout` scope per projection in `Runner::upload_weight`; allocation uploads
+gate/up and down separately. Thus retained layer0 relayout counts428/460/136
+mean214/230/68 experts on helper0/helper1/helper2. The logged byte totals
+542,361,600 / 582,912,000 / 172,339,200 divided by2,534,400 bytes per expert
+corroborate those counts. Earlier sweeps still describe the actual declared
+fixture sizes, but they loaded twice the historical production ownership. Their
+production-count qualification claim is withdrawn. The three corrected counts
+sum512; zero local R9700 layer0 experts is an inference for that retained layout,
+not a current runtime-map observation. Empty-route and current-map proof remain
+required, and136 on gfx1201 remains a comparison fixture.
+
+The continuation consolidates duplicate libr2/libr3 W4 rules into one shared block
+file. The native graph hook now materializes that same block into a build-tree
+copy of the gfx1201 MoE unit and replaces the existing target source. It does not
+edit pinned sources, add a plugin, or substitute an object after linking. A native
+graph configure and the gfx1201 object compile pass; the complete provider build
+and hardware qualification are recorded separately in `continuation.json`.
+
+Scratch request preparation partitions long native ranged copies into4KiB spans;
+the API assigns one workgroup to each span. This replaces the single-workgroup
+1.3MiB input copy at512. The candidate compiles, but no performance claim follows
+without a leased repeat. The old q/s-only fault remains unproven; a separate
+scratch diagnostic tests copied bytes, mapped IDs and acquire placement. No
+production request adapter or Runner cutover is introduced.
+
+## Final observed continuation batch (gfx1030 only)
+
+All final providers rebuild, including the full gfx1201 native graph target.
+Scoped worker host tests pass56/56. Final masked core/lab passes1220 tests,
+19 skipped,436 subtests. Focused rewrite/configure/identity checks pass24 tests.
+The initial inherited-SIGINT launcher failure and corrected reruns are retained.
+
+The shared launcher now uses the existing native decode/prefill band to decide
+whether to chain; larger per-expert runs retain the queue barrier. Earlier chain
+row32 slow results remain evidence, including1.24–1.25x request ratios.
+
+Final gfx1030 E68 request ratios (native/Runner,32 alternating AB/BA pairs):
+
+| Rows | Dense | Chain2 | Partial dropped routes |
+|---:|---:|---:|---:|
+| 1 | 0.804 | 0.803 | 0.824 |
+| 2 | 0.843 | 0.868 | 0.826 |
+| 4 | 0.893 | 0.920 | 0.895 |
+| 8 | 0.971 | 0.987 | 0.967 |
+| 32 | 0.991 | 0.989 | 0.937 |
+| 512 | 0.886 | 0.889 | 0.791 |
+
+All outputs are bit-equal, including every timed native repetition. Direct native
+empty rows produce zeros at all six sizes; Runner rejects empty requests, so no
+empty request time comparison is claimed. The direct shared-launcher unit oracle
+passes288 cases and68,689,920 output/guard cells, covering two/four unequal classes,
+one/two parts, table/stacked weights, strides/padding, activation order and dropped
+tails. This is kernel-body evidence, not native ABI/resolver unequal-class proof.
+
+Production continued on other cards, so even the final batch is diagnostic rather
+than all-idle qualification. gpu0/gpu1/gpu2 were never acquired: the window marker
+remained absent. The original q/s-only fault does not reproduce on gfx1030 rows1/2,
+but its gfx1100 cause is unresolved. No Runner path is retired and the migration's
+net-negative and real-start gates remain unmet. The raw candidate-v3 executable,
+providers, source inputs and hashes are retained in task scratch. This pass adds
+no lines in the three overlapping worker files named by the coordinator.
+
 ## Arithmetic and activation contract
 
 Runner quantizes and rotates the activation into E4M3 codes with f32 scales per
@@ -67,7 +132,7 @@ a test candidate, not a completed gfx1201 component integration. Initial gfx1201
 runs use136 loaded experts as an explicit comparison fixture; there is no claim
 that136 is a production layer0 R9700 ownership count.
 
-## Validation and remaining gates
+## Prior checkpoint validation and remaining gates
 
 Both final native rewrite checks pass. Libr2/gfx1030 and libr3/gfx1100 provider
 builds pass, including chained instantiations. A final conservative dispatch
