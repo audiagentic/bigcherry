@@ -3,6 +3,8 @@
 #include "moe_remote_hook.h"
 #include "../serving/bc_engine_settings.h"
 #include "step_ticket_kernel.h"
+#include "route_sidecar_device.h"
+#include "route_sidecar_state.h"
 #include "mailbox_completion.h"
 #include "mailbox_inverse_kernel.h"
 #include "moe_remote_shm.h"
@@ -166,7 +168,8 @@ __global__ void mailbox_publish_kernel(
     int32_t expert_base, uint32_t n_expert, uint32_t max_rows,
     uint32_t shadow, uint32_t world,
     const uint8_t* st_aq, const float* st_as, const uint16_t* st_x, uint32_t st_bf16, uint32_t combine,
-    uint32_t trace_every) {
+    uint32_t trace_every, r3::route_snapshot::Storage snapshot) {
+    __shared__ size_t snapshot_index;
     __shared__ uint32_t nr;
     __shared__ const uint8_t* selected_owner;
     // Counted producer scratch, ahead of the optional per-expert heat table.
@@ -241,6 +244,13 @@ __global__ void mailbox_publish_kernel(
         }
     }
 
+    // One independent sweep of ALL original ids/weights/owners before any
+    // helper mutates ids. This captures semantic ownership on every rank.
+    if (threadIdx.x == 0 && !r3::route_snapshot::capture(snapshot,*ticket_cell,rank,layer,
+            consumer_of(layer,world),uint32_t((qptr-qbase)/hidden),rows,top_k,
+            ids,ew,expert_base,h->expert_count,n_expert,slot_map,owner,
+            (h->owner_map_bytes+7u)/8u,snapshot_index)) __builtin_trap();
+    __syncthreads();
     if (heat) {
         for (uint32_t e = threadIdx.x; e < h->expert_count; e += blockDim.x) step_heat[e] = 0;
         __syncthreads();
@@ -292,6 +302,16 @@ __global__ void mailbox_publish_kernel(
             if (s == 0) __builtin_trap();
             step_seq[k] = s;
         }
+        // Freeze every helper's envelope before releasing even helper zero.
+        auto* frozen = snapshot.publications + snapshot_index*helpers;
+        for (uint32_t k=0; k<helpers; ++k) {
+            const uint32_t slot=slot_of(k,rank,world);
+            const uint32_t lane=lane_of(slot,cls,h->slot_count);
+            const uint32_t seq=step_seq[k];
+            frozen[k]={seq,h->route_offset[slot],h->result_offset[slot],lane,
+                seq ? (seq-1u)%kLaneSlots : 0u,hidden*uint32_t(sizeof(uint16_t)),step_nr[k]};
+        }
+        if (!r3::route_snapshot::bind(snapshot,snapshot_index,frozen)) __builtin_trap();
         /* One device-scope add for every request this pass publishes, before any is released (L2, no link trip).
          * Ordered before this parent's seal by the stream; the seal checks consumed <= published. */
         uint32_t requests = 0;
@@ -338,9 +358,10 @@ __global__ void mailbox_publish_kernel(
             q->world = world;
             q->rows = rows;
             q->hidden = hidden;
-            q->route_count = step_nr[k];
+            const auto& frozen = snapshot.publications[snapshot_index*helpers+k];
+            q->route_count = frozen.count;
             q->row_base = (uint32_t)((qptr - qbase) / hidden);
-            q->route_offset = h->route_offset[slot];
+            q->route_offset = frozen.route_offset;
             q->activation_offset = h->activation_offset[slot];
             q->activation_q_offset = h->activation_offset[slot] + seg_activation_q_off(h);
             q->activation_s_offset =
@@ -348,13 +369,13 @@ __global__ void mailbox_publish_kernel(
             q->activation_stride = hidden * (uint32_t)sizeof(uint16_t);
             q->activation_q_stride = hidden;
             q->activation_s_stride = scale_cols * (uint32_t)sizeof(float);
-            q->result_offset = h->result_offset[slot];
-            q->result_stride = hidden * (uint32_t)sizeof(uint16_t);
+            q->result_offset = frozen.result_offset;
+            q->result_stride = frozen.result_stride;
             q->helper = k;
-            q->lane = lane;
-            q->lane_slot = (seq - 1u) % kLaneSlots;
+            q->lane = frozen.lane;
+            q->lane_slot = frozen.ring_slot;
             q->reserved = 0;
-            q->sequence = seq;
+            q->sequence = frozen.sequence;
             if (trace_every && seq % trace_every == 0) {
                 q->mailbox_trace[0] = trace_enter;   // start of publish kernel
                 for (unsigned t = 1; t < 6; ++t) q->mailbox_trace[t] = 0;
@@ -950,6 +971,7 @@ int mailbox_init(const RadParam* params, int n_params, int rank, int world_size,
 int publish_launch(const RadArgs* a, RadStream stream) {
     if (!a || !a->instance || !stream || a->n_t != 6) return RAD_E_INVAL;
     auto* d = static_cast<R3MoeMailboxDevice*>(a->instance);
+    if (!d->snapshot || !d->snapshot->parents) return RAD_E_STATE;
     const long long layer = geti(a, "layer");
     const long long hidden = geti(a, "n");
     const long long top_k = geti(a, "top_k");
@@ -987,6 +1009,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     const uintptr_t q = reinterpret_cast<uintptr_t>(a->t[3].data);
     const uintptr_t qb = reinterpret_cast<uintptr_t>(a->t[5].data);
     if (q < qb || ((q - qb) % (uintptr_t)hidden) != 0 ||
+        (q - qb) / (uintptr_t)hidden > UINT32_MAX ||
         (long long)((q - qb) / (uintptr_t)hidden) + rows > a->t[5].shape[0])
         return reject("the staged rows are not inside the full activation buffer at a whole-row offset");
 
@@ -1026,7 +1049,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
                        fuse_stage ? static_cast<const uint8_t*>(a->t[3].data) : nullptr,
                        static_cast<const float*>(a->t[4].data),
                        static_cast<const uint16_t*>(a->t[2].data), d->cpu_ref,
-                       fused ? 0u : d->combine, d->trace_every);   /* a fused step never asks for the combine (see kPublishParams) */
+                       fused ? 0u : d->combine, d->trace_every, *d->snapshot);   /* a fused step never asks for the combine (see kPublishParams) */
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
@@ -1311,10 +1334,26 @@ const RadKernelInfo kShadow = [] {
 
 }  // namespace
 
+__global__ void mailbox_snapshot_begin_kernel(r3::route_snapshot::Storage storage, StepTicket ticket,
+                                              uint64_t invocation) {
+    if (!r3::route_snapshot::begin(storage,ticket,invocation)) __builtin_trap();
+}
+
 int r3_moe_ticket_launch(const R3MoeMailboxDevice* d, StepTicket value, void* stream) {
     if (!d || !d->ticket || !d->stamps || !d->consumed_capacity || !stream || !value.ticket_id ||
         !value.placement_epoch || value.generation_slot > 1)
         return RAD_E_STATE;
+    if (!d->snapshot || !d->sidecar_host) return RAD_E_STATE;
+    uint64_t invocation=0;
+    {
+        std::lock_guard<std::mutex> lock(d->sidecar_host->mutex);
+        const auto identity=r3::route_sidecar::identity(value);
+        if (!d->sidecar_host->arena.live(identity) || d->sidecar_host->arena.failed(identity)) return RAD_E_STATE;
+        invocation=d->sidecar_host->arena.invocation(identity,d->rank);
+    }
+    if (!invocation) return RAD_E_STATE;
+    hipLaunchKernelGGL(mailbox_snapshot_begin_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
+                       *d->snapshot,value,invocation);
     /* This kernel is deliberately not r4dchain*: AQL emits its barrier bit. */
     hipLaunchKernelGGL(mailbox_set_ticket_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
                        d->ticket, d->stamps, d->consumed_capacity, value);
