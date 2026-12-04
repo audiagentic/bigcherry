@@ -77,6 +77,8 @@ Owner correction 2026-12-04: supersedes the earlier 8x400K stretch target and eq
 
 Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until an upstream release tag contains Qwen4; SUMMARY.md lists exact edited/added files and eight rows. Archive superseded bridge unchanged, never delete. Resource policy defaults removed where missing; RESOURCE_AUDIT.md enumerates model/native layout binding decisions. Signed INT8 gfx1030 production availability is independent of unqualified numerical status. Host-only proof does not grant production qualification.
 
+2026-12-05 conversion-only managed build scope implemented independently of runtime: --build-scope converter and explicit repeatable native --converter-plugin kind/target, native CMake codemodel verifies module/output; rad-convert/rad-info and required native modules only, no all/serving/worker components. Identity includes requested targets, selected plugin closure and scope marker, conservative existing input digests retained; exact DSOs hashed/reused/published, diagnostic provenance and runtime consumers refuse. RSC35 example selects qwen4exp_fp8, libquant, libr4d, libavx, libref. Actual checkpoint CPU plan against only these five native plugins exactly matches all 22149 full-bundle declaration rows (same existing build, not new managed cold build). Existing full scope default unchanged; no GPU, no current conversion interruption. See BUILD.md. Fresh managed conversion-only build and elapsed comparison remain acceptance follow-on.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -91,9 +93,10 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 - 2026-12-04T12:05:01.377245+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:52.332587+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:33:53.261108+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T13:22:44.749699+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T13:26:08.904648+00:00 (updated-by): Updated: section:notes
+- 2026-12-04T13:26:51.036215+00:00 (updated-by): Updated: section:notes
 
 ## Reviews
 
 - RV9816
-- 2026-12-04T13:26:08.904648+00:00 (updated-by): Updated: section:notes
-- 2026-12-04T13:26:51.036215+00:00 (updated-by): Updated: section:notes

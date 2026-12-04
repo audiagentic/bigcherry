@@ -66,6 +66,54 @@ time is the flake rate. The build-metadata file that guards reuse is not changed
 Build cache candidates and explicit deletion are documented in
 [Build cache GC](BUILD_CACHE_GC.md); materialised sources remain read-only.
 
+## Conversion-only Radiance builds
+
+The default build scope remains the full runtime bundle. Choosing
+`--binary-relative-path bin/rad-convert` alone does not change that
+default. To build only conversion tools and a native plugin closure,
+use the existing managed lane with an explicit converter scope. Example
+for the experimental Qwen4 bridge at the reviewed pin:
+
+```sh
+bigcherry build --lane radiance:stock:linux-radiance \
+  --experiment qwen4-converter-bridge --build-scope converter \
+  --converter-plugin architectures/qwen4exp_fp8 \
+  --converter-plugin quantizers/libquant \
+  --converter-plugin kernels/libr4d \
+  --converter-plugin kernels/libavx \
+  --converter-plugin kernels/libref
+```
+
+Choose the architecture, quantiser and kernel targets for the actual
+checkpoint, recipe and declaration hierarchy. The scope builds
+`bin/rad-convert`, `bin/rad-info` and those native CMake module targets,
+plus their transitive dependencies. It verifies the requested target
+type and output path from CMake's codemodel before compiling. It does
+not build the default `all` target, the server, libr3/libr2, remote
+workers, serving launcher or the out-of-tree providers. Native core
+dependencies are still compiled. The choice is explicit rather than
+a separate model/quantiser registry. For recipes needing additional
+native architecture or quantiser plugins, declare them as well.
+
+Use the reported build directory's `bin/rad-convert` with
+`--home <build-dir>/radiance_home` and an explicit `--kernels`
+hierarchy matching the selected providers. Run `--plan-only` and
+verify the checkpoint and recipe declarations before writing a RAD.
+Use the same build's `bin/rad-info` for inspection.
+
+The existing source-slice, toolchain, options, repository-input and
+component digests remain conservative; exact requested targets and
+plugin kinds plus the conversion-scope marker distinguish the build-plan
+identity from a full runtime. Only the selected regular plugin outputs
+are allowed; all are hashed and published with the converter and inspector,
+and missing/changed/extra outputs refuse reuse. Published bundle layout
+has the executables at the bundle root and `radiance_home` beside them;
+pass that home explicitly. Its diagnostic provenance and scope metadata
+prevent using it as a serving or benchmark runtime. Runtime smoke,
+non-Radiance engines, and staged release builds reject this scope.
+The produced model is a separate artifact: serving still requires a
+matched qualified full-runtime build and model acceptance.
+
 ## Start here: production end-to-end comparisons
 
 Use the campaign engine and server test bench, not the manual CMake or
