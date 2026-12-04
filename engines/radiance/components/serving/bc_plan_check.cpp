@@ -49,17 +49,6 @@ long long mem_available_kb_now() {
     return 0;
 }
 
-// Only admission uses the free-page bound; keep the startup resident delta based on MemAvailable.
-long long pin_room_kb_now() {
-    std::ifstream meminfo("/proc/meminfo");
-    long long free = 0, available = 0;
-    for (std::string line; std::getline(meminfo, line);) {
-        if (line.rfind("MemFree:", 0) == 0) free = std::atoll(line.c_str() + 8);
-        if (line.rfind("MemAvailable:", 0) == 0) available = std::atoll(line.c_str() + 13);
-    }
-    return std::min(free, available);
-}
-
 long long mem_available_kb_at_start() { return g_available_at_start_kb; }
 
 void arm(const v2::EnginePlan& expected) {
@@ -112,7 +101,7 @@ const std::string& rank_measure_out() { return g_rank_out; }
 int report_host_room_if_short(std::string_view resource, int64_t headroom_bytes,
                              const std::vector<std::pair<std::string, int64_t>>& components) {
     if (g_mode != Mode::check) return 0;
-    const long long kb = pin_room_kb_now();
+    const long long kb = mem_available_kb_now();
     if (kb <= 0 || kb > (9007199254740991LL / 1024)) return 0;
     if (v2::Status e = v2::check_host_room(resource, kb * 1024, headroom_bytes, components))
         if (e->room_refusal) return report(*e);
@@ -198,7 +187,7 @@ int check(const v2::EnginePlan& live) {
             std::vector<std::pair<std::string, int64_t>> pinned;
             for (const v2::PlanHostConsumer& c : g_expected.host)
                 if (c.residence == v2::Residence::kPinned) pinned.push_back({c.name, c.bytes});
-            const long long kb = pin_room_kb_now();
+            const long long kb = mem_available_kb_now();
             if (kb > 0 && kb <= (9007199254740991LL / 1024))
                 if (v2::Status room = v2::check_host_room("host_pool", kb * 1024, 0, pinned))
                     if (room->room_refusal) return report(*room);

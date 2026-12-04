@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_145703_allow-serving-starts-when-recl_4706",
+  "files": [
+    "engines/radiance/components/serving",
+    "engines/radiance/configs/README.md",
+    "docs/design/serving-manifest-v2",
+    "docs/reference/engines/radiance/SERVING_MANIFEST.md"
+  ],
+  "plan-item-ids": [
+    "RSC36"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove MemFree from host ledger, pool preflight, live room and engine admission; reuse MemAvailable reader. Preserve cgroup, reserve, pin and memlock limits and auto KV expression. Replace free-page floor assertions with admission regression.",
+  "timestamp-utc": "2026-12-04T14:57:03.686130Z",
+  "user-summary-candidate": "Allow serving starts when reclaimable page cache reduces MemFree, while retaining available-memory and driver pin limits."
+}

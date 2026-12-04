@@ -630,7 +630,6 @@ void host_ledger_plan() {
     assert(l.explain.at("host_kv_why").get<std::string>().find("MemAvailable") != std::string::npos);
     assert(l.explain.at("checkpoints").at("why").get<std::string>().find("calibrated share (want)") !=
            std::string::npos);
-    assert(l.explain.at("limits").size() == 3);
     // The floor share plans only the floor and the tier takes the difference.
     in.checkpoints.share = "floor";
     l = bc::serving::host_ledger(in);
@@ -821,11 +820,9 @@ void host_ledger_overflow() {
     in = base;
     in.reserve_mib = uint64_t{1} << 44;
     refuses(in, "host_reserve_mib");
-    for (const auto* field : {"mem_available_mib", "mem_free_mib"}) {
-        in = base;
-        in.host_facts[field] = uint64_t{1} << 44;
-        refuses(in, field == std::string("mem_free_mib") ? "MemFree" : "MemAvailable");
-    }
+    in = base;
+    in.host_facts["mem_available_mib"] = uint64_t{1} << 44;
+    refuses(in, "MemAvailable");
     in = base;
     in.host_facts["memory_cgroups"].push_back({{"dir", "fixture"}, {"room_mib", uint64_t{1} << 44}});
     refuses(in, "cgroup");
@@ -849,12 +846,24 @@ void host_ledger_overflow() {
     // The rounded slot give-back must not wrap when short_by + slot_bytes would overflow.
     in = base;
     in.host_facts["mem_available_mib"] = UINT64_MAX / MiB;
-    in.host_facts["mem_free_mib"] = UINT64_MAX / MiB;
     in.checkpoints = {uint64_t{1} << 63, 0, 1, "measured", "want", "plan"};
     in.min_tier_bytes = UINT64_MAX;
     const auto rounded = host_ledger(in);
     assert(rounded.checkpoint_slots == 0 && rounded.host_kv_mib == 0);
     assert(host_ledger(base).host_kv_mib == 1024);
+    // Page-cache pressure must not deny an otherwise admissible pinned tier.
+    in = base;
+    in.host_facts["mem_free_mib"] = 1;
+    in.host_facts["amdgpu_pin"] = {{"loaded", true}, {"lifted", false}, {"cap_mib", 1024}};
+    in.consumers = {{"pinned pool", 512 * MiB, Residence::pinned}};
+    assert(host_ledger(in).host_kv_mib == 512);
+    in.host_facts["mem_available_mib"] = 256;
+    try { (void)host_ledger(in); assert(false); }
+    catch (const std::runtime_error& e) { assert(std::string(e.what()).find("MemAvailable") != std::string::npos); }
+    in.host_facts["mem_available_mib"] = 1024;
+    in.host_facts["amdgpu_pin"]["cap_mib"] = 256;
+    try { (void)host_ledger(in); assert(false); }
+    catch (const std::runtime_error& e) { assert(std::string(e.what()).find("pin cap") != std::string::npos); }
     in = base;
     in.reserve_mib = 512;
     in.consumers = {{"exact", 512 * MiB}};
@@ -905,7 +914,7 @@ void host_kv_auto_rule() {
     assert(out.mib == 68870 && out.mib < 163605 / 2);
     assert(size(incident, 152740, "auto").mib == 68870); // never the incident's 149 GiB
     assert(size(incident, 163605, "2x session").mib == 43120);
-    // Free-page room and reserve apply before every expression/fixed cap.
+    // Available room and reserve apply before every expression/fixed cap.
     LedgerInputs in;
     in.host_facts = {{"mem_total_mib", 192512}, {"mem_available_mib", 163605}, {"mem_free_mib", 120000},
                      {"memory_cgroups", Json::array()}, {"amdgpu_pin", {{"loaded", false}}},
@@ -915,8 +924,7 @@ void host_kv_auto_rule() {
     in.checkpoints = {MiB, 1, 72, "measured", "want", "plan"};
     in.min_tier_bytes = incident.slot_bytes;
     const auto ledger = host_ledger(in);
-    assert(ledger.host_kv_mib == 120000 - in.reserve_mib - 1000 - 72);
-    assert(ledger.explain.at("host_kv_why").get<std::string>().find("MemFree") != std::string::npos);
+    assert(ledger.host_kv_mib == 163605 - in.reserve_mib - 1000 - 72);
     assert(size(incident, ledger.host_kv_mib, "auto").mib == 68870);
     assert(size(incident, ledger.host_kv_mib, 149 * 1024).mib == ledger.host_kv_mib);
     // Expression capacities ceil to sufficient MiB, while fixed and room caps stay ceilings.

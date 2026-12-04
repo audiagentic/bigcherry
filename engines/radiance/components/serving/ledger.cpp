@@ -56,7 +56,6 @@ Ledger host_ledger(const LedgerInputs& in) {
     const Json& h = in.host_facts;
     std::vector<Limit> limits;
     limits.push_back({"MemAvailable", host_bytes_mul(h.at("mem_available_mib").get<uint64_t>(), kMiB, "MemAvailable MiB to bytes")});
-    limits.push_back({"MemFree (free pages for pinning)", host_bytes_mul(h.at("mem_free_mib").get<uint64_t>(), kMiB, "MemFree MiB to bytes")});
     for (const Json& cg : h.at("memory_cgroups"))
         limits.push_back({"memory cgroup " + cg.at("dir").get<std::string>(), host_bytes_mul(cg.at("room_mib").get<uint64_t>(), kMiB, "memory cgroup room MiB to bytes")});
     const Json& pin = h.at("amdgpu_pin");
