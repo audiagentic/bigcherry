@@ -131,7 +131,7 @@ static void make_model(bc::experts::Container& f, uint32_t layers) {
             for (uint32_t slot = 0; slot < 2; ++slot) {
                 RadFileEntry& d = f.dir_store[(size_t(l)*f.experts+e)*2+slot];
                 d.enc = 0; d.layer = int32_t(l); d.expert = int32_t(e);
-                d.slot = int32_t(slot); d.rank = 2;
+                d.slot = int32_t(slot); d.rank = 2; d.n_planes = enc.n_planes;
                 d.shape[0] = slot == 0 ? int64_t(f.intermediate)*2 : f.hidden;
                 d.shape[1] = slot == 0 ? f.hidden : f.intermediate;
                 f.expert[size_t(l)*f.experts+e][slot] = &d;
