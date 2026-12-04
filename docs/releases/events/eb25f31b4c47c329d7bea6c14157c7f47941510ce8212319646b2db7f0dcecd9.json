@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_141638_record-qwen4-candidate-qualifi_1173",
+  "files": [
+    "docs/evidence/2026-12-05-rsc35-native-admission.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md",
+    "docs/planning/active/run-serving-configuration/reviews/RSC35/RV9817.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record candidate identity, leased native row tests, fractional reserve refusal and equivalent fixed-reserve control. Permanent fix and full qualification remain open.",
+  "timestamp-utc": "2026-12-04T14:16:38.578053Z",
+  "user-summary-candidate": "Record Qwen4 candidate qualification and native admission defect."
+}

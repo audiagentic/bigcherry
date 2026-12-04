@@ -79,6 +79,8 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 
 2026-12-05 conversion-only managed build scope implemented independently of runtime: --build-scope converter and explicit repeatable native --converter-plugin kind/target, native CMake codemodel verifies module/output; rad-convert/rad-info and required native modules only, no all/serving/worker components. Identity includes requested targets, selected plugin closure and scope marker, conservative existing input digests retained; exact DSOs hashed/reused/published, diagnostic provenance and runtime consumers refuse. RSC35 example selects qwen4exp_fp8, libquant, libr4d, libavx, libref. Actual checkpoint CPU plan against only these five native plugins exactly matches all 22149 full-bundle declaration rows (same existing build, not new managed cold build). Existing full scope default unchanged; no GPU, no current conversion interruption. See BUILD.md. Fresh managed conversion-only build and elapsed comparison remain acceptance follow-on.
 
+2026-12-05 candidate identity recovered; matched metadata/recipe and 8/8 R9700 native row tests pass. Offline explain fails fractional reserve, passes equivalent fixed reserve. Permanent inspector correction open (RV9817). See [evidence](../../../evidence/2026-12-05-rsc35-native-admission.md). Full inference and production remain unverified.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
@@ -100,3 +102,5 @@ Reapply review: shared sidecar is merged #2189/#2194. rad0097 is temporary until
 ## Reviews
 
 - RV9816
+- RV9817
+- 2026-12-04T14:16:32.581855+00:00 (updated-by): Updated: section:notes
