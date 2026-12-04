@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.34.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.2...bc-platform-2.34.3) (2026-12-04)
+
+
+### Fixes
+
+* **build:** honor compile caps in Radiance bump engine checks ([#2183](https://github.com/audiagentic/bigcherry/issues/2183)) ([c41128f](https://github.com/audiagentic/bigcherry/commit/c41128f5b6c42f755501d1016b559b4ec3c0720e))
+
 ## [2.34.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.34.1...bc-platform-2.34.2) (2026-12-04)
 
 
