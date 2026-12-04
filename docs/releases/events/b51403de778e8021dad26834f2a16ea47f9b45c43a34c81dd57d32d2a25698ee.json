@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_101628_prepare-native-int8-expert-com_5884",
+  "files": [
+    "engines/radiance/components/libr2/CMakeLists.txt",
+    "engines/radiance/components/libr2/README.md",
+    "engines/radiance/components/libr2/native/r4d_moe.hip.rw",
+    "engines/radiance/components/libr2/r2_i8_tile.h",
+    "engines/radiance/components/libr2/r2_i8_tile_test.hip",
+    "engines/radiance/components/libr3/r3_compat.h",
+    "docs/planning/active/patching-radiance-rdna3/RAD23.md"
+  ],
+  "plan-item-ids": [
+    "RAD23",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Opt-in gfx1030 signed dot4 tile restores the native shared rotated INT8 routed GEMM rows. Default unchanged; standalone exact integer device oracle. Twelve syntax passes and assembled tile verified, runtime and full plugin qualification pending.",
+  "timestamp-utc": "2026-12-04T10:16:28.126874Z",
+  "user-summary-candidate": "Prepare native INT8 expert computation on the 6900 XT without extending the legacy helper executor."
+}

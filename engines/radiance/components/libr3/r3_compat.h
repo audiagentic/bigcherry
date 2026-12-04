@@ -242,17 +242,26 @@ __device__ __forceinline__ r3_i8 r3_acc_i32_11_to_12(r3_i8 p, unsigned lane) {
     return __builtin_bit_cast(r3_i8, r3_acc_11_to_12(__builtin_bit_cast(r3_v8f, p), lane));
 }
 
+#if defined(R2_EXPERIMENTAL_I8)
+#include <r2_i8_tile.h>
+#endif
+
 // The sign flags are instruction immediates, so they are template arguments; every libr4d call site passes
 // constants. `clamp` is false at every call site and is not implemented.
 template <bool SA, bool SB, class A, class B, class C>
 __device__ __forceinline__ r3_i8 r3_wmma_i32_16x16x16_iu8_w32_gfx12(A a, B b, C acc) {
     static_assert(sizeof(A) == 8 && sizeof(B) == 8 && sizeof(C) == 32, "gfx12 iu8 WMMA operands: 2 x 64 bits, 8 x i32");
+#if defined(R2_EXPERIMENTAL_I8)
+    static_assert(SA && SB, "RDNA2 experimental tile supports signed INT8 only");
+    return r2_mma_i8(__builtin_bit_cast(r3_i2, a), __builtin_bit_cast(r3_i2, b), __builtin_bit_cast(r3_i8, acc));
+#else
     const unsigned lane = r3_lane();
     const r3_i4 a11 = r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, a), lane);
     const r3_i4 b11 = r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, b), lane);
     const r3_i8 zero = {0, 0, 0, 0, 0, 0, 0, 0};
     const r3_i8 product = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(SA, a11, SB, b11, zero, false);
     return __builtin_bit_cast(r3_i8, acc) + r3_acc_i32_11_to_12(product, lane);
+#endif
 }
 
 // gfx12's 4-bit form covers K = 32 in one instruction (16 nibbles a lane); gfx11's covers K = 16 (the whole row of
