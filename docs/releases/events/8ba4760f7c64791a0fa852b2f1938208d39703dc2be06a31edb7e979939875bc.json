@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_051634_runtime-and-component-builds-h_3498",
+  "files": [
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "tools/tests/campaign/test_runtime_bundle_source_path.py"
+  ],
+  "plan-item-ids": [
+    "BU02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Route three runtime bundle CMake build commands through cmake_build_args preserving target order and cwd. Add cap unset/2/6 recording-runner exact argv/cwd coverage; eight scratch behavioral mutants rejected. Runtime-only slice; bump adapter separately owned; BU02/RV4231 remain open.",
+  "timestamp-utc": "2026-12-04T05:16:34.595694Z",
+  "user-summary-candidate": "Runtime and component builds honor an explicit CMake parallelism cap while preserving the unset default."
+}
