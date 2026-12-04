@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_162643_qwen4-diagnostic-text-canary-p_9275",
+  "files": [
+    "docs/evidence/2026-12-05-qwen4-diagnostic-canary/README.md",
+    "docs/planning/active/run-serving-configuration/RSC35.md"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record 2041.19.4-based experiment build, explain and leased R9700 measured native start with three coherent temperature-0 canaries. Running 42.718 s; clean stop, no source changes.",
+  "timestamp-utc": "2026-12-04T16:26:43.256669Z",
+  "user-summary-candidate": "Qwen4 diagnostic text canary passes on one R9700; broader qualification remains pending."
+}
