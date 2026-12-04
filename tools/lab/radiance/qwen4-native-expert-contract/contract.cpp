@@ -1,8 +1,11 @@
 // RUM19/RSC35: real native Builder/MoeQ declaration at Qwen4 helper geometry.
-// No arena, payload, GPU allocation, or launch. Full-width helper (not TP shard).
+// Synthetic RAD selected host loads; no model payload, GPU allocation, or launch. Full-width helper (not TP shard).
 #include "build/rad_build.h"
 #include "plugin/registry.h"
 #include "rad_internal.h"
+#include "selected_load.h"
+#include "format/radfile.h"
+#include <algorithm>
 #include <arch/rad_block_moe_q.h>
 #include <cstdio>
 #include <cstdlib>
@@ -42,7 +45,81 @@ void param(const Geometry& g,const char* name,long long want) {
     require(g.get_i(name,&v)&&v==want,name);
 }
 
-void run(const char* plugin,int l,int band_m,bool bad) {
+// Real synthetic RAD file through the production selected loader, bound to
+// native Builder views. No fake layout callback and no weight pointer publish.
+void selected_load(Program& p,const MoeQ& block,const std::string& path) {
+    struct Plane { size_t h; std::vector<uint8_t> expected,dst; };
+    std::vector<Plane> planes;
+    RadWriter writer;
+    require(writer.begin(path.c_str())==RAD_OK,"open synthetic RAD");
+    writer.set_arch("qwen4exp");
+    // Write selected, nonadjacent logical experts as ordinary named weights
+    // (not a full contiguous movement group). Exact source names are native.
+    for(int e:{0,127,255}) for(int dn=0;dn<2;++dn) {
+        size_t h=dn?block.w_dn[e]:block.w_gu[e];
+        size_t sh=dn?block.w_dns[e]:block.w_gus[e];
+        const auto& c=p.weights[h]; const auto& sc=p.weights[sh];
+        const int nr=dn?D:2*F,nc=dn?F:D;
+        std::vector<uint8_t> codes(size_t(nr)*nc),scales(size_t(nr)*(nc/128)*2);
+        for(size_t i=0;i<codes.size();++i) codes[i]=uint8_t((i*13+i/127+e*7+dn*31+layer*17)%251);
+        for(size_t i=0;i<scales.size()/2;++i) {
+            uint16_t bits=uint16_t(0x3900+((i*11+e*7+dn*37+layer*17)%256));
+            std::memcpy(scales.data()+2*i,&bits,2);
+        }
+        require(c.stored_bytes==(int64_t)codes.size()&&sc.stored_bytes==(int64_t)scales.size(),"native stored bytes");
+        RadWriter::Weight src;
+        src.name=c.source; src.enc=c.enc; src.rank=2; src.shape[0]=nr; src.shape[1]=nc;
+        const void* data[]={codes.data(),scales.data()};
+        require(writer.add_weight(src,data)>=0,"write native INT8 planes");
+        planes.push_back({h,std::move(codes),{}});
+        planes.push_back({sh,std::move(scales),{}});
+    }
+    require(writer.finish()==RAD_OK,"finish synthetic RAD");
+    RadFile file;
+    require(file.open(path.c_str())==RAD_OK,"open written RAD");
+    std::vector<SelectedContainerWeight> batch;
+    for(auto& plane:planes) {
+        plane.dst.assign(plane.expected.size()+32,0xa5);
+        const auto& w=p.weights[plane.h];
+        const auto* ent=file.find(w.source);
+        require(ent!=nullptr,"actual RAD named entry");
+        auto fp=file.plane(*ent,w.sel[0]);
+        require(fp.bytes==plane.expected.size()&&std::memcmp(file.data(fp),plane.expected.data(),plane.expected.size())==0,"actual source plane bytes");
+        batch.push_back({&p,plane.h,1,0,plane.dst.data()+16,(int64_t)plane.expected.size()});
+    }
+    constexpr int64_t budget=32*1024*1024;
+    auto clean=[&] {
+        for(auto& v:planes) {
+            require(std::all_of(v.dst.begin(),v.dst.end(),[](uint8_t x){return x==0xa5;}),"failed batch never publishes bytes");
+            require(p.weights[v.h].ptr==nullptr,"no native pointer publish");
+        }
+    };
+    auto bad=batch;
+    bad.back().capacity--;
+    require(materialize_selected_container(file,bad,budget)<0,"short destination rejected"); clean();
+    bad=batch; bad.back().destination=bad.front().destination;
+    require(materialize_selected_container(file,bad,budget)<0,"alias rejected"); clean();
+    require(materialize_selected_container(file,batch,1024)<0,"small staging budget rejected"); clean();
+    require(materialize_selected_container(file,batch,budget,[]{return true;})<0,"cancel refused"); clean();
+    auto& last=p.weights[planes.back().h];
+    auto old=last.source; last.source="missing.expert";
+    require(materialize_selected_container(file,batch,budget)==RAD_E_NOTFOUND,"missing final plane rejected"); clean();
+    last.source=old;
+    auto enc=last.enc; last.enc=rad_enc_affine(RAD_I8,RAD_BF16,1,256);
+    rad_enc_copy_str(last.enc.transform,"fwht128");
+    require(materialize_selected_container(file,batch,budget)<0,"stale encoding refused"); clean();
+    last.enc=enc;
+    require(materialize_selected_container(file,batch,budget)==RAD_OK,"materialise actual selected planes");
+    for(auto& v:planes) {
+        require(std::memcmp(v.dst.data()+16,v.expected.data(),v.expected.size())==0,"selected bytes match independent oracle");
+        require(std::all_of(v.dst.begin(),v.dst.begin()+16,[](uint8_t x){return x==0xa5;})&&
+                std::all_of(v.dst.end()-16,v.dst.end(),[](uint8_t x){return x==0xa5;}),"destination guards intact");
+        require(p.weights[v.h].ptr==nullptr,"loader never publishes pointer");
+    }
+    std::printf("layer=%d selected %zu real RAD planes verified; six batch refusals\n",layer,planes.size());
+}
+
+void run(const char* plugin,const std::string& root,int l,int band_m,bool bad) {
     layer=l; wrong_group=bad;
     Registry registry;
     require(registry.load_plugin(plugin,0)==RAD_OK,"load matched native plugin");
@@ -106,6 +183,7 @@ void run(const char* plugin,int l,int band_m,bool bad) {
         require(c.source==sc.source&&c.source=="blk."+std::to_string(l)+".ffn_"+(dn?"down":"gate_up")+"_exps."+std::to_string(e)+".weight","source layer and expert identity");
         require(c.identity&&sc.identity,"no relayout of native INT8 plane");
     }
+    selected_load(p,block,root+"/synthetic-layer-"+std::to_string(l)+".rad");
     int gu=0,dn=0,gated=0,silu=0,had=0;
     for(size_t j=1;j<p.ops.size();++j) {
         const auto& op=p.ops[j];
@@ -136,9 +214,9 @@ void run(const char* plugin,int l,int band_m,bool bad) {
 }
 }
 int main(int argc,char** argv) {
-    if(argc!=2) { std::fprintf(stderr,"usage: qwen4-native-expert-contract <matched-host-plugin.so>\n"); return 2; }
-    run(argv[1],0,PASS,false);
-    run(argv[1],40,4,false); // MTP verification-sized pass, same full-width expert declaration.
-    run(argv[1],0,PASS,true);
-    std::printf("PASS %d declaration checks; no device execution or real payload\n",checks);
+    if(argc!=3) { std::fprintf(stderr,"usage: qwen4-native-expert-contract <matched-host-plugin.so> <scratch-dir>\n"); return 2; }
+    run(argv[1],argv[2],0,PASS,false);
+    run(argv[1],argv[2],40,4,false); // MTP verification-sized pass, same full-width expert declaration.
+    run(argv[1],argv[2],0,PASS,true);
+    std::printf("PASS %d declaration/selected-loader checks; no device execution or real model payload\n",checks);
 }

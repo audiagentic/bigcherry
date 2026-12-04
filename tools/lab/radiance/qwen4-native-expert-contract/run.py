@@ -43,10 +43,10 @@ def main():
             subprocess.run(cmd,cwd=b,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
     run(args,"compile.log")
     run([args[0],"-Wl,--export-dynamic","-rdynamic",str(out/"contract.o"),"-o",str(out/"contract"),*libs],"link.log")
-    run([str(out/"contract"),str(plugin)],"run.log")
+    run([str(out/"contract"),str(plugin),str(out)],"run.log")
     paths=[source,b/"core/librad_core.a",plugin,out/"contract",out/"run.log"]
     receipt={str(x):hashlib.sha256(x.read_bytes()).hexdigest() for x in paths}
-    (out/"receipt.json").write_text(json.dumps({"status":"host_declaration_only","sha256":receipt},indent=2)+"\n")
+    (out/"receipt.json").write_text(json.dumps({"status":"host_declaration_and_synthetic_selected_load","sha256":receipt},indent=2)+"\n")
     print((out/"run.log").read_text())
 
 if __name__=="__main__":
