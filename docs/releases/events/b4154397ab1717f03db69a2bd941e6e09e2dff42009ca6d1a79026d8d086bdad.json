@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_063450_qwen4-temporary-fork-support-w_3713",
+  "files": [
+    "engines/radiance/patches/rad0097_qwen4_converter_bridge/patch.py",
+    "engines/radiance/patches/rad0097_qwen4_converter_bridge/fork-edits.json",
+    "engines/radiance/model-recipes/qwen4-35b-a3b-int8-candidate.recipe",
+    "tools/tests/patch/test_rad0097_qwen4_converter_bridge.py"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Integrate pinned fork checkpoint, tokenizer and GQA8 page4 RDNA4 implementation with exact source payloads and offline checks, alongside separate rotated INT8 recipe. Production pending device and model qualification.",
+  "timestamp-utc": "2026-12-04T06:34:50.276579Z",
+  "user-summary-candidate": "Qwen4 temporary fork support with INT8 conversion candidate; not yet promoted."
+}

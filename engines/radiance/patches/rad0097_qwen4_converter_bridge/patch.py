@@ -1,21 +1,31 @@
-"""Temporary Qwen4 checkpoint alias for the existing declaration path."""
+"""RSC35: temporary Qwen4 bridge from zihaomu/radiance abfa948e, base fe12b49a."""
+import json
 import re
+from pathlib import Path
 from bigcherry.patcher import Edit, FilePatch
 
-BEFORE = '        if (out->arch == "ernie55moe") out->arch = "ernie55";\n'
-AFTER = BEFORE + '''        // BC experimental bridge: retain original metadata; use existing Qwen4-Exp mapping.
-        if (out->arch == "qwen4moe") {
-            const char* text_type = gs("text_config.model_type");
-            if (!text_type || std::strcmp(text_type, "qwen4_moe_text") != 0) {
-                RAD_ERR("%s: unsupported Qwen4 wrapper for experimental bridge", path.c_str());
-                return RAD_E_UNSUPPORTED;
-            }
-            out->arch = "qwen4exp";
-        }
-'''
-PATCHES = (FilePatch(path="core/format/checkpoint.cpp", language="none",
-    description="Experimental Qwen4 MoE wrapper mapping", edits=(Edit(
-        id="qwen4-moe-checkpoint-alias", anchor=re.escape(BEFORE), mode="replace",
-        text=AFTER, guard=re.escape('if (out->arch == "qwen4moe")'),
-        expect_matches=1, max_span_lines=2,
-        rationale="Reuse existing declaration and fail closed on unknown text wrapper"),)),)
+ROOT = Path(__file__).parent
+EDITS = json.loads((ROOT / "fork-edits.json").read_text())
+PATCHES = tuple(
+    FilePatch(path=path, language="none", description="Pinned Qwen4 fork change",
+        edits=tuple(Edit(id=f"qwen4-{Path(path).stem}-{i}", anchor=re.escape(before),
+            mode="replace", text=after, guard=re.escape(after), expect_matches=1,
+            max_span_lines=before.count("\n")+1,
+            rationale="Exact reviewed fork hunk; fail closed if upstream changes")
+            for i,(before,after) in enumerate(hunks)))
+    for path,hunks in EDITS.items()
+)
+def _new(path):
+    source = (ROOT / (Path(path).name + ".src")).read_text()
+    return FilePatch(path=path, create=True, language="none",
+        description="Pinned Qwen4 fork addition", edits=(Edit(
+            id="qwen4-"+Path(path).stem, anchor=r"\A", mode="insert_after",
+            text=source, guard=r"\A"+re.escape(source)+r"\Z",
+            expect_matches=1, max_span_lines=1, rationale="Exact fork file"),))
+PATCHES += tuple(_new(path) for path in (
+    "libr4d/r4d_attn_paged_h256_gqa8_bs4.hip",
+    "scripts/qwen4_35b_calibrate.py",
+    "data/recipes/qwen4-35b-a3b-iqr-v4.recipe",
+    "data/recipes/qwen4-35b-a3b-iqr-v4-protected.recipe",
+    "docs/QWEN4-35B.md",
+))

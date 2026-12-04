@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-Owner confirmed Qwen4-35B-A3B, not Qwen3.6. Isolated experimental branch; reuse qwen4exp only after exact source/tensor/semantic checks. No production promotion. Retire bridge when upstream native Qwen4 passes same checkpoint tests.
+Owner requests temporary production support until equivalent upstream support arrives. Integrate fork zihaomu/radiance abfa948e122ba231b55059159cbeeb9f1b14fad2 on exact pin fe12b49a, using opt-in patches and native extensions. INT8 preferred, not fork IQR-V4. Promote only after normal production gates; retire patch after upstream parity.
 
 ## Steps
 
@@ -53,6 +53,9 @@ Candidate converter passes full checkpoint mapping, tokenizer tests, numerical i
 
 Revision 849378c8db0d4537b7c6731738147378729d8920; no RUM19 legacy helper changes; RSC34 remains historical Qwen3.6 scope.
 
+Fork importer, compatibility tokenizer, eight H256 GQA8 page4 RDNA4 rows, kernel and tests, calibration and IQR-V4 reference imported exactly in rad0097. All 12 files byte-identical to fork on pristine base and idempotent on prior BC composed source. R9700 TP1 BF16/i8 first; XTX GQA8 page4 requires actual native provider coverage, not assumed from RDNA4. FP8 host PLE scale 0.005126953125 from Qwen4 FP8 release via fork, verify on our revision 849378c8 vs fork c06f0c19. Rotated INT8 group128 trunk/shared/routed; BF16 HC/indexer/router/vision. Test with same token IDs and chat protocol literal handling. No packed/NVFP4 guard changes. Existing RUM19 owns remote helper.
+
 ## Change Log
 
 - 2026-12-04T06:22:51.347579+00:00 (created-by): Created by agent
+- 2026-12-04T06:34:48.114747+00:00 (updated-by): Updated: section:description, section:notes
