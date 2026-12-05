@@ -61,6 +61,8 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 
 2026-12-05 owner direction: add IQ2 and 6900 XT helper ability. Measured native admission of the text-only TP2 config needs about 358.7 GB of pinned host memory against 191.3 GB available (docs/evidence/2026-12-05-deepseek-fit-probe); only about 50 GB of experts fit in the XTX pair VRAM, so the R9700 and 6900 XT must take expert shards as helpers. Work, in order: IQ2_XXS expert layout in the native expert layout code (clears the 'expert has no device layout size' refusal); format-keyed helper executor dispatch at the single execution point; IQ2_XXS rows for gfx1030, gfx1201 and gfx1100 through the component mechanism, ported from the S1 gfx11 rows, one kernel family; the gfx1030 helper role; unit proof at real DeepSeek geometry read from the RAD metadata; changed-bundle explain with real planner numbers; then a measured start. SSD tier byte ceiling still needs an owner number.
 
+2026-12-05 gfx1030 collective audit: docs/evidence/2026-12-05-gfx1030-allreduce. The spine35 helper supplementary TP fixture changed Geom.world1 to2/4, causing native MoeQ to declare engine BF16 all_reduce; full-width helper targets themselves do not require that collective. Actual TP>1 gfx1030 engine lacks exact host rows because libr2 omits all AR units. Entry plus three exact launchers compile gfx1030 (four exit0), but remaining dependency/registration closure makes a bare units.txt addition unsafe: entry wrappers would expose fused rows over stub callees. Created pending child RUM24 for shared exact-family isolation/registry integrity/scalar-oracle and cross-card proof. Qwen4 D2048 and DeepSeek D5120, batch64 full-width messages131072/327680 elements; TP4 two-shot starts above524288. Product0/0, no role change/GPU/start/canary, local only. RV9822 incorporated; RUM22 remains pending.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -70,3 +72,8 @@ Dependency clarification: S1 gfx1100 row correctness done, S2/S3 remain open. RU
 - 2026-12-04T16:56:03.511197+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T17:26:29.430029+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:16:18.462894+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV9822
+- 2026-12-04T22:12:56.836592+00:00 (updated-by): Updated: section:notes
