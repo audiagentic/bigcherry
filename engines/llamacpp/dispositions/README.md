@@ -7,9 +7,9 @@ Each JSON record is keyed by a patch ID and stays until someone changes it. Only
 ## Lifecycle
 
 1. During an upstream pin bump, run `bigcherry --engine llamacpp patch-rebase-check --all` and identify exactly which non-selected patch fails and why. Do not infer failure from age.
-2. Create or update a record using `bigcherry --engine llamacpp patch-disposition set` with the failure status, precise reason, owner and tracking item. Commit and review the JSON along with the associated plan decision.
-3. At each pin bump or recipe change, run `bigcherry --engine llamacpp patch-disposition list` and the rebase check; clear a record whose patch applies again, and update the reason of one that fails differently.
-4. Use `bigcherry --engine llamacpp patch-disposition clear --patch-id <patch-id>` when the patch is repaired, rejected, superseded, or the historical waiver no longer helps the new pin. Preserve decision-grade failure evidence in its patch SUMMARY or `docs/evidence/` before clearing. Never silently delete a record during an update.
+2. Create or update a record using `bigcherry patch-disposition set` with the failure status, precise reason, owner and tracking item. Commit and review the JSON along with the associated plan decision.
+3. At each pin bump or recipe change, run `bigcherry patch-disposition list` and the rebase check; clear a record whose patch applies again, and update the reason of one that fails differently.
+4. Use `bigcherry patch-disposition clear --patch-id <patch-id>` when the patch is repaired, rejected, superseded, or the historical waiver no longer helps the new pin. Preserve decision-grade failure evidence in its patch SUMMARY or `docs/evidence/` before clearing. Never silently delete a record during an update.
 5. Do not use these records for Radiance patches, hardware acceptance, performance comparisons, or general archival notes. Rejected/superseded patch identities are handled by the patch catalog.
 
 ## Checkpoint
