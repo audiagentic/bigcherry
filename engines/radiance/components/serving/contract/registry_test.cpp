@@ -1,5 +1,5 @@
 // bc_contract_test: the registry loader refuses what the contract forbids, naming the fault, and the emitters keep
-// their promises (fingerprint ignores documentation, patch defs are partial, the real registry loads).
+// their promises (patch defs are partial, the real registry loads).
 #include "registry.h"
 
 #include <cstdio>
@@ -421,9 +421,6 @@ doc = "Owner-requested target."
               "owner default is generated as a named constant");
         check(bc::contract::emit_fields_md(policy).find("Owner-requested target") != std::string::npos,
               "owner default rationale is generated into the field reference");
-        check(bc::contract::fingerprint(policy) == bc::contract::fingerprint(r) &&
-              bc::contract::semantic_fingerprint(policy) == bc::contract::semantic_fingerprint(r),
-              "owner policy defaults preserve frozen resolved wire identity");
         refused(kBase + owner + owner, "duplicate owner setting", "owner setting names are unique");
         refused(kBase + owner + "extra = 1\n", "unknown key", "owner setting keys are closed");
     }
@@ -445,14 +442,6 @@ doc = "Owner-requested target."
               types.find("std::optional<bool> on;") != std::string::npos &&
               types.find("enum class CalibrationKey : uint8_t { kABMib };") != std::string::npos,
           "typed model: optional members, patch members optional, calibration keys");
-
-    // the fingerprint follows what validates, not the documentation
-    bc::contract::Registry docs, bound;
-    check(bc::contract::load_registry(replaced("doc = \"A count.\"", "doc = \"Another count.\""), "t", &docs, &why),
-          "doc edit loads");
-    check(bc::contract::load_registry(replaced("minimum = 0\n", "minimum = 1\n"), "t", &bound, &why), "bound edit loads");
-    check(bc::contract::fingerprint(docs) == bc::contract::fingerprint(r), "a doc edit keeps the fingerprint");
-    check(bc::contract::fingerprint(bound) != bc::contract::fingerprint(r), "a bound edit changes the fingerprint");
 
     refused(replaced("minimum = 0\n", "minimum = 0.5\n"), "non-integer number", "a float bound");
     refused(replaced("kind = \"integer\"", "kind = \"number\""), "integers only", "a number type");
@@ -483,40 +472,8 @@ doc = "Owner-requested target."
             "an unknown class");
     refused(replaced("value_ref = \"uint\"", "value_ref = \"nat\""), "names no def", "a calibration value of no def");
 
-    // review of #535: the fingerprint follows literal const data inside constraints, not annotations; the semantic
-    // fingerprint also follows classes and bindings
-    {
-        const std::string with_a = replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                            "cpp = \"Spec\"\nconstraints = '[{\"not\": {\"const\": {\"description\": \"A\"}}}]'\ndoc = \"Spec.\"");
-        const std::string with_b = replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                            "cpp = \"Spec\"\nconstraints = '[{\"not\": {\"const\": {\"description\": \"B\"}}}]'\ndoc = \"Spec.\"");
-        bc::contract::Registry a, b, titled, classed;
-        check(bc::contract::load_registry(with_a, "t", &a, &why) && bc::contract::load_registry(with_b, "t", &b, &why),
-              "const fixtures load: " + why);
-        check(bc::contract::fingerprint(a) != bc::contract::fingerprint(b),
-              "a change to object-valued const data changes the fingerprint");
-        check(bc::contract::load_registry(replaced("title = \"test\"", "title = \"renamed\""), "t", &titled, &why), "title");
-        check(bc::contract::fingerprint(titled) == bc::contract::fingerprint(r) &&
-                  bc::contract::semantic_fingerprint(titled) == bc::contract::semantic_fingerprint(r),
-              "a title change keeps both fingerprints");
-        check(bc::contract::load_registry(replaced("class = \"policy\"", "class = \"derived\""), "t", &classed, &why), "class");
-        check(bc::contract::fingerprint(classed) == bc::contract::fingerprint(r) &&
-                  bc::contract::semantic_fingerprint(classed) != bc::contract::semantic_fingerprint(r),
-              "a class change keeps the schema fingerprint and changes the semantic one");
-    }
     refused(replaced("kind = \"ServingManifest\"\ncontract_version", "kind = \"ChangedManifest\"\ncontract_version"),
             "[contract] identity", "a [contract] kind that is not the document's /kind");
-    {
-        bc::contract::Registry ca, cb;
-        check(bc::contract::load_registry(replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                                   "cpp = \"Spec\"\nconstraints = '[{\"contentSchema\": {\"description\": \"A\"}}]'\ndoc = \"Spec.\""),
-                                          "t", &ca, &why) &&
-                  bc::contract::load_registry(replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                                       "cpp = \"Spec\"\nconstraints = '[{\"contentSchema\": {\"description\": \"B\"}}]'\ndoc = \"Spec.\""),
-                                              "t", &cb, &why),
-              "contentSchema fixtures load: " + why);
-        check(bc::contract::fingerprint(ca) == bc::contract::fingerprint(cb), "an annotation inside contentSchema is stripped");
-    }
     refused(replaced("value_ref = \"uint\"", "value_ref = \"group\""), "integer or string def",
             "a calibration value referring to an object def");
     refused(kBase + "\n[[field]]\npath = \"/spec/t\"\nkind = \"array\"\nitem_kind = \"tuple\"\ntuple = [\"group\", \"uint\"]\n"
@@ -593,9 +550,6 @@ doc = "Owner-requested target."
         refused(sw("radiance_switch = true\n" + one), "needs a radiance_option", "a switch with no binding");
         bc::contract::Registry plain;
         check(bc::contract::load_registry(sw(bind + one), "t", &plain, &why), "the same field without the switch loads: " + why);
-        check(bc::contract::semantic_fingerprint(d) != bc::contract::semantic_fingerprint(plain),
-              "the switch is contract semantics: the semantic fingerprint moves");
-        check(bc::contract::fingerprint(d) == bc::contract::fingerprint(plain), "and the validation schema does not");
         check(bc::contract::emit_types(d).find("\"--flag\", \"Config.flag\", true,") != std::string::npos, "the field table carries the switch");
     }
 
@@ -609,10 +563,6 @@ doc = "Owner-requested target."
         bc::contract::Registry d;
         check(bc::contract::load_registry(with("default = 7\ndefault_source = \"setting:R3_SOME_COUNT\"\n"), "t", &d, &why),
               "a default on a ref to an integer def loads: " + why);
-        check(bc::contract::fingerprint(d) == bc::contract::fingerprint(r),
-              "a default is an annotation: the validation fingerprint does not move");
-        check(bc::contract::semantic_fingerprint(d) != bc::contract::semantic_fingerprint(r),
-              "but it is contract semantics: the semantic fingerprint does");
         const auto schema2 = nlohmann::json::parse(bc::contract::emit_schema(d));
         check(schema2["properties"]["spec"]["properties"]["n"]["default"] == 7, "the schema carries the default");
         check(bc::contract::emit_types(d).find("\"7\", \"setting:R3_SOME_COUNT\"") != std::string::npos,

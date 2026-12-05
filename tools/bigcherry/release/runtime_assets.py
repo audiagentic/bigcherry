@@ -28,7 +28,6 @@ SCHEMA = "bigcherry-radiance-runtime-v1"
 RELEASE_LANE = "radiance:stock:linux-radiance"
 RECIPES = "engines/radiance/recipes.toml"
 SERVING_COMPONENT = "engines/radiance/components/serving"
-SERVING_FINGERPRINT = f"{SERVING_COMPONENT}/generated/v3/contract.fingerprint"
 SERVING_EDITION = "BC_SERVING_CONTRACT_VERSION"   # a build-cache entry; the only edition is 3
 PLAN = re.compile(r"(?m)^(?:pin-bump lane build|release asset lane build): "
                   r"(radiance:stock:linux-radiance) "
@@ -165,8 +164,6 @@ class BundleError(RuntimeError):
 class ReleaseTarget:
     lane: str
     profiles: tuple[str, ...]
-    schema_fingerprint: str
-    semantic_fingerprint: str
 
     def select_profiles(self, requested: tuple[str, ...]) -> tuple[str, ...]:
         check_native_profile_selection(requested)
@@ -175,30 +172,18 @@ class ReleaseTarget:
         return self.profiles
 
     def serving_contract(self, files: dict) -> dict:
-        return {"edition": 3, "lane": self.lane, "schema_fingerprint": self.schema_fingerprint,
-                "semantic_fingerprint": self.semantic_fingerprint,
+        return {"edition": 3, "lane": self.lane,
                 "engine_sha256": files["bin/radiance"]["sha256"],
                 "owner_sha256": files["radiance_home/bin/bc-serve"]["sha256"]}
 
 
-def release_target(root: Path, tag: str | None = None) -> ReleaseTarget:
-    """Resolve the release lane from the exact source checkout or immutable tag."""
-    def read(path: str) -> str:
-        if tag is None:
-            return (root / path).read_text(encoding="utf-8")
-        result = subprocess.run(["git", "-C", str(root), "show", f"refs/tags/{tag}:{path}"],
-                                check=False, capture_output=True, text=True)
-        if result.returncode:
-            raise BundleError(f"missing {path} at release tag {tag}")
-        return result.stdout
+def release_target() -> ReleaseTarget:
+    return ReleaseTarget(RELEASE_LANE, NATIVE_RELEASE_PROFILES)
 
-    fingerprint = re.fullmatch(
-        r"schema (sha256:[0-9a-f]{64})\nsemantics (sha256:[0-9a-f]{64})\n?",
-        read(SERVING_FINGERPRINT),
-    )
-    if fingerprint is None:
-        raise BundleError("invalid committed v3 serving contract fingerprints")
-    return ReleaseTarget(RELEASE_LANE, NATIVE_RELEASE_PROFILES, *fingerprint.groups())
+
+def contract_mismatch(stored: object, expected: dict) -> bool:
+    """Whether a published serving_contract differs in a member this checkout reads; other members are ignored."""
+    return not isinstance(stored, dict) or any(stored.get(key) != value for key, value in expected.items())
 
 
 def verify_serving_build(build: Path, root: Path, target: ReleaseTarget) -> None:
@@ -206,11 +191,7 @@ def verify_serving_build(build: Path, root: Path, target: ReleaseTarget) -> None
     from ..campaign.runtime_bundle import component_build_dir
 
     owner = component_build_dir(build, "serving", root / SERVING_COMPONENT)
-    expected = f"schema {target.schema_fingerprint}\nsemantics {target.semantic_fingerprint}"
-    for role, directory, generated in (
-        ("engine", build, build / "core/bc-serving-generated/v3"),
-        ("owner", owner, owner / "bc-serving-generated/v3"),
-    ):
+    for role, directory in (("engine", build), ("owner", owner)):
         try:
             cache = (directory / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
@@ -218,12 +199,6 @@ def verify_serving_build(build: Path, root: Path, target: ReleaseTarget) -> None
         editions = re.findall(rf"(?m)^{SERVING_EDITION}:[^=\n]+=(.*)$", cache)
         if editions != ["3"]:
             raise BundleError(f"native release requires serving edition 3 in the {role} build")
-        try:
-            fingerprint = (generated / "contract.fingerprint").read_text(encoding="utf-8").rstrip("\n")
-        except OSError as exc:
-            raise BundleError(f"native release has no generated {role} serving fingerprint") from exc
-        if fingerprint != expected:
-            raise BundleError(f"generated {role} serving fingerprint differs from the release recipe")
     built_owner = owner / "bin/bc-serve"
     staged_owner = build / "radiance_home/bin/bc-serve"
     if not built_owner.is_file() or not staged_owner.is_file() or digest(built_owner) != digest(staged_owner):
@@ -506,7 +481,7 @@ def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
          *, native_profiles: tuple[str, ...] = (), target: ReleaseTarget | None = None) -> dict:
     if not re.fullmatch(r"bc-radiance-[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise BundleError("unsafe Radiance release tag")
-    target = target or release_target(root)
+    target = target or release_target()
     build, plan_id, binary_sha = select_build(record, work_root, target.lane)
     native_profiles = target.select_profiles(native_profiles)
     files = runtime_files(build, root, native_profiles=native_profiles)

@@ -33,8 +33,7 @@ _GENERATED_CODEC: dict[str, Path] = {}
 
 def generated_serving_codec(test: unittest.TestCase, compiler: str) -> Path:
     """The serving codec (serving_types.h, serving_codec.{h,cpp}) generated from contract/serving.toml by the
-    component's own bc_contract_gen, exactly as the build does (bc_generate_serving_v3), fingerprint-checked against
-    generated/v3/contract.fingerprint. Built once per test process."""
+    component's own bc_contract_gen, exactly as the build does (bc_generate_serving_v3). Built once per test process."""
     if compiler in _GENERATED_CODEC:
         return _GENERATED_CODEC[compiler]
     serving = SERVING_COMPONENT
@@ -50,8 +49,6 @@ def generated_serving_codec(test: unittest.TestCase, compiler: str) -> Path:
     test.assertEqual(build.returncode, 0, f"bc_contract_gen: {build.stderr}")
     run = subprocess.run([str(gen), str(serving / "contract" / "serving.toml"), str(out)], capture_output=True, text=True, check=False)
     test.assertEqual(run.returncode, 0, f"bc_contract_gen run: {run.stderr}")
-    test.assertEqual((out / "contract.fingerprint").read_text(encoding="utf-8"),
-                     (serving / "generated" / "v3" / "contract.fingerprint").read_text(encoding="utf-8"))
     _GENERATED_CODEC[compiler] = out
     return out
 

@@ -52,10 +52,7 @@ void refused(Json doc, Code code, const char* message) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    check(argc == 3, "expected the measured fixture and successor fingerprints");
-    const std::string expected = "schema " + std::string(v3::kFingerprint) +
-                                 "\nsemantics " + std::string(v3::kSemanticFingerprint) + "\n";
-    check(read(argv[2]) == expected, "generated successor fingerprint differs from the recorded identity");
+    check(argc == 2, "expected the measured fixture");
     const std::string old_bytes = read(argv[1]);   // the committed example is an edition 3 manifest
     {
         Json retired = Json::parse(old_bytes);   // the same document under the retired edition is refused

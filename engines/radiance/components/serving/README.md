@@ -23,7 +23,7 @@ needs an admitted native config YAML, and there is no other planning path.
 
 Build the patched `radiance` source with the `stock` recipe: the engine, `bc-serve` and
 the MoE worker all use wire edition 3. Each build generates
-the codec from the same registry and verifies the tracked fingerprint.
+the codec from the same registry.
 
 For a fresh v3 start, select the BigCherry hardware profile and author the
 Radiance settings in YAML. Relative YAML paths resolve under the model root.
@@ -392,7 +392,9 @@ launching a serving child. No engine, helper or bc-serve build identity is
 compared with the one that measured: a rebuild replays the stored manifest, a
 build in another runtime home seals the stored measurement again with its own
 paths. The recorded build identities are provenance; only a build that changes
-on disk during a start stops it.
+on disk during a start stops it. The stored measurement includes its expert owner
+map: a rebuild that changes how owner maps are computed keeps the stored map until
+the config, model or cards change, or the stored entry is removed.
 
 A config that selects a different power profile than the recorded one is
 refused. A stored lab manifest is refused: replay is production-only. There is no `--power-profile` flag.
