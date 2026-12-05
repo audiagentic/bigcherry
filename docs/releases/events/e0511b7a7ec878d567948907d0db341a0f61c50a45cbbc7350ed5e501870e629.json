@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_030948_smaller-helper-route-records_6709",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_shm.h",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/route_compact.h",
+    "engines/radiance/components/moe-remote/worker_shape.h"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The hand-off route record is 8 bytes (12-bit token, 4-bit slot, 16-bit expert, f32 router weight), written as one store; segment version 27, capture version 5; layouts whose rows, top-k or experts do not fit are refused by name.",
+  "timestamp-utc": "2026-12-05T03:09:48.296941Z",
+  "user-summary-candidate": "Smaller helper route records."
+}
