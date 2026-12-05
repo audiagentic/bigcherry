@@ -253,7 +253,7 @@ public:
     }
     ~Runner() {
         for (auto& n : native_lanes_) if (n.executor) (void)rad_stream_sync(n.executor->stream());
-        native_lanes_.clear();
+        native_lanes_.clear();   /* the native programs borrow the lane streams destroyed below */
         if (copy_event_) (void)hipEventDestroy(copy_event_);
         if (copy_stream_) {
             // Pinned H2D source and resident arena must outlive any queued
@@ -265,7 +265,10 @@ public:
         for (auto& l : lane_) {
             for (auto e : {l.sample_start, l.sample_stop, l.stage[0], l.stage[1], l.stage[2], l.stage[3]})
                 if (e) { if (native_format()) rad_event_destroy(reinterpret_cast<RadEvent>(e)); else (void)hipEventDestroy(e); }
-            if (l.stream && !native_format()) (void)hipStreamDestroy(l.stream);
+            if (l.stream) {
+                if (native_format()) rad_stream_destroy(reinterpret_cast<RadStream>(l.stream));
+                else (void)hipStreamDestroy(l.stream);
+            }
         }
         for (void* p : persistent_) if (p) (void)hipFree(p);
         if (plugin_opened_ && plugin_close_) plugin_close_();
@@ -607,7 +610,6 @@ public:
             if (!native_lanes_[lane].executor) continue;
             if (!sync_lane(lane)) return false;
             native_lanes_[lane].executor.reset();
-            lane_[lane].stream = nullptr;
             if (!prepare_native_lane(lane)) return false;
         }
         return true;
@@ -637,7 +639,11 @@ public:
             LaneWork& w = lane_[lane];
             /* `open`: lanes that get a stream (a hardware queue); buffers only for an open lane of an enabled class. */
             if (open[lane] && !w.stream) {
-                if (!native_format() && !hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "create lane stream")) return false;
+                if (native_format()) {   /* the native program runs on Radiance's own stream, which it borrows */
+                    RadStream native = nullptr;
+                    if (rad_stream_create(&native, 0) != RAD_OK) return false;
+                    w.stream = reinterpret_cast<hipStream_t>(native);
+                } else if (!hip_ok(hipStreamCreateWithFlags(&w.stream, hipStreamNonBlocking), "create lane stream")) return false;
                 for (auto* event : {&w.sample_start, &w.sample_stop, &w.stage[0], &w.stage[1], &w.stage[2], &w.stage[3]}) {
                     RadEvent native = nullptr;
                     if (native_format()) {
@@ -1422,9 +1428,7 @@ private:
                 return RAD_OK;
             });
         for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
-        if (rc != RAD_OK || n.executor->prepare(nullptr, 0) != RAD_OK) return false;
-        w.stream = reinterpret_cast<hipStream_t>(n.executor->stream()); // borrowed; Ctx owns the queue
-        return true;
+        return rc == RAD_OK && n.executor->prepare(reinterpret_cast<RadStream>(w.stream), 0) == RAD_OK;
     }
 
     int enqueue_native(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,
@@ -1473,8 +1477,6 @@ private:
             return pair || wi.stored_bytes == weight.code_bytes ? weight.code : nullptr;
         });
         if (bound != RAD_OK) return -EIO;
-        auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
-            (static_cast<const uint8_t*>(p) - static_cast<const uint8_t*>(host_map)); };
         auto* output = ptr<uint16_t>(host_map,
             h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]);
         if (sample && !w.sample_pending) {
@@ -1483,9 +1485,20 @@ private:
         }
         r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.data(), n.weights.data(), nullptr,
                                                   nullptr, output};
+        auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
+            (static_cast<const uint8_t*>(p) - static_cast<const uint8_t*>(host_map)); };
         if (pair) {
-            request.activations = ptr<uint8_t>(host_map, h->activation_offset[slot] + seg_activation_q_off(h));
-            request.scales = ptr<float>(host_map, h->activation_offset[slot] + seg_activation_scale_off(h));
+            /* The pair is staged into device memory by the lanes' copy-and-account kernel; the program reads it there. */
+            hipLaunchKernelGGL(lane_prepare_activation_v,
+                dim3((uint64_t(rows) * shape_.hidden / 16 + 255) / 256), dim3(256), 0, w.stream,
+                reinterpret_cast<Request*>(dev_at(q)),
+                reinterpret_cast<const uint4*>(dev_at(ptr<uint8_t>(host_map, h->activation_offset[slot] + seg_activation_q_off(h)))),
+                reinterpret_cast<const uint4*>(dev_at(ptr<float>(host_map, h->activation_offset[slot] + seg_activation_scale_off(h)))),
+                static_cast<uint4*>(w.d_aq.p), static_cast<uint4*>(w.d_as.p),
+                slot, sequence, rows, model_.layers, static_cast<uint64_t*>(w.d_stats.p), lane_shape_);
+            if (!hip_ok(hipGetLastError(), "native lane input")) return -EIO;
+            request.activations = w.d_aq.p;
+            request.scales = static_cast<const float*>(w.d_as.p);
         } else {
             request.activations = ptr<uint16_t>(host_map, q->activation_offset);
         }

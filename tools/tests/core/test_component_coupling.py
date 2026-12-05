@@ -87,7 +87,7 @@ class ComponentCouplingTests(unittest.TestCase):
         modified = dataclasses.replace(
             component,
             coupling={**component.coupling,
-                      "wire-constants": ("moe_remote_shm.h::kVersion = 27",)},
+                      "wire-constants": ("moe_remote_shm.h::kVersion = 26",)},
         )
         result = component_coupling.problems(modified)
         self.assertTrue(any("wire constant" in message for message in result), result)
