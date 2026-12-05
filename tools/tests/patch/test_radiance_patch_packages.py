@@ -105,22 +105,22 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 # prerequisites, after they are applied), `after` the file with the package applied.
 PIN_BLOBS = {
     RAD0002: {
-        "abi/bc_moe_remote.h": (None, "d22a40d"),
-        "arch/common/bc_moe_remote_block.h": (None, "f54031b"),
+        "abi/bc_moe_remote.h": (None, "4aee753"),
+        "arch/common/bc_moe_remote_block.h": (None, "a2b947d"),
         "arch/common/rad_arch.h": ("2f976c8", "1137850"),
         "arch/common/rad_block_hc.h": ("4819e74", "9eede15"),
         "arch/common/rad_block_moe_q.h": ("c68a664", "c7e432c"),
         "core/engine.cpp": ("e0abf79", "a27107c"),
         "core/engine.h": ("635db2a", "45c77c7"),
-        "core/engine_bringup.cpp": ("e1637fd", "f7746f5"),
-        "core/place/bc_moe_remote.cpp": (None, "5e9e660"),
+        "core/engine_bringup.cpp": ("e1637fd", "6508b5c"),
+        "core/place/bc_moe_remote.cpp": (None, "16b862f"),
         "core/place/bc_moe_remote_engine.h": (None, "20e811a"),
-        "core/place/bc_moe_remote_place.h": (None, "a36fbb7"),
-        "core/place/planner.cpp": ("85ba75c", "fb9a403"),
+        "core/place/bc_moe_remote_place.h": (None, "07d969c"),
+        "core/place/planner.cpp": ("85ba75c", "6709b9b"),
         "core/runtime/ctx.cpp": ("8448060", "ee70606"),
         "core/runtime/ctx.h": ("e7cd0df", "464f0c5"),
         # Only the upstream include block is needed for this test-only edit.
-        "tests/arch_fakes.h": ("0058824", "1aa8a58"),
+        "tests/arch_fakes.h": ("0058824", "bdeab4d"),
     },
     RAD0004: {
         "arch/common/bc_moe_remote_diag.h": (None, "e96b5d5"),
@@ -359,11 +359,11 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 hc,
             )
             planner = (root / "core/place/planner.cpp").read_text(encoding="utf-8")
-            self.assertIn("if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), mu, in_.config->max_tok)) continue;", planner)
-            self.assertIn("bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), units);", planner)
+            self.assertIn("if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, mu, in_.config->max_tok)) continue;", planner)
+            self.assertIn("bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, units);", planner)
             self.assertIn("bc_moe_remote_rank_units(p, order);", planner)
             bringup = (root / "core/engine_bringup.cpp").read_text(encoding="utf-8")
-            placeholder = "if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;"
+            placeholder = "if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), r->program.ctx.rank, cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;"
             self.assertIn(placeholder, bringup)
             self.assertLess(
                 bringup.index(placeholder),

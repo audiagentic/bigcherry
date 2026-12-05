@@ -259,11 +259,14 @@ __global__ void mailbox_publish_kernel(
         __syncthreads();
         Route* route = reinterpret_cast<Route*>(base + h->route_offset[slot]);
         for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
-            const int32_t le = ids[i] - expert_base;
-            const bool in_range = le >= 0 && (uint32_t)le < n_expert && (uint32_t)le < h->expert_count;
-            /* R3_MOE_WORKER_HISTOGRAM: every route this step makes, owned or not, counted once (first slot), in LDS
-             * (route_role's count_heat: every in-range route, on every rank). */
-            if (heat && k == 0 && in_range && (uint32_t)le < h->expert_count) atomicAdd(&step_heat[(uint32_t)le], 1u);
+            /* Routes, the layer map and ownership are in the model's expert numbering. The consumer publishes every
+             * helper-owned route of the step, whichever rank holds the expert (an expert split); a tensor-parallel width
+             * split holds them all on every rank, from expert 0. */
+            const int32_t le = ids[i];
+            const bool in_range = le >= 0 && (uint32_t)le < h->expert_count;
+            /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once (first
+             * slot), in LDS (route_role's count_heat: on every rank). */
+            if (heat && k == 0 && in_range && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&step_heat[(uint32_t)le], 1u);
             if (!in_range || slot_map[(uint32_t)le] < 0 || !r3_moe_owner_has(own, layer, (uint32_t)le, h->expert_count))
                 continue;
             const RouteRole role = route_role(consume, true, true, shadow != 0u);   /* an owned route's role */
@@ -984,7 +987,8 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     if (rows <= 0 || rows > (long long)d->max_rows) return reject("rows outside the protocol bound");
     if (hidden != (long long)d->hidden) return reject("hidden differs from the segment's");
     if (top_k != (long long)d->top_k) return reject("top_k differs from the segment's");
-    if (expert_base < 0 || n_expert <= 0 || n_expert > (long long)d->experts) return reject("expert range outside the segment's");
+    if (expert_base < 0 || n_expert <= 0 || n_expert > (long long)d->experts - expert_base)
+        return reject("expert range outside the segment's");
     for (int i = 0; i < 6; ++i) if (!a->t[i].data) return reject("a null operand");
     for (int i = 0; i < 6; ++i) if (a->t[i].rank < 2) return reject("an operand of rank below 2");
     if (a->t[0].shape[0] != rows || a->t[1].shape[0] != rows || a->t[2].shape[0] != rows || a->t[4].shape[0] != rows)
