@@ -166,8 +166,7 @@ _FUSED = r"""  } else if constexpr (r4d_b16_layout(Layout)) {
 _FUSED_DTYPE = """  const char* kvd = r4d_gets(args, "kv_dtype");
   const uint32_t want = kvd ? rad_dtype_parse(kvd) : (uint32_t)RAD_DT_INVALID;
   if (v->dtype != RAD_BF16 || sm->dtype != RAD_I32 || kv->dtype != want ||
-      (kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_I4R &&
-       kv->dtype != RAD_I6R && kv->dtype != RAD_F8E4M3))
+      (kv->dtype != RAD_I4R && kv->dtype != RAD_I6R))
     return R4D_NO(RAD_E_DTYPE);
 """
 
@@ -180,14 +179,18 @@ PATCHES = (
         _replace("b16-store-header", '#include "r4d_common.h"\n', '#include "r4d_b16_kv.h"\n'),
         _before("b16-store-kernel", "// The store of a streamed KV group", _STANDALONE,
                 "void kv_store_b16_kernel("),
-        _before("b16-store-launch", "/* The int8 store: the cache's last extent", _STORE_LAUNCH,
+        _before("b16-store-launch", "/* The E4M3 store. `k_scale` and `v_scale`", _STORE_LAUNCH,
                 "static int kv_store_b16("),
     )),
     FilePatch(path="libr4d/r4d_qk_norm_rope_gate.hip", language="none", edits=(
         _replace("b16-fold-header", '#include "r4d_common.h"\n', '#include "r4d_b16_kv.h"\n'),
-        _replace("b16-fold-kv-type", "template <int HD, int KV = QK_KV_NONE>",
-                 "template <int HD, int KV = QK_KV_NONE, RadKVLayout Layout = RAD_KVQ_NONE>"),
-        _before("b16-fold-store", "  } else if constexpr (KV != QK_KV_NONE) {\n", _FUSED,
+        # 2.5.0's tail has no plain-bf16 form: B16 brings the "no rotated store" value and the layout parameter.
+        _replace("b16-fold-kv-none", "enum { QK_KV_I4R = 9, ", "enum { QK_KV_NONE = 0, QK_KV_I4R = 9, "),
+        _replace("b16-fold-kv-type",
+                 "template <int HD, int KV>\n__device__ __forceinline__ void r4d_qk_norm_rope_gate_body",
+                 "template <int HD, int KV, RadKVLayout Layout = RAD_KVQ_NONE>\n"
+                 "__device__ __forceinline__ void r4d_qk_norm_rope_gate_body"),
+        _before("b16-fold-store", "  }\n}\n\n// The kernel around the body: CH", _FUSED,
                 "else if constexpr (r4d_b16_layout(Layout))"),
         _replace("b16-fold-kernel-type", "template <int HD, int KV, class CH>",
                  "template <int HD, int KV, class CH, RadKVLayout Layout = RAD_KVQ_NONE>"),
@@ -201,17 +204,17 @@ PATCHES = (
   const RadKVLayout layout = rad_kvq_from_name(kvd);
   const bool b16 = r4d_b16_layout(layout);
   if (b16 && streamed) return R4D_NO(RAD_E_UNSUPPORTED);
-  const uint32_t want = b16 ? (uint32_t)RAD_U8 : rad_dtype_parse(kvd);
+  const uint32_t want = b16 ? (uint32_t)RAD_U8 : kvd ? rad_dtype_parse(kvd) : (uint32_t)RAD_DT_INVALID;
   if (v->dtype != RAD_BF16 || sm->dtype != RAD_I32 || kv->dtype != want ||
-      (!b16 && kv->dtype != RAD_I8 && kv->dtype != RAD_BF16 && kv->dtype != RAD_I4R &&
-       kv->dtype != RAD_I6R && kv->dtype != RAD_F8E4M3))
+      (!b16 && kv->dtype != RAD_I4R && kv->dtype != RAD_I6R))
     return R4D_NO(RAD_E_DTYPE);
 """, "const RadKVLayout layout = rad_kvq_from_name(kvd);"),
         _replace("b16-fold-shape",
-                 "  const long long rowe = i8 ? 2 * hd + 4 : i4r ? hd + 4 : i6r ? hd * 3 / 2 + 4 : 2 * hd;",
+                 "  const long long rowe = i4r ? hd + 4 : hd * 3 / 2 + 4;\n",
                  """  if (b16 && (hd != 256 || (bs != 4 && bs != 16))) return R4D_NO(RAD_E_SHAPE);
-  const long long rowe = rad_kv_group_row_elems(layout, kv->dtype, hd);""", "rad_kv_group_row_elems(layout, kv->dtype, hd)"),
-        _before("b16-fold-launch", "  const bool fp8 = kv->dtype == RAD_F8E4M3;\n",
+  const long long rowe = rad_kv_group_row_elems(layout, kv->dtype, hd);
+""", "rad_kv_group_row_elems(layout, kv->dtype, hd)"),
+        _before("b16-fold-launch", "  if (!streamed)\n    return i4r ? qk_body<QK_KV_I4R>",
                 """  if (layout == RAD_KVQ_B16F8) return qk_body<QK_KV_NONE, RAD_KVQ_B16F8>(args, stream, kvs);
   if (layout == RAD_KVQ_B16I8) return qk_body<QK_KV_NONE, RAD_KVQ_B16I8>(args, stream, kvs);
 """, "qk_body<QK_KV_NONE, RAD_KVQ_B16I8>"),
@@ -419,10 +422,15 @@ def _b16_declarations() -> str:
 _B16_SHAPE = """/* Keep the logical head width and physical packed operand extent distinct. */
 static RadOpdDesc r4d_kv_storage_operand(const RadParam* p, int n_p, uint32_t native_dtype,
                                          int64_t blocks, int64_t heads, int64_t page, int64_t hd) {
+#if !RAD_SHAPES_IS_R4D
+    (void)p; (void)n_p;
+    return opd(native_dtype, blocks, heads, page, 2 * hd);
+#else
     const RadKVLayout layout = rad_kvq_from_name(r4d_pgets(p, n_p, "kv_dtype"));
     if (layout == RAD_KVQ_NONE)
         return opd(native_dtype, blocks, heads, page, rad_kv_row_elems(native_dtype, hd));
     return opd(RAD_U8, blocks, heads, page, rad_kv_group_row_elems(layout, RAD_U8, hd));
+#endif
 }
 
 """
@@ -451,6 +459,8 @@ PATCHES += (
     FilePatch(path="libr4d/r4d_shapes.cpp", language="none", edits=(
         _before("b16-shapes-header", '#include "r4d_plugin.h"\n', '#include "rad_builder.h"\n',
                 '#include "rad_builder.h"'),
+    )),
+    FilePatch(path="kernelcommon/rad_gpu_shapes.h", language="none", edits=(
         _before("b16-shapes-token-row", "/* kv_store, both rows:", _B16_SHAPE,
                 "static RadOpdDesc r4d_kv_storage_operand("),
         _replace("b16-shapes-stores", "opd(KV, nb, kvh, bs, 2 * hd)",
