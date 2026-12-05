@@ -55,6 +55,8 @@ The pre-queued small lane needs device-side routing and per-layer table selectio
 
 2026-12-06: bounded child of RUM26. Scope: register the retained output-lane and quad-16 kernels as a helper-only plugin row (device code unchanged), then the measured crossover tunable, then the small-row forms. Accept on bit-identical replay hashes on gfx1030, gfx1100 and gfx1201, no loss against the handcrafted control, no engine-visible row without full op semantics, no private W4 launch dispatch left. Do not substitute the slower provider row.
 
+2026-12-06: `r3_moe_worker --replay[-sweep]` refuses a multi-helper manifest (`GPU lane preparation failed`); how it was replayed instead: docs/evidence/2026-12-06-rum26-w4-anchor/README.md.
+
 ## Change Log
 
 - 2026-12-04T23:11:09.561001+00:00 (created-by): Created by bigcherry-2
