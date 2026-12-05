@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_003820_helpers-compute-deepseeks-cla_8346",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/moe_remote_shm.h",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "engines/radiance/components/libr2/units.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/bigcherry/core/component_coupling.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The engine block passes its experts' form (clamp, gate flags, stored format) with the layer map; the native helper declares its MoeQ block from it and other kernels refuse a clamped or reshaped gate by name. libr2 builds the clamped-gate unit. The native helper's engine headers are declared for the coupling gate.",
+  "timestamp-utc": "2026-12-05T00:38:20.995935Z",
+  "user-summary-candidate": "Helpers compute DeepSeek's clamped experts as the engine does, and refuse expert forms they cannot compute."
+}
