@@ -91,7 +91,7 @@ rad_add_plugin(libr2 kernels
   SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r2_registry.cpp
   HIP_SOURCES ${device}
   GPU_TARGETS ${R2_TARGETS}
-  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${LIBR3})
+  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${LIBR3} ${RADIANCE_SRC}/kernelcommon)
 target_compile_definitions(libr2 PRIVATE R2_TARGETS="${R2_TARGETS}")
 if(r4d_have_ggml)
   target_compile_definitions(libr2 PRIVATE R4D_HAVE_GGML=1)
