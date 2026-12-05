@@ -1,6 +1,6 @@
 {
   "artifact_version": 1,
-  "generated_at": "2026-12-05T11:36:14.467852+00:00",
+  "generated_at": "2026-12-05T11:44:42.174173+00:00",
   "releases": [
     {
       "audit_passed": true,
@@ -9,7 +9,7 @@
       "revision": "e96d7d3f0f510e583c915d0cf1e2752199064b24",
       "slug": "v2.5.0",
       "stage": "patched",
-      "updated_at": "2026-12-05T11:36:14.460177+00:00"
+      "updated_at": "2026-12-05T11:44:42.161372+00:00"
     },
     {
       "audit_passed": true,
