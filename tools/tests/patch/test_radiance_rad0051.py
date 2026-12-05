@@ -113,7 +113,7 @@ class Qwen4expB16Tests(unittest.TestCase):
             cxx = shutil.which("c++")
             if cxx is None:
                 self.skipTest("a host C++ compiler is required for the row constraints check")
-            args = [cxx, "-std=c++17", "-I", str(root / "abi"), str(root / "libr4d/r4d_rows.cpp")]
+            args = [cxx, "-std=c++17", "-I", str(root / "abi"), "-I", str(root / "kernelcommon"), str(root / "libr4d/r4d_rows.cpp")]
             subprocess.run([*args, "-fsyntax-only"], check=True)
             expanded = subprocess.check_output([*args, "-E", "-P"], text=True)
             for tag, dtype in (("B16F8", "bf16_fp8"), ("B16I8", "bf16_i8")):
@@ -136,7 +136,7 @@ class Qwen4expB16Tests(unittest.TestCase):
             executable = root / "shape_fixture"
             subprocess.run(
                 [cxx, "-std=c++17", "-DNDEBUG", "-ffunction-sections", "-fdata-sections",
-                 "-Wl,--gc-sections", "-I", str(root / "abi"), "-I", str(root / "libr4d"),
+                 "-Wl,--gc-sections", "-I", str(root / "abi"), "-I", str(root / "kernelcommon"), "-I", str(root / "libr4d"),
                  str(root / "libr4d/r4d_shapes.cpp"), str(shape_fixture), "-o", str(executable)],
                 check=True,
             )

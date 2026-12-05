@@ -56,7 +56,7 @@ class Ts3DecodeTests(unittest.TestCase):
         if checkout is None:
             self.skipTest("no pinned radiance checkout; set RADIANCE_SRC")
         with patched_pinned_source(checkout, PKG.name) as root:
-            text = (root / "libr4d/r4d_ar_entry.hip").read_text()
+            text = (root / "kernelcommon/rad_ar_entry.h").read_text()
             # declared before its first use, defined once
             self.assertLess(text.index("static int ts3_exact(const RadArgs* a, RadStream s, bool any_size);"),
                             text.index("ts3_exact(a, s, true)"))

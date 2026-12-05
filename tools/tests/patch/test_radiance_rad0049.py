@@ -63,7 +63,7 @@ class Qwen4expNativeFp8Tests(unittest.TestCase):
             if cxx is None:
                 self.skipTest("a host C++ compiler is required to compile the row registry")
             rows = root / "libr4d/r4d_rows.cpp"
-            args = [cxx, "-std=c++17", "-I", str(root / "abi"), str(rows)]
+            args = [cxx, "-std=c++17", "-I", str(root / "abi"), "-I", str(root / "kernelcommon"), str(rows)]
             subprocess.run([*args, "-fsyntax-only"], check=True)
             expanded = subprocess.check_output([*args, "-E", "-P"], text=True)
             def row_constraint(name):

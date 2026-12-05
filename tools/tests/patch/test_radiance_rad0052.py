@@ -50,7 +50,7 @@ class B16GeometryTests(unittest.TestCase):
             cxx = shutil.which("c++")
             if cxx is None:
                 self.skipTest("a host compiler is required for the registry check")
-            args = [cxx, "-std=c++17", "-I", str(root / "abi"), str(root / "libr4d/r4d_rows.cpp")]
+            args = [cxx, "-std=c++17", "-I", str(root / "abi"), "-I", str(root / "kernelcommon"), str(root / "libr4d/r4d_rows.cpp")]
             subprocess.run([*args, "-fsyntax-only"], check=True)
             expanded = subprocess.check_output([*args, "-E", "-P"], text=True)
 
