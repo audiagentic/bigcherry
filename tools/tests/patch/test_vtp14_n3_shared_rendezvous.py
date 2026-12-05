@@ -68,8 +68,8 @@ class SharedRendezvousTests(unittest.TestCase):
         with patched_pinned_source(checkout, N3.name, full_checkout=True) as root:
             # 2.5.0: the host code is shared by three libraries; only libr4d's wrapper selects the owned sections.
             wrapper = (root / "libr4d/r4d_ar_entry.hip").read_text()
-            self.assertEqual(wrapper.count("#define RAD_AR_BC_RENDEZVOUS 1"), 1)
-            self.assertEqual(wrapper.count("#define RAD_AR_BC_LIFECYCLE  1"), 1)
+            self.assertEqual(wrapper.count("#define RAD_AR_BC_RENDEZVOUS_rad0017 1"), 1)
+            self.assertEqual(wrapper.count("#define RAD_AR_BC_LIFECYCLE_rad0017 1"), 1)
             for other in ("libhalo/halo_ar_entry.hip", "libr3d/r3dh_ar_entry.hip"):
                 self.assertNotIn("RAD_AR_BC_", (root / other).read_text())
             entry = (root / "kernelcommon/rad_ar_entry.h").read_text()

@@ -103,7 +103,7 @@ AR_ENTRY = FilePatch(
     description="Two typed rad0017 rendezvous/lifecycle implementation hooks",
     edits=(
         _wrap("n3-rendezvous-open", re.escape("namespace {\n\nstruct Rendezvous {"), "insert_before",
-              '#if defined(RAD_AR_BC_RENDEZVOUS)\n#include "bc_ar_rendezvous_impl.h"\n'
+              '#if defined(RAD_AR_BC_RENDEZVOUS_rad0017)\n#include "bc_ar_rendezvous_impl.h"\n'
               "#else /* BC_VTP14_N3_RV_UPSTREAM */\n",
               "BC_VTP14_N3_RV_UPSTREAM", "open the upstream rendezvous section's alternative"),
         _wrap("n3-rendezvous-close",
@@ -113,7 +113,7 @@ AR_ENTRY = FilePatch(
               "/* One resolved instance's view of the world:",
               "BC_VTP14_N3_RV_END", "close the rendezvous alternative before the instance section"),
         _wrap("n3-lifecycle-open", r"struct ArInst \{\n", "insert_before",
-              '#if defined(RAD_AR_BC_LIFECYCLE)\n#include "bc_ar_lifecycle_impl.h"\n'
+              '#if defined(RAD_AR_BC_LIFECYCLE_rad0017)\n#include "bc_ar_lifecycle_impl.h"\n'
               "#else /* BC_VTP14_N3_LC_UPSTREAM */\n",
               "BC_VTP14_N3_LC_UPSTREAM", "open the upstream rank lifecycle section's alternative"),
         _wrap("n3-lifecycle-close", re.escape("}  /* namespace */"), "insert_before",
@@ -126,7 +126,7 @@ AR_WRAPPER = FilePatch(
     path="libr4d/r4d_ar_entry.hip", language="none", description="libr4d takes the owned all-reduce sections",
     edits=(
         _wrap("n3-wrapper-select", re.escape('#include "rad_ar_entry.h"'), "insert_before",
-              "#define RAD_AR_BC_RENDEZVOUS 1 /* BC_VTP14_N3_SELECT */\n#define RAD_AR_BC_LIFECYCLE  1\n\n",
+              "#define RAD_AR_BC_RENDEZVOUS_rad0017 1 /* BC_VTP14_N3_SELECT */\n#define RAD_AR_BC_LIFECYCLE_rad0017 1\n\n",
               "BC_VTP14_N3_SELECT", "only this wrapper (and libr3's copy) selects the owned sections"),
     ),
 )
