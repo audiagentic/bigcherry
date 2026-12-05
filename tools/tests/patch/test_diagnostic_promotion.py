@@ -6,7 +6,6 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import mock
 
 from bigcherry.patch import gates, profile_evidence, registry
 
@@ -38,12 +37,10 @@ class DiagnosticPromotionTests(unittest.TestCase):
             self.assertEqual(loaded.document()["tier"], "diagnostic")
             self.assertEqual(tuple(loaded.document()["checks"]), ("activation", "mechanics"))
             self.assertEqual(profile_evidence.verify(
-                package, patch_id=_PATCH_ID, pinned_ref="pin",
-                subject_digest="digest", tier="diagnostic",
+                package, patch_id=_PATCH_ID, tier="diagnostic",
             ).problems, ())
             self.assertTrue(profile_evidence.verify(
-                package, patch_id=_PATCH_ID, pinned_ref="pin",
-                subject_digest="digest",
+                package, patch_id=_PATCH_ID,
             ).problems)
             self.assertTrue(profile_evidence.problems(_record(activation="")))
             self.assertTrue(profile_evidence.problems(
@@ -65,19 +62,18 @@ class DiagnosticPromotionTests(unittest.TestCase):
                 promotion_state="diagnostic", descriptor=descriptor,
                 patches_dir=root, pinned_ref="pin",
             )
-            with mock.patch.object(gates.patch_evidence, "patch_validation_subject_digest", return_value="digest"):
-                self.assertEqual(gates.evaluate_evidence_gate(context).status, gates.GateStatus.FAIL)
-                profile_evidence.write(package, _record())
-                good = gates.evaluate_evidence_gate(context)
-                self.assertEqual(good.status, gates.GateStatus.PASS)
-                self.assertIn(gates.DIAGNOSTIC_EVIDENCE_DETAIL, good.detail)
-                with self.assertRaisesRegex(ValueError, "activation"):
-                    profile_evidence.write(package, _record(activation=""))
-                record_path = profile_evidence.record_path(package)
-                malformed = json.loads(record_path.read_text())
-                malformed["checks"]["activation"] = ""
-                record_path.write_text(json.dumps(malformed))
-                self.assertEqual(gates.evaluate_evidence_gate(context).status, gates.GateStatus.FAIL)
+            self.assertEqual(gates.evaluate_evidence_gate(context).status, gates.GateStatus.FAIL)
+            profile_evidence.write(package, _record())
+            good = gates.evaluate_evidence_gate(context)
+            self.assertEqual(good.status, gates.GateStatus.PASS)
+            self.assertIn(gates.DIAGNOSTIC_EVIDENCE_DETAIL, good.detail)
+            with self.assertRaisesRegex(ValueError, "activation"):
+                profile_evidence.write(package, _record(activation=""))
+            record_path = profile_evidence.record_path(package)
+            malformed = json.loads(record_path.read_text())
+            malformed["checks"]["activation"] = ""
+            record_path.write_text(json.dumps(malformed))
+            self.assertEqual(gates.evaluate_evidence_gate(context).status, gates.GateStatus.FAIL)
 
     def test_g5_requires_diagnostic_tier_and_upstream_gates(self):
         context = SimpleNamespace(

@@ -7,8 +7,8 @@ name = "libr2"
 engine = "radiance"
 targets = ["gfx1030"]
 # the rewrite rules and units.txt are written against this revision's libr4d and refuse any other.
-built-against = "fe12b49a610b6b7f57f747a84369441a258fabe3"
-outputs = ["kernels/libr2.so"]
+built-against = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
+outputs = ["kernels/libr2.so", "kernels/libr2_generic.so"]
 
 # How the build lane builds it: CMake against the engine installed from the lane's own build (CMAKE_PREFIX_PATH) and the lane's
 # materialised source ({engine_source}); outputs are copied into the engine's runtime home.
@@ -32,4 +32,4 @@ patch-provided-files = []
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 46
+abi-version = 47

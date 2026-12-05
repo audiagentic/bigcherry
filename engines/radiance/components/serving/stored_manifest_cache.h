@@ -20,6 +20,7 @@ struct StaticResolutionInputs {
     nlohmann::json ordered_devices;         // BDF, architecture, ordinal, total VRAM; no free/claimable room
     std::string model_digest; // model_stat_identity(): path, size and mtime
     std::string power_profile;
+    nlohmann::json defaults = nlohmann::json::object(); // schema_defaults(): members at these do not count as inputs
     std::map<std::string, std::string> file_digests; // role -> content identity (never a path): config, site, calibration, heat, lab evidence
 };
 

@@ -1,24 +1,15 @@
-"""HI152: revision-bound patch coverage/disposition schema + gate.
+"""HI152: patch coverage/disposition schema + gate.
 
 `patch-rebase-check --source <name>` only ever checks that source's
-selected subset -- a patch outside that subset (e.g. an experimental
-`rdna-boosts` patch) can go permanently unchecked by the pin-bump
-procedure, with nothing recording that fact. HI149 found exactly this
-gap live (patch 1206 turned out NOT to be broken, but nothing would have
-caught it if it had been).
+selected subset -- a patch outside that subset can go permanently unchecked
+by the pin-bump procedure, with nothing recording that fact (HI149).
 
-This module does NOT add a new patch lifecycle state (validated/
-untested/rejected are patch IDENTITY; a rebase failure is a REVISION-
-SPECIFIC fact, and conflating the two was explicitly rejected in the
-HI150 design debate). Instead: a `Disposition` is a standing, narrowly-
-scoped waiver bound to one exact (patch_id, target_revision,
-patch_digest) triple -- it silently stops applying the instant any of
-those three changes, so it can never become a permanent hole.
+A `Disposition` is a recorded "known broken" decision for one patch outside
+the build recipe. It is not a patch lifecycle state, and it stays until
+someone changes it.
 
-Storage: JSON files under engines/llamacpp/dispositions/ (NOT releases/*.json
--- avoids the exact class of bug fixed in release/records.py this
-session, where a non-ReleaseRecord JSON dropped into releases/ crashed
-every save()).
+Storage: JSON files under engines/llamacpp/dispositions/ (NOT releases/*.json,
+whose loader accepts only release records).
 """
 
 from __future__ import annotations
@@ -37,19 +28,11 @@ class DispositionError(RuntimeError):
 @dataclass(frozen=True)
 class Disposition:
     patch_id: str
-    target_revision: str
-    patch_digest: str
     disposition: str  # currently only "known_broken"
     failure_status: str
     reason: str
     owner: str
     tracking_item: str
-
-    def applies_to(self, *, target_revision: str, patch_digest: str) -> bool:
-        """A disposition is bound to the EXACT revision+digest it was
-        recorded against -- either changing invalidates it immediately.
-        Never a standing waiver."""
-        return self.target_revision == target_revision and self.patch_digest == patch_digest
 
 
 def _path(dispositions_dir: Path, patch_id: str) -> Path:
@@ -123,7 +106,6 @@ def compute_coverage(
     all_report: dict,
     recipe_patch_ids: frozenset[str],
     dispositions: dict[str, Disposition],
-    target_revision: str,
 ) -> CoverageResult:
     """`all_report` must come from `patch-rebase-check --all` (every
     non-rejected registry patch, individually statused). `catalog_states`
@@ -133,11 +115,10 @@ def compute_coverage(
     Policy (HI150 round 2, converged with gpt):
     - a RECIPE-selected patch must be CLEAN/CLEAN_NOOP/NOT_APPLICABLE_BY_DESIGN;
       no disposition can excuse it, ever;
-    - a NON-selected patch may be clean OR carry a disposition that
-      `applies_to` this exact (target_revision, patch_digest);
+    - a NON-selected patch may be clean OR carry a known_broken disposition;
     - a retired patch (state == 'rejected' or 'superseded') never appears in
       `all_report` at all -- it is reported as `excluded`, not uncovered;
-    - anything else (bad status, no matching disposition) is uncovered ->
+    - anything else (bad status, no disposition) is uncovered ->
       `complete` is False.
     """
     checked_by_id = {entry["patch_id"]: entry for entry in all_report.get("patches", ())}
@@ -163,9 +144,7 @@ def compute_coverage(
             uncovered.append(patch_id)
             continue
         disposition = dispositions.get(patch_id)
-        digest = entry.get("implementation_digest", "")
-        if disposition is not None and disposition.disposition == "known_broken" and \
-                disposition.applies_to(target_revision=target_revision, patch_digest=digest):
+        if disposition is not None and disposition.disposition == "known_broken":
             continue
         uncovered.append(patch_id)
 

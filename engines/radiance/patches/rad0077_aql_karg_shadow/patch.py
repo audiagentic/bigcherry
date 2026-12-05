@@ -21,39 +21,14 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="--aql
 ))
 
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="--aql-karg-shadow option", edits=(
-    _edit("karg-shadow-help",
-          '    { "--max-num-batched-tokens", "N",  "the largest token count one step may carry" },\n',
-          '    { "--aql-karg-shadow",    "MODE",   "on keeps a host copy of every launch\'s kernel arguments and,\\n"\n'
-          '                                        "when a queue faults, says where the card read other bytes\\n"\n'
-          '                                        "(diagnostic; off by default)" }, /* BC_RSC26_KARG_SHADOW_HELP */\n'
-          '    { "--aql-host-kargs",     "MODE",   "on keeps every queue\'s kernel-argument ring in pinned host\\n"\n'
-          '                                        "memory, as a card with a small PCI window gets (the card reads\\n"\n'
-          '                                        "each launch\'s arguments over the link; off by default)" },\n'
-          '    { "--max-num-batched-tokens", "N",  "the largest token count one step may carry" },\n',
-          "BC_RSC26_KARG_SHADOW_HELP", "the help entry, before --max-num-batched-tokens"),
-    _edit("karg-shadow-parse",
-          '        else if (S("--p2p")) {\n',
-          '        else if (S("--aql-karg-shadow")) { /* BC_RSC26_KARG_SHADOW_PARSE */\n'
-          '            if (!(v = need(i))) return RAD_E_INVAL;\n'
-          '            if      (!std::strcmp(v, "on"))  c->aql_karg_shadow = true;\n'
-          '            else if (!std::strcmp(v, "off")) c->aql_karg_shadow = false;\n'
-          '            else { RAD_ERR("--aql-karg-shadow takes on or off, not \'%s\'", v); return RAD_E_INVAL; }\n'
-          '        }\n'
-          '        else if (S("--aql-host-kargs")) {\n'
-          '            if (!(v = need(i))) return RAD_E_INVAL;\n'
-          '            if      (!std::strcmp(v, "on"))  c->aql_host_kargs = true;\n'
-          '            else if (!std::strcmp(v, "off")) c->aql_host_kargs = false;\n'
-          '            else { RAD_ERR("--aql-host-kargs takes on or off, not \'%s\'", v); return RAD_E_INVAL; }\n'
-          '        }\n'
-          '        else if (S("--p2p")) {\n',
-          "BC_RSC26_KARG_SHADOW_PARSE", "the parser, before --p2p"),
-    _edit("karg-shadow-explain",
-          '    { "--max-num-batched-tokens", [](const Config& c) { return num(c.max_tok); } },\n',
-          '    { "--aql-karg-shadow",    [](const Config& c) { /* BC_RSC26_KARG_SHADOW_EXPLAIN */\n'
-          '          return std::string(c.aql_karg_shadow ? "on" : "off"); } },\n'
-          '    { "--aql-host-kargs",     [](const Config& c) { return std::string(c.aql_host_kargs ? "on" : "off"); } },\n'
-          '    { "--max-num-batched-tokens", [](const Config& c) { return num(c.max_tok); } },\n',
-          "BC_RSC26_KARG_SHADOW_EXPLAIN", "the explain table, before --max-num-batched-tokens"),
+    _edit("karg-shadow-option",
+          '        opt_int("--max-num-batched-tokens", "N", "the largest token count one step may carry",\n',
+          '        opt_bool("--aql-karg-shadow", "MODE", /* BC_RSC26_KARG_SHADOW_OPTION */\n'
+          '                "on keeps a host copy of every launch\'s kernel arguments and,\\n"\n'
+          '                "when a queue faults, says where the card read other bytes\\n"\n'
+          '                "(diagnostic; off by default)", &Config::aql_karg_shadow, "on", "off"),\n'
+          '        opt_int("--max-num-batched-tokens", "N", "the largest token count one step may carry",\n',
+          "BC_RSC26_KARG_SHADOW_OPTION", "the option table entry, before --max-num-batched-tokens"),
 ))
 
 CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", description="--aql-karg-shadow parsing", edits=(

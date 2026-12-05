@@ -127,10 +127,6 @@ source/recipe membership.
 
 For a known_broken disposition additionally require:
 
-exact target revision full SHA;
-
-exact patch implementation digest;
-
 observed failure status;
 
 reason;
@@ -344,17 +340,7 @@ Current disposition mechanism supports only:
 
 known_broken
 
-It is bound to the exact triple:
-
-patch ID;
-
-target revision;
-
-patch digest.
-
-Changing revision or patch digest invalidates the disposition automatically.
-
-A disposition is NOT a standing waiver.
+It stays until someone changes it; clear it when the patch is repaired.
 
 Recipe-selected patches may not use a disposition to excuse a failing rebase status.
 
@@ -364,8 +350,6 @@ For a non-recipe patch, after explicit human/agent decision, record:
 
 PYTHONPATH=tools python -m bigcherry patch-disposition set \
   --patch-id <patch-id> \
-  --revision <full-upstream-sha> \
-  --digest <implementation-digest> \
   --failure-status <status> \
   --reason "<reason>" \
   --owner <owner> \
@@ -451,8 +435,6 @@ PYTHONPATH=tools python -m bigcherry --engine llamacpp patch-rebase-check --all 
 
 PYTHONPATH=tools python -m bigcherry patch-disposition set \
   --patch-id <patch-id> \
-  --revision <full-sha> \
-  --digest <implementation-digest> \
   --failure-status <status> \
   --reason "<reason>" \
   --owner <owner> \
@@ -475,8 +457,6 @@ evidence status is unknown or does not qualify and the request assumes qualifica
 dependency/source-selection impact has not been assessed;
 
 a recipe-selected patch is being proposed for a known-broken waiver;
-
-target revision/digest for a disposition is not exact;
 
 requested demotion gives no reason beyond a pin bump or digest change (ask whether a rerun is actually wanted);
 

@@ -13,7 +13,6 @@ from bigcherry.release import runtime_assets as assets
 
 ACTUAL_BUILD_INPUTS_TREE = cb.build_inputs_tree
 ACTUAL_TAGGED_BUILD_INPUTS_TREE = cb.tagged_build_inputs_tree
-ACTUAL_RELEASE_TARGET = assets.release_target
 
 ROOT = Path(__file__).resolve().parents[2]
 TAG = "bc-radiance-1170.12.0"
@@ -81,53 +80,23 @@ class CiBundleTests(unittest.TestCase):
         tagged_key.start()
         self.addCleanup(tagged_key.stop)
         self.addCleanup(self.temp.cleanup)
-        # Most packaging fixtures model their declared release tags without a Git checkout.
-        target = mock.patch.object(assets, "release_target", side_effect=lambda root, tag=None: ACTUAL_RELEASE_TARGET(root))
-        target.start()
-        self.addCleanup(target.stop)
         self.serving_release()
 
     def policy(self):
-        return cb._payload_key(ACTUAL_RELEASE_TARGET(self.root), assets.NATIVE_RELEASE_PROFILES)
+        return cb._payload_key(assets.release_target(), assets.NATIVE_RELEASE_PROFILES)
 
     def serving_release(self):
-        """The release inputs every Radiance release has: the committed contract fingerprints, every shipped
-        config YAML, and a build whose engine and owner both use edition 3 with those fingerprints."""
-        fingerprint = self.root / assets.SERVING_FINGERPRINT
-        fingerprint.parent.mkdir(parents=True, exist_ok=True)
-        fingerprint.write_text(f"schema sha256:{'1' * 64}\nsemantics sha256:{'2' * 64}\n")
+        """The release inputs every Radiance release has: every shipped config YAML, and a build whose engine and
+        owner both use edition 3."""
         for name in assets.NATIVE_RELEASE_PROFILES:
             (self.root / "engines/radiance/configs" / name).write_text("cards: [0]\nmodels: {tiny: {model: tiny.rad}}\n")
         owner = self.build / "components/serving"
-        for directory, generated in ((self.build, self.build / "core/bc-serving-generated/v3"),
-                                     (owner, owner / "bc-serving-generated/v3")):
+        for directory in (self.build, owner):
             directory.mkdir(parents=True, exist_ok=True)
             (directory / "CMakeCache.txt").write_text("BC_SERVING_CONTRACT_VERSION:STRING=3\n")
-            generated.mkdir(parents=True, exist_ok=True)
-            (generated / "contract.fingerprint").write_bytes(fingerprint.read_bytes())
         (owner / "bin").mkdir(exist_ok=True)
         (owner / "bin/bc-serve").write_bytes((self.build / "radiance_home/bin/bc-serve").read_bytes())
         return self.root / "engines/radiance/configs" / NATIVE_PROFILE
-
-    def test_release_target_reads_the_committed_fingerprints_of_a_tag(self):
-        def git(*args):
-            subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True)
-
-        git("init", "-q")
-        git("add", assets.RECIPES)
-        git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "recipes")
-        git("tag", TAG)
-        self.serving_release()
-        git("add", assets.SERVING_FINGERPRINT)
-        git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "contract")
-        tagged = "bc-radiance-20200.0.0"
-        git("tag", tagged)
-        with self.assertRaisesRegex(assets.BundleError, "missing .*contract.fingerprint at release tag"):
-            ACTUAL_RELEASE_TARGET(self.root, TAG)
-        target = ACTUAL_RELEASE_TARGET(self.root, tagged)
-        self.assertEqual(target.lane, assets.RELEASE_LANE)
-        self.assertEqual(target.profiles, assets.NATIVE_RELEASE_PROFILES)
-        self.assertEqual((target.schema_fingerprint, target.semantic_fingerprint), ("sha256:" + "1" * 64, "sha256:" + "2" * 64))
 
     def test_pack_requires_matched_engine_owner_and_profile(self):
         opts = {"root": self.root, "work_root": self.work, "sdk": self.sdk}
@@ -135,8 +104,6 @@ class CiBundleTests(unittest.TestCase):
         native_tag = "bc-radiance-20200.0.0"
         engine_cache = self.build / "CMakeCache.txt"
         owner_cache = self.build / "components/serving/CMakeCache.txt"
-        engine_fingerprint = self.build / "core/bc-serving-generated/v3/contract.fingerprint"
-        owner_fingerprint = self.build / "components/serving/bc-serving-generated/v3/contract.fingerprint"
         engine_cache.write_text("BC_SERVING_CONTRACT_VERSION:STRING=2\n")
         owner_cache.write_text("BC_SERVING_CONTRACT_VERSION:STRING=2\n")
         with self.assertRaisesRegex(assets.BundleError, "edition 3 in the engine"):
@@ -145,11 +112,6 @@ class CiBundleTests(unittest.TestCase):
         with self.assertRaisesRegex(assets.BundleError, "edition 3 in the owner"):
             cb.pack_and_verify(native_tag, **opts)
         owner_cache.write_text("BC_SERVING_CONTRACT_VERSION:STRING=3\n")
-        good_fingerprint = owner_fingerprint.read_bytes()
-        owner_fingerprint.write_text("mismatched fingerprint\n")
-        with self.assertRaisesRegex(assets.BundleError, "generated owner serving fingerprint differs"):
-            cb.pack_and_verify(native_tag, **opts)
-        owner_fingerprint.write_bytes(good_fingerprint)
         linked_owner = self.build / "components/serving/bin/bc-serve"
         linked_owner.write_bytes(b"stale owner")
         with self.assertRaisesRegex(assets.BundleError, "staged bc-serve differs"):
@@ -162,12 +124,10 @@ class CiBundleTests(unittest.TestCase):
         profile.write_bytes(content)
 
         receipt = cb.pack_and_verify(native_tag, **opts)
-        target = ACTUAL_RELEASE_TARGET(self.root)
+        target = assets.release_target()
         self.assertIn(f"configs/{NATIVE_PROFILE}", receipt["file_names"])
         self.assertEqual(receipt["serving_contract"], {
             "edition": 3, "lane": assets.RELEASE_LANE,
-            "schema_fingerprint": target.schema_fingerprint,
-            "semantic_fingerprint": target.semantic_fingerprint,
             "engine_sha256": assets.digest(self.build / "bin/radiance"),
             "owner_sha256": assets.digest(self.build / "radiance_home/bin/bc-serve"),
         })
@@ -186,6 +146,9 @@ class CiBundleTests(unittest.TestCase):
         reused = {**receipt, "release_tag": reused_tag, "reused_from": native_tag}
         record.write_text(json.dumps(reused))
         self.assertEqual(self.verify_staged(reused_tag, stage), reused)
+        # A receipt from a schema that also recorded other members still installs; only what is read is compared.
+        self.assertFalse(assets.contract_mismatch({**receipt["serving_contract"], "extra": "1"}, receipt["serving_contract"]))
+        self.assertTrue(assets.contract_mismatch({**receipt["serving_contract"], "edition": 2}, receipt["serving_contract"]))
         reused["serving_contract"] = {**receipt["serving_contract"], "owner_sha256": "0" * 64}
         record.write_text(json.dumps(reused))
         with self.assertRaisesRegex(assets.BundleError, "mismatch: serving_contract"):

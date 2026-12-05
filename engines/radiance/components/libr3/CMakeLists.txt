@@ -177,11 +177,12 @@ add_executable(r3_selftest EXCLUDE_FROM_ALL
   ${r4d}/r4d_selftest.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/r3_wmma_perf.hip)
 target_link_libraries(r3_selftest PRIVATE radiance::abi ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME})
-target_include_directories(r3_selftest PRIVATE ${r4d} $ENV{ROCM_PATH}/include)
+# The selftest includes "../tests/selftest_util.h", beside libr4d in the source tree: the copy resolves it from there.
+target_include_directories(r3_selftest PRIVATE ${r4d} ${RADIANCE_SRC}/libr4d $ENV{ROCM_PATH}/include)
 target_compile_definitions(r3_selftest PRIVATE __HIP_PLATFORM_AMD__)
 set_property(TARGET r3_selftest PROPERTY HIP_ARCHITECTURES ${R3_TARGETS})
 
-target_include_directories(libr3 PRIVATE ${RADIANCE_SRC}/abi ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
+target_include_directories(libr3 PRIVATE ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/kernelcommon ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -214,3 +215,6 @@ if(BUILD_TESTING)
     COMMAND ${CMAKE_COMMAND} -DNM=${R3_NM} -DLIBRARY=$<TARGET_FILE:libr3>
       -P ${CMAKE_CURRENT_SOURCE_DIR}/helper_config_exports_test.cmake)
 endif()
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/bc_generic.cmake)
+bc_add_generic(libr3_generic "${R3_TARGETS}")

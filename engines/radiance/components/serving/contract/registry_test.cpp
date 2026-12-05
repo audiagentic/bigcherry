@@ -1,5 +1,5 @@
 // bc_contract_test: the registry loader refuses what the contract forbids, naming the fault, and the emitters keep
-// their promises (fingerprint ignores documentation, patch defs are partial, the real registry loads).
+// their promises (patch defs are partial, the real registry loads).
 #include "registry.h"
 
 #include <cstdio>
@@ -181,9 +181,9 @@ void refused(const std::string& text, const std::string& needle, const std::stri
 //
 // The registry is the one authoritative description of the managed enum, but the engine parser it binds to lives in
 // the pinned source tree (BC_CONTRACT_RADIANCE_SRC, the same tree bc_contract_check reads for defaults): the positive
-// literals of the --kv-cache-dtype branch in core/config.cpp, plus the managed packed-layout names of the
+// literals of parse_kv_cache_dtype in core/config.cpp, plus the managed packed-layout names of the
 // RAD_KV_LAYOUTS table in abi/rad_builder.h. No engine option enumerates the accepted values, so the guard compares
-// the managed enum against exactly those pinned positive branches. It does not make the schema equal to pristine
+// the managed enum against exactly those pinned literals. It does not make the schema equal to pristine
 // upstream: every parser value must be managed or a documented omission below, every managed value must still parse,
 // and the managed packed additions stay in the enum.
 
@@ -290,35 +290,45 @@ bool resolver_schema_values(const std::string& serving_cpp, std::set<std::string
     return true;
 }
 
-// Recognize the entire pinned rejection/admission branch, not arbitrary mentions of
-// strcmp (comments, diagnostics and unrelated comparisons are not admission).
-// Whitespace may vary. Any semantic reshaping needs an explicit guard review.
+// The values core/config.cpp admits for --kv-cache-dtype: the option table binds the flag to parse_kv_cache_dtype once,
+// and that function refuses what is none of its literals and no packed layout name. Another shape fails.
 bool parser_positive_literals(const std::string& config_cpp, std::set<std::string>* out, std::string* why) {
     const std::string code = code_text(config_cpp);
-    const std::regex branch(R"rx(else\s+if\s*\(\s*S\s*\(\s*"--kv-cache-dtype"\s*\)\s*\)\s*\{([^{}]*\{[^{}]*\}[^{}]*)\})rx");
-    std::smatch match;
-    if (!std::regex_search(code, match, branch)) {
-        *why = "missing or reshaped --kv-cache-dtype branch";
+    // In the table, only string literals (the metavariable and help) stand between the flag and the function.
+    const std::string flag = "opt_custom(\"--kv-cache-dtype\"", function = "parse_kv_cache_dtype";
+    const size_t entry = code.find(flag);
+    size_t next = entry == std::string::npos ? code.size() : entry + flag.size();
+    while (next < code.size()) {
+        if (code[next] == '"') {
+            for (++next; next < code.size() && code[next] != '"'; ++next)
+                if (code[next] == '\\') ++next;
+            ++next;
+        } else if (code[next] == ',' || std::isspace(static_cast<unsigned char>(code[next]))) {
+            ++next;
+        } else {
+            break;
+        }
+    }
+    if (next >= code.size() || code.find(flag, entry + 1) != std::string::npos ||
+        code.compare(next, function.size() + 1, function + ",") != 0) {
+        *why = "the option table does not bind --kv-cache-dtype to parse_kv_cache_dtype exactly once";
         return false;
     }
-    const std::string body = match[1];
-    const std::string tail = match.suffix();
-    if (std::regex_search(tail, branch)) {
-        *why = "duplicate KV parser branch";
+    const size_t at = code.find("bool parse_kv_cache_dtype(");
+    const size_t end = at == std::string::npos ? at : code.find("\n}", at);
+    if (end == std::string::npos) {
+        *why = "no parse_kv_cache_dtype function";
         return false;
     }
-    const std::string cmp = R"rx(std::strcmp\s*\(\s*v\s*,\s*"([a-z0-9_]+)"\s*\))rx";
-    const std::regex admission(
-        R"rx(\s*if\s*\(\s*!\s*\(\s*v\s*=\s*need\s*\(\s*i\s*\)\s*\)\s*\)\s*return\s+RAD_E_INVAL\s*;\s*if\s*\(\s*((?:)rx" + cmp +
-        R"rx(\s*&&\s*)+)rad_kvq_from_name\s*\(\s*v\s*\)\s*==\s*RAD_KVQ_NONE\s*\)\s*\{\s*RAD_ERR\s*\(\s*"(?:[^"\\]|\\.)*"\s*,\s*v\s*\)\s*;\s*return\s+RAD_E_INVAL\s*;\s*\}\s*c\s*->\s*kv_cache_dtype\s*=\s*v\s*;\s*)rx");
-    if (!std::regex_match(body, match, admission)) {
-        *why = "unrecognized KV rejection predicate or admission assignment";
+    const std::string body = code.substr(at, end - at);
+    if (!std::regex_search(body, std::regex(R"rx(rad_kvq_from_name\s*\(\s*v\s*\)\s*==\s*RAD_KVQ_NONE\s*\)\s*\{[^}]*return false;)rx")) ||
+        body.find("c->kv_cache_dtype = v;") == std::string::npos) {
+        *why = "parse_kv_cache_dtype no longer refuses unknown names and assigns the value";
         return false;
     }
-    const std::string predicate = match[1];
-    const std::regex literal(cmp);
-    for (std::sregex_iterator it(predicate.begin(), predicate.end(), literal), end; it != end; ++it)
-        out->insert((*it)[1]);
+    const std::regex literal(R"rx(std::strcmp\s*\(\s*v\s*,\s*"([a-z0-9_]+)"\s*\)\s*&&)rx");
+    for (std::sregex_iterator it(body.begin(), body.end(), literal), done; it != done; ++it) out->insert((*it)[1]);
+    if (out->empty()) *why = "parse_kv_cache_dtype admits no literal names";
     return !out->empty();
 }
 
@@ -360,7 +370,7 @@ void kv_cache_dtype_parser_guard(const bc::contract::Registry& reg) {
     const std::string config = read_engine_file(std::string(BC_CONTRACT_RADIANCE_SRC) + "/core/config.cpp", &why);
     why.clear();
     const bool parser_ok = parser_positive_literals(config, &literals, &why);
-    check(parser_ok, "the parser branch is intact: " + why);
+    check(parser_ok, "the engine parser is intact: " + why);
     check(packed_layout_names(&packed), "the pinned packed layout table and lookup agree");
     std::set<std::string> parser = literals;
     parser.insert(packed.begin(), packed.end());
@@ -421,9 +431,6 @@ doc = "Owner-requested target."
               "owner default is generated as a named constant");
         check(bc::contract::emit_fields_md(policy).find("Owner-requested target") != std::string::npos,
               "owner default rationale is generated into the field reference");
-        check(bc::contract::fingerprint(policy) == bc::contract::fingerprint(r) &&
-              bc::contract::semantic_fingerprint(policy) == bc::contract::semantic_fingerprint(r),
-              "owner policy defaults preserve frozen resolved wire identity");
         refused(kBase + owner + owner, "duplicate owner setting", "owner setting names are unique");
         refused(kBase + owner + "extra = 1\n", "unknown key", "owner setting keys are closed");
     }
@@ -445,14 +452,6 @@ doc = "Owner-requested target."
               types.find("std::optional<bool> on;") != std::string::npos &&
               types.find("enum class CalibrationKey : uint8_t { kABMib };") != std::string::npos,
           "typed model: optional members, patch members optional, calibration keys");
-
-    // the fingerprint follows what validates, not the documentation
-    bc::contract::Registry docs, bound;
-    check(bc::contract::load_registry(replaced("doc = \"A count.\"", "doc = \"Another count.\""), "t", &docs, &why),
-          "doc edit loads");
-    check(bc::contract::load_registry(replaced("minimum = 0\n", "minimum = 1\n"), "t", &bound, &why), "bound edit loads");
-    check(bc::contract::fingerprint(docs) == bc::contract::fingerprint(r), "a doc edit keeps the fingerprint");
-    check(bc::contract::fingerprint(bound) != bc::contract::fingerprint(r), "a bound edit changes the fingerprint");
 
     refused(replaced("minimum = 0\n", "minimum = 0.5\n"), "non-integer number", "a float bound");
     refused(replaced("kind = \"integer\"", "kind = \"number\""), "integers only", "a number type");
@@ -483,40 +482,8 @@ doc = "Owner-requested target."
             "an unknown class");
     refused(replaced("value_ref = \"uint\"", "value_ref = \"nat\""), "names no def", "a calibration value of no def");
 
-    // review of #535: the fingerprint follows literal const data inside constraints, not annotations; the semantic
-    // fingerprint also follows classes and bindings
-    {
-        const std::string with_a = replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                            "cpp = \"Spec\"\nconstraints = '[{\"not\": {\"const\": {\"description\": \"A\"}}}]'\ndoc = \"Spec.\"");
-        const std::string with_b = replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                            "cpp = \"Spec\"\nconstraints = '[{\"not\": {\"const\": {\"description\": \"B\"}}}]'\ndoc = \"Spec.\"");
-        bc::contract::Registry a, b, titled, classed;
-        check(bc::contract::load_registry(with_a, "t", &a, &why) && bc::contract::load_registry(with_b, "t", &b, &why),
-              "const fixtures load: " + why);
-        check(bc::contract::fingerprint(a) != bc::contract::fingerprint(b),
-              "a change to object-valued const data changes the fingerprint");
-        check(bc::contract::load_registry(replaced("title = \"test\"", "title = \"renamed\""), "t", &titled, &why), "title");
-        check(bc::contract::fingerprint(titled) == bc::contract::fingerprint(r) &&
-                  bc::contract::semantic_fingerprint(titled) == bc::contract::semantic_fingerprint(r),
-              "a title change keeps both fingerprints");
-        check(bc::contract::load_registry(replaced("class = \"policy\"", "class = \"derived\""), "t", &classed, &why), "class");
-        check(bc::contract::fingerprint(classed) == bc::contract::fingerprint(r) &&
-                  bc::contract::semantic_fingerprint(classed) != bc::contract::semantic_fingerprint(r),
-              "a class change keeps the schema fingerprint and changes the semantic one");
-    }
     refused(replaced("kind = \"ServingManifest\"\ncontract_version", "kind = \"ChangedManifest\"\ncontract_version"),
             "[contract] identity", "a [contract] kind that is not the document's /kind");
-    {
-        bc::contract::Registry ca, cb;
-        check(bc::contract::load_registry(replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                                   "cpp = \"Spec\"\nconstraints = '[{\"contentSchema\": {\"description\": \"A\"}}]'\ndoc = \"Spec.\""),
-                                          "t", &ca, &why) &&
-                  bc::contract::load_registry(replaced("cpp = \"Spec\"\ndoc = \"Spec.\"",
-                                                       "cpp = \"Spec\"\nconstraints = '[{\"contentSchema\": {\"description\": \"B\"}}]'\ndoc = \"Spec.\""),
-                                              "t", &cb, &why),
-              "contentSchema fixtures load: " + why);
-        check(bc::contract::fingerprint(ca) == bc::contract::fingerprint(cb), "an annotation inside contentSchema is stripped");
-    }
     refused(replaced("value_ref = \"uint\"", "value_ref = \"group\""), "integer or string def",
             "a calibration value referring to an object def");
     refused(kBase + "\n[[field]]\npath = \"/spec/t\"\nkind = \"array\"\nitem_kind = \"tuple\"\ntuple = [\"group\", \"uint\"]\n"
@@ -593,9 +560,6 @@ doc = "Owner-requested target."
         refused(sw("radiance_switch = true\n" + one), "needs a radiance_option", "a switch with no binding");
         bc::contract::Registry plain;
         check(bc::contract::load_registry(sw(bind + one), "t", &plain, &why), "the same field without the switch loads: " + why);
-        check(bc::contract::semantic_fingerprint(d) != bc::contract::semantic_fingerprint(plain),
-              "the switch is contract semantics: the semantic fingerprint moves");
-        check(bc::contract::fingerprint(d) == bc::contract::fingerprint(plain), "and the validation schema does not");
         check(bc::contract::emit_types(d).find("\"--flag\", \"Config.flag\", true,") != std::string::npos, "the field table carries the switch");
     }
 
@@ -609,10 +573,6 @@ doc = "Owner-requested target."
         bc::contract::Registry d;
         check(bc::contract::load_registry(with("default = 7\ndefault_source = \"setting:R3_SOME_COUNT\"\n"), "t", &d, &why),
               "a default on a ref to an integer def loads: " + why);
-        check(bc::contract::fingerprint(d) == bc::contract::fingerprint(r),
-              "a default is an annotation: the validation fingerprint does not move");
-        check(bc::contract::semantic_fingerprint(d) != bc::contract::semantic_fingerprint(r),
-              "but it is contract semantics: the semantic fingerprint does");
         const auto schema2 = nlohmann::json::parse(bc::contract::emit_schema(d));
         check(schema2["properties"]["spec"]["properties"]["n"]["default"] == 7, "the schema carries the default");
         check(bc::contract::emit_types(d).find("\"7\", \"setting:R3_SOME_COUNT\"") != std::string::npos,
@@ -726,7 +686,7 @@ doc = "Owner-requested target."
     if (failures) return 1;
     kv_cache_dtype_parser_guard(real);
     if (failures) return 1;
-    check(bc::contract::generate_all(real).size() == 6, "six generated files");
+    check(bc::contract::generate_all(real).size() == 5, "five generated files");
     if (failures) return 1;
     std::printf("ok\n");
     return 0;

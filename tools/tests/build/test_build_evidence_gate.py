@@ -52,7 +52,7 @@ patch-sets = ["valid", "experimental"]
             outcome = build_evidence.evaluate_source(
                 engine="radiance", cfg=self.cfg, source_name="radiance",
                 patches_dir=self.root, pinned_ref="v1.17.0",
-                resolved_base_revision="a" * 40, mode=mode,
+                mode=mode,
             )
         self.assertEqual(shared.call_count, 2)
         self.assertEqual(tuple(c.args[0].intent for c in shared.call_args_list),
@@ -78,22 +78,6 @@ patch-sets = ["valid", "experimental"]
         self.assertIn("evidence gate skipped for set experimental (required-state untested)",
                       build_evidence.report_lines(outcome))
 
-    def test_provenance_notes_are_logged_and_do_not_fail(self):
-        passed = gates.GateResult(gates.GateId.G4, gates.GateStatus.PASS,
-                                  "evidence", "patch.catalog")
-        noted = gates.GateResult(gates.GateId.G4, gates.GateStatus.PASS,
-                                 "evidence", "patch.catalog",
-                                 (gates.EVIDENCE_NOTE_PREFIX + "evidence recorded at pin v1.14.0 (now v1.17.0)",))
-        result = self._evaluate({"rad0002_moe_remote_handoff": noted,
-                                 "rad0008_hc_upmix_rt_sweep": passed})
-        self.assertFalse(result.failed)
-        self.assertEqual(result.record()["notes"],
-                         [{"patch": "rad0002_moe_remote_handoff",
-                           "note": "evidence recorded at pin v1.14.0 (now v1.17.0)"}])
-        self.assertNotIn("carried_forward", result.record())
-        self.assertIn("evidence note: rad0002_moe_remote_handoff: evidence recorded at pin v1.14.0 (now v1.17.0)",
-                      build_evidence.report_lines(result))
-
     def test_pending_warning_is_also_saved_in_build_summary_and_enforced_fails_pre_materialize(self):
         (self.root / "config").mkdir()
         (self.root / "config" / "release.toml").write_text("release fixture\n")
@@ -107,7 +91,7 @@ patch-sets = ["valid", "experimental"]
             "radiance", "radiance", "v1.17.0",
             "pending-requalification", tuple(self.descriptors),
             (("rad0002_moe_remote_handoff", "missing evidence"),),
-            (), (("experimental", "untested"),))
+            (("experimental", "untested"),))
         fake_logs = SimpleNamespace(
             lane="some-lane", summary={"lanes": {"some-lane": {}}}, save=MagicMock())
         token = logs.current.set(fake_logs)
@@ -124,7 +108,7 @@ patch-sets = ["valid", "experimental"]
                 patch.object(lane.build_evidence, "evaluate_source",
                              return_value=build_evidence.EvidenceAudit(
                                  audit.engine, audit.source, audit.pin, mode,
-                                 audit.validated, audit.failed, audit.notes, audit.skipped)),
+                                 audit.validated, audit.failed, audit.skipped)),
                 patch.object(lane.campaign_plan, "materialize_stage_graph",
                              side_effect=LookupError("beyond the gate")),
                 patch.object(lane.campaign_build, "materialize_source") as materializer,
@@ -177,11 +161,11 @@ class PinBumpEvidencePhaseTests(unittest.TestCase):
             failures = (("rad0002_moe_remote_handoff", "stale record"),)
             base = build_evidence.EvidenceAudit(
                 "radiance", "radiance", "v1.17.0", "enforced",
-                ("rad0002_moe_remote_handoff",), failures, (), ())
+                ("rad0002_moe_remote_handoff",), failures, ())
             def evaluate(*, repaired=False, **kw):
                 return build_evidence.EvidenceAudit(
                     base.engine, base.source, base.pin, base.mode, base.validated,
-                    () if repaired else base.failed, (), ())
+                    () if repaired else base.failed, ())
             with (
                 patch.object(pin_bump.release_notes, "load_config",
                              return_value=SimpleNamespace(evidence_gate="enforced")),
@@ -219,7 +203,7 @@ class PinBumpEvidencePhaseTests(unittest.TestCase):
             audit = build_evidence.EvidenceAudit(
                 "llamacpp", "bigcherry", "b11552", "pending-requalification",
                 ("0800_example", "0810_example"),
-                (("0800_example", "stale"),), (), ())
+                (("0800_example", "stale"),), ())
             with (
                 patch.object(pin_bump.release_notes, "load_config",
                              return_value=SimpleNamespace(evidence_gate="pending-requalification")),

@@ -78,16 +78,16 @@ class Ts3AllReduceTests(unittest.TestCase):
         self.assertIn("kArTsDuplex[] = { 0, 1 };", t["ts3p-values"])
         launch = t["ts3p-launch"]
         # the duplex table only where the settled weights apply and its shard pair fits the slot
-        self.assertIn("if (weights && c.in->shard_wd_ok && r4d_cfg_ar_ts_duplex(a) != 0 &&", launch)
+        self.assertIn("if (weights && c.in->shard_wd_ok && RAD_AR_FN(cfg_ar_ts_duplex)(a) != 0 &&", launch)
         self.assertIn("c.in->shard_wd, off) * 16 <= c.in->slot_bytes)", launch)
         # pieces from the instance's piece floor; below it one piece, as now
-        self.assertIn("r4d_cfg_ar_ts_pieces_min(a) > 0 ? r4d_cfg_ar_ts_pieces_min(a) : (long)in->pieces_min;", launch)
-        self.assertIn("c.numel >= ts_floor ? (long)r4d_cfg_ar_ts_pieces(a) : 1L;", launch)
+        self.assertIn("RAD_AR_FN(cfg_ar_ts_pieces_min)(a) > 0 ? RAD_AR_FN(cfg_ar_ts_pieces_min)(a) : (long)in->pieces_min;", launch)
+        self.assertIn("c.numel >= ts_floor ? (long)RAD_AR_FN(cfg_ar_ts_pieces)(a) : 1L;", launch)
         self.assertIn("kArTsPiecesMin[] = { 0, 524288, 1048576, 2097152, 4194304, 8388608 };", t["ts3p-values"])
         # rad0021's wrapper stays one piece; the new one hands the count and the fused step to the shared launcher
         self.assertIn("                       pieces, 0L, 0L, false, fuse);", t["ts3p-wrapper"])
         # the fused step: only a step that both sends and assembles, only when asked; else upstream's three calls
-        self.assertIn("const long ts_fuse = (ts_pieces > 2 && r4d_cfg_ar_ts_fuse(a) != 0) ? 1L : 0L;", launch)
+        self.assertIn("const long ts_fuse = (ts_pieces > 2 && RAD_AR_FN(cfg_ar_ts_fuse)(a) != 0) ? 1L : 0L;", launch)
         step = t["ts3p-kstep"]
         self.assertIn("if (ts_fuse && j > 0 && j + 1 < pieces) {", step)
         self.assertIn("        if (j + 1 < pieces) push1(j + 1);\n        reduce2(j);\n        if (j > 0) assemble(j - 1);", step)
@@ -104,7 +104,7 @@ class Ts3AllReduceTests(unittest.TestCase):
         t = texts(ONCE)
         for tag in ("ar", "ts4lane", "lane"):
             self.assertIn('{ "ts_once", kArTsDuplex, NELEM(kArTsDuplex), 0,', t[f"ts3o-axis-{tag}"])
-        self.assertIn("const long ts_once = (in->host && r4d_cfg_ar_ts_once(a) != 0) ? 1L : 0L;", t["ts3o-entry"])
+        self.assertIn("const long ts_once = (in->host && RAD_AR_FN(cfg_ar_ts_once)(a) != 0) ? 1L : 0L;", t["ts3o-entry"])
         # the kernel gets the rank's own scratch only when asked; null keeps upstream's copy per peer
         self.assertIn("ts_once ? (int4*)my_scratch : nullptr", t["ts3o-launch-arg"])
         self.assertIn("const bool ts_once = ts_self != nullptr;", t["ts3o-kself"])
@@ -141,7 +141,7 @@ class Ts3AllReduceTests(unittest.TestCase):
                 for e in f.edits:
                     self.assertIn(e.text, text, e.id)
             kernel = (root / "libr4d/r4d_ar_twoshot_Nrank_exact.hip").read_text()
-            entry = (root / "libr4d/r4d_ar_entry.hip").read_text()
+            entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
             rows = (root / "libr4d/r4d_rows.cpp").read_text()
             # the kernel body, its parameter macro and its one launch macro all carry the ring
             self.assertEqual(kernel.count("long long* tl_all, long long* tlring, int ts_fuse,"), 1)
@@ -160,8 +160,8 @@ class Ts3AllReduceTests(unittest.TestCase):
             # rad0021's wrapper is kept (its launch stays one piece); the entry calls the pieced one
             self.assertEqual(kernel.count("void r4d_ar_twoshot_3rank_exact_w("), 1)
             self.assertEqual(kernel.count("void r4d_ar_twoshot_3rank_exact_wp("), 1)
-            self.assertEqual(entry.count("r4d_ar_twoshot_3rank_exact_wp(weights, ts_pieces, ts_fuse, ts_once,"), 1)
-            self.assertNotIn("r4d_ar_twoshot_3rank_exact_w(weights,", entry)
+            self.assertEqual(entry.count("RAD_AR_FN(ar_twoshot_3rank_exact_wp)(weights, ts_pieces, ts_fuse, ts_once,"), 1)
+            self.assertNotIn("RAD_AR_FN(ar_twoshot_3rank_exact_w)(weights,", entry)
             # every all-reduce tunable table that declares ts_min declares the two axes
             self.assertEqual(rows.count('{ "ts_pieces",'), rows.count('{ "ts_min",'))
             for axis in ("ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"):

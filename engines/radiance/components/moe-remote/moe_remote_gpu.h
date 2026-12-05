@@ -157,14 +157,14 @@ public:
             if (!moe_ggml_ || !moe_ggml_->layout || !moe_ggml_->relayout) return false;
             weight_format_ = fmt;
             gemv_ = false;
-            return native_registry_.load_plugin(plugin_path(), 0) == RAD_OK;
+            return load_native_plugins();
         }
         if (fmt == MOE_FMT_W4NL64) {
             if (gemv_w4h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on - packed f16 W4 decode GEMV\n");
             return true;
         }
         if (fmt == MOE_FMT_IQ8R) {
-            if (native_registry_.load_plugin(plugin_path(), 0) != RAD_OK) return false;
+            if (!load_native_plugins()) return false;
             moe_ = nullptr;
             for (const auto& row : native_registry_.rows())
                 if (std::strcmp(row.info->name, "moe_gemm_i8a8") == 0) moe_ = row.info;
@@ -1396,7 +1396,7 @@ private:
             : weight_format_ == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot) : 1u << kExpertGgml;
         int* const field[] = { &config.expert_w4, &config.expert_mx, &config.expert_rot, &config.expert_nl,
                                &config.expert_g64, &config.expert_w5, &config.expert_w6, &config.expert_i8,
-                               &config.expert_iqr, &config.expert_exl3i, &config.expert_bf16, &config.expert_ggml,
+                               &config.expert_iqr, &config.expert_bf16, &config.expert_ggml,
                                &config.expert_f32_scale, &config.allow_mxfp4 };
         for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
         if (!form_adopted_) return;
@@ -1633,6 +1633,21 @@ private:
         const auto& conf = r3_serving::settings();
         if (!conf.plugin.empty()) return conf.plugin;
         return conf.radiance_home + "/kernels/" + conf.plugin_file;
+    }
+
+    /* The card's own kernel library first, then the build of upstream's shared kernels that ships beside it (the
+     * gates a clamping model declares live there): libgeneric.so beside upstream's own libr4d.so, and
+     * <library>_generic.so beside each library this project builds for other cards. */
+    bool load_native_plugins() {
+        std::string generic = plugin_path();
+        if (generic.size() < 3) return false;
+        const size_t base = generic.find_last_of('/') + 1;   /* 0 without a directory */
+        if (generic.compare(base, std::string::npos, "libr4d.so") == 0)
+            generic.replace(base, std::string::npos, "libgeneric.so");
+        else
+            generic.insert(generic.size() - 3, "_generic");
+        return native_registry_.load_plugin(plugin_path(), 0) == RAD_OK &&
+               native_registry_.load_plugin(generic, 1) == RAD_OK;
     }
 
     bool load_plugin() {

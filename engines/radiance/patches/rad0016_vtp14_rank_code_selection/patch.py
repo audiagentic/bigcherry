@@ -373,48 +373,44 @@ BUILDER = FilePatch(path="core/build/rad_builder.cpp", language="none", descript
 ))
 
 # ---------------------------------------------------------------- core/config.cpp
+# v2.5.0 rewrote the CLI as a declarative option table (config_opts()'s kOpts): one ConfigOpt per flag
+# carrying its help, parse lambda and show lambda, so the old help/parse/explain edits are now two table
+# entries, before the --p2p entry as the old rows sat before the --p2p row. The old n1-config-explain's
+# show logic lives in the entries' show lambdas (no separate edit remains for it).
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 N1 --rank-devices", edits=(
     _edit(
         "n1-config-help",
-        "    { \"--p2p\",                \"MODE\",   \"how the collectives reach the other cards: auto (default)\\n\"",
-        "    { \"--rank-devices\",       \"BDFS\",   \"BigCherry VTP14: rank i on the i-th card, by PCI address\\n\"\n"
-        "                                        \"(0000:03:00.0,...), exactly --tp of them; the only way\\n\"\n"
-        "                                        \"to serve on cards of different architectures\" }, /* BC_VTP14_N1_HELP */\n"
-        "    { \"--tp-wire-unvalidated\", nullptr, \"BigCherry VTP14, lab only: allow the lossy --tp-wire across\\n\"\n"
-        "                                        \"--rank-devices ranks it is not validated on (fault diagnosis)\" },\n"
-        "    { \"--p2p\",                \"MODE\",   \"how the collectives reach the other cards: auto (default)\\n\"",
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
+        "        opt_custom(\"--rank-devices\", \"BDFS\",\n"
+        "                \"BigCherry VTP14: rank i on the i-th card, by PCI address\\n\"\n"
+        "                \"(0000:03:00.0,...), exactly --tp of them; the only way to serve\\n\"\n"
+        "                \"on cards of different architectures\",\n"
+        "                [](const char*, const char* v, Config* c, ParseCtx*) {\n"
+        "                    std::string why;\n"
+        "                    if (!bc_parse_bdf_list(v, &c->rank_devices, &why)) {\n"
+        "                        RAD_ERR(\"--rank-devices: %s\", why.c_str());\n"
+        "                        return false;\n"
+        "                    }\n"
+        "                    return true;\n"
+        "                },\n"
+        "                [](const Config& c) { /* BC_VTP14_N1_HELP */\n"
+        "                    return joined_vec(c.rank_devices, \"radiance's own choice, one architecture\"); }),\n"
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
         guard="BC_VTP14_N1_HELP",
-        max_span=1,
+        max_span=2,
     ),
     _edit(
         "n1-config-parse",
-        "        else if (S(\"--p2p\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;",
-        "        else if (S(\"--tp-wire-unvalidated\")) c->tp_wire_unvalidated = true; /* BC_VTP14_N1_PARSE */\n"
-        "        else if (S(\"--rank-devices\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;\n"
-        "            std::string why;\n"
-        "            if (!bc_parse_bdf_list(v, &c->rank_devices, &why)) {\n"
-        "                RAD_ERR(\"--rank-devices: %s\", why.c_str());\n"
-        "                return RAD_E_INVAL;\n"
-        "            }\n"
-        "        }\n"
-        "        else if (S(\"--p2p\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;",
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
+        "        opt_flag(\"--tp-wire-unvalidated\",\n"
+        "                 \"BigCherry VTP14, lab only: allow the lossy --tp-wire across\\n\"\n"
+        "                 \"--rank-devices ranks it is not validated on (fault diagnosis)\",\n"
+        "                 &Config::tp_wire_unvalidated, true,\n"
+        "                 [](const Config& c) { /* BC_VTP14_N1_PARSE */\n"
+        "                     return std::string(c.tp_wire_unvalidated ? \"on (lab diagnosis)\" : \"off\"); }),\n"
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
         guard="BC_VTP14_N1_PARSE",
-    ),
-    _edit(
-        "n1-config-explain",
-        "    { \"--p2p\",                [](const Config& c) {",
-        "    { \"--tp-wire-unvalidated\", [](const Config& c) { /* BC_VTP14_N1_EXPLAIN */\n"
-        "          return std::string(c.tp_wire_unvalidated ? \"on (lab diagnosis)\" : \"off\"); } },\n"
-        "    { \"--rank-devices\",       [](const Config& c) {\n"
-        "          std::string s;\n"
-        "          for (const std::string& d : c.rank_devices) s += (s.empty() ? \"\" : \",\") + d;\n"
-        "          return s.empty() ? std::string(\"radiance's own choice, one architecture\") : s; } },\n"
-        "    { \"--p2p\",                [](const Config& c) {",
-        guard="BC_VTP14_N1_EXPLAIN",
-        max_span=1,
+        max_span=2,
     ),
     _edit(
         "n1-config-include",

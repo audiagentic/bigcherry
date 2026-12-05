@@ -4,7 +4,7 @@
 // Regenerate after editing the registry:
 //   bc_contract_gen engines/radiance/components/serving/contract/serving.toml <out dir> \\
 //       <radiance source tree> engines/radiance/components/{moe-remote,libr3}/component.toml
-// then copy <out dir>/contract.fingerprint to generated/v3/contract.fingerprint and <out dir>/serving-v3.schema.json to
+// then copy <out dir>/serving-v3.schema.json to
 // docs/design/serving-manifest-v2/serving-manifest.v3.schema.json.
 // bc_contract_check (CI) fails when a committed copy differs from what this writes.
 #include "registry.h"
@@ -55,7 +55,6 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
-    std::printf("bc_contract_gen: wrote %zu files to %s (%s)\n", bc::contract::generate_all(r).size(), argv[out_arg],
-                bc::contract::fingerprint(r).c_str());
+    std::printf("bc_contract_gen: wrote %zu files to %s\n", bc::contract::generate_all(r).size(), argv[out_arg]);
     return 0;
 }

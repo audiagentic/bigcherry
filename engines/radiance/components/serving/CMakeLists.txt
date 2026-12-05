@@ -262,8 +262,7 @@ if(BUILD_TESTING)
   add_executable(bc_serving_v3_wire_test EXCLUDE_FROM_ALL v2/native_config_manifest_test.cpp)
   target_link_libraries(bc_serving_v3_wire_test PRIVATE bc_serving_v2)
   add_test(NAME bc_serving_v3_wire_test COMMAND bc_serving_v3_wire_test
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../docs/design/serving-manifest-v2/example.flashnext-4gpu.json"
-    "${CMAKE_CURRENT_SOURCE_DIR}/generated/v3/contract.fingerprint")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../docs/design/serving-manifest-v2/example.flashnext-4gpu.json")
   add_executable(bc_serving_v3_writer_test EXCLUDE_FROM_ALL manifest_writer_v3_test.cpp)
   target_link_libraries(bc_serving_v3_writer_test PRIVATE bc_serving)
   target_include_directories(bc_serving_v3_writer_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../moe-remote")

@@ -235,33 +235,6 @@ class TestPatchContext(unittest.TestCase):
                     ["clashes"], ctx, catalog_path=catalog_path
                 )
 
-    def test_resolved_base_revision_is_forwarded_to_the_admission_gate(self):
-        """Adversarial-review follow-up (HI102): resolve_for_context() must
-        actually thread a caller-supplied resolved_base_revision through to
-        patch_admission.require_admission() at the real production seam --
-        a prior pass added the parameter but never wired a real call site
-        to actually populate it, so live-revision enforcement was
-        documented as done while never actually invoked in production."""
-        with tempfile.TemporaryDirectory() as tmp:
-            catalog_path = self._catalog(
-                tmp,
-                (
-                    '[[patch]]\nid = "any"\nkind = "framework"\norigin = "local"\n'
-                    'backend = "agnostic"\nstate = "validated"\n'
-                ),
-            )
-            ctx = patch_catalog.PatchContext(backend="hip")
-            with mock.patch.object(paths, "patches_root", return_value=catalog_path.parent), \
-                 mock.patch("bigcherry.patch_admission.require_admission") as mocked:
-                patch_catalog.resolve_for_context("llamacpp", 
-                    ["any"], ctx, catalog_path=catalog_path,
-                    patches_dir=catalog_path.parent,
-                    resolved_base_revision="deadbeef" * 5,
-                )
-            mocked.assert_called_once()
-            self.assertEqual(mocked.call_args.kwargs.get("resolved_base_revision"), "deadbeef" * 5)
-            self.assertEqual(mocked.call_args.kwargs.get("patches_dir"), catalog_path.parent)
-
     def test_patches_for_backend_on_the_real_catalog_matches_vulkan_and_agnostic_patches(self):
         """CO01 closure audit (2026-09-08): this used to assert an empty
         result ('no Vulkan patches exist yet, RE30 phases 2+ need real

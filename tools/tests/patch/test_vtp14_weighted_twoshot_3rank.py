@@ -40,8 +40,8 @@ class WeightedTwoshot3Tests(unittest.TestCase):
         self.assertIn("16, world, in->shard_w)", edits["ts3w-size"])
         launch = edits["ts3w-launch"]
         self.assertIn("ar8_weights_for(c.in, c.numel)", launch)
-        self.assertIn("r4d_ar_shard_table(words16, c.in->world, weights, off)", launch)
-        self.assertIn("r4d_ar_twoshot_3rank_exact_w(weights,", launch)
+        self.assertIn("RAD_AR_FN(ar_shard_table)(words16, c.in->world, weights, off)", launch)
+        self.assertIn("RAD_AR_FN(ar_twoshot_3rank_exact_w)(weights,", launch)
         self.assertIn("shard_weights,", edits["ts3w-wrapper"])
 
     def test_applies_to_pinned_radiance_source(self):
@@ -49,7 +49,7 @@ class WeightedTwoshot3Tests(unittest.TestCase):
         if checkout is None:
             self.skipTest("no pinned radiance checkout; set RADIANCE_SRC")
         with patched_pinned_source(checkout, PKG.name) as root:
-            entry = (root / "libr4d/r4d_ar_entry.hip").read_text()
+            entry = (root / "libr4d/bc_ar_lifecycle_impl.h").read_text()
             self.assertNotIn(", 8, in->shard_w);", entry)
 
 

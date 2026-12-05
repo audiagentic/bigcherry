@@ -58,7 +58,8 @@ class NativeRankCodeEligibilityTests(unittest.TestCase):
                 continue
             dest = root / f.path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text("\n".join(original_literal(e) for e in f.edits) + "\n")
+            # edits that insert at the same upstream line share that one occurrence
+            dest.write_text("\n".join(dict.fromkeys(original_literal(e) for e in f.edits)) + "\n")
 
     def test_patch_is_isolated_and_production_unchanged(self):
         with (PACKAGE / "patch.toml").open("rb") as f:

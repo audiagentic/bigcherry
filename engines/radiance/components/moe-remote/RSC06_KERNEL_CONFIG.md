@@ -43,7 +43,7 @@ These reads are not on the helper call graph:
 - moe_remote_hook.cpp worker, shadow, mask, CPU, SHM, row, layer, burst,
   histogram and combine settings; moe_mailbox_ops.hip R3_MOE_WORKER_FUSESTAGE:
   engine-side libr3moe, never loaded by the helper.
-- libr3 R3_AR_TIMING/WIRE4 (all-reduce), R3_ATTN_NATIVE (attention),
+- libr3 WIRE4 (all-reduce), R3_ATTN_NATIVE (attention),
   R3_GEMV, R3_DEC11, R3_D11_MODE, R3_BT/B/NT/ABL, R3_MXD_KS/BK/NT
   (dense MXFP4): different callbacks; flags are function locals, not load-time
   initializers.

@@ -142,7 +142,6 @@ def resolve_for_context(
     *,
     catalog_path: Path | None = None,
     patches_dir: Path | None = None,
-    resolved_base_revision: str | None = None,
 ) -> tuple[str, ...]:
     """Check an explicit patch selection against ``context``.
 
@@ -186,7 +185,6 @@ def resolve_for_context(
         result = patch_admission.require_admission(
             engine, patch_ids, mode="build", catalog_path=catalog_path,
             patches_dir=effective_patches_dir,
-            resolved_base_revision=resolved_base_revision,
         )
         for warning in result.warnings:
             print(f"build admission warning: {warning}", file=sys.stderr)
@@ -296,7 +294,6 @@ def validation_evidence_statuses(
     pinned_ref: str | None = None,
     evidence_root: Path | None = None,
     allow_legacy_grandfather: bool = True,
-    resolved_base_revision: str | None = None,
     default_validation_architectures: tuple[str, ...] = (),
     assume_validated: frozenset[str] = frozenset(),
 ) -> dict[str, patch_validation_evidence.EvidenceCheck]:
@@ -305,10 +302,8 @@ def validation_evidence_statuses(
     A record qualifies when it is intact and says the patch passed: patch id,
     record integrity, eligibility, activation, correctness, a passing verdict
     for every contract the patch binds today (by id) and architecture
-    coverage. Code, digest and pin changes never disqualify evidence:
-    ``pinned_ref``/``resolved_base_revision`` and the patch's current digests
-    only produce provenance ``notes``. A rerun is requested deliberately by
-    demoting the patch.
+    coverage. Code, digest and pin changes never disqualify evidence; a rerun
+    is requested deliberately by demoting the patch.
     """
     entries = load_catalog(engine, catalog_path)
     patches_root = patches_dir or paths.patches_root(engine)
@@ -368,7 +363,6 @@ def validation_evidence_statuses(
                 required_compiled_targets=compiled_targets,
                 root=evidence_root,
                 allow_legacy_grandfather=allow_legacy_grandfather,
-                resolved_base_revision=resolved_base_revision,
             )
 
         required_archs = (
@@ -391,19 +385,16 @@ def validation_evidence_statuses(
                 verification_module, pinned_ref=pinned_ref,
                 required_architectures=required_archs,
                 root=evidence_root, allow_legacy_grandfather=allow_legacy_grandfather,
-                resolved_base_revision=resolved_base_revision,
             )
 
         tracked_statuses = validation_policy.tracked_statuses_for_patch(patch_id)
         if "deferred-hardware" in tracked_statuses:
             return patch_validation_evidence.verify_deferred_hardware_patch(
                 module, pinned_ref=pinned_ref, root=evidence_root,
-                resolved_base_revision=resolved_base_revision,
             )
         elif "ported-benched" in tracked_statuses:
             return patch_validation_evidence.verify_ported_benched_patch(
                 module, pinned_ref=pinned_ref, root=evidence_root,
-                resolved_base_revision=resolved_base_revision,
             )
         else:
             return patch_validation_evidence.EvidenceCheck("not-required")
@@ -420,7 +411,6 @@ def require_validation_evidence(
     pinned_ref: str | None = None,
     evidence_root: Path | None = None,
     allow_legacy_grandfather: bool = True,
-    resolved_base_revision: str | None = None,
     default_validation_architectures: tuple[str, ...] = (),
 ) -> None:
     """Raise ValueError describing every STATE='validated' patch (among
@@ -431,7 +421,6 @@ def require_validation_evidence(
         engine,
         patch_ids, catalog_path=catalog_path, patches_dir=patches_dir, pinned_ref=pinned_ref,
         evidence_root=evidence_root, allow_legacy_grandfather=allow_legacy_grandfather,
-        resolved_base_revision=resolved_base_revision,
         default_validation_architectures=default_validation_architectures,
     )
     failures = [(patch_id, status) for patch_id, status in statuses.items() if not status.ok]
@@ -453,7 +442,6 @@ def cross_check(
     pinned_ref: str | None = None,
     evidence_root: Path | None = None,
     allow_legacy_grandfather: bool = True,
-    resolved_base_revision: str | None = None,
     check_summaries: bool = True,
 ) -> list[str]:
     """Verify one-to-one coverage between the catalog and discovered patch
@@ -518,7 +506,6 @@ def cross_check(
             sorted(set(entries) & modules), catalog_path=catalog_path, patches_dir=patches_dir,
             pinned_ref=pinned_ref, evidence_root=evidence_root,
             allow_legacy_grandfather=allow_legacy_grandfather,
-            resolved_base_revision=resolved_base_revision,
         )
         for patch_id, status in statuses.items():
             if status.ok:

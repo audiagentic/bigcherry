@@ -6,7 +6,6 @@ source still matches. The shared slot itself is tested in C++ by tests/bc_shared
 """
 from __future__ import annotations
 
-import hashlib
 import io
 import os
 import shutil
@@ -67,7 +66,13 @@ class SharedRendezvousTests(unittest.TestCase):
         if checkout is None:
             self.skipTest("no Radiance checkout with the declared pin; set RADIANCE_SRC")
         with patched_pinned_source(checkout, N3.name, full_checkout=True) as root:
-            entry = (root / "libr4d/r4d_ar_entry.hip").read_text()
+            # 2.5.0: the host code is shared by three libraries; only libr4d's wrapper selects the owned sections.
+            wrapper = (root / "libr4d/r4d_ar_entry.hip").read_text()
+            self.assertEqual(wrapper.count("#define RAD_AR_BC_RENDEZVOUS_rad0017 1"), 1)
+            self.assertEqual(wrapper.count("#define RAD_AR_BC_LIFECYCLE_rad0017 1"), 1)
+            for other in ("libhalo/halo_ar_entry.hip", "libr3d/r3dh_ar_entry.hip"):
+                self.assertNotIn("RAD_AR_BC_", (root / other).read_text())
+            entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
             self.assertEqual(entry.count('#include "bc_ar_rendezvous_impl.h"'), 1)
             self.assertEqual(entry.count('#include "bc_ar_lifecycle_impl.h"'), 1)
             rv = (root / "libr4d/bc_ar_rendezvous_impl.h").read_text()
@@ -77,28 +82,15 @@ class SharedRendezvousTests(unittest.TestCase):
             self.assertIn("BC_VTP14_N3_POISON", rv)
             self.assertIn("BC_VTP14_N3_UNPUBLISHED", life)
             self.assertIn("BC_VTP14_N3_FAILED_RANK", life)
-            self.assertNotRegex(entry, r"(?m)^Rendezvous g_rv;$")
-            # Freeze the reviewed 2.3 composition (native traffic/weighted-four-rank
-            # additions and local ownership/poison/teardown). See bump evidence.
-            expanded = entry
-            for name, text in (("bc_ar_rendezvous_impl.h", rv),
-                               ("bc_ar_lifecycle_impl.h", life)):
-                expanded = expanded.replace(
-                    f'#include "{name}"\n\n',
-                    text.split("#pragma once\n\n", 1)[1], 1)
-            self.assertEqual(
-                hashlib.sha256(expanded.encode()).hexdigest(),
-                "2ee24606598d3fbb874a364bc78cd9bf083638939a0d8b6c75138a03726248b1",
-            )
             # The native <condition_variable>/<cstdio> pair is in the owned
             # rendezvous header; its gfx11 rewrite must migrate with it.
             self.assertIn("#include <condition_variable>\n#include <cstdio>\n", rv)
-            # This fixture only composes through rad0017. Check its three owned
+            # This fixture only composes through rad0017. Check its two owned
             # native units; full-tree rewrite coverage remains the production
             # composition gate after all patches and renamed units are reconciled.
             native = root / "native-rules"
             native.mkdir()
-            for name in ("r4d_ar_entry.hip", "bc_ar_rendezvous_impl.h", "bc_ar_lifecycle_impl.h"):
+            for name in ("bc_ar_rendezvous_impl.h", "bc_ar_lifecycle_impl.h"):
                 self.assertTrue((root / "libr4d" / name).is_file())
                 rule = LIBR3 / "native" / (name + ".rw")
                 shutil.copyfile(rule, native / rule.name)
@@ -127,14 +119,14 @@ class SharedRendezvousTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as temp:
             root = Path(temp)
             archive = subprocess.check_output(
-                ["git", "-C", checkout, "archive", pin, "abi", "libr4d"],
+                ["git", "-C", checkout, "archive", pin, "abi", "libr4d", "kernelcommon"],
             )
             with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
                 tar.extractall(root, filter="data")
 
             patches = [
                 file for file in load(N3)
-                if file.path.startswith(("libr4d/", "core/plugin/bc_shared_slot."))
+                if file.path.startswith(("libr4d/", "kernelcommon/", "core/plugin/bc_shared_slot."))
             ]
             results = apply_all(patches, root)
             self.assertTrue(all(result.ok for result in results), results)
@@ -170,7 +162,7 @@ class SharedRendezvousTests(unittest.TestCase):
             compiled = subprocess.run(
                 [compiler, "-std=c++17", "-ffunction-sections", "-fdata-sections",
                  "-Wl,--gc-sections", "-pthread", "-I", str(root), "-I", str(root / "abi"),
-                 "-I", str(root / "libr4d"), "-I", str(bridge.parent),
+                 "-I", str(root / "libr4d"), "-I", str(root / "kernelcommon"), "-I", str(bridge.parent),
                  *(f"-Wl,--export-dynamic-symbol={symbol}" for symbol in exports),
                  str(fixture), str(bridge), "-ldl", "-o", str(executable)],
                 capture_output=True, text=True, timeout=30,

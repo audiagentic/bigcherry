@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (65)
+## Engine patches (63)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -76,8 +76,6 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0093_f2s_device_routed_test](../../../../engines/radiance/patches/rad0093_f2s_device_routed_test/SUMMARY.md) | `untested` | Preserves the RUM19 F2s native BF16 external-route device spike as an experimental managed test. No production arithmetic or gather fix is included. |
 | [rad0094_f1c_iq8r_host_test](../../../../engines/radiance/patches/rad0094_f1c_iq8r_host_test/SUMMARY.md) | `untested` | Experimental first F1C cell: native external-route IQ8R quantised host execution on libavx, with independent scalar checks and a derived bound covering scaled-f32 accumulation, grouped BF16-code accumulation and final BF16 rounding. |
 | [rad0095_stream_keepalive](../../../../engines/radiance/patches/rad0095_stream_keepalive/SUMMARY.md) | `untested` | Starts admitted Anthropic messages before queued/prefill work on an Open model, then sends ping events at the existing scheduler.keepalive interval until content begins. OpenAI streams send SSE keepalive comments. |
-| [rad0096_h13_fixture_bridge](../../../../engines/radiance/patches/rad0096_h13_fixture_bridge/SUMMARY.md) | `untested` | Opt-in exact-byte native replay and guarded frozen timing for the fixed H13 W4 gate/up cell, selected only by experiment.h13-fixture-bridge on the unchanged ABI46 pin. |
-| [rad0097_qwen4_converter_bridge](../../../../engines/radiance/patches/rad0097_qwen4_converter_bridge/SUMMARY.md) | `untested` | Temporary Qwen4-35B support from zihaomu/radiance fork commit abfa948e122ba231b55059159cbeeb9f1b14fad2, seven commits above the exact Radiance 2.4.1 pin fe12b49a610b6b7f57f747a84369441a258fabe3. Includes checkpoint alias and tokenizer discovery, RDNA4 H256/GQA8/page4 BF16 and INT8 attention, eight kernel rows, upstream regression and calibration sources, and IQR-V4 recipe as reference only. |
 
 ## Components (6)
 

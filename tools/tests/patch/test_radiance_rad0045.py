@@ -1,9 +1,8 @@
-"""VTP44: rad0045 expert route replay (pinned v1.17, hardware-free mechanics).
+"""VTP44: rad0045 expert route replay (pinned source, hardware-free mechanics).
 
 The replay itself is shown on the card (a replayed run's expert counts equal the record's histogram; KLD drops to the
-cache's own). These tests cover the transform on the files the committed fixture holds (ctx.h, ctx.cpp, engine.cpp), on
-top of rad0044 which it requires; the other edits (libr4d kernel/row/schema/shape, config, ABI, bring-up, block) are
-applied, fail closed, by the lane build."""
+cache's own). These tests cover the transform on the pinned source, on top of rad0044 which it requires: it applies, replays
+idempotently and fails closed."""
 from __future__ import annotations
 
 import difflib
@@ -16,32 +15,42 @@ import tempfile
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 from bigcherry.patcher import apply_all  # noqa: E402
+from bigcherry.patch.pinned_source import pinned_checkout  # noqa: E402
 
 PATCHES = REPO / "engines/radiance/patches"
-PIN = REPO / "engines/radiance/tests/fixtures/19d4e8f"
-FILES = ("core/runtime/ctx.h", "core/runtime/ctx.cpp", "core/engine.cpp")
+CHECKED = ("core/runtime/ctx.h", "core/runtime/ctx.cpp", "core/engine.cpp")   # additions only, but for one line
 BEGIN_ANCHOR = "    step_fail_.clear();\n"
 
 
-def _load(name: str):
+NAMES = ("rad0044_expert_route_record", "rad0045_expert_route_replay")
+
+
+def _patches(name: str):
     spec = importlib.util.spec_from_file_location(name, PATCHES / name / "patch.py")
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader
     spec.loader.exec_module(mod)
-    return [p for p in mod.PATCHES if p.path in FILES]
+    return list(mod.PATCHES)
+
+
+_load = _patches
 
 
 def _fixture(dst: Path) -> dict:
-    for rel in FILES:
+    """The pinned files either patch of the pair touches, copied to `dst`; their text."""
+    pin = pinned_checkout("radiance")
+    paths = sorted({p.path for name in NAMES for p in _patches(name)})
+    for rel in paths:
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(PIN / rel, dst / rel)
-    return {rel: (dst / rel).read_text(encoding="utf-8") for rel in FILES}
+        shutil.copy2(pin / rel, dst / rel)
+    return {rel: (dst / rel).read_text(encoding="utf-8") for rel in paths}
 
 
 def _with_record(root: Path):
     first = apply_all(_load("rad0044_expert_route_record"), root)
     assert all(p.ok for p in first), first
-    return {rel: (root / rel).read_text(encoding="utf-8") for rel in FILES}
+    paths = sorted({p.path for name in NAMES for p in _patches(name)})
+    return {rel: (root / rel).read_text(encoding="utf-8") for rel in paths}
 
 
 def test_requires_the_record_patch():
@@ -54,12 +63,11 @@ def test_applies_adds_lines_only_and_is_idempotent():
         _fixture(root)
         before = _with_record(root)
         ps = _load("rad0045_expert_route_replay")
-        assert {p.path for p in ps} == set(FILES)
         first = apply_all(ps, root)
         assert all(p.ok for p in first), first
         assert all(e.status == "applied" for p in first for e in p.results), first
-        after = {rel: (root / rel).read_text(encoding="utf-8") for rel in FILES}
-        for rel in FILES:
+        after = {rel: (root / rel).read_text(encoding="utf-8") for rel in before}
+        for rel in CHECKED:
             removed = [l for l in difflib.unified_diff(before[rel].splitlines(), after[rel].splitlines(), n=0)
                        if l.startswith("-") and not l.startswith("---")]
             assert len(removed) <= 1, (rel, removed)   # only the tape condition is changed in place
@@ -79,6 +87,9 @@ def test_applies_adds_lines_only_and_is_idempotent():
         assert "a routed layer did not take the recorded experts for exactly the pass's rows" in ctx
         assert "a layer asked for recorded experts before its pass was admitted" in ctx
         assert ctx.index("a layer asked for recorded experts before its pass was admitted") < ctx.index("return 0;   /* an MTP head's layer */")
+        assert 'opt_str("--expert-route-replay", "FILE",' in after["core/config.cpp"]
+        assert "gen_rad_router_topk_replay" in after["libgeneric/gen_router.hip"]
+        assert '{ "router_topk_replay", RAD_SCH_ARR(kRadSp_192)' in after["abi/rad_op_schemas.h"]
         header = after["core/runtime/ctx.h"]
         assert header.index("struct RouteReplay") < header.index("struct CtxDesc")
         assert "const RouteReplay* route_replay = nullptr;" in header
@@ -90,7 +101,7 @@ def test_applies_adds_lines_only_and_is_idempotent():
         second = apply_all(ps, root)
         assert all(p.ok for p in second), second
         assert all(e.status == "already-applied" for p in second for e in p.results)
-        assert {rel: (root / rel).read_text(encoding="utf-8") for rel in FILES} == snapshot
+        assert {rel: (root / rel).read_text(encoding="utf-8") for rel in before} == snapshot
 
 
 def test_anchor_drift_and_duplicate_fail_closed():

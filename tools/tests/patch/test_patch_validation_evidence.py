@@ -317,7 +317,7 @@ class VerifyValidatedPatchTests(unittest.TestCase):
         self.assertEqual(result.status, "validated-evidence")
         self.assertTrue(result.ok)
 
-    def test_editing_patch_after_evidence_still_qualifies_with_a_digest_note(self):
+    def test_editing_patch_after_evidence_still_qualifies(self):
         pve.write_record(self._qualifying_record(), engine="llamacpp", patches_root=self.root, root=self.root)
         self.patch_path.write_text('STATE = "validated"\nEXTRA = 1\n', encoding="utf-8")
         module = self._module()
@@ -326,41 +326,14 @@ class VerifyValidatedPatchTests(unittest.TestCase):
         )
         self.assertTrue(result.ok, result.problems)
         self.assertEqual(result.status, "validated-evidence")
-        now = pve.patch_validation_subject_digest(self.patch_path)
-        self.assertEqual(
-            result.notes,
-            (f"evidence recorded at patch digest {self.subject_digest[:12]} (now {now[:12]})",),
-        )
 
-    def test_pin_change_keeps_old_evidence_with_a_pin_note(self):
+    def test_pin_change_keeps_old_evidence(self):
         pve.write_record(self._qualifying_record(), engine="llamacpp", patches_root=self.root, root=self.root)
         module = self._module()
         result = pve.verify_validated_patch(
             module, pinned_ref="different-pin", root=self.root, allow_legacy_grandfather=False,
         )
         self.assertTrue(result.ok, result.problems)
-        self.assertEqual(result.notes, ("evidence recorded at pin b10502 (now different-pin)",))
-
-    def test_resolved_base_revision_mismatch_is_a_note_not_a_failure(self):
-        pve.write_record(self._qualifying_record(), engine="llamacpp", patches_root=self.root, root=self.root)
-        module = self._module()
-        result = pve.verify_validated_patch(
-            module, pinned_ref="b10502", root=self.root, allow_legacy_grandfather=False,
-            resolved_base_revision="f" * 40,
-        )
-        self.assertTrue(result.ok, result.problems)
-        self.assertEqual(result.notes, ("evidence recorded at pin revision bbbbbbbbbbbb (now ffffffffffff)",))
-
-    def test_resolved_base_revision_match_still_passes(self):
-        record = self._qualifying_record()
-        pve.write_record(record, engine="llamacpp", patches_root=self.root, root=self.root)
-        module = self._module()
-        result = pve.verify_validated_patch(
-            module, pinned_ref="b10502", root=self.root,
-            resolved_base_revision=record["base_revision"],
-        )
-        self.assertTrue(result.ok)
-        self.assertEqual(result.notes, ())
 
     def test_missing_required_architecture_fails(self):
         pve.write_record(self._qualifying_record(), engine="llamacpp", patches_root=self.root, root=self.root)
@@ -418,7 +391,7 @@ class EvidenceSurvivesChangeTests(unittest.TestCase):
     """Owner rule: evidence is not invalidated by code, digest or pin changes.
 
     A record qualifies while it is intact and says the patch passed; recorded
-    digests and the pin are provenance notes. Reruns are requested by demoting
+    digests and the pin are provenance. Reruns are requested by demoting
     the patch, never triggered by a change."""
 
     def setUp(self):
@@ -481,7 +454,7 @@ class EvidenceSurvivesChangeTests(unittest.TestCase):
             self._module(), root=self.evidence, allow_legacy_grandfather=False, **kwargs,
         )
 
-    def test_a_validated_patch_whose_code_changed_still_qualifies_with_a_digest_note(self):
+    def test_a_validated_patch_whose_code_changed_still_qualifies(self):
         recorded = pve.patch_validation_subject_digest(self.patch_path)
         pve.write_record(self._record(), engine="llamacpp", patches_root=self.patches, root=self.evidence)
         self._write_patch("validated", extra="# a later edit\n")
@@ -490,9 +463,8 @@ class EvidenceSurvivesChangeTests(unittest.TestCase):
         result = self._verify()
         self.assertEqual(result.status, "validated-evidence", result.problems)
         self.assertEqual(result.problems, ())
-        self.assertIn(f"evidence recorded at patch digest {recorded[:12]} (now {now[:12]})", result.notes)
 
-    def test_evidence_at_an_older_pin_qualifies_for_build_and_promote_with_a_pin_note(self):
+    def test_evidence_at_an_older_pin_qualifies_for_build_and_promote(self):
         from types import SimpleNamespace
         from bigcherry.patch import gates
         pve.write_record(self._record(base_ref="v1.16.0"), engine="llamacpp",
@@ -505,15 +477,9 @@ class EvidenceSurvivesChangeTests(unittest.TestCase):
                     intent=intent, descriptor=SimpleNamespace(engine="llamacpp", patch_id="0001_test"),
                     catalog_path=self.catalog, patches_dir=self.patches, pinned_ref="v1.17.0",
                     evidence_root=self.evidence, allow_legacy_grandfather=False,
-                    resolved_base_revision="c" * 40,
                 )
                 result = gates.evaluate_evidence_gate(context)
                 self.assertEqual(result.status, gates.GateStatus.PASS, result.detail)
-                self.assertIn(gates.EVIDENCE_NOTE_PREFIX + "evidence recorded at pin v1.16.0 (now v1.17.0)",
-                              result.detail)
-                self.assertIn(gates.EVIDENCE_NOTE_PREFIX
-                              + "evidence recorded at pin revision bbbbbbbbbbbb (now cccccccccccc)",
-                              result.detail)
 
     def test_a_changed_contract_hash_does_not_disqualify(self):
         contracts = ({"id": "RD05", "hash": "1" * 64},)
@@ -526,7 +492,6 @@ class EvidenceSurvivesChangeTests(unittest.TestCase):
         with unittest.mock.patch.object(pve, "_resolve_contract_identities", return_value=current):
             result = self._verify()
         self.assertEqual(result.status, "validated-evidence", result.problems)
-        self.assertIn("contract RD05 recorded at hash 111111111111 (now 222222222222)", result.notes)
 
     def test_a_newly_bound_contract_without_a_verdict_disqualifies(self):
         contracts = ({"id": "RD05", "hash": "1" * 64},)

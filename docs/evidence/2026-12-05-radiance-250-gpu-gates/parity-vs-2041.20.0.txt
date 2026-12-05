@@ -1,0 +1,19 @@
+metric                             baseline          now    change%     allow%  verdict
+decode.decode1_acceptance            0.5602       0.7591     +35.51          -  info
+decode.decode1_ms_per_step            24.53        24.51      -0.06       0.75  better
+decode.decode6_acceptance             0.646       0.7116     +10.16          -  info
+decode.decode6_ms_per_step            48.65        47.94      -1.48       3.38  better
+decode.long7_acceptance              0.6263       0.6081      -2.90          -  info
+decode.long7_ms_per_step              26.13        26.46      +1.26          -  info
+decode.long8_acceptance              0.6105       0.6757     +10.67          -  info
+decode.long8_ms_per_step              26.04        26.27      +0.89       4.81  ok
+decode.sess8_mixed_steps                 46           46      +0.00          -  info
+decode.sess8_ms_per_step              25.67         26.3      +2.46       2.37  REGRESSION
+decode.sess8_tokens_per_step          4.473        4.565      +2.06          -  info
+decode.sess8_warm_ms_per_step         58.48         58.7      +0.38          -  info
+prefill.doc_prefill_tps                3696         3692      -0.09       0.02  REGRESSION
+prefill.long7_prefill_tps              2450         2421      -1.20       2.69  ok
+prefill.long8_prefill_tps              2481         2456      -0.99       0.26  REGRESSION
+ttft.cold_ttft_s                      10.07        10.16      +0.84       0.34  REGRESSION
+ttft.sess8_ttft_s                     27.29        27.48      +0.69       0.53  REGRESSION
+FAIL

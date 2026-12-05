@@ -200,13 +200,11 @@ be broken -- verify before assuming):
 
 ```
 python -m bigcherry patch-disposition set --patch-id <id> \
-  --revision <full-target-sha> --digest <implementation_digest-from-the-report> \
   --failure-status FAILED_NEEDS_RECONCILIATION \
   --reason "..." --owner <team-or-plan> --tracking-item <plan-item-id>
 ```
 
-This is bound to the exact (revision, digest) pair -- it stops applying the
-instant either changes. It is never a standing waiver, and it can never
+The record stays until someone changes it, and it can never
 excuse a patch that IS in the build recipe.
 
 **This orchestrator has not yet been fire-tested against a real live bump**

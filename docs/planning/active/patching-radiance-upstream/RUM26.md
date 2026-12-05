@@ -28,6 +28,9 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 - [ ] W4NL64 on the shared executor (RUM25)
 - [ ] Delete redundant code, listing removed symbols and line counts
 
+- [ ] Extension inventory: for each item that sits outside Radiance's extension points, name the PLUGIN.md point that replaces it, or the smallest generic core hook
+- [ ] Publish each fast private kernel as a plugin kernel row (own op where docs/OPS.md has none) so the engine's selector picks it
+
 ## Detailed Solution & Technical Design
 
 1. Operand types, shared-gate form, top-k and expert layout come from what the engine graph declares and travel with the hand-off; the helper declares its block from them. No per-model or per-type branches.
@@ -66,6 +69,9 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 - Net lines of helper and hand-off code decrease, with removed symbols listed.
 - Qwen3.8-27B, Qwen4-35B, Flash-Next and DeepSeek serve.
 
+- Every item in the extension inventory either uses a Radiance extension point or is a named, generic core hook with the reason no extension point covers it.
+- Flash-Next is no slower than the baseline recorded from the handcrafted kernels, including the hand-off's per-step host time.
+
 ## Notes
 
 Owner agreed 2026-12-05: Flash-Next is the baseline and the acceptance test for this item. It compares engine-run helpers and the native extension points against the handcrafted helpers on the same model, cards and requests.
@@ -75,8 +81,16 @@ Owner agreed 2026-12-05: Flash-Next is the baseline and the acceptance test for 
 - A regression is judged against the old-against-old spread of the same session, not a chosen tolerance. Changes that can alter numbers also run the output-quality comparison.
 - Flash-Next does not exercise IQ8R or IQ2 helpers, 32-bit route weights, a clamped gate or experts split across ranks; the 27B IQ8R layout and DeepSeek need their own small baselines.
 
+Owner 2026-12-05: Radiance extensions are the target, and the work is to be thorough. Performance rule: a kernel registered as a plugin row is the same device code, so a slower generic kernel is never adopted in place of a faster one; the faster one is published as a plugin row. This supersedes the option of accepting the measured W4 shared-kernel loss. Unverified: whether the W4 down projection's inputs (device-selected layer tables, dropped routes) fit a standard op or need a plugin-declared op.
+
+Outside extension points today (starting list for the inventory, checked against Radiance 2.5.0): (1) the remote hand-off is a managed core patch plus our own operations; (2) W4 and FP8 helpers load the kernel library themselves, look rows up by name and launch private forms; (3) the gfx11 and gfx10.3 libraries are built by rewriting upstream kernel sources; (4) those libraries build upstream's shared kernel library under a renamed export because its build names no extra card types.
+
+2026-12-06 reading of 2.5.0 docs/PLUGIN.md and rad0002, for the second-card hand-off (not tested). Plugin kinds are kernel, architecture and quantiser only. A kernel launch may not synchronise or use hipLaunchHostFunc, so a kernel row cannot run the host side of the hand-off. The graph-side edits (MoE block, HyperConn block) sit in headers that architecture plugins compile in: they could belong to an architecture plugin of our own, but the engine matches one plugin per (arch, quant) with no fallback, so that means owning each served architecture plugin. The engine-side edits (planner placement, bringup, step ticket and admission, fault interrupt, shutdown) have no extension point in any plugin kind. Likely shape, to be checked: keep a small core hook for the lifecycle, put the kernels and ops in a kernel plugin, and shrink the block edits to one adopted call each; a generic per-step host-participant hook would be an upstream request.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
 - 2026-12-05T00:08:18.836222+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
 - 2026-12-05T01:55:08.655028+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T12:24:56.829087+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-05T15:52:46.741188+00:00 (updated-by): Updated: section:notes

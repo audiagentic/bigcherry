@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <vector>
 #include <string_view>
 
 #include <nlohmann/json.hpp>
@@ -103,6 +104,8 @@ Status check_identity_coverage(const nlohmann::json& doc);
  * homogeneous leaves), and a record whose origin is schema_default must be true: a default exists and the leaf equals it.
  * BC_CFG_PROVENANCE_INVALID naming the leaf otherwise. Run by read_manifest on the raw document. */
 Status check_provenance_coverage(const nlohmann::json& doc);
+/* Erase from `value`, the document's member at tokens `at`, every leaf equal to its registry default. */
+void drop_registry_defaults(nlohmann::json& value, std::vector<std::string> at);
 
 /* spec §4: the owner-map digest segment of helper i. */
 std::string owner_segment(size_t helper, const std::vector<std::array<int64_t, 2>>& experts);

@@ -23,10 +23,9 @@ inventory snapshot or a semantic acceptance certificate. Read
   Do not use a copied patch-count or path table to decide applicability.
 - The active wire is serving **edition 3** from the one flat
   `engines/radiance/components/serving/contract/serving.toml`.
-  `bc_contract_check` must regenerate the v3 schema, typed codec and
-  `generated/v3/contract.fingerprint` without a difference. Its schema
-  and semantic fingerprints are distinct; check both. Namespace names in
-  generated C++ are not a second wire edition.
+  `bc_contract_check` must regenerate the committed v3 schema and field
+  reference without a difference. Namespace names in generated C++ are
+  not a second wire edition.
 - The deployment authority is each
   `engines/radiance/configs/NAME.yaml`: upstream native settings plus
   a typed `x-bigcherry` subtree on the same sealed bytes. The engine

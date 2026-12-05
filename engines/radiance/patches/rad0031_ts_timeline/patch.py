@@ -16,7 +16,7 @@ stamps. At exit each ring is written to `DIR/ar-ts-r<rank>-ws<world>-p<pid>-i<n>
 Unset or empty, the launcher passes a null ring and the kernel takes no stamp: the same work and the same bits.
 Nothing about a model, world or card is built in. libr3 compiles this unit, so a mixed world's ranks all record.
 
-Source-pinned to radiance v1.17.0 (19d4e8fe), after rad0021 (the three-rank weighted wrapper).
+Source-pinned to radiance v2.5.0 (e96d7d3f), after rad0021 (the three-rank weighted wrapper).
 """
 from __future__ import annotations
 

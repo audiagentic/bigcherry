@@ -71,13 +71,12 @@ Build cache candidates and explicit deletion are documented in
 The default build scope remains the full runtime bundle. Choosing
 `--binary-relative-path bin/rad-convert` alone does not change that
 default. To build only conversion tools and a native plugin closure,
-use the existing managed lane with an explicit converter scope. Example
-for the experimental Qwen4 bridge at the reviewed pin:
+use the existing managed lane with an explicit converter scope:
 
 ```sh
 bigcherry build --lane radiance:stock:linux-radiance \
-  --experiment qwen4-converter-bridge --build-scope converter \
-  --converter-plugin architectures/qwen4exp_fp8 \
+  --build-scope converter \
+  --converter-plugin architectures/<architecture> \
   --converter-plugin quantizers/libquant \
   --converter-plugin kernels/libr4d \
   --converter-plugin kernels/libavx \

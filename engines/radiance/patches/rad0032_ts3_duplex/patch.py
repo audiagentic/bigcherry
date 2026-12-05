@@ -23,7 +23,7 @@ its fold (fp32, ascending rank), so every setting gives the bits of the default.
 launch is the one rad0021/rad0024 make. The axes are declared on every all-reduce tunable table, as `ts_min` is, so
 one pin is legal for every row the op resolves to; other world sizes do not read them.
 
-Source-pinned to radiance v1.17.0 (19d4e8fe), after rad0021, rad0024 and rad0031.
+Source-pinned to radiance v2.5.0 (e96d7d3f), after rad0021, rad0024 and rad0031.
 """
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ ARGS = FilePatch(path="libr4d/r4d_args.h", language="none", description="VTP36 t
     ),
 ))
 
-ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="VTP36 three-rank two-shot pieces and duplex weights", edits=(
+ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", description="VTP36 three-rank two-shot pieces and duplex weights", edits=(
     _edit(
         "ts3p-inst",
         "    int  shard_weighted = 0;\n"
@@ -152,37 +152,37 @@ ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="
     ),
     _edit(
         "ts3p-launch",
-        "    long off[R4D_MAX_RANKS + 1];\n"
-        "    const long sh_max = r4d_ar_shard_table(words16, c.in->world, weights, off);\n"
+        "    long off[RAD_AR_SYM(MAX_RANKS) + 1];\n"
+        "    const long sh_max = RAD_AR_FN(ar_shard_table)(words16, c.in->world, weights, off);\n"
         "    if (2 * sh_max * 16 > c.in->slot_bytes) return RAD_E_SCRATCH;\n"
         "    const ArInst* in = c.in;\n"
         "    traffic_twoshot(c.in, c.numel, weights, kTrTwoShot);\n"
-        '    R4D_TRY("ar_twoshot_3rank_exact",\n'
-        "        r4d_ar_twoshot_3rank_exact_w(weights, in->peer_scratch[0], in->peer_scratch[1],\n"
+        '    RAD_AR_TRY("ar_twoshot_3rank_exact",\n'
+        "        RAD_AR_FN(ar_twoshot_3rank_exact_w)(weights, in->peer_scratch[0], in->peer_scratch[1],\n"
         "                                   in->peer_flags[0], in->peer_flags[1],\n"
         "                                   in->my_scratch, in->my_flags, in->my_seq, in->slot16,\n"
         "                                   c.inp, c.out, c.numel, in->dtype, in->rank,\n"
         "                                   (long)(uintptr_t)s, c.nblocks, c.nthreads, c.drain, c.acq,\n"
         "                                   c.pub));\n",
-        "    long off[R4D_MAX_RANKS + 1];\n"
+        "    long off[RAD_AR_SYM(MAX_RANKS) + 1];\n"
         "    /* BC_VTP36_TS3P_DUPLEX (rad0032): under `ts_duplex`, the duplex table where the settled one applies and\n"
         "     * its shard pair fits the slot. A function of the message size and the instance, the same on every rank. */\n"
-        "    if (weights && c.in->shard_wd_ok && r4d_cfg_ar_ts_duplex(a) != 0 &&\n"
-        "        2 * r4d_ar_shard_table(words16, c.in->world, c.in->shard_wd, off) * 16 <= c.in->slot_bytes)\n"
+        "    if (weights && c.in->shard_wd_ok && RAD_AR_FN(cfg_ar_ts_duplex)(a) != 0 &&\n"
+        "        2 * RAD_AR_FN(ar_shard_table)(words16, c.in->world, c.in->shard_wd, off) * 16 <= c.in->slot_bytes)\n"
         "        weights = c.in->shard_wd;\n"
-        "    const long sh_max = r4d_ar_shard_table(words16, c.in->world, weights, off);\n"
+        "    const long sh_max = RAD_AR_FN(ar_shard_table)(words16, c.in->world, weights, off);\n"
         "    if (2 * sh_max * 16 > c.in->slot_bytes) return RAD_E_SCRATCH;\n"
         "    const ArInst* in = c.in;\n"
         "    traffic_twoshot(c.in, c.numel, weights, kTrTwoShot);\n"
         "    /* BC_VTP36_TS3P_PIECES (rad0032): `ts_pieces` from `ts_pieces_min` elements, by default the instance's\n"
         "     * piece floor, as the eight-rank row. */\n"
-        "    const long ts_floor = r4d_cfg_ar_ts_pieces_min(a) > 0 ? r4d_cfg_ar_ts_pieces_min(a) : (long)in->pieces_min;\n"
-        "    const long ts_pieces = c.numel >= ts_floor ? (long)r4d_cfg_ar_ts_pieces(a) : 1L;\n"
+        "    const long ts_floor = RAD_AR_FN(cfg_ar_ts_pieces_min)(a) > 0 ? RAD_AR_FN(cfg_ar_ts_pieces_min)(a) : (long)in->pieces_min;\n"
+        "    const long ts_pieces = c.numel >= ts_floor ? (long)RAD_AR_FN(cfg_ar_ts_pieces)(a) : 1L;\n"
         "    if (ts_pieces < 1 || ts_pieces > R4D_AR_TS_MAX_PIECES) return RAD_E_INVAL;\n"
         "    /* `ts_fuse` needs a step that both sends and assembles: three pieces or more. */\n"
-        "    const long ts_fuse = (ts_pieces > 2 && r4d_cfg_ar_ts_fuse(a) != 0) ? 1L : 0L;\n"
-        '    R4D_TRY("ar_twoshot_3rank_exact",\n'
-        "        r4d_ar_twoshot_3rank_exact_wp(weights, ts_pieces, ts_fuse, in->peer_scratch[0], in->peer_scratch[1],\n"
+        "    const long ts_fuse = (ts_pieces > 2 && RAD_AR_FN(cfg_ar_ts_fuse)(a) != 0) ? 1L : 0L;\n"
+        '    RAD_AR_TRY("ar_twoshot_3rank_exact",\n'
+        "        RAD_AR_FN(ar_twoshot_3rank_exact_wp)(weights, ts_pieces, ts_fuse, in->peer_scratch[0], in->peer_scratch[1],\n"
         "                                   in->peer_flags[0], in->peer_flags[1],\n"
         "                                   in->my_scratch, in->my_flags, in->my_seq, in->slot16,\n"
         "                                   c.inp, c.out, c.numel, in->dtype, in->rank,\n"
@@ -202,7 +202,7 @@ ENTRY_OWNED = FilePatch(
     edits=tuple(e for e in ENTRY.edits if e.id in _LIFECYCLE_EDIT_IDS),
 )
 ENTRY = FilePatch(
-    path="libr4d/r4d_ar_entry.hip", language="none",
+    path="kernelcommon/rad_ar_entry.h", language="none",
     description="Unmoved all-reduce launcher attachment",
     edits=tuple(e for e in ENTRY.edits if e.id not in _LIFECYCLE_EDIT_IDS),
 )

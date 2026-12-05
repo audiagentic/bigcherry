@@ -68,7 +68,7 @@ extern "C" int r4d_rad_attn_decode_h128_gqa4_fp8(const RadArgs* a, RadStream s) 
 """
 
 _DRAFTER_CTX = """    RadBuildCtx cache_ctx = *ctx;
-    if (ctx->kv_layout != RAD_KVQ_NONE) {
+    if (o.native_cache_over_packed && ctx->kv_layout != RAD_KVQ_NONE) {
         if (dg.head_dim != 128 || dg.gqa() != 4 || dc.block > 16) {
             fprintf(stderr, "radiance: qwen35: DFlash2 over a B16 trunk requires "
                             "H128/GQA4/page16 and at most 16 query rows\\n");
@@ -77,16 +77,7 @@ _DRAFTER_CTX = """    RadBuildCtx cache_ctx = *ctx;
         cache_ctx.kv_layout = RAD_KVQ_NONE;
         cache_ctx.kv_dtype = RAD_F8E4M3;
     }
-    RAD_ARCH_TRY(drafter_kv_group(b, nm, &cache_ctx, dg, dc.window, base_layer, &m.kv_draft));"""
-
-_Q35_GROUP = """    RadKVGroupDecl fd{};
-    fd.kind      = RAD_KV_FULL;
-    fd.dtype     = rad_kv_cache_dtype(ctx, RAD_BF16);
-    fd.n_head_kv = g.n_head_kv;
-    fd.head_dim  = g.head_dim;
-    m.kv_full = rad_decl_kv_group(b, nm.f("kv_attn"), &fd);
-    /* The op parameter must use the spelling the rows band on, which is rad_dtype_name's. */
-    g.kv_dtype = rad_dtype_name(fd.dtype);"""
+    RAD_ARCH_TRY(drafter_kv_group(b, nm, &cache_ctx, dg, dc.window, o.base_layer, kv_out));"""
 
 _Q35_PACKED = """    if (ctx->kv_layout != RAD_KVQ_NONE &&
         (ctx->kv_dtype != RAD_U8 || g.head_dim != 256 || g.gqa() != 6 ||
@@ -94,15 +85,7 @@ _Q35_PACKED = """    if (ctx->kv_layout != RAD_KVQ_NONE &&
         fprintf(stderr, "radiance: qwen35: the packed B16 cache requires H256/GQA6/page16\\n");
         return RAD_E_UNSUPPORTED;
     }
-    RadKVGroupDecl fd{};
-    fd.kind      = RAD_KV_FULL;
-    fd.dtype     = rad_kv_cache_dtype(ctx, RAD_BF16);
-    fd.kv_layout = ctx->kv_layout;
-    fd.n_head_kv = g.n_head_kv;
-    fd.head_dim  = g.head_dim;
-    m.kv_full = rad_decl_kv_group(b, nm.f("kv_attn"), &fd);
-    const RadKVLayoutDesc* packed = rad_kvq_desc(fd.kv_layout);
-    g.kv_dtype = packed ? packed->name : rad_dtype_name(fd.dtype);"""
+"""
 
 
 _Q35_PROBE = """    const auto hd = meta->head_dim ? meta->head_dim :
@@ -216,8 +199,9 @@ PATCHES = (
               "A_GQA, A_BLOCK_SIZE, KVP, D_OPT | XOPT, 0, Layout>"),
         _edit("b16-page16-wrappers", "/* The i8 cache: a token's row", _PAGE16_WRAPPERS,
               "BC_B16_PAGE16(b16f8,", mode="insert_before"),
-        _edit("b16-drafter-native-plugin", "/* The i8 cache at this geometry:", _DRAFTER_WRAPPER,
-              "int r4d_rad_attn_decode_h128_gqa4_fp8(", mode="insert_before"),
+        _edit("b16-drafter-native-plugin",
+              "DEF_DEC(r4d_rad_attn_decode_h128_i8, r4d_attn_decode_h128_gqa4_i8kv, false, 128, 1, 260)\n",
+              "\n" + _DRAFTER_WRAPPER, "int r4d_rad_attn_decode_h128_gqa4_fp8(", mode="insert_after"),
     )),
     FilePatch(path="libr4d/r4d_attn_paged_h128_gqa4.hip", language="none", edits=(
         _edit("b16-drafter-native-window", "// The int8 cache (int8 K and V",
@@ -253,11 +237,36 @@ PATCHES = (
               "                        meta->n_head / kv_heads == 12",
               "    out->kv_layout_ok = native_e4m3_geometry(hd, meta->n_head, kv_heads)"),
     )),
-    FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", edits=(
-        _edit("b16-qwen35-trunk", _Q35_GROUP, _Q35_PACKED, guard="re:the packed (?:B16|KV) cache requires H256/GQA6/page16"),
-        _edit("b16-qwen35-native-draft-context",
-              "    RAD_ARCH_TRY(drafter_kv_group(b, nm, ctx, dg, dc.window, base_layer, &m.kv_draft));",
+    FilePatch(path="arch/common/rad_block_dflash2.h", language="none", edits=(
+        _edit("b16-dflash-option",
+              "struct Dflash2MetaOpts {\n",
+              "struct Dflash2MetaOpts {\n"
+              "    /* Over a packed trunk the drafter keeps a native E4M3 cache (H128/GQA4/page16 only). */\n"
+              "    bool        native_cache_over_packed = false;\n",
+              "native_cache_over_packed = false;"),
+        _edit("b16-dflash-native-context",
+              "    RAD_ARCH_TRY(drafter_kv_group(b, nm, ctx, dg, dc.window, o.base_layer, kv_out));",
               _DRAFTER_CTX, "cache_ctx.kv_dtype = RAD_F8E4M3;"),
+    )),
+    FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", edits=(
+        _edit("b16-qwen35-trunk",
+              "    RadKVGroupDecl fd{};\n    fd.kind      = RAD_KV_FULL;\n"
+              "    fd.dtype     = rad_kv_cache_dtype_i4r(ctx, RAD_BF16);\n",
+              _Q35_PACKED +
+              "    RadKVGroupDecl fd{};\n    fd.kind      = RAD_KV_FULL;\n"
+              "    fd.dtype     = rad_kv_cache_dtype_i4r(ctx, RAD_BF16);\n"
+              "    fd.kv_layout = ctx->kv_layout;\n",
+              guard="re:the packed (?:B16|KV) cache requires H256/GQA6/page16"),
+        _edit("b16-qwen35-trunk-spelling",
+              "    g.kv_dtype = rad_dtype_name(fd.dtype);\n",
+              "    const RadKVLayoutDesc* packed = rad_kvq_desc(fd.kv_layout);\n"
+              "    g.kv_dtype = packed ? packed->name : rad_dtype_name(fd.dtype);\n",
+              "g.kv_dtype = packed ? packed->name"),
+        _edit("b16-qwen35-native-draft-option",
+              "    RAD_ARCH_TRY(declare_dflash2_from_meta(b, m.nm, meta, ctx, m.g, o, &m.df, &m.dfw, &m.kv_draft));",
+              "    o.native_cache_over_packed = true;\n"
+              "    RAD_ARCH_TRY(declare_dflash2_from_meta(b, m.nm, meta, ctx, m.g, o, &m.df, &m.dfw, &m.kv_draft));",
+              "o.native_cache_over_packed = true;"),
         _edit("b16-qwen35-probe",
               "    /* The delta-net state cache is declared at RadBuildCtx::state_dtype. */",
               _Q35_PROBE, "out->kv_layout_ok = hd == 256", mode="insert_before"),

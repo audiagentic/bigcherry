@@ -6,9 +6,7 @@
 # handwritten typed-option alias table.
 # Serving manifest field registry (edition 3, the only edition): the one authoritative description of the contract
 # (docs/design/serving-manifest-v2/spec.md). contract/generate.cpp turns it into the JSON Schema, the typed model,
-# the field reference and the contract fingerprint (engines/radiance/components/serving/generated/); CI regenerates
-# them and byte-diffs the committed copies. A change that moves either fingerprint (what validates, or a field's
-# class or Radiance binding) is an edition change; correcting a doc is not (README.md).
+# and the field reference; CI regenerates the committed schema and reference and byte-diffs them. See README.md.
 #
 # Format (see contract/README.md): [contract] identity; [[def]] shared types ($defs); [[class_default]] provenance
 # class defaults by path prefix; [[calibration_key]] the calibrated keys and each value's type; [[field]] one entry per

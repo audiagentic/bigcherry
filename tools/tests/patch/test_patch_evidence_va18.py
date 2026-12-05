@@ -192,7 +192,7 @@ class RecordQualifiesV4MultiContractTests(unittest.TestCase):
         )
         self.assertTrue(ok, problems)
 
-    def test_changed_contract_hash_does_not_reject_and_is_noted(self) -> None:
+    def test_changed_contract_hash_does_not_reject(self) -> None:
         changed = [dict(self.contracts[0]), self.contracts[1], self.contracts[2]]
         changed[0]["hash"] = "a" * 64
         record = self._record(contracts=changed, contract_verdicts=self._all_pass_verdicts())
@@ -201,10 +201,6 @@ class RecordQualifiesV4MultiContractTests(unittest.TestCase):
             contracts=self.contracts,
         )
         self.assertTrue(ok, problems)
-        self.assertEqual(
-            pve.provenance_notes(record, contracts=self.contracts),
-            ("contract RD05 recorded at hash aaaaaaaaaaaa (now h5)",),
-        )
 
     def test_missing_verdict_for_one_bound_contract_rejects(self) -> None:
         verdicts = self._all_pass_verdicts()

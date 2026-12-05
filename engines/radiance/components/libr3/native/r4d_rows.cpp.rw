@@ -4,9 +4,7 @@
 # 64); the value is derived from the tiled priority, not a new literal.
 
 @@ find 1
-  RAD_DOMAIN_DEVICE, R4D_PRIO_GEMM_SKINNY,
-  ROW(cGemmNtMxfp4A8), ROW(tGemmSkinny), r4d_tune_valid_gemm,
+    R4D_PRIO_GEMM_SKINNY, cGemmNtMxfp4A8, ROW(tGemmSkinny), r4d_tune_valid_gemm, nullptr, nullptr, r4d_rad_gemm_mxfp4a8_m64, nullptr, r4d_rad_layout_mxfp4, r4d_rad_relayout_mxfp4),
 @@ replace
-  RAD_DOMAIN_DEVICE, R4D_PRIO_GEMM_TILED - 1,
-  ROW(cGemmNtMxfp4A8), ROW(tGemmSkinny), r4d_tune_valid_gemm,
+    R4D_PRIO_GEMM_TILED - 1, cGemmNtMxfp4A8, ROW(tGemmSkinny), r4d_tune_valid_gemm, nullptr, nullptr, r4d_rad_gemm_mxfp4a8_m64, nullptr, r4d_rad_layout_mxfp4, r4d_rad_relayout_mxfp4),
 @@ end

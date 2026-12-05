@@ -39,7 +39,7 @@ class TunePinTests(unittest.TestCase):
         self.assertIn('std::getenv("RADIANCE_TUNE")', apply)
         self.assertIn('::setenv("RADIANCE_TUNE", cfg_.tune_pin.c_str(), 1)', apply)
         self.assertIn("disagree", apply)
-        self.assertIn("c->tune_pin = v;", edits["tp-parse"])
+        self.assertIn("c->tune_pin = v;", edits["tp-help"])
         self.assertNotIn("nblocks", apply)  # nothing about a kernel is built in
 
     def test_applies_to_pinned_radiance_source(self):

@@ -210,7 +210,8 @@ def _command(clang: Path, arch: Arch, engine: str, tree: Path, rewritten: Path |
         wrapper.write_text(f'#include "r3_compat.h"\n#include "../{source_dir.name}/{file.name}"\n', encoding="utf-8")
         file = wrapper
     argv = [str(clang), "-x", "hip", f"--offload-arch={arch.name}", "-std=gnu++17", "-ffp-contract=off",
-            "-D__HIP_PLATFORM_AMD__=1", "-D__HIP_ROCclr__=1", "-I", str(source_dir), "-I", str(tree / "abi")]
+            "-D__HIP_PLATFORM_AMD__=1", "-D__HIP_ROCclr__=1", "-I", str(source_dir), "-I", str(tree / "abi"),
+            "-I", str(tree / "kernelcommon")]
     if arch.rewritten:
         component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
         argv += ["-DR3_TARGETS=\"gfx1100\"", "-DRAD_HAVE_HIP=1", "-I", str(component.root),

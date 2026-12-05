@@ -196,6 +196,15 @@ Json static_key_inputs(const StaticResolutionInputs& in) {
     // identity. Explicit CLI memory overrides remain in operator_sets, and
     // changed site/config bytes remain in file_digests.
     Json static_values = in.effective_values;
+    for (const auto& [key, fallback] : in.defaults.items()) {
+        const size_t dot = key.find('.');
+        if (dot == std::string::npos || !static_values.contains(key.substr(0, dot))) continue;
+        Json& section = static_values.at(key.substr(0, dot));
+        const std::string name = key.substr(dot + 1);
+        if (!section.is_object() || !section.contains(name) || section.at(name) != fallback) continue;
+        section.erase(name);
+        if (section.empty()) static_values.erase(key.substr(0, dot));   // a section the new option introduced
+    }
     // Which installed build runs the plan is provenance, not identity: a different build with the same inputs
     // reuses the plan (the engine's admission still refuses one that does not fit).
     if (static_values.contains("engine") && static_values["engine"].is_object())
@@ -244,7 +253,8 @@ Json measurement_key_inputs(const StaticResolutionInputs& in) {
     static const std::vector<std::string> kTuning = {
         "tp_ownership", "state_cache_dtype", "attn_prefill_fp8", "p2p", "pipelined_prefill",
         "pipelined_prefill_min_rows", "prefill_interleave"};
-    (void)static_key_inputs(in);   // the same input validation
+    // validated, and without members at their schema default
+    const Json authored = static_key_inputs(in).at("effective_values");
     const Json& values = in.effective_values;
     const auto pick = [&](const char* section, const std::vector<std::string>& names) {
         Json out = Json::object();
@@ -265,7 +275,7 @@ Json measurement_key_inputs(const StaticResolutionInputs& in) {
         for (const char* name : {"host_pool_mib", "helper_budgets_mib"})
             if (values.at("memory").contains(name)) key[name] = values.at("memory").at(name);
     for (const char* section : {"limits", "lora", "vision"})
-        if (values.contains(section)) key[section] = values.at(section);
+        if (authored.contains(section)) key[section] = authored.at(section);
     return key;
 }
 } // namespace

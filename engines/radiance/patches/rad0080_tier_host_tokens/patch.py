@@ -185,24 +185,22 @@ SCHED_CPP = FilePatch(path="core/sched/scheduler.cpp", language="none", descript
           "BC_RSC26_HOST_TOKENS_OUT", "requests_locked"),
 ))
 
-METRICS_H = FilePatch(path="core/sched/metrics.h", language="none", description="the host token total", edits=(
+METRICS_H = FilePatch(path="core/sched/metrics_common.h", language="none",
+                      description="the host token total (2.5.0: the prefix counters live in SchedMetricsCommon)", edits=(
     _edit("host-tokens-metric",
-          "    int64_t prefix_restore_cuts = 0;\n    /* Tokens of context held only by the cache",
+          "    int64_t prefix_restore_cuts = 0;\n",
           "    int64_t prefix_restore_cuts = 0;\n"
           "    /* BC_RSC26_HOST_TOKENS_METRIC: reused prompt tokens of admitted requests that came back from the host\n"
           "     * tier; the rest of linear_cached_tokens was VRAM-resident. */\n"
-          "    int64_t prefix_host_restored_tokens = 0;\n"
-          "    /* Tokens of context held only by the cache",
-          "BC_RSC26_HOST_TOKENS_METRIC", "next to prefix_restore_cuts"),
+          "    int64_t prefix_host_restored_tokens = 0;\n",
+          "BC_RSC26_HOST_TOKENS_METRIC", "next to prefix_restore_cuts (2.5.0 moved the prefix int counters to SchedMetricsCommon)"),
 ))
 
 IFACE = FilePatch(path="core/server/iface.h", language="none", description="export the host tokens", edits=(
-    _edit("host-tokens-iface-metric",
-          "    int64_t prefix_restore_cuts = 0;\n    /* Removed by --prefix-cache-ttl",
-          "    int64_t prefix_restore_cuts = 0;\n"
-          "    int64_t prefix_host_restored_tokens = 0;   /* BC_RSC26_HOST_TOKENS_IFACE_METRIC */\n"
-          "    /* Removed by --prefix-cache-ttl",
-          "BC_RSC26_HOST_TOKENS_IFACE_METRIC", "SchedMetrics copy"),
+    # host-tokens-iface-metric (2.5.0): DROPPED -- the server's SchedMetrics now
+    # inherits rad::SchedMetricsCommon (iface.h:41), so the field added to
+    # SchedMetricsCommon by host-tokens-metric is exported with no per-field
+    # line; 2.5.0 already does exactly what that edit used to.
     _edit("host-tokens-iface-request",
           "    int64_t     cached_tokens = 0;\n",
           "    int64_t     cached_tokens = 0;\n"
@@ -211,11 +209,11 @@ IFACE = FilePatch(path="core/server/iface.h", language="none", description="expo
 ))
 
 ADAPTERS = FilePatch(path="core/server/adapters.h", language="none", description="export the host tokens", edits=(
-    _edit("host-tokens-adapter-metric",
-          "    o.prefix_restore_cuts = m.prefix_restore_cuts;\n",
-          "    o.prefix_restore_cuts = m.prefix_restore_cuts;\n"
-          "    o.prefix_host_restored_tokens = m.prefix_host_restored_tokens;   /* BC_RSC26_HOST_TOKENS_ADAPTER */\n",
-          "BC_RSC26_HOST_TOKENS_ADAPTER", "metrics conversion"),
+    # host-tokens-adapter-metric (2.5.0): DROPPED -- bridge_metrics() now copies
+    # the whole common struct at once (adapters.h:52
+    # `static_cast<rad::SchedMetricsCommon&>(o) = m;`), so a field added to
+    # SchedMetricsCommon crosses the bridge with no per-field line; 2.5.0
+    # already does exactly what that edit used to.
     _edit("host-tokens-adapter-request",
           "            o.cached_tokens   = r.cached_tokens;\n",
           "            o.cached_tokens   = r.cached_tokens;\n"

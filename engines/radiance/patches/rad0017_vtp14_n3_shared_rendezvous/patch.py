@@ -22,8 +22,9 @@ wider; VTP14.md).
   instead of each waiting out its own 60 s.
 - engine (with --rank-devices): after declare, the receipt names the libraries sharing the slot.
 
-Source-pinned to radiance v1.17.0 (19d4e8fe). libr3's rewrite anchors in r4d_ar_entry.hip are left
-intact (the <condition_variable>/<cstdio> pair, ArInst's host/gate_ctr, align16, the flag words).
+Source-pinned to radiance v2.5.0 (e96d7d3f): the all-reduce host code lives in kernelcommon/rad_ar_entry.h and
+the owned sections are macro alternatives there. libr4d's 2.5.0 instantiation of the replaced sections equals 2.4.1's
+apart from one constant gaining a name, so the owned headers are unchanged.
 """
 from __future__ import annotations
 
@@ -89,31 +90,44 @@ def _created(path: str, source: str, guard: str) -> FilePatch:
     )
 
 
-# The two owned headers preserve the frozen C++ typed definitions. They live
-# at two stable attachment sites in the all-reduce unit; failed ranks remain
-# published until the owning engine retires their allocations.
+# The two owned headers preserve the frozen C++ typed definitions. 2.5.0 moved the all-reduce host code into
+# kernelcommon/rad_ar_entry.h, shared by libr4d, libhalo and libr3d, so the owned sections are selected by macros that
+# only libr4d's wrapper (and libr3, generated from it) defines; the other libraries keep upstream's sections.
+def _wrap(id: str, anchor: str, mode: str, text: str, guard: str, rationale: str) -> Edit:
+    return Edit(id=id, anchor=anchor, mode=mode, text=text, guard=re.escape(guard), expect_matches=1,
+                max_span_lines=8, rationale=rationale)
+
+
 AR_ENTRY = FilePatch(
-    path="libr4d/r4d_ar_entry.hip", language="none",
+    path="kernelcommon/rad_ar_entry.h", language="none",
     description="Two typed rad0017 rendezvous/lifecycle implementation hooks",
     edits=(
-        Edit(
-            id="n3-rendezvous-hook",
-            anchor=(r"(?s)\#include \"r4d_ar_links\.h\"\n.*?"
-                    r"(?=/\* One resolved instance's view of the world:)"),
-            mode="replace", text='#include "bc_ar_rendezvous_impl.h"\n\n\n',
-            guard=re.escape('#include "bc_ar_rendezvous_impl.h"'),
-            expect_matches=1, max_span_lines=240,
-            rationale="long-anchor: replace one bounded rendezvous section with the typed owned definition",
-        ),
-        Edit(
-            id="n3-lifecycle-hook",
-            anchor=(r"(?s)struct ArInst \{.*?"
-                    r"(?=\}  /\* namespace \*/)"),
-            mode="replace", text='#include "bc_ar_lifecycle_impl.h"\n\n\n',
-            guard=re.escape('#include "bc_ar_lifecycle_impl.h"'),
-            expect_matches=1, max_span_lines=650,
-            rationale="long-anchor: replace one bounded rank lifecycle section with its typed owned implementation",
-        ),
+        _wrap("n3-rendezvous-open", re.escape("namespace {\n\nstruct Rendezvous {"), "insert_before",
+              '#if defined(RAD_AR_BC_RENDEZVOUS_rad0017)\n#include "bc_ar_rendezvous_impl.h"\n'
+              "#else /* BC_VTP14_N3_RV_UPSTREAM */\n",
+              "BC_VTP14_N3_RV_UPSTREAM", "open the upstream rendezvous section's alternative"),
+        _wrap("n3-rendezvous-close",
+              re.escape("    return ok ? RAD_OK : RAD_E_STATE;\n}\n\n/* One resolved instance's view of the world:"),
+              "replace",
+              "    return ok ? RAD_OK : RAD_E_STATE;\n}\n#endif /* BC_VTP14_N3_RV_END */\n\n"
+              "/* One resolved instance's view of the world:",
+              "BC_VTP14_N3_RV_END", "close the rendezvous alternative before the instance section"),
+        _wrap("n3-lifecycle-open", r"struct ArInst \{\n", "insert_before",
+              '#if defined(RAD_AR_BC_LIFECYCLE_rad0017)\n#include "bc_ar_lifecycle_impl.h"\n'
+              "#else /* BC_VTP14_N3_LC_UPSTREAM */\n",
+              "BC_VTP14_N3_LC_UPSTREAM", "open the upstream rank lifecycle section's alternative"),
+        _wrap("n3-lifecycle-close", re.escape("}  /* namespace */"), "insert_before",
+              "#endif /* BC_VTP14_N3_LC_END */\n\n",
+              "BC_VTP14_N3_LC_END", "close the lifecycle alternative; upstream's namespace close serves both"),
+    ),
+)
+
+AR_WRAPPER = FilePatch(
+    path="libr4d/r4d_ar_entry.hip", language="none", description="libr4d takes the owned all-reduce sections",
+    edits=(
+        _wrap("n3-wrapper-select", re.escape('#include "rad_ar_entry.h"'), "insert_before",
+              "#define RAD_AR_BC_RENDEZVOUS_rad0017 1 /* BC_VTP14_N3_SELECT */\n#define RAD_AR_BC_LIFECYCLE_rad0017 1\n\n",
+              "BC_VTP14_N3_SELECT", "only this wrapper (and libr3's copy) selects the owned sections"),
     ),
 )
 
@@ -197,6 +211,7 @@ ENGINE_RETIRE = FilePatch(path="core/engine.cpp", language="none",
 
 PATCHES = (
     AR_ENTRY,
+    AR_WRAPPER,
     _created("libr4d/bc_ar_rendezvous_impl.h", "bc_ar_rendezvous_impl.h", "BC_VTP14_N3_OWNER"),
     _created("libr4d/bc_ar_lifecycle_impl.h", "bc_ar_lifecycle_impl.h", "BC_VTP14_N3_RANK_FREE"),
     AR_IPC,

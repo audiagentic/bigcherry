@@ -1,4 +1,33 @@
-"""Restore independent, opt-in E4M3 prefill products for the historical Qwen35 rows."""
+"""Restore independent, opt-in E4M3 prefill products for the historical Qwen35 rows.
+
+Draft re-anchor for Radiance v2.5.0 (e96d7d3f). Changes against the v2.4.1 (fe12b49a)
+patch, per plans/radiance-2.5.0/kv-v4.md:
+
+* core/config.cpp: v2.5.0's option surface is the declarative kOpts table with opt_*
+  builders and named ParseFn. The three g_flags/S()/show-table edits collapse into one
+  opt_custom entry (prefill-mode-option, carrying the show lambda of the dropped
+  prefill-mode-show edit) beside --kv-cache-dtype and one parse_attn_prefill_fp8
+  ParseFn (prefill-mode-parse) beside parse_kv_cache_dtype. prefill-mode-names is
+  unchanged.
+* arch/common/rad_block_dflash2.h: the DFlash2 drafter cache override (rad0052's
+  chain state) moved from qwen35_fp8.cpp into the shared declare_dflash2_from_meta;
+  prefill-native-q35-drafter and prefill-native-q35-drafter-error follow it there.
+* libr4d/r4d_rows.cpp: prefill-fp8-rows anchors the ROW_DEV_NOTUNE macro spelling of
+  the bf16kv prefill row; the inserted rows keep their raw initializers (RadKernelInfo
+  is unchanged between pins, so they sit validly among the macro rows).
+
+Every other edit carries its v2.5.0 anchor verbatim (vanilla text intact or earlier
+patches' chain state re-anchored by their own ports).
+
+drafts2 revision (2026-12-05): `prefill-native-q35-drafter`'s anchor assumed the
+v2.4.1-era shape of rad0052's override (`if (ctx->kv_layout != RAD_KVQ_NONE) {`). The
+re-fitted rad0052 (committed on the bump branch) gates the same block on the new
+`Dflash2MetaOpts.native_cache_over_packed` flag (default false, set by qwen35 only), so
+the anchor is re-anchored to that gated line and the extension keeps the flag:
+`o.native_cache_over_packed && (ctx->kv_layout != RAD_KVQ_NONE || ctx->kv_dtype ==
+RAD_F8E4M3)` — the override still fires exactly where the old qwen35-local condition did
+(packed trunk, or native E4M3 cache), for exactly the archs it fired for before (qwen35).
+"""
 from __future__ import annotations
 
 import re
@@ -23,21 +52,25 @@ def _before(edit_id: str, anchor: str, snippet: str, guard: str) -> Edit:
     )
 
 
-_TUNING_CATALOG = '''    { "--attn-prefill-fp8",   "MODE",   "off (default) | qk | pv | both -- E4M3 prefill products\\n"
-                                        "on supported fp8, fp8_v4 and k6_v4 caches (lossy)" },
+_OPT_ENTRY = '''        opt_custom("--attn-prefill-fp8", "MODE",
+                "off (default) | qk | pv | both -- E4M3 prefill products\\n"
+                "on supported fp8, fp8_v4 and k6_v4 caches (lossy)",
+                parse_attn_prefill_fp8,
+                [](const Config& c) { return attn_prefill_fp8_name(c.attn_prefill_fp8); }),
 '''
 
-_PARSE = '''        else if (S("--attn-prefill-fp8")) {
-            if (!(v = need(i))) return RAD_E_INVAL;
-            if      (!std::strcmp(v, "off"))  c->attn_prefill_fp8 = 0;
-            else if (!std::strcmp(v, "qk"))   c->attn_prefill_fp8 = RAD_ATTN_FP8_QK;
-            else if (!std::strcmp(v, "pv"))   c->attn_prefill_fp8 = RAD_ATTN_FP8_PV;
-            else if (!std::strcmp(v, "both")) c->attn_prefill_fp8 = RAD_ATTN_FP8_QK | RAD_ATTN_FP8_PV;
-            else {
-                RAD_ERR("--attn-prefill-fp8 takes off, qk, pv or both, not '%s'", v);
-                return RAD_E_INVAL;
-            }
-        }
+_PARSE = '''bool parse_attn_prefill_fp8(const char* f, const char* v, Config* c, ParseCtx*) {
+    if      (!std::strcmp(v, "off"))  c->attn_prefill_fp8 = 0;
+    else if (!std::strcmp(v, "qk"))   c->attn_prefill_fp8 = RAD_ATTN_FP8_QK;
+    else if (!std::strcmp(v, "pv"))   c->attn_prefill_fp8 = RAD_ATTN_FP8_PV;
+    else if (!std::strcmp(v, "both")) c->attn_prefill_fp8 = RAD_ATTN_FP8_QK | RAD_ATTN_FP8_PV;
+    else {
+        RAD_ERR("%s takes off, qk, pv or both, not '%s'", f, v);
+        return false;
+    }
+    return true;
+}
+
 '''
 
 _NAMES = '''static const char* attn_prefill_fp8_name(uint32_t mode) {
@@ -270,14 +303,12 @@ PATCHES = (
                  '    std::string kv_cache_dtype = "bf16";\n    uint32_t attn_prefill_fp8 = 0;'),
     )),
     FilePatch(path="core/config.cpp", language="none", edits=(
-        _before("prefill-mode-option", '    { "--state-cache-dtype",  "T",', _TUNING_CATALOG,
-                '{ "--attn-prefill-fp8",   "MODE",'),
-        _before("prefill-mode-parse", '        else if (S("--kv-resident"))', _PARSE,
-                'else if (S("--attn-prefill-fp8"))'),
+        _before("prefill-mode-option", '        opt_str_enum("--state-cache-dtype", "T",',
+                _OPT_ENTRY, 'opt_custom("--attn-prefill-fp8", "MODE",'),
+        _before("prefill-mode-parse",
+                "bool parse_embedding_placement(const char*, const char* v, Config* c, ParseCtx*) {",
+                _PARSE, "bool parse_attn_prefill_fp8("),
         _before("prefill-mode-names", "std::string onoff(bool b)", _NAMES, "const char* attn_prefill_fp8_name("),
-        _before("prefill-mode-show", '    { "--state-cache-dtype",  [](const Config&',
-                '    { "--attn-prefill-fp8", [](const Config& c) { return std::string(attn_prefill_fp8_name(c.attn_prefill_fp8)); } },\n',
-                "attn_prefill_fp8_name(c.attn_prefill_fp8)"),
     )),
     FilePatch(path="core/engine_bringup.cpp", language="none", edits=(
         _replace("prefill-mode-context", "    set_build_kv_format(cfg_.kv_cache_dtype.c_str(), &bc);",
@@ -304,12 +335,16 @@ PATCHES = (
                  '    op_attn = rad_decl_op(b, "attn_paged", attn_params,\n'
                  '                          attn_param_count - (g.attn_prefill_fp8 == 0), RAD_NOWEIGHTS);'),
     )),
+    FilePatch(path="arch/common/rad_block_dflash2.h", language="none", edits=(
+        _replace("prefill-native-q35-drafter",
+                 "    if (o.native_cache_over_packed && ctx->kv_layout != RAD_KVQ_NONE) {",
+                 "    if (o.native_cache_over_packed && (ctx->kv_layout != RAD_KVQ_NONE || "
+                 "ctx->kv_dtype == RAD_F8E4M3)) {"),
+        _replace("prefill-native-q35-drafter-error", "DFlash2 over a packed trunk", "the native E4M3 DFlash2 cache"),
+    )),
     FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", edits=(
         _before("prefill-mode-q35-geometry", "    if (ctx->kv_layout != RAD_KVQ_NONE &&",
                 _Q35_ADMISSION, "g.attn_prefill_fp8 = ctx->attn_prefill_fp8;"),
-        _replace("prefill-native-q35-drafter", "    if (ctx->kv_layout != RAD_KVQ_NONE) {",
-                 "    if (ctx->kv_layout != RAD_KVQ_NONE || ctx->kv_dtype == RAD_F8E4M3) {"),
-        _replace("prefill-native-q35-drafter-error", "DFlash2 over a packed trunk", "the native E4M3 DFlash2 cache"),
         _before("prefill-native-q35-probe", "    /* The delta-net state cache is declared",
                 "    out->kv_fp8_ok = hd == 256 && kv_heads > 0 && meta->n_head % kv_heads == 0 &&\n"
                 "                     meta->n_head / kv_heads == 6;\n", "out->kv_fp8_ok = hd == 256"),
@@ -327,7 +362,7 @@ PATCHES = (
     FilePatch(path="libr4d/r4d_rows.cpp", language="none", edits=(
         _before("prefill-fp8-row-constraints", "static const RadConstraint cAttnPrefillBf16[]", _CONSTRAINTS,
                 "static const RadConstraint c_bc_k6v4_qk8pv8[]"),
-        _before("prefill-fp8-rows", '{ "attn_prefill_h256_gqa6_bf16kv",', _ROWS,
+        _before("prefill-fp8-rows", 'ROW_DEV_NOTUNE("attn_prefill_h256_gqa6_bf16kv", "attn_paged", "attn",', _ROWS,
                 '{ "attn_prefill_h256_gqa6_k6v4_qk8pv8",'),
         _replace("prefill-native-fp8-chain", '        "attn_decode_h256_gqa6_i8", "attn_decode_h256_gqa6_bf16kv",\n',
                  '        "attn_decode_h256_gqa6_i8", "attn_decode_h256_gqa6_bf16kv",\n'

@@ -1,7 +1,6 @@
-// bc_contract_check: the committed contract identity (generated/v3/contract.fingerprint: both fingerprints of the registry) and
-// the specification's schema copy (docs/design/serving-manifest-v2/serving-manifest.v3.schema.json) and field reference (serving-fields.md) are exactly what the
-// registry generates. The build itself generates the types and the codec from the registry and compares the same fingerprint
-// file. Run by CI as a card-free component test; on a difference it names the file and the first differing line.
+// bc_contract_check: the specification's schema copy (docs/design/serving-manifest-v2/serving-manifest.v3.schema.json) and
+// field reference (serving-fields.md) are exactly what the registry generates. Run by CI as a card-free component test; on
+// a difference it names the file and the first differing line.
 #include "registry.h"
 
 #include <algorithm>
@@ -77,12 +76,9 @@ int main() {
             ++failures;
         }
     };
-    // The wire identity: the committed fingerprint file is exactly the registry's two fingerprints (what a sealed manifest and
-    // a runtime key depend on); a registry edit that moves either one must change the committed file on purpose.
-    compare(src + "/generated/v3/contract.fingerprint", files.at("contract.fingerprint"));
     compare(docs + "/serving-manifest.v3.schema.json", files.at("serving-v3.schema.json"));
     compare(docs + "/serving-fields.md", files.at("serving-fields.md"));
     if (failures) return 1;
-    std::printf("ok %s\n", bc::contract::fingerprint(r).c_str());
+    std::printf("ok\n");
     return 0;
 }

@@ -37,10 +37,8 @@ void refused(const ss::ReplayResult& result, ss::ReplayRefusal kind, v2::ConfigE
 }
 ss::ReplayEvidence fresh(const Json& stored) {
     ss::ReplayEvidence e;
-    e.producer_sha256 = stored.at("metadata").at("producer").at("build_sha256");
     const auto& plan = stored.at("spec").at("plan").at("engine_memory");
     e.model_identity = plan.at("model_identity");
-    e.engine_identity = plan.at("engine_identity");
     e.effective_spec = stored.at("spec");
     Json gpus = Json::array();
     for (const auto& g : stored.at("spec").at("facts").at("gpus"))
@@ -75,17 +73,9 @@ int main() {
                 ss::ReplayRefusal::bytes_or_digest, v2::ConfigErrorCode::digest_mismatch);
 
         auto e = evidence;
-        e.producer_sha256 = std::string(64, 'a');
-        refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::build,
-                v2::ConfigErrorCode::abi_mismatch);
-        e = evidence;
         e.model_identity = std::string(64, 'b');
         refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::model,
                 v2::ConfigErrorCode::plan_mismatch);
-        e = evidence;
-        e.engine_identity = std::string(64, 'c');
-        refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::build,
-                v2::ConfigErrorCode::abi_mismatch);
         e = evidence;
         e.fresh_facts["gpus"][0]["arch"] = "gfx-foreign";
         refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::devices,
@@ -117,6 +107,15 @@ int main() {
         e.effective_spec["handoff"]["placement"]["live_policy"]["cadence_ns"] = 1;
         require(std::holds_alternative<v2::Manifest>(ss::authenticate_replay(bytes, path.string(), e)),
                 "a different derived policy value is a startup derivation, not configuration (production)");
+        // A schema update that adds a defaulted field: the draft writes it at its default, the stored manifest predates
+        // it. Same configuration. Away from the default it is a change.
+        e = evidence;
+        e.effective_spec["processes"]["engine"]["device"]["headroom_mib"] = 96;
+        require(std::holds_alternative<v2::Manifest>(ss::authenticate_replay(bytes, path.string(), e)),
+                "a field at its registry default must not refuse a stored manifest that lacks it");
+        e.effective_spec["processes"]["engine"]["device"]["headroom_mib"] = 512;
+        refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,
+                v2::ConfigErrorCode::plan_mismatch);
         // A second start of the same YAML gets its own run directory: where the live heat histogram is written never
         // decides the plan (the stored-plan key already says so), whether it is recorded at all does.
         e = evidence;

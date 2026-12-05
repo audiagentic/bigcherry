@@ -41,26 +41,22 @@ PATCHES = (
         _after("probe-include", '#include "rad_core.h"\n',
                '#include "step_probe_spec.h" /* RSC30_STEP_PROBE_INCLUDE */\n',
                "RSC30_STEP_PROBE_INCLUDE"),
-        _before("probe-help", '    { "--tune-pin",           "SPEC",',
-                '    { "--step-probe", "SPEC", "RSC30 lab-only: hash PERSIST buffers per rank/step;\\n"\n'
-                '                         "buffers=name[,name];rows=N;bytes=N;ranks=all;steps=log" }, /* RSC30_STEP_PROBE_HELP */\n',
-                "RSC30_STEP_PROBE_HELP"),
-        _before("probe-parse", '        else if (S("--tune-pin")) {',
-                '        else if (S("--step-probe")) { /* RSC30_STEP_PROBE_PARSE */\n'
-                '            if (!(v = need(i))) return RAD_E_INVAL;\n'
-                '            StepProbeSpec spec;\n'
-                '            std::string why;\n'
-                '            if (!StepProbeSpec::parse(v, &spec, &why)) {\n'
-                '                RAD_ERR("--step-probe: %s", why.c_str());\n'
-                '                return RAD_E_INVAL;\n'
-                '            }\n'
-                '            c->step_probe = v;\n'
-                '        }\n',
-                "RSC30_STEP_PROBE_PARSE"),
-        _before("probe-explain", '    { "--tune-pin",           [](const Config& c) {',
-                '    { "--step-probe", [](const Config& c) { /* RSC30_STEP_PROBE_EXPLAIN */\n'
-                '          return c.step_probe.empty() ? std::string("off") : c.step_probe; } },\n',
-                "RSC30_STEP_PROBE_EXPLAIN"),
+        _before("probe-option", '        opt_int("--max-num-batched-tokens", "N", "the largest token count one step may carry",',
+                '        opt_custom("--step-probe", "SPEC", /* RSC30_STEP_PROBE_OPTION */\n'
+                '                "RSC30 lab-only: hash PERSIST buffers per rank/step;\\n"\n'
+                '                "buffers=name[,name];rows=N;bytes=N;ranks=all;steps=log",\n'
+                '                [](const char*, const char* v, Config* c, ParseCtx*) {\n'
+                '                    StepProbeSpec spec;\n'
+                '                    std::string why;\n'
+                '                    if (!StepProbeSpec::parse(v, &spec, &why)) {\n'
+                '                        RAD_ERR("--step-probe: %s", why.c_str());\n'
+                '                        return false;\n'
+                '                    }\n'
+                '                    c->step_probe = v;\n'
+                '                    return true;\n'
+                '                },\n'
+                '                [](const Config& c) { return c.step_probe.empty() ? std::string("off") : c.step_probe; }),\n',
+                "RSC30_STEP_PROBE_OPTION"),
     )),
     FilePatch(path="tests/config_test.cpp", language="none",
               description="Offline parse and line-format tests", edits=(

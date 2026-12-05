@@ -64,7 +64,7 @@ typedef struct BcMoeRemoteOpenArgs {
 typedef struct BcMoeRemoteExpert {
     double swiglu_limit; /* clamp of the gated product; 0: none */
     uint32_t flags;      /* 1 swiglu_step, 2 situ, 4 ungated */
-    uint32_t format;     /* bits: w4 mx rot nl g64 w5 w6 i8 iqr exl3i bf16 ggml f32_scale mxfp4 */
+    uint32_t format;     /* bits: w4 mx rot nl g64 w5 w6 i8 iqr bf16 ggml f32_scale mxfp4 */
 } BcMoeRemoteExpert;
 
 /* Filled by the factory. struct_size must equal sizeof(BcMoeRemotePlugin) of the engine's header. `self` is the
@@ -532,7 +532,9 @@ public:
     // Engine::step_loop holds one scalar ahead batch, not a queue.
     static constexpr uint32_t kIssueAheadDepth = 1;
     template<class Scheduler, class Batch>
-    int step(bool issued, const Batch*& b, Scheduler& scheduler, int ranks) {
+    // step_status (2.5.0): the step-wide/device build fault upstream's Scheduler::step(int*)
+    // reports, forwarded to the engine loop so a failed build is not mistaken for idle.
+    int step(bool issued, const Batch*& b, Scheduler& scheduler, int ranks, int* step_status = nullptr) {
         if (issued) {
             scheduler.promote_next();
             current_ = ahead_;
@@ -540,7 +542,7 @@ public:
         } else {
             const int admission = bc_moe_remote_admit(gen_, &current_, 0, ranks);
             if (admission != 0) return admission < 0 ? RAD_E_STATE : admission;
-            b = scheduler.step();
+            b = scheduler.step(step_status);
             if (!b) {
                 if (bc_moe_remote_cancel(gen_, current_) < 0) return RAD_E_STATE;
                 current_ = {};
@@ -815,7 +817,7 @@ struct BcMoeRemote {
         }
         const int64_t all = c.n_expert_all > 0 ? c.n_expert_all : c.expert_base + ne;
         const int bits[] = { c.expert_w4, c.expert_mx, c.expert_rot, c.expert_nl, c.expert_g64, c.expert_w5, c.expert_w6,
-                             c.expert_i8, c.expert_iqr, c.expert_exl3i, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
+                             c.expert_i8, c.expert_iqr, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
                              c.allow_mxfp4 };
         BcMoeRemoteExpert expert{};
         expert.swiglu_limit = c.swiglu_limit;
@@ -1329,14 +1331,24 @@ PATCHES = (
             ),
             Edit(
                 id="bc-remote-scheduler-admit",
-                anchor=r"^        if \(issued\) sched_\.promote_next\(\);\n        else        b = sched_\.step\(\);$",
+                # v2.5.0: Scheduler::step took an optional int* status (step-wide/device build
+                # fault; "so the step loop does not mistake a failed build for idle"), so the
+                # old two-line anchor gained the `int step_st = RAD_OK;` declaration above and
+                # the check below. The whole if/else + check unit is replaced, the admission
+                # call now forwards &step_st (see the step_status pass-through added to
+                # BcMoeRemoteAdmission::step in bc_moe_remote_engine.h), and the loop keeps
+                # upstream's own fault check, so a failed build still fails the loop.
+                anchor=r"^        if \(issued\) sched_\.promote_next\(\);\n        else        b = sched_\.step\(&step_st\);\n        if \(step_st < 0\) return fail_loop\(step_st\);$",
                 mode="replace",
-                text=("        const int bc_remote_status = bc_remote_admission_.step(issued, b, sched_, (int)ranks_.size());\n"
+                text=("        const int bc_remote_status = bc_remote_admission_.step(issued, b, sched_, (int)ranks_.size(), &step_st);\n"
+                      "        if (step_st < 0) return fail_loop(step_st);\n"
                       "        if (bc_remote_status < 0) return fail_loop(RAD_E_STATE);\n"
                       "        if (bc_remote_status > 0) break;"),
                 guard=r"bc_remote_admission_\.step\(issued, b, sched_,",
                 expect_matches=1,
-                rationale="Admission precedes scheduler mutation, checkpoint restore and prepare_release.",
+                rationale="Admission precedes scheduler mutation, checkpoint restore and prepare_release; "
+                          "2.5.0's step-wide build-fault status is forwarded so a failed build is not "
+                          "mistaken for idle.",
             ),
             Edit(
                 id="bc-remote-terminal-events",

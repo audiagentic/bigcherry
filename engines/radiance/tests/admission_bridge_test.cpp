@@ -62,7 +62,7 @@ struct Scheduler {
     Batch batch;
     int steps = 0, promotions = 0;
     bool empty = false;
-    const Batch* step() { assert(sequence); ++steps; return empty ? nullptr : &batch; }
+    const Batch* step(int* = nullptr) { assert(sequence); ++steps; return empty ? nullptr : &batch; }
     void promote_next() { ++promotions; }
 };
 struct Ctx { void* stream() const { return (void*)uintptr_t(1); } };

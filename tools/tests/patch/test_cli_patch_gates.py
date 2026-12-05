@@ -77,7 +77,7 @@ class PatchGatesCliTests(unittest.TestCase):
         self.cfg = SimpleNamespace(pinned="b10901", sources={})
         self.registry = SimpleNamespace(get=mock.Mock(return_value=self.descriptor))
         self.repo = mock.Mock()
-        self.repo.resolve_ref.side_effect = ["a" * 40, "b" * 40]
+        self.repo.resolve_ref.return_value = "b" * 40
 
     def test_json_reports_all_applicable_gates_and_pass_exit(self) -> None:
         results = (
@@ -160,7 +160,7 @@ class PatchGatesCliTests(unittest.TestCase):
         focal = SimpleNamespace(patch_id="P1", content_hash="p", state="validated")
         composition = SimpleNamespace(modules=(first, focal))
         self.cfg.sources = {"bigcherry": SimpleNamespace(backend="hip")}
-        self.repo.resolve_ref.side_effect = ["a" * 40, "b" * 40]
+        self.repo.resolve_ref.return_value = "b" * 40
         rebase_report = {"report": "rebase"}
         all_report = {"report": "all"}
         results = (GateResult(GateId.G0, GateStatus.PASS, "composition", "test"),)
@@ -235,13 +235,9 @@ class PatchGatesCliTests(unittest.TestCase):
         )
         self.assertEqual(context.rebase_report, rebase_report)
         self.assertEqual(context.coverage_report, all_report)
-        self.assertEqual(context.resolved_base_revision, "a" * 40)
         self.assertEqual(context.target_revision, "b" * 40)
         self.assertFalse(context.allow_legacy_grandfather)
-        self.assertEqual(
-            self.repo.resolve_ref.call_args_list[0].args, (self.cfg.pinned,)
-        )
-        self.assertEqual(self.repo.resolve_ref.call_args_list[1].args, ("HEAD",))
+        self.repo.resolve_ref.assert_called_once_with("HEAD")
         self.assertIn('"composition": [', output.getvalue())
 
     def test_source_mode_reports_not_evaluated_when_focal_outside_selection(
@@ -422,9 +418,7 @@ class PatchGatesCliTests(unittest.TestCase):
             GateResult(GateId.G0, GateStatus.PASS, "composition", "test"),
             GateResult(GateId.G1, GateStatus.NA, "documentation", "test"),
         )
-        self.repo.resolve_ref.side_effect = lambda ref: (
-            "a" * 40 if ref == self.cfg.pinned else "b" * 40
-        )
+        self.repo.resolve_ref.return_value = "b" * 40
         with (
             mock.patch.object(cli_patch.campaign_config, "load", return_value=self.cfg),
             mock.patch.object(

@@ -1,6 +1,6 @@
 # Radiance in BigCherry
 
-BigCherry builds on upstream Radiance **v2.4.1** to run inference across
+BigCherry builds on upstream Radiance **v2.5.0** to run inference across
 mixed-generation AMD GPUs. An RDNA4 card can run the engine while RDNA2
 and RDNA3 helpers process selected experts. The right layout depends on
 the model, VRAM and bandwidth across the cards.

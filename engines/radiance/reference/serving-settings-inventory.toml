@@ -1015,16 +1015,6 @@ default = "0"
 status = "evaluated"
 
 [[setting]]
-key = "env.R3_AR_TIMING"
-type = "bool"
-class = "experiment"
-owner = "engines/radiance/components/libr3/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-default = "0"
-status = "diagnostic"
-
-[[setting]]
 key = "env.R3_GDN_COMPARE"
 type = "bool"
 class = "experiment"

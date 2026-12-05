@@ -14,7 +14,7 @@ of two. Who owns a word changes only the link it crosses, never its fold (fp32, 
 same bits as the one-shot. Below `ts_min`, over peer access, at equal weights, or when the shard pair does not fit the
 slot, the one-shot runs unchanged. `--tune-pin all_reduce:ts_min=0` turns it off.
 
-Source-pinned to radiance v1.17.0 (19d4e8fe), after rad0021.
+Source-pinned to radiance v2.5.0 (e96d7d3f), after rad0021.
 """
 from __future__ import annotations
 
@@ -36,10 +36,10 @@ def _edit(id: str, before: str, after: str, *, guard: str) -> Edit:
     )
 
 
-ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="VTP31 3-rank decode two-shot", edits=(
+ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", description="VTP31 3-rank decode two-shot", edits=(
     _edit(
         "ts3d-handoff",
-        'extern "C" int r4d_rad_ar_oneshot_3rank_exact(const RadArgs* a, RadStream s) {\n'
+        'extern "C" int RAD_AR_FN(rad_ar_oneshot_3rank_exact)(const RadArgs* a, RadStream s) {\n'
         "    ArCall c;\n"
         "    int rc = ar_setup(a, &c, 0);\n"
         "    if (rc != RAD_OK) return rc;\n"
@@ -47,7 +47,7 @@ ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="
         "    const ArInst* in = c.in;\n",
         "/* BC_VTP31_TS3D_HANDOFF (rad0024): the exact three-rank two-shot (below). */\n"
         "static int ts3_exact(const RadArgs* a, RadStream s, bool any_size);\n"
-        'extern "C" int r4d_rad_ar_oneshot_3rank_exact(const RadArgs* a, RadStream s) {\n'
+        'extern "C" int RAD_AR_FN(rad_ar_oneshot_3rank_exact)(const RadArgs* a, RadStream s) {\n'
         "    ArCall c;\n"
         "    int rc = ar_setup(a, &c, 0);\n"
         "    if (rc != RAD_OK) return rc;\n"
@@ -56,23 +56,25 @@ ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="
         "    /* From `ts_min` elements, as the four-rank one-shot does: on a host mailbox with settled link weights,\n"
         "     * the weighted two-shot at any size, so the rank behind the slowest link reads about one message\n"
         "     * instead of two. Same fold, same bits; a shape or slot it cannot take falls through to the one-shot. */\n"
+        "#if RAD_AR_EXTENDED\n"
         "    if (in->host && in->shard_weighted) {\n"
-        "        const long ts_min = r4d_cfg_ar_ts_min(a);\n"
+        "        const long ts_min = RAD_AR_FN(cfg_ar_ts_min)(a);\n"
         "        if (ts_min > 0 && c.numel >= ts_min) {\n"
         "            const int rc2 = ts3_exact(a, s, true);\n"
         "            if (rc2 != RAD_E_SHAPE && rc2 != RAD_E_SCRATCH) return rc2;\n"
         "        }\n"
-        "    }\n",
+        "    }\n"
+        "#endif\n",
         guard="BC_VTP31_TS3D_HANDOFF",
     ),
     _edit(
         "ts3d-split",
-        'extern "C" int r4d_rad_ar_twoshot_3rank_exact(const RadArgs* a, RadStream s) {\n'
+        'extern "C" int RAD_AR_FN(rad_ar_twoshot_3rank_exact)(const RadArgs* a, RadStream s) {\n'
         "    ArCall c;\n"
         "    int rc = ar_setup(a, &c, 1);\n",
         "/* BC_VTP31_TS3D_SPLIT (rad0024): the row's entry is the body with the weights' floor; the one-shot's\n"
         " * handover takes it without the floor. */\n"
-        'extern "C" int r4d_rad_ar_twoshot_3rank_exact(const RadArgs* a, RadStream s) {\n'
+        'extern "C" int RAD_AR_FN(rad_ar_twoshot_3rank_exact)(const RadArgs* a, RadStream s) {\n'
         "    return ts3_exact(a, s, false);\n"
         "}\n"
         "static int ts3_exact(const RadArgs* a, RadStream s, bool any_size) {\n"

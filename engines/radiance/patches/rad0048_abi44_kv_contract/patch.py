@@ -110,7 +110,7 @@ int main(void) {
     const RadKVGroupDecl group = {0};
     const RadArchProbe probe = {0};
     const int64_t hd = 256;
-    CHECK(RAD_ABI_VERSION == 47u);
+    CHECK(RAD_ABI_VERSION == 48u);
     CHECK(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_I4R, hd) == 260);
     CHECK(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_I6R, hd) == 388);
     CHECK(!ctx.tp_ownership && ctx.pipelined_prefill == 0 && ctx.pipelined_prefill_min_rows == 0);
@@ -162,9 +162,9 @@ _GROUP_END = "     * rad_kv_block_size() after declaring the attention op that c
 _PROBE_END = "    int32_t ckpt_snap_ok;\n} RadArchProbe;"
 
 
-_ABI44_LOADER_TESTS = r"""/* ABI47 migration gates: a real ABI44 plugin and an ABI47 plugin without the
+_ABI44_LOADER_TESTS = r"""/* ABI48 migration gates: a real ABI44 plugin and an ABI48 plugin without the
  * required layout export must both be refused by the loader. */
-TEST(an_abi44_plugin_is_refused_by_the_abi47_engine) {
+TEST(an_abi44_plugin_is_refused_by_the_abi48_engine) {
     const char* path = std::getenv("RADTEST_ABI44_PLUGIN");
     if (!path || !*path) return; /* the dedicated migration gate supplies a retained ABI44 DSO */
     Registry r;
@@ -174,10 +174,10 @@ TEST(an_abi44_plugin_is_refused_by_the_abi47_engine) {
     const std::string e = errs(r);
     CHECK(has(e, path));
     CHECK(has(e, "ABI version 44"));
-    CHECK(has(e, "this engine is version 47"));
+    CHECK(has(e, "this engine is version 48"));
 }
 
-TEST(an_abi47_plugin_without_layout_export_is_refused) {
+TEST(an_abi48_plugin_without_layout_export_is_refused) {
     Registry r;
     const std::string path = bad_dir() + "/radtest_nolayout.so";
     const int st = r.load_plugin(path, 0);
@@ -226,14 +226,14 @@ PATCHES = (
                  "ABI_FIELD(RadBatch, mm_aux)\n"
                  "ABI_FIELD(RadBatch, cu_seqlens_h)\n", "ABI_FIELD(RadBatch, cu_seqlens_h)"),
     )),
-    FilePatch(path="tests/abi_layout_test.cpp", language="none", description="Check ABI47 layout", edits=(
+    FilePatch(path="tests/abi_layout_test.cpp", language="none", description="Check ABI48 layout", edits=(
         _replace("abi44-test-doc", "taken at RAD_ABI_VERSION 38 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 47 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 47 and RAD_FORMAT_VER 2"),
-        _replace("abi44-test-version", "/* The layout at RAD_ABI_VERSION 46 / RAD_FORMAT_VER 2 (see the file header). */\n"
-                 "constexpr uint32_t kTableAbi = 46, kTableFormat = 2;",
-                 "/* The layout at RAD_ABI_VERSION 47 / RAD_FORMAT_VER 2 (see the file header). */\n"
-                 "constexpr uint32_t kTableAbi = 47, kTableFormat = 2;", "constexpr uint32_t kTableAbi = 47,"),
+                 "taken at RAD_ABI_VERSION 48 and RAD_FORMAT_VER 2",
+                 "taken at RAD_ABI_VERSION 48 and RAD_FORMAT_VER 2"),
+        _replace("abi44-test-version", "/* The layout at RAD_ABI_VERSION 47 / RAD_FORMAT_VER 2 (see the file header). */\n"
+                 "constexpr uint32_t kTableAbi = 47, kTableFormat = 2;",
+                 "/* The layout at RAD_ABI_VERSION 48 / RAD_FORMAT_VER 2 (see the file header). */\n"
+                 "constexpr uint32_t kTableAbi = 48, kTableFormat = 2;", "constexpr uint32_t kTableAbi = 48,"),
         _replace("abi44-test-context-size", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)232);",
                  "CHECK_EQ(sizeof(RadBuildCtx), (size_t)264);", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)264);"),
         _replace("abi44-test-probe-size", "CHECK_EQ(sizeof(RadArchProbe), (size_t)128);",
@@ -241,9 +241,9 @@ PATCHES = (
         _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)544);",
                  "CHECK_EQ(sizeof(RadBatch), (size_t)552);", "CHECK_EQ(sizeof(RadBatch), (size_t)552);"),
     )),
-    FilePatch(path="tests/abi_layout_table.h", language="none", description="Pin ABI47 layout extensions", edits=(
-        _replace("abi44-table-doc", "at RAD_ABI_VERSION 45 and", "at RAD_ABI_VERSION 47 and",
-                 "at RAD_ABI_VERSION 47 and"),
+    FilePatch(path="tests/abi_layout_table.h", language="none", description="Pin ABI48 layout extensions", edits=(
+        _replace("abi44-table-doc", "at RAD_ABI_VERSION 47 and", "at RAD_ABI_VERSION 48 and",
+                 "at RAD_ABI_VERSION 48 and"),
         _replace("abi44-table-probe-size", '{ "RadArchProbe", "", 0, 128 },',
                  '{ "RadArchProbe", "", 0, 136 },', '{ "RadArchProbe", "", 0, 136 },'),
         _replace("abi44-table-probe", '{ "RadArchProbe", "ckpt_snap_ok", 124, 4 },\n',
@@ -278,9 +278,9 @@ PATCHES = (
                  '{ "RadKVGroupDecl", "kv_layout", 56, 4 },\n',
                  '{ "RadKVGroupDecl", "kv_layout", 56, 4 },'),
     )),
-    FilePatch(path="abi/rad_abi.h", language="none", description="Advance composed ABI from native 46 to 47", edits=(
-        _replace("abi44-version", "#define RAD_ABI_VERSION 46u\n", "#define RAD_ABI_VERSION 47u\n",
-                 "#define RAD_ABI_VERSION 47u\n"),
+    FilePatch(path="abi/rad_abi.h", language="none", description="Advance composed ABI from native 47 to 48", edits=(
+        _replace("abi44-version", "#define RAD_ABI_VERSION 47u\n", "#define RAD_ABI_VERSION 48u\n",
+                 "#define RAD_ABI_VERSION 48u\n"),
     )),
     FilePatch(path="tests/bc_kv_layout_contract_test.c", language="none", create=True,
               description="Always-on ABI44 descriptor and row byte fixture", edits=(
@@ -312,7 +312,7 @@ set_tests_properties(bc_kv_layout_contract_test PROPERTIES LABELS "unit;fast")
         Edit(id="abi44-loader-migration-cases",
              anchor=re.escape("TEST(a_foreign_layout_under_the_right_version_is_refused) {"),
              mode="insert_before", expect_matches=1, text=_ABI44_LOADER_TESTS,
-             guard=re.escape("TEST(an_abi47_plugin_without_layout_export_is_refused)"),
+             guard=re.escape("TEST(an_abi48_plugin_without_layout_export_is_refused)"),
              max_span_lines=2,
              rationale="Prove ABI43 mismatch and missing ABI44 fingerprint refusal"),
     )),

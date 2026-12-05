@@ -80,54 +80,54 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="VTP14
     ),
 ))
 
+# v2.5.0 rewrote the CLI as a declarative option table (config_opts()'s kOpts): one ConfigOpt per flag
+# carrying its help, parse lambda and show lambda. The old edits anchored on rad0018's inserted
+# --tp-ownership config text (a cascade); in the table each flag is an independent entry, so the two
+# options are two entries of their own, before the --p2p entry as the old rows sat. The old
+# pipe-explain's show logic lives in the entries' show lambdas (no separate edit remains for it).
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 --pipelined-prefill", edits=(
     _edit(
         "pipe-help",
-        "    { \"--tp-ownership\",       \"SPEC\",",
-        "    { \"--pipelined-prefill\",  \"MODE\",   \"BigCherry VTP14: pipeline a wide one-sequence prefill step\\n\"\n"
-        "                                        \"(all-reduces on the second lane): auto (default: the\\n\"\n"
-        "                                        \"plugin's own rule), on (any world of 2 or more), off\" }, /* BC_VTP14_PIPE_HELP */\n"
-        "    { \"--pipelined-prefill-min-rows\", \"N\", \"BigCherry VTP14: the narrowest pipelined prefill step,\\n\"\n"
-        "                                        \"at least 128 rows; 0 (default) is the plugin's own\" },\n"
-        "    { \"--tp-ownership\",       \"SPEC\",",
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
+        "        opt_custom(\"--pipelined-prefill\", \"MODE\",\n"
+        "                \"BigCherry VTP14: pipeline a wide one-sequence prefill step\\n\"\n"
+        "                \"(all-reduces on the second lane): auto (default: the plugin's own\\n\"\n"
+        "                \"rule), on (any world of 2 or more), off\",\n"
+        "                [](const char*, const char* v, Config* c, ParseCtx*) {\n"
+        "                    if      (!std::strcmp(v, \"auto\")) c->pipelined_prefill = 0;\n"
+        "                    else if (!std::strcmp(v, \"on\"))   c->pipelined_prefill = 1;\n"
+        "                    else if (!std::strcmp(v, \"off\"))  c->pipelined_prefill = 2;\n"
+        "                    else { RAD_ERR(\"--pipelined-prefill takes auto, on or off, not '%s'\", v); return false; }\n"
+        "                    return true;\n"
+        "                },\n"
+        "                [](const Config& c) { /* BC_VTP14_PIPE_HELP */\n"
+        "                    return std::string(c.pipelined_prefill == 1 ? \"on\" : c.pipelined_prefill == 2 ? \"off\" : \"auto\"); }),\n"
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
         guard="BC_VTP14_PIPE_HELP",
-        max_span=1,
-    ),
-    _edit(
-        "pipe-parse",
-        "        else if (S(\"--tp-ownership\")) { /* BC_VTP14_N2_PARSE */\n",
-        "        else if (S(\"--pipelined-prefill\")) { /* BC_VTP14_PIPE_PARSE */\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;\n"
-        "            if      (!std::strcmp(v, \"auto\")) c->pipelined_prefill = 0;\n"
-        "            else if (!std::strcmp(v, \"on\"))   c->pipelined_prefill = 1;\n"
-        "            else if (!std::strcmp(v, \"off\"))  c->pipelined_prefill = 2;\n"
-        "            else { RAD_ERR(\"--pipelined-prefill takes auto, on or off, not '%s'\", v); return RAD_E_INVAL; }\n"
-        "        }\n"
-        "        else if (S(\"--pipelined-prefill-min-rows\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;\n"
-        "            int64_t n = 0;\n"
-        "            if (!parse_int(a.c_str(), v, 0, INT64_MAX, &n)) return RAD_E_INVAL;\n"
-        "            /* Both pieces of a pipelined step are whole 64-row bands (pipe_rows), so at least 128. */\n"
-        "            if (n != 0 && n < 128) {\n"
-        "                RAD_ERR(\"--pipelined-prefill-min-rows: %lld is below 128 (0 is the plugin's own)\", (long long)n);\n"
-        "                return RAD_E_INVAL;\n"
-        "            }\n"
-        "            c->pipelined_prefill_min_rows = n;\n"
-        "        }\n"
-        "        else if (S(\"--tp-ownership\")) { /* BC_VTP14_N2_PARSE */\n",
-        guard="BC_VTP14_PIPE_PARSE",
         max_span=2,
     ),
     _edit(
-        "pipe-explain",
-        "    { \"--tp-ownership\",       [](const Config& c) { /* BC_VTP14_N2_EXPLAIN */\n",
-        "    { \"--pipelined-prefill\",  [](const Config& c) { /* BC_VTP14_PIPE_EXPLAIN */\n"
-        "          return std::string(c.pipelined_prefill == 1 ? \"on\" : c.pipelined_prefill == 2 ? \"off\" : \"auto\"); } },\n"
-        "    { \"--pipelined-prefill-min-rows\", [](const Config& c) {\n"
-        "          return c.pipelined_prefill_min_rows ? std::to_string(c.pipelined_prefill_min_rows)\n"
-        "                                              : std::string(\"the plugin's own\"); } },\n"
-        "    { \"--tp-ownership\",       [](const Config& c) { /* BC_VTP14_N2_EXPLAIN */\n",
-        guard="BC_VTP14_PIPE_EXPLAIN",
+        "pipe-parse",
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
+        "        opt_custom(\"--pipelined-prefill-min-rows\", \"N\",\n"
+        "                \"BigCherry VTP14: the narrowest pipelined prefill step, at least\\n\"\n"
+        "                \"128 rows; 0 (default) is the plugin's own\",\n"
+        "                [](const char* f, const char* v, Config* c, ParseCtx*) {\n"
+        "                    int64_t n = 0;\n"
+        "                    if (!parse_int(f, v, 0, INT64_MAX, &n)) return false;\n"
+        "                    /* Both pieces of a pipelined step are whole 64-row bands (pipe_rows), so at least 128. */\n"
+        "                    if (n != 0 && n < 128) {\n"
+        "                        RAD_ERR(\"--pipelined-prefill-min-rows: %lld is below 128 (0 is the plugin's own)\", (long long)n);\n"
+        "                        return false;\n"
+        "                    }\n"
+        "                    c->pipelined_prefill_min_rows = n;\n"
+        "                    return true;\n"
+        "                },\n"
+        "                [](const Config& c) { /* BC_VTP14_PIPE_PARSE */\n"
+        "                    return c.pipelined_prefill_min_rows ? num_s(c.pipelined_prefill_min_rows)\n"
+        "                                                       : std::string(\"the plugin's own\"); }),\n"
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
+        guard="BC_VTP14_PIPE_PARSE",
         max_span=2,
     ),
 ))
