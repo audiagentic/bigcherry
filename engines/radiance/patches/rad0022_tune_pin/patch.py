@@ -52,43 +52,33 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="VTP31
     ),
 ))
 
+# v2.5.0 rewrote the CLI as a declarative option table (config_opts()'s kOpts): one ConfigOpt per flag
+# carrying its help, parse lambda and show lambda, so the old tp-help/tp-parse/tp-explain edits are now
+# one table entry, before the --p2p entry as the old rows sat. The old parse and explain logic live in
+# the entry's lambdas (no separate edits remain for them).
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP31 --tune-pin", edits=(
     _edit(
         "tp-help",
-        "    { \"--p2p\",                \"MODE\",   \"how the collectives reach the other cards: auto (default)\\n\"",
-        "    { \"--tune-pin\",           \"SPEC\",   \"BigCherry VTP31: pin kernels' tunable axes, as\\n\"\n"
-        "                                        \"RADIANCE_TUNE: op:key=value[,key=value][;op:...]\\n\"\n"
-        "                                        \"(an axis a kernel does not offer is an error)\" }, /* BC_VTP31_TUNE_PIN_HELP */\n"
-        "    { \"--p2p\",                \"MODE\",   \"how the collectives reach the other cards: auto (default)\\n\"",
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
+        "        opt_custom(\"--tune-pin\", \"SPEC\",\n"
+        "                \"BigCherry VTP31: pin kernels' tunable axes, as RADIANCE_TUNE:\\n\"\n"
+        "                \"op:key=value[,key=value][;op:...] (an axis a kernel does not\\n\"\n"
+        "                \"offer is an error)\",\n"
+        "                [](const char*, const char* v, Config* c, ParseCtx*) {\n"
+        "                    /* The form only; the selector checks every axis and value against the kernel it pins. */\n"
+        "                    if (!*v || std::strspn(v, \"abcdefghijklmnopqrstuvwxyz0123456789_=,;:\") != std::strlen(v) ||\n"
+        "                        !std::strchr(v, ':') || !std::strchr(v, '=')) {\n"
+        "                        RAD_ERR(\"--tune-pin: '%s' is not a tune pin (op:key=value[,key=value][;op:...])\", v);\n"
+        "                        return false;\n"
+        "                    }\n"
+        "                    c->tune_pin = v;\n"
+        "                    return true;\n"
+        "                },\n"
+        "                [](const Config& c) { /* BC_VTP31_TUNE_PIN_HELP */\n"
+        "                    return or_none(c.tune_pin, \"none (tune cache, kernel defaults)\"); }),\n"
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
         guard="BC_VTP31_TUNE_PIN_HELP",
-        max_span=1,
-    ),
-    _edit(
-        "tp-parse",
-        "        else if (S(\"--p2p\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;",
-        "        else if (S(\"--tune-pin\")) { /* BC_VTP31_TUNE_PIN_PARSE */\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;\n"
-        "            /* The form only; the selector checks every axis and value against the kernel it pins. */\n"
-        "            if (!*v || std::strspn(v, \"abcdefghijklmnopqrstuvwxyz0123456789_=,;:\") != std::strlen(v) ||\n"
-        "                !std::strchr(v, ':') || !std::strchr(v, '=')) {\n"
-        "                RAD_ERR(\"--tune-pin: '%s' is not a tune pin (op:key=value[,key=value][;op:...])\", v);\n"
-        "                return RAD_E_INVAL;\n"
-        "            }\n"
-        "            c->tune_pin = v;\n"
-        "        }\n"
-        "        else if (S(\"--p2p\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;",
-        guard="BC_VTP31_TUNE_PIN_PARSE",
-    ),
-    _edit(
-        "tp-explain",
-        "    { \"--p2p\",                [](const Config& c) {",
-        "    { \"--tune-pin\",           [](const Config& c) { /* BC_VTP31_TUNE_PIN_EXPLAIN */\n"
-        "          return c.tune_pin.empty() ? std::string(\"none (tune cache, kernel defaults)\") : c.tune_pin; } },\n"
-        "    { \"--p2p\",                [](const Config& c) {",
-        guard="BC_VTP31_TUNE_PIN_EXPLAIN",
-        max_span=1,
+        max_span=2,
     ),
 ))
 

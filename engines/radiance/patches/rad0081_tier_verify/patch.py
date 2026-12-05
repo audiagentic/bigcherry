@@ -15,19 +15,35 @@ def _edit(id: str, before: str, after: str, guard: str) -> Edit:
                            if before.count("\n") >= 6 else "the hunk's own context: ") + id)
 
 
+# v2.5.0 draft: the 2.4.1 static-table help row (tier-verify-config-1), S() parse branch
+# (tier-verify-config-2) and explain lambda (tier-verify-config-3) are one declarative kOpts
+# entry; they merge into the single edit below, which keeps the same parse/show logic and all
+# three BC_RSC26_TIER_VERIFY_* markers. Inserted between --prefix-cache-ttl and --lora.
 CORE_CONFIG_CPP = FilePatch(path='core/config.cpp', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-config-1',
-          '    { "--prefix-cache-ttl",   "S",      "seconds a cached conversation no request uses is kept, in VRAM\\n"\n    "                                    or host memory (default 3600). 0 keeps it until the memory\\n"\n    "                                    is wanted" },\n\n    { "--lora",               "ADAPTER", "NAME=PATH: serve a LoRA adapter beside the base model\\n"\n    "                                    (repeatable). A text model takes a PEFT directory and\\n"\n',
-          '    { "--prefix-cache-ttl",   "S",      "seconds a cached conversation no request uses is kept, in VRAM\\n"\n    "                                    or host memory (default 3600). 0 keeps it until the memory\\n"\n    "                                    is wanted" },\n    { "--kv-tier-verify",     "MODE",   "off (default), sample or all: sum each host-tier entry when its\\n"\n    "                                    copy lands and check it before a restore; a changed entry is\\n"\n    "                                    dropped and recomputed. sample checks one host slot in 16" },   /* BC_RSC26_TIER_VERIFY_HELP */\n\n    { "--lora",               "ADAPTER", "NAME=PATH: serve a LoRA adapter beside the base model\\n"\n    "                                    (repeatable). A text model takes a PEFT directory and\\n"\n',
+          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n\n        opt_custom("--lora", "ADAPTER",\n',
+          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n\n'
+          '        opt_custom("--kv-tier-verify", "MODE",\n'
+          '                "off (default), sample or all: sum each host-tier entry when its\\n"\n'
+          '                "                                    copy lands and check it before a restore; a changed entry is\\n"\n'
+          '                "                                    dropped and recomputed. sample checks one host slot in 16", /* BC_RSC26_TIER_VERIFY_HELP */\n'
+          '                [](const char*, const char* v, Config* c, ParseCtx*) {   /* BC_RSC26_TIER_VERIFY_PARSE */\n'
+          '                    const std::string m = v;\n'
+          '                    if (m == "off") c->kv_tier_verify = 0;\n'
+          '                    else if (m == "all") c->kv_tier_verify = 1;\n'
+          '                    else if (m == "sample") c->kv_tier_verify = 16;\n'
+          '                    else {\n'
+          '                        RAD_ERR("--kv-tier-verify takes off, sample or all, not \'%s\'", v);\n'
+          '                        return false;\n'
+          '                    }\n'
+          '                    return true;\n'
+          '                },\n'
+          '                [](const Config& c) {   /* BC_RSC26_TIER_VERIFY_EXPLAIN */\n'
+          '                    return std::string(c.kv_tier_verify == 0 ? "off" : c.kv_tier_verify == 1 ? "all" : "sample");\n'
+          '                }),\n'
+          '\n'
+          '        opt_custom("--lora", "ADAPTER",\n',
           'BC_RSC26_TIER_VERIFY_HELP'),
-    _edit('tier-verify-config-2',
-          '        else if (S("--weights-disk-tier"))     { c->weights_disk_tier = true; }\n        else if (S("--prefix-cache-mib"))      { if (!num(0, INT32_MAX, &c->prefix_cache_mib)) return RAD_E_INVAL; }\n        else if (S("--prefix-cache-ttl"))      { if (!num(0, INT32_MAX, &c->prefix_cache_ttl)) return RAD_E_INVAL; }\n        else if (S("--lora")) {\n            if (!(v = need(i))) return RAD_E_INVAL;\n            const char* eq = std::strchr(v, \'=\');\n',
-          '        else if (S("--weights-disk-tier"))     { c->weights_disk_tier = true; }\n        else if (S("--prefix-cache-mib"))      { if (!num(0, INT32_MAX, &c->prefix_cache_mib)) return RAD_E_INVAL; }\n        else if (S("--prefix-cache-ttl"))      { if (!num(0, INT32_MAX, &c->prefix_cache_ttl)) return RAD_E_INVAL; }\n        else if (S("--kv-tier-verify")) {   /* BC_RSC26_TIER_VERIFY_PARSE */\n            if (!(v = need(i))) return RAD_E_INVAL;\n            const std::string m = v;\n            if (m == "off") c->kv_tier_verify = 0;\n            else if (m == "all") c->kv_tier_verify = 1;\n            else if (m == "sample") c->kv_tier_verify = 16;\n            else {\n                RAD_ERR("--kv-tier-verify takes off, sample or all, not \'%s\'", v);\n                return RAD_E_INVAL;\n            }\n        }\n        else if (S("--lora")) {\n            if (!(v = need(i))) return RAD_E_INVAL;\n            const char* eq = std::strchr(v, \'=\');\n',
-          'BC_RSC26_TIER_VERIFY_PARSE'),
-    _edit('tier-verify-config-3',
-          '          return c.prefix_cache_mib ? num(c.prefix_cache_mib) : std::string("0 (off)"); } },\n    { "--prefix-cache-ttl",   [](const Config& c) {\n          return c.prefix_cache_ttl ? num(c.prefix_cache_ttl) + " s" : std::string("0 (never)"); } },\n    { "--lora",               [](const Config& c) {\n          std::string o;\n          for (const auto& [n, p] : c.lora.adapters) o += (o.empty() ? "" : ", ") + n + "=" + p;\n',
-          '          return c.prefix_cache_mib ? num(c.prefix_cache_mib) : std::string("0 (off)"); } },\n    { "--prefix-cache-ttl",   [](const Config& c) {\n          return c.prefix_cache_ttl ? num(c.prefix_cache_ttl) + " s" : std::string("0 (never)"); } },\n    { "--kv-tier-verify",     [](const Config& c) {   /* BC_RSC26_TIER_VERIFY_EXPLAIN */\n          return std::string(c.kv_tier_verify == 0 ? "off" : c.kv_tier_verify == 1 ? "all" : "sample"); } },\n    { "--lora",               [](const Config& c) {\n          std::string o;\n          for (const auto& [n, p] : c.lora.adapters) o += (o.empty() ? "" : ", ") + n + "=" + p;\n',
-          'BC_RSC26_TIER_VERIFY_EXPLAIN'),
 ))
 
 CORE_ENGINE_BRINGUP_CPP = FilePatch(path='core/engine_bringup.cpp', language="none", description="--kv-tier-verify", edits=(

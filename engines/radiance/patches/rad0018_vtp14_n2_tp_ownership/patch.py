@@ -93,44 +93,33 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="VTP14
     ),
 ))
 
+# v2.5.0 rewrote the CLI as a declarative option table (config_opts()'s kOpts): one ConfigOpt per flag
+# carrying its help, parse lambda and show lambda, so the old n2-help/n2-parse/n2-explain edits are now
+# one table entry, before the --p2p entry as the old rows sat before the --p2p row. The old parse and
+# explain logic live in the entry's lambdas (no separate edits remain for them).
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 N2 --tp-ownership", edits=(
     _edit(
         "n2-help",
-        "    { \"--p2p\",                \"MODE\",   \"how the collectives reach the other cards: auto (default)\\n\"",
-        "    { \"--tp-ownership\",       \"SPEC\",   \"BigCherry VTP14: an uneven tensor-parallel split, one\\n\"\n"
-        "                                        \"count a rank: kv=..;ffn=..[;q=..][;lk=..;lv=..]\\n\"\n"
-        "                                        \"(KV heads, feed-forward rows, query heads, delta-net\\n\"\n"
-        "                                        \"key/value heads), checked against the model at load\" }, /* BC_VTP14_N2_HELP */\n"
-        "    { \"--p2p\",                \"MODE\",   \"how the collectives reach the other cards: auto (default)\\n\"",
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
+        "        opt_custom(\"--tp-ownership\", \"SPEC\",\n"
+        "                \"BigCherry VTP14: an uneven tensor-parallel split, one count a rank:\\n\"\n"
+        "                \"kv=..;ffn=..[;q=..][;lk=..;lv=..] (KV heads, feed-forward rows, query heads,\\n\"\n"
+        "                \"delta-net key/value heads), checked against the model at load\",\n"
+        "                [](const char*, const char* v, Config* c, ParseCtx*) {\n"
+        "                    /* The form only (keys, digits, separators); the shares are checked against\n"
+        "                     * the model at build (rad_arch.h geom_from), where it is known. */\n"
+        "                    if (!*v || std::strspn(v, \"abcdefghijklmnopqrstuvwxyz0123456789=,;\") != std::strlen(v)) {\n"
+        "                        RAD_ERR(\"--tp-ownership: '%s' is not a split spec (kv=..;ffn=..[;q=..][;lk=..;lv=..])\", v);\n"
+        "                        return false;\n"
+        "                    }\n"
+        "                    c->tp_ownership = v;\n"
+        "                    return true;\n"
+        "                },\n"
+        "                [](const Config& c) { /* BC_VTP14_N2_HELP */\n"
+        "                    return or_none(c.tp_ownership, \"the even split\"); }),\n"
+        "        opt_custom(\"--p2p\", \"MODE\",\n",
         guard="BC_VTP14_N2_HELP",
-        max_span=1,
-    ),
-    _edit(
-        "n2-parse",
-        "        else if (S(\"--p2p\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;",
-        "        else if (S(\"--tp-ownership\")) { /* BC_VTP14_N2_PARSE */\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;\n"
-        "            /* The form only (keys, digits, separators); the shares are checked against the model\n"
-        "             * at build (rad_arch.h geom_from), where it is known. */\n"
-        "            if (!*v || std::strspn(v, \"abcdefghijklmnopqrstuvwxyz0123456789=,;\") != std::strlen(v)) {\n"
-        "                RAD_ERR(\"--tp-ownership: '%s' is not a split spec (kv=..;ffn=..[;q=..][;lk=..;lv=..])\", v);\n"
-        "                return RAD_E_INVAL;\n"
-        "            }\n"
-        "            c->tp_ownership = v;\n"
-        "        }\n"
-        "        else if (S(\"--p2p\")) {\n"
-        "            if (!(v = need(i))) return RAD_E_INVAL;",
-        guard="BC_VTP14_N2_PARSE",
-    ),
-    _edit(
-        "n2-explain",
-        "    { \"--p2p\",                [](const Config& c) {",
-        "    { \"--tp-ownership\",       [](const Config& c) { /* BC_VTP14_N2_EXPLAIN */\n"
-        "          return c.tp_ownership.empty() ? std::string(\"the even split\") : c.tp_ownership; } },\n"
-        "    { \"--p2p\",                [](const Config& c) {",
-        guard="BC_VTP14_N2_EXPLAIN",
-        max_span=1,
+        max_span=2,
     ),
 ))
 
@@ -346,111 +335,76 @@ RAD_ARCH = FilePatch(path="arch/common/rad_arch.h", language="none", description
     ),
 ))
 
-QWEN = FilePatch(path="arch/qwen35_bf16/qwen35_bf16.cpp", language="none", description="VTP14 N2 Qwen opt-in", edits=(
-    _edit(
-        "n2-qwen-optin",
-        "    RAD_ARCH_TRY(geom_from(m.g, meta, ctx, \"bf16\", RAD_BF16));\n",
-        "    /* BC_VTP14_N2_QWEN_OPTIN: this plugin declares --tp-ownership spans (rad0018). */\n"
-        "    m.g.tp_owned_ok = true;\n"
-        "    RAD_ARCH_TRY(geom_from(m.g, meta, ctx, \"bf16\", RAD_BF16));\n",
-        guard="BC_VTP14_N2_QWEN_OPTIN",
-        max_span=2,
-    ),
-    _edit(
-        "n2-qwen-gdn-heads",
-        "    int s;\n"
-        "    if ((s = divide_or_fail(n_head_k_all, g.world, \"linear_num_key_heads\",   &gc.n_head_k)) < 0)\n"
-        "        return s;\n"
-        "    if ((s = divide_or_fail(n_head_v_all, g.world, \"linear_num_value_heads\", &gc.n_head_v)) < 0)\n"
-        "        return s;",
-        "    int s;\n"
-        "    if (g.tp_owned) { /* BC_VTP14_N2_QWEN_GDN_HEADS */\n"
-        "        if ((s = bc_own_linear_heads(g, n_head_k_all, n_head_v_all, \"qwen35\")) != RAD_OK) return s;\n"
-        "        gc.n_head_k = g.own_gdn_k;\n"
-        "        gc.n_head_v = g.own_gdn_v;\n"
-        "    } else {\n"
-        "        if ((s = divide_or_fail(n_head_k_all, g.world, \"linear_num_key_heads\",   &gc.n_head_k)) < 0)\n"
-        "            return s;\n"
-        "        if ((s = divide_or_fail(n_head_v_all, g.world, \"linear_num_value_heads\", &gc.n_head_v)) < 0)\n"
-        "            return s;\n"
-        "    }",
-        guard="BC_VTP14_N2_QWEN_GDN_HEADS",
-    ),
-    _edit(
-        "n2-qwen-vocab",
-        "    m.op_embed = rw(b, RAD_OP(b, \"embed_lookup\",",
-        "    /* BC_VTP14_N2_QWEN_VOCAB: the vocabulary does not divide by three, and the loader refuses an uneven\n"
-        "     * row split without a span: this rank's rows are [vocab_off, vocab_off + n_vocab). */\n"
-        "    if (g.tp_owned) {\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, m.w_tok, g.vocab_off, g.vocab_off + g.n_vocab));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, m.w_lm_head, g.vocab_off, g.vocab_off + g.n_vocab));\n"
-        "    }\n"
-        "\n"
-        "    m.op_embed = rw(b, RAD_OP(b, \"embed_lookup\",",
-        guard="BC_VTP14_N2_QWEN_VOCAB",
-        max_span=1,
-    ),
-))
+# v2.5.0 merged the bf16 Qwen3.5 plugin into the shared qwen35_fp8.cpp body (arch/qwen35_bf16/
+# qwen35_bf16.cpp is now an 11-line #include wrapper), and rad0019's n2f-optin / n2f-gdn-heads /
+# n2f-vocab patch that shared body, covering the bf16 namespace too. The old QWEN FilePatch's three
+# edits (n2-qwen-optin, n2-qwen-gdn-heads, n2-qwen-vocab) are therefore dropped here: re-targeting
+# them would double-insert (rad0019 applies after rad0018). rad0019's versions are supersets
+# (k_first/v_first/n_head_*_all for the GDN heads; the vocabulary-weighted-head refusal for vocab).
+# Likewise the three bf16 block headers (rad_block_attn_gated.h, rad_block_gdn.h, rad_block_mlp.h)
+# are gone: their declare paths are the bf16_pack branches of the _q headers, with the weights in
+# LinearBF16 locals copied into the block's .w members (decl_linear_bf16, rad_arch.h:1008). The span
+# edits below re-anchor there; only the weight member names change.
 
-ATTN = FilePatch(path="arch/common/rad_block_attn_gated.h", language="none", description="VTP14 N2 attention spans", edits=(
+ATTN = FilePatch(path="arch/common/rad_block_attn_gated_q.h", language="none", description="VTP14 N2 attention spans", edits=(
     _edit(
         "n2-attn-spans",
-        "    w_o = out.w;\n",
-        "    w_o = out.w;\n"
-        "    /* BC_VTP14_N2_ATTN_SPANS: --tp-ownership. Each query head's gate rows sit beside it (2 * head_dim\n"
-        "     * rows a head), and each rank's query heads share its own KV heads. */\n"
-        "    if (g.tp_owned) {\n"
-        "        const int64_t qlo = g.own_q_lo * g.head_dim, klo = g.own_kv_lo * g.head_dim;\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_qg, 2 * qlo, 2 * (qlo + q_dim)));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_k, klo, klo + kv_dim));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_v, klo, klo + kv_dim));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_o, qlo, qlo + q_dim));\n"
-        "    }\n",
+        "        o.w = out.w; o.bf16 = true; o.N = g.n_embd; o.K = q_dim;\n",
+        "        o.w = out.w; o.bf16 = true; o.N = g.n_embd; o.K = q_dim;\n"
+        "        /* BC_VTP14_N2_ATTN_SPANS: --tp-ownership. Each query head's gate rows sit beside it (2 * head_dim\n"
+        "         * rows a head), and each rank's query heads share its own KV heads. */\n"
+        "        if (g.tp_owned) {\n"
+        "            const int64_t qlo = g.own_q_lo * g.head_dim, klo = g.own_kv_lo * g.head_dim;\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, qg.w, 2 * qlo, 2 * (qlo + q_dim)));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, kp.w, klo, klo + kv_dim));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, vp.w, klo, klo + kv_dim));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, o.w, qlo, qlo + q_dim));\n"
+        "        }\n",
         guard="BC_VTP14_N2_ATTN_SPANS",
-        max_span=3,
+        max_span=2,
     ),
 ))
 
-GDN = FilePatch(path="arch/common/rad_block_gdn.h", language="none", description="VTP14 N2 delta-net spans", edits=(
+GDN = FilePatch(path="arch/common/rad_block_gdn_q.h", language="none", description="VTP14 N2 delta-net spans", edits=(
     _edit(
         "n2-gdn-spans",
-        "    w_out = out.w;\n",
-        "    w_out = out.w;\n"
-        "    /* BC_VTP14_N2_GDN_SPANS: --tp-ownership. ssm_in is q|k|v|a|b (five row parts) and the convolution\n"
-        "     * q|k|v (three); this rank's key heads start at own_gdn_k_lo and value heads at own_gdn_v_lo. */\n"
-        "    if (g.tp_owned) {\n"
-        "        const int64_t k = g.own_gdn_k_lo * cfg.head_k, v = g.own_gdn_v_lo * cfg.head_v;\n"
-        "        const int64_t vh = g.own_gdn_v_lo;\n"
-        "        const int64_t lo5[5]  = { k, k, v, vh, vh };\n"
-        "        const int64_t hi5[5]  = { k + cfg.k_dim(), k + cfg.k_dim(), v + cfg.v_dim(), vh + cfg.n_head_v,\n"
-        "                                  vh + cfg.n_head_v };\n"
-        "        const int64_t all5[5] = { g.own_gdn_k_all * cfg.head_k, g.own_gdn_k_all * cfg.head_k,\n"
-        "                                  g.own_gdn_v_all * cfg.head_v, g.own_gdn_v_all, g.own_gdn_v_all };\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span_parts(b, w_in, lo5, hi5, all5, 5));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span_parts(b, w_conv, lo5, hi5, all5, 3));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_z, v, v + cfg.v_dim()));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_a_log, vh, vh + cfg.n_head_v));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_dt_bias, vh, vh + cfg.n_head_v));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_out, v, v + cfg.v_dim()));\n"
-        "    }\n",
+        "        out.w = outl.w; out.bf16 = true; out.N = g.n_embd; out.K = v_dim;\n",
+        "        out.w = outl.w; out.bf16 = true; out.N = g.n_embd; out.K = v_dim;\n"
+        "        /* BC_VTP14_N2_GDN_SPANS: --tp-ownership. ssm_in is q|k|v|a|b (five row parts) and the convolution\n"
+        "         * q|k|v (three); this rank's key heads start at own_gdn_k_lo and value heads at own_gdn_v_lo. */\n"
+        "        if (g.tp_owned) {\n"
+        "            const int64_t k = g.own_gdn_k_lo * cfg.head_k, v = g.own_gdn_v_lo * cfg.head_v;\n"
+        "            const int64_t vh = g.own_gdn_v_lo;\n"
+        "            const int64_t lo5[5]  = { k, k, v, vh, vh };\n"
+        "            const int64_t hi5[5]  = { k + cfg.k_dim(), k + cfg.k_dim(), v + cfg.v_dim(), vh + cfg.n_head_v,\n"
+        "                                      vh + cfg.n_head_v };\n"
+        "            const int64_t all5[5] = { g.own_gdn_k_all * cfg.head_k, g.own_gdn_k_all * cfg.head_k,\n"
+        "                                      g.own_gdn_v_all * cfg.head_v, g.own_gdn_v_all, g.own_gdn_v_all };\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span_parts(b, in.w, lo5, hi5, all5, 5));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span_parts(b, w_conv, lo5, hi5, all5, 3));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, w_z, v, v + cfg.v_dim()));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, w_a_log, vh, vh + cfg.n_head_v));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, w_dt_bias, vh, vh + cfg.n_head_v));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, out.w, v, v + cfg.v_dim()));\n"
+        "        }\n",
         guard="BC_VTP14_N2_GDN_SPANS",
-        max_span=3,
+        max_span=2,
     ),
 ))
 
-MLP = FilePatch(path="arch/common/rad_block_mlp.h", language="none", description="VTP14 N2 feed-forward spans", edits=(
+MLP = FilePatch(path="arch/common/rad_block_mlp_q.h", language="none", description="VTP14 N2 feed-forward spans", edits=(
     _edit(
         "n2-mlp-spans",
-        "    w_down    = dn.w;\n",
-        "    w_down    = dn.w;\n"
-        "    /* BC_VTP14_N2_MLP_SPANS: --tp-ownership. gate|up are two equal row parts, each spanned alike. */\n"
-        "    if (g.tp_owned) {\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_gate_up, g.own_ff_lo, g.own_ff_lo + g.n_ff));\n"
-        "        RAD_ARCH_TRY(rad_weight_shard_span(b, w_down, g.own_ff_lo, g.own_ff_lo + g.n_ff));\n"
-        "    }\n",
+        "        down.w    = dn.w; down.bf16    = true; down.N    = g.n_embd;   down.K    = g.n_ff;\n",
+        "        down.w    = dn.w; down.bf16    = true; down.N    = g.n_embd;   down.K    = g.n_ff;\n"
+        "        /* BC_VTP14_N2_MLP_SPANS: --tp-ownership. gate|up are two equal row parts, each spanned alike. */\n"
+        "        if (g.tp_owned) {\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, gate_up.w, g.own_ff_lo, g.own_ff_lo + g.n_ff));\n"
+        "            RAD_ARCH_TRY(rad_weight_shard_span(b, down.w, g.own_ff_lo, g.own_ff_lo + g.n_ff));\n"
+        "        }\n",
         guard="BC_VTP14_N2_MLP_SPANS",
-        max_span=3,
+        max_span=2,
     ),
 ))
 
-PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, RAD_ARCH, QWEN, ATTN, GDN, MLP)
+PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, RAD_ARCH, ATTN, GDN, MLP)
