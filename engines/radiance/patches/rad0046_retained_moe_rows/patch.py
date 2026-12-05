@@ -10,6 +10,12 @@ def before(edit_id: str, line: str, text: str, rationale: str) -> Edit:
                 expect_matches=1, max_span_lines=1, rationale=rationale)
 
 
+def after(edit_id: str, line: str, text: str, rationale: str) -> Edit:
+    return Edit(id=edit_id, anchor="^" + re.escape(line) + r"\n", mode="insert_after",
+                text="\n" + text, guard="^" + re.escape(text.splitlines()[0]),
+                expect_matches=1, max_span_lines=2, rationale=rationale)
+
+
 PATCHES = (
     FilePatch(
         language="none",
@@ -53,26 +59,20 @@ constexpr bool wide_n(long long n, int parts, const long long* class_widths,
     C_GE("M", 1), C_DIV("N", 64), C_DIV("K", 128), C_GE("n_expert", 1), C_LE("n_expert", 65536),
     C_GE("top_k", 1), C_EQ("group", 128), C_IN("dtype", "fp8a8"),
 };''', "Keep the former exact block-E4M3 row constraint for the retained helper."),
-        before("rotated-schema", '    SCHEMA("quant_act_fp8",',
-               '''    SCHEMA("had_quant_act_fp8", pQuantActFp8, oQuantActFp8,
-           "128-wide Hadamard before per-block E4M3 quantisation, paired with rotated W4 experts."),''',
-               "The rotated and plain buffers have different values and distinct op names."),
-        before("rotated-row", '{ "quant_act_fp8", "quant_act_fp8", "quant",',
-               '''{ "had_quant_act_fp8", "had_quant_act_fp8", "quant",
-  "128-wide Hadamard followed by symmetric E4M3 quantisation",
-  "n a multiple of 128, group 128", "bf16 input, row-major E4M3 codes and f32 scales",
-  RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, ROW(cHadQuantActFp8), NOTUNE,
-  nullptr, nullptr, r4d_rad_had_quant_act_fp8, nullptr, nullptr, nullptr,
-  r4d_shape_quant_act_fp8 },
-''', "Use the existing rotation constraint and quantiser operand description."),
-        before("grouped-row", '{ "moe_gemm_i8a8", "moe_gemm_q", "moe",',
-               '''{ "moe_gemm_fp8a8", "moe_gemm_q", "moe",
-  "grouped block-scaled E4M3 expert GEMM over expert-sorted rows",
-  "Each class K divisible by 128; N divisible by 64 times parts",
-  "E4M3 activations with one f32 scale per row per 128 K values and E4M3 expert weights with bf16 scales per 128x128 tile; bf16 output",
-  RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, ROW(cMoeGemmQ), NOTUNE,
-  nullptr, nullptr, r4d_rad_moe_gemm_q, r4d_rad_moe_gemm_q_scratch,
-  r4d_rad_layout_moe_fp8, nullptr, r4d_shape_moe_gemm_q },
+        before("rotated-row", 'ROW_DEV_NOTUNE("quant_act_fp8", "quant_act_fp8", "quant",',
+               '''ROW_DEV_NOTUNE("had_quant_act_fp8", "had_quant_act_fp8", "quant",
+    "128-wide Hadamard followed by symmetric E4M3 quantisation",
+    "n a multiple of 128, group 128", "bf16 input, row-major E4M3 codes and f32 scales",
+    R4D_PRIO_ONLY, cHadQuantActFp8, r4d_rad_had_quant_act_fp8, nullptr, nullptr, nullptr,
+    r4d_shape_quant_act_fp8),
+''', "Use the existing rotation constraint and quantiser operand description; the op schema is upstream's."),
+        before("grouped-row", 'ROW_DEV_NOTUNE("moe_gemm_i8a8", "moe_gemm_q", "moe",',
+               '''ROW_DEV_NOTUNE("moe_gemm_fp8a8", "moe_gemm_q", "moe",
+    "grouped block-scaled E4M3 expert GEMM over expert-sorted rows",
+    "Each class K divisible by 128; N divisible by 64 times parts",
+    "E4M3 activations with one f32 scale per row per 128 K values and E4M3 expert weights with bf16 scales per 128x128 tile; bf16 output",
+    R4D_PRIO_ONLY, cMoeGemmQ, r4d_rad_moe_gemm_q, r4d_rad_moe_gemm_q_scratch, r4d_rad_layout_moe_fp8, nullptr,
+    r4d_shape_moe_gemm_q),
 ''', "Restore the exact op, row and plane contract looked up by the two local components."),
     )),
     FilePatch(language="none", path="libr4d/r4d_quant_act_fp8.hip", description="Expose the rotated E4M3 quantiser.", edits=(
@@ -105,14 +105,14 @@ constexpr bool wide_n(long long n, int parts, const long long* class_widths,
         ),
     )),
     FilePatch(language="none", path="libr4d/r4d_shapes.cpp", description="Describe grouped E4M3 operands.", edits=(
-        before("grouped-shape", 'extern "C" int r4d_shape_moe_gemm_i8(',
+        after("grouped-shape", '#include "rad_gpu_shapes.h"',
                '''extern "C" int r4d_shape_moe_gemm_q(const RadParam* p, int n_p, int operand, RadOpdDesc* out) {
     return moe_gemm_q_shape(p, n_p, operand, out, false);
 }
 ''', "The retained branch describes E4M3 codes and one scale per 128 by 128 elements."),
     )),
     FilePatch(language="none", path="libr4d/r4d_layout.cpp", description="Check each MoE class at its own N and K.", edits=(
-        before("grouped-layout", 'extern "C" int r4d_rad_layout_moe_i8(',
+        after("grouped-layout", '#include "../kernelcommon/rad_gpu_layout.h"',
                '''extern "C" int r4d_rad_layout_moe_fp8(const RadParam* p, int n_p, int operand,
                                       const RadEncoding* enc, const int* sel,
                                       const RadTensor* pl, int n, RadLayout* out) {
@@ -123,7 +123,7 @@ constexpr bool wide_n(long long n, int parts, const long long* class_widths,
 ''', "Translate the odd class operands through the same view as the int8 form."),
     )),
     FilePatch(language="none", path="libr4d/r4d_fp8_layout.cpp", description="Validate the canonical E4M3 planes.", edits=(
-        before("rowmajor-layout", 'extern "C" int r4d_rad_layout_i8_rowmajor(',
+        after("rowmajor-layout", '#include "../kernelcommon/rad_gpu_fp8_layout.h"',
                '''extern "C" int r4d_rad_layout_fp8_rowmajor(const RadParam* p, int n_p, int operand,
                                            const RadEncoding* enc, const int* sel,
                                            const RadTensor* pl, int n, RadLayout* out) {
