@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261205_081527_explained-the-remaining-shared_5988",
+  "files": [
+    "docs/evidence/RUM19-w4-small-row-migration/signature-and-dropped-fill.md",
+    "docs/planning/active/patching-radiance-upstream/RUM25.md"
+  ],
+  "plan-item-ids": [
+    "RUM25"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record why the shared W4 row is slower than the private W4 path: dropped-row zero fill and the provider kernel signature; private down path kept.",
+  "timestamp-utc": "2026-12-05T08:15:27.154409Z",
+  "user-summary-candidate": "Explained the remaining shared W4 row cost."
+}
