@@ -83,7 +83,7 @@ class ComponentCouplingTests(unittest.TestCase):
 
     def test_owned_wire_version_drift_refuses_even_if_upstream_abi_matches(self):
         component = components.load_all(ROOT, engines.RADIANCE)["moe-remote"]
-        self.assertIn("moe_remote_shm.h::kVersion = 26", component.coupling["wire-constants"])
+        self.assertIn("moe_remote_shm.h::kVersion = 27", component.coupling["wire-constants"])
         modified = dataclasses.replace(
             component,
             coupling={**component.coupling,
