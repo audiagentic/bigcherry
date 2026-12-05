@@ -194,6 +194,15 @@ if(BUILD_TESTING)
   target_link_libraries(r3_combine_pool_test PRIVATE Threads::Threads)
   target_link_libraries(r3_combine_epoch_test PRIVATE Threads::Threads)
   target_link_libraries(r3_segment_version_test PRIVATE Threads::Threads)
+  add_executable(r3_native_iq8r_worker_test EXCLUDE_FROM_ALL ${CMAKE_CURRENT_LIST_DIR}/native_iq8r_worker_test.cpp)
+  set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/native_iq8r_worker_test.cpp PROPERTIES LANGUAGE HIP)
+  set_property(TARGET r3_native_iq8r_worker_test PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
+  target_include_directories(r3_native_iq8r_worker_test PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${RADIANCE_SRC}/libr4d)
+  target_link_libraries(r3_native_iq8r_worker_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} ${RAD_HSA_RUNTIME} Threads::Threads)
+  set_target_properties(r3_native_iq8r_worker_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON ENABLE_EXPORTS ON)
+  add_test(NAME r3_native_iq8r_worker_test COMMAND r3_native_iq8r_worker_test
+    ${CMAKE_BINARY_DIR}/radiance_home/kernels/libr4d.so ${CMAKE_CURRENT_BINARY_DIR}/worker-fixture)
+  # The fixture runs only on a leased card matching the selected provider.
   # RAD29: route compaction vs the per-route-atomic loop it replaced (equivalence; --bench for timing). Needs a GPU.
   add_executable(r3_route_compact_test EXCLUDE_FROM_ALL ${CMAKE_CURRENT_LIST_DIR}/route_compact_test.hip)
   set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/route_compact_test.hip PROPERTIES LANGUAGE HIP)
@@ -212,7 +221,7 @@ if(BUILD_TESTING)
   set_target_properties(r3_ticket_replay_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
   add_test(NAME r3_ticket_replay_test COMMAND r3_ticket_replay_test)
   # Both need a GPU: labelled so the card-free run (bigcherry component-tests) knows they are deliberately not declared.
-  set_tests_properties(r3_route_compact_test r3_ticket_replay_test PROPERTIES LABELS gpu)
+  set_tests_properties(r3_route_compact_test r3_ticket_replay_test r3_native_iq8r_worker_test PROPERTIES LABELS gpu)
   # Radiance's plugin module defaults CMAKE_BUILD_TYPE to RelWithDebInfo, which adds -DNDEBUG and turns every assert()
   # in these tests into a no-op. Test executables keep their assertions; the assert-based tests refuse to build without.
   get_property(_bc_tests DIRECTORY PROPERTY TESTS)

@@ -1,0 +1,18 @@
+native_iq8r_request layer 0 rows 1 device_us=10304.771 samples=1
+replay_hash layer 0 rank 0 rows 1 fnv64=6338b3990532a35c
+engine_join layer 0 rank 0 lane 0 routes=2 tokens=1 rel_l2=0 max_abs=0
+native_iq8r_request layer 0 rows 8 device_us=859.520 samples=1
+replay_hash layer 0 rank 0 rows 8 fnv64=1d08ce74c4230383
+engine_join layer 0 rank 0 lane 1 routes=16 tokens=8 rel_l2=0 max_abs=0
+native_iq8r_request layer 0 rows 512 device_us=2640.659 samples=1
+replay_hash layer 0 rank 0 rows 512 fnv64=aef2fe68b1b039e2
+engine_join layer 0 rank 0 lane 4 routes=1024 tokens=512 rel_l2=0.0006469041 max_abs=0.0009765625
+native_iq8r_request layer 40 rows 1 device_us=460.839 samples=1
+replay_hash layer 40 rank 0 rows 1 fnv64=1f2c6b634f6f3a73
+engine_join layer 40 rank 0 lane 0 routes=2 tokens=1 rel_l2=8.3539433e-05 max_abs=6.1035156e-05
+native_iq8r_request layer 40 rows 8 device_us=673.110 samples=1
+replay_hash layer 40 rank 0 rows 8 fnv64=3283101e49742961
+engine_join layer 40 rank 0 lane 1 routes=16 tokens=8 rel_l2=0.00028690471 max_abs=0.00024414062
+native_iq8r_request layer 40 rows 512 device_us=2357.959 samples=1
+replay_hash layer 40 rank 0 rows 512 fnv64=4dc95ba64229dbe5
+engine_join layer 40 rank 0 lane 4 routes=1024 tokens=512 rel_l2=0.00075475889 max_abs=0.001953125

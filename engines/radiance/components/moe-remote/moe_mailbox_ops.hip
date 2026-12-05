@@ -978,8 +978,8 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     if (a->t[0].shape[1] != top_k || a->t[1].shape[1] != top_k) return reject("ids/weights width is not top_k");
     if (a->t[2].shape[1] != hidden || a->t[3].shape[1] != hidden || a->t[5].shape[1] != hidden) return reject("an activation width is not hidden");
     if (a->t[4].shape[1] != hidden / kActGroup) return reject("scale plane width is not hidden / group");
-    if (a->t[0].dtype != RAD_I32 || a->t[1].dtype != RAD_BF16 || a->t[2].dtype != RAD_BF16 || a->t[3].dtype != RAD_F8E4M3 ||
-        a->t[4].dtype != RAD_F32 || a->t[5].dtype != RAD_F8E4M3)
+    if (a->t[0].dtype != RAD_I32 || a->t[1].dtype != RAD_BF16 || a->t[2].dtype != RAD_BF16 || (a->t[3].dtype != RAD_F8E4M3 && a->t[3].dtype != RAD_I8) ||
+        a->t[4].dtype != RAD_F32 || a->t[5].dtype != a->t[3].dtype)
         return reject("operand dtypes");
     for (int i = 0; i < 6; ++i)
         if (!rad_tensor_is_contiguous(&a->t[i])) return reject("a non-contiguous operand");
@@ -1241,7 +1241,7 @@ const RadKernelInfo kPublish = [] {
     x.family = "moe";
     x.computes = "GPU-only remote MoE mailbox publication";
     x.shape = "decode rows, hidden=2560, top_k=10";
-    x.dtypes = "i32,bf16,bf16,f8e4m3,f32,f8e4m3";
+    x.dtypes = "i32,bf16,f8e4m3,f32,i8";
     x.domain = RAD_DOMAIN_DEVICE;
     x.priority = 1000;
     x.init = mailbox_init;
