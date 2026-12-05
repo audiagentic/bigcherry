@@ -254,7 +254,7 @@ PATCHES = (
 #include <string.h>
 
 int main(void) {
-    assert(RAD_ABI_VERSION == 47);
+    assert(RAD_ABI_VERSION == 48);
     assert(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_F8E4M3, 256) == 512);
     assert(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_I8, 256) == 516);
     struct Case {
