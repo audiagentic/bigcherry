@@ -19,5 +19,5 @@ The catalogue distinguishes validated packages from experiments and diagnostics.
 ## Get started
 
 1. [Choose a release or build Radiance](GETTING_STARTED.md).
-2. [See the Radiance layouts and v2.4.1 benchmarks](docs/reference/engines/radiance/README.md).
+2. [See Radiance layouts and release validation](docs/reference/engines/radiance/README.md).
 3. [Find detailed build, serving and test documentation](docs/reference/README.md).

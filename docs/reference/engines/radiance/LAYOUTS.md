@@ -17,5 +17,4 @@ starting a server. See the [runbook](RUNBOOK.md) for configuration and launch.
 
 `bc-serve` writes the [serving manifest](SERVING_MANIFEST.md) and passes
 sealed admission to the engine and role-specific settings to helpers.
-See the [benchmark table](README.md#radiance-v241-benchmarks) for results
-with the exact build, layout and settings recorded.
+See [release validation](README.md#release-validation) for the tested bundles.

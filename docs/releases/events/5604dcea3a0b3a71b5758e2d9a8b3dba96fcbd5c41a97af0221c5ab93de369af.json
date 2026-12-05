@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261205_084904_public-radiance-docs-link-to-r_1121",
+  "files": [
+    "README.md",
+    "docs/README.md",
+    "docs/reference/engines/radiance/LAYOUTS.md",
+    "docs/reference/engines/radiance/PARITY.md",
+    "docs/reference/engines/radiance/README.md",
+    "docs/reference/engines/radiance/models/qwen3.8-27b.md",
+    "docs/reference/engines/radiance/models/qwen3.8-flash-next.md",
+    "engines/radiance/components/libr3/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Label llama.cpp parked in the docs index, repair navigation, and separate released-bundle validation from historical candidate performance.",
+  "timestamp-utc": "2026-12-05T08:49:04.922296Z",
+  "user-summary-candidate": "Public Radiance docs link to release validation and keep candidate benchmarks in technical evidence."
+}
