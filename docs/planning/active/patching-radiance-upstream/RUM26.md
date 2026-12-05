@@ -21,16 +21,16 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 
 ## Steps
 
-- [ ] Fresh handcrafted baseline on 2.5.0 with per-architecture replay hashes
-- [ ] Delete the helper's block-FP8 expert weight path: the engine refuses that format at 2.5.0 (arch/common/rad_block_moe_q.h, linear_refuse_retired). E4M3 activations, scales and KV stay
-- [ ] W4NL64 many-row kernels as a helper-only plugin row (RUM25); delete the private launches
-- [ ] Measured row tunable for the form crossover; delete rad46_rows_policy.h
-- [ ] W4 small-row forms as rows; delete select_gemv and launch_gemv W4 cases
-- [ ] Gated quantiser, gather and reduce on native or plugin ops where order and rounding match
-- [ ] Resolve rows by the registry and declared shapes; delete name lookup and the hand-kept format list
-- [ ] Device-selected weight tables in the shared executor; delete the Runner's private expert path (takes over what RUM19 had left)
-- [ ] DeepSeek hand-off types and layout derived from the graph
-- [ ] Extension inventory (including rad0045 route replay, rad0046 retained rows, rad0054 FP8 prefill rows as plugin candidates); reduce the hand-off patch to generic lifecycle hooks
+- [x] Fresh handcrafted baseline on 2.5.0 (bigcherry-2: anchor and per-capture replay hashes; anchor PR to land)
+- [ ] Delete the block-FP8 expert-weight path, keeping E4M3 activations, scales and KV (with rad0046's block-FP8 rows)
+- [ ] W4NL64 many-row kernels as a moe_gemm_q row in libr2 with full op semantics, chosen by ordinary selection; remove rows_kernel, the private launches and rad46_rows_policy.h
+- [ ] Measured tunable for the form choice; W4 small-row forms as rows; remove private row selection
+- [ ] One routed-expert block declaration and execution for engine and helper: operand types, geometry, expert forms, layout and operations from the native graph
+- [ ] Resolve every helper operation through the native registry; remove name lookup, format capability lists and kernel switches (and rad0012's helper configure)
+- [ ] Shared selected-weight loading and residency (RUM14); the smallest generic binding for device-selected weight tables or externally owned weights
+- [ ] Replace private quantise, scatter, gather and reduce with native operations or shared rows where semantics match
+- [ ] DeepSeek hand-off types and layout from the graph
+- [ ] Reduce the hand-off patch to transport, ownership, placement and lifecycle hooks; delete the private execution path
 
 ## Detailed Solution & Technical Design
 
@@ -77,14 +77,12 @@ Slice 1 contract: the plugin is loaded only by the helper and is not on the engi
 
 ## Acceptance Criteria
 
-- Adding a model whose expert operations the engine already has kernels for needs no helper source change.
-- One expert execution path for all weight formats; the private Runner executor is gone.
-- Unserved combinations refuse at load with the missing kernel named.
-- Net lines of helper and hand-off code decrease, with removed symbols listed.
-- Qwen3.8-27B, Qwen4-35B, Flash-Next and DeepSeek serve.
-
-- Every item in the extension inventory either uses a Radiance extension point or is a named, generic core hook with the reason no extension point covers it.
-- Flash-Next is no slower than the baseline recorded from the handcrafted kernels, including the hand-off's per-step host time.
+- W4NL64, IQ8R and IQ2 run through the same native expert block and kernel selection.
+- An eligible improvement to a shared block, row, layout or loader is available to both roles without a helper change.
+- Unsupported declarations are refused by native eligibility, not a helper format list.
+- No private expert arithmetic dispatcher or duplicate loader remains; removed symbols are listed.
+- The four target models serve; Flash-Next matches the handcrafted baseline, end to end and per step.
+- Transport, exact-once ownership, numerics and lifecycle safety are unchanged.
 
 ## Notes
 
@@ -109,6 +107,8 @@ Outside extension points today (starting list for the inventory, checked against
 
 2026-12-06: the route sidecar is not deleted: it is parked in tools/lab/radiance/route-completeness under RUM31 (owner). This supersedes the earlier note listing it for deletion.
 
+2026-12-06 measured on gfx1030 (2.5.0, Flash-Next captures, A B A B): the private W4 many-row kernels run only on this card in production and are 3.3 to 5.2 times faster than libr2's moe_gemm_q row at 64 rows and above (A/A spread up to 2.4%); at 9 rows the GEMV is about 5% faster than the private rows. Outputs match at 2048, 1728, 393 and 64 rows and differ at 1024 and 256 (cause not yet known). Hence the step above: a libr2 row, no separate helper plugin. The XTX helpers already run the engine GEMM.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -120,3 +120,4 @@ Outside extension points today (starting list for the inventory, checked against
 - 2026-12-05T23:03:39.891976+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-05T23:22:43.297995+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:31:06.552088+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:39:51.614087+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes

@@ -19,7 +19,13 @@ Split out of RUM16 (owner direction 2026-12-02). Delivery C of the native-first 
 
 ## Steps
 
-Contract one patch family at a time against its native successor: record the native successor or the remaining delta, prove parity with the unit harness, archive the retired patch unchanged, and release. No change of defaults or capabilities without owner approval.
+Patch-by-patch classification: review of 2026-12-06 over the 49 composed patches (20 can move wholly or partly to extensions or be retired; 29 need an upstream hook or equivalent).
+- [ ] Confirm each patch's class as it is worked: wholly extensible, partly, needs a core hook, or retire
+- [ ] Kernel and registration patches by upstream churn: rad0054 FP8 prefill products, rad0046 retained MoE rows (its block-FP8 weight part is deleted), rad0049 page-4 attention, then rad0051, rad0052, rad0053 packed KV rows
+- [ ] Collective family rad0017, rad0021, rad0024, rad0032, rad0033 as one all_reduce provider; rad0045 replay op as a plugin schema (keep the injection hook); rad0008, rad0012, rad0022 onto native rows and tuning
+- [ ] Replace libr3 and libr2 source rewrites and renamed registry wrappers with native provider reuse and owned rows
+- [ ] Retire diagnostics after checking consumers: rad0004, rad0023, rad0031, rad0042, rad0055
+- [ ] For each core change that stays, write the smallest upstream hook that would remove it and propose it (KV cache method rad0082, early publish rad0083, hand-off rad0002, rank assignment rad0016, packed KV storage rad0048/rad0050 first)
 
 ## Detailed Solution & Technical Design
 
@@ -35,7 +41,7 @@ Use merged #2187 (ab2d54d13, 2041.17.1) as the current prefill component example
 
 ## Validation
 
-Per reduction: exact parity evidence, deletion register, rollback, and a measured lower maintained footprint (patch and source line counts).
+Unit harness per moved kernel (resources, output hashes, replay of changed rows), composition of the patch sets, and the existing footprint report for the measures.
 
 ## Effort & Risk
 
@@ -47,7 +53,11 @@ Per reduction: exact parity evidence, deletion register, rollback, and a measure
 
 ## Acceptance Criteria
 
-Each patch family in the audit is contracted to its native successor or explicitly retained with a stated reason, with archives intact and no regression.
+- No upstream kernel or registry patch retained only to register or select a BigCherry kernel.
+- First-stage exposure: 530 upstream anchors on 72 files in the standard composition, 579 on 73 across compositions, subject to eligibility.
+- Provider source rewrites removed wherever public extensions give the same function.
+- Every remaining core patch has an upstream hook proposal or a recorded reason.
+- Correctness and speed requirements still met, with no new framework or release gate.
 
 ## Notes
 
@@ -58,3 +68,4 @@ Each patch family in the audit is contracted to its native successor or explicit
 - 2026-12-02T10:54:10.419965+00:00 (created-by): Created by agent
 - 2026-12-02T10:54:29.019780+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-04T12:15:20.574139+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-05T23:39:46.514690+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria

@@ -19,14 +19,12 @@ Programme item. PRIMARY objectives (owner 2026-12-06): (1) use Radiance's own ex
 
 ## Steps
 
-Order (review 2026-12-06):
-- [ ] RUM26 with RUM25: native helper execution; delete the private executor
-- [ ] RUM14: selected weight loading, where the shared executor needs it
-- [ ] RUM28: recover the 2.5.0 host-side loss (runs beside RUM26, must finish before its performance acceptance)
-- [ ] RUM17 and RUM22: four-model serving qualification
-- [ ] RUM30: libr3 self-test failures; RUM29: behaviour checks
-- [ ] RUM20 and RUM21: serving and patch contraction (independent deliveries)
-Independent, not on the critical path: RUM18 upstream reports, RUM23 KV audit, RUM24 gfx1030 collectives.
+- [ ] Prefer Radiance's documented extensions (kernel, architecture, quantiser, layout, lifecycle, tuning) over changing upstream source
+- [ ] RUM26 with RUM25 and RUM14: engine and helper expert execution share block declarations, operations, selector, layouts, loading and kernel providers
+- [ ] RUM21: move kernel and registry patches into owned plugin rows, highest upstream churn first; reduce remaining core changes to small generic hooks and propose them upstream
+- [ ] Remove what native adoption makes redundant
+- [ ] RUM17 and RUM22: the four models serve; RUM28: recover the 2.5.0 loss (beside the above)
+- [ ] Then RUM20 serving contraction on native facilities. RUM18, RUM23, RUM29, RUM30, RUM31 do not block; RUM15 and RUM24 are deferred
 
 ## Detailed Solution & Technical Design
 
@@ -66,11 +64,15 @@ High coupling: rad0048–54 (219 anchors) depends on rad0025 ABI; schedule one A
 
 ## Acceptance Criteria
 
-- Upstream source edits fall. Baseline at 2.5.0 (docs/evidence/radiance-patch-footprint): 49 composed patches, 826 anchor edits, 103 upstream files. Targets are set from the patch-by-patch classification.
-- Every remaining core patch names the extension point that is missing, and that gap is proposed upstream.
-- No private helper kernel selection, executor or arithmetic dispatch: helpers run engine blocks, native or plugin rows and the engine's selector.
-- RUM26 performance acceptance met; the four target models serve, each with a measured record.
-- Removed code is listed. RUM20 and RUM21 stay their own deliveries.
+Measures (baseline at 2.5.0, docs/evidence/radiance-patch-footprint; first-stage targets are conditional on each move proving eligible):
+- Upstream anchors in the standard composition 669 to 530, upstream files 94 to 72; all compositions 794 to 579 anchors, 103 to 73 files.
+- Upstream source rewrites in libr3 and libr2 (.rw files): 19 to 0 wherever a public extension gives the same function and speed.
+- Live helper expert formats on native blocks: 2 of 3 (IQ8R, IQ2) to 3 of 3.
+Also:
+- No upstream kernel or registry patch remains where the public extension contract can express the behaviour; every retained core change names the missing facility.
+- An improvement to a shared native block, kernel row, layout or loader reaches the helper with no helper change.
+- The four target models serve; Flash-Next no slower than its handcrafted baseline.
+- No new compatibility framework, duplicate selector, loader or scheduler, and no version or digest tracking.
 
 ## Notes
 
@@ -184,3 +186,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-04T20:16:13.219254+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:03:34.622120+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-05T23:22:38.190626+00:00 (updated-by): Updated: section:description, section:acceptance_criteria
+- 2026-12-05T23:39:41.454638+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
