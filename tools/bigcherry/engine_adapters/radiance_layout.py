@@ -98,7 +98,7 @@ def _wire_schema(repo_root: Path | None) -> dict[str, int]:
         raise LayoutError(f"{path}: {exc}") from exc
     required = {"wire_version", "owner_id_bits", "combine_mask_bits",
                 "participant_mask_bits", "count_bits", "lane_classes", "ring_slots"}
-    if not isinstance(schema, dict) or set(schema) != required or schema.get("wire_version") != 26 or any(
+    if not isinstance(schema, dict) or set(schema) != required or schema.get("wire_version") != 27 or any(
         type(v) is not int or v <= 0 or v > 64 for v in schema.values()
     ):
         raise LayoutError(f"{path}: invalid v26 topology representation schema")

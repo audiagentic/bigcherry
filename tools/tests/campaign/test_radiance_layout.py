@@ -17,7 +17,7 @@ class RepoDataTests(unittest.TestCase):
 
     def test_the_versioned_native_representation_schema(self):
         schema = rl._wire_schema(None)
-        self.assertEqual(schema["wire_version"], 26)
+        self.assertEqual(schema["wire_version"], 27)
         self.assertEqual(rl.max_helpers(), 8)
         self.assertIsNone(rl.topology_refusal(1, 3))
         self.assertIsNone(rl.topology_refusal(2, 3))

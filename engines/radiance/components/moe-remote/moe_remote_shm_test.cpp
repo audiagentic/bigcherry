@@ -274,7 +274,7 @@ static void SharedMapping_ReleaseAcquire() {
     const uint32_t lane=lane_of(slot,kSmallClasses,h->counts.slots);
     Request* q=lane_request(base,lane,1);
     Route* routes=ptr<Route>(base,h->route_offset[slot]);
-    routes[0]={0,23,1.0f,7,0};
+    routes[0]=make_route(0,23,1.0f,7);
     std::thread helper([&] {
         while (load(&h->lane[lane].request_sequence)!=1) {
             uint32_t seen=load(&h->publish_sequence);

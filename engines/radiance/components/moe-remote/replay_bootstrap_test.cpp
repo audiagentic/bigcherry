@@ -127,16 +127,16 @@ static void run(bool bad_load) {
         check(device.before_launch(map, 0, 0), "real pool and two table banks prepared");
         check(h->slot_count == 1 && h->rank_count == 1,
               "a compare segment is one full-width slot, whatever the engine's width (RAD49)");
-        const std::vector<Route> captured{{0, 0, 1.0f, 0, 0}};
+        const std::vector<Route> captured{make_route(0, 0, 1.0f, 0)};
         auto resident = [&](uint32_t l, uint32_t e, uint32_t local) {
             return device.resident(l, e, local);
         };
         check(r3::epoch::validate_compare_routes(map, 0, 2, captured, resident),
               "captured route is resident full width in both generation banks");
-        const std::vector<Route> protected_route{{0, 1, 1.0f, 0, 0}};
+        const std::vector<Route> protected_route{make_route(0, 1, 1.0f, 0)};
         check(!r3::epoch::validate_compare_routes(map, 0, 2, protected_route, resident),
               "captured protected route fails closed");
-        const std::vector<Route> duplicate{{0, 0, 1.0f, 0, 0}, {0, 0, 1.0f, 0, 0}};
+        const std::vector<Route> duplicate{make_route(0, 0, 1.0f, 0), make_route(0, 0, 1.0f, 0)};
         check(!r3::epoch::validate_compare_routes(map, 0, 2, duplicate, resident),
               "duplicate top-k route fails closed");
         check(!r3::epoch::validate_compare_routes(
