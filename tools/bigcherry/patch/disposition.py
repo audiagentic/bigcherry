@@ -115,7 +115,8 @@ def compute_coverage(
     Policy (HI150 round 2, converged with gpt):
     - a RECIPE-selected patch must be CLEAN/CLEAN_NOOP/NOT_APPLICABLE_BY_DESIGN;
       no disposition can excuse it, ever;
-    - a NON-selected patch may be clean OR carry a known_broken disposition;
+    - a NON-selected patch may be clean OR carry a known_broken disposition
+      naming the status it now fails with;
     - a retired patch (state == 'rejected' or 'superseded') never appears in
       `all_report` at all -- it is reported as `excluded`, not uncovered;
     - anything else (bad status, no disposition) is uncovered ->
@@ -144,7 +145,9 @@ def compute_coverage(
             uncovered.append(patch_id)
             continue
         disposition = dispositions.get(patch_id)
-        if disposition is not None and disposition.disposition == "known_broken":
+        # The disposition covers the failure it reviewed; a different one is new.
+        if (disposition is not None and disposition.disposition == "known_broken"
+                and disposition.failure_status == status):
             continue
         uncovered.append(patch_id)
 
