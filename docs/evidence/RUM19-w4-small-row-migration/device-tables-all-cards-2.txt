@@ -1,0 +1,9 @@
+# provider-row time / private-path time, median [AA = max |Runner2/Runner-1|] x samples; FAIL: slowdown above the cell AA spread
+gpu0 dense cells=90 unequal=0 1:0.995[AA 0.147]x15 2:0.998[AA 0.063]x15 4:1.004[AA 0.074]x15 8:0.992[AA 0.033]x15 32:0.997[AA 0.007]x15 512:1.000[AA 0.010]x15
+gpu0 dropped cells=90 unequal=0 1:0.996[AA 0.224]x15 2:0.999[AA 0.047]x15 4:0.998[AA 0.060]x15 8:0.993[AA 0.033]x15 32:0.995[AA 0.004]x15 512:0.999[AA 0.008]x15
+gpu1 dense cells=90 unequal=0 1:1.006[AA 0.181]x15 2:1.002[AA 0.048]x15 4:0.990[AA 0.079]x15 8:0.990[AA 0.042]x15 32:0.997[AA 0.009]x15 512:1.004[AA 0.016]x15
+gpu1 dropped cells=90 unequal=0 1:1.001[AA 0.144]x15 2:0.991[AA 0.060]x15 4:1.003[AA 0.081]x15 8:1.001[AA 0.022]x15 32:0.999[AA 0.003]x15 512:1.001[AA 0.015]x15
+gpu2 dense cells=90 unequal=0 1:1.004[AA 0.004]x15 FAIL 2:1.006[AA 0.006]x15 FAIL 4:1.008[AA 0.008]x15 FAIL 8:1.001[AA 0.009]x15 32:1.002[AA 0.010]x15 512:1.000[AA 0.002]x15
+gpu2 dropped cells=90 unequal=0 1:1.012[AA 0.006]x15 FAIL 2:1.007[AA 0.009]x15 4:1.013[AA 0.468]x15 8:0.995[AA 0.010]x15 32:1.011[AA 0.009]x15 FAIL 512:1.000[AA 0.001]x15
+gpu3 dense cells=180 unequal=0 1:0.999[AA 0.003]x30 2:1.001[AA 0.003]x30 4:1.001[AA 0.001]x30 8:1.001[AA 0.011]x30 32:0.990[AA 0.001]x30 512:1.000[AA 0.016]x30
+gpu3 dropped cells=180 unequal=0 1:0.992[AA 0.003]x30 2:0.998[AA 0.020]x30 4:1.006[AA 0.003]x30 FAIL 8:1.006[AA 0.011]x30 32:1.004[AA 0.001]x30 FAIL 512:1.002[AA 0.018]x30

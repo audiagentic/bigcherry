@@ -1,0 +1,135 @@
+--- a/parity.cpp
++++ b/parity.cpp
+@@ -1,5 +1,4 @@
+ #include <hip/hip_runtime.h>
+-#include "native_helper_executor.h"
+ #include "format/radfile.h"
+ #include <vector>
+ #include <cstdint>
+@@ -23,13 +22,13 @@
+  RadWriter wr; require(wr.begin(path)==RAD_OK,"writer begin"); wr.set_arch("qwen4exp"); wr.meta_i("n_expert_used",K);
+  const float table[16]={1.125f,3.25f,5.5f,8,11,14,18,22,-1.125f,-3.25f,-5.5f,-8,-11,-14,-18,-22};
+  const float scale=0x1p-13f;
+- for(int e=0;e<512;++e)for(int dn=0;dn<2;++dn){
++ for(int l=0;l<2;++l)for(int e=0;e<512;++e)for(int dn=0;dn<2;++dn){
+   int nr=dn?D:2*F,nc=dn?F:D;
+   std::vector<uint8_t> code(nr*nc/2),sc(nr*nc/64);
+-  for(size_t i=0;i<code.size();++i)code[i]=uint8_t(i*13+i/61+e*17+dn*9);
++  for(size_t i=0;i<code.size();++i)code[i]=uint8_t(i*13+i/61+e*17+dn*9+l*101);
+   for(size_t i=0;i<sc.size();++i)sc[i]=uint8_t(0x30+(i*7+e*3+dn*5)%32);
+-  RadWriter::Weight w; w.name="blk.0."+std::string(dn?"ffn_down_exps.":"ffn_gate_up_exps.")+std::to_string(e)+".weight";
+-  w.enc=encoding();w.rank=2;w.shape[0]=nr;w.shape[1]=nc;w.layer=0;w.expert=e;w.slot=dn;
++  RadWriter::Weight w; w.name="blk."+std::to_string(l)+"."+std::string(dn?"ffn_down_exps.":"ffn_gate_up_exps.")+std::to_string(e)+".weight";
++  w.enc=encoding();w.rank=2;w.shape[0]=nr;w.shape[1]=nc;w.layer=l;w.expert=e;w.slot=dn;
+   const void* data[]={code.data(),sc.data(),&scale,table}; require(wr.add_weight(w,data)>=0,"add synthetic weight");
+  }
+  require(wr.finish()==RAD_OK,"writer finish");
+@@ -37,78 +36,26 @@
+ void r3_moe_gpu::NativeParity::run(Runner& runner,void* map,uint32_t lane,const std::vector<uint16_t>& baseline){
+  using namespace r3::moe_shm;
+  auto* h=static_cast<Header*>(map);auto* q=lane_request(map,lane,1);int m=q->rows;
+- rad_dev_chain_infer(std::getenv("NATIVE_CHAIN") ? std::atoi(std::getenv("NATIVE_CHAIN")) : 0);
+- Registry registry;require(registry.load_plugin(r3_serving::settings().plugin,0)==RAD_OK,"load native plugin");
+- arch::Geom g{};g.n_layer=1;g.n_embd=D;g.n_ff=g.n_ff_all=F;g.max_tok=g.max_seqs=512;g.max_ctx=128;
+- g.dtype="bf16";g.act_dtype=RAD_BF16;g.w_bf16=false;g.rank=0;g.world=1;
+- arch::MoeQ::Config c{};c.n_expert=c.n_expert_all=E;c.top_k=K;c.n_ff_exp=F;c.rows=512;
+- c.expert_w4=c.expert_rot=c.expert_nl=1;c.expert_g64=2;
+- r3::NativeHelperExecutor native;
+- int rc=native.declare(registry,g,c,[](const std::string& name,const Program&,WeightSource* s){
+-  bool dn=name.find("down")!=std::string::npos;s->rank=2;s->shape[0]=dn?D:2*F;s->shape[1]=dn?F:D;s->enc=encoding();return RAD_OK;
+- });
+- for(const auto& e:native.errors())std::fprintf(stderr,"declare: %s\n",e.c_str());require(rc==RAD_OK,"declare native");
+- rc=native.bind([&](const WeightInfo& w)->void*{
+-  int l=-1,e=-1;bool dn=w.name.find("down")!=std::string::npos;
+-  if(dn)std::sscanf(w.name.c_str(),"blk.%d.ffn_down_exps.%d",&l,&e);
+-  else std::sscanf(w.name.c_str(),"blk.%d.ffn_gate_up_exps.%d",&l,&e);
+-  require(l==0&&e>=0&&e<E,"weight name");
+-  auto& weight=dn?runner.experts_[e].dn:runner.experts_[e].gu;
+-  bool scale=w.name.find("scale")!=std::string::npos;
+-  require(w.stored_bytes==(scale?weight.scale_bytes:weight.code_bytes),"native/Runner weight extent");
+-  std::fprintf(stderr,"bind %s bytes=%lld layout=%s\n",w.name.c_str(),(long long)w.stored_bytes,w.layout_tag.c_str());
+-  return scale?weight.scale:weight.code;
+- },nullptr,0);require(rc==RAD_OK,"bind native Ctx");
+- std::fprintf(stderr,"CHAIN_MODE enabled=%d unfenced=%d\n",rad_dev_chain_enabled(),rad_dev_chain_unfenced());
+- for(size_t i=1;i<native.program().buffers.size();++i){const auto& b=native.program().buffers[i];std::fprintf(stderr,"BUFFER %zu %s offset=%lld bytes=%lld\n",i,b.name.c_str(),(long long)b.arena_offset,(long long)b.bytes);}
+- auto w=native.wire();std::vector<int32_t> ids(m*K,-1);std::vector<uint16_t> weights(m*K);
+- auto* routes=ptr<Route>(map,q->route_offset);for(unsigned t=0;t<q->route_count;++t){auto r=routes[t]; ids[r.token*K+r.slot]=r.expert;weights[r.token*K+r.slot]=r.weight_bf16;}
+- auto cp=[&](rad_buf b,const void* p,int64_t bytes){require(rad_memcpy_async(native.buf_ptr(b),p,bytes,native.stream())==RAD_OK,"copy request");};
+- cp(w.ids,ids.data(),m*K*4);cp(w.ew,weights.data(),m*K*2);
+- cp(w.h.q,ptr<uint8_t>(map,q->activation_q_offset),m*D);
+- cp(w.h.s,ptr<float>(map,q->activation_s_offset),m*(D/128)*4);
+- RadBatch batch{};batch.n_tok=m;batch.n_seq=1;batch.phase=m==1?RAD_PHASE_DECODE:RAD_PHASE_PREFILL;
+-
+- std::vector<uint16_t> got(m*D);
+- void* mapped_device=nullptr;require(hipHostGetDevicePointer(&mapped_device,map,0)==hipSuccess,"native mapped alias");
+- auto device_view=[&](const void* p){return static_cast<uint8_t*>(mapped_device)+(static_cast<const uint8_t*>(p)-static_cast<const uint8_t*>(map));};
+- r3::NativeHelperExecutor::Request request{m,1,ids.data(),weights.data(),ptr<uint8_t>(map,q->activation_q_offset),ptr<float>(map,q->activation_s_offset),ptr<uint16_t>(map,h->result_offset[result_index(0,q->consumer)]),nullptr};
+- request.result_device=reinterpret_cast<uint16_t*>(device_view(request.result));
+- auto run=[&](){request.sequence=++batch.step;require(native.enqueue(request)==RAD_OK,"native step");require(rad_stream_sync(native.stream())==RAD_OK,"native sync");};
+- require(native.enqueue(request)==RAD_OK,"native request enqueue");require(rad_stream_sync(native.stream())==RAD_OK,"result sync");
+- std::memcpy(got.data(),ptr<uint16_t>(map,h->result_offset[result_index(0,q->consumer)]),got.size()*sizeof(uint16_t));
+- if(std::getenv("EMPTY_ROUTES")){size_t bad=0;for(auto v:got)bad+=v!=0;std::printf("EMPTY rows=%d cells=%zu unequal_zero=%zu\n",m,got.size(),bad);std::fflush(stdout);require(!bad,"native empty zero");return;}
+- if(std::getenv("NATIVE_PROFILE")){std::fprintf(stderr,"WARMUP_STAGES rows=%d experts=%d\n",m,E);native.dump_profile();}
+- if(std::getenv("NATIVE_DIAG")){
+- auto& laneWork=runner.lane_[lane];
+- auto compare=[&](const char* name,rad_buf nb,void* rb,size_t bytes){
+-  std::vector<uint8_t> a(bytes),b(bytes);
+-  require(rad_memcpy_async(a.data(),native.buf_ptr(nb),bytes,native.stream())==RAD_OK,"diag native copy");
+-  require(rad_stream_sync(native.stream())==RAD_OK,"diag native sync");
+-  require(hipMemcpy(b.data(),rb,bytes,hipMemcpyDeviceToHost)==hipSuccess,"diag Runner copy");
+-  size_t neq=0;for(size_t j=0;j<bytes;++j)neq+=a[j]!=b[j];
+-  std::fprintf(stderr,"INTERMEDIATE rows=%d %s unequal_bytes=%zu bytes=%zu\n",m,name,neq,bytes);
+- };
+- compare("sorted",w.sorted,laneWork.d_sorted.p,m*K*4);
+- compare("up",w.egu,laneWork.d_gu.p,m*K*2*F*2);
+- compare("quant_codes",w.eff.q,laneWork.d_mid.p,m*K*F);
+- compare("quant_scales",w.eff.s,laneWork.d_mid_s.p,m*K*(F/128)*4);
+- compare("down",w.edn,laneWork.d_down.p,m*K*D*2);
+- }
+- size_t neq=0;double diff=0,norm=0,maxerr=0;for(size_t i=0;i<got.size();++i){neq+=got[i]!=baseline[i];double a=bf16(got[i]),b=bf16(baseline[i]);diff+=(a-b)*(a-b);norm+=b*b;maxerr=std::max(maxerr,std::abs(a-b));}
+- void* dev_map=nullptr;require(hipHostGetDevicePointer(&dev_map,map,0)==hipSuccess,"mapped device address");std::fprintf(stderr,"mapped host=%p device=%p\n",map,dev_map);
+- std::vector<double> nt,rt;
+- auto measure_native=[&](){auto a=std::chrono::steady_clock::now();run();auto b=std::chrono::steady_clock::now();nt.push_back(std::chrono::duration<double,std::micro>(b-a).count());
+-  require(std::memcmp(ptr<uint16_t>(map,h->result_offset[result_index(0,q->consumer)]),baseline.data(),baseline.size()*sizeof(uint16_t))==0,"native repeated parity");};
+- auto measure_runner=[&](){auto a=std::chrono::steady_clock::now();require(runner.enqueue_lane(map,dev_map,lane,1,m,false)==0,"Runner replay enqueue");require(runner.sync_lane(lane),"Runner replay sync");auto b=std::chrono::steady_clock::now();rt.push_back(std::chrono::duration<double,std::micro>(b-a).count());};
+- for(int i=0;i<32;++i){if(i&1){measure_runner();measure_native();}else{measure_native();measure_runner();}}
+-
+- std::vector<double> staged;
+- for(int i=0;i<32;++i){auto a=std::chrono::steady_clock::now();++batch.step;require(native.run_step(&batch)==RAD_OK,"staged native");require(rad_stream_sync(native.stream())==RAD_OK,"staged sync");auto b=std::chrono::steady_clock::now();staged.push_back(std::chrono::duration<double,std::micro>(b-a).count());}
+- std::sort(staged.begin(),staged.end());std::fprintf(stderr,"STAGED rows=%d us=%.3f\n",m,staged[16]);
+- std::sort(nt.begin(),nt.end());std::sort(rt.begin(),rt.end());
+- std::printf("PARITY rows=%d cells=%zu unequal_bits=%zu rel_l2=%.9g max_abs=%.9g native_us=%.3f Runner_us=%.3f\n",m,got.size(),neq,std::sqrt(diff/norm),maxerr,nt[16],rt[16]);std::fflush(stdout);
+- if(std::getenv("NATIVE_PROFILE")){std::fprintf(stderr,"STAGES rows=%d experts=%d\n",m,E);native.dump_profile();}
++ void* dev=nullptr;require(hipHostGetDevicePointer(&dev,map,0)==hipSuccess,"alias");
++ auto* out=ptr<uint16_t>(map,h->result_offset[result_index(0,q->consumer)]);
++ const bool g0=runner.gemv_,r0=runner.rows_;const uint32_t gl0=runner.gemv_large_rows_;
++ size_t bad=0;
++ auto go=[&](bool provider){
++  runner.gemv_=provider?false:g0;runner.rows_=provider?false:r0;runner.gemv_large_rows_=provider?0:gl0;
++  std::memset(out,0xa5,baseline.size()*2);
++  auto a=std::chrono::steady_clock::now();
++  require(runner.enqueue_lane(map,dev,lane,1,m,false)==0,"enqueue");require(runner.sync_lane(lane),"sync");
++  auto b=std::chrono::steady_clock::now();
++  for(size_t i=0;i<baseline.size();++i)bad+=out[i]!=baseline[i];
++  return std::chrono::duration<double,std::micro>(b-a).count();};
++ go(true);const size_t first=bad;
++ std::vector<double> p,a,a2;
++ for(int i=0;i<33;++i)for(int k=0;k<3;++k){int arm=(i+k)%3;if(i&1)arm=2-arm;if(arm==0)p.push_back(go(true));else (arm==1?a:a2).push_back(go(false));}
++ std::sort(p.begin(),p.end());std::sort(a.begin(),a.end());std::sort(a2.begin(),a2.end());
++ uint64_t hash=1469598103934665603ull;for(auto v:baseline)hash=(hash^v)*1099511628211ull;
++ std::printf("TABLES layer=%u rows=%d consumer=%u cells=%zu first_unequal=%zu all_unequal=%zu baseline_hash=%016llx private=%d/%d/%u\n",q->layer,m,q->consumer,baseline.size(),first,bad,(unsigned long long)hash,(int)g0,(int)r0,gl0);
++ std::printf("AA rows=%d layer=%u native_us=%.3f Runner_us=%.3f Runner2_us=%.3f\n",m,q->layer,p[16],a[16],a2[16]);std::fflush(stdout);
++ runner.gemv_=g0;runner.rows_=r0;runner.gemv_large_rows_=gl0;
+ }
+ int main(int argc,char**argv){try{
+  if(argc>3)E=std::stoi(argv[3]);
+@@ -120,7 +67,7 @@
+  SmallClasses classes{};classes.rows[0]=1;classes.rows[1]=8;classes.count=2;
+  r3::replay::LanePlan plan{};require(r3::replay::lane_plan(classes.rows,classes.count,512,512,1,&plan),"lane plan");
+  require(runner.prepare_lanes(classes.rows,classes.count,512,plan.open,512),"prepare lanes");
+- Owned owned;for(int e=0;e<E;++e)owned.expert.push_back({0,e});require(runner.allocate(owned.expert,uint64_t(E)*D*F*4,true),"allocate");
+- for(int m:{1,2,4,8,32,512})if(!std::getenv("ROWS") || m==std::atoi(std::getenv("ROWS")))require(compare_mode(model,runner,owned,0,m,classes,512,false,0)==0,"compare mode");
++ Owned owned;for(int l=0;l<2;++l)for(int e=0;e<E;++e)owned.expert.push_back({(uint32_t)l,(uint32_t)e});require(runner.allocate(owned.expert,uint64_t(E)*D*F*8,true),"allocate");
++ for(int l:{0,1,0})for(int m:{1,2,4,8,32,512})if(!std::getenv("ROWS") || m==std::atoi(std::getenv("ROWS")))require(compare_mode(model,runner,owned,l,m,classes,512,false,0)==0,"compare mode");
+  return 0;
+ }catch(const std::exception&e){std::fprintf(stderr,"FAIL %s\n",e.what());return 1;}}
