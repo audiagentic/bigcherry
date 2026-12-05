@@ -1,4 +1,24 @@
-"""Restore the two historical int4-V caches on the canonical ABI44 packed-KV path."""
+"""Restore the two historical int4-V caches on the canonical ABI44 packed-KV path.
+
+Draft re-anchor for Radiance v2.5.0 (e96d7d3f), per plans/radiance-2.5.0/kv-v4.md:
+
+* core/config.cpp restore-v4-cli: the packed-cache refusal moved into the named
+  parse_kv_cache_dtype ParseFn (4-space indent, `return false`); re-anchored to the
+  v2.5.0 spelling.
+* arch/common/rad_block_dflash2.h packed-dflash-shape: follows rad0052's drafter
+  override, which v2.5.0 hoisted into the shared declare_dflash2_from_meta path.
+* libr4d/r4d_model_bf16.hip v4-standalone-launch: the int8-store section moved to
+  libgeneric (hardware-neutral); the V4 launch uses R4D_EMIT/kv_store_geom/kThreads
+  and the AMdgcn fp8 builtin, so it lands in the libr4d tail before the rotated
+  int4/int6 store section, beside rad0051's B16 launch.
+* libr4d/r4d_qk_norm_rope_gate.hip v4-fused-launch: rad0049's fused-store launch
+  (its anchor) is superseded by libgeneric in v2.5.0 and dropped; the V4 dispatch
+  lands in the libr4d tail's launch section beside the i4r/i6r returns, after
+  rad0051's B16 dispatches.
+
+All other edits carry their v2.5.0 anchors verbatim (vanilla text intact or earlier
+patches' chain state re-anchored by their own ports).
+"""
 from __future__ import annotations
 
 import re
@@ -47,11 +67,11 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
     )),
     FilePatch(path='core/config.cpp', language="none", edits=(
         _edit('restore-v4-cli',
-              """            if (!std::strcmp(v, "fp8_v4") || !std::strcmp(v, "k6_v4")) {
-                RAD_ERR("--kv-cache-dtype %s: the packed caches are no longer served; i8 is the "
-                        "8-bit cache (int8 K and V, a scale each per token and head)", v);
-                return RAD_E_INVAL;
-            }
+              """    if (!std::strcmp(v, "fp8_v4") || !std::strcmp(v, "k6_v4")) {
+        RAD_ERR("--kv-cache-dtype %s: the packed caches are no longer served; i8 is the "
+                "8-bit cache (int8 K and V, a scale each per token and head)", v);
+        return false;
+    }
 """,
               '',
               guard='rad_kvq_from_name(v) == RAD_KVQ_NONE'),
@@ -60,8 +80,8 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
               'rad_kvq_from_name(v) == RAD_KVQ_NONE',
         ),
         _edit('list-cli-cache-names',
-              'bf16 (default) | i8 | i6r | i4r | fp8 | bf16_fp8 | bf16_i8 --',
-              'bf16 (default) | i8 | i6r | i4r | fp8 | fp8_v4 | k6_v4 | bf16_fp8 | bf16_i8 --',
+              'bf16_i8: bf16 K, packed;',
+              'bf16_i8: bf16 K, packed; fp8_v4, k6_v4: packed int4 V;',
         ),
         _edit('list-invalid-cache-formats',
               'takes bf16, i8, i6r, i4r, fp8, bf16_fp8 or bf16_i8',
@@ -123,6 +143,8 @@ inline RadKVLayout configured_b16_kv_layout(const char* name) {
               """((1u << RAD_KVQ_B16F8) | (1u << RAD_KVQ_B16I8) |
            (1u << RAD_KVQ_V4) | (1u << RAD_KVQ_K6V4)) : 0""",
         ),
+    )),
+    FilePatch(path='arch/common/rad_block_dflash2.h', language="none", edits=(
         _edit('packed-dflash-shape',
               'DFlash2 over a B16 trunk',
               'DFlash2 over a packed trunk',
@@ -329,7 +351,7 @@ __global__ __launch_bounds__(kThreads) void kv_store_fp8v4_kernel(
 """,
               mode='insert_before', guard='void kv_store_fp8v4_kernel('),
         _edit('v4-standalone-launch',
-              "/* The int8 store: the cache's last extent",
+              "/* The rotated int4 / int6 store, plain and streamed",
               """template<RadKVLayout Layout>
 static int kv_store_v4(const RadArgs* a, RadStream stream) {
     using Format = R4dKvBytes<Layout>;
@@ -428,7 +450,7 @@ extern "C" int r4d_rad_kv_store_k6v4(const RadArgs* a, RadStream stream) {
               'want = packed ?',
         ),
         _edit('v4-fused-launch',
-              '  const bool fp8 = kv->dtype == RAD_F8E4M3;',
+              '  if (!streamed)',
               """  if (r4d_v4_layout(layout)) {
     const double ks = r4d_getf(args, "k_scale", 1.0), vs = r4d_getf(args, "v_scale", 1.0);
     if (!(ks > 0.0) || !(vs > 0.0)) return R4D_NO(RAD_E_INVAL);
