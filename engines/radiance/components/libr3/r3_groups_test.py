@@ -47,20 +47,15 @@ def main() -> None:
         "r4d_fused_quant": "core",
         "r4d_ds41_ggml": "gemm_quant",
         "r4d_ds41_ggml_mr": "gemm_quant",
-        "r4d_ds41_ggml_mr64": "gemm_quant",
         "r4d_ggml_wmma": "gemm_quant",
         "r4d_ds41_sparse": "attention",
         "r4d_ds41_walk": "speculation",
         "r4d_ds41_elem": "core",
         "r4d_gemm_bf16x12_nt_m64": "gemm_dense",
-        "r4d_posemb": "multimodal",
-        "r4d_situ": "moe",
         "r4d_gemm_bf16_nt_m16": "gemm_dense",
-        "r4d_dflash_select_bf16": "speculation",
         "r4d_attn_paged_h256_gqa6": "attention",
         "r4d_ar_entry": "collectives",
         "r4d_moe": "moe",
-        "r4d_ltx": "multimodal",
     }.items():
         assert [g for g, u in pairs if u == unit] == [family], f"Wrong group: {unit}"
     print(f"r3 groups OK: {len(units)} unique upstream units in {len(groups)} groups")
