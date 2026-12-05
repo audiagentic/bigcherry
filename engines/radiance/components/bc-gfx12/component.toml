@@ -28,4 +28,4 @@ patch-provided-files = []
 protocol-flags = []
 owned-flags = []
 runtime-env = ["BC_GFX12_MOE_GEMV"]
-abi-version = 46
+abi-version = 47

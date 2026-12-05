@@ -77,4 +77,4 @@ patch-provided-files = ["libr4d/bc_helper_config.h"]
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 46
+abi-version = 47
