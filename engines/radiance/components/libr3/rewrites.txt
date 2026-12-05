@@ -6,11 +6,10 @@
 # s_waitcnt_vscnt. Used after a peer store in the all-reduce units, the fused fp8 quantiser and the 2D copy's unit.
 asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")
 
-# radiance's kernel selftest (r4d_selftest.cpp) runs its device phase on gfx1201 and gfx1200 cards (one condition over
-# two lines). libr3 builds its own copy (target r3_selftest) that takes gfx11 cards only, so the same host references
-# check libr3's kernels: the first line selects gfx11, the second line's gfx1200 test is dropped.
-if (std::strncmp(p.gcnArchName, "gfx1201", 7) == 0 || ==> if (std::strncmp(p.gcnArchName, "gfx11", 5) == 0 ||  /* libr3: gfx11 cards */
-std::strncmp(p.gcnArchName, "gfx1200", 7) == 0) devs.push_back(d); ==> false) devs.push_back(d);  /* libr3: no gfx12 cards */
+# radiance's kernel selftest (r4d_selftest.cpp) runs its device phase on gfx1201 and gfx1200 cards (arch_matches_selftest).
+# libr3 builds its own copy (target r3_selftest) that takes gfx11 cards only, so the same host references check
+# libr3's kernels.
+return std::strncmp(arch, "gfx1201", 7) == 0 || std::strncmp(arch, "gfx1200", 7) == 0; ==> return std::strncmp(arch, "gfx11", 5) == 0;  /* libr3: gfx11 cards, no gfx12 */
 
 # RAD47: gfx1100 MXFP4 dense GEMM row selection. libr4d's row priorities were tuned on gfx1201; on a 7900 XTX the skinny rows are
 # far slower than the tiled row (valid for every M) once a call has more than 16 rows (27B shapes, one XTX, kbench --all-rows:
