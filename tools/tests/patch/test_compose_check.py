@@ -18,7 +18,7 @@ from bigcherry.patch import compose_check as cc
 
 ENGINE = "radiance"
 IQR = "libr4d/r4d_gemm_iqr.hip"
-LIFECYCLE = "libr4d/bc_ar_lifecycle_impl.h"
+MOE = "libr4d/r4d_moe.hip"
 HEADER = "libr4d/r4d_gemm_8a8_prefill.h"
 
 
@@ -126,15 +126,15 @@ class FixtureTests(unittest.TestCase):
         self.assertIn("device pass", failed)
         self.assertNotIn("host pass", failed)
 
-    def test_a_type_both_the_patch_and_libr3_define_fails_only_where_libr3_rewrites_it(self):
-        """The collision shape: libr3's rewrite adds R3ArTimingRow to the all-reduce lifecycle header for gfx11; a patch adding the
+    def test_a_name_both_the_patch_and_libr3_define_fails_only_where_libr3_rewrites_it(self):
+        """The collision shape: libr3's rewrite adds g_moe_long_rows to the MoE unit for gfx11; a patch adding the
         same name to the shared source compiles on gfx12 and defines it twice on gfx11."""
-        tree = self.variant("collide", LIFECYCLE, "struct R3ArTimingRow { int x; };")
-        gfx12 = self.check(tree, ["gfx1201"], [LIFECYCLE])
+        tree = self.variant("collide", MOE, "static int g_moe_long_rows = 0;")
+        gfx12 = self.check(tree, ["gfx1201"], [MOE])
         self.assertTrue(gfx12.ok, cc.render(gfx12))
-        gfx11 = self.check(tree, ["gfx1100"], [LIFECYCLE])
+        gfx11 = self.check(tree, ["gfx1100"], [MOE])
         self.assertFalse(gfx11.ok)
-        self.assertIn("R3ArTimingRow", " ".join(gfx11.compile_failures))
+        self.assertIn("redefinition of 'g_moe_long_rows'", " ".join(gfx11.compile_failures))
 
     def test_a_patch_that_removes_a_native_rewrite_anchor_fails_gate_1(self):
         tree = Path(self.tmp.name) / "anchor"
