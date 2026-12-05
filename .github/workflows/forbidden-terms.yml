@@ -5,6 +5,8 @@ name: Forbidden terms
 # The machine and account names come from the repository secret FORBIDDEN_TERMS (comma-separated; a trailing *
 # stands for digits), so they are never written into this repository. The workflow fails if the secret is missing.
 # The same scan runs locally as the pre-commit hook (python3 -m bigcherry.forbidden_terms).
+# The hygiene suite runs first. It checks the scanner and the hooks with made-up terms and the generic patterns, and is
+# given no secret: only the last step scans this repository's changes for the real names.
 
 on:
   # Pull requests run this through .github/workflows/pr-ci.yml (one required gate: ci-pass).
@@ -24,6 +26,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Hygiene suite (scanner, hooks, evidence privacy)
+        # pytest, not unittest discovery: some of these are plain pytest functions.
+        run: |
+          python -m pip install --quiet pytest
+          PYTHONPATH=tools python -m pytest -q -rs -p no:cacheprovider tools/tests/hygiene
 
       - name: Require the forbidden-term secret
         env:
