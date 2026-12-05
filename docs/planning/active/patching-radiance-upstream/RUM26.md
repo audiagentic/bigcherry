@@ -100,6 +100,8 @@ Outside extension points today (starting list for the inventory, checked against
 
 2026-12-06 measured on gfx1030 (2.5.0, Flash-Next captures, A B A B): the private W4 many-row kernels run only on this card in production and are 3.3 to 5.2 times faster than libr2's moe_gemm_q row at 64 rows and above (A/A spread up to 2.4%); at 9 rows the GEMV is about 5% faster than the private rows. Outputs match at 2048, 1728, 393 and 64 rows and differ at 1024 and 256 (cause not yet known). Hence the step above: a libr2 row, no separate helper plugin. The XTX helpers already run the engine GEMM.
 
+What the helper still implements itself, with file and line and the native replacement for each: docs/evidence/2026-12-06-radiance-extension-review, table B1; the engine-side seams that give the most shared benefit are in B2. Test of success: after the migration, an improvement to an eligible Radiance MoE kernel, activation operation, weight layout or loading path needs no separate helper change.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -113,3 +115,4 @@ Outside extension points today (starting list for the inventory, checked against
 - 2026-12-05T23:31:06.552088+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:39:51.614087+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-05T23:43:11.685347+00:00 (updated-by): Updated: section:description, section:detailed_solution
+- 2026-12-05T23:51:14.738398+00:00 (updated-by): Updated: section:notes
