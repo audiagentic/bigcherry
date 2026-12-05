@@ -68,9 +68,15 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 
 ## Notes
 
+Owner agreed 2026-12-05: Flash-Next is the baseline and the acceptance test for this item. It compares engine-run helpers and the native extension points against the handcrafted helpers on the same model, cards and requests.
 
+- Record a fresh Flash-Next baseline from the handcrafted W4 helpers before the cutover, while those kernels still exist, and keep it as a fixed anchor beside the previous-release comparison, so small losses cannot add up unnoticed.
+- Every kernel or helper change: unit harness hashes and timing. Changes to the hand-off, helper execution or expert kernels: Flash-Next old against new, alternating in one session, before merge; a release carrying them also runs Gate E and the stored-baseline comparison.
+- A regression is judged against the old-against-old spread of the same session, not a chosen tolerance. Changes that can alter numbers also run the output-quality comparison.
+- Flash-Next does not exercise IQ8R or IQ2 helpers, 32-bit route weights, a clamped gate or experts split across ranks; the 27B IQ8R layout and DeepSeek need their own small baselines.
 
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
 - 2026-12-05T00:08:18.836222+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-05T01:55:08.655028+00:00 (updated-by): Updated: section:notes
