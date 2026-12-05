@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261205_233106_parked-the-unused-helper-route_1417",
+  "files": [
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/component.toml",
+    "tools/lab/radiance/route-completeness/README.md",
+    "docs/design/f3-native-route-completeness.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The unused route-completeness library, its model and four host tests move from the moe-remote component to a lab directory under RUM31; the unbuildable Qwen4 lab route cells are removed. No serving code changes.",
+  "timestamp-utc": "2026-12-05T23:31:06.589478Z",
+  "user-summary-candidate": "Parked the unused helper route check in the lab, with a plan for bringing it back."
+}
