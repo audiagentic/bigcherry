@@ -60,6 +60,13 @@ typedef struct BcMoeRemoteOpenArgs {
     int32_t ranks;           /* its tensor-parallel width */
 } BcMoeRemoteOpenArgs;
 
+/* What the block's experts compute, taken from its declare, for the helper to declare its own from. */
+typedef struct BcMoeRemoteExpert {
+    double swiglu_limit; /* clamp of the gated product; 0: none */
+    uint32_t flags;      /* 1 swiglu_step, 2 situ, 4 ungated */
+    uint32_t format;     /* bits: w4 mx rot nl g64 w5 w6 i8 iqr exl3i bf16 ggml f32_scale mxfp4 */
+} BcMoeRemoteExpert;
+
 /* Filled by the factory. struct_size must equal sizeof(BcMoeRemotePlugin) of the engine's header. `self` is the
  * plugin's state for this generation and the first argument of every callback. */
 typedef struct BcMoeRemotePlugin {
@@ -69,8 +76,10 @@ typedef struct BcMoeRemotePlugin {
     void* self;
     /* The generation ends: release everything `self` holds. Called once, after the engine stopped every consumer. */
     void (*close)(void* self);
-    /* A layer's runtime slot map (slot_of_expert[e] < 0: expert e is a protected, locally served expert). */
-    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert);
+    /* A layer's runtime slot map (slot_of_expert[e] < 0: expert e is a protected, locally served expert) and what its
+     * experts compute. */
+    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert,
+                      const BcMoeRemoteExpert* expert);
     /* Whether a helper owns routed expert (layer, expert). */
     int (*owns_expert)(void* self, int layer, int expert);
     /* An inference burst begins (1: the engine loop has a step after being idle) or ends (0: the loop found no
@@ -114,6 +123,10 @@ void bc_moe_remote_close(BcMoeRemoteGeneration* g);
 void bc_moe_remote_destroy(BcMoeRemoteGeneration* g);
 /* The generation bound to an instance slot, or NULL (unclaimed, cleared, out of range). Init-time only. */
 BcMoeRemoteGeneration* bc_moe_remote_lookup(int slot);
+/* The generation of the instance a builder is declaring for. The shared blocks ask this, so no architecture plugin
+ * has to carry it. Declare-time only: a block keeps what it read. */
+struct RadBuilder;
+BcMoeRemoteGeneration* bc_moe_remote_of_build(struct RadBuilder* b);
 
 /* Runtime step gate: remote transport's typed manifest max_rows (min is zero), captured when the generation opened. */
 int bc_moe_remote_wanted(const BcMoeRemoteGeneration* g, int64_t step_rows);
@@ -143,11 +156,17 @@ int64_t bc_moe_remote_stop_budget_ms(const BcMoeRemoteGeneration* g);
 uint64_t bc_moe_remote_owner(const BcMoeRemoteGeneration* g);
 int bc_moe_remote_before_pass(BcMoeRemoteGeneration* g, int rank, BcMoeRemoteTicket ticket, void* stream);
 int bc_moe_remote_rank_done(BcMoeRemoteGeneration* g, int rank, BcMoeRemoteTicket ticket, void* stream);
-/* Block declare publishes a layer's map here; it is forwarded to the plugin and kept for the placement rule. */
-void bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int layer, int n_expert, const int32_t* slot_of_expert);
+/* Block declare publishes a rank's part of a layer's map here: its experts [expert_base, expert_base + n_expert) of
+ * the model's n_model, with slot_of_expert[e] this rank's runtime slot of its expert e (< 0: protected). Tensor-parallel
+ * width splits declare the whole range on every rank; expert splits declare one range a rank. The parts are joined into
+ * one map in the model's numbering, which the plugin gets once every expert is declared. Returns 0, or -1 (after saying
+ * why) for a layout the hand-off cannot serve: the block must then fail its declare. */
+int bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int rank, int layer, int n_model, int expert_base, int n_expert,
+                            const int32_t* slot_of_expert, const BcMoeRemoteExpert* expert);
 /* Placement (manifest handoff.transport.skip_owned): whether the engine may leave a routed expert unplaced because the
  * helper computes it and nothing local ever reads it. */
-int bc_moe_remote_skip_unit(const BcMoeRemoteGeneration* g, int layer, int expert, int64_t max_step_rows);
+/* `expert` is the rank's own expert number. */
+int bc_moe_remote_skip_unit(const BcMoeRemoteGeneration* g, int rank, int layer, int expert, int64_t max_step_rows);
 #ifdef __cplusplus
 }
 #endif
@@ -163,6 +182,7 @@ _BC_MOE_REMOTE_CPP = r"""/* bc_moe_remote.cpp -- policy behind abi/bc_moe_remote
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <dlfcn.h>
 #include <map>
 #include <condition_variable>
@@ -190,7 +210,13 @@ struct BcMoeRemoteGeneration {
     int slot_base = 0, ranks = 0;
     std::atomic<bool> burst_active{false};
     mutable std::mutex maps_mu; /* init time only: declare publishes, the planner reads */
-    std::map<int, std::vector<int32_t>> layer_maps;
+    struct LayerMap {
+        std::vector<int32_t> slot;                  /* model numbering; kUndeclared until a rank declares the expert */
+        std::map<int, std::pair<int, int>> range;   /* rank -> its (expert_base, n_expert) */
+        BcMoeRemoteExpert expert{};
+    };
+    static constexpr int32_t kUndeclared = -2;
+    std::map<int, LayerMap> layer_maps;
 
     bool open() const { return state.load(std::memory_order_acquire) == 1; }
 };
@@ -387,15 +413,48 @@ extern "C" int bc_moe_remote_rank_done(BcMoeRemoteGeneration* g, int rank, BcMoe
     return g->vt.rank_done ? g->vt.rank_done(g->vt.self, rank, ticket, stream) : BC_MOE_REMOTE_REFUSED;
 }
 
-extern "C" void bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int layer, int n_expert, const int32_t* slot_of_expert) {
+extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int rank, int layer, int n_model, int expert_base,
+                                       int n_expert, const int32_t* slot_of_expert, const BcMoeRemoteExpert* expert) {
     g = live(g);
-    if (!g || n_expert <= 0 || !slot_of_expert) return;
+    if (!g) return 0;
+    const auto refuse = [&](const char* why) {
+        std::fprintf(stderr, "radiance: the MoE remote hand-off cannot serve this layout: layer %d, rank %d, experts "
+                     "[%d, %d) of %d: %s\n", layer, rank, expert_base, expert_base + n_expert, n_model, why);
+        return -1;
+    };
+    if (!slot_of_expert || !expert || rank < 0 || rank >= g->ranks || n_expert <= 0 || expert_base < 0 ||
+        n_expert > n_model - expert_base)
+        return refuse("the rank's expert range is not inside the model's experts");
+    std::vector<int32_t> whole;
     {
         std::lock_guard<std::mutex> lock(g->maps_mu);
-        g->layer_maps[layer].assign(slot_of_expert, slot_of_expert + n_expert);
+        BcMoeRemoteGeneration::LayerMap& m = g->layer_maps[layer];
+        if (m.slot.empty()) m.slot.assign((size_t)n_model, BcMoeRemoteGeneration::kUndeclared);
+        if (m.slot.size() != (size_t)n_model) return refuse("the ranks disagree on the model's expert count");
+        if (!m.range.empty() && std::memcmp(&m.expert, expert, sizeof(*expert)) != 0)
+            return refuse("the ranks declare different experts");
+        m.expert = *expert;
+        for (const auto& other : m.range) {
+            const int base = other.second.first, n = other.second.second;
+            const bool same = base == expert_base && n == n_expert;
+            const bool apart = base + n <= expert_base || expert_base + n_expert <= base;
+            if (!same && !apart) return refuse("two ranks hold overlapping, unequal expert ranges");
+        }
+        for (int e = 0; e < n_expert; ++e) {
+            const int32_t slot = slot_of_expert[e] < 0 ? -1 : expert_base + slot_of_expert[e];
+            int32_t& have = m.slot[(size_t)(expert_base + e)];
+            if (have == BcMoeRemoteGeneration::kUndeclared) have = slot;
+            else if ((have < 0) != (slot < 0)) return refuse("the ranks disagree on which experts are protected");
+        }
+        m.range[rank] = { expert_base, n_expert };
+        bool complete = true;
+        for (int32_t slot : m.slot) complete &= slot != BcMoeRemoteGeneration::kUndeclared;
+        if (complete) whole = m.slot;
+        else if (m.range.size() == (size_t)g->ranks) return refuse("the ranks together do not hold every expert");
     }
     /* Never under maps_mu: the plugin may wait on a helper, and the placement rule (skip_unit) reads these maps. */
-    if (g->vt.layer_map) g->vt.layer_map(g->vt.self, layer, n_expert, slot_of_expert);
+    if (!whole.empty() && g->vt.layer_map) g->vt.layer_map(g->vt.self, layer, n_model, whole.data(), expert);
+    return 0;
 }
 
 /* R3_MOE_WORKER_SKIP_OWNED=1: a helper-owned expert is not placed at all -- no VRAM, no host pool -- which is
@@ -404,15 +463,19 @@ extern "C" void bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int layer, int
  * diagnostic recomputes owned experts locally, and the layer's runtime map gives the expert a regular slot with
  * no protected expert in the layer (those layers stay local; the helper drops ownership on exactly the same
  * test). */
-extern "C" int bc_moe_remote_skip_unit(const BcMoeRemoteGeneration* g, int layer, int expert, int64_t max_step_rows) {
+extern "C" int bc_moe_remote_skip_unit(const BcMoeRemoteGeneration* g, int rank, int layer, int expert,
+                                       int64_t max_step_rows) {
     if (!g || !g->open() || g->skip_owned == 0 || bc_moe_remote_shadow(g) || bc_moe_remote_mask_only(g)) return 0;
     if (g->max_rows < max_step_rows) return 0;
     {
         std::lock_guard<std::mutex> lock(g->maps_mu);
         const auto it = g->layer_maps.find(layer);
-        if (it == g->layer_maps.end() || expert < 0 || expert >= (int)it->second.size()) return 0;
-        for (int32_t slot : it->second)
-            if (slot < 0) return 0;
+        if (it == g->layer_maps.end()) return 0;
+        const auto held = it->second.range.find(rank);
+        if (held == it->second.range.end() || expert < 0 || expert >= held->second.second) return 0;
+        for (int32_t slot : it->second.slot)
+            if (slot < 0) return 0;   /* a protected expert, or a range no rank declared yet */
+        expert += held->second.first;
     }
     return g->vt.owns_expert && g->vt.owns_expert(g->vt.self, layer, expert) ? 1 : 0;
 }
@@ -568,8 +631,8 @@ inline void bc_moe_remote_rank_units(P* p, O* order) {
  * reading; the zero-copy site keeps it out of the host-site and mixed-operand logic. Returns whether the unit
  * was taken (the planner then leaves it alone). */
 template <class MU>
-inline bool bc_moe_remote_pin_unit(const BcMoeRemoteGeneration* gen, MU& mu, int64_t max_tok) {
-    if (mu.layer < 0 || mu.expert < 0 || !bc_moe_remote_skip_unit(gen, mu.layer, mu.expert, max_tok)) return false;
+inline bool bc_moe_remote_pin_unit(const BcMoeRemoteGeneration* gen, int rank, MU& mu, int64_t max_tok) {
+    if (mu.layer < 0 || mu.expert < 0 || !bc_moe_remote_skip_unit(gen, rank, mu.layer, mu.expert, max_tok)) return false;
     mu.tier = Tier::Mapped;
     mu.movable = false;
     mu.site = Site::DeviceZeroCopy;
@@ -581,19 +644,19 @@ inline bool bc_moe_remote_pin_unit(const BcMoeRemoteGeneration* gen, MU& mu, int
  * step-cap condition is the planner's and bring-up's to enforce (0 skips it here); a cap below the largest
  * step only makes this budget generous, and the plan then reports what did not fit. */
 template <class U>
-inline void bc_moe_remote_mark_footprint(const BcMoeRemoteGeneration* gen, std::vector<U>& units) {
+inline void bc_moe_remote_mark_footprint(const BcMoeRemoteGeneration* gen, int rank, std::vector<U>& units) {
     for (U& mu : units)
-        if (mu.layer >= 0 && mu.expert >= 0 && bc_moe_remote_skip_unit(gen, mu.layer, mu.expert, 0)) mu.mapped = true;
+        if (mu.layer >= 0 && mu.expert >= 0 && bc_moe_remote_skip_unit(gen, rank, mu.layer, mu.expert, 0)) mu.mapped = true;
 }
 
 /* Bring-up: publish a unit the planner left on the mapped tier as a never-read placeholder (the container
  * address, never dereferenced) instead of loading it. Its stored form never matters because this rank never
  * reads it, so the byte-count and direct-read checks do not apply. Returns whether it was published. */
 template <class W, class E, class F, class M, class I>
-inline bool bc_moe_remote_publish_placeholder(const BcMoeRemoteGeneration* gen, int64_t max_tok, W& w, const E* e,
+inline bool bc_moe_remote_publish_placeholder(const BcMoeRemoteGeneration* gen, int rank, int64_t max_tok, W& w, const E* e,
                                               const F& file, M& mover, I index) {
     if (!e || w.tier != Tier::Mapped || w.decl.group.layer < 0 || w.decl.group.expert < 0 ||
-        !bc_moe_remote_skip_unit(gen, w.decl.group.layer, w.decl.group.expert, max_tok))
+        !bc_moe_remote_skip_unit(gen, rank, w.decl.group.layer, w.decl.group.expert, max_tok))
         return false;
     w.ptr = (void*)file.data(file.plane(*e, w.sel[0]));
     w.host_ptr = w.ptr;
@@ -703,7 +766,8 @@ struct BcMoeRemote {
         const bool native_i8 = c.expert_i8 && c.expert_rot;
         aq = native_i8 ? m.gin_q : (c.expert_rot ? w.hr.q : w.h.q);
         as = native_i8 ? m.gin_s : (c.expert_rot ? w.hr.s : w.h.s);
-        if (materialize && !native_i8) {
+        if (m.act_bf16()) aq = as = w.h.x;
+        if (materialize && !m.act_bf16() && !native_i8) {
             aq = decl_b(b, materialize->f("blk.%d.moe_mailbox.q", layer), RAD_F8E4M3, {g.max_tok, g.n_embd});
             as = decl_b(b, materialize->f("blk.%d.moe_mailbox.s", layer), RAD_F32,
                         {g.max_tok, g.n_embd / RAD_SCALE_GROUP});
@@ -714,7 +778,7 @@ struct BcMoeRemote {
                                RAD_NOWEIGHTS),
                               {w.h.x}, {aq, as});
         }
-        if (!aq || !as || (materialize && !native_i8 && !quantize)) {
+        if (!aq || !as || (materialize && !m.act_bf16() && !native_i8 && !quantize)) {
             std::fprintf(stderr, "radiance: MoE remote hand-off is missing the required activation "
                          "planes or quantizer at layer %d\n", layer);
             return RAD_E_INVAL;
@@ -725,7 +789,8 @@ struct BcMoeRemote {
                              RAD_PARAMS(RAD_INT("owner", bc_moe_remote_owner(gen)), RAD_INT("layer", layer), RAD_RANGE("M", 1, c.rows),
                                         RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k),
                                         RAD_INT("expert_base", c.expert_base),
-                                        RAD_INT("n_expert", c.n_expert), RAD_INT("fused", f)),
+                                        RAD_INT("n_expert", c.n_expert), RAD_INT("fused", f),
+                                        RAD_INT("bf16_input", m.act_bf16() ? 1 : 0)),
                              RAD_NOWEIGHTS),
                    {w.ids, w.ew, w.h.x, aq, as}, {w.ids});
         return publish && publish_fused ? RAD_OK : RAD_E_INVAL;
@@ -743,12 +808,28 @@ struct BcMoeRemote {
         for (size_t s = 0; s < reg.size(); ++s)
             if (reg[s] >= 0 && reg[s] < ne) slot[(size_t)reg[s]] = (int32_t)s;
         gen = g.bc_remote;
-        bc_moe_remote_layer_map(gen, layer, (int)ne, slot.data());
+        if (c.expert_ids && bc_moe_remote_wanted_upto(gen, g.max_tok)) {
+            std::fprintf(stderr, "radiance: the MoE remote hand-off cannot serve this layout: layer %d's experts are "
+                         "numbered by a list, not as one range of the model's\n", layer);
+            return RAD_E_UNSUPPORTED;
+        }
+        const int64_t all = c.n_expert_all > 0 ? c.n_expert_all : c.expert_base + ne;
+        const int bits[] = { c.expert_w4, c.expert_mx, c.expert_rot, c.expert_nl, c.expert_g64, c.expert_w5, c.expert_w6,
+                             c.expert_i8, c.expert_iqr, c.expert_exl3i, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
+                             c.allow_mxfp4 };
+        BcMoeRemoteExpert expert{};
+        expert.swiglu_limit = c.swiglu_limit;
+        expert.flags = (c.swiglu_step ? 1u : 0u) | (c.situ ? 2u : 0u) | (c.ungated ? 4u : 0u);
+        for (int i = 0; i < (int)(sizeof(bits) / sizeof(bits[0])); ++i)
+            if (bits[i]) expert.format |= 1u << i;
+        if (bc_moe_remote_layer_map(gen, g.rank, layer, (int)all, (int)c.expert_base, (int)ne, slot.data(), &expert) < 0)
+            return RAD_E_UNSUPPORTED;
 
         if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
         if (!publish && declare_publish(b, m, layer) < 0) return RAD_E_INVAL;
         add = RAD_OP(b, "moe_mailbox_add",
-                     RAD_PARAMS(RAD_INT("owner", bc_moe_remote_owner(gen)), RAD_RANGE("M", 1, c.rows), RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k)),
+                     RAD_PARAMS(RAD_INT("owner", bc_moe_remote_owner(gen)), RAD_RANGE("M", 1, c.rows), RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k),
+                                RAD_INT("gate_sigmoid", c.shared_ungated ? 0 : 1)),
                      RAD_NOWEIGHTS);
         if (add) {
             const rad_buf rd[5] = { w.sorted, w.edn, w.ew, w.sout, w.sgate };
@@ -795,7 +876,7 @@ struct BcMoeRemote {
                     brow_slice(w.ew, r0, rows, k),
                     brow_slice(w.h.x, r0, rows, g.n_embd),
                     brow_slice(aq, r0, rows, g.n_embd),
-                    brow_slice(as, r0, rows, g.n_embd / RAD_SCALE_GROUP),
+                    brow_slice(as, r0, rows, m.act_bf16() ? g.n_embd : g.n_embd / RAD_SCALE_GROUP),
                     brows(aq, T));
         if (!active(T)) return;
         if (inv.kind != RAD_OPK_NONE)
@@ -906,6 +987,14 @@ PATCHES = (
         description="Call the remote-MoE extension point from the MoE block: declare, publish, merge, all-reduce.",
         edits=(
             Edit(
+                id="bc-remote-adopt-moe",
+                anchor=r"^    g = geom; c = src\.cfg; w = wire; layer = l;$",
+                text="\n    g.bc_remote = bc_moe_remote_of_build(b);",
+                guard=r"^    g\.bc_remote = bc_moe_remote_of_build\(b\);",
+                expect_matches=1,
+                rationale="MoeQ keeps its own copy of the geometry; this is the line that takes it.",
+            ),
+            Edit(
                 id="include-bc-moe-remote-block",
                 anchor=r'^#include "rad_device\.h"$',
                 text='\n#include "bc_moe_remote_block.h"',
@@ -978,6 +1067,14 @@ PATCHES = (
         description="Keep HyperConn's fused gather / reducing write off on a handed-off step of a MoE-fed connection that does not fuse.",
         edits=(
             Edit(
+                id="bc-remote-adopt-hc",
+                anchor=r"^    g = geom; c = cfg; w = wire;$",
+                text="\n    g.bc_remote = bc_moe_remote_of_build(b);",
+                guard=r"^    g\.bc_remote = bc_moe_remote_of_build\(b\);",
+                expect_matches=1,
+                rationale="HyperConn must see the same generation as the MoE block, from its own geometry copy.",
+            ),
+            Edit(
                 id="include-bc-moe-remote-block-hc",
                 anchor=r'^#include "rad_linear\.h"$',
                 text='\n#include "bc_moe_remote_block.h"',
@@ -1012,16 +1109,16 @@ PATCHES = (
                 id="bc-remote-pin-unit",
                 anchor=r"^[ \t]*bool host_only = false, stored = true;$",
                 mode="insert_before",
-                text="        if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), mu, in_.config->max_tok)) continue;\n",
-                guard=r"if \(bc_moe_remote_pin_unit\(bc_moe_remote_lookup\(rad_build_slot\(&prog\.ctx\)\), mu, in_\.config->max_tok\)\) continue;",
+                text="        if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, mu, in_.config->max_tok)) continue;\n",
+                guard=r"if \(bc_moe_remote_pin_unit\(bc_moe_remote_lookup\(rad_build_slot\(&prog\.ctx\)\), prog\.ctx\.rank, mu, in_\.config->max_tok\)\) continue;",
                 expect_matches=1,
                 rationale="This declaration opens pin_mapped's per-unit loop body; a helper-owned unit is decided before any host or n-gram logic and leaves the loop.",
             ),
             Edit(
                 id="bc-remote-mark-footprint",
                 anchor=r"^    for \(U& mu : units\) mu\.mapped = mapped_unit\(mu\.mapped, container && mu\.direct, host_backend\);$",
-                text="\n    bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), units);",
-                guard=r"bc_moe_remote_mark_footprint\(bc_moe_remote_lookup\(rad_build_slot\(&prog\.ctx\)\), units\);",
+                text="\n    bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, units);",
+                guard=r"bc_moe_remote_mark_footprint\(bc_moe_remote_lookup\(rad_build_slot\(&prog\.ctx\)\), prog\.ctx\.rank, units\);",
                 expect_matches=1,
                 rationale="weight_footprint's unit pass ends with this mapped resolution; the budgets read mu.mapped right after it.",
             ),
@@ -1041,6 +1138,20 @@ PATCHES = (
         description="Publish helper-owned expert units as never-read placeholders instead of loading them.",
         edits=(
             Edit(
+                id="bc-remote-of-build",
+                anchor=r"^RadBuildCtx Engine::build_ctx\(int rank, int64_t max_tok\) const \{$",
+                mode="insert_before",
+                text='''extern "C" BcMoeRemoteGeneration* bc_moe_remote_of_build(RadBuilder* b) {
+    if (!b) return nullptr;
+    return bc_moe_remote_lookup(rad_build_slot(&static_cast<Builder*>(b)->program().ctx));
+}
+
+''',
+                guard=r"bc_moe_remote_of_build\(RadBuilder\* b\)",
+                expect_matches=1,
+                rationale="The builder already holds the declaring instance's build context; the core can name Builder.",
+            ),
+            Edit(
                 id="include-bc-moe-remote-place-bringup",
                 anchor=r'^#include "engine_priv\.h"$',
                 text='\n#include "place/bc_moe_remote_place.h"',
@@ -1052,8 +1163,8 @@ PATCHES = (
                 id="bc-remote-publish-placeholder",
                 anchor=r"^[ \t]*if \(\(w\.tier == Tier::Mapped \|\| w\.tier == Tier::SSD\) && \(!direct \|\| !e\)\) \{$",
                 mode="insert_before",
-                text="            if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;\n",
-                guard=r"if \(bc_moe_remote_publish_placeholder\(bc_moe_remote_lookup\(rad_build_slot\(&r->program\.ctx\)\), cfg_\.max_tok, w, e, \*file_, r->mover, \(rad_weight\)i\)\) continue;",
+                text="            if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), r->program.ctx.rank, cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;\n",
+                guard=r"if \(bc_moe_remote_publish_placeholder\(bc_moe_remote_lookup\(rad_build_slot\(&r->program\.ctx\)\), r->program\.ctx\.rank, cfg_\.max_tok, w, e, \*file_, r->mover, \(rad_weight\)i\)\) continue;",
                 expect_matches=1,
                 rationale="The single tier / stored-form check in the weight publish loop; a helper-owned placeholder is published before it, since nothing reads its bytes and its relayouted form would fail the check.",
             ),
@@ -1128,15 +1239,6 @@ PATCHES = (
                 guard=r"^    BcMoeRemoteGeneration\* bc_remote = nullptr;",
                 expect_matches=1,
                 rationale="Geom's first member line is unique; blocks reach the generation through the Geom they already hold.",
-            ),
-            Edit(
-                id="bc-remote-geom-lookup",
-                anchor=r"^    g\.n_layer   = m->n_layers;$",
-                mode="insert_before",
-                text="    g.bc_remote = bc_moe_remote_lookup(rad_build_slot(c));\n",
-                guard=r"g\.bc_remote = bc_moe_remote_lookup\(rad_build_slot\(c\)\);",
-                expect_matches=1,
-                rationale="The one init-time lookup of an architecture's declare: c is checked and its rank range-checked just above.",
             ),
         ),
     ),
@@ -1357,12 +1459,14 @@ PATCHES = (
 
 /* Architecture fixtures run without a remote helper or the engine core. */
 extern "C" BcMoeRemoteGeneration* bc_moe_remote_lookup(int) { return nullptr; }
+extern "C" BcMoeRemoteGeneration* bc_moe_remote_of_build(RadBuilder*) { return nullptr; }
 extern "C" int bc_moe_remote_wanted(const BcMoeRemoteGeneration*, int64_t) { return 0; }
 extern "C" int bc_moe_remote_wanted_upto(const BcMoeRemoteGeneration*, int64_t) { return 0; }
 extern "C" uint64_t bc_moe_remote_owner(const BcMoeRemoteGeneration*) { return 0; }
 extern "C" int bc_moe_remote_shadow(const BcMoeRemoteGeneration*) { return 0; }
 extern "C" int bc_moe_remote_mask_only(const BcMoeRemoteGeneration*) { return 0; }
-extern "C" void bc_moe_remote_layer_map(BcMoeRemoteGeneration*, int, int, const int32_t*) {}
+extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration*, int, int, int, int, int, const int32_t*,
+                                       const BcMoeRemoteExpert*) { return 0; }
 ''',
                 guard=r'extern "C" BcMoeRemoteGeneration\* bc_moe_remote_lookup\(int\)',
                 expect_matches=1,

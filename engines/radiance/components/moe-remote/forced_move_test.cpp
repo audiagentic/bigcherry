@@ -99,7 +99,7 @@ static void full_budget_swaps(bool production_budgets) {
     if(production_budgets)
         check(capacity==std::array<uint32_t,helpers>{{9320,9320,5931}},
               "production four-GPU helper budget slots");
-    const LayoutShape shape{128,layers,experts,8,128,64};
+    const LayoutShape shape{128,8,experts,8,128,64};   /* hidden, top-k, experts, rows, group, intermediate */
     Layout layout{};
     check(v26::layout_for(shape,layers,{helpers,1},&layout) == Refusal::None,"swap layout");
     void* map=mmap(nullptr,layout.bytes,PROT_READ|PROT_WRITE,

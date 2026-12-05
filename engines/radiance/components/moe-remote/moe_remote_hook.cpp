@@ -73,6 +73,7 @@ struct RankState {
  * engine generation. */
 constexpr int kOpenRefused = -1;   /* BC_MOE_REMOTE_REFUSED */
 constexpr int kOpenBusy = -3;      /* BC_MOE_REMOTE_BUSY */
+using BcMoeRemoteExpert = ExpertForm; /* the segment carries the engine's own layout */
 struct EngineOpenArgs {
     uint32_t struct_size;
     uint32_t capacity_limit;
@@ -83,7 +84,7 @@ struct EnginePlugin {
     uint32_t struct_size;   /* the head (struct_size, self, close) leads every table; the engine presets struct_size */
     void* self;
     void (*close)(void* self);
-    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert);
+    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert, const BcMoeRemoteExpert* expert);
     int (*owns_expert)(void* self, int layer, int expert);
     void (*burst)(void* self, int active);
     int (*before_pass)(void* self, int rank, StepTicket ticket, void* stream);
@@ -358,7 +359,7 @@ bool helper_drained(HookState& g, uint64_t closure) {
     return true;
 }
 
-void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slot_of_expert) {
+void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slot_of_expert, const BcMoeRemoteExpert* form) {
     static std::atomic<int> seen{0};
     if (seen.fetch_add(1) == 0)
         std::fprintf(stderr, "libr3: R3_MOE_WORKER first layer map: layer %d n_expert %d\n", layer, n_expert);
@@ -375,22 +376,25 @@ void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slo
     std::lock_guard<std::mutex> lock(g.mu);
     int32_t* dst = layer_slots(g.map, (uint32_t)layer);
     if (!dst) return;
+    if (form) {   /* before the layer's release below, which the helper reads it behind */
+        if (!g.hdr->expert_forms) { g.hdr->expert_form = *form; g.hdr->expert_forms = 1u; }
+        else if (std::memcmp(&g.hdr->expert_form, form, sizeof(*form)) != 0) g.hdr->expert_forms = 2u;
+        g.hdr->expert_special |= expert_gate_special(*form) ? 1u : 0u;
+    }
+    /* Layers with protected experts stay fully local for now: shadow still disagrees on exactly those
+     * layers (34/44/46/47 on Flash-Next) after the runtime map. An all-local map means the helper owns
+     * nothing there and publish sends nothing. A layer outside R3_MOE_WORKER_LAYERS is kept local the same way. */
+    bool local = false;
+    const auto map = r3::layer_map::helper_map(slot_of_expert, n_expert, g.hdr->expert_count, layer_enabled(layer),
+                                               &local);
     if (load(&g.hdr->layer_map_ready[layer])) {
-        if (std::memcmp(dst, slot_of_expert, (size_t)n_expert * sizeof(int32_t)) != 0)
+        if (std::memcmp(dst, map.data(), map.size() * sizeof(int32_t)) != 0)
             std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %d runtime slot map changed across ranks\n",
                          layer);
     } else {
-        std::memcpy(dst, slot_of_expert, (size_t)n_expert * sizeof(int32_t));
-        for (int e = n_expert; e < (int)g.hdr->expert_count; ++e) dst[e] = -1;
-        /* Layers with protected experts stay fully local for now: shadow still disagrees on exactly those
-         * layers (34/44/46/47 on Flash-Next) after the runtime map. An all-local map means the helper owns
-         * nothing there and publish sends nothing. */
-        bool protected_layer = !layer_enabled(layer);   // outside R3_MOE_WORKER_LAYERS: kept local like a protected layer
-        for (int e = 0; e < n_expert; ++e) protected_layer |= slot_of_expert[e] < 0;
-        if (protected_layer) {
-            for (int e = 0; e < (int)g.hdr->expert_count; ++e) dst[e] = -1;
+        std::memcpy(dst, map.data(), map.size() * sizeof(int32_t));
+        if (local)
             std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %d has protected experts; kept local\n", layer);
-        }
         store(&g.hdr->layer_map_ready[layer], 1);
         (void)futex_wake(&g.hdr->layer_map_ready[layer]);
     }
@@ -497,8 +501,10 @@ bool resume_burst_after_drain(HookState& g, Header* h) {
 /* This callback is engine weight-residency setup, not a step route. The
  * local/remote split stays immutable in Stage 1; GPU routes select by ticket. */
 int owner_query(HookState& g, int layer, int expert) {
-    if (!g.hdr || layer < 0 || expert < 0 ||
-        layer >= (int)g.hdr->layer_count || expert >= (int)g.hdr->expert_count) {
+    const auto scope = g.hdr ? r3::layer_map::owner_scope(layer, expert, g.hdr->layer_count, g.hdr->expert_count)
+                             : r3::layer_map::OwnerScope::Invalid;
+    if (scope == r3::layer_map::OwnerScope::EngineOnly) return 0;
+    if (scope != r3::layer_map::OwnerScope::Held) {
         if (g.hdr) { g.ledger.fault(); raise_fault(g.hdr); }
         return 0;
     }
@@ -968,7 +974,7 @@ HookState& hook(void* self) { return *static_cast<HookState*>(self); }
 
 /* Callbacks of the engine's generation: thin adapters from the engine's `self`-carrying table to this hook. The
  * hook is the generation's own R3MoeHook, which `self` names. */
-void cb_layer_map(void* self, int layer, int n, const int32_t* m) { publish_layer_map(hook(self), layer, n, m); }
+void cb_layer_map(void* self, int layer, int n, const int32_t* m, const BcMoeRemoteExpert* f) { publish_layer_map(hook(self), layer, n, m, f); }
 int cb_owns_expert(void* self, int layer, int expert) { return owner_query(hook(self), layer, expert); }
 void cb_burst(void* self, int active) { burst_transition(hook(self), active); }
 int cb_before_pass(void* self, int rank, StepTicket t, void* stream) { return before_pass(hook(self), rank, t, stream); }

@@ -50,7 +50,7 @@ struct Segment {
 };
 
 static void Geometry_RuntimeCountsAndABI() {
-    check(kVersion == 26 && sizeof(Header) == kPage && alignof(Header) == kPage &&
+    check(kVersion == 27 && sizeof(Header) == kPage && alignof(Header) == kPage &&
           sizeof(Request) == 256 && sizeof(LaneSignal) == 64 &&
           sizeof(CombineSignal) == 128 && sizeof(CombineChunks) == 64,
           "one v26 wire ABI and no inline fixed topology arrays");
@@ -274,7 +274,7 @@ static void SharedMapping_ReleaseAcquire() {
     const uint32_t lane=lane_of(slot,kSmallClasses,h->counts.slots);
     Request* q=lane_request(base,lane,1);
     Route* routes=ptr<Route>(base,h->route_offset[slot]);
-    routes[0]={0,23,0x3f80,7};
+    routes[0]=make_route(0,23,1.0f,7);
     std::thread helper([&] {
         while (load(&h->lane[lane].request_sequence)!=1) {
             uint32_t seen=load(&h->publish_sequence);
@@ -286,7 +286,7 @@ static void SharedMapping_ReleaseAcquire() {
                                  slot,t.ranks,h->counts.slots),
               "helper reads exact live request identity");
         const Route* r=ptr<Route>(base,q->route_offset);
-        check(r[0].expert==23 && r[0].weight_bf16==0x3f80 && r[0].slot==7,
+        check(r[0].expert==23 && r[0].weight==1.0f && r[0].slot==7,
               "published route is visible before request");
         ptr<uint16_t>(base,q->result_offset)[0]=0x4000;
         q->status=0;

@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261204_200908_iq2-helpers-remain-unavailable_1121",
+  "files": [
+    "docs/evidence/RUM22-native-iq2-prerequisite/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM22.md",
+    "docs/planning/active/patching-radiance-upstream/RUM19.md"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record actual DeepSeek IQ2 helper layout refusal and unavailable pass-30 native executor prerequisite; audit gfx1030 helper role and libr2 missing ggml declaration/units. No product changes or hardware qualification.",
+  "timestamp-utc": "2026-12-04T20:09:08.436456Z",
+  "user-summary-candidate": "IQ2 helpers remain unavailable: native layout/admission fails before helper budgets; gfx1030 already supports the helper role. Preserve exact refusal and re-entry steps without claiming fit."
+}

@@ -1,0 +1,23 @@
+# RDNA2 lacks gfx12 s_prefetch_data. This lambda is a cache hint only;
+# the demand loads and arithmetic below remain unchanged. Keep native gfx12 intact.
+@@ find 1
+    auto prefetch = [&](int s) {
+        const uint8_t* p = prow + (long long)min(s + 3, S - 1) * psb;
+#pragma unroll 1
+        for (int i = 0; i < 32; ++i) {
+            __builtin_amdgcn_s_prefetch_data(p, pfl);
+            if (i < prmax) p += A.w_ld;
+        }
+    };
+@@ replace
+    auto prefetch = [](int) {};
+@@ end
+
+# gfx10 has no packed BF16 dot instruction. Preserve both BF16 products in f32.
+@@ find 1
+    return __builtin_amdgcn_fdot2_f32_bf16(__builtin_bit_cast(gg_bf16x2, a), __builtin_bit_cast(gg_bf16x2, b), c,
+                                           false);
+@@ replace
+    c = fmaf(__uint_as_float((a & 0xffffu) << 16), __uint_as_float((b & 0xffffu) << 16), c);
+    return fmaf(__uint_as_float(a & 0xffff0000u), __uint_as_float(b & 0xffff0000u), c);
+@@ end

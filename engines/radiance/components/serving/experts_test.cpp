@@ -49,6 +49,14 @@ int main(int argc, char** argv) {
     bc::experts::Container f;
     assert(f.open(model.c_str()) && f.layers == 4 && f.experts == 16 && f.hidden == 128 && f.intermediate == 128);
     assert(bc::experts::laid_out_bytes(f, true, 0, 0) == 25344);
+    {   /* draft layers past n_layers: held when stored like the trunk's experts, the engine's otherwise */
+        const auto like = root / "draft-like.rad", other = root / "draft-other.rad";
+        bc::test::write_rad(like, 5, 16, 128, 128, {}, 4);
+        bc::test::write_rad(other, 5, 16, 128, 128, {}, 4, 64);
+        bc::experts::Container held, left;
+        assert(held.open(like.c_str()) && held.text_layers == 4 && held.layers == 5 && held.weight(4, 15, 1));
+        assert(left.open(other.c_str()) && left.text_layers == 4 && left.layers == 4 && !left.weight(4, 0, 0));
+    }
     // RUM17: a later expert is part of the same backend contract as the first.
     {
         bc::experts::Container bad;

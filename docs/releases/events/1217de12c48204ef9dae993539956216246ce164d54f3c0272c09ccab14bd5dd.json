@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_000921_remote-moe-helpers-work-with-e_8959",
+  "files": [
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/tests/moe_remote_generation_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remote MoE hand-off serves an expert split across TP ranks: per-rank layer maps are joined into model numbering, placement asks by rank, publish uses model expert ids; unserved layouts fail the block declare.",
+  "timestamp-utc": "2026-12-05T00:09:21.423360Z",
+  "user-summary-candidate": "Remote MoE helpers work with engines whose ranks each hold part of the experts."
+}

@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
         std::set<std::pair<uint32_t, uint32_t>> seen;
         auto own_routes = [&](const ReplayInput& ri) {
             for (const Route& r : ri.routes)
-                if (r.expert >= 0 && r.expert < (int32_t)model.experts &&
+                if (uint32_t(r.expert) < model.experts &&
                     seen.emplace(ri.hd.layer, (uint32_t)r.expert).second)
                     owned.expert.emplace_back(ri.hd.layer, (uint32_t)r.expert);
         };
@@ -478,6 +478,11 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "r3_moe_worker: layer %u has no runtime map (not declared by the engine); not owned\n",
                          layer);
         else any_map = true;
+        if (gpu && load(&h->layer_map_ready[layer]) &&
+            !gpu->adopt_expert_form(h->expert_form, h->expert_forms, h->expert_special)) {
+            raise_fault(h);
+            return 1;
+        }
         const char* layer_error = nullptr;
         if (!r3::epoch::bootstrap_runtime_layer(
                 map, owned, helper_index, layer,

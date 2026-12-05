@@ -1,28 +1,23 @@
 #pragma once
 #include "build/rad_build.h"
 #include "runtime/ctx.h"
+#include "runtime/residency.h"
 #include <arch/rad_block_moe_q.h>
 
 namespace r3 {
 // Request-bound native expert program. Weight storage belongs to the helper;
 // this object owns only its declared scratch and stream context.
-class NativeHelperExecutor : public rad::Ctx {
-    class Views : public rad::ResidencyTable {
-    public:
-        std::vector<rad::WeightSlot> slots;
-        std::vector<rad_weight> changed;
-        uint64_t version = 1;
-        const rad::WeightSlot* lookup(rad_weight w) const override { return &slots.at(w); }
-        uint64_t epoch() const override { return version; }
-        const std::vector<rad_weight>& changes() const override { return changed; }
-        void clear_changes() override { changed.clear(); }
-    } views_;
+class NativeHelperExecutor : public rad::Ctx, private rad::ResidencyTable {
 public:
+    ~NativeHelperExecutor() { shutdown(); }
     int declare(rad::Registry& registry, const rad::arch::Geom& geometry,
-                rad::arch::MoeQ::Config config, rad::WeightSourceFn sources, int domain = RAD_DOMAIN_DEVICE) {
+                rad::arch::MoeQ::Config config, rad::WeightSourceFn sources) {
+        /* Int8 expert weights are fed the engine's rotated int8 pair; every other form reads BF16 rows. */
+        pair_ = config.expert_i8 != 0;
         using namespace rad;
         using namespace rad::arch;
         auto g = geometry;
+        g.w_bf16 = !pair_;
         config.ext_router = 1;
         config.n_ff_shared = 0;
         RadModelMeta meta{};
@@ -49,23 +44,26 @@ public:
         const int64_t d = g.n_embd, f = config.n_ff_exp, e = config.n_expert;
         MoeQ::Wire w{};
         w.h.x = buffer("result", RAD_BF16, {m, d});
-        w.h.q = buffer("input.q", RAD_F8E4M3, {m, d});
-        w.h.s = buffer("input.s", RAD_F32, {m, d / rad::arch::RAD_SCALE_GROUP});
-        // The engine publishes this native rotated INT8 pair without conversion.
-        w.hr.q8 = buffer("input.i8", RAD_I8, {m, d});
-        w.hr.s8 = w.h.s;
-        w.hr.q8_fed = w.hr.q8_rot = true;
-        block_.hr_in = true;
+        if (pair_) {   /* the engine publishes this native pair without conversion */
+            w.h.q = buffer("input.q", RAD_F8E4M3, {m, d});
+            w.h.s = buffer("input.s", RAD_F32, {m, d / RAD_SCALE_GROUP});
+            w.hr.q8 = buffer("input.i8", RAD_I8, {m, d});
+            w.hr.s8 = w.h.s;
+            w.hr.q8_fed = w.hr.q8_rot = true;
+            block_.hr_in = true;
+        }
         w.ids = buffer("ids", RAD_I32, {m, k});
-        w.ew = buffer("weights", RAD_BF16, {m, k});
+        w.ew = buffer("weights", RAD_F32, {m, k});
         w.eoff = buffer("offsets", RAD_I32, {e + 1});
         w.ecnt = buffer("counts", RAD_I32, {e});
         w.sorted = buffer("sorted", RAD_I32, {n * k});
         w.egu = buffer("gate_up", RAD_BF16, {n * k, 2 * f});
         w.eff.x = buffer("gated", RAD_BF16, {n * k, f});
-        w.eff.q8 = buffer("gated.q", RAD_I8, {n * k, f});
-        w.eff.s8 = buffer("gated.s", RAD_F32, {n * k, f / RAD_SCALE_GROUP});
-        w.eff.q8_fed = w.eff.q8_rot = true;
+        if (pair_) {
+            w.eff.q8 = buffer("gated.q", RAD_I8, {n * k, f});
+            w.eff.s8 = buffer("gated.s", RAD_F32, {n * k, f / RAD_SCALE_GROUP});
+            w.eff.q8_fed = w.eff.q8_rot = true;
+        }
         w.edn = buffer("down", RAD_BF16, {n * k, d});
         MoeQ::Src src{};
         src.cfg = config;
@@ -79,10 +77,10 @@ public:
         for (size_t op = 1; op < b.program().ops.size(); ++op) {
             const auto& info = b.program().ops[op];
             for (const auto& band : info.bands) {
-                const auto& row = band.dom[domain];
+                const auto& row = band.dom[RAD_DOMAIN_DEVICE];
                 if (!row.row || !row.row->info)
                     errors_.push_back(info.op + " M<=" + std::to_string(band.hi) + ": " +
-                                      band.miss[domain]);
+                                      band.miss[RAD_DOMAIN_DEVICE]);
             }
         }
         if (!errors_.empty()) return RAD_E_NOKERNEL;
@@ -90,68 +88,52 @@ public:
         registry_ = &registry;
         return RAD_OK;
     }
-    // Bind the helper's already laid-out, device-resident weight views. The
-    // callback receives native view metadata, including source and selectors.
-    int bind(RadStream stream, int device) {
-        views_.slots.resize(program_.weights.size());
+    // Reserve the native arena and pointer tables before expert selection.
+    // Residency supplies weight views only when a request binds its generation.
+    int prepare(RadStream stream, int device) {
         rad::CtxDesc d{};
         d.program = &program_;
         d.registry = registry_;
         d.stream = stream;
         d.device = device;
-        d.residency = &views_;
         d.arch_step = step;
+        d.residency = this;
         d.record_passes = false;
+
+        slots_.resize(program_.weights.size());
         int rc = rad::Ctx::init(d);
         for (size_t op = 1; rc == RAD_OK && op < program_.ops.size(); ++op)
             rc = set_op_domain((rad_op)op, RAD_DOMAIN_DEVICE);
         return rc;
     }
-    // The caller holds the request's immutable generation until stream completion.
-    // The caller supplies dense table padding for unreachable unowned entries.
-    // Route validation forbids selecting those experts.
-    void select_weights(const std::function<void*(int, bool, bool)>& view) {
-        for (int e = 0; e < block_.c.n_expert; ++e)
-            for (int down = 0; down < 2; ++down)
-                for (int scale = 0; scale < 2; ++scale) {
-                    const rad_weight h = down ? (scale ? block_.w_dns[e] : block_.w_dn[e])
-                                              : (scale ? block_.w_gus[e] : block_.w_gu[e]);
-                    auto& slot = views_.slots[h];
-                    void* p = view(e, down, scale);
-                    if (slot.ptr != p) {
-                        slot.ptr = p;
-                        ++slot.generation;
-                        views_.changed.push_back(h);
-                        ++views_.version;
-                    }
-                }
-    }
     struct Request {
         int rows;
         uint64_t sequence;
         const int32_t* ids;
-        const uint16_t* weights;
-        const uint8_t* activations;
-        const float* scales;
+        const float* weights;
+        const void* activations;   /* BF16 rows, or the int8 pair's codes */
+        const float* scales;       /* the int8 pair's scales; otherwise null */
         uint16_t* result;
     };
     // Enqueue native copies and expert work on the native stream. Request
     // storage and borrowed weights live through the stream completion event.
     int enqueue(const Request& request) {
-        const int bound = bind_thread();
-        if (bound != RAD_OK) return bound;
+        const int threaded = bind_thread();
+        if (threaded != RAD_OK) return threaded;
         const auto& w = block_.w;
         if (request.rows <= 0 || request.rows > block_.g.max_tok ||
             !request.ids || !request.weights || !request.activations ||
-            !request.scales || !request.result) return RAD_E_INVAL;
+            (pair_ && !request.scales) || !request.result) return RAD_E_INVAL;
         auto copy = [&](rad_buf b, const void* src, int64_t bytes) {
             return rad_memcpy_async(buf_ptr(b), src, bytes, stream());
         };
         const int64_t m = request.rows, d = block_.g.n_embd;
         int rc = copy(w.ids, request.ids, m * block_.c.top_k * sizeof(int32_t));
-        if (rc == RAD_OK) rc = copy(w.ew, request.weights, m * block_.c.top_k * sizeof(uint16_t));
-        if (rc == RAD_OK) rc = copy(w.hr.q8, request.activations, m * d);
-        if (rc == RAD_OK) rc = copy(w.hr.s8, request.scales, m * (d / rad::arch::RAD_SCALE_GROUP) * sizeof(float));
+        if (rc == RAD_OK) rc = copy(w.ew, request.weights, m * block_.c.top_k * sizeof(float));
+        if (rc == RAD_OK && pair_) rc = copy(w.hr.q8, request.activations, m * d);
+        if (rc == RAD_OK && pair_)
+            rc = copy(w.hr.s8, request.scales, m * (d / rad::arch::RAD_SCALE_GROUP) * sizeof(float));
+        if (rc == RAD_OK && !pair_) rc = copy(w.h.x, request.activations, m * d * sizeof(uint16_t));
         if (rc != RAD_OK) return rc;
         RadBatch batch{};
         batch.n_tok = request.rows;
@@ -162,10 +144,39 @@ public:
         if (rc != RAD_OK) return rc;
         return rad_memcpy_async(request.result, buf_ptr(w.h.x), m * d * sizeof(uint16_t), stream());
     }
-    const rad::arch::MoeQ::Wire& wire() const { return block_.w; }
+    // Called only after this lane's preceding request completed. The native residency seam patches its existing
+    // tables; it never reloads a weight. view(info, expert, down, scale) is each declared expert weight's data.
+    int rebind(const std::function<void*(const rad::WeightInfo&, int, bool, bool)>& view) {
+        for (int e = 0; e < block_.c.n_expert; ++e)
+            for (int down = 0; down < 2; ++down)
+                for (int scale = 0; scale < 2; ++scale) {
+                    const rad_weight w = down ? (scale ? block_.w_dns[e] : block_.w_dn[e])
+                                              : (scale ? block_.w_gus[e] : block_.w_gu[e]);
+                    if (!w) continue;   /* this form has no such plane */
+                    void* p = view(program_.weights[w], e, down != 0, scale != 0);
+                    if (!p) return RAD_E_INVAL;
+                    if (slots_[w].ptr != p) {
+                        slots_[w] = {p, nullptr, uint32_t(++epoch_)};
+                        changes_.push_back(w);
+                    }
+                }
+        return RAD_OK;
+    }
+    /* The block's per-expert row counts of the last request (device memory). */
+    void* counts() { return buf_ptr(block_.w.ecnt); }
     const rad::Program& program() const { return program_; }
     const std::vector<std::string>& errors() const { return errors_; }
 private:
+    const rad::WeightSlot* lookup(rad_weight w) const override {
+        return w < slots_.size() && slots_[w].ptr ? &slots_[w] : nullptr;
+    }
+    uint64_t epoch() const override { return epoch_; }
+    const std::vector<rad_weight>& changes() const override { return changes_; }
+    void clear_changes() override { changes_.clear(); }
+    std::vector<rad::WeightSlot> slots_;
+    std::vector<rad_weight> changes_;
+    uint64_t epoch_ = 0;
+    bool pair_ = false;
     static void step(RadCtx* c, const RadBatch* batch) {
         auto* self = static_cast<NativeHelperExecutor*>(static_cast<rad::Ctx*>(c));
         self->block_.step(c, batch);

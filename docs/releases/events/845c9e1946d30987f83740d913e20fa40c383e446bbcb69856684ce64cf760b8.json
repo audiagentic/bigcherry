@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_202548_add-native-iq2-expert-sizing-f_8290",
+  "files": [
+    "engines/radiance/components/serving/experts.cpp",
+    "engines/radiance/components/serving/experts.h",
+    "engines/radiance/components/serving/bc_experts.cmake",
+    "engines/radiance/components/moe-remote/moe_backend.h",
+    "engines/radiance/archs.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Derive native IQ2_XXS expert bytes from libquant PlaneKind and exact encoding. Scope helper ownership to metadata n_layers instead of auxiliary container entries. Candidate text40 layers passes sizing; changed bc-serve no longer refuses absent layout size, next requires heat configuration. Native executor integration in progress; not hardware-qualified capability.",
+  "timestamp-utc": "2026-12-04T20:25:48.352754Z",
+  "user-summary-candidate": "Add native IQ2 expert sizing for text helper planning; execution qualification remains pending."
+}

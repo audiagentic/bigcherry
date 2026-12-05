@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_003820_fix-a-helper-test-link-error-i_5368",
+  "files": [
+    "engines/radiance/components/serving/bc_experts.cmake"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc_experts links rad_core in the native graph, fixing the r3_worker_slot_pool_test link error.",
+  "timestamp-utc": "2026-12-05T00:38:20.989980Z",
+  "user-summary-candidate": "Fix a helper test link error in the native build."
+}

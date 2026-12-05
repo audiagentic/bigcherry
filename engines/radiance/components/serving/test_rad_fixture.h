@@ -24,7 +24,10 @@ inline std::vector<RadFileProfile> embedded_profile(uint32_t layers, uint32_t ex
 
 /* profile may be empty (a container converted without calibration). */
 inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32_t experts, uint32_t hidden,
-                      uint32_t intermediate, const std::vector<RadFileProfile>& profile) {
+                      uint32_t intermediate, const std::vector<RadFileProfile>& profile,
+                      uint32_t text_layers = 0, uint32_t draft_intermediate = 0) {
+    /* text_layers: written as the n_layers metadata; later layers are draft layers, `draft_intermediate` wide
+     * (0: like the trunk). */
     RadEncoding enc;
     rad_enc_clear(&enc);
     rad_enc_copy_str(enc.scheme, "w4nl");
@@ -40,14 +43,19 @@ inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32
     const uint64_t dir_off = header, plane_off = dir_off + n_entries * sizeof(RadFileEntry);
     const uint64_t enc_off = plane_off + n_entries * 3 * sizeof(RadFilePlane);
     const uint64_t prof_off = enc_off + sizeof(RadEncoding);
-    uint64_t data = (prof_off + profile.size() * sizeof(RadFileProfile) + RAD_ALIGN_UNIT - 1) / RAD_ALIGN_UNIT * RAD_ALIGN_UNIT;
+    const char key[] = "n_layers";
+    const uint64_t str_off = prof_off + profile.size() * sizeof(RadFileProfile);
+    const uint64_t meta_off = str_off + 16;
+    uint64_t data = (meta_off + sizeof(RadFileKV) + RAD_ALIGN_UNIT - 1) / RAD_ALIGN_UNIT * RAD_ALIGN_UNIT;
     const uint64_t data_off = data;
     for (uint32_t l = 0; l < layers; ++l)
         for (uint32_t e = 0; e < experts; ++e)
             for (uint32_t slot = 0; slot < 2; ++slot) {
                 // gate+up [2 x intermediate, hidden]; down [hidden, intermediate]
-                const int64_t rows = slot == 0 ? 2 * int64_t(intermediate) : hidden;
-                const int64_t cols = slot == 0 ? int64_t(hidden) : intermediate;
+                const uint32_t width = text_layers && l >= text_layers && draft_intermediate ? draft_intermediate
+                                                                                              : intermediate;
+                const int64_t rows = slot == 0 ? 2 * int64_t(width) : hidden;
+                const int64_t cols = slot == 0 ? int64_t(hidden) : width;
                 RadFileEntry d{};
                 d.enc = 0;
                 d.rank = 2;
@@ -92,6 +100,18 @@ inline void write_rad(const std::filesystem::path& path, uint32_t layers, uint32
     put(plane_off, planes.data(), planes.size() * sizeof(RadFilePlane));
     put(enc_off, &enc, sizeof enc);
     if (!profile.empty()) put(prof_off, profile.data(), profile.size() * sizeof(RadFileProfile));
+    if (text_layers) {
+        RadFileKV kv{};
+        kv.type = RAD_P_INT;
+        kv.v.i = text_layers;
+        h.str_off = str_off;
+        h.str_bytes = sizeof key;
+        h.meta_off = meta_off;
+        h.meta_count = 1;
+        put(str_off, key, sizeof key);
+        put(meta_off, &kv, sizeof kv);
+        put(0, &h, sizeof h);
+    }
     const char zero = 0;
     put(data - 1, &zero, 1);
     if (!out) throw std::runtime_error("test .rad: cannot write " + path.string());

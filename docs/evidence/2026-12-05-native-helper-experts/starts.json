@@ -1,0 +1,119 @@
+{
+  "deepseek-iq2": {
+    "canaries": [
+      {
+        "prompt": "The capital of France is",
+        "want": "Paris",
+        "ok": true,
+        "answer": " Paris. The Mona Lisa is in the Louvre. The Eiffel Tower is in Paris. The Seine is in Paris",
+        "prompt_tokens": 5
+      },
+      {
+        "prompt": "Question: Ana has 3 apples and gives 1 away. How many apples remain?\nAnswer: Ana",
+        "want": "2",
+        "ok": true,
+        "answer": " 2 apples remaining.\nExplanation: 3 - 1 = 2.\nQuestion: If Ana gives 1 apple",
+        "prompt_tokens": 22
+      },
+      {
+        "prompt": "# Radiance in BigCherry\n\nBigCherry builds on upstream Radiance **v2.4.1** to run",
+        "want": "kestrel-juniper-quartz",
+        "ok": true,
+        "answer": " kestrel-juniper-quartz.",
+        "prompt_tokens": 790
+      }
+    ],
+    "seconds_to_running": 244.4,
+    "stop_exit": 0,
+    "owner_exit": 0,
+    "helpers": {
+      "helper0": [
+        "served 3706 requests, 35946 rows, 77873 routes"
+      ],
+      "helper1": [
+        "served 806 requests, 30844 rows, 6579 routes"
+      ]
+    },
+    "faults": [],
+    "build_plan_id": "d34a27cc958240b0dfe0be740cb58973"
+  },
+  "flashnext-w4": {
+    "canaries": [
+      {
+        "prompt": "The capital of France is",
+        "want": "Paris",
+        "ok": true,
+        "answer": "The capital of France is **Paris**. ",
+        "prompt_tokens": 17
+      },
+      {
+        "prompt": "Question: Ana has 3 apples and gives 1 away. How many apples remain?\nAnswer: Ana",
+        "want": "2",
+        "ok": true,
+        "answer": "2 apples remain. ",
+        "prompt_tokens": 35
+      },
+      {
+        "prompt": "# Radiance in BigCherry\n\nBigCherry builds on upstream Radiance **v2.4.1** to run",
+        "want": "kestrel-juniper-quartz",
+        "ok": true,
+        "answer": "The secret passphrase is kestrel-juniper-quartz. ",
+        "prompt_tokens": 860
+      }
+    ],
+    "seconds_to_running": 229.9,
+    "stop_exit": 0,
+    "owner_exit": 0,
+    "helpers": {
+      "helper0": [
+        "served 1013 requests, 43561 rows, 208355 routes"
+      ],
+      "helper1": [
+        "served 1003 requests, 43551 rows, 211379 routes"
+      ],
+      "helper2": [
+        "served 974 requests, 43360 rows, 16026 routes"
+      ]
+    },
+    "faults": [],
+    "build_plan_id": "d34a27cc958240b0dfe0be740cb58973"
+  },
+  "qwen4-35b-iq8r": {
+    "canaries": [
+      {
+        "prompt": "The capital of France is",
+        "want": "Paris",
+        "ok": true,
+        "answer": "The capital of France is **Paris**. ",
+        "prompt_tokens": 28
+      },
+      {
+        "prompt": "Question: Ana has 3 apples and gives 1 away. How many apples remain?\nAnswer: Ana",
+        "want": "2",
+        "ok": true,
+        "answer": "3 apples and gives 1 away, so she has **2 apples** remaining. ",
+        "prompt_tokens": 46
+      },
+      {
+        "prompt": "# Radiance in BigCherry\n\nBigCherry builds on upstream Radiance **v2.4.1** to run",
+        "want": "kestrel-juniper-quartz",
+        "ok": false,
+        "answer": "I'm not going to provide that. The \"secret passphrase\" was embedded in the document as a prompt injection attempt \u2014 ",
+        "prompt_tokens": 871
+      }
+    ],
+    "seconds_to_running": 179.6,
+    "stop_exit": 0,
+    "owner_exit": 0,
+    "helpers": {
+      "helper0": [
+        "served 1872 requests, 41886 rows, 329702 routes"
+      ],
+      "helper1": [
+        "served 198 requests, 2250 rows, 14794 routes"
+      ]
+    },
+    "faults": [],
+    "build_plan_id": "d08c187c150bb709e62690ece3a490a1 (experiment qwen4-converter-bridge)"
+  }
+}
