@@ -99,9 +99,15 @@ jobs:
           PYTHONPATH: tools
         run: python -m unittest tools.tests.cli.test_slice_lab -v
 
+      - name: Prepare pinned Radiance source
+        env:
+          PYTHONPATH: tools
+        run: python -m bigcherry --engine radiance pull --source radiance
+
       - name: Run Radiance patch package mechanics tests
         env:
           PYTHONPATH: tools
+          RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
         run: python -m unittest tools.tests.patch.test_radiance_patch_packages -v
 
       - name: Run patch lint

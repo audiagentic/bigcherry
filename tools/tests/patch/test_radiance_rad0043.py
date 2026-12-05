@@ -8,16 +8,18 @@ from __future__ import annotations
 import difflib
 import importlib.util
 from pathlib import Path
-import shutil
 import sys
 import tempfile
+import unittest
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all  # noqa: E402
+from _vtp_promotion_support import CANDIDATE_COMMIT, seed_pinned_paths  # noqa: E402
+from test_vtp14_n1_rank_code_selection import radiance_checkout  # noqa: E402
 
 PACKAGE = REPO / "engines/radiance/patches/rad0043_expert_stats_protected"
-PIN = REPO / "engines/radiance/tests/fixtures/19d4e8f"
 REL = "core/engine.cpp"
 ANCHOR = "            for (int32_t& v : row) if (v == kUnset || v < 0) v = -1;\n"
 
@@ -31,10 +33,11 @@ def patches():
 
 
 def _fixture(dst: Path) -> str:
-    target = dst / REL
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(PIN / REL, target)
-    return target.read_text(encoding="utf-8")
+    checkout = radiance_checkout()
+    if checkout is None:
+        raise unittest.SkipTest("no radiance checkout with the pinned revision; set RADIANCE_SRC")
+    seed_pinned_paths(checkout, dst, patches(), CANDIDATE_COMMIT)
+    return (dst / REL).read_text(encoding="utf-8")
 
 
 def test_applies_adds_lines_only_inside_xstats_open_and_is_idempotent():

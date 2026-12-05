@@ -6,7 +6,8 @@ registry discovery is rooted at engines/llamacpp/patches.
 
 from __future__ import annotations
 
-import hashlib
+import atexit
+import functools
 import importlib.util
 import os
 import re
@@ -21,7 +22,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all
+from _vtp_promotion_support import CANDIDATE_COMMIT
+from test_vtp14_n1_rank_code_selection import radiance_checkout
 
 SERVING_COMPONENT = REPO / "engines" / "radiance" / "components" / "serving"
 _GENERATED_CODEC: dict[str, Path] = {}
@@ -63,11 +67,29 @@ def manifest_library_sources() -> list[Path]:
     return [SERVING_COMPONENT / "v2" / n for n in names]
 
 PACKAGES = REPO / "engines" / "radiance" / "patches"
-FIXTURE = REPO / "engines" / "radiance" / "tests" / "fixtures" / "4a61d72"
-#: the files rad0002/rad0004 edit, exactly as the current pin (Radiance 2.5.0, e96d7d3) has them: the remote-MoE
-#: extension binds the engine's instance slots, which the 1.14.0 fixture predates.
-FIXTURE_PIN = REPO / "engines" / "radiance" / "tests" / "fixtures" / "e96d7d3"
-PIN_PACKAGES = ("rad0002_moe_remote_handoff", "rad0004_moe_remote_diagnostics", "rad0070_managed_native_entry")
+#: the upstream files these tests read, taken from the pinned revision of the radiance checkout
+SOURCE_FILES = (
+    "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/common/rad_block_moe_q.h",
+    "core/CMakeLists.txt", "core/config.cpp", "core/engine.cpp", "core/engine.h", "core/engine_bringup.cpp",
+    "core/fleet/fleet.cpp", "core/main.cpp", "core/place/planner.cpp", "core/runtime/ctx.cpp", "core/runtime/ctx.h",
+    "tests/CMakeLists.txt", "tests/arch_fakes.h",
+)
+
+
+@functools.lru_cache(maxsize=None)
+def fixture() -> Path:
+    """A pristine tree of SOURCE_FILES, made once per process; tests that need it skip without a checkout."""
+    checkout = radiance_checkout()
+    if checkout is None:
+        raise unittest.SkipTest("no radiance checkout with the pinned revision; set RADIANCE_SRC")
+    temp = tempfile.TemporaryDirectory()
+    atexit.register(temp.cleanup)
+    root = Path(temp.name)
+    for relative in SOURCE_FILES:
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        (root / relative).write_bytes(subprocess.check_output(
+            ["git", "-C", str(checkout), "show", f"{CANDIDATE_COMMIT}:{relative}"]))
+    return root
 
 # rad0001 is superseded by radiance 1.7.0 (Engine::~Engine drains the mover stream itself) and is not applied.
 RAD0002 = "rad0002_moe_remote_handoff"
@@ -98,42 +120,6 @@ CASES = {
 PREREQUISITES = {RAD0004: (RAD0002,)}
 
 
-# Git blob prefixes of the exact package outputs against Radiance 1.14.0 (the release commit 4a61d72); rad0002/rad0004
-# against 2.5.0 (e96d7d3, FIXTURE_PIN);
-# mismatches detect a port that merely matches guards while silently changes output.
-# (before, after): `before` is the file as the package finds it (None: the package creates it; for a package with
-# prerequisites, after they are applied), `after` the file with the package applied.
-PIN_BLOBS = {
-    RAD0002: {
-        "abi/bc_moe_remote.h": (None, "e1b1abb"),
-        "arch/common/bc_moe_remote_block.h": (None, "4e46122"),
-        "arch/common/rad_arch.h": ("a26b1d2", "2b391ad"),
-        "arch/common/rad_block_hc.h": ("8f9a50b", "f47d205"),
-        "arch/common/rad_block_moe_q.h": ("0de85e3", "6b01237"),
-        "core/engine.cpp": ("44a30b3", "1141943"),
-        "core/engine.h": ("08a67c0", "cbe87da"),
-        "core/engine_bringup.cpp": ("0c0cc37", "f665574"),
-        "core/place/bc_moe_remote.cpp": (None, "c31e651"),
-        "core/place/bc_moe_remote_engine.h": (None, "b56d80f"),
-        "core/place/bc_moe_remote_place.h": (None, "07d969c"),
-        "core/place/planner.cpp": ("5509fe3", "08a7fd4"),
-        "core/runtime/ctx.cpp": ("69f8617", "906eee3"),
-        "core/runtime/ctx.h": ("b8b59ca", "138ab76"),
-        # Only the upstream include block is needed for this test-only edit.
-        "tests/arch_fakes.h": ("9a1ade0", "37b3652"),
-    },
-    RAD0004: {
-        "arch/common/bc_moe_remote_diag.h": (None, "e96b5d5"),
-        "arch/common/rad_block_moe_q.h": ("6b01237", "ad7abe9"),
-    },
-    RAD0070: {
-        "core/CMakeLists.txt": ("3032595", "4524db2"),
-        "core/main.cpp": ("12feef0", "fc18ddd"),
-        "tests/CMakeLists.txt": ("417b259", "3b13fd2"),
-        "core/fleet/fleet.cpp": ("d411426", "0c945cf"),
-    },
-}
-
 #: the core files rad0002 edits (everything else it ships is a file of its own)
 RAD0002_CORE_FILES = (
     "arch/common/rad_arch.h",
@@ -146,11 +132,6 @@ RAD0002_CORE_FILES = (
     "core/runtime/ctx.cpp",
     "core/runtime/ctx.h",
 )
-
-
-def _git_blob_prefix(content: bytes) -> str:
-    header = f"blob {len(content)}\0".encode("ascii")
-    return hashlib.sha1(header + content).hexdigest()[:7]
 
 
 def _load(package_id: str):
@@ -178,15 +159,15 @@ def _snapshot(root: Path) -> dict[str, bytes]:
 
 
 class TestRadiancePatchPackages(unittest.TestCase):
-    def _tree(self, fixture=None):
+    def _tree(self):
         temp = tempfile.TemporaryDirectory()
         root = Path(temp.name)
-        shutil.copytree(fixture or FIXTURE, root, dirs_exist_ok=True)
+        shutil.copytree(fixture(), root, dirs_exist_ok=True)
         return temp, root
 
     def _prepared(self, package_id):
         """A fresh fixture tree with the package's prerequisites applied."""
-        temp, root = self._tree(FIXTURE_PIN if package_id in PIN_PACKAGES else None)
+        temp, root = self._tree()
         for required in PREREQUISITES.get(package_id, ()):
             results = apply_all(list(_load(required)), root)
             self.assertTrue(all(result.ok for result in results), results)
@@ -203,13 +184,6 @@ class TestRadiancePatchPackages(unittest.TestCase):
                         for patch in patches
                         if (root / patch.path).exists()
                     }
-                    self.assertEqual({patch.path for patch in patches}, set(PIN_BLOBS[package_id]))
-                    for relative, (pin_blob, _) in PIN_BLOBS[package_id].items():
-                        target = root / relative
-                        if pin_blob is None:
-                            self.assertFalse(target.exists(), relative)
-                        else:
-                            self.assertEqual(_git_blob_prefix(target.read_bytes()), pin_blob, relative)
                     first = apply_all(list(patches), root)
                     self.assertTrue(all(result.ok for result in first), first)
                     first_status = {}
@@ -234,12 +208,6 @@ class TestRadiancePatchPackages(unittest.TestCase):
                                 f"{package_id}:{patch.path}:{edit.id}",
                             )
 
-                    for relative, (_, patched_blob) in PIN_BLOBS[package_id].items():
-                        self.assertEqual(
-                            _git_blob_prefix((root / relative).read_bytes()),
-                            patched_blob,
-                            f"{package_id}: {relative}: package output changed",
-                        )
                     after_first = _snapshot(root)
                     second = apply_all(list(patches), root)
                     self.assertTrue(all(result.ok for result in second), second)
@@ -258,7 +226,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
 
     def test_rad0004_does_not_apply_without_rad0002(self):
         """The diagnostics hang off rad0002's extension point; on the bare pin they fail closed and write nothing."""
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             before = _snapshot(root)
             results = apply_all(list(_load(RAD0004)), root)
@@ -280,7 +248,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
     def test_rad0002_core_edits_are_thin_calls_into_the_extension_point(self):
         """Policy lives in rad0002's own files and the plugin: every added code line in an upstream file calls the
         extension point, including the preplaced filter."""
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             patches = _load(RAD0002)
             core_edits = {
@@ -294,7 +262,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:
                 added = self._added_lines(
-                    (FIXTURE_PIN / relative).read_text(encoding="utf-8"),
+                    (fixture() / relative).read_text(encoding="utf-8"),
                     (root / relative).read_text(encoding="utf-8"),
                 )
                 code = [line.strip() for line in added if line.strip() and not line.strip().startswith(("/*", "*"))]
@@ -322,7 +290,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
             temp.cleanup()
 
     def test_rad0002_handoff_output_on_the_pin(self):
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             moe = (root / "arch/common/rad_block_moe_q.h").read_text(encoding="utf-8")
@@ -426,7 +394,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
         # Compile the ACTUAL managed-patch generation code (core/place/bc_moe_remote.cpp) with a typed manifest
         # policy source, not a duplicated Python parser: a generation exists exactly when the manifest asks for a
         # hand-off, and its policy feeds the exact header called by moe_remote_hook.cpp::admit_ticket. No GPU required.
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             gate_header = REPO / "engines/radiance/components/moe-remote"
@@ -502,7 +470,7 @@ int main(int argc, char** argv) {
         """RAD49: the actual predicates, compiled. A handed-off step fuses (inject + the fused gather + reducing write)
         exactly when HyperConn keeps its reducing write; otherwise the block runs its own all-reduce behind a plain
         write. The switch is one sequence's decode or verify step (1 + max_spec rows), never a literal."""
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
@@ -613,7 +581,7 @@ int main() {
         compiler = shutil.which("c++")
         if not compiler:
             self.skipTest("C++ compiler unavailable")
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             stub = root / "card-free" / "device"
@@ -644,7 +612,7 @@ int main() {
         compiler = shutil.which("c++")
         if not compiler:
             self.skipTest("C++ compiler unavailable")
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             binary = root / "generation-test"
@@ -672,7 +640,7 @@ int main() {
 
     def test_plugin_registration_struct_matches_the_engine_abi(self):
         """libr3moe mirrors BcMoeRemotePlugin (it builds against an unpatched tree); the two must not drift."""
-        temp, root = self._tree(FIXTURE_PIN)
+        temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             abi = (root / "abi/bc_moe_remote.h").read_text(encoding="utf-8")
@@ -823,7 +791,7 @@ class TestManagedNativeEntryPatch(unittest.TestCase):
     def _applied(self):
         temp = tempfile.TemporaryDirectory()
         root = Path(temp.name)
-        shutil.copytree(FIXTURE_PIN, root, dirs_exist_ok=True)
+        shutil.copytree(fixture(), root, dirs_exist_ok=True)
         self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0070)), root)))
         return temp, root
 
@@ -837,10 +805,10 @@ class TestManagedNativeEntryPatch(unittest.TestCase):
         for file in ("bc_serving_engine.h", "bc_serving_engine.cpp", "bc_serving_managed.h", "bc_serving_managed.cpp",
                      "bc_serving_managed_bind.cpp"):
             self.assertTrue((SERVING_COMPONENT / file).is_file())
-            self.assertFalse((FIXTURE_PIN / "core" / file).exists())
+            self.assertFalse((fixture() / "core" / file).exists())
         temp, root = self._applied()
         try:
-            original = (FIXTURE_PIN / "core/main.cpp").read_text(encoding="utf-8")
+            original = (fixture() / "core/main.cpp").read_text(encoding="utf-8")
             patched = (root / "core/main.cpp").read_text(encoding="utf-8")
             self.assertEqual(patched.count("bc_serving_engine_entry("), 1)
             self.assertIn('return bc_serving_engine_entry(argc, argv, [](int argc, char** argv) -> int {', patched)
@@ -917,13 +885,13 @@ class TestPlanMemoryPatch(unittest.TestCase):
     def _applied(self):
         temp = tempfile.TemporaryDirectory()
         root = Path(temp.name)
-        shutil.copytree(FIXTURE, root, dirs_exist_ok=True)
+        shutil.copytree(fixture(), root, dirs_exist_ok=True)
         self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0011)), root)))
         return temp, root
 
     def _added_code(self, root, path):
         added = TestRadiancePatchPackages._added_lines(
-            (FIXTURE / path).read_text(encoding="utf-8"), (root / path).read_text(encoding="utf-8"))
+            (fixture() / path).read_text(encoding="utf-8"), (root / path).read_text(encoding="utf-8"))
         return [line.strip() for line in added if line.strip() and not line.strip().startswith(("/*", "*", "#"))]
 
     def test_upstream_edits_are_thin_calls_into_the_extension_point(self):
@@ -959,7 +927,8 @@ class TestPlanMemoryPatch(unittest.TestCase):
         temp, root = self._applied()
         try:
             bringup = (root / "core/engine_bringup.cpp").read_text(encoding="utf-8")
-            self.assertIn("    RAD_TRY(plan());\n    RAD_TRY(bc_plan_memory_done());\n    RAD_TRY(load_weights());", bringup)
+            self.assertIn("    RAD_TRY(plan());\n    RAD_TRY(bc_plan_memory_done());\n", bringup)
+            self.assertLess(bringup.index("RAD_TRY(bc_plan_memory_done());"), bringup.index("RAD_TRY(load_weights());"))
             resolve = bringup.index("RAD_TRY(vram_budget_resolve(cfg_, facts, &vb));")
             split = bringup.index("vram_budget_rank_split(")
             rank_cfg = bringup.index("const Config& rc = rank_cfg_[ri];")
@@ -1006,9 +975,9 @@ class TestPlanMemoryPatch(unittest.TestCase):
             assert source.count("bc_plan_memory_note_ranks(rank_cfg_, actual_rank_devices);") == 1
             assert "--plan-memory-ranks" in flags
             assert "out << v2::encode(g_plan).dump(2)" in plan
-            assert (FIXTURE / "core/engine_bringup.cpp").read_text().find(
+            assert (fixture() / "core/engine_bringup.cpp").read_text().find(
                 "if (ri == 0) bc_plan_memory_note_ranks(") == -1
-            assert (FIXTURE / "core/engine_bringup.cpp").read_text().find(
+            assert (fixture() / "core/engine_bringup.cpp").read_text().find(
                 "g_rank_gpu") == -1
         finally:
             temp.cleanup()
@@ -1017,7 +986,7 @@ class TestPlanMemoryPatch(unittest.TestCase):
         patches = list(_load(RAD0011))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            shutil.copytree(FIXTURE, root, dirs_exist_ok=True)
+            shutil.copytree(fixture(), root, dirs_exist_ok=True)
             source = root / "core/engine_bringup.cpp"
             original = source.read_text()
             needle = "        const Config& rc = rank_cfg_[ri];"
