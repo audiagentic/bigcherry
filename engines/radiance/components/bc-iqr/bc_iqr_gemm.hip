@@ -1010,9 +1010,12 @@ struct IqrPre {
                 __hip_atomic_fetch_add(decoded, 1u, __ATOMIC_RELEASE, __HIP_MEMORY_SCOPE_AGENT);
         }
         if (tid == 0)
-            while (__hip_atomic_load(decoded, __ATOMIC_ACQUIRE, __HIP_MEMORY_SCOPE_AGENT) < 8u)
+            while (__hip_atomic_load(decoded, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT) < 8u)
                 __builtin_amdgcn_s_sleep(2);
         __syncthreads();
+        /* Every wave, not only thread 0's: a workgroup's waves can sit on both CUs of a WGP, each
+         * with its own GL0 vector cache, before gemm_8a8_prefill_body reads fragp / sc. */
+        __builtin_amdgcn_fence(__ATOMIC_ACQUIRE, "agent");
     }
 
     __device__ void end(uint32_t bn) const {
