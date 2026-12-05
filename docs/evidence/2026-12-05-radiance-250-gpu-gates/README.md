@@ -39,7 +39,9 @@ faults.
 | Qwen4-35B (no converter bridge), two ranks + two helpers | 164 s | 3/4 | the model refuses the passphrase prompt as prompt injection, as on 2.4 |
 
 The DeepSeek start first failed: the gfx1201 helper looked for `libr4d_generic.so`. Fixed in `436e9a39f`; the start
-above used the build above with only `r3_moe_worker` relinked, so a rebuild is needed before an install or release.
+above used the build above with only `r3_moe_worker` relinked. The rebuild with the fix (build `c6d66ad7`) starts
+DeepSeek without any relink: ready in 103 s (stored plan), 4/4, both helpers serving, no faults; the passphrase prompt
+again took 31.7 s to first token.
 
 ## Flash-Next parity
 
@@ -56,3 +58,27 @@ level or better and similar margins are flagged (`parity-vs-2.3.0-baseline.txt`)
 
 A local build needs `BIGCHERRY_CONFIGS` set for the parity script. The 2.4.1 control build reads `archs.yaml` from the
 worktree it was built in.
+
+### Repeat, control first
+
+A second pair on build `c6d66ad7`, with the 2.4.1 control measured first (`parity-repeat-vs-2041.20.0.txt`). It
+fails again. Gaps present in both pairs: long prefill (8 sessions) -1.0% and -1.3%, cold first token +0.8% and +1.2%,
+8-session first token +0.7% and +0.9%. The other long prefill metric changed sign (-1.2%, then +1.8%).
+
+Cold first token over the four launches of each build: 10.02 to 10.09 s on 2.4.1, 10.10 to 10.21 s on 2.5.0. Single
+fills fall into a fast (about 9.97 s) and a slow (10.15 to 10.40 s) group on both builds, with no fixed prompt in either;
+the fast groups differ by about 0.3% and the slow group is longer on 2.5.0.
+
+## Looking for the cause
+
+- Selection (gfx1201): all 334 questions resolve to the same row on both builds. About 40 ops moved from libr4d to
+  libgeneric. The MoE kernels' device code is identical.
+- Per-op device time, four-card layout, `profile-ops`, two runs per build: at equal call counts rank 0 differs by -73 ms
+  of 12241 ms (2.5.0 not slower). The 2.5.0 runs made 4.5% more calls (draft acceptance), so compare per call.
+- Per-op device time on the gfx1201 alone (experts streamed from host) showed `moe_gemm_q` slower per call on 2.5.0.
+  The four-card layout does not show it, and the kernels are the same.
+- Helpers: large-lane stage times were 1.3% higher on one helper in the first pair and equal in the repeat.
+- Startup memory plan: the same. Prefill stager pass and copy counts overlap between builds.
+
+Cause not found. What is left is host-side time (2.5.0 changes the scheduler and engine step code), which the engine has
+no per-step trace for. The `profile-ops` runs had one long prefill each and are too few to size a 1% gap.
