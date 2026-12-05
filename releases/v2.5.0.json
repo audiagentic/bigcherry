@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "5a0cf8734bd91b8159bbd539065ee5d108e84ebd",
+  "bigcherry_revision": "083d03f0ee4ebcea5ac1962a3d60f4bc2951badc",
   "evidence_gate": {},
   "first_seen": "2026-12-05T02:07:58.947103+00:00",
   "manifest_hash": "",
@@ -357,6 +357,9 @@
         "b16-shapes-stores": "applied",
         "b16-shapes-token-row": "applied"
       },
+      "libgeneric/CMakeLists.txt": {
+        "generic-extra-targets": "applied"
+      },
       "libr4d/bc_ar_lifecycle_impl.h": {
         "ts3p-inst": "applied",
         "ts3p-settle": "applied"
@@ -547,5 +550,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-05T10:21:28.820434+00:00"
+  "updated_at": "2026-12-05T10:23:05.683659+00:00"
 }
