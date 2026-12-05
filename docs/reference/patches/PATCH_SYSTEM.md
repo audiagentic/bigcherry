@@ -105,7 +105,7 @@ failure; do not skip ahead to hardware or promotion.
 | `patch-validate [ID]` | Alias for existing-evidence verification | Does not execute a new campaign |
 | `patch-verify-evidence [ID]` | Checks identity, integrity, named-result, contract, architecture, and status qualification, and prints provenance notes where the recorded pin or digests differ from the current ones | Does not promote or demote metadata; a note is not a failure |
 | `python -m bigcherry.patch.validation_campaign` | Runs the explicit patch validation campaign and writes evidence | Does not change patch lifecycle state automatically |
-| `patch-disposition` | Manages a revision- and digest-bound known-broken rebase disposition | Is not a permanent waiver and is not patch rejection |
+| `patch-disposition` | Manages a known-broken rebase disposition | Is not a permanent waiver and is not patch rejection |
 | `patch-status [--item ID]` | Computes plan/source/package/contract signals | Does not fabricate trigger, correctness, performance, or promotion evidence |
 | `patch-doc --source/--all` | Merges `SUMMARY.md` files with the exact selection and pin metadata | Does not validate the summaries' scientific claims |
 

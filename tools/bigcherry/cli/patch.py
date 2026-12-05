@@ -414,16 +414,12 @@ def cmd_patch_lint(args: Namespace) -> int:
 
 
 def cmd_patch_disposition(args: Namespace) -> int:
-    """HI152: record/list/clear a revision-bound known_broken disposition
-    for a non-recipe patch -- see patch/disposition.py's module docstring.
-    Never a standing waiver: it stops applying the instant target_revision
-    or patch_digest changes."""
+    """HI152: record/list/clear a known_broken disposition for a non-recipe
+    patch -- see patch/disposition.py's module docstring."""
     action = args.disposition_action
     if action == "set":
         record = patch_disposition.Disposition(
             patch_id=args.patch_id,
-            target_revision=args.revision,
-            patch_digest=args.digest,
             disposition="known_broken",
             failure_status=args.failure_status,
             reason=args.reason,
@@ -461,8 +457,7 @@ def cmd_patch_disposition(args: Namespace) -> int:
         return 0
     for pid, record in sorted(records.items()):
         print(
-            f"{pid}: revision={record.target_revision[:12]} digest={record.patch_digest[:12]} "
-            f"owner={record.owner} tracking_item={record.tracking_item} reason={record.reason!r}"
+            f"{pid}: owner={record.owner} tracking_item={record.tracking_item} reason={record.reason!r}"
         )
     return 0
 

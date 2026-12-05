@@ -665,14 +665,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     disposition_set.add_argument("--patch-id", required=True)
     disposition_set.add_argument(
-        "--revision", required=True, help="target upstream revision (full SHA)"
-    )
-    disposition_set.add_argument(
-        "--digest",
-        required=True,
-        help="patch-rebase-check's implementation_digest for this patch",
-    )
-    disposition_set.add_argument(
         "--failure-status",
         required=True,
         help="e.g. FAILED_NEEDS_RECONCILIATION, QUARANTINED",

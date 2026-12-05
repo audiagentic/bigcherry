@@ -126,20 +126,15 @@ Rules:
 If the patch is selected by the recipe, it cannot be excused by a disposition;
 the source must be reconciled or the recipe changed through the owning review.
 
-## 5. Use a revision-bound disposition only when eligible
+## 5. Use a disposition only when eligible
 
 `patch-disposition` is a narrow coverage record for a non-recipe patch that is
-known broken at one exact upstream revision. It is not patch rejection, a
-validation result, or a permanent waiver. It expires immediately when the
-target revision or implementation digest changes.
-
-Record the digest printed in the `--all` rebase report:
+known broken. It is not patch rejection or a validation result, and it stays
+until someone changes it.
 
 ```text
 PYTHONPATH=tools python -m bigcherry patch-disposition set \
     --patch-id <patch-id> \
-    --revision <full-upstream-commit-sha> \
-    --digest <implementation-digest> \
     --failure-status FAILED_NEEDS_RECONCILIATION \
     --reason "<specific reproducible reason>" \
     --owner "<responsible owner>" \
@@ -155,10 +150,9 @@ PYTHONPATH=tools python -m bigcherry patch-disposition clear --patch-id <patch-i
 
 Disposition JSON is engine-owned at `engines/llamacpp/dispositions/`; follow its `README.md` for stale-record review and evidence-preserving retirement. The CLI remains the only supported writer.
 
-The disposition is valid only for the recorded `(patch ID, target revision,
-implementation digest)` triple. A recipe-selected patch must still be clean;
-do not use a disposition to excuse a required production patch. Include the
-owner and tracking item so another agent can resolve the failure.
+A recipe-selected patch must still be clean; do not use a disposition to excuse
+a required production patch. Include the owner and tracking item so another
+agent can resolve the failure, and clear the record when the patch is repaired.
 
 ## 6. Flat-to-package migration gate
 

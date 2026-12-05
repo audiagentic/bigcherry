@@ -1372,7 +1372,6 @@ class CoverageClassificationTests(unittest.TestCase):
             recipe_report={"patches": list(recipe)},
             catalog_states=states or {e["patch_id"]: "untested" for e in all_patches},
             dispositions_dir=Path(directory),
-            target_revision="rev-a",
             focal_probe=focal or (lambda patch_id: None),
         )
 
@@ -1432,14 +1431,12 @@ class CoverageClassificationTests(unittest.TestCase):
         self.assertEqual(probed, [])
         self.assertEqual(coverage["outstanding"][0]["status"], "UPSTREAM_ABSORBED")
 
-    def test_matching_disposition_covers_a_failure(self):
+    def test_a_disposition_covers_a_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             patch_disposition.save_disposition(
                 Path(directory),
                 patch_disposition.Disposition(
                     patch_id="1206_x",
-                    target_revision="rev-a",
-                    patch_digest="d1",
                     disposition="known_broken",
                     failure_status="FAILED_NEEDS_RECONCILIATION",
                     reason="upstream removed anchor",

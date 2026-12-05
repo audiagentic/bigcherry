@@ -754,7 +754,7 @@ def evaluate_admission_gate(context: GateContext) -> GateResult:
 
 
 def evaluate_disposition_gate(context: GateContext) -> GateResult:
-    """Evaluate G6 through the revision-bound disposition coverage authority."""
+    """Evaluate G6 through the disposition coverage authority."""
     if (
         context.catalog_states is None
         or context.coverage_report is None
@@ -802,7 +802,6 @@ def evaluate_disposition_gate(context: GateContext) -> GateResult:
             all_report=dict(context.coverage_report),
             recipe_patch_ids=context.recipe_patch_ids,
             dispositions=patch_disposition.list_dispositions(context.dispositions_dir),
-            target_revision=context.target_revision,
         )
         complete = getattr(coverage, "complete", None)
         uncovered = getattr(coverage, "uncovered_patch_ids", None)
