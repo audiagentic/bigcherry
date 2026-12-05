@@ -89,6 +89,8 @@ F2 managed package handoff: experimental rad0092_selected_load carries the suppl
 
 F3 integration must extend selected host materialisation into actual native destination/reservation and completion with exact native layout/stride and all declared operand readiness, not the fixed four-plane mask in worker_residency. Staging/commit lifetime and exclusive destination constraints remain; native loader not transactional engine startup/refill. Device tests/rollback required, C06/LTX02 full closure remains independent. No duplicate loader or extra copy without measured proof.
 
+2026-12-06 re-plan: matters for shared helper execution, not only line count. Scope is the native planner, relayout pool and sweep used for helper weights, plus the smallest generic selection or destination boundary for externally owned weights; then remove the helper's own source reading, layout planning and upload orchestration. Historical LTX qualification and fingerprint requirements do not bind this work; they stay with their own plan.
+
 ## Change Log
 
 - 2026-11-22T08:21:43.996915+00:00 (created-by): Created by gpt-6
@@ -119,3 +121,4 @@ F3 integration must extend selected host materialisation into actual native dest
 - 2026-12-02T13:02:49.860810+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T20:56:02.077496+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:25:14.713757+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:43:26.905772+00:00 (updated-by): Updated: section:notes

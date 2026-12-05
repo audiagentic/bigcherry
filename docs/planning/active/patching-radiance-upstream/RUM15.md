@@ -72,6 +72,8 @@ Full precision of IQ8R decoded weight scale (no avoidable BF16 intermediate roun
 
 RV4754: preserve actual IQ8R group256 scale/weight behavior on candidate; affected oracle and independent quality required, not new format or provider migration.
 
+2026-12-06: deferred behind RUM16's extension and shared-execution work: it adds a representation rather than removing patches. Take it up if a supported workload shows a correctness or quality defect from the scale rounding. Fingerprint requirements here do not apply (owner: no version fingerprinting).
+
 ## Change Log
 
 - 2026-11-22T09:17:06.700561+00:00 (created-by): Created by gpt-6
@@ -86,3 +88,4 @@ RV4754: preserve actual IQ8R group256 scale/weight behavior on candidate; affect
 - RV4649
 - 2026-11-25T02:49:08.398079+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T15:14:25.199969+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:43:31.962717+00:00 (updated-by): Updated: section:notes
