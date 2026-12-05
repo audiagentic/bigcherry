@@ -13,6 +13,8 @@ if(NOT TARGET bc_experts)
       "${CMAKE_CURRENT_BINARY_DIR}/bc-experts-libquant/${unit}" COPYONLY)
     target_sources(bc_experts PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/bc-experts-libquant/${unit}")
   endforeach()
+  else()
+    target_link_libraries(bc_experts PUBLIC rad_core) # so every consumer gets them, not only the worker
   endif()
   target_include_directories(bc_experts PRIVATE "${RADIANCE_SRC}/libquant")
   target_compile_features(bc_experts PUBLIC cxx_std_20)
