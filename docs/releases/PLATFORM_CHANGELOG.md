@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.39.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.38.0...bc-platform-2.39.0) (2026-12-05)
+
+
+### New and changed
+
+* **radiance:** expert helpers run IQ2 and IQ8R on the engine's blocks with an 8-byte route record ([#2235](https://github.com/audiagentic/bigcherry/issues/2235)) ([447360d](https://github.com/audiagentic/bigcherry/commit/447360d2c023079f675e7bea56eeea93aab0a5b1))
+
 ## [2.38.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.37.2...bc-platform-2.38.0) (2026-12-05)
 
 
