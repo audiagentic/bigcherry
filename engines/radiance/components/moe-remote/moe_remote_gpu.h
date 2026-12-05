@@ -1352,6 +1352,11 @@ public:
 
     bool lane_stats(uint32_t lane, uint64_t out[3]) {
         if (lane >= lane_.size() || !out) return false;
+        if (native_format()) {
+            if (lane >= native_lanes_.size()) return false;
+            std::copy_n(native_lanes_[lane].stats, 3, out);
+            return true;
+        }
         return hip_ok(hipMemcpy(out, lane_[lane].d_stats.p, 3 * sizeof(uint64_t),
                                 hipMemcpyDeviceToHost), "read lane stats");
     }
@@ -1462,6 +1467,8 @@ private:
         const r3::NativeHelperExecutor::Request request{int(rows), sequence, n.ids.data(), n.weights.data(),
             ptr<uint16_t>(host_map, q->activation_offset), output};
         if (n.executor->enqueue(request) != RAD_OK) return -EIO;
+        /* The lane kernels count on the device; here the request, its rows and routes are already on the CPU. */
+        n.stats[0] += 1; n.stats[1] += rows; n.stats[2] += q->route_count;
         if (sample && !(rad_event_record(reinterpret_cast<RadEvent>(w.sample_stop), n.executor->stream()) == RAD_OK)) return -EIO;
         if (q->combine_generation && chunk_helper_ < kCombineMaskBits)
             hipLaunchKernelGGL(lane_native_chunks, dim3(1), dim3(1), 0, w.stream,
@@ -1476,6 +1483,7 @@ private:
         std::unique_ptr<r3::NativeHelperExecutor> executor;
         std::vector<int32_t> ids;
         std::vector<float> weights;
+        uint64_t stats[3]{};   /* requests, rows, routes: what lane_stats reports for a native lane */
     };
     rad::Registry native_registry_;
     std::vector<NativeLane> native_lanes_;
