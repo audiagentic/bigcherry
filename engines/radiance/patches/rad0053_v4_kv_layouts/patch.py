@@ -384,6 +384,10 @@ extern "C" int r4d_rad_kv_store_k6v4(const RadArgs* a, RadStream stream) {
               mode='insert_before', guard='static int kv_store_v4('),
     )),
     FilePatch(path='libr4d/r4d_qk_norm_rope_gate.hip', language="none", edits=(
+        _edit('v4-fused-scale-fields',
+              '  int                   rot;\n',
+              '  int                   rot;\n  /* int4-V only: the reciprocals of the K and V scales. */\n  float                 k_inv, v_inv;\n',
+              guard='k_inv, v_inv;'),
         _edit('v4-fused-codec',
               '  } else if constexpr (r4d_b16_layout(Layout))',
               """  } else if constexpr (r4d_v4_layout(Layout)) {
