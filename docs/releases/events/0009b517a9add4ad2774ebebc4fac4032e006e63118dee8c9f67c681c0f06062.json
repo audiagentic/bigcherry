@@ -1,0 +1,20 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261205_055426_expert-helpers-verified-by-eng_6369",
+  "files": [
+    "docs/evidence/2026-12-05-native-helper-experts/README.md",
+    "docs/evidence/2026-12-05-native-helper-experts/starts.json",
+    "docs/evidence/2026-12-05-native-helper-experts/parity.json",
+    "engines/radiance/patches/unit-sharing.toml",
+    "docs/planning/active/run-measurement-records/MRC10.md"
+  ],
+  "plan-item-ids": [
+    "RUM26",
+    "RUM22",
+    "MRC10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Engine starts on DeepSeek IQ2, Flash-Next W4 and Qwen4 35B IQ8R (experiment build); four alternating Flash-Next parity sessions, like-for-like PASS; record the libr2/libr3 shared rewrite of r4d_ds41_ggml.",
+  "timestamp-utc": "2026-12-05T05:54:26.783602Z",
+  "user-summary-candidate": "Expert helpers verified by engine starts and parity on the merged build."
+}

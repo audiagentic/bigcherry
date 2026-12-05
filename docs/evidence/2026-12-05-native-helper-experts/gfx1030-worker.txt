@@ -1,0 +1,22 @@
+# gfx1030 worker fixtures, merged head
+replay_hash layer 0 rank 0 rows 1 fnv64=138706df5be32783
+engine_join layer 0 rank 0 lane 0 routes=2 tokens=1 rel_l2=0 max_abs=0
+replay_hash layer 0 rank 0 rows 8 fnv64=1d08ce74c4230383
+engine_join layer 0 rank 0 lane 1 routes=16 tokens=8 rel_l2=0 max_abs=0
+replay_hash layer 0 rank 0 rows 512 fnv64=9d03956a7f66eb83
+engine_join layer 0 rank 0 lane 4 routes=1024 tokens=512 rel_l2=0 max_abs=0
+replay_hash layer 1 rank 0 rows 1 fnv64=da4e3ee08d009583
+engine_join layer 1 rank 0 lane 0 routes=2 tokens=1 rel_l2=0 max_abs=0
+replay_hash layer 1 rank 0 rows 8 fnv64=fea0d474b4722483
+engine_join layer 1 rank 0 lane 1 routes=16 tokens=8 rel_l2=0 max_abs=0
+replay_hash layer 1 rank 0 rows 512 fnv64=6da531af8539b983
+engine_join layer 1 rank 0 lane 4 routes=1024 tokens=512 rel_l2=0.00020911818 max_abs=2
+iq2 l0-r1 fnv64=1e6e079a7699097a
+iq2 l0-r8 fnv64=5057cff476f2e2b0
+iq2 l0-r512 fnv64=317e7dbcfb279c38
+iq2 l1-r1 fnv64=2950f5e059b895df
+iq2 l1-r8 fnv64=681be746c452a548
+iq2 l1-r512 fnv64=5360951482c34b46
+w4-r1 fnv64=ef24b1ca9028ae28 rel_l2=0
+w4-r8 fnv64=0061e566efea702e rel_l2=0.0004923108
+w4-r512 fnv64=ccce78ba90a34e93 rel_l2=0.0012099935
