@@ -30,4 +30,5 @@ The patch applies and reapplies to the composed Radiance 2.2.0 source at `b6b875
 ## Radiance 2.5.0
 
 Re-fitted: upstream's fused gate+quantiser case now takes the query-head count (`nq`), so the 6-head fold uses it. The
-host descriptor test no longer asserts an ABI version number. Not compiled into a device build or run on a card since.
+host descriptor test no longer asserts an ABI version number. Upstream's decode-scratch check builds the cache tensor from
+the row's suffix, so it takes `b16f8` and `b16i8` too (without them it fed those rows an E4M3 cache and they refused it).
