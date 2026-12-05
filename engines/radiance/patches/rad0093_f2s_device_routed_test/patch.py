@@ -17,10 +17,10 @@ GATHER_BEFORE = '''    const long long M = r3d_geti_or(a, "M", 0), n = r3d_geti_
 GATHER_AFTER = (Path(__file__).parent / "gather_view_bounds.cpp.src").read_text(encoding="utf-8")
 PATCHES = (
     FilePatch(path="libr3d/r3d_moe_gather.hip", language="none",
-              description="Bound sorted and inverse gather launches by the sliced output", edits=(
+              description="Bound the sorted gather launch by the sliced output", edits=(
         Edit(id="f2s-gather-view-bounds", anchor=re.escape(GATHER_BEFORE), mode="replace",
-             text=GATHER_AFTER, guard=re.escape(GATHER_AFTER), expect_matches=2,
-             max_span_lines=5, rationale="Both shared native gather entrypoints use the same band contract"),
+             text=GATHER_AFTER, guard=re.escape(GATHER_AFTER), expect_matches=1,
+             max_span_lines=5, rationale="The one native gather entrypoint (2.5.0 removed the inverse form)"),
     )),
     FilePatch(path="tests/f2s_device_routed_test.cpp", create=True, language="none",
               description="Preserved native device regression", edits=(

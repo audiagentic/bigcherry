@@ -93,8 +93,9 @@ class Iq8rTpTests(unittest.TestCase):
         self.assertIn("w8h ? (rows ? 1 : g8)", method)
         self.assertIn("w8h_s_full", method)
         self.assertIn("mx || w8h", method)
-        self.assertIn("linear_w8h_rowf(enc) || linear_w8h_scale2(enc) || iq8r",
-                      edit(PKG19, "n2f-dense-scale-view-probe"))
+        # two-level (IQ8R included) is upstream's own probe; the patch takes it from decl_w8h_views' two_out
+        self.assertIn("&two, &w_rb", edit(PKG19, "n2f-dense-scale-view-probe"))
+        self.assertIn("w8h_s_full = two;", edit(PKG19, "n2f-dense-scale-view-probe"))
         source = (
             "#include <cstdint>\n#include <cstdio>\n#include <cassert>\n"
             "using RadBuilder=int; using rad_weight=int;\n"
@@ -132,6 +133,7 @@ class Iq8rTpTests(unittest.TestCase):
             self.assertIn("n / (hi8 ? a.g8 : (int64_t)RAD_SCALE_GROUP)", norm)
             self.assertIn("BC_RUM06_TP_SCALE", qwen)
             self.assertIn("BC_RUM06_DENSE_SCALE_PROBE", norm)
+            self.assertIn("const bool two  = linear_w8h_scale2(enc) || linear_w8h_rowf(enc) || iq8r;", norm)
 
 
 if __name__ == "__main__":

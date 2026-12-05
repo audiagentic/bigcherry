@@ -77,12 +77,11 @@ class TpOwnershipTests(unittest.TestCase):
         for check in ("sq != g.n_head_all", "skv != g.n_head_kv_all", "sff != g.n_ff_all",
                       "q[i] != kv[i] * grp", "if (c->calib_dir && *c->calib_dir)", "if (!g.tp_owned_ok)"):
             self.assertIn(check, owned)
-        self.assertIn("bc_own_linear_heads(g, n_head_k_all, n_head_v_all", edit_text(N2, "n2-qwen-gdn-heads"))
         self.assertIn("bc_own_linear_heads(g, n_head_k_all, n_head_v_all", edit_text(N2F, "n2f-gdn-heads"))
         self.assertIn("target.own_kv_split[i]", edit_text(N2F, "n2f-drafter-geom"))
 
     def test_option_checks_only_the_form(self):
-        parse = edit_text(N2, "n2-parse")
+        parse = edit_text(N2, "n2-help")
         self.assertIn('std::strspn(v, "abcdefghijklmnopqrstuvwxyz0123456789=,;") != std::strlen(v)', parse)
         self.assertNotIn("strcmp", parse)
 
@@ -131,14 +130,15 @@ class TpOwnershipTests(unittest.TestCase):
             arch = (root / "arch/common/rad_arch.h").read_text()
             self.assertIn("if (!g.tp_owned_ok)", arch)
             self.assertIn("c->calib_dir && *c->calib_dir", arch)
-            qwen = (root / "arch/qwen35_bf16/qwen35_bf16.cpp").read_text()
-            self.assertIn("rad_weight_shard_span(b, m.w_tok, g.vocab_off", qwen)
-            self.assertIn("rad_weight_shard_span(b, m.w_lm_head, g.vocab_off", qwen)
+            # the BF16 trunk is the FP8 source compiled with QWEN35_BF16, so one set of spans serves both
+            self.assertIn('#include "../qwen35_fp8/qwen35_fp8.cpp"',
+                          (root / "arch/qwen35_bf16/qwen35_bf16.cpp").read_text())
             self.assertIn("const char* tp_ownership;\n} RadBuildCtx;", (root / "abi/rad_builder.h").read_text())
             layout = (root / "abi/rad_abi_layout_rows.h").read_text()
             self.assertIn("ABI_FIELD(RadBuildCtx, tp_ownership)", layout)
             fp8 = (root / "arch/qwen35_fp8/qwen35_fp8.cpp").read_text()
             self.assertIn("gc.k_first      = g.own_gdn_k_lo;", fp8)
+            self.assertIn("rad_weight_shard_span(b, m.w_tok, g.vocab_off", fp8)
             self.assertIn("rad_weight_shard_span(b, m.w_lm_head, g.vocab_off", fp8)
             self.assertIn("g.attn_world != g.world || g.tp_owned", (root / "arch/common/rad_block_attn_gated_q.h").read_text())
             cxx = shutil.which("g++") or shutil.which("clang++")

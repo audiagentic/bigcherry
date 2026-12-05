@@ -104,9 +104,9 @@ BLOCK = FilePatch(path="arch/common/rad_block_dflash2.h", language="none", descr
         "rcd-opt",
         "    bool*       tree         = nullptr;  /* in/out: requested tree mode, updated to df->cfg.tree */\n",
         """    bool*       tree         = nullptr;  /* in/out: requested tree mode, updated to df->cfg.tree */
-    bool        rank_consistent_drafts = false; /* BC_VTP31_RCD_OPT (rad0028): every rank verifies rank 0's block draft */
+    bool        rank_consistent_drafts = false; /* BC_VTP31_RCD_ENABLE (rad0028): every rank verifies rank 0's block draft */
 """,
-        guard="BC_VTP31_RCD_OPT",
+        guard="BC_VTP31_RCD_ENABLE",
         why="VTP31: the drafter wiring is shared by four archs in v2.5.0; the flag keeps the gather on the "
             "qwen35 drafters the old qwen35-local code covered and leaves the others' graphs and pins alone",
     ),
