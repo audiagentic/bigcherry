@@ -121,22 +121,15 @@ ReplayResult authenticate_replay(std::string_view bytes, std::string_view source
     if (!decoded)
         return ReplayError{ReplayRefusal::bytes_or_digest, decoded.error()};
     const auto& m = decoded.value();
-    if (evidence.producer_sha256.empty() || evidence.model_identity.empty() ||
-        evidence.engine_identity.empty() || !evidence.fresh_facts.is_object() ||
+    if (evidence.model_identity.empty() || !evidence.fresh_facts.is_object() ||
         !evidence.fresh_facts.contains("gpus") || !evidence.effective_spec.is_object())
         return refuse(
             ReplayRefusal::missing_gate, Code::invalid_state, "replay.evidence",
-            "build, model, fresh device inventory and effective RSC12 projection must all be checked");
+            "model, fresh device inventory and effective RSC12 projection must all be checked");
 
-    if (m.metadata.producer.build_sha256 != evidence.producer_sha256)
-        return refuse(ReplayRefusal::build, Code::abi_mismatch, "metadata.producer.build_sha256",
-                      "stored manifest was produced by a different bc-serve build");
     if (!m.spec.plan.engine_memory || m.spec.plan.engine_memory->model_identity != evidence.model_identity)
         return refuse(ReplayRefusal::model, Code::plan_mismatch, "spec.plan.engine_memory.model_identity",
                       "model artifact identity changed");
-    if (m.spec.plan.engine_memory->engine_identity != evidence.engine_identity)
-        return refuse(ReplayRefusal::build, Code::abi_mismatch, "spec.plan.engine_memory.engine_identity",
-                      "engine, kernels or helper build changed");
 
     try {
         const Json source_doc = Json::parse(bytes);

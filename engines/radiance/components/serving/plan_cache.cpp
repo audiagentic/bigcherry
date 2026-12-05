@@ -322,7 +322,7 @@ std::string engine_identity(const fs::path& binary, const fs::path& radiance_hom
     return identity;
 }
 
-Json plan_key_inputs(const Json& values, const Json& facts, const std::string& model_id, const std::string& engine_id,
+Json plan_key_inputs(const Json& values, const Json& facts, const std::string& model_id,
                      const std::string& engine_args, const NativeConfigSnapshot* native_config) {
     // When every rank is the same card type the first stands for them, and the rank count is part of the key through
     // engine.tp. A world of more than one card type (a layout with several engine groups) keys every rank's card.
@@ -348,7 +348,6 @@ Json plan_key_inputs(const Json& values, const Json& facts, const std::string& m
             engine[it.key()] = it.value();
     Json key = {{"cache_version", native_config ? kNativePlanCacheVersion : kPlanCacheVersion},
             {"model", model_id},
-            {"engine_build", engine_id},
             {"card", {{"arch", gpu->at("arch")}, {"vram_total_mib", gpu->at("vram_total_mib")}}},
             {"layout", values.at("layout").at("name")},
             // The helpers' budgets decide which experts the engine itself holds, and so the VRAM floor the plan measures
@@ -381,10 +380,6 @@ Json plan_key_inputs(const Json& values, const Json& facts, const std::string& m
         key["native_config"] = {{"sha256", native_config->sha256()},
                                  {"resolution_root", native_config->resolution_root()},
                                  {"rank_devices", std::move(devices)}};
-        if (!values.at("layout").at("helper_cards").empty()) {
-            const fs::path home = values.at("engine").at("radiance_home").get<std::string>();
-            key["native_config"]["helper_build"] = file_sha256_checked(home / "helpers" / "r3_moe_worker");
-        }
     }
     if (!uniform) key["rank_cards"] = rank_cards;
     // The tuning settings bind to engine flags, and several change what the plan measures (tp_ownership moves each rank's

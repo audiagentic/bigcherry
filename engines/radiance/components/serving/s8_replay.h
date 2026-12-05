@@ -24,12 +24,11 @@ StoredS8Evidence read_stored_s8_evidence(const std::filesystem::path& path, cons
                                          const std::string& expected_file_identity);
 
 // Uses the SAME real S10-to-S8 typed consumer as the writer. Re-resolves
-// qualified P2 records in the current measured model/build/device/owner scope.
+// qualified P2 records in the current measured model/device/owner scope.
 // Requires equal semantic calibration and host/handoff decisions, including
 // their evidence identity, not just equal numeric fallback values.
 v2::Status verify_stored_s8(const v2::Manifest& admitted, const Resolved& current_config,
                             const nlohmann::json& fresh_facts, const v2::P1LiveRoom& live,
-                            const StoredS8Evidence& issued, const std::filesystem::path& engine_binary,
-                            const std::filesystem::path& helper_binary, int64_t now_unix_s);
+                            const StoredS8Evidence& issued, int64_t now_unix_s);
 
 } // namespace bc::serving::session

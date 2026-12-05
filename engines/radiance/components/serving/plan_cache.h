@@ -40,12 +40,13 @@ uint64_t engine_identity_hash_runs();
  * that names another runtime home is ignored. Not called: the per-process memo above only. */
 void set_engine_identity_store(const std::filesystem::path& work_root);
 
-/* What the key covers: the cache version, the model and engine identities, the engine card's architecture and VRAM, and
+/* What the key covers: the cache version, the model identity, the engine card's architecture and VRAM, and
  * the engine arguments the launcher passes through verbatim (they can change the plan, e.g. --kv-resident), and the
  * planning inputs: every engine.* value except the memory outputs the plan itself feeds (host pool, host KV tier,
- * host headroom), every tuning.* value (e.g. tp_ownership), plus layout.name. Any change is a miss. */
+ * host headroom), every tuning.* value (e.g. tp_ownership), plus layout.name. Any change is a miss; the engine or
+ * helper build that measured is not part of it. */
 nlohmann::json plan_key_inputs(const nlohmann::json& values, const nlohmann::json& facts, const std::string& model_id,
-                               const std::string& engine_id, const std::string& engine_args,
+                               const std::string& engine_args,
                                const NativeConfigSnapshot* native_config = nullptr);
 std::string plan_key(const nlohmann::json& key_inputs);
 // The live-policy calibration key's inputs, from a measured serving manifest: the model identity and each engine and

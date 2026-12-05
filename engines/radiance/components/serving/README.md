@@ -381,14 +381,18 @@ measures. The old `--set layout.name=...` serving path remains on its original
 planner.
 
 A named start replays a stored manifest only after the static, live and power checks below (there is no command that replays an arbitrary manifest file); the stored manifest's bytes stay immutable, with a separate atomic `FILE.replay-index.json` attestation (its original byte fingerprint, model stat identity and RSC12 static key).
-A missing attestation or config source, changed input, changed build/model/
+A missing attestation or config source, changed input, changed model/
 selected device, invalid digest, stale calibration or insufficient current
 RAM/cgroup/memlock/pin/per-card VRAM stops that replay before any GPU child; a named start then carries the measurement (above). The owner
 still performs the authenticated power admission, durable process
 record, start health/canary, runtime guards, verified shutdown and power
 restore. The session record is per start; it is **not** the manifest or the
 cache index. The original bytes are checked again immediately before
-launching a serving child.
+launching a serving child. No engine, helper or bc-serve build identity is
+compared with the one that measured: a rebuild replays the stored manifest, a
+build in another runtime home seals the stored measurement again with its own
+paths. The recorded build identities are provenance; only a build that changes
+on disk during a start stops it.
 
 A config that selects a different power profile than the recorded one is
 refused. A stored lab manifest is refused: replay is production-only. There is no `--power-profile` flag.
