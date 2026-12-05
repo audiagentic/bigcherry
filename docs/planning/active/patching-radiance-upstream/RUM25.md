@@ -53,8 +53,11 @@ The pre-queued small lane needs device-side routing and per-layer table selectio
 
 2026-12-05: the slower cells are real. Causes: on gfx1030 the provider row's zero write for dropped rows; on gfx1201 and gfx1030 the down projection only, traced on gfx1201 to the provider kernel's signature (four class structs by value, run-time class choice). A flat two-class signature plus a helper-only skip of the fill leaves gfx1201 within +0.46% (dense row 4 +0.25 to +0.32%, dropped rows 1/2/4 +0.20 to +0.46%), so the no-slower gate is still not met. Decision with the lead: keep the private down path, reroute and delete nothing. Sweep-only W4 rows forms could be deleted with the owner's approval. Evidence: docs/evidence/RUM19-w4-small-row-migration/signature-and-dropped-fill.md.
 
+2026-12-06: bounded child of RUM26. Scope: register the retained output-lane and quad-16 kernels as a helper-only plugin row (device code unchanged), then the measured crossover tunable, then the small-row forms. Accept on bit-identical replay hashes on gfx1030, gfx1100 and gfx1201, no loss against the handcrafted control, no engine-visible row without full op semantics, no private W4 launch dispatch left. Do not substitute the slower provider row.
+
 ## Change Log
 
 - 2026-12-04T23:11:09.561001+00:00 (created-by): Created by bigcherry-2
 - renumbered from RUM24, whose id another branch had taken
 - 2026-12-05T08:15:27.083956+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:03:45.084585+00:00 (updated-by): Updated: section:notes

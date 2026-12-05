@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: agent
 work: L
-priority: P2
+priority: P1
 ---
 
 # DeepSeek IQ2 on the XTX pair: gfx11 native IQ2 expert and scored-router rows, and the IQ2 helper path
@@ -19,7 +19,10 @@ Owner decision 2026-12-03: make DeepSeek IQ2_XXS text runnable with the 7900 XTX
 
 ## Steps
 
-S1 gfx11 iq2_xxs moe_gemm_ggml device row and scored-router row in the libr3 component (native rows, no private dispatch table), each proved with the unit harness against the libref/libavx reference at the shapes of the F4 declaration receipt (resource records, output hashes, replay of changed rows) and an RCS27 oracle; no serving A/B. S2 after RUM19: IQ2 helper execution through the shared native graph (declaration receipts for the helper role), with the fit-derived layout (XTX pair as helpers or engine ranks as the receipts allow). S3 layout and fit: derive per-card expert counts, pinned RAM and the smallest SSD or mapped-Engram footprint from a measured leased start (no hand-picked constants), then one leased bring-up under the RUM17/RHP12 gates. Each model cell is admitted separately; a cell that cannot meet its gate stays BLOCKED with the exact missing row named.
+- [ ] Serve the native-helper layout on the installed 2.5.0 release (starts 4/4 on the 2.5.0 build; no 2.4 comparison is needed)
+- [ ] Replace the earlier partial oracle failures with fresh fixtures
+- [ ] Measure VRAM per card, pinned and pageable host RAM, SSD and transient use
+- [ ] Text quality, prefill and decode (reported separately), failure handling
 
 ## Detailed Solution & Technical Design
 
@@ -80,6 +83,8 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 
 2026-12-05 gfx1030 collective audit: docs/evidence/2026-12-05-gfx1030-allreduce. The spine35 helper supplementary TP fixture changed Geom.world1 to2/4, causing native MoeQ to declare engine BF16 all_reduce; full-width helper targets themselves do not require that collective. Actual TP>1 gfx1030 engine lacks exact host rows because libr2 omits all AR units. Entry plus three exact launchers compile gfx1030 (four exit0), but remaining dependency/registration closure makes a bare units.txt addition unsafe: entry wrappers would expose fused rows over stub callees. Created pending child RUM24 for shared exact-family isolation/registry integrity/scalar-oracle and cross-card proof. Qwen4 D2048 and DeepSeek D5120, batch64 full-width messages131072/327680 elements; TP4 two-shot starts above524288. Product0/0, no role change/GPU/start/canary, local only. RV9822 incorporated; RUM22 remains pending.
 
+2026-12-06: owner decision: DeepSeek continues on 2.5.0; it was never completed on 2.4. The earlier dependency on RUM19 closing is removed: native IQ2 helper execution merged. The 31.7 s first token on a roughly 700-token prompt needs explaining.
+
 ## Change Log
 
 - 2026-12-02T17:27:50.137740+00:00 (created-by): Created by agent
@@ -105,3 +110,4 @@ Pass34 final READY(partial): production IQ8R integration built and validated. Ad
 - 2026-12-04T21:40:36.848252+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T21:49:02.195271+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T22:12:56.836592+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:04:00.660398+00:00 (updated-by): Updated: priority='P1', section:steps, section:notes

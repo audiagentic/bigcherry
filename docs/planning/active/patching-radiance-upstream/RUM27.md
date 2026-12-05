@@ -21,10 +21,11 @@ Move the pin from 2.4.1 to 2.5.0 (PR 2241). Build, CPU smoke, kernel self-tests 
 
 - [x] pin-bump gates (compile, lane build, CPU smoke)
 - [x] Kernel self-tests and four model starts
-- [ ] Find the cause of the parity margins (kernel selection and op profile, 2.4.1 against 2.5.0) and fix it
-- [ ] Rebuild with the gfx1201 helper fix and repeat parity
-- [ ] Re-fit or archive rad0061, rad0077, rad0086, rad0090, rad0096
-- [ ] Merge, release, install, Gate E
+- [x] Parity margins investigated; owner accepted them for this release; the cause is RUM28
+- [x] Rebuild with the gfx1201 helper fix and repeat parity
+- [x] Merge, release (bc-radiance 2050.0.0), install, Gate E
+- [ ] Archive rad0061 unchanged (does not apply); compile rad0077, rad0086, rad0090 (rad0096 archived)
+- [x] Self-test failures that predate 2.5.0 moved to RUM30
 
 ## Detailed Solution & Technical Design
 
@@ -40,7 +41,7 @@ Move the pin from 2.4.1 to 2.5.0 (PR 2241). Build, CPU smoke, kernel self-tests 
 
 ## Validation
 
-
+docs/evidence/2026-12-05-radiance-250-gpu-gates (build, self-tests, four starts, parity), Gate E record in docs/evidence/2026-11-24-gate-e-runs, and a compile of the three re-fitted diagnostic patches.
 
 ## Effort & Risk
 
@@ -52,7 +53,9 @@ Move the pin from 2.4.1 to 2.5.0 (PR 2241). Build, CPU smoke, kernel self-tests 
 
 ## Acceptance Criteria
 
-
+- 2.5.0 is pinned, released, installed and through Gate E.
+- Every patch broken by the pin is re-fitted and compiles, or is archived.
+- Open findings each have an owning item.
 
 ## Notes
 
@@ -73,3 +76,4 @@ Open findings: five libr3 self-test failures also present on 2.4.1 (moe_gemm_mxf
 - 2026-12-05T13:30:44.371460+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T14:37:32.278214+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T20:53:28.811876+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:04:16.309166+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria

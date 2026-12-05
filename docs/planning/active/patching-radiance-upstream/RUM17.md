@@ -71,6 +71,8 @@ Second validation: DeepSeek verified.json confirms assembled pinned SHA256/27819
 
 F5 must regenerate device candidate table from actual matched compiled registry, not infer all gfx11 unsupported from libr3d source alone. Installed libr3 excludes some IQR units for bc-iqr; libhalo has candidate native IQR rows; neither proves an eligible full routed chain on XTX. Resolve only gaps needed for W4/IQ8R now; no wholesale RCS29 migration. See performance review evidence. World1 declarations are not model execution.
 
+2026-12-06: target set is Qwen3.8-27B, Qwen4-35B, Flash-Next and DeepSeek-V4.1-Flash IQ2 on the installed 2.5.0 release. Record per model: layout, local and remote roles, selected rows, memory fit, output quality, prefill and decode. Reuse measured cells whose contract is unchanged. Qwen4's recorded native-helper start used an experimental build, so it does not yet count.
+
 ## Change Log
 
 - 2026-12-02T02:05:17.091326+00:00 (created-by): Created by agent
@@ -106,3 +108,4 @@ F5 must regenerate device candidate table from actual matched compiled registry,
 - 2026-12-02T21:26:45.905564+00:00 (updated-by): Updated: section:notes
 
 2026-12-04 (lead): offline admission fix rebased onto current main. Planner and worker admission validate every complete expert pair, both encodings and geometry before allocation or ownership; shared native encoding equality is reused and the duplicate worker scan removed (components/serving experts, moe-remote worker_shape). Evidence docs/evidence/2026-12-02-rum17-admission/README.md. No GPU qualification and no new format support; RUM17 stays open.
+- 2026-12-05T23:04:05.893939+00:00 (updated-by): Updated: section:notes

@@ -15,11 +15,18 @@ priority: P1
 
 ## Description
 
-Delivery A native-first helper migration after REL02, closing with RUM19 shared native execution for Flash-Next W4 and Qwen35 IQ8R, RUM14 selected materialisation and RUM17 affected static admission. Preserve optimised kernels, transport and baseline performance, no duplicate executor/loader/format registry. B/C transferred to RUM20/21; IQ2 delivery RUM22 after RUM19, not global prerequisite. Existing qualification and owner holds remain.
+Programme item. Goal (owner 2026-12-06): complete this and its follow-ons. Native Radiance execution for the remote helpers through its extension points, redundant private code deleted, remaining patches reduced to missing core seams, and Qwen3.8-27B, Qwen4-35B, Flash-Next and DeepSeek-V4.1-Flash IQ2 serving on Radiance. RUM26 is the implementation authority for helpers.
 
 ## Steps
 
-Delivery A only: RUM19 F0/F1 native proof and performance-preservation register, RUM14 F2 selected loader, F2s authorised single-card risk spike and tail fix, F3 native integration, RUM17 F4 actual model cells, F5 independent review. H3 Flash-Next W4 optimised baseline parity; H4a Qwen35 IQ8R native/helper qualification; H5 legacy compute/loader/format switch removal only after winning shared rows and transport preservation, H6 matched upgrade and both-role kernel proof. Close RUM16 after RUM19 and applicable RUM14/17 static gates; full RUM14 C06 and IQ2-specific RUM17/RUM22 gates stay open under their owners. RUM22 after RUM19 for IQ2 helper/fit (S1 native rows already done). B transferred to RUM20, C to RUM21, no prerequisite to A. RHP13 deferred measured need AND owner approval plus existing gates. No broader refactor or live moves in A.
+Order (review 2026-12-06):
+- [ ] RUM26 with RUM25: native helper execution; delete the private executor
+- [ ] RUM14: selected weight loading, where the shared executor needs it
+- [ ] RUM28: recover the 2.5.0 host-side loss (runs beside RUM26, must finish before its performance acceptance)
+- [ ] RUM17 and RUM22: four-model serving qualification
+- [ ] RUM30: libr3 self-test failures; RUM29: behaviour checks
+- [ ] RUM20 and RUM21: serving and patch contraction (independent deliveries)
+Independent, not on the critical path: RUM18 upstream reports, RUM23 KV audit, RUM24 gfx1030 collectives.
 
 ## Detailed Solution & Technical Design
 
@@ -47,15 +54,7 @@ RSC29 transferred serving workstream: components/serving/{v2,native_fleet_config
 
 ## Validation
 
-Use docs/evidence/2026-11-30-rel02-patch-reduction/README.md per-slice proofs and existing parity guide. Same-pin native-vs-retained comparison, full composed-source diff, all recipe/experiment closures, rebase/guard/lint and idempotence, rewrite/syntax/compile, actual ABI/row/chain and native owner contract tests, independent correctness/quality and affected performance; no skip passes. Count stock AND union upstream anchors/files and patch-created bytes, not package count alone. Installed Gate E and rollback to matched qualified bundle.
-
-Per slice verify source identity and patch closure, exact-source reapply, stock and diagnostic builds, consumer migration, capability refusal and disabled path parity, actual anchor/LOC delta; never infer safe retirement from similar symbols or merged package IDs.
-
-RSC29 transferred serving workstream: Native vs managed config/plan values, all shipped YAML, cache invalidation, failed admission, helper exact-once and drain, power restore, matched installed baseline.
-
-Cold/cached plans, changed topology/ownership and reserves, actual per-rank host/VRAM and helper transient peak; no double subtraction or overcommit.
-
-RV4932: test old+new, alias vs copy, unequal stride, scratch/headroom, all host constraints, overflow/rounding and recall/abort receipts. Match native plan to measured peak per-BDF allocation, pinned host/RSS/file cache and H2D/D2H/TP contention before runtime promotion. RHP09 owns costs; RHP13 only after re-entry.
+Each follow-on item carries its own proof. Checks test behaviour (applies, replays, output, timing against a same-session control); no version or digest fingerprints.
 
 ## Effort & Risk
 
@@ -67,9 +66,11 @@ High coupling: rad0048–54 (219 anchors) depends on rad0025 ABI; schedule one A
 
 ## Acceptance Criteria
 
-Delivery A closure: RUM19 W4 and IQ8R shared native execution with RUM14 selected materialisation and RUM17 affected static model receipts; optimised legacy W4 performance preserved, all RHP12/RCS27 applicable gates pass, native shared provider rows and both-role upgrade proof, no active legacy duplicate executor/loader/format registry. Actual deletion register and rollback, no default/capability change without qualification. Full C06/LTX02, RUM22 IQ2 and any blocked model cells remain with RUM14/RUM17/RUM22; no claim of qualification. Serving S1-S3 and original RSC29 acceptance transferred to RUM20; remaining patch families and original parity/footprint acceptance transferred to RUM21. Historical detail above is design source, not closure prerequisite. RHP13 holds unchanged.
-
-Apply the RUM19 activation/kernel preservation recipe before H5: existing native winners need not be ported when proven equivalent or better; missing native fast paths block affected cells until shared-provider implementation qualifies. Preserve live E4M3 consumers and both-role shared kernel proof.
+- RUM26 architectural and performance acceptance met.
+- The four target models serve on Radiance, each with a measured record.
+- Redundant implementation removed, with removed symbols and net maintained lines recorded.
+- Every remaining core patch names the extension point that is missing.
+- RUM20 and RUM21 stay tracked as their own deliveries; they are not duplicated here.
 
 ## Notes
 
@@ -181,3 +182,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-04T20:56:06.284315+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T19:35:09.211255+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:16:13.219254+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:03:34.622120+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
