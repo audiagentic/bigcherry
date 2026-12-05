@@ -91,9 +91,9 @@ def problems(component, *, upstream_paths: set[str] | None = None,
     if set(declared["protocol-flags"]) & set(declared["owned-flags"]):
         faults.append(f"{component.name}: protocol and owned flags overlap")
     source_files = set(declared["upstream-files"])
+    declared_names = {file.rsplit("/", 1)[-1] for file in source_files}
     for header in declared["upstream-headers"]:
-        expected_path = ("abi/" if header.startswith("rad_") else "libr4d/") + header
-        if expected_path not in source_files:
+        if header not in declared_names:
             faults.append(f"{component.name}: header {header} has no upstream-file declaration")
     if upstream_paths is not None:
         for file in sorted(source_files):
