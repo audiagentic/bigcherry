@@ -94,13 +94,25 @@ class ComputeCoverageTests(unittest.TestCase):
         result = disp.compute_coverage(
             catalog_states={"1206_rd13_mul_mat_add_view_fusion": "untested"},
             all_report=_all_report(
-                {"patch_id": "1206_rd13_mul_mat_add_view_fusion", "status": "FAILED",
+                {"patch_id": "1206_rd13_mul_mat_add_view_fusion", "status": "FAILED_NEEDS_RECONCILIATION",
                  "implementation_digest": "d9"},
             ),
             recipe_patch_ids=frozenset(),
             dispositions={"1206_rd13_mul_mat_add_view_fusion": d}
         )
         self.assertTrue(result.complete)
+
+    def test_a_disposition_does_not_cover_a_different_failure(self):
+        d = _record(patch_id="0200_b", failure_status="FAILED_NEEDS_RECONCILIATION")
+        result = disp.compute_coverage(
+            catalog_states={"0200_b": "untested"},
+            all_report=_all_report(
+                {"patch_id": "0200_b", "status": "BLOCKED_BY_DEPENDENCY", "implementation_digest": "d1"},
+            ),
+            recipe_patch_ids=frozenset(),
+            dispositions={"0200_b": d}
+        )
+        self.assertEqual(result.uncovered_patch_ids, ("0200_b",))
 
     def test_rejected_patches_are_excluded_not_uncovered(self):
         result = disp.compute_coverage(

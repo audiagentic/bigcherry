@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_224415_a-known-broken-patch-note-no-l_5127",
+  "files": [
+    "tools/bigcherry/patch/disposition.py",
+    "tools/tests/patch/test_disposition.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A known_broken disposition now covers only the failure status it records; a patch failing another way is uncovered again. Found by GPT review of the fingerprint removal.",
+  "timestamp-utc": "2026-12-05T22:44:15.545398Z",
+  "user-summary-candidate": "A known-broken patch note no longer excuses a new kind of failure."
+}
