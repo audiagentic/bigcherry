@@ -385,6 +385,10 @@ acceptance before changing the next deployment.
 
    Required PR checks include conventional-title and index-line-endings. Release-please uses RELEASE_PLEASE_TOKEN to trigger workflows; PRs created with GITHUB_TOKEN may not trigger required checks. If no checks run, close and reopen the PR as the account. The pin-release main/release/unpin branches must be updated against main, preserve the released package version, wait for required checks and refuse on failures.
 
+   Radiance: release-please opens the release PR only when a `feat`, `fix` or `perf` commit under `engines/radiance`
+   has landed since the last release. Title the pin pull request `feat(radiance): move the pin to Radiance <version>`;
+   a `build` title leaves the release with nothing to publish and `pin-release` waiting for a PR that never opens.
+
    Versions and tags. release-please owns the tags: `bc-llamacpp-<llama build>.<minor>.<patch>` (the llama.cpp engine's release line; the shared platform has its own, `bc-platform-<version>`).
    A pin bump is released as `<build>.0.0` (`bc-11474.0.0`; the workflow also
    adds the readable tag `bc-llamacpp-b11474-r0` to it; later releases at the same build get `-r1`, `-r2`, ...). While the pin stays, further

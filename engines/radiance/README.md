@@ -16,6 +16,12 @@ The [dated lab history](../../docs/archive/radiance/LAB_HISTORY.md) preserves
 previous measurements and investigations. It is not the current performance
 or build reference.
 
+## Upgrading from a 2.4.1 build
+
+The first start on Radiance 2.5.0 reseals stored plans once. Against 2.4.1,
+Flash-Next long-prompt prefill is about 1% slower and time to first token about
+1% longer; decode speed is level.
+
 ## CI documentation changes
 
 Changes confined to Radiance Markdown documentation do not need a native engine
