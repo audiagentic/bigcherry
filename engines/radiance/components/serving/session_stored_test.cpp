@@ -147,13 +147,13 @@ struct Case {
     ss::EnginePlanInputs inputs;
     ss::Session session;
 
-    Case(const World& world, const fs::path& case_root, bool bad_build = false, bool bad_room = false,
+    Case(const World& world, const fs::path& case_root, bool rebuilt_engine = false, bool bad_room = false,
          bool refuse_power = false)
         : root(case_root), stored(world.stored), bytes(world.bytes) {
         fs::create_directories(run);
         inputs = world.plan().inputs;
         inputs.stored_manifest = stored;
-        if (bad_build) { // the engine on disk is no longer the one that measured the plan
+        if (rebuilt_engine) { // the engine on disk is not the one that measured the plan
             const fs::path changed = root / "changed-engine";
             fs::copy_file(inputs.engine_binary, changed, fs::copy_options::overwrite_existing);
             std::ofstream(changed, std::ios::binary | std::ios::app) << '\n';
@@ -410,12 +410,13 @@ int main(int argc, char** argv) {
         Case profiled_replay(profiled, next_root());
         profiled_replay.run_owner(true);
 
-        Case changed_build(world, next_root(), /*bad_build=*/true);
-        changed_build.run_owner(false);
-        // An installed prefix refuses a foreign engine earlier still: it must belong to the build that owns it.
-        check(changed_build.refused_with(g_installed_engine ? "must belong to this bc-serve build"
-                                                            : "engine, kernels or helper build changed"),
-              "a changed engine build must be refused by name");
+        // A rebuilt engine replays the stored plan: no build identity is compared. An installed prefix still refuses an
+        // engine from outside the build that owns it.
+        Case changed_build(world, next_root(), /*rebuilt_engine=*/true);
+        changed_build.run_owner(!g_installed_engine);
+        if (g_installed_engine)
+            check(changed_build.refused_with("must belong to this bc-serve build"),
+                  "an engine outside the installed build must be refused by name");
 
         Case no_room(world, next_root(), false, /*bad_room=*/true);
         no_room.run_owner(false);

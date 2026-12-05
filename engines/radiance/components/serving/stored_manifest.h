@@ -15,7 +15,6 @@ namespace bc::serving::session {
 
 enum class ReplayRefusal : uint8_t {
     bytes_or_digest,
-    build,
     model,
     devices,
     calibration,
@@ -31,13 +30,11 @@ struct ReplayError {
 
 using ReplayResult = std::variant<v2::Manifest, ReplayError>;
 
-// Captured by the production owner from its own executable, model, runtime,
+// Captured by the production owner from its model,
 // strict RSC12 config resolver and a FRESH detector. Values are independently
 // injectable for card-free acceptance cases, never read from environment flags.
 struct ReplayEvidence {
-    std::string producer_sha256;
     std::string model_identity;
-    std::string engine_identity;
     nlohmann::json fresh_facts;
     nlohmann::json effective_spec; // a fresh in-memory unmeasured manifest's spec
 };
@@ -48,7 +45,7 @@ struct ReplayEvidence {
 nlohmann::json execution_projection(const nlohmann::json& spec);
 
 // No file writes. The same strict reader used by the engine authenticates
-// the original bytes and digest, then the owner verifies the current build,
+// the original bytes and digest, then the owner verifies the current
 // model, selected-device identity, calibration, and RSC12 execution projection.
 enum class CalibrationVerification {
     exact_draft_match,

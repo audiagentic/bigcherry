@@ -1,14 +1,9 @@
-// bc_contract_identity_test: the contract has one identity everywhere it is used. The registry (contract/serving.toml), the
-// committed fingerprint file, the typed model and codec every consumer links (the one the owner's writer and reader share, and
-// the engine builds from the same registry) and the generated JSON Schema all describe the same fields. Nothing here is a
-// recorded literal: every expectation is computed from the registry in this process.
+// bc_contract_identity_test: the registry (contract/serving.toml), the typed model and codec every consumer links and the
+// generated JSON Schema all describe the same fields. Every expectation is computed from the registry in this process.
 //
-//   1. both fingerprints computed from the registry equal the ones compiled into the codec (kFingerprint,
-//      kSemanticFingerprint) and the committed generated/v3/contract.fingerprint, which the engine and the owner builds
-//      each compare against their own generated copy;
-//   2. the registry's flattened field list (every field path with its kind, provenance class, required/nullable flags and
+//   1. the registry's flattened field list (every field path with its kind, provenance class, required/nullable flags and
 //      Radiance binding) is exactly the compiled kFields table, in order;
-//   3. every flattened field path resolves in the generated JSON Schema (through $ref, items and map values), and the
+//   2. every flattened field path resolves in the generated JSON Schema (through $ref, items and map values), and the
 //      schema agrees with the registry on whether the field is required.
 #include "registry.h"
 #include "serving_codec.h"
@@ -120,21 +115,9 @@ int main() {
         return 1;
     }
 
-    // 1. one identity
-    const std::string schema_fp = bc::contract::fingerprint(r);
-    const std::string semantic_fp = bc::contract::semantic_fingerprint(r);
-    expect(schema_fp == v3::kFingerprint,
-           "the codec's schema fingerprint " + std::string(v3::kFingerprint) + " is not the registry's " + schema_fp);
-    expect(semantic_fp == v3::kSemanticFingerprint,
-           "the codec's semantic fingerprint " + std::string(v3::kSemanticFingerprint) + " is not the registry's " + semantic_fp);
-    const std::string want_file = "schema " + schema_fp + "\nsemantics " + semantic_fp + "\n";
-    std::string committed;
-    expect(read(src + "/generated/v3/contract.fingerprint", &committed) && committed == want_file,
-           "generated/v3/contract.fingerprint is not the registry's two fingerprints");
     const auto generated = bc::contract::generate_all(r);
-    expect(generated.at("contract.fingerprint") == want_file, "the generator's fingerprint file is not the registry's two fingerprints");
 
-    // 2. the flattened registry is the compiled field table. The generator lists a node when it is a documented, non-patch,
+    // 1. the flattened registry is the compiled field table. The generator lists a node when it is a documented, non-patch,
     // non-calibration-key node (contract/registry.cpp, Emitter::fields); the test applies the same listing rule to the
     // registry it loaded and compares every column.
     std::vector<const bc::contract::Node*> flat;
@@ -156,7 +139,7 @@ int main() {
         }
     }
 
-    // 3. the generated schema places every flattened field, with the registry's required flag
+    // 2. the generated schema places every flattened field, with the registry's required flag
     const Json schema = Json::parse(generated.at("serving-v3.schema.json"));
     size_t checked = 0;
     for (const auto* n : flat) {
@@ -178,6 +161,6 @@ int main() {
     expect(checked > 0, "no field was checked against the schema");
 
     if (failures) return 1;
-    std::printf("ok %zu fields, %s %s\n", flat.size(), schema_fp.c_str(), semantic_fp.c_str());
+    std::printf("ok %zu fields\n", flat.size());
     return 0;
 }

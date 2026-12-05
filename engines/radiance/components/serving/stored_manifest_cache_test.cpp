@@ -219,6 +219,20 @@ int main() {
             s.file_digests[file][0] = 'a';
             unchanged(file);
         }
+        // A schema update that adds a defaulted option stales nothing: at its default it is neither in the key nor
+        // among the recorded input digests (which decide whether a stored manifest is sealed again).
+        const auto recorded = ss::static_input_digests(s);
+        for (const char* section : {"engine", "tuning", "limits", "lora", "vision", "helper"}) {
+            const std::string what = std::string("a new defaulted option in ") + section;
+            s.defaults[std::string(section) + ".added_later"] = 7;
+            s.effective_values[section]["added_later"] = 7;
+            expect(ss::static_input_digests(s) == recorded, what + " changes no recorded input");
+            unchanged(what);
+        }
+        s.defaults["engine.added_later"] = 7;
+        s.effective_values["engine"]["added_later"] = 8;
+        expect(ss::static_input_digests(s) != recorded, "the same option away from its default is a changed input");
+        s = base_with_model();
         // What a different installed build changes, and the run's own transport, is provenance, not identity.
         s.effective_values["engine"]["radiance_home"] = "/installed/other-build/radiance_home";
         unchanged("the installed runtime path");

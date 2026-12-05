@@ -20,7 +20,6 @@ from ..core import engines, paths
 from . import catalog as patch_catalog
 from . import docs as patch_docs
 from . import patchset
-from . import evidence as patch_evidence
 from . import profile_evidence
 from . import disposition as patch_disposition
 from . import rebase
@@ -92,7 +91,6 @@ class GateContext:
     intent: GateIntent
     patch_context: patch_catalog.PatchContext
     patches_dir: Path
-    resolved_base_revision: str | None = None
     catalog_path: Path | None = None
     evidence_root: Path | None = None
     external_sources_path: Path | None = None
@@ -116,9 +114,6 @@ class GateContext:
 # G4 detail line that says the evidence is the package's lightweight promotion record (QFP18, PA45)
 PROFILE_EVIDENCE_DETAIL = "tier: profile-evidence"
 DIAGNOSTIC_EVIDENCE_DETAIL = "tier: diagnostic"
-# Prefix of a G4 detail line carrying an evidence provenance note (a recorded digest or pin that differs from the
-# current one). Notes never fail a gate.
-EVIDENCE_NOTE_PREFIX = "note: "
 
 
 def gate_applies(gate_id: GateId, intent: GateIntent) -> bool:
@@ -545,8 +540,7 @@ def evaluate_evidence_gate(context: GateContext) -> GateResult:
     validated without mutating registry state.  Build keeps the existing
     ``not-required`` result as NA, while validation and promotion require an
     actual evidence result.  Build and promotion use the same qualification
-    rule; provenance notes (evidence recorded at another digest or pin) are
-    reported as PASS detail lines, never as failures.
+    rule.
     """
     if context.intent is GateIntent.PROMOTE and getattr(context, "promotion_state", "validated") == "diagnostic":
         descriptor = context.descriptor
@@ -557,10 +551,6 @@ def evaluate_evidence_gate(context: GateContext) -> GateResult:
             verdict = profile_evidence.verify(
                 context.patches_dir / descriptor.package_root,
                 patch_id=descriptor.patch_id,
-                pinned_ref=context.pinned_ref,
-                subject_digest=patch_evidence.patch_validation_subject_digest(
-                    context.patches_dir / descriptor.implementation_path
-                ),
                 tier=profile_evidence.DIAGNOSTIC_TIER,
             )
         except (OSError, ValueError) as exc:
@@ -573,8 +563,7 @@ def evaluate_evidence_gate(context: GateContext) -> GateResult:
             return GateResult(GateId.G4, GateStatus.FAIL, "evidence",
                               "patch.profile_evidence", verdict.problems)
         return GateResult(GateId.G4, GateStatus.PASS, "evidence", "patch.profile_evidence",
-                          (DIAGNOSTIC_EVIDENCE_DETAIL,
-                           *(EVIDENCE_NOTE_PREFIX + note for note in verdict.notes)))
+                          (DIAGNOSTIC_EVIDENCE_DETAIL,))
 
     try:
         framework_configuration = validation_policy.is_framework_configuration_patch(
@@ -598,7 +587,6 @@ def evaluate_evidence_gate(context: GateContext) -> GateResult:
             pinned_ref=context.pinned_ref,
             evidence_root=context.evidence_root,
             allow_legacy_grandfather=context.allow_legacy_grandfather,
-            resolved_base_revision=context.resolved_base_revision,
             assume_validated=(
                 frozenset((context.descriptor.patch_id,))
                 if context.intent is GateIntent.PROMOTE
@@ -664,15 +652,6 @@ def evaluate_evidence_gate(context: GateContext) -> GateResult:
             "patch.catalog",
             ("evidence returned malformed problems",),
         )
-    notes = getattr(status, "notes", None)
-    if not isinstance(notes, (tuple, list)) or not all(isinstance(item, str) for item in notes):
-        return GateResult(
-            GateId.G4,
-            GateStatus.BLOCKED,
-            "evidence",
-            "patch.catalog",
-            ("evidence returned malformed notes",),
-        )
     if evidence_status == "not-required":
         if context.intent in (GateIntent.VALIDATE, GateIntent.PROMOTE):
             return GateResult(
@@ -687,7 +666,7 @@ def evaluate_evidence_gate(context: GateContext) -> GateResult:
         return GateResult(
             GateId.G4, GateStatus.FAIL, "evidence", "patch.catalog", tuple(problems)
         )
-    detail = (*problems, *(EVIDENCE_NOTE_PREFIX + note for note in notes))
+    detail = tuple(problems)
     if evidence_status == "profile-evidence":
         detail = (PROFILE_EVIDENCE_DETAIL, *detail)
     return GateResult(GateId.G4, GateStatus.PASS, "evidence", "patch.catalog", detail)
@@ -708,7 +687,6 @@ def evaluate_admission_gate(context: GateContext) -> GateResult:
             catalog_path=context.catalog_path,
             patches_dir=context.patches_dir,
             pinned_ref=context.pinned_ref,
-            resolved_base_revision=context.resolved_base_revision,
             evidence_root=context.evidence_root,
             allow_legacy_grandfather=context.allow_legacy_grandfather,
         )
@@ -776,7 +754,7 @@ def evaluate_admission_gate(context: GateContext) -> GateResult:
 
 
 def evaluate_disposition_gate(context: GateContext) -> GateResult:
-    """Evaluate G6 through the revision-bound disposition coverage authority."""
+    """Evaluate G6 through the disposition coverage authority."""
     if (
         context.catalog_states is None
         or context.coverage_report is None
@@ -824,7 +802,6 @@ def evaluate_disposition_gate(context: GateContext) -> GateResult:
             all_report=dict(context.coverage_report),
             recipe_patch_ids=context.recipe_patch_ids,
             dispositions=patch_disposition.list_dispositions(context.dispositions_dir),
-            target_revision=context.target_revision,
         )
         complete = getattr(coverage, "complete", None)
         uncovered = getattr(coverage, "uncovered_patch_ids", None)

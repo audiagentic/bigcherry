@@ -861,7 +861,7 @@ int main(int argc, char** argv) {
             // reader. Re-resolve the exact launch and validate its cached
             // measured plan before mapping that trusted log identity.
             Options ingest_opts;
-            fs::path log, cache, manifest, plan_dir, binary;
+            fs::path log, cache, manifest, plan_dir;
             std::string extra;
             for (int i = 2; i < argc; ++i) {
                 const std::string arg(argv[i]);
@@ -875,8 +875,6 @@ int main(int argc, char** argv) {
                     manifest = argv[++i];
                 else if (arg == "--plan-cache")
                     plan_dir = argv[++i];
-                else if (arg == "--engine-binary")
-                    binary = argv[++i];
                 else if (arg == "--plan-extra")
                     extra = argv[++i];
                 else if (arg == "--site")
@@ -894,10 +892,10 @@ int main(int argc, char** argv) {
                 else
                     throw std::runtime_error("calibration-ingest: unknown option " + arg);
             }
-            if (log.empty() || cache.empty() || manifest.empty() || plan_dir.empty() || binary.empty() ||
+            if (log.empty() || cache.empty() || manifest.empty() || plan_dir.empty() ||
                 ingest_opts.site.empty() || extra.empty())
                 throw std::runtime_error("calibration-ingest: --from-log --calibration --manifest --plan-cache "
-                                         "--engine-binary --site --plan-extra are required");
+                                         "--site --plan-extra are required");
             // Do not invent a plan key from a filename or trust a supplied
             // raw key. Verify the exact resolved model, engine, and measured
             // plan against the strict lab manifest.
@@ -906,11 +904,9 @@ int main(int argc, char** argv) {
             const auto facts = bc::serving::detect(ingest_opts.sys_root);
             const auto resolved = bc::serving::resolve(ingest_opts, facts);
             const Json& values = resolved.values;
-            const fs::path home = values.at("engine").at("radiance_home").get<std::string>();
             const Json inputs = bc::serving::plan_key_inputs(
                 values, facts,
-                bc::serving::container_identity(values.at("engine").at("model").get<std::string>()),
-                bc::serving::engine_identity(binary, home), extra);
+                bc::serving::container_identity(values.at("engine").at("model").get<std::string>()), extra);
             const auto plan = bc::serving::plan_cache_lookup(plan_dir, inputs);
             if (!plan)
                 throw std::runtime_error("calibration-ingest: exact measured plan is absent from cache");
@@ -922,10 +918,8 @@ int main(int argc, char** argv) {
             if (!m.spec.plan.engine_memory ||
                 m.spec.intent.layout != values.at("layout").at("name").get<std::string>() ||
                 m.spec.intent.model != values.at("engine").at("model").get<std::string>() ||
-                m.spec.plan.engine_memory->model_identity != inputs.at("model").get<std::string>() ||
-                m.spec.plan.engine_memory->engine_identity != inputs.at("engine_build").get<std::string>())
-                throw std::runtime_error(
-                    "calibration-ingest: launch/model/engine identity does not match lab manifest");
+                m.spec.plan.engine_memory->model_identity != inputs.at("model").get<std::string>())
+                throw std::runtime_error("calibration-ingest: launch/model does not match lab manifest");
             std::ifstream in(manifest, std::ios::binary);
             if (!in)
                 throw std::runtime_error("calibration-ingest: cannot reread manifest");

@@ -33,15 +33,12 @@ function(bc_generate_serving_v3 generated)
   bc_add_contract_generator()
   set(src "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
   set(registry "${src}/contract/serving.toml")
-  set(fingerprint "${src}/generated/v3/contract.fingerprint")
   add_custom_command(
     OUTPUT "${generated}/serving_types.h" "${generated}/serving_codec.h"
            "${generated}/serving_codec.cpp"
     BYPRODUCTS "${generated}/serving-v3.schema.json" "${generated}/serving-fields.md"
-               "${generated}/contract.fingerprint"
     COMMAND bc_contract_gen "${registry}" "${generated}"
-    COMMAND "${CMAKE_COMMAND}" -E compare_files "${generated}/contract.fingerprint" "${fingerprint}"
-    DEPENDS bc_contract_gen "${registry}" "${fingerprint}" VERBATIM)
+    DEPENDS bc_contract_gen "${registry}" VERBATIM)
 endfunction()
 
 # The serving manifest wire is edition 3: the v2 edition is gone. The cache variable stays as the edition's recorded identity

@@ -56,10 +56,9 @@ class ProfileEvidence:
 
 
 class Verdict(NamedTuple):
-    """``problems`` disqualify the record; ``notes`` are provenance differences that do not."""
+    """``problems`` disqualify the record."""
 
     problems: tuple[str, ...]
-    notes: tuple[str, ...]
 
 
 def problems(evidence: ProfileEvidence) -> tuple[str, ...]:
@@ -129,7 +128,7 @@ def load(package_dir: Path) -> ProfileEvidence | None:
     )
 
 
-def verify(package_dir: Path, *, patch_id: str, pinned_ref: str, subject_digest: str, tier: str = TIER) -> Verdict | None:
+def verify(package_dir: Path, *, patch_id: str, tier: str = TIER) -> Verdict | None:
     """None when the package has no record; otherwise its verdict (no problems = it qualifies).
 
     ``pinned_ref`` and ``subject_digest`` are the current pin and patch digest; a record taken at another pin or
@@ -147,9 +146,4 @@ def verify(package_dir: Path, *, patch_id: str, pinned_ref: str, subject_digest:
         found.append(f"record is for {evidence.patch_id!r}")
     if not evidence.pinned.strip() or not evidence.subject_digest.strip():
         found.append("record must name the pin and patch digest it was taken at")
-    notes: list[str] = []
-    if evidence.pinned != pinned_ref:
-        notes.append(f"evidence recorded at pin {evidence.pinned} (now {pinned_ref})")
-    if evidence.subject_digest != subject_digest:
-        notes.append(f"evidence recorded at patch digest {evidence.subject_digest[:12]} (now {subject_digest[:12]})")
-    return Verdict(tuple(found), tuple(notes))
+    return Verdict(tuple(found))

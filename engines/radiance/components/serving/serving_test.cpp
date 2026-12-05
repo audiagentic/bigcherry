@@ -986,7 +986,7 @@ void measured_plan_cache(Fixture& t) {
     // the plan feeds (host KV tier, headroom) nor where the engine listens or lives (port, runtime home, model
     // path).
     const auto r = tresolve(t.standard(), t.facts);
-    const Json k = sv::plan_key_inputs(r.values, t.facts, id, eid, "");
+    const Json k = sv::plan_key_inputs(r.values, t.facts, id, "");
     assert(k.at("card").at("arch") == "gfx1201" && k.at("card").at("vram_total_mib") == 32624);
     assert(k.at("layout") == "flashnext-4gpu");
     for (const char* absent : {"prefix_cache_mib", "host_headroom_mib", "port", "radiance_home", "model"})
@@ -997,7 +997,7 @@ void measured_plan_cache(Fixture& t) {
     const auto worker = t.file("engine/runtime-home/helpers/r3_moe_worker", "helper-binary-v1");
     Json native_values = r.values;
     native_values["engine"]["radiance_home"] = (t.root / "engine/runtime-home").string();
-    const Json native_key = sv::plan_key_inputs(native_values, t.facts, id, eid, "", &native);
+    const Json native_key = sv::plan_key_inputs(native_values, t.facts, id, "", &native);
     assert(native_key.at("cache_version") == 5 && native_key.at("native_config").at("sha256") == native.sha256() &&
            native_key.at("native_config").at("resolution_root") == t.root.string());
     assert(native_key.at("native_config").at("rank_devices").size() == r.values.at("layout").at("engine_cards").size() +
@@ -1014,74 +1014,46 @@ void measured_plan_cache(Fixture& t) {
         const Resolved changed = tresolve(t.standard(), live);
         Json changed_native_values = changed.values;
         changed_native_values["engine"]["radiance_home"] = native_values.at("engine").at("radiance_home");
-        assert(sv::plan_key_inputs(changed_native_values, live, id, eid, "", &native) == native_key);
-        assert(sv::plan_key_inputs(changed.values, live, id, eid, "") == k);
+        assert(sv::plan_key_inputs(changed_native_values, live, id, "", &native) == native_key);
+        assert(sv::plan_key_inputs(changed.values, live, id, "") == k);
         // Physical VRAM capacity, unlike availability, genuinely changes the
         // card's identity and must invalidate this exact key.
         live["gpus"][2]["vram_total_mib"] = live["gpus"][2].at("vram_total_mib").get<int64_t>() - 1;
-        assert(sv::plan_key_inputs(native_values, live, id, eid, "", &native) != native_key);
-    }
-    // Native helper build identity must also hash in bounded memory. All
-    // helper-based native layouts bind this digest in their frozen key.
-    {
-        const fs::path large_worker = t.file("engine/runtime-home/helpers/r3_moe_worker",
-                                             std::string(32u * 1024u * 1024u, 'h'));
-        const Json expected_key = sv::plan_key_inputs(native_values, t.facts, id, eid, "", &native);
-        const pid_t child = ::fork();
-        assert(child >= 0);
-        if (child == 0) {
-            size_t pages = 0;
-            std::ifstream("/proc/self/statm") >> pages;
-            struct rlimit limit{};
-            if (pages == 0 || ::getrlimit(RLIMIT_AS, &limit) != 0) _exit(2);
-            const rlim_t extra = static_cast<rlim_t>(fs::file_size(large_worker) / 8);
-            const rlim_t requested = static_cast<rlim_t>(pages) * static_cast<rlim_t>(::sysconf(_SC_PAGESIZE)) + extra;
-            limit.rlim_cur = limit.rlim_max == RLIM_INFINITY ? requested : std::min(requested, limit.rlim_max);
-            if (::setrlimit(RLIMIT_AS, &limit) != 0) _exit(3);
-            try {
-                _exit(sv::plan_key_inputs(native_values, t.facts, id, eid, "", &native) == expected_key ? 0 : 4);
-            } catch (...) {
-                _exit(5);
-            }
-        }
-        int status = 0;
-        assert(::waitpid(child, &status, 0) == child);
-        assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
-        write(worker, "helper-binary-v1");
+        assert(sv::plan_key_inputs(native_values, live, id, "", &native) != native_key);
     }
     Json reordered_values = native_values;
     assert(reordered_values.at("layout").at("helper_cards").size() > 1);
     std::swap(reordered_values["layout"]["helper_cards"][0],
               reordered_values["layout"]["helper_cards"][1]);
-    assert(sv::plan_key(sv::plan_key_inputs(reordered_values, t.facts, id, eid, "", &native)) !=
+    assert(sv::plan_key(sv::plan_key_inputs(reordered_values, t.facts, id, "", &native)) !=
            sv::plan_key(native_key));
     assert(sv::plan_key(native_key) != sv::plan_key(k));
     const auto other_root = t.root / "other-root";
     std::filesystem::create_directories(other_root);
     const auto same_bytes_other_root = sv::NativeConfigSnapshot::read(native_file, other_root);
-    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, eid, "", &same_bytes_other_root)) !=
+    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, "", &same_bytes_other_root)) !=
            sv::plan_key(native_key));
-    write(worker, "helper-binary-v2");
-    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, eid, "", &native)) !=
+    write(worker, "helper-binary-v2");   // a rebuilt helper keeps the key: no build is part of it
+    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, "", &native)) ==
            sv::plan_key(native_key));
     Json v = r.values;
     for (const char* moved : {"prefix_cache_mib", "host_headroom_mib", "port"}) {
         v = r.values;
         v["engine"][moved] = 1;
-        assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, eid, "")) == sv::plan_key(k));
+        assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "")) == sv::plan_key(k));
     }
     v = r.values;
     v["engine"]["host_pool_mib"] =
         1; // the plan echoes the pool: a plan measured under another pool is another plan
-    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, eid, "")) != sv::plan_key(k));
+    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "")) != sv::plan_key(k));
     v = r.values;
     v["engine"]["checkpoint_interval"] = 2048;
-    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, eid, "")) != sv::plan_key(k));
+    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "")) != sv::plan_key(k));
     // Engine arguments passed through verbatim can change the plan, so they are part of the key.
-    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, eid, "--kv-resident 65536")) !=
+    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536")) !=
            sv::plan_key(k));
-    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, eid, "--kv-resident 65536")) ==
-           sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, eid, "--kv-resident 65536")));
+    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536")) ==
+           sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536")));
     // Every launcher setting that reaches the engine changes the key (a plan is never found for another
     // configuration); only the port, the runtime-home and model paths and the memory outputs the plan feeds do
     // not.
@@ -1107,7 +1079,7 @@ void measured_plan_cache(Fixture& t) {
             opts.sets = {std::string(key) + "=" + value};
             try {
                 const auto changed = tresolve(opts, t.facts);
-                if (sv::plan_key(sv::plan_key_inputs(changed.values, t.facts, id, eid, "")) == base_key)
+                if (sv::plan_key(sv::plan_key_inputs(changed.values, t.facts, id, "")) == base_key)
                     throw std::runtime_error(std::string("the plan key ignores ") + key);
             } catch (const std::exception& e) {
                 // a value the schema refuses is no configuration at all; every other change must move the key
@@ -1120,7 +1092,7 @@ void measured_plan_cache(Fixture& t) {
         for (const auto& [key, value] : same) {
             auto opts = t.standard();
             opts.sets = {std::string(key) + "=" + value};
-            assert(sv::plan_key(sv::plan_key_inputs(tresolve(opts, t.facts).values, t.facts, id, eid, "")) ==
+            assert(sv::plan_key(sv::plan_key_inputs(tresolve(opts, t.facts).values, t.facts, id, "")) ==
                    base_key);
         }
     }
@@ -1135,7 +1107,7 @@ void measured_plan_cache(Fixture& t) {
         const auto recorded = tresolve(opts, t.facts, &stated);
         assert(recorded.values.at("engine").at("kv_cache_method") == "copy-all");
         assert(recorded.provenance.at("engine.kv_cache_method").at("origin") == "native");
-        assert(sv::plan_key(sv::plan_key_inputs(recorded.values, t.facts, id, eid, "")) != std::string());
+        assert(sv::plan_key(sv::plan_key_inputs(recorded.values, t.facts, id, "")) != std::string());
         opts.sets = {"engine.kv_cache_method=\"copy-all\""};
         for (const char* authored : {"copy-all", ""}) {   // beside the YAML's own, and with the YAML silent
             stated.kv_cache_method = authored;
@@ -1991,7 +1963,11 @@ void session_engine_plan(Fixture& t) {
         changed_build.engine_binary = t.root / "changed-native-engine";
         fs::copy_file(BC_FAKE_ENGINE, changed_build.engine_binary);
         std::ofstream(changed_build.engine_binary, std::ios::binary | std::ios::app) << '\n';
-        refuse_stored(changed_build, "engine, kernels or helper build changed");
+        {   // a rebuilt engine replays the same stored bytes: no build identity is compared
+            const auto replayed = ss::replay_stored_manifest(changed_build, gated_run, stored_hooks);
+            assert(replayed.stored_sha256 == bc::serving::file_sha256(original_manifest) && replay_admissions == 1);
+            replay_admissions = 0;
+        }
         auto wrong_root = replay;
         wrong_root.native_admission->resolution_root = t.root;
         refuse_stored(wrong_root, "requested resolution root differs");
@@ -2042,9 +2018,9 @@ void session_engine_plan(Fixture& t) {
         assert(replay_inspections == 2 && replay_admissions == 1 && !fs::exists(later_run / "measurement-attempts"));
         fs::remove(native_yaml);
 
-        // A start under a DIFFERENT engine build still reuses the stored measurement: no measuring engine runs,
-        // the stored plan is sealed again under the current build (draft and measured writers), the old build's
-        // identity is kept as provenance, and the new manifest replaces the stored one.
+        // A start from ANOTHER runtime home still reuses the stored measurement: no replay is attempted (the stored
+        // bytes name the old home) and no measuring engine runs; it is sealed again with this start's paths, the old
+        // build's identity is kept as provenance, and the new manifest replaces the stored one.
         const fs::path rebuilt_run = run / "native-rebuilt-start";
         fs::create_directories(rebuilt_run);
         std::ofstream(native_yaml, std::ios::binary) << native_yaml_bytes;
@@ -2062,7 +2038,7 @@ void session_engine_plan(Fixture& t) {
         const std::vector<std::string> carried_roles(inspector_roles.begin() + static_cast<long>(roles_before),
                                                      inspector_roles.end());
         assert(!carried.summary.contains("replay") && carried.manifest.parent_path() == rebuilt_run);
-        assert(carried.plan_reuse.at("outcome") == "live_admission_refused" && carried.phase_ms.contains("measure"));
+        assert(carried.plan_reuse.at("outcome") == "carried" && carried.phase_ms.contains("measure"));
         assert(std::find(carried_roles.begin(), carried_roles.end(), "native v3 measuring engine") ==
                    carried_roles.end() &&
                carried_roles.size() == 2);   // the two inspectors only: the plan is sealed again in the owner
@@ -2101,9 +2077,8 @@ void session_engine_plan(Fixture& t) {
             fs::remove(native_yaml);
         }
 
-        // The same release installed in a SECOND prefix, the first prefix since removed: the engine and runtime home
-        // hold the same bytes, only where they live differs. That is decided up front from the engine identity: no
-        // replay is attempted (it would refuse for the paths the stored manifest embeds), the one reuse line names
+        // The same release installed in a SECOND prefix, the first prefix since removed. That is decided up front
+        // from the runtime home: no replay is attempted (it would refuse for the paths the stored manifest embeds), the one reuse line names
         // the carry, no measuring engine runs, and the stored measurement is sealed again under this prefix.
         {
             const auto entry_before = ss::read_stored_index(cache_tripwire);

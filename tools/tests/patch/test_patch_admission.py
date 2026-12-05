@@ -94,20 +94,6 @@ class TestPatchAdmission(unittest.TestCase):
             self.assertEqual(result.status, "escape-hatch")
             self.assertTrue(result.warnings)
 
-    def test_evidence_with_provenance_notes_is_admitted_without_warnings(self):
-        from bigcherry.patch import evidence as patch_evidence
-        noted = patch_evidence.EvidenceCheck(
-            "validated-evidence", notes=("evidence recorded at pin old-pin (now pin)",),
-        )
-        with mock.patch.object(patch_admission, "_has_non_grandfathered_eligible", return_value=True), \
-             mock.patch.object(patch_admission.patch_catalog, "validation_evidence_statuses",
-                               return_value={"0001_test": noted}) as statuses:
-            result = patch_admission.admit("llamacpp", ["0001_test"], pinned_ref="pin")
-        self.assertNotIn("carry_forward", statuses.call_args.kwargs)
-        self.assertTrue(result.admissible)
-        self.assertEqual(result.status, "admitted")
-        self.assertEqual(result.warnings, ())
-
     def test_ineligible_evidence_is_still_rejected(self):
         from bigcherry.patch import evidence as patch_evidence
         ineligible = patch_evidence.EvidenceCheck("missing-or-stale", ("correctness did not pass",))
@@ -129,20 +115,6 @@ class EvidenceGateNoteTests(unittest.TestCase):
             result = gates.evaluate_evidence_gate(context)
         self.assertNotIn("carry_forward", statuses.call_args.kwargs)
         return result
-
-    def test_build_and_promote_pass_with_notes_as_detail(self):
-        from bigcherry.patch import evidence as patch_evidence, gates
-        check = patch_evidence.EvidenceCheck(
-            "validated-evidence", notes=("evidence recorded at pin v1.16.0 (now v1.17.0)",),
-        )
-        for intent in (gates.GateIntent.BUILD, gates.GateIntent.PROMOTE):
-            with self.subTest(intent=intent):
-                result = self._g4(intent, check)
-                self.assertEqual(result.status, gates.GateStatus.PASS)
-                self.assertEqual(
-                    result.detail,
-                    (gates.EVIDENCE_NOTE_PREFIX + "evidence recorded at pin v1.16.0 (now v1.17.0)",),
-                )
 
     def test_carried_forward_is_no_longer_a_recognized_status(self):
         from bigcherry.patch import evidence as patch_evidence, gates

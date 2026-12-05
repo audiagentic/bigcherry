@@ -475,9 +475,8 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
             fail("the native measured plan is missing its exact key or owner measurement receipt");
         const std::string model_id = container_identity(in.resolved.values.at("engine").at("model").get<std::string>());
         const fs::path home = in.resolved.values.at("engine").at("radiance_home").get<std::string>();
-        const std::string build_id = engine_identity(in.engine_binary, home);
         const Json expected = plan_key_inputs(in.resolved.values, in.resolved.facts,
-                                              model_id, build_id, in.plan_engine_args, &*in.native_config);
+                                              model_id, in.plan_engine_args, &*in.native_config);
         if (key != expected)
             fail("the measured plan key differs from the resolved native YAML, root or ordered device identity");
         if (in.measured->plan.key != plan_key(key))
@@ -535,7 +534,9 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     if (in.measured)
         spec["plan"]["engine_memory"] = {{"cache_version", 1}, {"cache_key", sha_hex_of_zero()},
                                          {"model_identity", in.measured->key_inputs.at("model")},
-                                         {"engine_identity", in.measured->key_inputs.at("engine_build")},
+                                         // a record: which build measured
+                                         {"engine_identity", engine_identity(in.engine_binary,
+                                              in.resolved.values.at("engine").at("radiance_home").get<std::string>())},
                                          {"expected", in.measured->plan.plan_json}};
     // A trace-only lab experiment changes no calibrated quantities: derive
     // from the identical narrow production key and strict record checks.
@@ -693,7 +694,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     if (request.unmeasured) {
         if (!request.expected_plan_key.empty()) {
             const Json effective_key = plan_key_inputs(v, facts, container_identity(model),
-                                                       engine_identity(request.engine_binary, home), request.plan_extra,
+                                                       request.plan_extra,
                                                        &*request.snapshot);
             if (plan_key(effective_key) != request.expected_plan_key)
                 throw std::runtime_error("the effective measuring-manifest inputs differ from the session's frozen plan key");
@@ -717,7 +718,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         return outcome;
     }
     const auto key_inputs = plan_key_inputs(v, facts, container_identity(model),
-                                            engine_identity(request.engine_binary, home), request.plan_extra,
+                                                       request.plan_extra,
                                             &*request.snapshot);
     // A v3 owner pins the same native key at draft, measurement and measured-cache read. Check it before touching or
     // publishing any cache entry so a changed resolver input cannot reuse the attempt.

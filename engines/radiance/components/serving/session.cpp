@@ -3437,6 +3437,7 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeCo
         throw PlanFailed("named CONFIG differs from the effective selected config: " + name);
     StaticResolutionInputs static_inputs;
     static_inputs.effective_values = values;
+    static_inputs.defaults = schema_defaults();
     // Preserve operator CLI overrides separately from measured-derived values.
     // RSC12's named layout selection already appears in effective_values.
     for (const std::string& set : in.options.sets) {
@@ -3710,17 +3711,15 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             std::cerr << plan_reuse_line(reuse) << '\n';
         } else if (reuse.outcome == PlanReuseOutcome::hit) {
             const fs::path saved = reuse.manifest;
-            // A stored manifest embeds the paths of the runtime home that wrote it, and replay runs exactly those
-            // bytes. The same release (same engine identity, already computed above for this start) installed
-            // elsewhere cannot replay them, and the home they name may be gone: that is decided here, not found
-            // by a refusal. Its measurement is path-free and is sealed again under this build. The same holds for
-            // a live-heat file this start would not write (another run directory's): replay would write there.
+            // A stored manifest embeds the runtime home that wrote it, and replay runs exactly those bytes. From
+            // another home they cannot be replayed, and the one they name may be gone: that is decided here, not
+            // found by a refusal. The measurement is path-free and is sealed again with this start's paths. The
+            // same holds for a live-heat file this start would not write (another run directory's).
             auto loaded = load_carried_measurement(saved);
             const fs::path heat_now = native_resolved.values.contains("handoff")
                 ? fs::path(native_resolved.values.at("handoff").value("histogram", std::string{})) : fs::path{};
             const bool elsewhere = loaded.carried &&
-                ((loaded.carried->engine_identity == matched_engine_identity &&
-                  fs::weakly_canonical(loaded.carried->runtime_home) != frozen_runtime_home) ||
+                (fs::weakly_canonical(loaded.carried->runtime_home) != frozen_runtime_home ||
                  (!loaded.carried->histogram.empty() &&
                   fs::weakly_canonical(loaded.carried->histogram) != fs::weakly_canonical(heat_now)));
             if (elsewhere) {
@@ -3741,15 +3740,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 reused.phase_ms = phases;
                 return reused;
             } catch (const PlanFailed& refused) {
-                // Nothing was admitted or started yet (power admission is replay's last step). The stored
-                // manifest is bound to the build that wrote it; its measurement is not: seal that again under
-                // this build, or measure when it cannot be carried.
+                // Nothing was admitted or started yet (power admission is replay's last step): seal the
+                // stored measurement again, or measure when it cannot be carried.
                 reuse.outcome = PlanReuseOutcome::live_admission_refused;
                 reuse.detail = refused.what();
                 carried = std::move(loaded.carried);
                 if (carried) {
                     std::cerr << "bc-serve: stored plan not replayable (live admission refused: " << refused.what()
-                              << "); reusing its measurement under this build\n";
+                              << "); sealing its measurement again\n";
                 } else {
                     reuse.outcome = PlanReuseOutcome::carried_plan_unusable;
                     reuse.detail = loaded.reason + " (replay refused: " + refused.what() + ")";
@@ -3771,7 +3769,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         throw PlanFailed("native v3 measurement requires durable power admission and the owner stop gate");
     const Json initial_key = plan_key_inputs(
         native_resolved.values, facts, container_identity(v.at("engine").at("model").get<std::string>()),
-        matched_engine_identity, "budgets: default", &snapshot);
+        "budgets: default", &snapshot);
     // What every manifest write of this start shares: the config as the inspector parsed it from the sealed YAML bytes, the
     // snapshot, the matched parser's settings and the frozen engine.
     NativeWriterRequest writer_base;
@@ -3843,11 +3841,11 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("native v3 helper selection changed before measurement");
         const Json frozen_key = plan_key_inputs(
             round_values, round_facts, initial_key.at("model").get<std::string>(),
-            engine_identity(engine, frozen_runtime_home), "budgets: default", &snapshot);
+            "budgets: default", &snapshot);
         Json static_key = frozen_key;
         static_key["engine"]["host_pool_mib"] = initial_pool;
         static_key["host_kv_tier_staged"] = initial_key.at("host_kv_tier_staged");  // an auto-off round drops it
-        if (static_key != initial_key)
+        if (static_key != initial_key || engine_identity(engine, frozen_runtime_home) != matched_engine_identity)
             throw PlanFailed("native v3 static plan inputs changed before measurement: " + key_differences(initial_key, static_key));
 
         const std::string attempt_id = new_instance_id();
@@ -3987,8 +3985,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const Json after_key = plan_key_inputs(
             after_resolve.values, after_facts,
             container_identity(after_resolve.values.at("engine").at("model").get<std::string>()),
-            engine_identity(engine, frozen_runtime_home), "budgets: default", &snapshot);
-        if (plan_key(after_key) != plan_key(frozen_key))
+            "budgets: default", &snapshot);
+        if (plan_key(after_key) != plan_key(frozen_key) ||
+            engine_identity(engine, frozen_runtime_home) != matched_engine_identity)
             throw PlanFailed("native v3 plan inputs, native snapshot, model or engine build changed during "
                              "measurement; refusing to publish or re-key the result: " +
                              key_differences(frozen_key, after_key));
@@ -4111,7 +4110,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("native v3 measured serving artifact differs from the matched parser's engine settings");
         const fs::path final_home = final_spec.processes.engine.runtime.radiance_home;
         if (fs::canonical(final_home) != frozen_runtime_home ||
-            engine_identity(engine, frozen_runtime_home) != frozen_key.at("engine_build").get<std::string>() ||
+            engine_identity(engine, frozen_runtime_home) != matched_engine_identity ||
             (!handoff.empty() && complete_file_identity(helper_binary) != helper_identity))
             throw PlanFailed("native v3 measured serving artifact changed the frozen runtime home or engine build");
         if (!final_spec.plan.engine_memory)
@@ -4120,7 +4119,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         // intentionally distinct from the operational owner-cache key used for this measurement.
         if (v2::encode(final_spec.plan.engine_memory->expected) != owned.plan_json ||
             final_spec.plan.engine_memory->model_identity != frozen_key.at("model").get<std::string>() ||
-            final_spec.plan.engine_memory->engine_identity != frozen_key.at("engine_build").get<std::string>() ||
+            final_spec.plan.engine_memory->engine_identity != matched_engine_identity ||
             !final_spec.plan.resource_inputs ||
             final_spec.plan.resource_inputs->resident_other_bytes != decoded_ranks.resident_other_bytes)
             throw PlanFailed("native v3 measured serving artifact changed the owner plan or frozen model/build identities");
@@ -4281,10 +4280,10 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     // S8 allocations are authenticated artifacts, never operator --sets.
     const Json fresh = detect(in.options.sys_root);
     Resolved resolved = resolve(in.options, fresh);
-    evidence.engine_identity = engine_identity(engine, native_runtime_home);
-    if (evidence.engine_identity != m.spec.plan.engine_memory->engine_identity)
-        throw ReplayFailed(ReplayRefusal::build,
-                           "replay: engine, kernels or helper build changed");
+    // What is on disk now; compared again before the children start.
+    const std::string build_at_admission = engine_identity(engine, native_runtime_home);
+    const std::string helper_at_admission =
+        m.spec.processes.helpers.empty() ? std::string{} : complete_file_identity(helper_binary);
     const auto& e = resolved.values.at("engine");
     if (fs::canonical(e.at("radiance_home").get<std::string>()) != native_runtime_home)
         throw PlanFailed("replay: native runtime home differs from the current configuration");
@@ -4344,7 +4343,6 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
             "replay: lab experiment requires RSC12 static input-key verification, not available here");
     const BuiltManifest draft_manifest = build_manifest(draft);
 
-    evidence.producer_sha256 = draft.producer_sha256;
     evidence.model_identity = container_identity(m.spec.intent.model);
     evidence.fresh_facts = fresh;
     evidence.effective_spec = draft_manifest.document.at("spec");
@@ -4382,7 +4380,6 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
                 ReplayRefusal::execution_projection,
                 "replay: RSC12 static resolution key changed (config, inputs, calibration or power)");
     }
-    std::string native_helper_build;
     uint64_t native_helper_resident_mib = 0;
     if (!bound || !bound->native_measurement || !current_config)
         throw ReplayFailed(ReplayRefusal::missing_gate,
@@ -4392,34 +4389,27 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     check_native_helper_roles(accepted, current_config->manifest.at("process_helpers"),
                               current.at("layout").at("engine_cards").get<std::vector<std::string>>(),
                               accepted.spec.handoff ? accepted.spec.handoff->transport.shm : std::string{});
-    // The attestation binds the original static selection. The owner receipt key
-    // instead binds the exact pool whose measured result the manifest embeds.
-    Json measured_values = current;
-    measured_values["engine"]["host_pool_mib"] = accepted.spec.resources.host.pool_mib;
-    const Json key_inputs = plan_key_inputs(measured_values, facts, evidence.model_identity,
-                                            evidence.engine_identity, "budgets: default", &*native_snapshot);
-    native_helper_build = key_inputs.at("native_config").value("helper_build", std::string{});
-    const auto owner_dir = stored.parent_path() / "measurement-attempts" / receipt.attempt_id / "plan-cache";
-    const auto cached = plan_cache_lookup(owner_dir, key_inputs);
-    if (!cached || !cached->owner || cached->owner->attempt_id != receipt.attempt_id ||
-        cached->owner_sha256 != receipt.sha256 ||
-        v2::encode(accepted.spec.plan.engine_memory->expected) != cached->plan_json ||
-        (cached->resident.helpers_mib > 0) != !accepted.spec.processes.helpers.empty() ||
+    // The attestation binds the static selection; the owner entry it names holds what was measured.
+    const CarriedLoad measured = load_carried_measurement(stored);
+    if (!measured.carried || measured.carried->attempt != receipt.attempt_id ||
+        v2::encode(accepted.spec.plan.engine_memory->expected) != measured.carried->plan_json ||
+        (measured.carried->resident.helpers_mib > 0) != !accepted.spec.processes.helpers.empty() ||
         !accepted.spec.plan.resource_inputs)
         throw ReplayFailed(ReplayRefusal::bytes_or_digest,
-                           "replay: native owner measurement no longer matches the exact final manifest");
-    native_helper_resident_mib = cached->resident.helpers_mib;
-    const auto ranks = decode_engine_rank_demand(cached->rank_demand, accepted.spec.processes.engine.device.gpus,
+                           "replay: native owner measurement no longer matches the exact final manifest" +
+                               (measured.carried ? std::string{} : " (" + measured.reason + ")"));
+    native_helper_resident_mib = measured.carried->resident.helpers_mib;
+    const auto ranks = decode_engine_rank_demand(measured.carried->rank_demand, accepted.spec.processes.engine.device.gpus,
                                                  "stored native owner rank demand");
+    const auto plan = decode_engine_plan(measured.carried->plan_json, "stored native owner plan");
     if (accepted.spec.plan.resource_inputs->resident_other_bytes != ranks.resident_other_bytes ||
-        cached->plan.vram.cards.size() != ranks.gpu.size())
+        plan.vram.cards.size() != ranks.gpu.size())
         throw ReplayFailed(ReplayRefusal::bytes_or_digest,
                            "replay: native owner resident or rank facts differ from the final manifest");
     for (size_t i = 0; i < ranks.gpu.size(); ++i)
-        if (cached->plan.vram.cards[i].free != ranks.gpu[i].claimable_bytes)
+        if (plan.vram.cards[i].free != ranks.gpu[i].claimable_bytes)
             throw ReplayFailed(ReplayRefusal::bytes_or_digest,
                                "replay: native owner rank facts disagree with the measured plan");
-
     v2::P1LiveRoom room{};
     if (given.replay_live_room) {
         room = given.replay_live_room.require("session.replay.live_room", accepted, facts);
@@ -4445,8 +4435,8 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
             throw ReplayFailed(ReplayRefusal::calibration, error.what());
         }
     }();
-    const v2::Status renewed = verify_stored_s8(accepted, *current_config, facts, room, issued, engine,
-                                                helper_binary, static_cast<int64_t>(std::time(nullptr)));
+    const v2::Status renewed = verify_stored_s8(accepted, *current_config, facts, room, issued,
+                                                static_cast<int64_t>(std::time(nullptr)));
     if (renewed)
         throw ReplayFailed(ReplayRefusal::calibration, v2::render_human("bc-serve replay S8", *renewed));
 
@@ -4489,9 +4479,9 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     out.native_launch->root.require_matches(native_snapshot->resolution_root());
     out.native_helper_resident_mib = native_helper_resident_mib;
     if (fs::canonical(home) != native_runtime_home ||
-        engine_identity(engine, native_runtime_home) != evidence.engine_identity)
-        throw PlanFailed("replay: native parser or build differs from the stored engine inputs");
-    if (!native_helper_build.empty() && file_sha256(helper_binary) != native_helper_build)
+        engine_identity(engine, native_runtime_home) != build_at_admission)
+        throw PlanFailed("replay: engine or runtime build changed during admission");
+    if (!helper_at_admission.empty() && complete_file_identity(helper_binary) != helper_at_admission)
         throw PlanFailed("replay: native helper build changed during admission");
     out.helpers = helper_starts({current_config->manifest.at("process_helpers"), facts}, native_runtime_home,
                                 fs::absolute(helper_binary), accepted, false);

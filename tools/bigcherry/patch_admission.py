@@ -108,7 +108,6 @@ def admit(
     catalog_path: Path | None = None,
     patches_dir: Path | None = None,
     pinned_ref: str | None = None,
-    resolved_base_revision: str | None = None,
     evidence_root: Path | None = None,
     allow_stale_validation_evidence: bool = False,
     allow_legacy_grandfather: bool = True,
@@ -125,7 +124,6 @@ def admit(
         ids, catalog_path=catalog_path, patches_dir=patches_dir,
         pinned_ref=pinned_ref, evidence_root=evidence_root,
         allow_legacy_grandfather=allow_legacy_grandfather,
-        resolved_base_revision=resolved_base_revision,
         default_validation_architectures=DEFAULT_VALIDATION_ARCHITECTURES,
     )
     failures = tuple(

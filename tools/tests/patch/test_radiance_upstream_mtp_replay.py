@@ -1,39 +1,47 @@
-"""Card-free proof of Radiance 2.2's production MTP replay callback and host invariants.
+"""Card-free proof of Radiance's production MTP replay callback and host invariants.
 
-This tests the real ABI43/44 architecture callback extracted from the exact candidate source.
+This tests the real architecture callback extracted from the pinned source.
 The C++ fixture supplies stand-in model fields, but compiles the unmodified upstream
 pass-key callback with its actual host-pure prefill split/grid header. The effective
 RadArgs launch contract is independently exercised by upstream runtime_test.cpp.
 """
 from __future__ import annotations
 
+import atexit
 import ctypes
-import os
+import functools
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[3]
-SOURCE_SHA = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
+sys.path.insert(0, str(REPO / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _vtp_promotion_support import CANDIDATE_COMMIT  # noqa: E402
+from test_vtp14_n1_rank_code_selection import radiance_checkout  # noqa: E402
+
 REL = "arch/qwen4exp_fp8/qwen4exp_fp8.cpp"
+#: what the callback compiles against and what the host invariants read
+SOURCES = ("abi", "arch/qwen4exp_fp8", "core", "libr4d/r4d_attn_prefill_split.h")
 
 
+@functools.lru_cache(maxsize=None)
 def _source() -> Path:
-    configured = os.environ.get("RADIANCE_CANDIDATE_SRC")
-    if not configured:
-        pytest.skip("RADIANCE_CANDIDATE_SRC must name the exact 2.2 candidate source")
-    src = Path(configured)
-    if not (src / REL).is_file():
-        pytest.skip("Radiance candidate source not available")
-    sha = subprocess.check_output(["git", "-C", str(src), "rev-parse", "HEAD"], text=True).strip()
-    assert sha == SOURCE_SHA, f"reviewed a different source: {sha}"
-    return src
+    checkout = radiance_checkout()
+    if checkout is None:
+        pytest.skip("no radiance checkout with the pinned revision; set RADIANCE_SRC")
+    temp = tempfile.TemporaryDirectory()
+    atexit.register(temp.cleanup)
+    archive = subprocess.check_output(["git", "-C", str(checkout), "archive", CANDIDATE_COMMIT, "--", *SOURCES])
+    subprocess.run(["tar", "-x", "-C", temp.name], input=archive, check=True)
+    return Path(temp.name)
 
 
-# No copy of the old rad0013 callback: extract the actual version-2.2 function.
+# No copy of the old rad0013 callback: extract the actual upstream function.
 PREFIX = r"""
 #include <algorithm>
 #include <cstdint>

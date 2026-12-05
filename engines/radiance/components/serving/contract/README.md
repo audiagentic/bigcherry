@@ -7,7 +7,6 @@ JSON Schema and the field reference. What is committed is the contract's identit
 
 | Committed file | What |
 |---|---|
-| `../generated/v3/contract.fingerprint` | Two lines: `schema sha256:...` and `semantics sha256:...` (below). The build compares the generated fingerprint with this file and fails on a difference. |
 | `docs/design/serving-manifest-v2/serving-manifest.v3.schema.json` | The JSON Schema 2020-12 (identical bytes to the generated `serving-v3.schema.json`). |
 | `docs/design/serving-manifest-v2/serving-fields.md` | The field reference (identical to the generated `serving-fields.md`). |
 
@@ -15,30 +14,21 @@ Generated, not committed: `serving_types.h` (the typed model, `bc::serving::v2` 
 with wire-name tables, `kFields`), `serving_codec.h` and `serving_codec.cpp` (one strict decoder per struct and `apply()` for
 each patch def).
 
-Two fingerprints, both pinned in `serving_types.h` (`kFingerprint`, `kSemanticFingerprint`):
+There is no whole-schema hash. A change matters only to what reads the changed field: the strict reader, the generated
+codec and `kFields` are built from this registry, release tooling compares the edition and the shipped binaries, and the
+closed-contract rules (spec §8: what needs a new edition) are held by review and the reader's conformance tests. A new
+optional field leaves every stored manifest readable.
 
-- **schema**: the RFC 8785 JCS SHA-256 of the validation schema with the annotation keywords (`title`, `description`,
-  `$comment`, `examples`, `default`, `deprecated`, `readOnly`, `writeOnly`) removed from *schema positions only*: the
-  walk enters subschemas (`properties`, `items`, `allOf`, `if`, ...) and never literal instance data, so a change to an
-  object-valued `const` or `enum` changes it. It identifies what validates.
-- **semantics**: the same schema plus the declared contract data the schema does not express: the contract identity
-  (`api_version`, `kind`, `contract_version`, which the loader also requires to equal the `/apiVersion`, `/kind` and
-  `/metadata/contract_version` consts), every field's provenance class, the lifecycle, the Radiance bindings
-  (`radiance_option`, `radiance_config`), the reader's error codes (`error_class`, `mismatch`) and the calibration key
-  order. It identifies the declared v1 contract. C++ names and docs are excluded (renaming generated code is not a wire
-  change, and a consumer would not compile).
-
-The contract is closed (spec §8): a change to either fingerprint is a new edition. Correcting documentation changes
-neither and is allowed. The fingerprints identify declared contract data, not behaviour: the frozen procedures (JCS
-digest, provenance coverage and inheritance, semantic checks, native binding behaviour; spec §3, §7, §8) are held by
-the reader's conformance tests and reviewed implementation, not by these hashes.
+A defaulted option added later also stales nothing: a member equal to its default counts as absent in the stored-plan key
+and its recorded inputs, in the plan-cache key (the resolver's `schema_defaults()`), and in the replay's execution
+projection (the registry `default`). So give a new setting a default that means what its absence meant, and never change
+what an existing default means without expecting stored plans to be sealed again.
 
 ## Regenerate
 
 ```
 cmake --build <serving build> --target bc_contract_gen
 <serving build>/bc_contract_gen engines/radiance/components/serving/contract/serving.toml <out dir>
-cp <out dir>/contract.fingerprint engines/radiance/components/serving/generated/v3/contract.fingerprint
 cp <out dir>/serving-v3.schema.json docs/design/serving-manifest-v2/serving-manifest.v3.schema.json
 cp <out dir>/serving-fields.md docs/design/serving-manifest-v2/serving-fields.md
 ```
@@ -86,8 +76,7 @@ refused. Every table's keys are closed: an unknown key is refused, naming it.
     (spec §7, §11 amendment 9) and where it comes from, `radiance:Config.<member>` (must equal the field's own
     `radiance_config`) or `setting:R3_<NAME>`. `bc_contract_gen RADIANCE_SRC COMPONENT_TOML...` and `bc_contract_check`
     compare the value with the `Config` initialiser in `core/rad_core.h` or the setting's `default` and fail on any
-    difference; an initialiser that is not a simple literal is no source, so such a field has no default. The default
-    is a schema annotation (the validation fingerprint ignores it) and part of the semantic fingerprint.
+    difference; an initialiser that is not a simple literal is no source, so such a field has no default.
   - `error_class`: the decoder's code for every fault in this subtree (`provenance_invalid`, `calibration_invalid`,
     `ownership_mismatch`, `plan_mismatch`, `invalid_value`, `unsupported_version`); `mismatch`: a const field's code when
     the value differs (default `invalid_value`).
@@ -103,16 +92,15 @@ or string def. Counts are not negative. A tuple item takes no scalar `item_*` at
 
 ## Serving manifest v3
 
-The registry is the v3 edition only: the v2 base and the `[successor]` layering were flattened into it (the fingerprints are
-unchanged by that, the build checks them). The C++ namespace keeps the name `bc::serving::v2`.
+The registry is the v3 edition only: the v2 base and the `[successor]` layering were flattened into it. The C++ namespace keeps the name `bc::serving::v2`.
 
-Field declarations can restrict provenance through `origins` and `confidences`. Omitted attributes leave the respective value unrestricted. These restrictions are included in the semantic fingerprint. See the [manifest specification](../../../../../docs/design/serving-manifest-v2/spec.md) for resource admission and calibration.
+Field declarations can restrict provenance through `origins` and `confidences`. Omitted attributes leave the respective value unrestricted. See the [manifest specification](../../../../../docs/design/serving-manifest-v2/spec.md) for resource admission and calibration.
 
 ## Owner policy defaults
 
 `[[owner_setting]]` declares `name` (a unique C++ identifier), string `default`, and `doc`.
 These settings govern resolution before a manifest is published; they are not additional wire
-fields and do not change the frozen v3 wire fingerprints. The generator emits named
+fields. The generator emits named
 `kOwnerDefault_<name>` constants and an owner-settings section in `serving-fields.md`.
 The resolver parses each default through the same validator as authored settings.
 `host_kv_auto` is the owner-requested `1.5x kv`; `host_system_reserve` is the proposed

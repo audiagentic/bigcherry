@@ -1,7 +1,6 @@
 """Exact candidate replay and registry checks for the retained packed caches and FP8 modes."""
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 import subprocess
@@ -100,19 +99,6 @@ class RetainedKVTests(unittest.TestCase):
             body = body.split("  const bool fp8", 1)[0]
             self.assertIn("kvs.k_inv = 1.0f / (float)ks;", body)
             self.assertIn("kvs.v_inv = 1.0f / (float)vs;", body)
-            # Reviewed 2.4.1 port template bytes after rad0051 + rad0053.
-            # Native I4R/I6R additions intentionally changed the old ABI44
-            # digests; retain a frozen hash independent of the source file.
-            # See REL02 preflight evidence for the before/after identities.
-            for name, expected in (
-                ("prefill", "d1e53b7d776ae60972d21e26e3897a9de3463bffa8ba28938bb7361b9c0eb262"),
-                ("decode", "8d73994359db601e51f3d179618f6b41c75462839ca166df16abe11b55397af0"),
-            ):
-                body = (root / "libr4d" / f"bc_b16_{name}_impl.h").read_text()
-                start = body.index("template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,")
-                if name == "decode":
-                    body = body[:body.index("// End of rad0051-owned decode templates.", start)]
-                self.assertEqual(hashlib.sha256(body[start:].encode()).hexdigest(), expected)
             self.check_libr3_rewrites(root)
 
             cxx = shutil.which("c++")

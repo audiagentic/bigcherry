@@ -589,7 +589,6 @@ def classify_patch_coverage(
     recipe_report: dict,
     catalog_states: dict[str, str],
     dispositions_dir: Path,
-    target_revision: str,
     focal_probe: Callable[[str], dict | None],
 ) -> dict:
     """Coverage of every non-rejected patch against the new revision, without
@@ -609,7 +608,6 @@ def classify_patch_coverage(
         all_report={"patches": list(merged.values())},
         recipe_patch_ids=frozenset(recipe_entries),
         dispositions=patch_disposition.list_dispositions(dispositions_dir),
-        target_revision=target_revision,
     )
     composition_only: list[str] = []
     outstanding: list[dict] = []
@@ -1582,7 +1580,7 @@ def run_phase_evidence(
         audit = build_evidence.evaluate_source(
             engine=engine, cfg=cfg, source_name=production_source,
             patches_dir=layout.patches_root(repo_root),
-            pinned_ref=target_ref, resolved_base_revision=to_sha,
+            pinned_ref=target_ref,
             mode=release_config.evidence_gate,
         )
     except (OSError, KeyError, TypeError, ValueError, release_notes.ReleaseNotesError) as exc:
@@ -2248,7 +2246,6 @@ def _run_phases(
                 recipe_report=recipe_report,
                 catalog_states=catalog_states,
                 dispositions_dir=dispositions_dir,
-                target_revision=state.to_sha,
                 focal_probe=focal_probe,
             )
             coverage["test_failures"] = run_patch_tests(repo_root, engine)

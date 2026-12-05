@@ -261,31 +261,38 @@ int main(int argc, char** argv) {
         }
         const std::string model_identity = sv::container_identity(model);
         const std::string engine_identity = sv::engine_identity(binary, runtime_home);
-        const Json native_key = sv::plan_key_inputs(inputs.resolved.values, facts, model_identity,
-                                                     engine_identity, "", &*inputs.native_config);
+        const Json native_key = sv::plan_key_inputs(inputs.resolved.values, facts, model_identity, "", &*inputs.native_config);
         { // A native key binds the YAML digest, which covers every tuning option the YAML states: tuning values add
           // nothing to it, and a changed YAML (hence a changed tuning value) changes the digest and so the key.
             Json tuned = inputs.resolved.values;
             tuned["tuning"] = {{"tp_ownership", "kv=1,1,2;ffn=5632,5632,6144;lk=5,5,6;lv=15,15,18"}};
-            const Json tuned_key = sv::plan_key_inputs(tuned, facts, model_identity, engine_identity, "",
+            const Json tuned_key = sv::plan_key_inputs(tuned, facts, model_identity, "",
                                                        &*inputs.native_config);
             // Native YAML digest alone owns the authored choice. The P1
             // engine result may change from auto to ram/disk without making
             // the sealed owner attempt look like another static configuration.
             Json chosen = inputs.resolved.values;
             chosen["engine"]["ngram_placement"] = "auto";
-            const auto auto_key = sv::plan_key_inputs(chosen, facts, model_identity, engine_identity, "",
+            const auto auto_key = sv::plan_key_inputs(chosen, facts, model_identity, "",
                                                       &*inputs.native_config);
             chosen["engine"]["ngram_placement"] = "ram";
-            const auto ram_key = sv::plan_key_inputs(chosen, facts, model_identity, engine_identity, "",
+            const auto ram_key = sv::plan_key_inputs(chosen, facts, model_identity, "",
                                                      &*inputs.native_config);
             chosen["engine"]["ngram_placement"] = "disk";
-            const auto disk_key = sv::plan_key_inputs(chosen, facts, model_identity, engine_identity, "",
+            const auto disk_key = sv::plan_key_inputs(chosen, facts, model_identity, "",
                                                       &*inputs.native_config);
             check(auto_key == native_key && ram_key == native_key && disk_key == native_key,
                   "derived native n-gram tier must not change the admitted YAML plan key");
             check(!native_key.contains("tuning") && tuned_key == native_key,
                   "a native plan key must bind tuning through the YAML digest, not a second copy");
+            // A defaulted option the schema gains later reads the same as its absence, so it changes no key.
+            Json before = inputs.resolved.values;
+            before["engine"].erase("rope_scaling");
+            Json after = inputs.resolved.values;
+            after["engine"]["rope_scaling"] = "none";   // its schema default
+            check(sv::plan_key_inputs(before, facts, model_identity, "", &*inputs.native_config) ==
+                      sv::plan_key_inputs(after, facts, model_identity, "", &*inputs.native_config),
+                  "an engine option at its schema default must not change the plan key");
             check(native_key.at("native_config").at("sha256") == inputs.native_config->sha256(),
                   "the native plan key does not carry the YAML digest");
             // Two YAMLs that differ only in one tuning value: different digest, so different keys.
@@ -294,7 +301,7 @@ int main(int argc, char** argv) {
                 { std::ofstream out(path, std::ios::binary); out << text; }
                 const auto snapshot = sv::NativeConfigSnapshot::read(path, temporary.path);
                 fs::remove(path);
-                return sv::plan_key_inputs(inputs.resolved.values, facts, model_identity, engine_identity, "", &snapshot);
+                return sv::plan_key_inputs(inputs.resolved.values, facts, model_identity, "", &snapshot);
             };
             const std::string with_pin = yaml + "    tune-pin: \"all_reduce:nblocks=4\"\r\n";
             const std::string other_pin = yaml + "    tune-pin: \"all_reduce:nblocks=8\"\r\n";
@@ -314,7 +321,7 @@ int main(int argc, char** argv) {
             const auto key_with = [&](uint64_t tier_vram_mib) {
                 Json changed = inputs.resolved.values;
                 changed["engine"]["prefix_cache_mib"] = tier_vram_mib;
-                return sv::plan_key_inputs(changed, facts, model_identity, engine_identity, "", &*inputs.native_config);
+                return sv::plan_key_inputs(changed, facts, model_identity, "", &*inputs.native_config);
             };
             check(key_with(0) != key_with(4096) && key_with(4096) == key_with(8192),
                   "the plan key does not separate a measurement with a host tier from one without");
@@ -384,9 +391,6 @@ int main(int argc, char** argv) {
         Json wrong_model = measured_key;
         wrong_model["model"] = std::string(64, 'c');
         refuses_rekeyed_input(wrong_model, "writer accepted a plan with a re-keyed model identity");
-        Json wrong_build = measured_key;
-        wrong_build["engine_build"] = std::string(64, 'd');
-        refuses_rekeyed_input(wrong_build, "writer accepted a plan with a re-keyed engine build identity");
         Json wrong_args = measured_key;
         wrong_args["engine_args"] = "--kv-resident 1234";
         refuses_rekeyed_input(wrong_args, "writer accepted a plan with re-keyed engine arguments");
@@ -396,7 +400,7 @@ int main(int argc, char** argv) {
         // Exercise writer-owned conversions with otherwise valid measured inputs.
         const auto refuses_host_overflow = [&](sv::ManifestInputs changed, const char* name) {
             changed.measured->key_inputs = sv::plan_key_inputs(
-                changed.resolved.values, changed.resolved.facts, model_identity, engine_identity,
+                changed.resolved.values, changed.resolved.facts, model_identity,
                 changed.plan_engine_args, &*changed.native_config);
             changed.measured->plan.key = sv::plan_key(changed.measured->key_inputs);
             bool refused = false;

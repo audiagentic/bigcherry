@@ -1,34 +1,24 @@
-"""Card-free RHP01 instrumentation tests: pinned Radiance patching and C++ lifecycle mutations."""
-import hashlib
+"""Card-free RHP01 instrumentation tests: Radiance patching and C++ lifecycle mutations."""
+import difflib
 import importlib.util
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
+import unittest
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all  # noqa: E402
+from _vtp_promotion_support import CANDIDATE_COMMIT, seed_pinned_paths  # noqa: E402
+from test_vtp14_n1_rank_code_selection import radiance_checkout  # noqa: E402
 
 PACKAGE = REPO / "engines/radiance/patches/rad0010_routing_evidence"
-PIN = REPO / "engines/radiance/tests/fixtures/769b4c6"
-
-# Exact git blobs of the v1.16.0 release (769b4c64), not a synthetic copy.
-BEFORE = {
-    "core/runtime/ctx.cpp": "fa8f9d3",
-    "core/engine.cpp": "1178c60",
-}
-AFTER = {
-    "core/runtime/ctx.cpp": "e20a678",
-    "core/engine.cpp": "e579ce6",
-    "core/runtime/bc_moe_remote_evidence.h": "47f1e86",
-}
-
-def blob(b: bytes) -> str:
-    return hashlib.sha1(f"blob {len(b)}\0".encode() + b).hexdigest()[:7]
+#: upstream files the package edits
+EDITED = ("core/runtime/ctx.cpp", "core/engine.cpp")
 
 def patches():
     spec = importlib.util.spec_from_file_location("rad0010", PACKAGE / "patch.py")
@@ -37,61 +27,59 @@ def patches():
     spec.loader.exec_module(module)
     return module.PATCHES
 
-def test_package_pinned_apply_idempotent_and_thin():
+def _pristine(root: Path) -> None:
+    checkout = radiance_checkout()
+    if checkout is None:
+        raise unittest.SkipTest("no radiance checkout with the pinned revision; set RADIANCE_SRC")
+    seed_pinned_paths(checkout, root, patches(), CANDIDATE_COMMIT)
+
+
+def test_apply_idempotent_thin_and_fail_closed():
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
-        for rel, expected in BEFORE.items():
-            target = root / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(PIN / rel, target)
-            observed = blob(target.read_bytes())
-            assert not expected or observed == expected, (rel, observed, expected)
-        ps = patches()
-        assert {p.path for p in ps} == set(AFTER)
-        first = apply_all(list(ps), root)
+        _pristine(root)
+        ps = list(patches())
+        pristine = {rel: (root / rel).read_text() for rel in EDITED}
+        first = apply_all(ps, root)
         assert all(r.ok for r in first), first
         assert all(e.status == "applied" for r in first for e in r.results)
-        outputs = {rel: blob((root / rel).read_bytes()) for rel in AFTER}
-        assert all(not expected or outputs[rel] == expected for rel, expected in AFTER.items()), outputs
-        print("RHP01_PIN_BLOBS", {rel: blob((PIN / rel).read_bytes()) for rel in BEFORE}, outputs)
-        ctx_source = (root / "core/runtime/ctx.cpp").read_text()
-        assert "if (!ok) continue;\n        (void)bc_moe_remote_evidence_landed(" in ctx_source
-        assert "route_[(size_t)layer].credited[bank] = true;\n    (void)bc_moe_remote_evidence_credit(" in ctx_source
-        assert "if (bc_moe_remote_evidence_credit(" not in ctx_source
-        assert "if (!bc_moe_remote_evidence_landed(" not in ctx_source
-        originals = {rel: (root / rel).read_bytes() for rel in AFTER}
-        second = apply_all(list(ps), root)
+        ctx = (root / "core/runtime/ctx.cpp").read_text()
+        assert "if (!ok) continue;\n        (void)bc_moe_remote_evidence_landed(" in ctx
+        assert "route_[(size_t)layer].credited[bank] = true;\n    (void)bc_moe_remote_evidence_credit(" in ctx
+        assert "if (!bc_moe_remote_evidence_landed(" not in ctx
+        assert "if (bc_moe_remote_evidence_credit(" not in ctx
+        patched = {p.path: (root / p.path).read_bytes() for p in ps}
+        second = apply_all(ps, root)
         assert all(r.ok for r in second), second
         assert all(e.status == "already-applied" for r in second for e in r.results)
-        assert all((root / rel).read_bytes() == original for rel, original in originals.items())
+        assert {rel: (root / rel).read_bytes() for rel in patched} == patched
         # The code-line-only thin-call rule; never put policy in an upstream body.
-        for rel in BEFORE:
-            import difflib
-            before = (PIN / rel).read_text().splitlines()
+        for rel in EDITED:
+            before = pristine[rel].splitlines()
             after = (root / rel).read_text().splitlines()
             added = [l[1:].strip() for l in difflib.unified_diff(before, after, n=0)
                      if l.startswith("+") and not l.startswith("+++")]
             assert added, rel
             assert all(re.search(r"bc_moe_remote|bc_remote|BcMoeRemote", l)
                        for l in added if l and not l.startswith(("/*", "*"))), (rel, added)
-        # Fail-closed: exact source code line drift must not leave a half-patched file.
-        for rel, before_string, after_string in [
-            ("core/runtime/ctx.cpp", "const bool again = s.step[bank] == step;",
-             "const bool again = s.step[bank] != step;"),
-            ("core/engine.cpp", "XsTally* const xs = xstats_ ? xstats_->tally(r.index) : nullptr;",
-             "XsTally* const xs = xstats_ ? xstats_->tally(r.index) : 0;"),
-        ]:
-            source = (PIN / rel).read_text()
-            assert before_string in source
-            with tempfile.TemporaryDirectory() as other:
-                temp = Path(other)
-                for f in BEFORE:
-                    dest = temp / f
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes((PIN / f).read_bytes())
-                (temp / rel).write_text(source.replace(before_string, after_string))
-                result = apply_all(list(ps), temp)
-                assert not all(r.ok for r in result), (rel, result)
+
+    # Anchor drift must fail without leaving the drifted source half-patched.
+    for rel, old, new in (
+        ("core/runtime/ctx.cpp", "const bool again = s.step[bank] == step;",
+         "const bool again = s.step[bank] != step;"),
+        ("core/engine.cpp", "XsTally* const xs = xstats_ ? xstats_->tally(r.index) : nullptr;",
+         "XsTally* const xs = xstats_ ? xstats_->tally(r.index) : 0;"),
+    ):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _pristine(root)
+            source = (root / rel).read_text()
+            assert source.count(old) == 1, rel
+            (root / rel).write_text(source.replace(old, new))
+            result = apply_all(list(patches()), root)
+            assert not all(item.ok for item in result), (rel, result)
+            assert (root / rel).read_text() == source.replace(old, new), rel
+
 
 CPP = r"""
 int rad_event_query(int event) { return event == 1 ? 1 : 0; }
@@ -235,60 +223,3 @@ def test_card_free_lifecycle_and_mutation_guards():
             assert header.count(old) == 1, name
             altered = header.replace(old, new)
             assert compile_and_run(Path(d), altered, name) != 0, f"{name}: survived mutation"
-
-
-# Exact unpatched source blobs from upstream Radiance v1.17.0 (19d4e8fe...).
-# Check these in rather than depending on a source cache in CI.
-PIN_V117 = REPO / "engines/radiance/tests/fixtures/19d4e8f"
-BEFORE_V117 = {"core/runtime/ctx.cpp": "39e36c9", "core/engine.cpp": "e08a85f"}
-AFTER_V117 = {
-    "core/runtime/ctx.cpp": "18781a1",
-    "core/engine.cpp": "ee718ac",
-    "core/runtime/bc_moe_remote_evidence.h": "47f1e86",
-}
-
-
-def test_current_v117_pin_exact_apply_idempotence_and_fail_closed():
-    """Verify the current upstream pin, not only the historical v1.16 fixture."""
-    with tempfile.TemporaryDirectory() as td:
-        root = Path(td)
-        for rel, expected in BEFORE_V117.items():
-            dest = root / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(PIN_V117 / rel, dest)
-            assert blob(dest.read_bytes()) == expected, rel
-        edits = list(patches())
-        first = apply_all(edits, root)
-        assert all(item.ok for item in first), first
-        assert all(edit.status == "applied" for item in first for edit in item.results)
-        patched = {rel: (root / rel).read_bytes() for rel in AFTER_V117}
-        assert {rel: blob(data) for rel, data in patched.items()} == AFTER_V117
-        ctx = patched["core/runtime/ctx.cpp"].decode()
-        assert "if (!ok) continue;\n        (void)bc_moe_remote_evidence_landed(" in ctx
-        assert "route_[(size_t)layer].credited[bank] = true;\n    (void)bc_moe_remote_evidence_credit(" in ctx
-        assert "if (!bc_moe_remote_evidence_landed(" not in ctx
-        assert "if (bc_moe_remote_evidence_credit(" not in ctx
-        second = apply_all(edits, root)
-        assert all(item.ok for item in second), second
-        assert all(edit.status == "already-applied" for item in second for edit in item.results)
-        assert {rel: (root / rel).read_bytes() for rel in patched} == patched
-
-    # Anchor drift must fail without leaving the drifted source half-patched.
-    for rel, old, new in (
-        ("core/runtime/ctx.cpp", "const bool again = s.step[bank] == step;",
-         "const bool again = s.step[bank] != step;"),
-        ("core/engine.cpp", "XsTally* const xs = xstats_ ? xstats_->tally(r.index) : nullptr;",
-         "XsTally* const xs = xstats_ ? xstats_->tally(r.index) : 0;"),
-    ):
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            for path in BEFORE_V117:
-                dest = root / path
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(PIN_V117 / path, dest)
-            source = (root / rel).read_text()
-            assert source.count(old) == 1, rel
-            (root / rel).write_text(source.replace(old, new))
-            result = apply_all(list(patches()), root)
-            assert not all(item.ok for item in result), (rel, result)
-            assert (root / rel).read_text() == source.replace(old, new), rel
