@@ -381,22 +381,20 @@ void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slo
         else if (std::memcmp(&g.hdr->expert_form, form, sizeof(*form)) != 0) g.hdr->expert_forms = 2u;
         g.hdr->expert_special |= expert_gate_special(*form) ? 1u : 0u;
     }
+    /* Layers with protected experts stay fully local for now: shadow still disagrees on exactly those
+     * layers (34/44/46/47 on Flash-Next) after the runtime map. An all-local map means the helper owns
+     * nothing there and publish sends nothing. A layer outside R3_MOE_WORKER_LAYERS is kept local the same way. */
+    bool local = false;
+    const auto map = r3::layer_map::helper_map(slot_of_expert, n_expert, g.hdr->expert_count, layer_enabled(layer),
+                                               &local);
     if (load(&g.hdr->layer_map_ready[layer])) {
-        if (std::memcmp(dst, slot_of_expert, (size_t)n_expert * sizeof(int32_t)) != 0)
+        if (std::memcmp(dst, map.data(), map.size() * sizeof(int32_t)) != 0)
             std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %d runtime slot map changed across ranks\n",
                          layer);
     } else {
-        std::memcpy(dst, slot_of_expert, (size_t)n_expert * sizeof(int32_t));
-        for (int e = n_expert; e < (int)g.hdr->expert_count; ++e) dst[e] = -1;
-        /* Layers with protected experts stay fully local for now: shadow still disagrees on exactly those
-         * layers (34/44/46/47 on Flash-Next) after the runtime map. An all-local map means the helper owns
-         * nothing there and publish sends nothing. */
-        bool protected_layer = !layer_enabled(layer);   // outside R3_MOE_WORKER_LAYERS: kept local like a protected layer
-        for (int e = 0; e < n_expert; ++e) protected_layer |= slot_of_expert[e] < 0;
-        if (protected_layer) {
-            for (int e = 0; e < (int)g.hdr->expert_count; ++e) dst[e] = -1;
+        std::memcpy(dst, map.data(), map.size() * sizeof(int32_t));
+        if (local)
             std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %d has protected experts; kept local\n", layer);
-        }
         store(&g.hdr->layer_map_ready[layer], 1);
         (void)futex_wake(&g.hdr->layer_map_ready[layer]);
     }
@@ -503,8 +501,10 @@ bool resume_burst_after_drain(HookState& g, Header* h) {
 /* This callback is engine weight-residency setup, not a step route. The
  * local/remote split stays immutable in Stage 1; GPU routes select by ticket. */
 int owner_query(HookState& g, int layer, int expert) {
-    if (!g.hdr || layer < 0 || expert < 0 ||
-        layer >= (int)g.hdr->layer_count || expert >= (int)g.hdr->expert_count) {
+    const auto scope = g.hdr ? r3::layer_map::owner_scope(layer, expert, g.hdr->layer_count, g.hdr->expert_count)
+                             : r3::layer_map::OwnerScope::Invalid;
+    if (scope == r3::layer_map::OwnerScope::EngineOnly) return 0;
+    if (scope != r3::layer_map::OwnerScope::Held) {
         if (g.hdr) { g.ledger.fault(); raise_fault(g.hdr); }
         return 0;
     }

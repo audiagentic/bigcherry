@@ -12,6 +12,29 @@
 #include <string>
 #include <vector>
 
+namespace r3::layer_map {
+/* The slot map the helpers read for a layer: all local (-1) past the model's experts, and everywhere in a layer that
+ * is disabled or has a protected expert (slot_of_expert < 0). Every rank of a replicated layer publishes the same
+ * input, so the same output. */
+inline std::vector<int32_t> helper_map(const int32_t* slot_of_expert, int n_expert, uint32_t expert_count,
+                                       bool enabled, bool* local) {
+    std::vector<int32_t> map(expert_count, -1);
+    bool keep_local = !enabled;
+    for (int e = 0; e < n_expert; ++e) keep_local |= slot_of_expert[e] < 0;
+    if (!keep_local)
+        for (int e = 0; e < n_expert; ++e) map[(size_t)e] = slot_of_expert[e];
+    if (local) *local = keep_local;
+    return map;
+}
+/* The helpers hold layers [0, layers). An engine layer past them (a draft layer they did not take) is the engine's
+ * own; anything else out of range is a protocol error. */
+enum class OwnerScope { Held, EngineOnly, Invalid };
+inline OwnerScope owner_scope(int layer, int expert, uint32_t layers, uint32_t experts) {
+    if (layer < 0 || expert < 0 || (uint32_t)expert >= experts) return OwnerScope::Invalid;
+    return (uint32_t)layer < layers ? OwnerScope::Held : OwnerScope::EngineOnly;
+}
+}  // namespace r3::layer_map
+
 enum class MapWait { Consumed, Faulted, Timeout, Error };
 
 /* The absolute CLOCK_MONOTONIC deadline `bound` from now, in the form wait_for takes. */

@@ -120,6 +120,9 @@ struct Container {
             }
         layers = text_layers ? text_layers : (uint32_t)(max_layer + 1);
         experts = (uint32_t)(max_expert + 1);
+        /* A draft layer stored like the trunk's experts (Flash-Next's MTP layer) is the helpers' too; one stored
+         * otherwise (DeepSeek's) stays the engine's. */
+        while (text_layers && layers < r3::moe_shm::kMaxLayers && stored_like_trunk(layers)) ++layers;
         for (uint64_t i = 0; i < hdr.dir_count && !hidden; ++i)
             if (dir[i].layer >= 0 && dir[i].expert >= 0 && dir[i].slot == 1) {
                 int64_t nr = 1, nc = 1;
@@ -132,13 +135,35 @@ struct Container {
         for (uint64_t i = 0; i < hdr.dir_count; ++i) {
             const auto& e = dir[i];
             if (e.layer < 0 || e.expert < 0 || e.expert >= (int)experts || e.slot < 0 || e.slot >= 2) continue;
-            if (text_layers && uint32_t(e.layer) >= text_layers) continue;
+            if (text_layers && uint32_t(e.layer) >= layers) continue;
             if ((uint32_t)e.layer >= layers || e.enc >= hdr.enc_count || e.plane_first + e.n_planes > hdr.plane_count) return false;
             for (uint32_t p = 0; p < e.n_planes; ++p)
                 if (!range(planes[e.plane_first + p].offset, planes[e.plane_first + p].bytes)) return false;
             expert[(size_t)e.layer * experts + (uint32_t)e.expert][static_cast<size_t>(e.slot)] = &e;
         }
         return layers != 0;
+    }
+    /* Whether `layer` holds experts and every one has the trunk's shape and encoding. */
+    bool stored_like_trunk(uint32_t layer) const {
+        const RadFileEntry* trunk[2] = {nullptr, nullptr};
+        for (uint64_t i = 0; i < hdr.dir_count && !(trunk[0] && trunk[1]); ++i) {
+            const auto& e = dir[i];
+            if (e.layer >= 0 && uint32_t(e.layer) < text_layers && e.expert >= 0 && e.slot >= 0 && e.slot < 2 &&
+                e.enc < hdr.enc_count && !trunk[e.slot])
+                trunk[e.slot] = &e;
+        }
+        bool any = false;
+        for (uint64_t i = 0; i < hdr.dir_count; ++i) {
+            const auto& e = dir[i];
+            if (e.layer < 0 || uint32_t(e.layer) != layer || e.expert < 0 || e.slot < 0 || e.slot >= 2) continue;
+            const RadFileEntry* t = trunk[e.slot];
+            if (!t || uint32_t(e.expert) >= experts || e.enc >= hdr.enc_count || e.rank != t->rank ||
+                e.n_planes != t->n_planes || e.shape[0] != t->shape[0] || e.shape[1] != t->shape[1] ||
+                !rad_enc_equal(&encs[e.enc], &encs[t->enc]))
+                return false;
+            any = true;
+        }
+        return any;
     }
     const RadFileEntry* weight(uint32_t layer, uint32_t exp, uint32_t slot) const {
         if (layer >= layers || exp >= experts || slot >= 2) return nullptr;
