@@ -1582,7 +1582,7 @@ def run_phase_evidence(
         audit = build_evidence.evaluate_source(
             engine=engine, cfg=cfg, source_name=production_source,
             patches_dir=layout.patches_root(repo_root),
-            pinned_ref=target_ref, resolved_base_revision=to_sha,
+            pinned_ref=target_ref,
             mode=release_config.evidence_gate,
         )
     except (OSError, KeyError, TypeError, ValueError, release_notes.ReleaseNotesError) as exc:

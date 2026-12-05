@@ -7,7 +7,7 @@ activated, and tested (HI82) -- but the repository's authoritative patch
 STATE="validated" is not mechanically tied to that evidence. A developer can
 still hand-edit a patch module's STATE with no machine check that qualifying
 evidence exists. Qualifying evidence is not invalidated by later code, digest
-or pin changes; the recorded identities are provenance (``provenance_notes``).
+or pin changes; the recorded identities are provenance only.
 
 This module is the tracked evidence contract itself: a JSON record per
 patch, stored with packaged patches under their ``evidence/`` directory and
@@ -85,19 +85,15 @@ class ValidationEvidenceError(RuntimeError):
 
 @dataclass(frozen=True)
 class EvidenceCheck:
-    """One patch's evidence verdict.
+    """One patch's evidence verdict; ``problems`` are the reasons it does not qualify.
 
-    ``problems`` are the reasons a patch does not qualify. ``notes`` are
-    informational provenance only: where a qualifying record's recorded
-    patch/validation digests, contract hashes or pin differ from the current
-    ones. Evidence is not invalidated by code, digest or pin changes; a rerun
-    is requested deliberately by demoting the patch, never by a note.
+    Evidence is not invalidated by code, digest or pin changes; a rerun is
+    requested deliberately by demoting the patch.
     """
 
     status: str
     problems: tuple[str, ...] = ()
     campaign_digests: tuple[str, ...] = ()
-    notes: tuple[str, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -106,60 +102,6 @@ class EvidenceCheck:
             "ported-benched-evidence", "deferred-hardware-evidence",
             "framework-configuration-evidence", "profile-evidence",
         }
-
-
-def _short(value: object) -> str:
-    text = str(value)
-    return text[:12] if _HEX_RE.fullmatch(text or "x") and len(text) > 12 else text
-
-
-def provenance_notes(
-    record: Mapping[str, object], *, subject_digest: str | None = None,
-    validation_digest: str | None = None,
-    contracts: Iterable[Mapping[str, str]] = (), pinned_ref: str | None = None,
-    resolved_base_revision: str | None = None,
-) -> tuple[str, ...]:
-    """Where a record's recorded identity differs from the current one.
-
-    Informational only: none of these differences disqualifies evidence.
-    The comparisons cover the recorded patch subject digest, validation
-    tooling digest, contract hashes, pin name and resolved pin revision."""
-    notes: list[str] = []
-
-    def differs(field: str, current: str | None, label: str) -> None:
-        recorded = record.get(field)
-        if current is not None and recorded is not None and recorded != current:
-            notes.append(f"evidence recorded at {label} {_short(recorded)} (now {_short(current)})")
-
-    differs("patch_validation_subject_digest", subject_digest, "patch digest")
-    if record.get("validation_implementation_digest") is not None:
-        differs("validation_implementation_digest", validation_digest, "validation digest")
-    else:
-        differs("validation_digest", validation_digest, "validation digest")
-    recorded_hashes: dict[str, object] = {}
-    raw_contracts = record.get("contracts")
-    if isinstance(raw_contracts, list):
-        recorded_hashes = {
-            str(entry.get("id")): entry.get("hash") for entry in raw_contracts if isinstance(entry, Mapping)
-        }
-    elif record.get("contract_id") is not None:
-        recorded_hashes = {str(record.get("contract_id")): record.get("contract_hash")}
-    for entry in contracts:
-        contract_id, current_hash = entry.get("id"), entry.get("hash")
-        recorded_hash = recorded_hashes.get(str(contract_id))
-        if recorded_hash and current_hash and recorded_hash != current_hash:
-            notes.append(
-                f"contract {contract_id} recorded at hash {_short(recorded_hash)} (now {_short(current_hash)})"
-            )
-    differs("base_ref", pinned_ref, "pin")
-    differs("base_revision", resolved_base_revision, "pin revision")
-    return tuple(notes)
-
-
-def _merge_notes(records: Iterable[Mapping[str, object]], **current) -> tuple[str, ...]:
-    return tuple(dict.fromkeys(
-        note for record in records for note in provenance_notes(record, **current)
-    ))
 
 
 def _sha256_file(path: Path) -> str:
@@ -214,8 +156,8 @@ def patch_validation_subject_digest(path: Path) -> str:
 
     The validation campaign normally executes while STATE="untested".
     Changing exactly that literal assignment to STATE="validated" must
-    therefore not show up as a change of the recorded patch digest (a
-    provenance note) on the proof that authorized the transition.
+    therefore not change the recorded patch digest of the proof that
+    authorized the transition.
     Every other byte of the patch module remains identity-relevant --
     this is NOT a replacement for patch_source_isolation.
     patch_implementation_digest(), which still records the exact bytes a
@@ -648,8 +590,8 @@ def verify_framework_configuration_record(
 
     The record must be intact (record_digest), internally consistent and
     say the configuration passed. It is NOT bound to the current pin, patch
-    digests, validation digest or composition: those are provenance (see
-    :func:`provenance_notes`), and a rerun is a deliberate decision."""
+    digests, validation digest or composition: those are provenance, and a
+    rerun is a deliberate decision."""
     problems: list[str] = []
     try:
         from . import validation_policy
@@ -786,11 +728,8 @@ def verify_framework_configuration_record(
 def verify_framework_configuration_patch(
     module: patchset.PatchModule, *, pinned_ref: str, required_compiled_targets=(),
     root: Path | None = None, allow_legacy_grandfather: bool = True,
-    resolved_base_revision: str | None = None,
 ) -> EvidenceCheck:
-    """Catalog-facing adapter; framework records never use runtime gates.
-
-    ``pinned_ref``/``resolved_base_revision`` only produce provenance notes."""
+    """Catalog-facing adapter; framework records never use runtime gates."""
     descriptor = None
     try:
         from . import registry as patch_registry
@@ -815,12 +754,6 @@ def verify_framework_configuration_patch(
         return EvidenceCheck(
             "framework-configuration-evidence",
             campaign_digests=tuple(sorted(str(r.get("campaign_identity_digest", "")) for r in qualifying)),
-            notes=_merge_notes(
-                qualifying,
-                subject_digest=patch_validation_subject_digest(module.path),
-                validation_digest=descriptor.validation_digest,
-                pinned_ref=pinned_ref, resolved_base_revision=resolved_base_revision,
-            ),
         )
     if allow_legacy_grandfather and module.patch_id in _legacy_hashes(root, patches_root=_module_patches_root(module)):
         return EvidenceCheck("legacy-grandfathered")
@@ -1257,7 +1190,7 @@ def _bound_contract_problems(
 
 def _provenance_shape_problems(record: Mapping[str, object]) -> list[str]:
     """The pin and patch digest a record was taken at must be recorded (they
-    are provenance and produce notes), even though neither binds it."""
+    are provenance), even though neither binds it."""
     problems: list[str] = []
     if not isinstance(record.get("base_ref"), str) or not record.get("base_ref"):
         problems.append("provenance field 'base_ref' is missing")
@@ -1274,7 +1207,7 @@ def _record_qualifies(
 ) -> tuple[bool, tuple[str, ...]]:
     """Validated-state qualification: the record is intact, is for this patch
     and says it passed. Recorded digests, contract hashes and the pin are
-    provenance (:func:`provenance_notes`), never disqualifiers."""
+    provenance, never disqualifiers."""
     problems: list[str] = []
     expected = {
         "validation_contract_version": CONTRACT_VERSION,
@@ -1622,25 +1555,17 @@ def _resolve_contract_identities(
 def verify_validated_patch(
     module: patchset.PatchModule, *, pinned_ref: str, required_architectures: Iterable[str] = (),
     root: Path | None = None, allow_legacy_grandfather: bool = True,
-    resolved_base_revision: str | None = None,
 ) -> EvidenceCheck:
     """Validated-state qualification for one patch.
 
     A record qualifies when it is intact and says the patch passed (see
-    :func:`_record_qualifies`). ``pinned_ref`` and ``resolved_base_revision``
-    (the commit the pin resolves to) are not qualification inputs: a record
+    :func:`_record_qualifies`). The pin is not a qualification input: a record
     made at another pin, or against an earlier form of the patch, still
-    qualifies, and the difference is reported in ``notes``."""
+    qualifies."""
     if module.state != "validated":
         return EvidenceCheck("not-required")
 
-    subject_digest = patch_validation_subject_digest(module.path)
-    validation_digest, contracts = _resolve_contract_identities(module)
-    current = {
-        "subject_digest": subject_digest, "validation_digest": validation_digest,
-        "contracts": contracts, "pinned_ref": pinned_ref,
-        "resolved_base_revision": resolved_base_revision,
-    }
+    _, contracts = _resolve_contract_identities(module)
     qualifying: list[dict[str, object]] = []
     ineligible: list[str] = []
 
@@ -1667,16 +1592,15 @@ def verify_validated_patch(
             campaign_digests=tuple(
                 sorted({str(record["campaign_identity_digest"]) for record in qualifying})
             ),
-            notes=_merge_notes(qualifying, **current),
         )
 
     # Profile-evidence tier (QFP18, PA45): the lightweight promotion record in the patch package qualifies the patch
     # when no HI83 campaign record does. A record that exists but does not qualify is reported with its own reasons.
     profile = profile_evidence.verify(
-        module.path.parent, patch_id=module.patch_id, pinned_ref=pinned_ref, subject_digest=subject_digest,
+        module.path.parent, patch_id=module.patch_id,
     )
     if profile is not None and not profile.problems:
-        return EvidenceCheck("profile-evidence", notes=profile.notes)
+        return EvidenceCheck("profile-evidence")
 
     if allow_legacy_grandfather:
         if module.patch_id in _legacy_hashes(root, patches_root=_module_patches_root(module)):
@@ -1696,7 +1620,6 @@ def verify_validated_patch(
 
 def verify_ported_benched_patch(
     module: patchset.PatchModule, *, pinned_ref: str, root: Path | None = None,
-    resolved_base_revision: str | None = None,
 ) -> EvidenceCheck:
     """VA08: qualification for the 'ported-benched' tracked-status
     (docs/reference/testing/PATCH_VALIDATION.md's table) -- a real
@@ -1704,9 +1627,8 @@ def verify_ported_benched_patch(
     identities recorded, and no recorded correctness failure. A failing
     required correctness result forbids qualification at this level; a
     generic missing/unattempted correctness claim does not (STATE=
-    'validated' is the status that demands full correctness passing).
-    ``pinned_ref``/``resolved_base_revision`` only produce notes."""
-    validation_digest, contracts = _resolve_contract_identities(module)
+    'validated' is the status that demands full correctness passing)."""
+    _, contracts = _resolve_contract_identities(module)
     qualifying: list[dict[str, object]] = []
     ineligible: list[str] = []
     for record in poolable_records(module.patch_id, engine=module.engine, patches_root=_module_patches_root(module), root=root):
@@ -1720,11 +1642,6 @@ def verify_ported_benched_patch(
         return EvidenceCheck(
             "ported-benched-evidence",
             campaign_digests=tuple(sorted({str(r["campaign_identity_digest"]) for r in qualifying})),
-            notes=_merge_notes(
-                qualifying, subject_digest=patch_validation_subject_digest(module.path),
-                validation_digest=validation_digest, contracts=contracts,
-                pinned_ref=pinned_ref, resolved_base_revision=resolved_base_revision,
-            ),
         )
     problems = ["no qualifying ported-benched evidence"]
     if ineligible:
@@ -1734,14 +1651,12 @@ def verify_ported_benched_patch(
 
 def verify_deferred_hardware_patch(
     module: patchset.PatchModule, *, pinned_ref: str, root: Path | None = None,
-    resolved_base_revision: str | None = None,
 ) -> EvidenceCheck:
     """VA08: qualification for the 'deferred-hardware' tracked-status --
     requires only a structured BLOCKED/deferred evidence record for this
     patch. Never requires completed hardware/build/benchmark evidence
     (that would be self-defeating for a status whose whole meaning is
-    "hardware was unavailable"). ``pinned_ref``/``resolved_base_revision``
-    only produce notes."""
+    "hardware was unavailable")."""
     qualifying: list[dict[str, object]] = []
     ineligible: list[str] = []
     for record in poolable_records(module.patch_id, engine=module.engine, patches_root=_module_patches_root(module), root=root):
@@ -1755,10 +1670,6 @@ def verify_deferred_hardware_patch(
         return EvidenceCheck(
             "deferred-hardware-evidence",
             campaign_digests=tuple(sorted({str(r["campaign_identity_digest"]) for r in qualifying})),
-            notes=_merge_notes(
-                qualifying, subject_digest=patch_validation_subject_digest(module.path),
-                pinned_ref=pinned_ref, resolved_base_revision=resolved_base_revision,
-            ),
         )
     problems = ["no qualifying deferred-hardware (BLOCKED) evidence"]
     if ineligible:

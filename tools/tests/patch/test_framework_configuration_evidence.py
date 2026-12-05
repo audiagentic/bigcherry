@@ -98,23 +98,20 @@ class FrameworkConfigurationEvidenceTests(unittest.TestCase):
             )
             status = evidence.verify_framework_configuration_patch(
                 self.module, pinned_ref="bigcherry", required_compiled_targets=("gfx1100",), root=root,
-                allow_legacy_grandfather=False, resolved_base_revision="b" * 40,
+                allow_legacy_grandfather=False
             )
             self.assertEqual(status.status, "framework-configuration-evidence")
             self.assertTrue(status.ok)
-            self.assertEqual(status.notes, ())
             # Pin, overlay and patch-application-semantics changes do not
-            # invalidate configuration evidence; the pin change is a note.
+            # invalidate configuration evidence.
             from unittest import mock
             with mock.patch("bigcherry.patch.source.overlay_digest", return_value="d" * 64), \
                  mock.patch("bigcherry.patch.source.PATCH_APPLICATION_SEMANTICS_VERSION", "changed-semantics"):
                 moved = evidence.verify_framework_configuration_patch(
                     self.module, pinned_ref="next-pin", required_compiled_targets=("gfx1100",), root=root,
-                    allow_legacy_grandfather=False, resolved_base_revision="e" * 40,
+                    allow_legacy_grandfather=False
                 )
             self.assertTrue(moved.ok, moved.problems)
-            self.assertIn("evidence recorded at pin bigcherry (now next-pin)", moved.notes)
-            self.assertIn("evidence recorded at pin revision bbbbbbbbbbbb (now eeeeeeeeeeee)", moved.notes)
 
     def test_verifier_treats_identity_drift_as_provenance_but_rejects_inconsistency(self):
         with tempfile.TemporaryDirectory() as directory:

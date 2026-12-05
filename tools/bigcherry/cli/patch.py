@@ -27,7 +27,7 @@ from ..patch import unit_ownership
 from ..patch import selection as patch_selection
 from ..release import records as releases
 from ..source.workspace import UpstreamRepository, WorkspaceError
-from .engine_scope import checkout_root, vendor_root
+from .engine_scope import checkout_root
 
 if TYPE_CHECKING:
     from ..patch.selection import CliPatchSelection
@@ -113,7 +113,6 @@ def _apply_exact_selection(
         selection.patch_ids,
         mode="apply",
         pinned_ref=selection.source_ref,
-        resolved_base_revision=live_revision,
         allow_stale_validation_evidence=allow_stale_validation_evidence,
     )
     for warning in admission.warnings:
@@ -469,7 +468,7 @@ def cmd_patch_disposition(args: Namespace) -> int:
 
 
 def cmd_patch_verify_evidence(args: Namespace) -> int:
-    """Report validation evidence (and its provenance notes) for selected patches."""
+    """Report validation evidence for selected patches."""
     ctx = _context(args)
     cfg = campaign_config.load(ctx.config_path)
     modules = patchset.catalog(args.engine, directory=ctx.patches_root)
@@ -478,26 +477,10 @@ def cmd_patch_verify_evidence(args: Namespace) -> int:
         if not modules:
             print(f"unknown patch {args.patch_id!r}", file=sys.stderr)
             return 1
-    # The pin's resolved commit is reported against each qualifying record's
-    # base_revision as a provenance note (evidence carries across pins; it
-    # is never a disqualifier). resolve_ref() is local-only (no fetch); if
-    # the configured pin cannot resolve locally, fail with a real CLI error
-    # rather than reporting against an unknown revision.
-    try:
-        mirror = ProjectContext.resolve(engine=args.engine).upstream_repo
-        upstream = mirror if mirror.exists() else vendor_root(args.engine)
-        resolved_base_revision = UpstreamRepository(upstream).resolve_ref(cfg.pinned)
-    except WorkspaceError as exc:
-        print(
-            f"patch-verify-evidence: cannot resolve pin {cfg.pinned!r} locally: {exc}",
-            file=sys.stderr,
-        )
-        return 2
     statuses = patch_catalog.validation_evidence_statuses(
         args.engine,
         [module.patch_id for module in modules],
         pinned_ref=cfg.pinned,
-        resolved_base_revision=resolved_base_revision,
         allow_legacy_grandfather=not args.no_legacy_grandfather,
     )
     if args.json:
@@ -507,7 +490,6 @@ def cmd_patch_verify_evidence(args: Namespace) -> int:
                     patch_id: {
                         "status": status.status,
                         "problems": list(status.problems),
-                        "notes": list(status.notes),
                         "campaign_digests": list(status.campaign_digests),
                     }
                     for patch_id, status in sorted(statuses.items())
@@ -521,8 +503,6 @@ def cmd_patch_verify_evidence(args: Namespace) -> int:
             print(f"{patch_id}: {status.status}")
             for problem in status.problems:
                 print(f"  - {problem}")
-            for note in status.notes:
-                print(f"  note: {note}")
     return 0 if all(status.ok for status in statuses.values()) else 1
 
 
@@ -699,11 +679,10 @@ def cmd_patch_gates(args: Namespace) -> int:
     source_root = checkout_root(args)
     try:
         repository = UpstreamRepository(source_root)
-        resolved_base_revision = repository.resolve_ref(cfg.pinned)
         target_revision = repository.resolve_ref("HEAD")
     except (WorkspaceError, OSError, ValueError) as exc:
         print(
-            f"patch-gates: cannot resolve pin {cfg.pinned!r} locally: {exc}",
+            f"patch-gates: cannot resolve the checkout revision: {exc}",
             file=sys.stderr,
         )
         return 2
@@ -744,7 +723,6 @@ def cmd_patch_gates(args: Namespace) -> int:
             source=args.source,
         ),
         patches_dir=ctx.patches_root,
-        resolved_base_revision=resolved_base_revision,
         catalog_path=ctx.patches_root / "catalog.toml",
         evidence_root=None,
         external_sources_path=paths.EXTERNAL_SOURCES,

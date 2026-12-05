@@ -356,7 +356,6 @@ def _execute_materialize_phase(
         evidence = build_evidence.evaluate_source(
             engine=context.engine, cfg=cfg, source_name=spec.source_name,
             patches_dir=context.patches_root, pinned_ref=cfg.pinned,
-            resolved_base_revision=resolved_revision,
             mode=release_config.evidence_gate,
         )
         for line in build_evidence.report_lines(evidence):
@@ -718,7 +717,6 @@ def _execute_build_phase(
                 # call chain actually knows the LIVE resolved base revision
                 # -- resolve_for_context() itself has no source-root access,
                 # so a caller who materialized the source must supply it.
-                resolved_base_revision=materialized.resolved_revision,
             )
         except ValueError as exc:
             raise CampaignLaneError(f"patch applicability check failed: {exc}") from exc
