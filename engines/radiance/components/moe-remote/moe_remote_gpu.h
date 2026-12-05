@@ -1635,12 +1635,17 @@ private:
         return conf.radiance_home + "/kernels/" + conf.plugin_file;
     }
 
-    /* The card's own kernel library first, then the build of upstream's shared kernels that ships beside it
-     * (<library>_generic.so: the gates a clamping model declares live there). */
+    /* The card's own kernel library first, then the build of upstream's shared kernels that ships beside it (the
+     * gates a clamping model declares live there): libgeneric.so beside upstream's own libr4d.so, and
+     * <library>_generic.so beside each library this project builds for other cards. */
     bool load_native_plugins() {
         std::string generic = plugin_path();
         if (generic.size() < 3) return false;
-        generic.insert(generic.size() - 3, "_generic");
+        const size_t base = generic.find_last_of('/') + 1;   /* 0 without a directory */
+        if (generic.compare(base, std::string::npos, "libr4d.so") == 0)
+            generic.replace(base, std::string::npos, "libgeneric.so");
+        else
+            generic.insert(generic.size() - 3, "_generic");
         return native_registry_.load_plugin(plugin_path(), 0) == RAD_OK &&
                native_registry_.load_plugin(generic, 1) == RAD_OK;
     }
