@@ -51,6 +51,7 @@ patches = [
   "rad0081_tier_verify",
   "rad0082_kv_cache_method",
   "rad0083_prefix_early_publish",
+  "rad0098_generic_kernel_targets",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -228,7 +229,7 @@ stack = "rocm-7-2"
 # (879 MiB a rank): released builds shipped that way until 2026-11-19. ON makes a missing FFmpeg a configure error. FFmpeg 6.1 is
 # enough (Radiance 2.2 carries the FFmpeg 6 avio write-callback signature upstream; rad0005 is archived). CI installs the -dev packages in its build image; on the agent container export
 # CMAKE_PREFIX_PATH=/opt/ffmpeg6 (tools/env/bigcherry-env.sh does when /opt/ffmpeg6 exists).
-options = { RAD_BUILD_TESTS = "OFF", RAD_WITH_FFMPEG = "ON", CMAKE_C_COMPILER_LAUNCHER = "bc-ccache", CMAKE_CXX_COMPILER_LAUNCHER = "bc-ccache", CMAKE_HIP_COMPILER_LAUNCHER = "bc-ccache" }
+options = { BC_GENERIC_EXTRA_TARGETS = "gfx1100;gfx1030", RAD_BUILD_TESTS = "OFF", RAD_WITH_FFMPEG = "ON", CMAKE_C_COMPILER_LAUNCHER = "bc-ccache", CMAKE_CXX_COMPILER_LAUNCHER = "bc-ccache", CMAKE_HIP_COMPILER_LAUNCHER = "bc-ccache" }
 c-compiler = "${RADIANCE_HOST_CC}"
 cxx-compiler = "${RADIANCE_HOST_CXX}"
 

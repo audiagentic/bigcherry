@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0098_generic_kernel_targets"
+order = 98
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM26"]
+requires = []
+conflicts = []
+tags = []
