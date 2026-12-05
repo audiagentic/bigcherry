@@ -132,6 +132,14 @@ class ForbiddenTermsTests(unittest.TestCase):
         (self.root / "tools" / "ok.py").write_text("# zeta-box\n", encoding="utf-8")
         self.assertEqual([], ft.findings(self.root, staged=True))
 
+    def test_committed_hooks_are_executable(self) -> None:
+        # git skips a hook without the executable bit with only a hint, so a 100644 hook never runs.
+        repo = Path(__file__).resolve().parents[3]
+        listed = subprocess.run(["git", "-C", str(repo), "ls-files", "-s", ft.HOOKS_DIR],
+                                check=True, capture_output=True, text=True).stdout.splitlines()
+        self.assertTrue(listed)
+        self.assertEqual([], [line.split("\t")[1] for line in listed if not line.startswith("100755 ")])
+
 
 if __name__ == "__main__":
     unittest.main()
