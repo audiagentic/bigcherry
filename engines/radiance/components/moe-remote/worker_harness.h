@@ -11,7 +11,7 @@ namespace {
 struct CaptureHeader {
     uint32_t magic, version, layer, rows, route_count, hidden, experts, top_k, act_group;
 };
-constexpr uint32_t kCaptureVersion = 3;
+constexpr uint32_t kCaptureVersion = 5;
 constexpr uint32_t kCaptureMagic = 0x52335243u;  // "CR3R"
 
 void capture_request(void* map, const Request* q, uint32_t lane, uint32_t seq) {
@@ -199,8 +199,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
                 const uint32_t e = remote_expert[(t * 5u + ri) % remote_expert.size()];
                 full_expert[flat] = (int32_t)e;
                 is_remote[flat] = 1;
-                published.push_back(Route{(int32_t)t, (int32_t)e, full_weight[flat],
-                                          (uint16_t)slot});
+                published.push_back(make_route(t, e, bf16(full_weight[flat]), slot));
                 ++ri;
             } else {
                 const uint32_t e = local_expert[(t * 7u + li) % local_expert.size()];
@@ -278,7 +277,6 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
     }
     if (synthetic_protect)
         std::printf("synthetic_protect layer %u removed=8 regular=%u\n", layer, next_slot);
-    bool pinned = false;
     void* dev_map = nullptr;
     if (!r3_moe_gpu::hip_ok(
             hipHostRegister(map, lay.bytes, hipHostRegisterPortable | hipHostRegisterMapped),
@@ -286,7 +284,6 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         munmap(map, lay.bytes);
         return 1;
     }
-    pinned = true;
     if (!r3_moe_gpu::hip_ok(hipHostGetDevicePointer(&dev_map, map, 0),
                             "--compare hipHostGetDevicePointer")) {
         (void)hipHostUnregister(map);
@@ -303,6 +300,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         q->status = 0;
         q->layer = layer;
         q->slot = rank;
+        q->lane = lane;
         q->world = 1;
         q->consumer = 0;
         q->rows = rows;
@@ -340,7 +338,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
             break;
         }
 
-        if (gpu.weight_format() == MOE_FMT_IQ8R) store(&h->lane[lane].request_sequence, sequence);
+        if (gpu.native_format()) store(&h->lane[lane].request_sequence, sequence);
         /* Queue the production lane before publishing the sequence, as the service worker does. */
         const int erc = gpu.enqueue_lane(map, dev_map, lane, sequence,
                                          lane_is_small(lane, h->slot_count) ? h->small_class_rows[lane_class(lane, h->slot_count)] : rows, gpu.weight_format() == MOE_FMT_IQ8R);
@@ -433,7 +431,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
                 for (uint32_t slot = 0; slot < topk; ++slot) {
                     const int32_t j = route_of[(size_t)t * topk + slot];
                     if (j < 0) continue;
-                    acc += bf16(published[(uint32_t)j].weight_bf16) *
+                    acc += published[(uint32_t)j].weight *
                            bf16(want_route[(size_t)(uint32_t)j * hid + col]);
                 }
                 const double b = bf16(to_bf16(acc));
@@ -455,7 +453,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
         }
     }
 
-    if (pinned) (void)hipHostUnregister(map);
+    (void)hipHostUnregister(map);
     munmap(map, lay.bytes);
     return bad ? 1 : 0;
 }

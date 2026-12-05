@@ -1,5 +1,6 @@
 #include "experts.h"
 #include "worker_share.h"
+#include "lq_ggml_planes.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,6 +77,14 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
                                      (uint32_t)sp.block[0], (uint32_t)sp.block[1], 0};
         }
     }
+    for (const auto type : {lq::ggml::GGML_TYPE_IQ2_XXS}) {
+        const auto* kind = lq::ggml::plane_kind(type);
+        const auto encoding = lq::ggml::encoding_of(type);
+        if (kind && rad_enc_equal(enc, &encoding))
+            d.weight = MoeWeightDesc{MOE_FMT_IQ2_XXS,
+                                    MOE_ACT_BF16, MOE_SCALE_NONE, 0,
+                                    uint32_t(kind->block), uint32_t(kind->block_bytes)};
+    }
     int64_t gr = 1, gc = 1, dr = 1, dc = 1;
     rad_enc_view(gu->rank, gu->shape, &gr, &gc);
     rad_enc_view(dn->rank, dn->shape, &dr, &dc);
@@ -99,7 +108,7 @@ bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Back
     uint32_t mask = 0;
     const char* env = formats;
     if (!r3::moe_backend::parse_formats(env, &mask)) {
-        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FORMATS must list the weight formats this card runs (w4nl64, fp8_e4m3_block), got '%s'; "
+        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FORMATS must list the weight formats this card runs (w4nl64, fp8_e4m3_block, iq8r, iq2_xxs), got '%s'; "
                              "the card types are engines/radiance/archs.yaml\n", env ? env : "");
         return false;
     }

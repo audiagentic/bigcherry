@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_213951_make-native-iq2-expert-loading_1466",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/worker_harness.h"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Leased gfx1030 startup exposed absent native scale allocation defects: charge no slot bytes for zero-byte scale planes and admit resident code-only views using scale_bytes. Migrate compare request fixture to publish lane identity and remove its always-true pin flag. Actual IQ2 checkpoint worker loader/generation/completion now passes layers0/1 rows1/8/512; two fresh row-scalar processes192 checks pass with identical hashes. Independent FFN precision-contract comparison passes rows1/8/512 under existing0.005 gate after read-only diagnosis of external oracle BF16-bit cast bug; supplemental expected values stored in task scratch. Initial one-process GPU fault retained; full engine starts and native host plan still pending.",
+  "timestamp-utc": "2026-12-04T21:39:51.684925Z",
+  "user-summary-candidate": "Make native IQ2 expert loading work without separate scale planes on the6900XT; real worker and numerical gates pass, full serving qualification remains open."
+}

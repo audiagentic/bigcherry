@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_012051_fix-flash-next-start-with-help_5097",
+  "files": [
+    "engines/radiance/components/serving/experts.h",
+    "engines/radiance/components/serving/experts_test.cpp",
+    "engines/radiance/components/serving/test_rad_fixture.h",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp",
+    "engines/radiance/components/moe-remote/layer_map_wait.h",
+    "engines/radiance/components/moe-remote/layer_map_wait_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Helpers hold draft layers stored like the trunk's experts again; an owner query past the helpers' layers answers engine-local instead of raising the helper fault (Flash-Next TP1 memory measurement). A protected layer published twice no longer reports a changed slot map.",
+  "timestamp-utc": "2026-12-05T01:20:51.573183Z",
+  "user-summary-candidate": "Fix Flash-Next start with helpers when the model has a draft layer."
+}

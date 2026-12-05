@@ -29,10 +29,7 @@ __device__ inline void compact_routes(uint32_t n_cand, uint32_t top_k, uint32_t*
         span = __shfl(span, 0);
         if (le >= 0) {
             const uint32_t p = span + (uint32_t)__popcll(mask & ((1ull << lane) - 1ull));
-            route[p].token = (int32_t)(i / top_k);
-            route[p].expert = le;
-            route[p].weight_bf16 = ew[i];
-            route[p].slot = (uint16_t)(i % top_k);
+            route[p] = r3::moe_shm::make_route(i / top_k, (uint32_t)le, __uint_as_float((uint32_t)ew[i] << 16), i % top_k);
             if (clear) ids[i] = -1;
         }
     }

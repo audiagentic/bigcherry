@@ -1,0 +1,11 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_012051_native-helpers-report-the-requ_9233",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Native helper lanes count requests, rows and routes for the lane report.",
+  "timestamp-utc": "2026-12-05T01:20:51.580152Z",
+  "user-summary-candidate": "Native helpers report the requests they served."
+}

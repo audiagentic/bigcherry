@@ -20,6 +20,23 @@ constexpr uint64_t kManifest = 0x13572680ae691d31ull;
 constexpr LayoutShape kShape{128, 2, 3, 8, 128, 64};
 
 int main() {
+    {   /* One TP rank (or two replicas) publishing a layer with protected experts: the same all-local map each time. */
+        const int32_t protected_slots[4] = {0, -1, 1, 2};
+        bool local = false;
+        const auto first = r3::layer_map::helper_map(protected_slots, 4, 6, true, &local);
+        check(local && first == std::vector<int32_t>(6, -1), "tp1 map");
+        check(r3::layer_map::helper_map(protected_slots, 4, 6, true, nullptr) == first, "tp1 map");
+        const int32_t plain[4] = {3, 0, 1, 2};
+        check((r3::layer_map::helper_map(plain, 4, 6, true, &local) == std::vector<int32_t>{3, 0, 1, 2, -1, -1}), "tp1 map");
+        check(!local && r3::layer_map::helper_map(plain, 4, 6, false, &local) == first && local, "tp1 map");
+        using r3::layer_map::OwnerScope;
+        using r3::layer_map::owner_scope;
+        check(owner_scope(47, 511, 48, 512) == OwnerScope::Held, "tp1 map");
+        check(owner_scope(48, 0, 48, 512) == OwnerScope::EngineOnly, "tp1 map");   /* a draft layer: no fault */
+        check(owner_scope(-1, 0, 48, 512) == OwnerScope::Invalid, "tp1 map");
+        check(owner_scope(0, 512, 48, 512) == OwnerScope::Invalid, "tp1 map");
+    }
+
     const Topology topo{1, 1};
     Layout layout{};
     check(wire::layout_for(kShape, 2, topo, &layout) == Refusal::None, "layout");

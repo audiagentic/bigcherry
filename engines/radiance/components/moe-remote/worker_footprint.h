@@ -93,7 +93,7 @@ inline uint64_t lane_bytes(const Shape& s, uint64_t rows, uint64_t routes, bool 
     n += E * 4 + rows + E * 4;                    /* counts, row mask, cursor */
     n += rows * H * 2;                            /* bf16 activations */
     n += routes * 4 + tr * 4 + (E + 1) * 4;       /* flat, sorted, offsets */
-    n += tr * 2 + tr * 4;                         /* route weights, inverse */
+    n += tr * 4 + tr * 4;                         /* route weights (f32), inverse */
     n += rows * H + rows * (H / s.act_group) * 4; /* exact E4M3 activations and their scales */
     n += tr * 2 * I * 2;                          /* gate/up */
     n += tr * I + tr * (I / s.act_group) * 4;     /* the quantised middle and its scales */
@@ -117,7 +117,7 @@ inline bool ensure_lane_buffers(Work& w, const Shape& s, uint64_t rows, uint64_t
         !w.d_flat.ensure(routes * sizeof(uint32_t)) ||
         !w.d_sorted.ensure(tr * sizeof(uint32_t)) ||
         !w.d_off.ensure((E + 1) * sizeof(uint32_t)) ||
-        !w.d_ew.ensure(tr * sizeof(uint16_t)) ||
+        !w.d_ew.ensure(tr * sizeof(float)) ||
         !w.d_inv.ensure(tr * sizeof(uint32_t)) ||
         !w.d_aq.ensure(rows * H) ||
         !w.d_as.ensure(rows * (H / G) * sizeof(uint32_t)) ||

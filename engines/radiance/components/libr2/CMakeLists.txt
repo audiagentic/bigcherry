@@ -79,6 +79,7 @@ endforeach()
 list(LENGTH built n_built)
 message(STATUS "libr2: ${n_built} unit(s) built for ${R2_TARGETS}")
 
+set(R3_DECLARE_GGML ON)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../libr3/r4d_declaration.cmake)
 # libr4d's registry exports become r4d_up_*; libr2's own (r2_registry.cpp) take their place
 # Keep libr4d's gfx12-only open hook private to the upstream registry.
@@ -92,6 +93,10 @@ rad_add_plugin(libr2 kernels
   GPU_TARGETS ${R2_TARGETS}
   INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${LIBR3})
 target_compile_definitions(libr2 PRIVATE R2_TARGETS="${R2_TARGETS}")
+if(r4d_have_ggml)
+  target_compile_definitions(libr2 PRIVATE R4D_HAVE_GGML=1)
+  target_include_directories(libr2 PRIVATE ${RADIANCE_SRC}/libquant)
+endif()
 if(R2_EXPERIMENTAL_I8)
   target_compile_definitions(libr2 PRIVATE R2_EXPERIMENTAL_I8=1)
   target_compile_options(libr2 PRIVATE $<$<COMPILE_LANGUAGE:HIP>:-mno-wavefrontsize64>)

@@ -127,16 +127,16 @@ static void run(bool bad_load) {
         check(device.before_launch(map, 0, 0), "real pool and two table banks prepared");
         check(h->slot_count == 1 && h->rank_count == 1,
               "a compare segment is one full-width slot, whatever the engine's width (RAD49)");
-        const std::vector<Route> captured{{0, 0, 0x3f80, 0}};
+        const std::vector<Route> captured{make_route(0, 0, 1.0f, 0)};
         auto resident = [&](uint32_t l, uint32_t e, uint32_t local) {
             return device.resident(l, e, local);
         };
         check(r3::epoch::validate_compare_routes(map, 0, 2, captured, resident),
               "captured route is resident full width in both generation banks");
-        const std::vector<Route> protected_route{{0, 1, 0x3f80, 0}};
+        const std::vector<Route> protected_route{make_route(0, 1, 1.0f, 0)};
         check(!r3::epoch::validate_compare_routes(map, 0, 2, protected_route, resident),
               "captured protected route fails closed");
-        const std::vector<Route> duplicate{{0, 0, 0x3f80, 0}, {0, 0, 0x3f80, 0}};
+        const std::vector<Route> duplicate{make_route(0, 0, 1.0f, 0), make_route(0, 0, 1.0f, 0)};
         check(!r3::epoch::validate_compare_routes(map, 0, 2, duplicate, resident),
               "duplicate top-k route fails closed");
         check(!r3::epoch::validate_compare_routes(
@@ -177,16 +177,23 @@ static void run_capture(const char* path) {
           hd[6] && hd[6] <= kExperts && hd[7] && hd[7] <= kMaxTopK,
           "capture header valid");
     std::vector<int32_t> runtime_slots(hd[6]);
-    std::vector<Route> routes(hd[4]);
+    /* the version-3 fixture holds 12-byte records with a bf16 weight */
+    struct RouteV3 { int32_t token, expert; uint16_t weight_bf16, slot; };
+    std::vector<RouteV3> old_routes(hd[4]);
     check(std::fread(runtime_slots.data(), sizeof(int32_t), runtime_slots.size(), f)
               == runtime_slots.size() &&
-          std::fread(routes.data(), sizeof(Route), routes.size(), f) == routes.size(),
+          std::fread(old_routes.data(), sizeof(RouteV3), old_routes.size(), f) == old_routes.size(),
           "capture slot map and routes readable");
     std::fclose(f);
+    std::vector<Route> routes;
+    for (const RouteV3& r : old_routes) {
+        uint32_t bits = uint32_t(r.weight_bf16) << 16; float w; std::memcpy(&w, &bits, 4);
+        routes.push_back(make_route(r.token, r.expert, w, r.slot));
+    }
     Selected selected{};
     std::set<uint32_t> distinct;
     for (const Route& r : routes) {
-        check(r.expert >= 0 && uint32_t(r.expert) < hd[6], "capture expert in range");
+        check(uint32_t(r.expert) < hd[6], "capture expert in range");
         if (distinct.insert(uint32_t(r.expert)).second)
             selected.expert.emplace_back(hd[2], uint32_t(r.expert));
     }

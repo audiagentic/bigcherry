@@ -37,7 +37,8 @@ set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp PROPERTI
 add_executable(r3_moe_worker ${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp)
 set_property(TARGET r3_moe_worker PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
 target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} $ENV{ROCM_PATH}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_q8.h, r4d_fwht.h for moe_lane_quant.h
-target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__)
+target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__ RAD_ARCH_HAVE_GGML=1)
+target_include_directories(r3_moe_worker PRIVATE ${RADIANCE_SRC}/libquant)
 # The helper's queue warm-up (worker_queue_warm.h) creates its placeholder queues through the HSA runtime.
 if(NOT RAD_HSA_RUNTIME)
   find_library(RAD_HSA_RUNTIME hsa-runtime64 HINTS /opt/rocm/lib ENV ROCM_PATH PATH_SUFFIXES lib REQUIRED)
@@ -49,6 +50,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../serving/bc_serving_v2.cmake")
 # it; bc-serve's planning will use it in a later slice).
 include("${CMAKE_CURRENT_LIST_DIR}/../serving/bc_experts.cmake")
 target_link_libraries(r3_moe_worker PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} ${RAD_HSA_RUNTIME} Threads::Threads)
+# Whole rad_core is linked above, so bc_experts must not add it again (CMake 3.28 refuses the mix).
+set_property(TARGET r3_moe_worker PROPERTY BC_WHOLE_RAD_CORE ON)
 set_target_properties(r3_moe_worker PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/radiance_home/helpers ENABLE_EXPORTS ON)
 
@@ -200,6 +203,7 @@ if(BUILD_TESTING)
   target_include_directories(r3_native_iq8r_worker_test PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${RADIANCE_SRC}/libr4d)
   target_link_libraries(r3_native_iq8r_worker_test PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} ${RAD_HSA_RUNTIME} Threads::Threads)
   set_target_properties(r3_native_iq8r_worker_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON ENABLE_EXPORTS ON)
+  set_property(TARGET r3_native_iq8r_worker_test PROPERTY BC_WHOLE_RAD_CORE ON)
   add_test(NAME r3_native_iq8r_worker_test COMMAND r3_native_iq8r_worker_test
     ${CMAKE_BINARY_DIR}/radiance_home/kernels/libr4d.so ${CMAKE_CURRENT_BINARY_DIR}/worker-fixture)
   # The fixture runs only on a leased card matching the selected provider.

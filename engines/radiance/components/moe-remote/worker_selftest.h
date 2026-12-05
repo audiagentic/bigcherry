@@ -29,7 +29,7 @@ int route_selftest() {
                 for (uint32_t e = 0; e < experts; ++e) slot[e] = permuted ? (uint16_t)((e * 7u + 3u) % experts) : (uint16_t)e;
                 for (uint32_t t = 0; t < rows; ++t)
                     for (uint32_t k = 0; k < kTopK; ++k)
-                        routes[t * kTopK + k] = Route{(int32_t)t, (int32_t)(next() % experts), (uint16_t)(0x3f80u + k), (uint16_t)k};
+                        routes[t * kTopK + k] = make_route(t, next() % experts, 1.0f + (float)k / 128.0f, k);
                 const LaneShape lane_shape{kHidden, kTopK, kActGroup, experts, 1u};   // passed to the kernels as an argument
                 std::vector<uint32_t> counts(experts, 0), excl(experts + 1, 0);
                 std::vector<std::vector<int32_t>> want(experts);
@@ -59,7 +59,7 @@ int route_selftest() {
                             hip(hipMalloc(&d_counts, experts * 4), "alloc counts") &&
                             hip(hipMalloc(&d_off, (experts + 1) * 4), "alloc offsets") &&
                             hip(hipMalloc(&d_cursor, experts * 4), "alloc cursor") &&
-                            hip(hipMalloc(&d_flat, nr * 4), "alloc flat") && hip(hipMalloc(&d_ew, nr * 2), "alloc weights") &&
+                            hip(hipMalloc(&d_flat, nr * 4), "alloc flat") && hip(hipMalloc(&d_ew, nr * sizeof(float)), "alloc weights") &&
                             hip(hipMalloc(&d_sorted, nr * 4), "alloc sorted") && hip(hipMalloc(&d_inv, nr * 4), "alloc inverse") &&
                             hip(hipMalloc(&d_stats, 3 * 8), "alloc stats") &&
                             hip(hipMalloc(&d_srcq, kMaxRowsFused * q_per_row * 16), "alloc src q") &&
@@ -98,20 +98,20 @@ int route_selftest() {
                                        static_cast<const uint4*>(d_srcq), static_cast<const uint4*>(d_srcs),
                                        static_cast<uint4*>(d_dstq), static_cast<uint4*>(d_dsts), static_cast<uint64_t*>(d_stats),
                                        0u, 1u, kMaxRowsFused, 1u, nr, experts, static_cast<int32_t*>(d_off),
-                                       static_cast<int32_t*>(d_sorted), static_cast<int32_t*>(d_inv), static_cast<uint16_t*>(d_ew),
+                                       static_cast<int32_t*>(d_sorted), static_cast<int32_t*>(d_inv), static_cast<float*>(d_ew),
                                        static_cast<void**>(tables[0]), static_cast<void**>(tables[1]), static_cast<void**>(tables[2]),
                                        static_cast<void**>(tables[3]), static_cast<void**>(tables[4]), static_cast<void**>(tables[5]),
                                        static_cast<void**>(tables[6]), static_cast<void**>(tables[7]), lane_shape);
                 };
                 std::vector<int32_t> off(experts + 1), sorted(nr), inv(nr);
-                std::vector<uint16_t> ew(nr);
+                std::vector<float> ew(nr);
                 std::vector<uint32_t> got_counts(experts);
                 std::string why;
                 if (!good) why = "device setup";
                 if (good) {   // the unfused path
                     hipLaunchKernelGGL(lane_route_count, dim3(grid), dim3(256), 0, 0, rt, const_cast<Request*>(rq), static_cast<const uint16_t*>(d_slot), 0u, 1u,
                                        rows, 1u, experts, static_cast<uint32_t*>(d_counts), static_cast<int32_t*>(d_flat),
-                                       static_cast<uint16_t*>(d_ew), lane_shape);
+                                       static_cast<float*>(d_ew), lane_shape);
                     switch (blockn) {
                         case 256: run_prefix(std::integral_constant<uint32_t, 256>{}); break;
                         case 512: run_prefix(std::integral_constant<uint32_t, 512>{}); break;
@@ -125,7 +125,7 @@ int route_selftest() {
                            hip(hipMemcpy(got_counts.data(), d_counts, experts * 4, hipMemcpyDeviceToHost), "read counts") &&
                            hip(hipMemcpy(off.data(), d_off, (experts + 1) * 4, hipMemcpyDeviceToHost), "read offsets") &&
                            hip(hipMemcpy(sorted.data(), d_sorted, nr * 4, hipMemcpyDeviceToHost), "read sorted") &&
-                           hip(hipMemcpy(ew.data(), d_ew, nr * 2, hipMemcpyDeviceToHost), "read weights");
+                           hip(hipMemcpy(ew.data(), d_ew, nr * sizeof(float), hipMemcpyDeviceToHost), "read weights");
                     if (!good && why.empty()) why = "unfused run";
                     if (why.empty()) {
                         if (got_counts != counts) why = "counts";
@@ -138,7 +138,7 @@ int route_selftest() {
                             if (g != w) why = "sorted routes";
                         }
                         for (uint32_t i = 0; why.empty() && i < nr; ++i)
-                            if (ew[(uint32_t)routes[i].token * kTopK + routes[i].slot] != routes[i].weight_bf16) why = "weights";
+                            if (ew[(uint32_t)routes[i].token * kTopK + routes[i].slot] != routes[i].weight) why = "weights";
                     }
                 }
                 if (good && why.empty() && rows <= kMaxRowsFused) {   // the fused front end: deterministic order

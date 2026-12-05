@@ -105,26 +105,26 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 # prerequisites, after they are applied), `after` the file with the package applied.
 PIN_BLOBS = {
     RAD0002: {
-        "abi/bc_moe_remote.h": (None, "74d5cd6"),
-        "arch/common/bc_moe_remote_block.h": (None, "339d4e6"),
-        "arch/common/rad_arch.h": ("2f976c8", "72c4e9d"),
-        "arch/common/rad_block_hc.h": ("4819e74", "523cfe5"),
-        "arch/common/rad_block_moe_q.h": ("c68a664", "cb1c572"),
+        "abi/bc_moe_remote.h": (None, "97147c7"),
+        "arch/common/bc_moe_remote_block.h": (None, "7475829"),
+        "arch/common/rad_arch.h": ("2f976c8", "1137850"),
+        "arch/common/rad_block_hc.h": ("4819e74", "9eede15"),
+        "arch/common/rad_block_moe_q.h": ("c68a664", "c7e432c"),
         "core/engine.cpp": ("e0abf79", "a27107c"),
         "core/engine.h": ("635db2a", "45c77c7"),
-        "core/engine_bringup.cpp": ("e1637fd", "8e3c44d"),
-        "core/place/bc_moe_remote.cpp": (None, "5e9e660"),
+        "core/engine_bringup.cpp": ("e1637fd", "6508b5c"),
+        "core/place/bc_moe_remote.cpp": (None, "c31e651"),
         "core/place/bc_moe_remote_engine.h": (None, "20e811a"),
-        "core/place/bc_moe_remote_place.h": (None, "a36fbb7"),
-        "core/place/planner.cpp": ("85ba75c", "fb9a403"),
+        "core/place/bc_moe_remote_place.h": (None, "07d969c"),
+        "core/place/planner.cpp": ("85ba75c", "6709b9b"),
         "core/runtime/ctx.cpp": ("8448060", "ee70606"),
         "core/runtime/ctx.h": ("e7cd0df", "464f0c5"),
         # Only the upstream include block is needed for this test-only edit.
-        "tests/arch_fakes.h": ("0058824", "d320fed"),
+        "tests/arch_fakes.h": ("0058824", "c8a278a"),
     },
     RAD0004: {
         "arch/common/bc_moe_remote_diag.h": (None, "e96b5d5"),
-        "arch/common/rad_block_moe_q.h": ("cb1c572", "c35941e"),
+        "arch/common/rad_block_moe_q.h": ("c7e432c", "aa78031"),
     },
     RAD0070: {
         "core/CMakeLists.txt": ("28155e5", "fd1635c"),
@@ -289,7 +289,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 if not p.create and not p.path.startswith("tests/")
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
-            self.assertEqual(sum(core_edits.values()), 39)
+            self.assertEqual(sum(core_edits.values()), 41)
             self.assertEqual(sum(1 for p in patches if p.create), 5)
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:
@@ -359,11 +359,11 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 hc,
             )
             planner = (root / "core/place/planner.cpp").read_text(encoding="utf-8")
-            self.assertIn("if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), mu, in_.config->max_tok)) continue;", planner)
-            self.assertIn("bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), units);", planner)
+            self.assertIn("if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, mu, in_.config->max_tok)) continue;", planner)
+            self.assertIn("bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, units);", planner)
             self.assertIn("bc_moe_remote_rank_units(p, order);", planner)
             bringup = (root / "core/engine_bringup.cpp").read_text(encoding="utf-8")
-            placeholder = "if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;"
+            placeholder = "if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), r->program.ctx.rank, cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;"
             self.assertIn(placeholder, bringup)
             self.assertLess(
                 bringup.index(placeholder),
@@ -394,6 +394,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
             block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_mailbox_publish", block)
             self.assertIn("moe_mailbox_add", block)
+            self.assertIn('RAD_INT("gate_sigmoid", c.shared_ungated ? 0 : 1)', block)
             self.assertIn("moe_mailbox_inject", block)
             self.assertIn("return m.ar_out_take != kArOutNorm && active(T) && !fused(m, T);", block)
             self.assertIn("inline int64_t bc_moe_remote_fuse_rows(const Geom& g) { return 1 + (g.max_spec > 0 ? g.max_spec : 0); }",
@@ -714,7 +715,7 @@ int main() {
         self.assertIn('{"shared_gate", RAD_OPD_IN, 1}', ops)
         self.assertIn('{"out", RAD_OPD_OUT, 0}', ops)
         self.assertIn('for (uint32_t slot = 0; slot < top_k; ++slot)', ops)
-        self.assertIn('if (src) acc += bf16_to_f32(ew[flat]) * bf16_to_f32(src[col]);', ops)
+        self.assertIn('if (src) acc = fmaf(router_weight(ew, ew_f32, flat), bf16_to_f32(src[col]), acc);', ops)
         self.assertIn('acc += bf16_to_f32(__builtin_nontemporal_load(result + col))', ops)
         self.assertIn('const uint16_t gathered = f32_to_bf16_rn(acc);', ops)
         self.assertIn(
@@ -728,7 +729,8 @@ int main() {
         self.assertIn('hipMalloc mask-only engine rows', hook)
         self.assertIn('"moe_mailbox_mask_ref"', ops)
         self.assertIn('if (mask_only == 1u) src = mask_ref + (uint64_t)flat * hidden;', ops)
-        self.assertIn('r.weight_bf16 != ew[flat]', ops)
+        self.assertIn('__float_as_uint(r.weight) != __float_as_uint(router_weight(ew, ew_f32, flat))', ops)
+        self.assertIn('gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;', ops)
         self.assertIn('if (mask_only && m && local_index[slot] >= 0) __builtin_trap();', ops)
         self.assertIn('hipMemsetAsync(d->mask_ref, 0', ops)
         self.assertIn('extern "C" int bc_moe_remote_plugin_open(const EngineOpenArgs* args, EnginePlugin* out)', hook)

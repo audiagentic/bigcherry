@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261205_030948_iq8r-and-iq2-expert-helpers-ru_2056",
+  "files": [
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/moe_backend.h",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
+  ],
+  "plan-item-ids": [
+    "RUM26",
+    "RUM19",
+    "RUM22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "One native expert executor and request path for IQ8R and IQ2 helpers; removed native_iq8r_executor.h (178 lines), native_iq8r_lane.h (125 lines) and a duplicate chunk kernel. The weight format the engine declares selects the int8 pair or BF16 rows; weights bind by block handles. The program borrows the lane's Radiance stream (a context-owned stream faulted on the next request after lanes were rebuilt). IQ2 is weight format 4 (3 is IQ8R).",
+  "timestamp-utc": "2026-12-05T03:09:48.059344Z",
+  "user-summary-candidate": "IQ8R and IQ2 expert helpers run on one executor."
+}

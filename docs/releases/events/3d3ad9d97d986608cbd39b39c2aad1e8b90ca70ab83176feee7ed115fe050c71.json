@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261204_203912_implement-native-iq2-helper-re_3613",
+  "files": [
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM22",
+    "RUM19"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add format-keyed native IQ2 MoeQ execution at helper enqueue with borrowed generation-bound weight views, native residency table updates, BF16 staging in existing mailbox region, stream completion and chunk release. Legacy W4/FP8 execution branch retained. Matched worker/mailbox builds; scoped56 host tests and3 managed-patch tests pass. Real gfx1201 native request at candidate D5120 F2304 E384 K6 rows1/8/512 passes finite/written canary; independent row bound30/30 passes but old checker overall fails4 cross-pass drop equality checks. No full helper/engine start or changed-bundle measured plan yet; gfx1100/gfx1030 qualification obstructed by leases. Capability remains unqualified.",
+  "timestamp-utc": "2026-12-04T20:39:12.890392Z",
+  "user-summary-candidate": "Implement native IQ2 helper request execution; full startup and per-card numerical qualification remain pending."
+}

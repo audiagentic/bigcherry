@@ -165,7 +165,7 @@ bool validate_compare_routes(const void* map, uint32_t layer,
     if (!owners || !slots) return fail("missing replay ownership or slot map");
     std::vector<uint8_t> seen(size_t(rows) * h->top_k);
     for (const Route& r : routes) {
-        if (r.token < 0 || uint32_t(r.token) >= rows || r.expert < 0 ||
+        if (uint32_t(r.token) >= rows ||
             uint32_t(r.expert) >= h->expert_count || r.slot >= h->top_k)
             return fail("captured route outside model or request");
         const size_t flat = size_t(r.token) * h->top_k + r.slot;

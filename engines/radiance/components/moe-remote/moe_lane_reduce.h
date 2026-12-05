@@ -44,7 +44,7 @@ __device__ inline void lane_chunk_publish(const LaneChunks& c, uint32_t token, u
  * order, f32 accumulator, narrowed once to bf16 (moe_gather arithmetic over the slots this helper owns).
  * Tokens without a route are not written; the engine's merge reads only tokens it routed here. */
 __global__ void lane_reduce_tokens(const uint16_t* down, const int32_t* inv,
-                                   const uint16_t* ew, uint16_t* dst, uint32_t rows, uint32_t hidden,
+                                   const float* ew, uint16_t* dst, uint32_t rows, uint32_t hidden,
                                    uint32_t poison, LaneShape shape, LaneChunks chunks) {
     using namespace r3::moe_shm;
     const uint32_t token = blockIdx.x;
@@ -57,7 +57,7 @@ __global__ void lane_reduce_tokens(const uint16_t* down, const int32_t* inv,
         for (uint32_t slot = 0; slot < shape.top_k; ++slot) {
             const uint32_t flat = token * shape.top_k + slot;
             row[slot] = inv[flat];
-            w[slot] = __uint_as_float((uint32_t)ew[flat] << 16);
+            w[slot] = ew[flat];
             any |= row[slot] >= 0 ? 1u : 0u;
         }
     }
@@ -90,7 +90,7 @@ __global__ void lane_reduce_tokens(const uint16_t* down, const int32_t* inv,
  * result. Per column the arithmetic is the scalar kernel's (slot order, f32 accumulator, one bf16 rounding), so the
  * output is bit-identical; the 2-byte stores to uncached host memory ran at ~12 GB/s. */
 __global__ void lane_reduce_tokens_v(const uint16_t* down, const int32_t* inv,
-                                     const uint16_t* ew, uint16_t* dst, uint32_t rows, uint32_t hidden,
+                                     const float* ew, uint16_t* dst, uint32_t rows, uint32_t hidden,
                                      uint32_t poison, LaneShape shape, LaneChunks chunks) {
     using namespace r3::moe_shm;
     const uint32_t token = blockIdx.x;
@@ -103,7 +103,7 @@ __global__ void lane_reduce_tokens_v(const uint16_t* down, const int32_t* inv,
         for (uint32_t slot = 0; slot < shape.top_k; ++slot) {
             const uint32_t flat = token * shape.top_k + slot;
             row[slot] = inv[flat];
-            w[slot] = __uint_as_float((uint32_t)ew[flat] << 16);
+            w[slot] = ew[flat];
             any |= row[slot] >= 0 ? 1u : 0u;
         }
     }
@@ -120,8 +120,8 @@ __global__ void lane_reduce_tokens_v(const uint16_t* down, const int32_t* inv,
             const uint32_t dw[4] = {d.x, d.y, d.z, d.w};
 #pragma unroll
             for (uint32_t k = 0; k < 4; ++k) {
-                acc[2 * k] += w[slot] * __uint_as_float(dw[k] << 16);
-                acc[2 * k + 1] += w[slot] * __uint_as_float(dw[k] & 0xffff0000u);
+                acc[2 * k] = fmaf(w[slot], __uint_as_float(dw[k] << 16), acc[2 * k]);
+                acc[2 * k + 1] = fmaf(w[slot], __uint_as_float(dw[k] & 0xffff0000u), acc[2 * k + 1]);
             }
         }
         uint32_t o[4];
@@ -147,9 +147,6 @@ __global__ void lane_reduce_tokens_v(const uint16_t* down, const int32_t* inv,
     lane_chunk_publish(chunks, token, rows);
 }
 
-__global__ void lane_native_chunks(LaneChunks chunks, uint32_t rows) {
-    lane_chunk_publish(chunks, blockIdx.x, rows);
-}
 
 /* Every mapped result writer has drained before this kernel can run. Publish completion with a
  * system-scope release; the engine-side join waits with a system-scope acquire. A pre-queued wait released at burst end
@@ -158,6 +155,13 @@ __global__ void lane_native_chunks(LaneChunks chunks, uint32_t rows) {
 __global__ void lane_stage_stamp(r3::moe_shm::Request* q, uint32_t i) {
     if (blockIdx.x || threadIdx.x) return;
     q->stage_trace[i] = wall_clock64();
+}
+
+// Native graph output is complete before this stream-ordered chunk release.
+__global__ void lane_native_chunks(uint32_t* sequences, uint32_t rows, uint32_t sequence) {
+    if (blockIdx.x || threadIdx.x) return;
+    for (uint32_t r = 0, i = 0; r < rows; r += r3::moe_shm::kCombineChunkRows, ++i)
+        lane_store_sys_rel(sequences + i, sequence);
 }
 
 __global__ void lane_publish_done(r3::moe_shm::Request* q, uint32_t* done_sequence, uint32_t sequence,
