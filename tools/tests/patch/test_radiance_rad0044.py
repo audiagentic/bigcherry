@@ -1,8 +1,7 @@
-"""VTP44: rad0044 expert route record (pinned v1.17, hardware-free mechanics).
+"""VTP44: rad0044 expert route record (pinned source, hardware-free mechanics).
 
 The recorded ids are checked on the card (a recorded run's histograms equal --expert-stats'). These tests cover the
-transform on the files the committed fixture holds (ctx.h, ctx.cpp, engine.cpp); the other four edits (config, bring-up,
-option inventory) are applied, fail closed, by the lane build."""
+transform on the pinned source: it applies, replays idempotently and fails closed."""
 from __future__ import annotations
 
 import difflib
@@ -15,26 +14,35 @@ import tempfile
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 from bigcherry.patcher import apply_all  # noqa: E402
+from bigcherry.patch.pinned_source import pinned_checkout  # noqa: E402
 
-PACKAGE = REPO / "engines/radiance/patches/rad0044_expert_route_record"
-PIN = REPO / "engines/radiance/tests/fixtures/19d4e8f"
-FILES = ("core/runtime/ctx.h", "core/runtime/ctx.cpp", "core/engine.cpp")
+CHECKED = ("core/runtime/ctx.h", "core/runtime/ctx.cpp", "core/engine.cpp")   # additions only, but for one line
 DRAIN_ANCHOR = "        const int rf = route_flush();\n        if (rf < 0 && step_status_ >= 0) step_status_ = rf;\n    }\n"
 
 
-def patches():
-    spec = importlib.util.spec_from_file_location("rad0044", PACKAGE / "patch.py")
+NAMES = ("rad0044_expert_route_record",)
+
+
+def _patches(name: str):
+    spec = importlib.util.spec_from_file_location(name, REPO / "engines/radiance/patches" / name / "patch.py")
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader
     spec.loader.exec_module(mod)
-    return [p for p in mod.PATCHES if p.path in FILES]
+    return list(mod.PATCHES)
+
+
+def patches():
+    return _patches(NAMES[0])
 
 
 def _fixture(dst: Path) -> dict:
-    for rel in FILES:
+    """The pinned files either patch of the pair touches, copied to `dst`; their text."""
+    pin = pinned_checkout("radiance")
+    paths = sorted({p.path for name in NAMES for p in _patches(name)})
+    for rel in paths:
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(PIN / rel, dst / rel)
-    return {rel: (dst / rel).read_text(encoding="utf-8") for rel in FILES}
+        shutil.copy2(pin / rel, dst / rel)
+    return {rel: (dst / rel).read_text(encoding="utf-8") for rel in paths}
 
 
 def test_applies_adds_lines_and_is_idempotent():
@@ -42,13 +50,12 @@ def test_applies_adds_lines_and_is_idempotent():
         root = Path(temp)
         before = _fixture(root)
         ps = patches()
-        assert {p.path for p in ps} == set(FILES)
         first = apply_all(ps, root)
         assert all(p.ok for p in first), first
         assert all(e.status == "applied" for p in first for e in p.results), first
-        after = {rel: (root / rel).read_text(encoding="utf-8") for rel in FILES}
+        after = {rel: (root / rel).read_text(encoding="utf-8") for rel in before}
         # Only the tape condition is changed in place; everything else is additions.
-        for rel in FILES:
+        for rel in CHECKED:
             removed = [l for l in difflib.unified_diff(before[rel].splitlines(), after[rel].splitlines(), n=0)
                        if l.startswith("-") and not l.startswith("---")]
             assert len(removed) <= 1, (rel, removed)
@@ -63,6 +70,7 @@ def test_applies_adds_lines_and_is_idempotent():
         assert "rad_dev_free(route_rec_dev_" in ctx
         # The first problem is kept; only one-sequence prefill without drafting is recorded.
         assert "batch_->phase != RAD_PHASE_PREFILL || batch_->n_seq != 1 || batch_->n_spec != 0 || batch_->draft_pass != 0" in ctx
+        assert 'opt_str("--expert-route-record", "FILE",' in after["core/config.cpp"]
         engine = after["core/engine.cpp"]
         assert engine.index("xstats_close();") < engine.index("BC_VTP44_ROUTE_RECORD_WRITE")
         assert 'std::rename(tmp.c_str(), cfg_.expert_route_record.c_str())' in engine
@@ -72,7 +80,7 @@ def test_applies_adds_lines_and_is_idempotent():
         second = apply_all(ps, root)
         assert all(p.ok for p in second), second
         assert all(e.status == "already-applied" for p in second for e in p.results)
-        assert {rel: (root / rel).read_text(encoding="utf-8") for rel in FILES} == snapshot
+        assert {rel: (root / rel).read_text(encoding="utf-8") for rel in before} == snapshot
 
 
 def test_anchor_drift_and_duplicate_fail_closed():

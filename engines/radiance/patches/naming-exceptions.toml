@@ -108,11 +108,6 @@ name = "r4d_ts_push_assemble"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0045_expert_route_replay"
-name = "router_topk_replay_kernel"
-reason = "predates the naming rule"
-
-[[exception]]
 layer = "patch:rad0046_retained_moe_rows"
 name = "R4D_MOE_BLOCK_FP8_GEOMETRY_H"
 reason = "predates the naming rule"

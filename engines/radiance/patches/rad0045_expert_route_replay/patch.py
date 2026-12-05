@@ -4,7 +4,7 @@ KLD against a reference cannot rank KV caches on a routed model because any chan
 choices (FLASHNEXT-ROUTING.md); replay makes the measured run take the reference run's choices, so only the cache differs.
 
 - core: the option (config, help, explain, config_test value).
-- libr4d (the sources the libr3 plugin is built from): a new op `router_topk_replay` (logits, forced ids -> expert ids,
+- libgeneric (the portable router the plugins build): a new op `router_topk_replay` (logits, forced ids -> expert ids,
   expert weights). It is router_topk's row function with the selection loop skipped: lane r takes the recorded expert r of
   the row, and the weights come from this run's own logits over that set, by the same expression. An id outside
   [0, n_expert) is taken as expert 0 (the host validates the record, so only a generic launch reaches it).
@@ -48,28 +48,14 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="VTP44
 
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP44 --expert-route-replay", edits=(
     Edit(
-        id="rp-help",
-        anchor=re.escape('    { "--expert-profile",     "FILE",   "rank the expert plane'),
-        mode="insert_before",
-        text='    { "--expert-route-replay", "FILE",  "BigCherry VTP44: take each token\'s experts from a route recorded by\\n"\n'
-             '    "                                    --expert-route-record instead of the router\'s own choice (one\\n"\n'
-             '    "                                    sequence, no speculation, same model and prompts)" },'
-             ' /* BC_VTP44_ROUTE_REPLAY_HELP */\n',
-        guard=re.escape("BC_VTP44_ROUTE_REPLAY_HELP"), expect_matches=1, max_span_lines=1, rationale=RATIONALE,
-    ),
-    _after(
-        "rp-parse",
-        '        else if (S("--expert-stats"))          { if (!(v = need(i))) return RAD_E_INVAL; c->expert_stats = v; }',
-        '        else if (S("--expert-route-replay"))   { if (!(v = need(i))) return RAD_E_INVAL; c->expert_route_replay = v; }'
-        ' /* BC_VTP44_ROUTE_REPLAY_PARSE */',
-        guard="BC_VTP44_ROUTE_REPLAY_PARSE",
-    ),
-    _after(
-        "rp-explain",
-        '    { "--expert-stats",       [](const Config& c) { return or_none(c.expert_stats, "off"); } },',
-        '    { "--expert-route-replay", [](const Config& c) { return or_none(c.expert_route_replay, "off"); } },'
-        ' /* BC_VTP44_ROUTE_REPLAY_EXPLAIN */',
-        guard="BC_VTP44_ROUTE_REPLAY_EXPLAIN",
+        id="rp-option", anchor="^" + re.escape('        opt_str("--expert-stats", "FILE",') + "$",
+        mode="insert_before", text=r"""        opt_str("--expert-route-replay", "FILE",   /* BC_VTP44_ROUTE_REPLAY_OPTION */
+                "BigCherry VTP44: take each token's experts from a route recorded by\n"
+                "                                    --expert-route-record instead of the router's own choice (one\n"
+                "                                    sequence, no speculation, same model and prompts)",
+                &Config::expert_route_replay, "off"),
+""",
+        guard=re.escape("BC_VTP44_ROUTE_REPLAY_OPTION"), expect_matches=1, max_span_lines=1, rationale=RATIONALE,
     ),
 ))
 
@@ -95,7 +81,7 @@ def _replace(id: str, old: str, new: str, *, guard: str, max_span: int) -> Edit:
     )
 
 
-R4D_MOE = FilePatch(path="libr4d/r4d_moe.hip", language="none", description="VTP44 router_topk_replay kernel", edits=(
+GEN_ROUTER = FilePatch(path="libgeneric/gen_router.hip", language="none", description="VTP44 router_topk_replay kernel", edits=(
     _after(
         "rp-sink", "    Protect  prot;",
         "    const int32_t* forced = nullptr;   /* BC_VTP44_ROUTE_REPLAY_SINK: router_topk_replay's recorded ids, [row, top_k]; null selects */",
@@ -113,7 +99,7 @@ R4D_MOE = FilePatch(path="libr4d/r4d_moe.hip", language="none", description="VTP
         "        if (lane < top_k) {\n"
         "            const uint32_t fi = (uint32_t)snk.forced[(size_t)m * top_k + lane];\n"
         "            const uint32_t id = fi < n_expert ? fi : 0u;\n"
-        "            const uint32_t kk = topk_key(row[id], id);\n"
+        "            const uint32_t kk = topk_key_bf16(row[id], id);\n"
         "            mykey = kk ? kk : (~id & 0xFFFFu);   /* a NaN logit keeps the expert; its weight is NaN, as the logit says */\n"
         "        }\n"
         "        nsel = top_k;\n"
@@ -121,7 +107,7 @@ R4D_MOE = FilePatch(path="libr4d/r4d_moe.hip", language="none", description="VTP
         guard="BC_VTP44_ROUTE_REPLAY_KEYS",
     ),
     _before(
-        "rp-kernel", "/* The pair in one launch. Operands are the two ops' own, selection first:",
+        "rp-kernel", "template <uint32_t MAXOWN, uint32_t NW>\n__global__ __launch_bounds__(NW * kWave) void router_topk_scatter_kernel(",
         r"""/* BC_VTP44_ROUTE_REPLAY_KERNEL: router_topk_replay (rad0045). Operands: logits, forced (i32 [M, top_k]) -> expert_ids,
  * expert_w. router_topk's row function with the recorded experts in place of the selection. */
 template <uint32_t NW, uint32_t MAXOWN>
@@ -135,24 +121,30 @@ __global__ __launch_bounds__(NW * kWave) void router_topk_replay_kernel(
                             SlotSink{nullptr, 0, 0, Protect{}, forced});
 }
 
-extern "C" int r4d_rad_router_topk_replay(const RadArgs* a, RadStream s) {
-    const RadTensor* lg = r4d_opt(a, 0);
-    const RadTensor* fo = r4d_opt(a, 1);
-    const RadTensor* ids = r4d_opt(a, 2);
-    const RadTensor* w = r4d_opt(a, 3);
-    if (!lg || !fo || !ids || !w || !lg->data || !fo->data || !ids->data || !w->data) return R4D_NO(RAD_E_INVAL);
-    const long long n_expert = r4d_geti_or(a, "n_expert", 0);
-    const long long top_k    = r4d_geti_or(a, "top_k", 0);
-    const long long norm     = r4d_geti_or(a, "norm", 0);
-    if (n_expert <= 0 || n_expert > (long long)kMaxExpert || top_k <= 0 || top_k > n_expert) return R4D_NO(RAD_E_SHAPE);
-    if (top_k > (long long)kWave) return R4D_NO(RAD_E_SHAPE);
-    if (lg->dtype != RAD_BF16 || w->dtype != RAD_BF16) return R4D_NO(RAD_E_DTYPE);
-    if (ids->dtype != RAD_I32 || fo->dtype != RAD_I32) return R4D_NO(RAD_E_DTYPE);
+""",
+        guard="BC_VTP44_ROUTE_REPLAY_KERNEL", max_span=2,
+    ),
+    _before(
+        "rp-launch", 'extern "C" int gen_rad_router_topk_scatter(const RadArgs* a, RadStream s) {',
+        r"""/* BC_VTP44_ROUTE_REPLAY_LAUNCH */
+extern "C" int gen_rad_router_topk_replay(const RadArgs* a, RadStream s) {
+    const RadTensor* lg = gen_opt(a, 0);
+    const RadTensor* fo = gen_opt(a, 1);
+    const RadTensor* ids = gen_opt(a, 2);
+    const RadTensor* w = gen_opt(a, 3);
+    if (!lg || !fo || !ids || !w || !lg->data || !fo->data || !ids->data || !w->data) return GEN_NO(RAD_E_INVAL);
+    const long long n_expert = gen_geti_or(a, "n_expert", 0);
+    const long long top_k    = gen_geti_or(a, "top_k", 0);
+    const long long norm     = gen_geti_or(a, "norm", 0);
+    if (n_expert <= 0 || n_expert > (long long)kMaxExpert || top_k <= 0 || top_k > n_expert) return GEN_NO(RAD_E_SHAPE);
+    if (top_k > (long long)kWave) return GEN_NO(RAD_E_SHAPE);
+    if (lg->dtype != RAD_BF16 || w->dtype != RAD_BF16) return GEN_NO(RAD_E_DTYPE);
+    if (ids->dtype != RAD_I32 || fo->dtype != RAD_I32) return GEN_NO(RAD_E_DTYPE);
     long long M = 0;
-    const long long lg_ld = r4d_rows_pitch(lg, n_expert, &M);
-    if (lg_ld < 0 || M <= 0) return R4D_NO(RAD_E_STRIDE);
-    if (!r4d_contig(fo) || !r4d_contig(ids) || !r4d_contig(w)) return R4D_NO(RAD_E_STRIDE);
-    if (r4d_numel(fo) < M * top_k || r4d_numel(ids) < M * top_k || r4d_numel(w) < M * top_k) return R4D_NO(RAD_E_SHAPE);
+    const long long lg_ld = gen_rows_pitch(lg, n_expert, &M);
+    if (lg_ld < 0 || M <= 0) return GEN_NO(RAD_E_STRIDE);
+    if (!gen_contig(fo) || !gen_contig(ids) || !gen_contig(w)) return GEN_NO(RAD_E_STRIDE);
+    if (gen_numel(fo) < M * top_k || gen_numel(ids) < M * top_k || gen_numel(w) < M * top_k) return GEN_NO(RAD_E_SHAPE);
     constexpr uint32_t NW = 4;
     const dim3 grid((unsigned)((M + NW - 1) / NW)), blk(NW * kWave);
     if (n_expert <= (long long)(8 * kWave))
@@ -163,81 +155,66 @@ extern "C" int r4d_rad_router_topk_replay(const RadArgs* a, RadStream s) {
         hipLaunchKernelGGL((router_topk_replay_kernel<NW, 16>), grid, blk, 0, (hipStream_t)s,
                            (const uint16_t*)lg->data, (const int32_t*)fo->data, (int32_t*)ids->data, (uint16_t*)w->data,
                            (uint32_t)M, (uint32_t)n_expert, (uint32_t)top_k, (uint32_t)lg_ld, (int)norm);
-    R4D_MOE_CHK();
-    return RAD_OK;
+    return hipGetLastError() == hipSuccess ? RAD_OK : GEN_NO(RAD_E_DEVICE);
 }
 
 """,
-        guard="BC_VTP44_ROUTE_REPLAY_KERNEL",
+        guard="BC_VTP44_ROUTE_REPLAY_LAUNCH",
     ),
 ))
 
-R4D_PLUGIN_H = FilePatch(path="libr4d/r4d_plugin.h", language="none", description="VTP44 router_topk_replay prototypes", edits=(
+GEN_PLUGIN_H = FilePatch(path="libgeneric/gen_plugin.h", language="none", description="VTP44 router_topk_replay prototypes", edits=(
     _after(
-        "rp-proto", "int     r4d_rad_router_topk        (const RadArgs*, RadStream);",
-        "int     r4d_rad_router_topk_replay (const RadArgs*, RadStream);   /* BC_VTP44_ROUTE_REPLAY_PROTO */",
+        "rp-proto", "int gen_rad_router_topk(const RadArgs* a, RadStream s);",
+        "int gen_rad_router_topk_replay(const RadArgs* a, RadStream s);   /* BC_VTP44_ROUTE_REPLAY_PROTO */",
         guard="BC_VTP44_ROUTE_REPLAY_PROTO",
     ),
     _after(
-        "rp-shape-proto", "int r4d_shape_router_topk    (const RadParam*, int, int operand, RadOpdDesc*);",
-        "int r4d_shape_router_topk_replay(const RadParam*, int, int operand, RadOpdDesc*);   /* BC_VTP44_ROUTE_REPLAY_SHAPE_PROTO */",
+        "rp-shape-proto", "int gen_shape_router_topk(const RadParam* p, int n_p, int operand, RadOpdDesc* out);",
+        "int gen_shape_router_topk_replay(const RadParam*, int, int operand, RadOpdDesc*);   /* BC_VTP44_ROUTE_REPLAY_SHAPE_PROTO */",
         guard="BC_VTP44_ROUTE_REPLAY_SHAPE_PROTO",
     ),
 ))
 
-R4D_SHAPES = FilePatch(path="libr4d/r4d_shapes.cpp", language="none", description="VTP44 router_topk_replay shape", edits=(
+GEN_SHAPES = FilePatch(path="libgeneric/gen_shapes.cpp", language="none", description="VTP44 router_topk_replay shape", edits=(
     _before(
-        "rp-shape", 'extern "C" int r4d_shape_router_topk(const RadParam* p, int n_p, int operand, RadOpdDesc* out) {',
-        'extern "C" int r4d_shape_router_topk_replay(const RadParam* p, int n_p, int operand, RadOpdDesc* out) {   /* BC_VTP44_ROUTE_REPLAY_SHAPE */\n'
-        '    const int64_t M  = pi(p, n_p, "M");\n'
-        '    const int64_t ne = pi(p, n_p, "n_expert");\n'
-        '    const int64_t k  = pi(p, n_p, "top_k");\n'
+        "rp-shape", 'extern "C" int gen_shape_router_topk(const RadParam* p, int n_p, int operand, RadOpdDesc* out) {',
+        'extern "C" int gen_shape_router_topk_replay(const RadParam* p, int n_p, int operand, RadOpdDesc* out) {   /* BC_VTP44_ROUTE_REPLAY_SHAPE */\n'
+        '    const int64_t M = PI("M"), ne = PI("n_expert"), k = PI("top_k");\n'
         '    if (ne <= 0 || ne > 512 || k <= 0 || k > ne || k > 32) return RAD_E_UNSUPPORTED;\n'
-        '    const uint32_t D = dt_act(p, n_p, "dtype");\n'
-        '    const RadOpdDesc l[] = {\n'
-        '        opd(D, M, ne),\n'
-        '        opd((uint32_t)RAD_I32, M, k),\n'
-        '        opd((uint32_t)RAD_I32, M, k),\n'
-        '        opd(D, M, k),\n'
-        '    };\n'
-        '    R4D_PICK(l);\n'
+        '    const uint32_t D = DT("dtype");\n'
+        '    GEN_RET(opd(D, M, ne), opd(kI32, M, k), opd(kI32, M, k), opd(D, M, k));\n'
         '}\n\n',
         guard="BC_VTP44_ROUTE_REPLAY_SHAPE",
     ),
 ))
 
-R4D_ROWS = FilePatch(path="libr4d/r4d_rows.cpp", language="none", description="VTP44 router_topk_replay row", edits=(
+GEN_ROWS = FilePatch(path="libgeneric/gen_rows.cpp", language="none", description="VTP44 router_topk_replay row", edits=(
     _before(
-        "rp-operands", "static const RadParamSpec pMoeScatter[] = {",
+        "rp-row", 'ROW_DEV_NOTUNE("router_topk_scatter_bf16", "router_topk_scatter", "moe",',
+        'ROW_DEV_NOTUNE("router_topk_replay_bf16", "router_topk_replay", "moe",   /* BC_VTP44_ROUTE_REPLAY_ROW */\n'
+        '    "router_topk with the experts given (a recorded route): the weights are this run\'s own",\n'
+        '    "n_expert <= 512, top_k <= min(n_expert, 32); bf16 logits and weights, i32 forced and expert ids",\n'
+        '    "bf16 logits + i32 forced ids in, bf16 weights + i32 expert ids out",\n'
+        '    GEN_PRIO_ONLY, cRouterTopK, gen_rad_router_topk_replay, nullptr, nullptr, nullptr, gen_shape_router_topk_replay),\n\n',
+        guard="BC_VTP44_ROUTE_REPLAY_ROW",
+    ),
+))
+
+SCHEMAS = FilePatch(path="abi/rad_op_schemas.h", language="none", description="VTP44 router_topk_replay schema", edits=(
+    _before(
+        "rp-operands", "static const RadParamSpec kRadSp_0[] = ",
         "/* BC_VTP44_ROUTE_REPLAY_OPERANDS: router_topk's operands with the recorded experts after the logits (rad0045). */\n"
-        "static const RadOperandSpec oRouterTopkReplay[] = {\n"
-        '    { "logits",     RAD_OPD_IN,  0 },\n'
-        '    { "forced",     RAD_OPD_IN,  0 },\n'
-        '    { "expert_ids", RAD_OPD_OUT, 0 },\n'
-        '    { "expert_w",   RAD_OPD_OUT, 0 },\n'
-        "};\n",
+        'static const RadOperandSpec kRadSoRouteReplay[] = { RAD_SO_IN("logits"), RAD_SO_IN("forced"), RAD_SO_OUT("expert_ids"), RAD_SO_OUT("expert_w") };\n',
         guard="BC_VTP44_ROUTE_REPLAY_OPERANDS",
     ),
     _before(
-        "rp-schema", '    SCHEMA("router_topk_scatter", pRouterTopkScatter, oRouterTopkScatter,',
-        '    SCHEMA("router_topk_replay", pRouterTopk, oRouterTopkReplay,   /* BC_VTP44_ROUTE_REPLAY_SCHEMA */\n'
-        '           "`router_topk` with the experts given: lane r of a row takes `forced[row, r]` instead of the r-th largest "\n'
-        '           "logit, and the weights are this run\'s own softmax over ALL n_expert logits at those experts (renormalised "\n'
-        '           "if `norm`). For replaying a recorded route; the host validates the ids."),\n',
+        "rp-schema", '    { "router_topk_scatter", ',
+        '    { "router_topk_replay", RAD_SCH_ARR(kRadSp_192), RAD_SCH_ARR(kRadSoRouteReplay),   /* BC_VTP44_ROUTE_REPLAY_SCHEMA */\n'
+        '      "`router_topk` with the experts given: lane r of a row takes `forced[row, r]` instead of the r-th largest "\n'
+        '      "logit, and the weights are this run\'s own softmax over ALL n_expert logits at those experts (renormalised "\n'
+        '      "if `norm`). For replaying a recorded route; the host validates the ids." },\n',
         guard="BC_VTP44_ROUTE_REPLAY_SCHEMA",
-    ),
-    _before(
-        "rp-row", '{ "router_topk_scatter_bf16", "router_topk_scatter", "moe",',
-        '/* BC_VTP44_ROUTE_REPLAY_ROW */\n'
-        '{ "router_topk_replay_bf16", "router_topk_replay", "moe",\n'
-        '  "router_topk with the experts given (a recorded route): the weights are this run\'s own",\n'
-        '  "n_expert <= 512, top_k <= min(n_expert, 32); bf16 logits and weights, i32 forced and expert ids",\n'
-        '  "bf16 logits + i32 forced ids in, bf16 weights + i32 expert ids out",\n'
-        '  RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY,\n'
-        '  ROW(cRouterTopK), NOTUNE,\n'
-        '  nullptr, nullptr, r4d_rad_router_topk_replay, nullptr, nullptr, nullptr,\n'
-        '  r4d_shape_router_topk_replay },\n\n',
-        guard="BC_VTP44_ROUTE_REPLAY_ROW", max_span=1,
     ),
 ))
 
@@ -703,5 +680,5 @@ BLOCK = FilePatch(path="arch/common/rad_block_moe_q.h", language="none", descrip
     ),
 ))
 
-PATCHES = (RAD_CORE, CONFIG, CONFIG_TEST, R4D_MOE, R4D_PLUGIN_H, R4D_SHAPES, R4D_ROWS,
+PATCHES = (RAD_CORE, CONFIG, CONFIG_TEST, GEN_ROUTER, GEN_PLUGIN_H, GEN_SHAPES, GEN_ROWS, SCHEMAS,
            R_RUNTIME_H, ISSUE_CPP, ARCH_FAKES, CTX_H, CTX_CPP, BRINGUP, ENGINE, BLOCK)

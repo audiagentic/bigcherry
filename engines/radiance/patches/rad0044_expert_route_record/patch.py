@@ -45,27 +45,13 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="VTP44
 
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP44 --expert-route-record", edits=(
     Edit(
-        id="rr-help",
-        anchor=re.escape('    { "--expert-profile",     "FILE",   "rank the expert plane'),
-        mode="insert_before",
-        text='    { "--expert-route-record", "FILE",  "BigCherry VTP44: write the experts each token\'s router chose, per\\n"\n'
-             '    "                                    routed layer, to FILE at shutdown (a reference run for replay)" },'
-             ' /* BC_VTP44_ROUTE_RECORD_HELP */\n',
-        guard=re.escape("BC_VTP44_ROUTE_RECORD_HELP"), expect_matches=1, max_span_lines=1, rationale=RATIONALE,
-    ),
-    _after(
-        "rr-parse",
-        '        else if (S("--expert-stats"))          { if (!(v = need(i))) return RAD_E_INVAL; c->expert_stats = v; }',
-        '        else if (S("--expert-route-record"))   { if (!(v = need(i))) return RAD_E_INVAL; c->expert_route_record = v; }'
-        ' /* BC_VTP44_ROUTE_RECORD_PARSE */',
-        guard="BC_VTP44_ROUTE_RECORD_PARSE",
-    ),
-    _after(
-        "rr-explain",
-        '    { "--expert-stats",       [](const Config& c) { return or_none(c.expert_stats, "off"); } },',
-        '    { "--expert-route-record", [](const Config& c) { return or_none(c.expert_route_record, "off"); } },'
-        ' /* BC_VTP44_ROUTE_RECORD_EXPLAIN */',
-        guard="BC_VTP44_ROUTE_RECORD_EXPLAIN",
+        id="rr-option", anchor="^" + re.escape('        opt_str("--expert-stats", "FILE",') + "$",
+        mode="insert_before", text=r"""        opt_str("--expert-route-record", "FILE",   /* BC_VTP44_ROUTE_RECORD_OPTION */
+                "BigCherry VTP44: write the experts each token's router chose, per\n"
+                "                                    routed layer, to FILE at shutdown (a reference run for replay)",
+                &Config::expert_route_record, "off"),
+""",
+        guard=re.escape("BC_VTP44_ROUTE_RECORD_OPTION"), expect_matches=1, max_span_lines=1, rationale=RATIONALE,
     ),
 ))
 
