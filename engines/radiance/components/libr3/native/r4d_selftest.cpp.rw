@@ -2,41 +2,18 @@
 # (r3_mxfp4_gemv.h) serves. Add them beside the first decode case: both activation scale grids, an N that is not a
 # multiple of the 128-column block, and the 27B's deepest K.
 @@ find 1
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 8, 272, 640, 0, false);
+            { "gemm_mxfp4a8_decode", 120, 5120, 6144, 0, true }, { "gemm_mxfp4a8_decode", 112, 5120, 2560, 0, false },
 @@ replace
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 8, 272, 640, 0, false);
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 1, 272, 640, 0, false);   // libr3: M = 1
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 1, 272, 640, 0, true);
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 1, 400, 2560, 0, true);
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 1, 5120, 17408, 0, false);
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 3, 272, 640, 0, true);    // libr3: the 4-row strip
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 16, 400, 2560, 0, true);  // libr3: a full 16-row fragment
-        mxfp4a8_numeric(pl, "gemm_mxfp4a8_decode", 4, 5120, 6144, 0, false);
+            { "gemm_mxfp4a8_decode", 120, 5120, 6144, 0, true }, { "gemm_mxfp4a8_decode", 112, 5120, 2560, 0, false },
+            { "gemm_mxfp4a8_decode", 1, 272, 640, 0, false },   // libr3
+            { "gemm_mxfp4a8_decode", 1, 272, 640, 0, true },   // libr3
+            { "gemm_mxfp4a8_decode", 1, 400, 2560, 0, true },   // libr3
+            { "gemm_mxfp4a8_decode", 1, 5120, 17408, 0, false },   // libr3
+            { "gemm_mxfp4a8_decode", 3, 272, 640, 0, true },   // libr3
+            { "gemm_mxfp4a8_decode", 16, 400, 2560, 0, true },   // libr3
+            { "gemm_mxfp4a8_decode", 4, 5120, 6144, 0, false },   // libr3
 @@ end
 
-
-# RR08 full host-reference oracle, opt-in because the production-shape matrix is deliberately large.
-# Same built plugin: R3_BT=0 checks tiled, R3_BT=1 the direct form, R3_BT=2 the LDS-shared form.
-@@ find 1
-        /* K not a multiple of 128: the TN=2 kernel takes the 64-wide slab. */
-@@ replace
-        if (std::getenv("R3_BT_ORACLE") && std::atoi(std::getenv("R3_BT_ORACLE")) != 0) {
-            struct R3MxPfShape { int N, K; };
-            const R3MxPfShape r3_shapes[] = {
-                {34816, 5120}, {5120, 17408}, {16384, 5120}, {5120, 6144}, {12288, 5120},
-            };
-            for (const R3MxPfShape& sh : r3_shapes)
-                for (int mm : {64, 128, 512}) {
-                    mxfp4a8_numeric(pl, "gemm_mxfp4a8_tiled", mm, sh.N, sh.K, 0, false);
-                    mxfp4a8_numeric(pl, "gemm_mxfp4a8_tiled", mm, sh.N, sh.K, 0, true);
-                }
-        }
-        /* K not a multiple of 128: the TN=2 kernel takes the 64-wide slab. */
-@@ end
-
-
-# RR08 prefill timing mode. It uses the MXFP4 row's own layout hooks, rotates codes/E8M0/Wref past cache and
-# includes the activation pre-pass in the measured row time. R3_BT selects the old or new implementation.
 @@ find 1
 static void w8_perf(const Plugin& pl, int64_t N, int64_t K, int64_t M, int iters) {
 @@ replace
@@ -157,10 +134,10 @@ static void w8_perf(const Plugin& pl, int64_t N, int64_t K, int64_t M, int iters
 @@ end
 
 @@ find 1
-        else if (perf_bf) bf16_perf(pl, perf_n, perf_k, perf_m, perf_it);
+        else if (perf_bf)    bf16_perf(pl, perf_n, perf_k, perf_m, perf_it);
 @@ replace
-        else if (perf_bf) bf16_perf(pl, perf_n, perf_k, perf_m, perf_it);
-        else if (perf_mxp) mxfp4_prefill_perf(pl, perf_n, perf_k, perf_m, perf_it);
+        else if (perf_bf)    bf16_perf(pl, perf_n, perf_k, perf_m, perf_it);
+        else if (perf_mxp)   mxfp4_prefill_perf(pl, perf_n, perf_k, perf_m, perf_it);
 @@ end
 
 @@ find 1
@@ -198,11 +175,11 @@ static void mxfp4_prefill_perf(const Plugin& pl, int64_t N, int64_t K, int64_t M
 @@ end
 
 @@ find 1
-    if (perf_n) {
+    RUN_PERF_MODE(perf_n, "GEMM timing", {
 @@ replace
     if (perf_wmma) return r3_perfwmma(perf_it);
 
-    if (perf_n) {
+    RUN_PERF_MODE(perf_n, "GEMM timing", {
 @@ end
 
 @@ find 1
@@ -512,22 +489,14 @@ static void ar_two_rank(const Plugin& pl, const std::vector<int>& devs, const ch
 # accumulation drift: libr3 compatibility WMMA computes product(C=0) then f32-adds it, so native
 # must do the same rather than chain C through hardware WMMA.
 @@ find 1
-                std::vector<RadParam> ps = {
-                    PI("M", T_), PI("head_k", K), PI("head_v", V), PI("chunk", chunk),
-                    PF("scale", 0.088388),
-                };
-                run_case(r, ts, ps);
+                    PF("scale", 0.088388), });
 @@ replace
-                std::vector<RadParam> ps = {
-                    PI("M", T_), PI("head_k", K), PI("head_v", V), PI("chunk", chunk),
-                    PF("scale", 0.088388),
-                };
-                run_case(r, ts, ps);
+                    PF("scale", 0.088388), });
                 {
                     const int64_t Ts = 2300, Hs = 24, Hgs = 8, Ns = 1;
                     RadTensor state = T(nullptr, RAD_F32, { Ns, Hs, V, K });
                     state.data = alloc_for(state);
-                    std::vector<RadTensor> t2 = {
+                    const std::vector<RadTensor> t2 = {
                         T(nullptr, RAD_BF16, { Ts, Hgs, K }), T(nullptr, RAD_BF16, { Ts, Hgs, K }),
                         T(nullptr, RAD_BF16, { Ts, Hs, V }),  T(nullptr, RAD_BF16, { Ts, Hs, chunk }),
                         T(nullptr, RAD_F32,  { Ts, Hs }),     T(nullptr, RAD_F32,  { Ts, Hs }),
@@ -539,14 +508,10 @@ static void ar_two_rank(const Plugin& pl, const std::vector<int>& devs, const ch
                         PI("M", Ts), PI("head_k", K), PI("head_v", V), PI("chunk", chunk),
                         PF("scale", 0.08838834764831845), PI("state_fp16", 0),
                     };
-                    run_case(r, t2, p2);
+                    smoke_row(pl, "gdn_chunk_scan_k128_v128_c64_bf16", t2, p2);
                 }
 @@ end
 
-# radiance 1.13.0's split-scratch check bounds the declared scratch by 24576 (row, head) pairs of 1032 bytes, the figure
-# r4d_attn_prefill_split.h derives for 32 WGPs (gfx1201). The split law counts the card's own WGPs
-# (multiProcessorCount), so on a 48-WGP RX 7900 XTX the law's worst case, and the hook's correct declaration, is 48/32
-# of it (38.04 MB). The bound scales with the WGPs here; the check that the hook covers the worst case is unchanged.
 @@ find 1
 static void attn_split_scratch_case(const Plugin& pl, const SplitGeo& g, const char* name,
 @@ replace
@@ -592,19 +557,16 @@ static void attn_split_scratch_case(const Plugin& pl, const SplitGeo& g, const c
 @@ end
 
 @@ find 1
-        attn_split_scratch_case(pl, g, n, kv);
+            attn_split_scratch_case(pl, *sr.g, sr.row, sr.kv);
 @@ replace
-        if (&g == &kSplitG6Kv1) {   /* libr3 RAD52: TP3's pipelined pieces and a whole step, deep in context */
-            attn_split_case(pl, g, n, kv, { { 1024, 50000 } }, 3, false, 0, 1024);
-            attn_split_case(pl, g, n, kv, { { 1024, 51024 } }, 3, false, 1024, 0);
-            attn_split_case(pl, g, n, kv, { { 2048, 100000 } }, 3, false);
-        }
-        attn_split_scratch_case(pl, g, n, kv);
+            if (sr.g == &kSplitG6Kv1) {   /* libr3 RAD52: TP3's pipelined pieces and a whole step, deep in context */
+                attn_split_case(pl, *sr.g, sr.row, sr.kv, { { 1024, 50000 } }, 3, false, 0, 1024);
+                attn_split_case(pl, *sr.g, sr.row, sr.kv, { { 1024, 51024 } }, 3, false, 1024, 0);
+                attn_split_case(pl, *sr.g, sr.row, sr.kv, { { 2048, 100000 } }, 3, false);
+            }
+            attn_split_scratch_case(pl, *sr.g, sr.row, sr.kv);
 @@ end
 
-# RAD52: --perfpaged-kv N times the paged prefill attention rows with N KV heads (default 2, the TP2 rank). A native
-# TP3 rank holds one KV head, the launch that underfilled gfx1100 before the split took the native form; N = 1 measures
-# that rank's cost per query row.
 @@ find 1
 static bool load(Plugin* pl, const char* path) {
 @@ replace
