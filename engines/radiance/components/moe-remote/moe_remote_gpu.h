@@ -5,7 +5,6 @@
 #include "moe_lane_front.h"
 #include "moe_lane_gemm.h"
 #include "gemv_geometry.h"
-#include "moe_lane_rows_stock_replay.h"  // diagnostic-only baseline for --replay-sweep
 #include "rad46_rows_policy.h"
 #include "moe_lane_quant.h"
 #include "moe_lane_reduce.h"
@@ -236,13 +235,9 @@ public:
     // switches and always uses the measured, stage-specific accurate policy.
     bool set_rad46_sweep_variant(const char* name) {
         if (!name) return false;
-        if (std::strcmp(name, "stock") == 0) rad46_sweep_ = Rad46Sweep::Stock;
-        else if (std::strcmp(name, "output_lane") == 0) rad46_sweep_ = Rad46Sweep::OutputLane;
+        if (std::strcmp(name, "output_lane") == 0) rad46_sweep_ = Rad46Sweep::OutputLane;
         else if (std::strcmp(name, "quad") == 0) rad46_sweep_ = Rad46Sweep::Quad;
-        else if (std::strcmp(name, "quad_v2") == 0) rad46_sweep_ = Rad46Sweep::QuadV2;
         else if (std::strcmp(name, "production") == 0) rad46_sweep_ = Rad46Sweep::Production;
-        else if (std::strcmp(name, "rowlane16") == 0) rad46_sweep_ = Rad46Sweep::RowLane16;
-        else if (std::strcmp(name, "rowlane8") == 0) rad46_sweep_ = Rad46Sweep::RowLane8;
         else return false;
         return true;
     }
@@ -980,8 +975,6 @@ public:
             const Rad46RowsForm dn_form = rad46_rows_form(rad46_sweep_, false, rows);
             const dim3 rows_grid_gu(experts(), (uint32_t)((2 * std::max(w0, w1) + kRowsTileN - 1) / kRowsTileN));
             const dim3 rows_grid_dn(experts(), (uint32_t)((shape_.hidden + kRowsTileN - 1) / kRowsTileN));
-            const dim3 w4_grid_gu(experts(), (uint32_t)((2 * std::max(w0, w1) + 8 * kRowsGuOut - 1) / (8 * kRowsGuOut)));
-            const dim3 w4_grid_dn(experts(), (uint32_t)((shape_.hidden + 8 * kRowsDnOut - 1) / (8 * kRowsDnOut)));
             const dim3 gemv_grid_gu(routes, (uint32_t)((2 * std::max(w0, w1) + kGemvTile - 1) / kGemvTile));
             const dim3 gemv_grid_dn(routes, (uint32_t)((shape_.hidden + kGemvTile - 1) / kGemvTile));
             std::vector<RadParam> gp =
@@ -989,17 +982,6 @@ public:
             if (rowk) {
                 if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK)
                     hipLaunchKernelGGL((lane_moe_rows_fp8<true>), rows_grid_gu, dim3(256), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w());
-                else if (gu_form == Rad46RowsForm::Quad8)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_quaddpp<true, kQuadV2GuRB>),
-                                   dim3(experts(), (uint32_t)(2 * std::max(w0, w1) / kQuadDppN)), dim3(128), 0, w.stream,
                                    static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
                                    static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
                                    (uint32_t)shape_.top_k,
@@ -1019,41 +1001,9 @@ public:
                                    (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
                                    (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
                                    (uint32_t)mid_w());
-                else if (gu_form == Rad46RowsForm::RowLane16)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_rowlane<true, kQuadDppRB>),
-                                   dim3(experts(), (uint32_t)(2 * std::max(w0, w1) / kQuadDppN)), dim3(128), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w());
-                else if (gu_form == Rad46RowsForm::RowLane8)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_rowlane<true, kQuadV2GuRB>),
-                                   dim3(experts(), (uint32_t)(2 * std::max(w0, w1) / kQuadDppN)), dim3(128), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w());
                 else if (gu_form == Rad46RowsForm::OutputLane)
                     hipLaunchKernelGGL((lane_moe_rows_w4_outputlane<true, kOutputLaneRB>),
                                    dim3(experts(), (uint32_t)(2 * std::max(w0, w1) / kOutputLaneN)), dim3(kOutputLaneN), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w());
-                else if (gu_form == Rad46RowsForm::StockReplay)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_stock_replay<true, kRowsGuRB, kRowsGuOut>), w4_grid_gu, dim3(256), 0, w.stream,
                                    static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
                                    static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
                                    (uint32_t)shape_.top_k,
@@ -1162,7 +1112,7 @@ public:
                                    static_cast<void* const*>(w.dn_code[1].p), static_cast<void* const*>(w.dn_scale[1].p),
                                    (uint32_t)shape_.hidden, (uint32_t)shape_.hidden, (uint32_t)w0, (uint32_t)w1,
                                    (uint32_t)mid_w(), (uint32_t)shape_.hidden, static_cast<uint16_t*>(out_down), 0u);
-                else if (dn_form == Rad46RowsForm::Quad16 || dn_form == Rad46RowsForm::Quad8)
+                else if (dn_form == Rad46RowsForm::Quad16)
                     hipLaunchKernelGGL((lane_moe_rows_w4_quaddpp<false, kQuadDppRB>),
                                    dim3(experts(), (uint32_t)(shape_.hidden / kQuadDppN)), dim3(128), 0, w.stream,
                                    static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
@@ -1175,15 +1125,6 @@ public:
                 else if (dn_form == Rad46RowsForm::OutputLane)
                     hipLaunchKernelGGL((lane_moe_rows_w4_outputlane<false, kOutputLaneRB>),
                                    dim3(experts(), (uint32_t)(shape_.hidden / kOutputLaneN)), dim3(kOutputLaneN), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.dn_code[0].p), static_cast<void* const*>(w.dn_scale[0].p),
-                                   static_cast<void* const*>(w.dn_code[1].p), static_cast<void* const*>(w.dn_scale[1].p),
-                                   (uint32_t)shape_.hidden, (uint32_t)shape_.hidden, (uint32_t)w0, (uint32_t)w1,
-                                   (uint32_t)mid_w(), (uint32_t)shape_.hidden, static_cast<uint16_t*>(out_down), 0u);
-                else if (dn_form == Rad46RowsForm::StockReplay)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_stock_replay<false, kRowsDnRB, kRowsDnOut>), w4_grid_dn, dim3(256), 0, w.stream,
                                    static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
                                    static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
                                    (uint32_t)shape_.top_k,

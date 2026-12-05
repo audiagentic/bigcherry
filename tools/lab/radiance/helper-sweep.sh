@@ -1,6 +1,6 @@
 #!/bin/bash
 # RSC06: replay captures under ONE immutable helper manifest; the only thing that varies inside the process is the rows-kernel
-# variant (stock, output_lane, quad, quad_v2, production, rowlane16, rowlane8). To compare any other tuning setting, run this
+# variant (output_lane, quad, production). To compare any other tuning setting, run this
 # script once per bc-serve manifest (a lab experiment file); nothing is changed through the environment.
 # Usage: helper-sweep.sh <branch|-> <manifest.json> "<variant>;<variant>..." [captures=4]
 set -u

@@ -560,8 +560,8 @@ __global__ __launch_bounds__(256) void lane_moe_gemv_mr(
  * WMMA tiles are mostly padding. Here one block an (expert, 32 outputs): the expert's packed weight rows are
  * streamed once per 256-wide K chunk and each decoded weight is applied to up to 16 of the expert's rows,
  * whose activations sit dequantised in LDS. Same weight form, table, scales, sorted/off and part-pitch rule as
- * lane_moe_gemv; f32 accumulate, one bf16 narrow. lane_moe_rows_fp8 is the FP8 block-scaled form (f32 operands); lane_moe_rows_w4 the
- * w4nl form (fp16 operands, v_dot2_f32_f16), each with its own tile shape. */
+ * lane_moe_gemv; f32 accumulate, one bf16 narrow. lane_moe_rows_fp8 is the FP8 block-scaled form (f32 operands); the w4nl rows
+ * forms below it have their own tile shapes. */
 constexpr uint32_t kRowsTileN = 32;       /* outputs a block: 8 waves x 4 */
 constexpr uint32_t kRowsOut = 4;          /* outputs a wave */
 constexpr uint32_t kRowsRB = 12;          /* rows a pass: 9 rows an expert fits one pass (8 forced a second K traversal for the ninth) */
@@ -838,10 +838,6 @@ __global__ __launch_bounds__(128) void lane_moe_rows_w4_outputlane(
  * output-lane experiment. This is not a claim of universal libr2 equivalence.
  * Host dispatch admits only complete K128 groups and complete N32 tiles. */
 constexpr uint32_t kQuadDppN = 32, kQuadDppRB = 16;
-// RAD46 v2: halve the 16-row live accumulation/staging set for gate/up.
-// Each row has an independent, bit-identical K-fold; the down path keeps the
-// established 16-row batch until its separate regression gate is measured.
-constexpr uint32_t kQuadV2GuRB = kQuadDppRB / 2;
 // RAD49 (TK01/TK02): W4 levels decode with the register byte-permute decoder (w4nl_to_h2x2, the GEMV's) -- the exact f16
 // bits of the same levels in the same element order as the former LDS table -- and each quad broadcast is folded into its
 // add (v_add_f32_dpp): the same operands in swapped order, exact for an fp32 add. Bit-identical to the RAD46 form on 40
@@ -992,155 +988,5 @@ __global__ __launch_bounds__(128) void lane_moe_rows_w4_quaddpp(
     }
 }
 
-
-/* RAD46 row-owned quad: each 4-lane group computes ONE output for four independent
- * routed rows at a time. Each lane loads its own two K8 weight words per K64;
- * quad shuffles share these PACKED weights among the row owners. Crucially,
- * weight lookup/decoding occurs once per K16 and is reused across RB/4 rows.
- *
- * Unlike the K-partitioned quad kernel, no DPP reduction is performed for
- * every row and K64 group. Each row owner constructs the EXACT four ordered
- * dot16 partials (independent dot8 resets), applies each K64 weight scale
- * in f32, folds the two K64 groups, applies the K128 activation scale in
- * f32, then narrows BF16 once. Each quartet has exactly one output column.
- * Measured speed and bit identity must be checked with --replay-sweep before
- * promotion; no normal worker request dispatches this candidate. */
-template <bool TOKEN, uint32_t RB>
-__global__ __launch_bounds__(128) void lane_moe_rows_w4_rowlane(
-    const uint8_t* aq, const float* as, const int32_t* sorted, const int32_t* off, uint32_t top_k,
-    void* const* code0, void* const* scale0, void* const* code1, void* const* scale1,
-    uint32_t n0, uint32_t n1, uint32_t k0, uint32_t k1, uint32_t a_stride, uint32_t out_stride,
-    uint16_t* out, uint32_t part_pitch) {
-#pragma clang fp contract(off)
-#pragma clang fp reassociate(off)
-    static_assert(RB >= 4 && RB <= kQuadDppRB && RB % 4 == 0, "row-lane four rows per output");
-    const uint32_t e = blockIdx.x, tid = threadIdx.x, qlane = tid & 3u;
-    const uint32_t rs = (uint32_t)off[e], re = (uint32_t)off[e + 1];
-    if (rs >= re) return;
-    const uint32_t cls = e & 1u, ix = e >> 1;
-    const uint32_t N = cls ? n1 : n0, K = cls ? k1 : k0;
-    const uint32_t n_base = blockIdx.y * kQuadDppN, n = n_base + tid / 4u;
-    if (n_base >= N) return;
-    const uint8_t* codes = static_cast<const uint8_t*>(cls ? code1[ix] : code0[ix]);
-    const uint8_t* scales = static_cast<const uint8_t*>(cls ? scale1[ix] : scale0[ix]);
-    if (!codes || !scales) return;
-
-    __shared__ uint4 activation[2][RB][16];
-    __shared__ float activation_scale[2][RB];
-    __shared__ uint32_t arow[RB], lut[16];
-    if (tid < 16) lut[tid] = __builtin_bit_cast(uint16_t, (_Float16)kGemvW4nl[tid]);
-    auto pack = [](_Float16 x, _Float16 y) {
-        return (uint32_t)__builtin_bit_cast(uint16_t, x) |
-               ((uint32_t)__builtin_bit_cast(uint16_t, y) << 16);
-    };
-    auto decode = [&](uint32_t w) {
-        return make_uint4(
-            lut[w & 15u] | (lut[(w >> 8) & 15u] << 16),
-            lut[(w >> 16) & 15u] | (lut[(w >> 24) & 15u] << 16),
-            lut[(w >> 4) & 15u] | (lut[(w >> 12) & 15u] << 16),
-            lut[(w >> 20) & 15u] | (lut[(w >> 28) & 15u] << 16));
-    };
-    auto dot8 = [](uint4 x, uint4 w) {
-        float s = 0.0f;
-        asm("v_dot2_f32_f16 %0, %1, %2, %0" : "+v"(s) : "v"(x.x), "v"(w.x));
-        asm("v_dot2_f32_f16 %0, %1, %2, %0" : "+v"(s) : "v"(x.y), "v"(w.y));
-        asm("v_dot2_f32_f16 %0, %1, %2, %0" : "+v"(s) : "v"(x.z), "v"(w.z));
-        asm("v_dot2_f32_f16 %0, %1, %2, %0" : "+v"(s) : "v"(x.w), "v"(w.w));
-        return s;
-    };
-    for (uint32_t r0 = rs; r0 < re; r0 += RB) {
-        const uint32_t nr = re - r0 < RB ? re - r0 : RB;
-        if (tid < RB)
-            arow[tid] = tid < nr ? (TOKEN ? (uint32_t)sorted[r0 + tid] / top_k : r0 + tid) : 0u;
-        float acc[RB / 4];
-#pragma unroll
-        for (uint32_t rb = 0; rb < RB / 4; ++rb) acc[rb] = 0.0f;
-        uint2 prefetched[2];
-        uint16_t prefetched_scales;
-        auto fetch = [&](uint32_t kc) {
-#pragma unroll
-            for (uint32_t group = 0; group < 2; ++group)
-                prefetched[group] = *reinterpret_cast<const uint2*>(
-                    codes + (uint64_t)n * (K / 2u) + kc / 2u + group * 32u + qlane * 8u);
-            prefetched_scales = reinterpret_cast<const uint16_t*>(
-                scales + (uint64_t)n * (K / 64u))[kc / 128u];
-        };
-        auto stage = [&](uint32_t kc, uint32_t buf) {
-            if (tid < RB)
-                activation_scale[buf][tid] = tid < nr ?
-                    as[(uint64_t)arow[tid] * (a_stride / 128u) + kc / 128u] : 0.0f;
-            for (uint32_t i = tid; i < RB * 8u; i += 128u) {
-                const uint32_t r = i / 8u, p16 = i % 8u;
-                const uint4 q = r < nr ? *reinterpret_cast<const uint4*>(
-                    aq + (uint64_t)arow[r] * a_stride + kc + p16 * 16u) : make_uint4(0, 0, 0, 0);
-                const uint32_t qw[4] = {q.x, q.y, q.z, q.w};
-                uint32_t hw[8];
-#pragma unroll
-                for (uint32_t j = 0; j < 4; ++j) {
-                    hw[2 * j] = pack((_Float16)gemv_e4m3(qw[j] & 255u),
-                                     (_Float16)gemv_e4m3((qw[j] >> 8) & 255u));
-                    hw[2 * j + 1] = pack((_Float16)gemv_e4m3((qw[j] >> 16) & 255u),
-                                         (_Float16)gemv_e4m3(qw[j] >> 24));
-                }
-                activation[buf][r][2 * p16] = make_uint4(hw[0], hw[1], hw[2], hw[3]);
-                activation[buf][r][2 * p16 + 1] = make_uint4(hw[4], hw[5], hw[6], hw[7]);
-            }
-        };
-        fetch(0);
-        __syncthreads();
-        stage(0, 0);
-        __syncthreads();
-        uint32_t cur = 0;
-        for (uint32_t kc = 0; kc < K; kc += 128u, cur ^= 1u) {
-            const uint2 current[2] = {prefetched[0], prefetched[1]};
-            const uint16_t ws = prefetched_scales;
-            const float ws0 = gemv_e4m3(ws & 255u) * 0x1p-13f;
-            const float ws1 = gemv_e4m3(ws >> 8) * 0x1p-13f;
-            if (kc + 128u < K) fetch(kc + 128u);
-            float first_weighted[RB / 4];
-#pragma unroll
-            for (uint32_t group = 0; group < 2; ++group) {
-                float raw[RB / 4];
-#pragma unroll
-                for (uint32_t q = 0; q < 4; ++q) {
-                    // Every quartet sources the same two packed words.
-                    const uint32_t packed0 = __shfl(current[group].x, q, 4);
-                    const uint32_t packed1 = __shfl(current[group].y, q, 4);
-                    const uint4 w0 = decode(packed0), w1 = decode(packed1);
-                    const uint32_t kw = group * 8u + q * 2u;
-#pragma unroll
-                    for (uint32_t rb = 0; rb < RB / 4; ++rb) {
-                        const uint32_t r = 4u * rb + qlane;
-                        const float lo = dot8(activation[cur][r][kw], w0);
-                        const float hi = dot8(activation[cur][r][kw + 1u], w1);
-                        const float part = lo + hi;
-                        if (q == 0) raw[rb] = part;
-                        else raw[rb] += part;
-                    }
-                }
-#pragma unroll
-                for (uint32_t rb = 0; rb < RB / 4; ++rb) {
-                    const uint32_t r = 4u * rb + qlane;
-                    if (group == 0) first_weighted[rb] = raw[rb] * ws0;
-                    else {
-                        const float folded = first_weighted[rb] + raw[rb] * ws1;
-                        acc[rb] += folded * activation_scale[cur][r];
-                    }
-                }
-            }
-            if (kc + 128u < K) stage(kc + 128u, cur ^ 1u);
-            __syncthreads();
-        }
-        const uint32_t col = TOKEN && part_pitch && n >= N / 2 ? n - N / 2 + part_pitch : n;
-#pragma unroll
-        for (uint32_t rb = 0; rb < RB / 4; ++rb) {
-            const uint32_t r = 4u * rb + qlane;
-            if (r >= nr) continue;
-            uint32_t u = __float_as_uint(acc[rb]);
-            u += 0x7fffu + ((u >> 16) & 1u);
-            out[(uint64_t)(r0 + r) * out_stride + col] = (uint16_t)(u >> 16);
-        }
-    }
-}
 
 }  // namespace r3_moe_gpu
