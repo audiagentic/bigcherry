@@ -5,14 +5,14 @@
     "docs/evidence/RUM19-w4-small-row-migration/README.md",
     "docs/evidence/RUM19-w4-small-row-migration/device-tables-gfx1030.txt",
     "docs/evidence/RUM19-w4-small-row-migration/device-tables-fixture.patch.txt",
-    "docs/planning/active/patching-radiance-upstream/RUM24.md"
+    "docs/planning/active/patching-radiance-upstream/RUM25.md"
   ],
   "plan-item-ids": [
-    "RUM24",
+    "RUM25",
     "RUM19"
   ],
   "status": "unreleased",
-  "technical-summary": "Spike: the native provider W4 row accepts the Runner's device-selected layer tables (gfx1030, two layers, bit-exact); file RUM24 for the migration.",
+  "technical-summary": "Spike: the native provider W4 row accepts the Runner's device-selected layer tables (gfx1030, two layers, bit-exact); file RUM25 for the migration.",
   "timestamp-utc": "2026-12-04T23:13:30.079853Z",
   "user-summary-candidate": "Planned the next step of the helper kernel migration; no behaviour change."
 }

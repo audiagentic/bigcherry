@@ -6,7 +6,7 @@
     "docs/evidence/RUM19-w4-small-row-migration/device-tables-all-cards-2.txt"
   ],
   "plan-item-ids": [
-    "RUM24"
+    "RUM25"
   ],
   "status": "unreleased",
   "technical-summary": "gfx1201 W4 provider-row gap is in the down projection (about 0.7-1.1 us) and not closed by an identity-index specialisation; gfx1030 ten repeats leave two dropped-route cells slightly over the A/A floor.",

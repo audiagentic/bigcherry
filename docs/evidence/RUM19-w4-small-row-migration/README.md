@@ -252,7 +252,7 @@ row 1 and about 1.02 at 512. Single cells vary by 10-40% between repeats. No cut
 
 Binary sha256: base `70ad920ad384ae497fcfdcfea076c4c567edc8d33bdb64a0a85344217f27e761`, egress `b4ef2d363fc310166ff345abd2967ba8612a7b5fba83a2c3d9e335bdd4c539d1`.
 
-## Provider rows on device-selected layer tables (RUM24 spike), gfx1030
+## Provider rows on device-selected layer tables (RUM25 spike), gfx1030
 
 A raw operand on the managed step path has rank 2 at most, and the provider's weight-table operand needs rank 3, so
 `RAD_ISSUE` cannot carry a table a device kernel selected. The Runner already passes those tables to the provider row

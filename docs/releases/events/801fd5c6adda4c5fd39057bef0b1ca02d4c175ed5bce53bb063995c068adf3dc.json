@@ -6,7 +6,7 @@
     "docs/evidence/RUM19-w4-small-row-migration/device-tables-all-cards.txt"
   ],
   "plan-item-ids": [
-    "RUM24"
+    "RUM25"
   ],
   "status": "unreleased",
   "technical-summary": "Native provider W4 rows on device-selected tables: bit-exact on all cards; no-slower passes on gfx1100, fails rows 1-2 on gfx1201 by about 1 us. No source change.",

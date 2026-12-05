@@ -1,9 +1,9 @@
 ---
-id: RUM24
+id: RUM25
 order: 0
 plan: patching-radiance-upstream
 state: pending
-created-at: '2026-12-04T23:11:09.561001+00:00'
+created-at: '2026-12-05T00:02:01.219194+00:00'
 breadth: ''
 skill: ''
 created-by: bigcherry-2
@@ -54,3 +54,4 @@ The pre-queued small lane needs device-side routing and per-layer table selectio
 ## Change Log
 
 - 2026-12-04T23:11:09.561001+00:00 (created-by): Created by bigcherry-2
+- renumbered from RUM24, whose id another branch had taken
