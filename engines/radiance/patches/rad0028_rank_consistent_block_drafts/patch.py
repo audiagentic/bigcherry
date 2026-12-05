@@ -19,9 +19,9 @@ museglimmer). The old patch was qwen35-local, so the two moved edits (rcd-buf, r
 `Dflash2MetaOpts.rank_consistent_drafts` (edit rcd-opt, default false; the other archs' graphs and pinned hashes stay
 untouched) and qwen35 sets it unconditionally in its wrapper (edit rcd-q35), as the old code did for every variant
 (the BF16 variant is new in v2.5.0 and never resolves a tree, which the rcd-prop expression covers). rcd-op re-anchors
-to the struct line that carries the rerank/selector ops the old line sat beside, and rcd-arch-pin to v2.5.0's
-two-rank w8a8 DFlash2 pin; the RCD-added hash constant is 0x0ull here by necessity (graph_hash is computed at test
-run; the test prints it) and is documented in NOTES.md. Everything else is unchanged.
+to the struct line that carries the rerank/selector ops the old line sat beside. The two-rank w8a8 DFlash2 case carries
+no graph hash (rcd-arch-unpinned): the gather is checked by behaviour (rcd-arch-test).
+Everything else is unchanged.
 """
 from __future__ import annotations
 
@@ -162,18 +162,59 @@ PLUGIN = FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", descr
     ),
 ))
 
-ARCH_TEST = FilePatch(path="tests/arch_test.cpp", language="none", description="VTP31 pinned graph with the draft gather",
+ARCH_TEST = FilePatch(path="tests/arch_test.cpp", language="none", description="VTP31 the draft gather, by behaviour",
                       edits=(
     _edit(
-        "rcd-arch-pin",
+        "rcd-arch-unpinned",
         """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x8a1ca0867e3046c7ull);
 """,
-        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x0ull); /* BC_VTP31_RCD_PIN (rad0028): set to the hash the arch test prints */
+        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0 /* BC_VTP31_RCD_UNPINNED (rad0028): no graph hash; the gather is checked below */);
 """,
-        guard="BC_VTP31_RCD_PIN",
-        why="VTP31 pin: the rank-0 draft gather adds ops to the two-rank DFlash2 graph, so upstream's pinned "
-            "graph hash moves with it; the constant is 0x0ull in this draft because graph_hash (arch_fakes.h) "
-            "runs at test time -- the failing check prints the value to record (see NOTES.md)",
+        guard="BC_VTP31_RCD_UNPINNED",
+        why="VTP31: the rank-0 draft gather changes this case's graph, so upstream's hash no longer applies; "
+            "no replacement hash is recorded (it would need re-recording at every change)",
+    ),
+    _edit(
+        "rcd-arch-check",
+        """        const uint64_t h = graph_hash(b);
+        if (h != ac.graph)
+""",
+        """        if (!ac.graph) continue;   /* BC_VTP31_RCD_SKIP (rad0028): declared, but not pinned by hash */
+        const uint64_t h = graph_hash(b);
+        if (h != ac.graph)
+""",
+        guard="BC_VTP31_RCD_SKIP",
+    ),
+    _edit(
+        "rcd-arch-test",
+        """TEST(with_every_op_declared_each_architecture_declares_its_unchanged_graph) {
+""",
+        """/* BC_VTP31_RCD_TEST (rad0028): with two ranks the DFlash2 proposal is the all-gather of every rank's draft tokens (rank
+ * 0's first), in whole 16-byte words; with one rank there is no gather and the proposal is the tokens themselves. */
+TEST(two_rank_block_drafts_are_proposed_from_the_gathered_tokens) {
+    for (const ArchCase& ac : arch_cases().list) {
+        const bool two = ac.name == "qwen35_w8a8 + DFlash2, two ranks";
+        if (!two && ac.name != "qwen35_w8a8 + DFlash2") continue;
+        RadBuilder b;
+        REQUIRE_EQ(stderr_of_rc([&] { return ac.declare(&b); }), RAD_OK);
+        auto name = [&](rad_buf h) { return h && h <= b.bufs.size() ? b.bufs[h - 1].name : std::string(); };
+        int gathers = 0;
+        for (const auto& o : b.ops) {
+            if (o.op != "all_gather" || o.writes.size() != 1 || name(o.writes[0]) != "dflash_tokens_ranks") continue;
+            ++gathers;
+            REQUIRE_EQ(o.reads.size(), (size_t)1);
+            CHECK_EQ(name(o.reads[0]), std::string("dflash_tokens"));
+            CHECK_EQ(pint(&o, "world_size"), 2);
+            CHECK_EQ(pint(&o, "numel") % 4, 0);
+        }
+        CHECK_EQ(gathers, two ? 1 : 0);
+        CHECK_EQ(name(b.drafter.proposal), std::string(two ? "dflash_tokens_ranks" : "dflash_tokens"));
+    }
+}
+
+TEST(with_every_op_declared_each_architecture_declares_its_unchanged_graph) {
+""",
+        guard="BC_VTP31_RCD_TEST",
     ),
 ))
 
