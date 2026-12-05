@@ -73,6 +73,7 @@ struct RankState {
  * engine generation. */
 constexpr int kOpenRefused = -1;   /* BC_MOE_REMOTE_REFUSED */
 constexpr int kOpenBusy = -3;      /* BC_MOE_REMOTE_BUSY */
+using BcMoeRemoteExpert = ExpertForm; /* the segment carries the engine's own layout */
 struct EngineOpenArgs {
     uint32_t struct_size;
     uint32_t capacity_limit;
@@ -83,7 +84,7 @@ struct EnginePlugin {
     uint32_t struct_size;   /* the head (struct_size, self, close) leads every table; the engine presets struct_size */
     void* self;
     void (*close)(void* self);
-    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert);
+    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert, const BcMoeRemoteExpert* expert);
     int (*owns_expert)(void* self, int layer, int expert);
     void (*burst)(void* self, int active);
     int (*before_pass)(void* self, int rank, StepTicket ticket, void* stream);
@@ -358,7 +359,7 @@ bool helper_drained(HookState& g, uint64_t closure) {
     return true;
 }
 
-void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slot_of_expert) {
+void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slot_of_expert, const BcMoeRemoteExpert* form) {
     static std::atomic<int> seen{0};
     if (seen.fetch_add(1) == 0)
         std::fprintf(stderr, "libr3: R3_MOE_WORKER first layer map: layer %d n_expert %d\n", layer, n_expert);
@@ -375,6 +376,11 @@ void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slo
     std::lock_guard<std::mutex> lock(g.mu);
     int32_t* dst = layer_slots(g.map, (uint32_t)layer);
     if (!dst) return;
+    if (form) {   /* before the layer's release below, which the helper reads it behind */
+        if (!g.hdr->expert_forms) { g.hdr->expert_form = *form; g.hdr->expert_forms = 1u; }
+        else if (std::memcmp(&g.hdr->expert_form, form, sizeof(*form)) != 0) g.hdr->expert_forms = 2u;
+        g.hdr->expert_special |= expert_gate_special(*form) ? 1u : 0u;
+    }
     if (load(&g.hdr->layer_map_ready[layer])) {
         if (std::memcmp(dst, slot_of_expert, (size_t)n_expert * sizeof(int32_t)) != 0)
             std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %d runtime slot map changed across ranks\n",
@@ -968,7 +974,7 @@ HookState& hook(void* self) { return *static_cast<HookState*>(self); }
 
 /* Callbacks of the engine's generation: thin adapters from the engine's `self`-carrying table to this hook. The
  * hook is the generation's own R3MoeHook, which `self` names. */
-void cb_layer_map(void* self, int layer, int n, const int32_t* m) { publish_layer_map(hook(self), layer, n, m); }
+void cb_layer_map(void* self, int layer, int n, const int32_t* m, const BcMoeRemoteExpert* f) { publish_layer_map(hook(self), layer, n, m, f); }
 int cb_owns_expert(void* self, int layer, int expert) { return owner_query(hook(self), layer, expert); }
 void cb_burst(void* self, int active) { burst_transition(hook(self), active); }
 int cb_before_pass(void* self, int rank, StepTicket t, void* stream) { return before_pass(hook(self), rank, t, stream); }

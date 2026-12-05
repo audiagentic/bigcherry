@@ -60,6 +60,13 @@ typedef struct BcMoeRemoteOpenArgs {
     int32_t ranks;           /* its tensor-parallel width */
 } BcMoeRemoteOpenArgs;
 
+/* What the block's experts compute, taken from its declare, for the helper to declare its own from. */
+typedef struct BcMoeRemoteExpert {
+    double swiglu_limit; /* clamp of the gated product; 0: none */
+    uint32_t flags;      /* 1 swiglu_step, 2 situ, 4 ungated */
+    uint32_t format;     /* bits: w4 mx rot nl g64 w5 w6 i8 iqr exl3i bf16 ggml f32_scale mxfp4 */
+} BcMoeRemoteExpert;
+
 /* Filled by the factory. struct_size must equal sizeof(BcMoeRemotePlugin) of the engine's header. `self` is the
  * plugin's state for this generation and the first argument of every callback. */
 typedef struct BcMoeRemotePlugin {
@@ -69,8 +76,10 @@ typedef struct BcMoeRemotePlugin {
     void* self;
     /* The generation ends: release everything `self` holds. Called once, after the engine stopped every consumer. */
     void (*close)(void* self);
-    /* A layer's runtime slot map (slot_of_expert[e] < 0: expert e is a protected, locally served expert). */
-    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert);
+    /* A layer's runtime slot map (slot_of_expert[e] < 0: expert e is a protected, locally served expert) and what its
+     * experts compute. */
+    void (*layer_map)(void* self, int layer, int n_expert, const int32_t* slot_of_expert,
+                      const BcMoeRemoteExpert* expert);
     /* Whether a helper owns routed expert (layer, expert). */
     int (*owns_expert)(void* self, int layer, int expert);
     /* An inference burst begins (1: the engine loop has a step after being idle) or ends (0: the loop found no
@@ -153,7 +162,7 @@ int bc_moe_remote_rank_done(BcMoeRemoteGeneration* g, int rank, BcMoeRemoteTicke
  * one map in the model's numbering, which the plugin gets once every expert is declared. Returns 0, or -1 (after saying
  * why) for a layout the hand-off cannot serve: the block must then fail its declare. */
 int bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int rank, int layer, int n_model, int expert_base, int n_expert,
-                            const int32_t* slot_of_expert);
+                            const int32_t* slot_of_expert, const BcMoeRemoteExpert* expert);
 /* Placement (manifest handoff.transport.skip_owned): whether the engine may leave a routed expert unplaced because the
  * helper computes it and nothing local ever reads it. */
 /* `expert` is the rank's own expert number. */
@@ -173,6 +182,7 @@ _BC_MOE_REMOTE_CPP = r"""/* bc_moe_remote.cpp -- policy behind abi/bc_moe_remote
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <dlfcn.h>
 #include <map>
 #include <condition_variable>
@@ -203,6 +213,7 @@ struct BcMoeRemoteGeneration {
     struct LayerMap {
         std::vector<int32_t> slot;                  /* model numbering; kUndeclared until a rank declares the expert */
         std::map<int, std::pair<int, int>> range;   /* rank -> its (expert_base, n_expert) */
+        BcMoeRemoteExpert expert{};
     };
     static constexpr int32_t kUndeclared = -2;
     std::map<int, LayerMap> layer_maps;
@@ -403,7 +414,7 @@ extern "C" int bc_moe_remote_rank_done(BcMoeRemoteGeneration* g, int rank, BcMoe
 }
 
 extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int rank, int layer, int n_model, int expert_base,
-                                       int n_expert, const int32_t* slot_of_expert) {
+                                       int n_expert, const int32_t* slot_of_expert, const BcMoeRemoteExpert* expert) {
     g = live(g);
     if (!g) return 0;
     const auto refuse = [&](const char* why) {
@@ -411,7 +422,7 @@ extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int rank, int l
                      "[%d, %d) of %d: %s\n", layer, rank, expert_base, expert_base + n_expert, n_model, why);
         return -1;
     };
-    if (!slot_of_expert || rank < 0 || rank >= g->ranks || n_expert <= 0 || expert_base < 0 ||
+    if (!slot_of_expert || !expert || rank < 0 || rank >= g->ranks || n_expert <= 0 || expert_base < 0 ||
         n_expert > n_model - expert_base)
         return refuse("the rank's expert range is not inside the model's experts");
     std::vector<int32_t> whole;
@@ -420,6 +431,9 @@ extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int rank, int l
         BcMoeRemoteGeneration::LayerMap& m = g->layer_maps[layer];
         if (m.slot.empty()) m.slot.assign((size_t)n_model, BcMoeRemoteGeneration::kUndeclared);
         if (m.slot.size() != (size_t)n_model) return refuse("the ranks disagree on the model's expert count");
+        if (!m.range.empty() && std::memcmp(&m.expert, expert, sizeof(*expert)) != 0)
+            return refuse("the ranks declare different experts");
+        m.expert = *expert;
         for (const auto& other : m.range) {
             const int base = other.second.first, n = other.second.second;
             const bool same = base == expert_base && n == n_expert;
@@ -439,7 +453,7 @@ extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration* g, int rank, int l
         else if (m.range.size() == (size_t)g->ranks) return refuse("the ranks together do not hold every expert");
     }
     /* Never under maps_mu: the plugin may wait on a helper, and the placement rule (skip_unit) reads these maps. */
-    if (!whole.empty() && g->vt.layer_map) g->vt.layer_map(g->vt.self, layer, n_model, whole.data());
+    if (!whole.empty() && g->vt.layer_map) g->vt.layer_map(g->vt.self, layer, n_model, whole.data(), expert);
     return 0;
 }
 
@@ -799,7 +813,15 @@ struct BcMoeRemote {
             return RAD_E_UNSUPPORTED;
         }
         const int64_t all = c.n_expert_all > 0 ? c.n_expert_all : c.expert_base + ne;
-        if (bc_moe_remote_layer_map(gen, g.rank, layer, (int)all, (int)c.expert_base, (int)ne, slot.data()) < 0)
+        const int bits[] = { c.expert_w4, c.expert_mx, c.expert_rot, c.expert_nl, c.expert_g64, c.expert_w5, c.expert_w6,
+                             c.expert_i8, c.expert_iqr, c.expert_exl3i, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
+                             c.allow_mxfp4 };
+        BcMoeRemoteExpert expert{};
+        expert.swiglu_limit = c.swiglu_limit;
+        expert.flags = (c.swiglu_step ? 1u : 0u) | (c.situ ? 2u : 0u) | (c.ungated ? 4u : 0u);
+        for (int i = 0; i < (int)(sizeof(bits) / sizeof(bits[0])); ++i)
+            if (bits[i]) expert.format |= 1u << i;
+        if (bc_moe_remote_layer_map(gen, g.rank, layer, (int)all, (int)c.expert_base, (int)ne, slot.data(), &expert) < 0)
             return RAD_E_UNSUPPORTED;
 
         if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
@@ -1442,7 +1464,8 @@ extern "C" int bc_moe_remote_wanted_upto(const BcMoeRemoteGeneration*, int64_t) 
 extern "C" uint64_t bc_moe_remote_owner(const BcMoeRemoteGeneration*) { return 0; }
 extern "C" int bc_moe_remote_shadow(const BcMoeRemoteGeneration*) { return 0; }
 extern "C" int bc_moe_remote_mask_only(const BcMoeRemoteGeneration*) { return 0; }
-extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration*, int, int, int, int, int, const int32_t*) { return 0; }
+extern "C" int bc_moe_remote_layer_map(BcMoeRemoteGeneration*, int, int, int, int, int, const int32_t*,
+                                       const BcMoeRemoteExpert*) { return 0; }
 ''',
                 guard=r'extern "C" BcMoeRemoteGeneration\* bc_moe_remote_lookup\(int\)',
                 expect_matches=1,

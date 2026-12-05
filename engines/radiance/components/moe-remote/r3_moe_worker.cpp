@@ -478,6 +478,11 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "r3_moe_worker: layer %u has no runtime map (not declared by the engine); not owned\n",
                          layer);
         else any_map = true;
+        if (gpu && load(&h->layer_map_ready[layer]) &&
+            !gpu->adopt_expert_form(h->expert_form, h->expert_forms, h->expert_special)) {
+            raise_fault(h);
+            return 1;
+        }
         const char* layer_error = nullptr;
         if (!r3::epoch::bootstrap_runtime_layer(
                 map, owned, helper_index, layer,

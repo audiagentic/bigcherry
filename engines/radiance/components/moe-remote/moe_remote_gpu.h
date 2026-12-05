@@ -568,6 +568,38 @@ public:
 
     /* Small lanes are sized to their class's rows and pre-queued; the large lane to large_rows, launched per request.
      * `count` small classes are enabled (ascending `sizes`); the other small lanes are left unprepared (cap_rows 0). */
+    /* Before a layer's experts load: take the form the engine's block declared. The native lanes, prepared at start so
+     * the arena accounts for them, are declared again with it (same shapes); the other formats' kernels compute only the
+     * plain SiLU gate and refuse anything else. */
+    bool adopt_expert_form(const r3::moe_shm::ExpertForm& form, uint32_t forms, uint32_t special) {
+        if (!forms) return true;
+        if (!native_format()) {
+            if (!special) return true;
+            std::fprintf(stderr, "r3_moe_worker: refused: the engine's experts clamp or reshape their gated product "
+                         "(limit %g, flags %u); this helper's kernels for the format compute only the plain SiLU gate\n",
+                         form.swiglu_limit, form.flags);
+            return false;
+        }
+        if (forms != 1u) {
+            std::fprintf(stderr, "r3_moe_worker: refused: the engine's layers declare different experts; the native "
+                         "helper block serves one form\n");
+            return false;
+        }
+        if (form_adopted_) return true;
+        form_ = form;
+        form_adopted_ = true;
+        std::fprintf(stderr, "r3_moe_worker: native experts as the engine declares them: format 0x%x, clamp %g, "
+                     "flags %u\n", form.format, form.swiglu_limit, form.flags);
+        for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
+            if (!native_lanes_[lane].executor) continue;
+            if (!sync_lane(lane)) return false;
+            native_lanes_[lane].executor.reset();
+            lane_[lane].stream = nullptr;
+            if (!prepare_native_lane(lane)) return false;
+        }
+        return true;
+    }
+
     bool prepare_lanes(const std::array<uint32_t, r3::moe_shm::kSmallClasses>& sizes, uint32_t count, uint32_t large_rows,
                        const std::vector<bool>& open,
                        uint32_t dense_route_slots = 0) {
@@ -1329,6 +1361,22 @@ private:
         return native_format() ? (rad_event_elapsed_ms(reinterpret_cast<RadEvent>(start),
             reinterpret_cast<RadEvent>(stop), ms) == RAD_OK ? hipSuccess : hipErrorUnknown) : hipEventElapsedTime(ms, start, stop);
     }
+    /* The engine's declared experts (adopt_expert_form); before any engine (replay and compare) the container's own
+     * ggml blocks, plain gate. */
+    void apply_expert_form(rad::arch::MoeQ::Config& config) const {
+        using namespace r3::moe_shm;
+        const uint32_t format = form_adopted_ ? form_.format : 1u << kExpertGgml;
+        int* const field[] = { &config.expert_w4, &config.expert_mx, &config.expert_rot, &config.expert_nl,
+                               &config.expert_g64, &config.expert_w5, &config.expert_w6, &config.expert_i8,
+                               &config.expert_iqr, &config.expert_exl3i, &config.expert_bf16, &config.expert_ggml,
+                               &config.expert_f32_scale, &config.allow_mxfp4 };
+        for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
+        if (!form_adopted_) return;
+        config.swiglu_limit = form_.swiglu_limit;
+        config.swiglu_step = (form_.flags & kExpertStep) ? 1 : 0;
+        config.situ = (form_.flags & kExpertSitu) ? 1 : 0;
+        config.ungated = (form_.flags & kExpertUngated) ? 1 : 0;
+    }
     bool prepare_native_lane(uint32_t lane) {
         auto& n = native_lanes_[lane];
         auto& w = lane_[lane];
@@ -1339,7 +1387,8 @@ private:
         g.dtype = "bf16"; g.act_dtype = RAD_BF16; g.world = 1;
         rad::arch::MoeQ::Config config{};
         config.n_expert = config.n_expert_all = experts(); config.top_k = shape_.top_k;
-        config.n_ff_exp = shape_.intermediate; config.rows = w.cap_rows; config.expert_ggml = 1;
+        config.n_ff_exp = shape_.intermediate; config.rows = w.cap_rows;
+        apply_expert_form(config);
         int rc = n.executor->declare(native_registry_, g, config,
             [&](const std::string& name, const rad::Program&, rad::WeightSource* source) {
                 const bool down = name.find("down") != std::string::npos;
@@ -1430,6 +1479,8 @@ private:
     };
     rad::Registry native_registry_;
     std::vector<NativeLane> native_lanes_;
+    r3::moe_shm::ExpertForm form_{};
+    bool form_adopted_ = false;
     std::vector<std::vector<Expert>> native_generation_experts_;
     const RadKernelInfo* moe_ggml_ = nullptr;
     const Container& model_;

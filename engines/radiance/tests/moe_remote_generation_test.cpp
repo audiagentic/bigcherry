@@ -39,7 +39,8 @@ static int f_wait(void*, int64_t) { return 0; }
 static std::vector<int32_t> last_map;
 static std::atomic<bool> map_callback_running{false}, reader_done{false}, callback_saw_reader{false};
 static BcMoeRemoteGeneration* reader_gen = nullptr;
-static void f_layer_map(void* self, int layer, int n, const int32_t* slots) {
+static const BcMoeRemoteExpert plain{};
+static void f_layer_map(void* self, int layer, int n, const int32_t* slots, const BcMoeRemoteExpert*) {
     last_map.assign(slots, slots + n);
     static_cast<Fake*>(self)->maps.push_back(layer * 1000 + n);
     if (reader_gen) {
@@ -164,7 +165,7 @@ int main() {
         const int32_t slots[4] = {0, 1, 2, 3};
         reader_gen = b;
         reader_done = false;
-        assert(bc_moe_remote_layer_map(b, 0, 0, 4, 0, 4, slots) == 0);
+        assert(bc_moe_remote_layer_map(b, 0, 0, 4, 0, 4, slots, &plain) == 0);
         assert(map_callback_running && callback_saw_reader);
         reader_gen = nullptr;
     }
@@ -182,18 +183,18 @@ int main() {
 
     // Per-generation state: layer maps and bursts do not leak across engines, and a later generation replays nothing.
     const int32_t map[4] = {0, 1, 2, 3};
-    assert(bc_moe_remote_layer_map(b, 0, 3, 4, 0, 4, map) == 0);
+    assert(bc_moe_remote_layer_map(b, 0, 3, 4, 0, 4, map, &plain) == 0);
     BcMoeRemoteGeneration* c = open_at(10, 1);
     assert(bc_moe_remote_skip_unit(c, 0, 3, 0, 1) == 0);   // c never saw b's layer 3
     policy_skip = 1;
     BcMoeRemoteGeneration* d = open_at(12, 1);          // skip_owned captured at open
     policy_skip = 0;
-    assert(bc_moe_remote_layer_map(d, 0, 3, 4, 0, 4, map) == 0);
+    assert(bc_moe_remote_layer_map(d, 0, 3, 4, 0, 4, map, &plain) == 0);
     assert(bc_moe_remote_skip_unit(d, 0, 3, 2, 1) == 1 && bc_moe_remote_skip_unit(d, 0, 3, 1, 1) == 0);
     assert(bc_moe_remote_skip_unit(d, 0, 3, 2, 5) == 0);     // the hand-off cap must cover the largest step
     assert(bc_moe_remote_skip_unit(b, 0, 3, 2, 1) == 0);     // b opened with skip_owned off
     const int32_t protected_map[4] = {0, -1, 2, 3};
-    assert(bc_moe_remote_layer_map(d, 0, 4, 4, 0, 4, protected_map) == 0);
+    assert(bc_moe_remote_layer_map(d, 0, 4, 4, 0, 4, protected_map, &plain) == 0);
     assert(bc_moe_remote_skip_unit(d, 0, 4, 2, 1) == 0);     // a protected expert keeps the layer local
     // An expert split: each rank declares its own range in its own numbering; the plugin gets one map in the model's
     // numbering once every expert is declared, and the placement rule asks for the model's expert.
@@ -203,27 +204,31 @@ int main() {
         policy_skip = 0;
         const int32_t half[4] = {0, 1, 2, 3};
         last_map.clear();
-        assert(bc_moe_remote_layer_map(e, 1, 0, 8, 4, 4, half) == 0);
+        assert(bc_moe_remote_layer_map(e, 1, 0, 8, 4, 4, half, &plain) == 0);
         assert(last_map.empty() && bc_moe_remote_skip_unit(e, 1, 0, 2, 1) == 0);   // incomplete: nothing to the plugin
-        assert(bc_moe_remote_layer_map(e, 0, 0, 8, 0, 4, half) == 0);
+        assert(bc_moe_remote_layer_map(e, 0, 0, 8, 0, 4, half, &plain) == 0);
         assert((last_map == std::vector<int32_t>{0, 1, 2, 3, 4, 5, 6, 7}));
         assert(bc_moe_remote_skip_unit(e, 1, 0, 2, 1) == 1 && last_owns == 6);     // rank 1's expert 2 is model expert 6
         assert(bc_moe_remote_skip_unit(e, 0, 0, 2, 1) == 1 && last_owns == 2);
         assert(bc_moe_remote_skip_unit(e, 0, 0, 4, 1) == 0);                        // not one of this rank's experts
         // A protected expert in either range keeps the whole layer local.
         const int32_t one_protected[4] = {0, -1, 1, 2};
-        assert(bc_moe_remote_layer_map(e, 0, 1, 8, 0, 4, half) == 0);
-        assert(bc_moe_remote_layer_map(e, 1, 1, 8, 4, 4, one_protected) == 0);
+        assert(bc_moe_remote_layer_map(e, 0, 1, 8, 0, 4, half, &plain) == 0);
+        assert(bc_moe_remote_layer_map(e, 1, 1, 8, 4, 4, one_protected, &plain) == 0);
         assert((last_map == std::vector<int32_t>{0, 1, 2, 3, 4, -1, 5, 6}));
         assert(bc_moe_remote_skip_unit(e, 0, 1, 2, 1) == 0);
         // Layouts that cannot be served are refused, so the declare fails.
-        assert(bc_moe_remote_layer_map(e, 0, 2, 8, 6, 4, half) < 0);                // outside the model's experts
-        assert(bc_moe_remote_layer_map(e, 2, 2, 8, 0, 4, half) < 0);                // not a rank of this engine
-        assert(bc_moe_remote_layer_map(e, 0, 3, 8, 0, 4, half) == 0);
-        assert(bc_moe_remote_layer_map(e, 1, 3, 8, 2, 4, half) < 0);                // overlapping, unequal ranges
-        assert(bc_moe_remote_layer_map(e, 1, 3, 12, 4, 4, half) < 0);               // another model expert count
-        assert(bc_moe_remote_layer_map(e, 0, 4, 12, 0, 4, half) == 0);
-        assert(bc_moe_remote_layer_map(e, 1, 4, 12, 4, 4, half) < 0);               // experts 8..11 held by no rank
+        assert(bc_moe_remote_layer_map(e, 0, 2, 8, 6, 4, half, &plain) < 0);                // outside the model's experts
+        assert(bc_moe_remote_layer_map(e, 2, 2, 8, 0, 4, half, &plain) < 0);                // not a rank of this engine
+        assert(bc_moe_remote_layer_map(e, 0, 3, 8, 0, 4, half, &plain) == 0);
+        assert(bc_moe_remote_layer_map(e, 1, 3, 8, 2, 4, half, &plain) < 0);                // overlapping, unequal ranges
+        assert(bc_moe_remote_layer_map(e, 1, 3, 12, 4, 4, half, &plain) < 0);               // another model expert count
+        assert(bc_moe_remote_layer_map(e, 0, 4, 12, 0, 4, half, &plain) == 0);
+        assert(bc_moe_remote_layer_map(e, 1, 4, 12, 4, 4, half, &plain) < 0);               // experts 8..11 held by no rank
+        BcMoeRemoteExpert clamped{};
+        clamped.swiglu_limit = 10.0;
+        assert(bc_moe_remote_layer_map(e, 0, 5, 8, 0, 4, half, &plain) == 0);
+        assert(bc_moe_remote_layer_map(e, 1, 5, 8, 4, 4, half, &clamped) < 0);              // the ranks' experts differ
         bc_moe_remote_destroy(e);
     }
     bc_moe_remote_engine_step(b);

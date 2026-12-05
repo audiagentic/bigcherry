@@ -91,6 +91,22 @@ static_assert(sizeof(Route) == 16);
 
 constexpr uint8_t kOwnerLocal = 0xff;
 
+/* What the engine's MoE block computes per expert, as its declare states it (abi BcMoeRemoteExpert, same layout): the
+ * helper declares its own block from this and refuses by name what it cannot declare. */
+struct ExpertForm {
+    double swiglu_limit; /* clamp of the gated product; 0: none */
+    uint32_t flags;      /* kExpertStep | kExpertSitu | kExpertUngated */
+    uint32_t format;     /* one bit per MoeQ::Config expert_* flag, in the order of kExpertFormat* */
+};
+static_assert(sizeof(ExpertForm) == 16);
+constexpr uint32_t kExpertStep = 1u, kExpertSitu = 2u, kExpertUngated = 4u;
+enum ExpertFormat : uint32_t {
+    kExpertW4, kExpertMx, kExpertRot, kExpertNl, kExpertG64, kExpertW5, kExpertW6, kExpertI8, kExpertIqr,
+    kExpertExl3i, kExpertBf16, kExpertGgml, kExpertF32Scale, kExpertMxfp4
+};
+/* Whether the experts' product is anything but the plain SiLU gate, which is all the non-native helper kernels compute. */
+constexpr bool expert_gate_special(const ExpertForm& f) { return f.swiglu_limit != 0.0 || f.flags != 0u; }
+
 enum class PlacementState : uint32_t {
     ACTIVE=0, PROPOSED=1, RESERVING=2, COPYING=3,
     PREPARED=4, QUIESCING=5, COMMIT=6, RETIRING=7
@@ -555,6 +571,10 @@ struct alignas(kPage) Header {
     uint32_t hidden, top_k, expert_count, max_rows, intermediate, activation_group;
     uint32_t owner_map_bytes, layer_map_slot_bytes, generation_slot_bytes;
     uint32_t placement_ack_count;
+    /* Written by the engine before a layer's map is released: the first declared form, whether later layers declared
+     * another one (expert_forms: 0 none yet, 1 one form, 2 several), and whether any clamps or gates its product. */
+    ExpertForm expert_form;
+    uint32_t expert_forms, expert_special;
     uint32_t published_helpers; // release-published LAST, after every table
     uint32_t reserved[8];
 };
