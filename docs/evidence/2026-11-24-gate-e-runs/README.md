@@ -85,6 +85,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.19.2 | 79e8b94b | n/a | 24 s | FAIL flashnext-4gpu: declare passes; the host memory plan was refused under MemFree (71.7 GB free against 101 GB planned) because reading the checkpoint filled the page cache while MemAvailable was ample. 27B passed. Floor removed (#2218). |
 | 2041.19.4 | 7d6da0f2 | 205 s | 21 s | Removes the F3 sidecar wiring and the MemFree admission floor, accepts the fractional host reserve in the sealed inspector and registers the remote worker in the engine's CMake graph; PASS on both layouts. |
 | 2041.20.0 | 3efe23fb | 215 s | 21 s | PASS. Adds the native IQ8R expert-helper executor; the W4 helper path is unchanged |
+| 2041.21.0 | d2adfec5 | 197 s | 23 s | PASS. Native IQ2 and IQ8R expert helpers on the engine's blocks, 8-byte route records |
 
 ## How to read this, and when Gate E need not be run again
 
