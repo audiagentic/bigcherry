@@ -1,0 +1,51 @@
+baseline flashnext-4gpu-handcrafted-w4-2041.20.0 -> 2 launches
+WARNING: session_id missing: cannot verify same-session A/B; same-session comparisons are preferred
+provenance differences (host_facts, feature_states, kernel, config, heat, policy, power):
+  host_facts:
+    captured_at: ["2026-12-05T01:34:53Z", "2026-12-05T01:55:42Z"] -> ["2026-12-05T22:43:40Z", "2026-12-05T22:52:42Z"]
+    facts.mem_available_kib.value: [188130872, 188814520] -> [187753940, 187840872]
+  feature_states:
+    (none)
+  kernel:
+    (none)
+  config:
+    effective_config.sha256: ["b0c43b22db1200325c1dcb0b6a0e7a04f2f810d706a877f88bc97ebe119a338c", "ffc19b06c128c7ada3d3bb063e257cefd46b58eff781297769ee17a7f6eab773"] -> ["f740bd81dbc9d8e4a60d1e403602569c8800e475bfb8bce7f6e06dc16c6ea70f"]
+  heat:
+    (none)
+  policy:
+    inputs.doc_calibration: [["47898e1b86f2a064b2b64e74ac1a8a45568deda5ac5afadcc13486783956fc01"], ["f70de6c30715ab5def5aa4769c00324b275e5f9df117bb092f5dc60f7861ea28"]] -> [["0a75d3d040b9697f2cd0ab5929c1e9b4a07a0ced5939ce46cd02b74d2b15da56"], ["842b5723369936b46e25ae70e8ab6ed0cda977bfee4d8b2102b73975b7d71fe1"]]
+  power:
+    (none)
+  inputs:
+    inputs.build_metadata: [["2407b48a566653949daffff9f849e0e2b20feeb33939d42f121cd7d21ed32957"]] -> [["90a596f6e01d3540eec59adcaf5233aae12222fb133ebe57f2778da2b3c1b691"]]
+    inputs.native_feature_states: [["6a3874c77a25e9360389aeed2a68d3fb9a0b35b2e0f4c10f2e5377ffb8f32fd5"], ["dd38329efc73e8f78a5f7d051d124225bb6939e54bc7ce1df49a50dc7dfd4837"]] -> [["25f0b39c045b49fa9e7ee956fd1dd27fa3c86b8dcc18fd16772dc7dc482de1f4"], ["f06ed345e51ec18dd19afb629c40d5063dabe0cd0525def304597c0050fd91f1"]]
+    inputs.native_host_start: [["3b2cef93b03425affbea6f68cbdfcfa416997a60b04600c3d6420018f9878b11"], ["7522a7e0d7d1316444a98ddcd3a44154eea7e5a9d926d4317b9719b78d35bf6a"]] -> [["ed3f11201f76d0a4b199222bb21350cb4314937817881b4510fc95adc8fc5275"], ["f95fa2dc976edd369501dad7f67176c2c637b3b0ab0a3aba891eb34a79502503"]]
+    inputs.native_session_start: [["41cd13624fece5299c6ad08dd2f9232faf6a79926990926eee915333cff5b20a"], ["5670ef3526697c56400f5d0a116fd77a34c6ac0d5cd59d876fc8ab11812eb79d"]] -> [["48ada44b713a39974cc2095411fe50d490870349c2fb1f1f5f2b3227ca517128"], ["f37b287c9cf162cefa44719ffb39c6f19933a59d81a51bbbd4f60a890db4c439"]]
+    inputs.run_info: [["812edff74a90ccf4103a271e160777a525b52014a2f282bb74c7ad6b6e38de76"], ["dcf041b13d28bdd90cf145ce9b6883f6e2c7b1f893ce4dcb210fc75229cc55d2"]] -> [["a45c3a808abe4752da53b2f14f90096356a601a45e018c5e9a35b0b1ad26fef4"]]
+    inputs.warmup: [["d3af3b9f36824536f7088fb9027724622ea8f95801442da0a647a5bd0e3ef40f"], ["dc3406e9bf1568adf8dc681187277ef4e0fdcf84bcef9e67ab0121990e2917df"]] -> [["67bd075efedc361ead0d8cef190cf143f9c534decb27de78920dcf5e15851626"], ["b7495327c3b1be849fe6b041f19ab07dc314ff289f44b9acc3ab357ac87416d6"]]
+  environment:
+    (none)
+  argv:
+    argv.sha256: ["554a841308b9841319345f323b00e7c8472a3702f274fb44d9aaddc57b7dc99c", "594cb679e523dc180b04ecb66f264d6c738e979a0c803ed048f585a3bdca086b"] -> ["4d4586a5801c01383e2b1f7926f458a0fbcd42efae171b0c7153028c7f2618c3", "63292703de74100f9bb9bd9ef6ab0e7dbc1837586c3c8072176feb14f97f749a"]
+  build:
+    binary_sha256: ["1f6b167c52312c8e3c7466c0038d9adb5f20a94016e84496d6a66e2d0b9cb93a"] -> ["91cfeb980735bdbb2b3baf1f4eb2f985738ca92bc6098cc300d967fb88b4a0a5"]
+    source_revision: ["934ef65ebaaa6e5dded1868f4ea3a8fad4c4202f"] -> ["4f69a9d90b06538eaebc7ef3b99e0548324f6cc8+dirty"]
+metric                             baseline          now    change%     allow%  verdict
+decode.decode1_acceptance            0.5602       0.7591     +35.51          -  info
+decode.decode1_ms_per_step            24.52        24.52      +0.02       0.64  ok
+decode.decode6_acceptance            0.6478       0.6768      +4.48          -  info
+decode.decode6_ms_per_step            47.81        48.09      +0.60       1.85  ok
+decode.long7_acceptance              0.6263       0.6081      -2.90          -  info
+decode.long7_ms_per_step              26.15        26.33      +0.69          -  info
+decode.long8_acceptance              0.6105       0.6757     +10.67          -  info
+decode.long8_ms_per_step              25.99        26.28      +1.15       4.90  ok
+decode.sess8_mixed_steps               46.5         46.5      +0.00          -  info
+decode.sess8_ms_per_step              26.59        26.06      -2.00       1.75  better
+decode.sess8_tokens_per_step           4.62        4.541      -1.71          -  info
+decode.sess8_warm_ms_per_step         59.02        56.86      -3.66          -  info
+prefill.doc_prefill_tps                3697         3684      -0.35       0.22  REGRESSION
+prefill.long7_prefill_tps              2454         2461      +0.31       2.81  better
+prefill.long8_prefill_tps              2432         2454      +0.91       0.61  better
+ttft.cold_ttft_s                      10.02        10.11      +0.86       0.11  REGRESSION
+ttft.sess8_ttft_s                     27.37        27.62      +0.93       0.73  REGRESSION
+FAIL
