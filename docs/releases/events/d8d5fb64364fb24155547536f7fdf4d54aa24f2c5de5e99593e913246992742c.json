@@ -1,0 +1,16 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261205_133052_an-obsolete-lab-only-patch-is_4155",
+  "files": [
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/patches/archive/rad0096_h13_fixture_bridge",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "KAB06"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Archived rad0096_h13_fixture_bridge unchanged (ABI 46 lab fixture bridge, does not apply to 2.5.0) and removed its experiment.",
+  "timestamp-utc": "2026-12-05T13:30:52.208642Z",
+  "user-summary-candidate": "An obsolete lab-only patch is retired."
+}
