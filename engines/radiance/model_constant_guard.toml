@@ -10,37 +10,37 @@ test_patterns = ["session_fake_engine\\.cpp$", "_test\\.cpp$", "/test_[^/]*$", "
 
 [[allow]]
 path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "mxfp4a8_numeric(pl, \"gemm_mxfp4a8_decode\", 8, 272, 640, 0, false);"
+anchor = "{ \"gemm_mxfp4a8_decode\", 120, 5120, 6144, 0, true }"
 category = "B"
 reason = "self-test numerics at fixed shapes"
 
 [[allow]]
 path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "mxfp4a8_numeric(pl, \"gemm_mxfp4a8_decode\", 1, 272, 640, 0, false);   // libr3: M = 1"
+anchor = "{ \"gemm_mxfp4a8_decode\", 1, 272, 640, 0, false },"
 category = "B"
 reason = "self-test numerics at fixed shapes"
 
 [[allow]]
 path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "mxfp4a8_numeric(pl, \"gemm_mxfp4a8_decode\", 1, 272, 640, 0, true);"
+anchor = "{ \"gemm_mxfp4a8_decode\", 1, 272, 640, 0, true },"
 category = "B"
 reason = "self-test numerics at fixed shapes"
 
 [[allow]]
 path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "mxfp4a8_numeric(pl, \"gemm_mxfp4a8_decode\", 1, 400, 2560, 0, true);"
+anchor = "{ \"gemm_mxfp4a8_decode\", 1, 400, 2560, 0, true },"
 category = "B"
 reason = "self-test numerics at fixed shapes"
 
 [[allow]]
 path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "mxfp4a8_numeric(pl, \"gemm_mxfp4a8_decode\", 3, 272, 640, 0, true);    // libr3: the 4-row strip"
+anchor = "{ \"gemm_mxfp4a8_decode\", 3, 272, 640, 0, true },"
 category = "B"
 reason = "self-test numerics at fixed shapes"
 
 [[allow]]
 path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "mxfp4a8_numeric(pl, \"gemm_mxfp4a8_decode\", 16, 400, 2560, 0, true);  // libr3: a full 16-row fragmen"
+anchor = "{ \"gemm_mxfp4a8_decode\", 16, 400, 2560, 0, true },"
 category = "B"
 reason = "self-test numerics at fixed shapes"
 
