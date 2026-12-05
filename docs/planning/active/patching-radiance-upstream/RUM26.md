@@ -105,6 +105,8 @@ Outside extension points today (starting list for the inventory, checked against
 
 2026-12-06 re-plan: RUM19's remaining execution work moves here. The FP8 migration step of the earlier slice order is replaced by deletion.
 
+2026-12-06 owner: helpers are driven by reusing the engine so both align and benefit from enhancements to either. Judge every step by that. Also delete the abandoned route sidecar (route_sidecar.h and its two tests, 1214 lines): outside its own tests only the lab qwen4-native-expert-contract tool refers to it, and production wiring was removed in 58ac80a75.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -114,3 +116,4 @@ Outside extension points today (starting list for the inventory, checked against
 - 2026-12-05T15:52:46.741188+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T22:34:25.101613+00:00 (updated-by): Updated: section:detailed_solution, section:notes
 - 2026-12-05T23:03:39.891976+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-05T23:22:43.297995+00:00 (updated-by): Updated: section:notes

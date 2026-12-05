@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-Programme item. Goal (owner 2026-12-06): complete this and its follow-ons. Native Radiance execution for the remote helpers through its extension points, redundant private code deleted, remaining patches reduced to missing core seams, and Qwen3.8-27B, Qwen4-35B, Flash-Next and DeepSeek-V4.1-Flash IQ2 serving on Radiance. RUM26 is the implementation authority for helpers.
+Programme item. PRIMARY objectives (owner 2026-12-06): (1) use Radiance's own extensions and plugins instead of patches to its source, so that bumping is easy and the work is easier to maintain; (2) helpers are driven by reusing the engine, so they stay aligned and an improvement in either reaches the other. Line deletion follows from these and is secondary. Qwen3.8-27B, Qwen4-35B, Flash-Next and DeepSeek-V4.1-Flash IQ2 must serve on Radiance. RUM26 is the implementation authority for helpers.
 
 ## Steps
 
@@ -66,11 +66,11 @@ High coupling: rad0048–54 (219 anchors) depends on rad0025 ABI; schedule one A
 
 ## Acceptance Criteria
 
-- RUM26 architectural and performance acceptance met.
-- The four target models serve on Radiance, each with a measured record.
-- Redundant implementation removed, with removed symbols and net maintained lines recorded.
-- Every remaining core patch names the extension point that is missing.
-- RUM20 and RUM21 stay tracked as their own deliveries; they are not duplicated here.
+- Upstream source edits fall. Baseline at 2.5.0 (docs/evidence/radiance-patch-footprint): 49 composed patches, 826 anchor edits, 103 upstream files. Targets are set from the patch-by-patch classification.
+- Every remaining core patch names the extension point that is missing, and that gap is proposed upstream.
+- No private helper kernel selection, executor or arithmetic dispatch: helpers run engine blocks, native or plugin rows and the engine's selector.
+- RUM26 performance acceptance met; the four target models serve, each with a measured record.
+- Removed code is listed. RUM20 and RUM21 stay their own deliveries.
 
 ## Notes
 
@@ -183,3 +183,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-04T19:35:09.211255+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:16:13.219254+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:03:34.622120+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-05T23:22:38.190626+00:00 (updated-by): Updated: section:description, section:acceptance_criteria
