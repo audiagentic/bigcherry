@@ -23,7 +23,7 @@ namespace r3::moe_shm {
 // ownership/combine masks, lane-class count and ring depth are representation
 // constants. The old v25 offsets and fixed-capacity header do not exist.
 constexpr uint64_t kMagic = 0x31454f4d33485253ull;
-constexpr uint32_t kVersion = 27;
+constexpr uint32_t kVersion = 28;
 constexpr uint32_t kPage = 4096;
 constexpr int kStartupWaitSeconds = 1800;
 constexpr uint16_t kCombineFallback = 0x7E01;
@@ -110,7 +110,7 @@ static_assert(sizeof(ExpertForm) == 16);
 constexpr uint32_t kExpertStep = 1u, kExpertSitu = 2u, kExpertUngated = 4u;
 enum ExpertFormat : uint32_t {
     kExpertW4, kExpertMx, kExpertRot, kExpertNl, kExpertG64, kExpertW5, kExpertW6, kExpertI8, kExpertIqr,
-    kExpertExl3i, kExpertBf16, kExpertGgml, kExpertF32Scale, kExpertMxfp4
+    kExpertBf16, kExpertGgml, kExpertF32Scale, kExpertMxfp4
 };
 /* Whether the experts' product is anything but the plain SiLU gate, which is all the non-native helper kernels compute. */
 constexpr bool expert_gate_special(const ExpertForm& f) { return f.swiglu_limit != 0.0 || f.flags != 0u; }

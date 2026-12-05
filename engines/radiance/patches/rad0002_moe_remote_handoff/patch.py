@@ -64,7 +64,7 @@ typedef struct BcMoeRemoteOpenArgs {
 typedef struct BcMoeRemoteExpert {
     double swiglu_limit; /* clamp of the gated product; 0: none */
     uint32_t flags;      /* 1 swiglu_step, 2 situ, 4 ungated */
-    uint32_t format;     /* bits: w4 mx rot nl g64 w5 w6 i8 iqr exl3i bf16 ggml f32_scale mxfp4 */
+    uint32_t format;     /* bits: w4 mx rot nl g64 w5 w6 i8 iqr bf16 ggml f32_scale mxfp4 */
 } BcMoeRemoteExpert;
 
 /* Filled by the factory. struct_size must equal sizeof(BcMoeRemotePlugin) of the engine's header. `self` is the
@@ -817,7 +817,7 @@ struct BcMoeRemote {
         }
         const int64_t all = c.n_expert_all > 0 ? c.n_expert_all : c.expert_base + ne;
         const int bits[] = { c.expert_w4, c.expert_mx, c.expert_rot, c.expert_nl, c.expert_g64, c.expert_w5, c.expert_w6,
-                             c.expert_i8, c.expert_iqr, c.expert_exl3i, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
+                             c.expert_i8, c.expert_iqr, c.expert_bf16, c.expert_ggml, c.expert_f32_scale,
                              c.allow_mxfp4 };
         BcMoeRemoteExpert expert{};
         expert.swiglu_limit = c.swiglu_limit;

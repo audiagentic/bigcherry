@@ -64,9 +64,9 @@ def manifest_library_sources() -> list[Path]:
 
 PACKAGES = REPO / "engines" / "radiance" / "patches"
 FIXTURE = REPO / "engines" / "radiance" / "tests" / "fixtures" / "4a61d72"
-#: the files rad0002/rad0004 edit, exactly as the current pin (Radiance 2.3.0, 3b13fd3) has them: the remote-MoE
+#: the files rad0002/rad0004 edit, exactly as the current pin (Radiance 2.5.0, e96d7d3) has them: the remote-MoE
 #: extension binds the engine's instance slots, which the 1.14.0 fixture predates.
-FIXTURE_PIN = REPO / "engines" / "radiance" / "tests" / "fixtures" / "3b13fd3"
+FIXTURE_PIN = REPO / "engines" / "radiance" / "tests" / "fixtures" / "e96d7d3"
 PIN_PACKAGES = ("rad0002_moe_remote_handoff", "rad0004_moe_remote_diagnostics", "rad0070_managed_native_entry")
 
 # rad0001 is superseded by radiance 1.7.0 (Engine::~Engine drains the mover stream itself) and is not applied.
@@ -99,38 +99,38 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 
 
 # Git blob prefixes of the exact package outputs against Radiance 1.14.0 (the release commit 4a61d72); rad0002/rad0004
-# against 2.3.0 (3b13fd3, FIXTURE_PIN);
+# against 2.5.0 (e96d7d3, FIXTURE_PIN);
 # mismatches detect a port that merely matches guards while silently changes output.
 # (before, after): `before` is the file as the package finds it (None: the package creates it; for a package with
 # prerequisites, after they are applied), `after` the file with the package applied.
 PIN_BLOBS = {
     RAD0002: {
-        "abi/bc_moe_remote.h": (None, "97147c7"),
-        "arch/common/bc_moe_remote_block.h": (None, "7475829"),
-        "arch/common/rad_arch.h": ("2f976c8", "1137850"),
-        "arch/common/rad_block_hc.h": ("4819e74", "9eede15"),
-        "arch/common/rad_block_moe_q.h": ("c68a664", "c7e432c"),
-        "core/engine.cpp": ("e0abf79", "a27107c"),
-        "core/engine.h": ("635db2a", "45c77c7"),
-        "core/engine_bringup.cpp": ("e1637fd", "6508b5c"),
+        "abi/bc_moe_remote.h": (None, "e1b1abb"),
+        "arch/common/bc_moe_remote_block.h": (None, "4e46122"),
+        "arch/common/rad_arch.h": ("a26b1d2", "2b391ad"),
+        "arch/common/rad_block_hc.h": ("8f9a50b", "f47d205"),
+        "arch/common/rad_block_moe_q.h": ("0de85e3", "6b01237"),
+        "core/engine.cpp": ("44a30b3", "1141943"),
+        "core/engine.h": ("08a67c0", "cbe87da"),
+        "core/engine_bringup.cpp": ("0c0cc37", "f665574"),
         "core/place/bc_moe_remote.cpp": (None, "c31e651"),
-        "core/place/bc_moe_remote_engine.h": (None, "20e811a"),
+        "core/place/bc_moe_remote_engine.h": (None, "b56d80f"),
         "core/place/bc_moe_remote_place.h": (None, "07d969c"),
-        "core/place/planner.cpp": ("85ba75c", "6709b9b"),
-        "core/runtime/ctx.cpp": ("8448060", "ee70606"),
-        "core/runtime/ctx.h": ("e7cd0df", "464f0c5"),
+        "core/place/planner.cpp": ("5509fe3", "08a7fd4"),
+        "core/runtime/ctx.cpp": ("69f8617", "906eee3"),
+        "core/runtime/ctx.h": ("b8b59ca", "138ab76"),
         # Only the upstream include block is needed for this test-only edit.
-        "tests/arch_fakes.h": ("0058824", "c8a278a"),
+        "tests/arch_fakes.h": ("9a1ade0", "37b3652"),
     },
     RAD0004: {
         "arch/common/bc_moe_remote_diag.h": (None, "e96b5d5"),
-        "arch/common/rad_block_moe_q.h": ("c7e432c", "aa78031"),
+        "arch/common/rad_block_moe_q.h": ("6b01237", "ad7abe9"),
     },
     RAD0070: {
-        "core/CMakeLists.txt": ("28155e5", "fd1635c"),
+        "core/CMakeLists.txt": ("3032595", "4524db2"),
         "core/main.cpp": ("12feef0", "fc18ddd"),
-        "tests/CMakeLists.txt": ("d60af91", "473da55"),
-        "core/fleet/fleet.cpp": ("da9fcfc", "4164513"),
+        "tests/CMakeLists.txt": ("417b259", "3b13fd2"),
+        "core/fleet/fleet.cpp": ("d411426", "0c945cf"),
     },
 }
 

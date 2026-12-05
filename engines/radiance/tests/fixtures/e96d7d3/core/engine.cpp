@@ -17,6 +17,7 @@
 #include "device/device.h"
 #include "format/radfile.h"
 #include "gen_config.h"
+#include "kvstream/bringup.h"
 #include "kvstream/stage.h"
 #include "sample/accept.h"
 #include "sched/scheduler.h"
@@ -46,216 +47,7 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-#ifdef RAD_ENABLE_KV_ROLLBACK_TEST_HOOK
-#include <string>
-#endif
-
 namespace rad {
-
-#ifdef RAD_ENABLE_KV_ROLLBACK_TEST_HOOK
-namespace {
-struct KVRollbackTestEvidence {
-    bool waiting_for_greedy = false;
-    std::string report_path;
-    uint64_t seq = 0;
-    int step = -1;
-    int proposals = 0;
-    int accepted = -1;
-    int32_t group = -1;
-    int64_t prefix_before = 0;
-    int64_t rollback_tokens_before = 0;
-    int64_t rollback_to_tokens = 0;
-    int64_t prefix_after_rollback = -1;
-    int64_t first_block_pos = 0;
-    int64_t block_size = 0;
-    int64_t n_layers = 0;
-    int64_t bytes_per_layer = 0;
-    std::vector<int32_t> logical_blocks;
-    std::vector<int32_t> physical_slots;
-    std::vector<uint8_t> before;
-    uint64_t after_hash = 0;
-    bool bytes_equal = false;
-    bool mapping_equal = false;
-    bool negative_control_detected = false;
-};
-
-uint64_t kv_test_hash(const std::vector<uint8_t>& bytes) {
-    uint64_t h = 14695981039346656037ull;
-    for (uint8_t b : bytes) h = (h ^ b) * 1099511628211ull;
-    return h;
-}
-
-bool kv_test_bytes_equal(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b) {
-    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin());
-}
-
-template<class RankT>
-bool kv_test_snapshot(RankT& rank, uint64_t seq, int32_t group, int64_t prefix_tokens,
-                      int64_t* first_block_pos, std::vector<int32_t>* logical,
-                      std::vector<int32_t>* physical, std::vector<uint8_t>* bytes) {
-    const KVGroupPlan* p = rank.kv.plan(group);
-    if (!p || p->zero || !p->paged() || p->kind != RAD_KV_FULL || p->streamed() ||
-        p->n_layers <= 0 || p->block_size <= 0 || !p->base) return false;
-    const auto& table = rank.kv.block_table(seq, group);
-    const int64_t first_pos = rank.kv.first_block_pos(seq, group);
-    if (first_pos < 0 || prefix_tokens < first_pos) return false;
-    const int64_t complete = (prefix_tokens - first_pos) / p->block_size;
-    if (complete <= 0 || complete > (int64_t)table.size()) return false;
-    if (first_block_pos) *first_block_pos = first_pos;
-    /* Snapshot every complete block in the retained pre-verify prefix. The trailing partial
-     * block is omitted because accepted verify tokens may legitimately fill its unused slots. */
-    const int64_t nblocks = complete;
-    const int64_t layer_bytes = p->layer_bytes_per_block();
-    const int64_t block_bytes = p->n_layers * layer_bytes;
-    if (nblocks <= 0 || layer_bytes <= 0 || p->bytes_per_block != block_bytes) return false;
-    if (rad_dev_set(rank.device) < 0 || rad_stream_sync(rank.ctx.stream()) < 0) return false;
-    logical->clear();
-    physical->clear();
-    logical->reserve((size_t)nblocks);
-    physical->reserve((size_t)nblocks);
-    bytes->resize((size_t)nblocks * (size_t)block_bytes);
-    for (int64_t b = 0; b < nblocks; ++b) {
-        const int32_t id = table[(size_t)b];
-        if (id < 0 || id >= p->pool_blocks()) return false;
-        logical->push_back((int32_t)(first_pos / p->block_size + b));
-        physical->push_back(id);
-        for (int64_t layer = 0; layer < p->n_layers; ++layer) {
-            const auto* src = static_cast<const uint8_t*>(p->base) +
-                              layer * p->layer_stride() + (int64_t)id * layer_bytes;
-            auto* dst = bytes->data() + b * block_bytes + layer * layer_bytes;
-            if (rad_memcpy_async(dst, src, layer_bytes, rank.ctx.stream()) < 0) return false;
-        }
-    }
-    return rad_stream_sync(rank.ctx.stream()) >= 0;
-}
-
-void kv_test_write_report(const KVRollbackTestEvidence& e, bool greedy, int greedy_token,
-                          int64_t tokens_at_greedy) {
-    if (e.report_path.empty()) return;
-    std::ofstream f(e.report_path, std::ios::trunc);
-    if (!f) return;
-    f << "{\"partial_rejection_observed\":true,\"step\":" << e.step
-      << ",\"sequence\":" << e.seq << ",\"proposals\":" << e.proposals
-      << ",\"accepted\":" << e.accepted << ",\"group\":" << e.group
-      << ",\"prefix_tokens_before_verify\":" << e.prefix_before
-      << ",\"rollback_tokens_before\":" << e.rollback_tokens_before
-      << ",\"rollback_to_tokens\":" << e.rollback_to_tokens
-      << ",\"prefix_tokens_after\":" << e.prefix_after_rollback
-      << ",\"first_block_pos\":" << e.first_block_pos
-      << ",\"block_size\":" << e.block_size << ",\"layers\":" << e.n_layers
-      << ",\"bytes_per_layer\":" << e.bytes_per_layer << ",\"logical_blocks\":[";
-    for (size_t i = 0; i < e.logical_blocks.size(); ++i) f << (i ? "," : "") << e.logical_blocks[i];
-    f << "],\"physical_slots\":[";
-    for (size_t i = 0; i < e.physical_slots.size(); ++i) f << (i ? "," : "") << e.physical_slots[i];
-    f << "],\"committed_prefix_bytes\":" << e.before.size()
-      << ",\"before_hash\":" << kv_test_hash(e.before)
-      << ",\"after_hash\":" << e.after_hash
-      << ",\"bytes_equal\":" << (e.bytes_equal ? "true" : "false")
-      << ",\"mapping_equal\":" << (e.mapping_equal ? "true" : "false")
-      << ",\"negative_control_detected\":" << (e.negative_control_detected ? "true" : "false")
-      << ",\"next_greedy_decode_observed\":" << (greedy ? "true" : "false")
-      << ",\"tokens_at_next_greedy_decode\":" << (greedy ? tokens_at_greedy : -1)
-      << ",\"next_greedy_token\":" << (greedy ? greedy_token : -1) << "}\n";
-}
-
-KVRollbackTestEvidence& kv_test_evidence() {
-    static KVRollbackTestEvidence e;
-    return e;
-}
-
-template<class Output, class Ranks>
-void kv_test_before_commit(const StepPlan& plan, const Output& so, int step, Ranks& ranks) {
-    auto& e = kv_test_evidence();
-    if (!e.waiting_for_greedy && !e.report_path.empty() && e.accepted < 0) {
-        for (size_t i = 0; i < plan.e.size(); ++i) {
-            const StepEntry& entry = plan.e[i];
-            if (entry.seq == e.seq && step == e.step && entry.n_spec == e.proposals &&
-                (so.accepted[i] <= 0 || so.accepted[i] >= e.proposals)) {
-                e = KVRollbackTestEvidence{};
-                return;
-            }
-        }
-    }
-    if (!e.waiting_for_greedy) return;
-    for (size_t i = 0; i < plan.e.size(); ++i) {
-        const StepEntry& entry = plan.e[i];
-        if (entry.seq == e.seq && entry.req && entry.req->sp.greedy() &&
-            so.first_row[i] >= 0) {
-            kv_test_write_report(e, true, so.token[i], ranks[0]->kv.seq_tokens(e.seq));
-            e.waiting_for_greedy = false;
-            break;
-        }
-    }
-}
-
-template<class Ranks>
-void kv_test_prepare(const StepPlan& plan, int step, Ranks& ranks) {
-    auto& e = kv_test_evidence();
-    if (!e.report_path.empty() || e.waiting_for_greedy) return;
-    const char* path = std::getenv("RADIANCE_TEST_KV_ROLLBACK_REPORT");
-    if (!path || !*path) return;
-    for (const StepEntry& entry : plan.e) {
-        if (!entry.req || entry.n_spec != 7) continue;
-        const int64_t prefix = entry.ctx_len;
-        for (int32_t g = 0; g < ranks[0]->kv.n_groups(); ++g) {
-            const KVGroupPlan* p = ranks[0]->kv.plan(g);
-            if (!p || p->kind != RAD_KV_FULL || p->zero || p->streamed() ||
-                prefix < p->block_size) continue;
-            KVRollbackTestEvidence candidate;
-            candidate.report_path = path;
-            candidate.seq = entry.seq;
-            candidate.step = step;
-            candidate.proposals = entry.n_spec;
-            candidate.group = g;
-            candidate.prefix_before = prefix;
-            candidate.block_size = p->block_size;
-            candidate.n_layers = p->n_layers;
-            candidate.bytes_per_layer = p->layer_bytes_per_block();
-            if (!kv_test_snapshot(*ranks[0], entry.seq, g, prefix, &candidate.first_block_pos,
-                                  &candidate.logical_blocks, &candidate.physical_slots,
-                                  &candidate.before)) continue;
-            e = std::move(candidate);
-            return;
-        }
-    }
-}
-
-template<class RankT>
-void kv_test_rollback(uint64_t seq, int proposals, int accepted, int64_t valid,
-                      bool before, RankT& rank) {
-    auto& e = kv_test_evidence();
-    if (e.report_path.empty() || e.waiting_for_greedy || seq != e.seq ||
-        proposals != e.proposals || proposals != 7 || accepted <= 0 || accepted >= proposals)
-        return;
-    if (before) {
-        e.accepted = accepted;
-        e.rollback_tokens_before = rank.kv.seq_tokens(seq);
-        e.rollback_to_tokens = valid;
-        return;
-    }
-    std::vector<int32_t> logical, physical;
-    std::vector<uint8_t> after;
-    int64_t first_block_pos = -1;
-    const bool copied = kv_test_snapshot(rank, seq, e.group, std::min(e.prefix_before, valid),
-                                         &first_block_pos, &logical, &physical, &after);
-    bool mapping_equal = copied && first_block_pos == e.first_block_pos &&
-                         logical == e.logical_blocks && physical == e.physical_slots;
-    const bool bytes_equal = copied && kv_test_bytes_equal(after, e.before);
-    e.after_hash = copied ? kv_test_hash(after) : 0;
-    e.bytes_equal = bytes_equal;
-    std::vector<uint8_t> mutated = e.before;
-    if (!mutated.empty()) mutated[0] ^= 1;
-    e.negative_control_detected = !mutated.empty() && !kv_test_bytes_equal(e.before, mutated);
-    const int64_t after_tokens = rank.kv.seq_tokens(seq);
-    mapping_equal = mapping_equal && after_tokens == e.rollback_to_tokens;
-    e.mapping_equal = mapping_equal;
-    e.prefix_after_rollback = after_tokens;
-    kv_test_write_report(e, false, -1, -1);
-    e.waiting_for_greedy = true;
-    (void)valid;  // rollback's requested length is emitted by the manager as after_tokens
-}
-} // namespace
-#endif
 
 /* Owner ids for the device layer (engine_owner), one per engine; 0 is no engine. */
 namespace {
@@ -362,6 +154,11 @@ void Engine::hold_point(StallWatch* watch) {
         return;
     }
     hold_ack_.store(true, std::memory_order_release);
+    /* Wake any run_quiet() caller so it does not wait for the duration of the park. */
+    {
+        std::lock_guard<std::mutex> qlk(quiet_mu_);
+    }
+    quiet_cv_.notify_all();
     /* A park lasts as long as the fleet keeps the model off its cards. The loop sleeps until the
      * hold clears or the engine stops, waking once a second besides to mark the step watch, so a
      * model parked for minutes is not reported as a step that stopped (and is not woken a thousand
@@ -867,10 +664,33 @@ int Engine::page_back_in(int64_t* left) {
         return frc;
     }
     if (irc < 0) return irc;
-    if (erc < 0)
+    if (erc < 0) {
         device_set_error("the KV cache and expert ranges could not be backed again: %s",
                          elastic_why.c_str());
-    return erc;
+        return erc;
+    }
+    /* The elastic KV pool was discarded on park and re-backed with fresh, uninitialised pages.
+     * Re-initialise the kvstream residency maps and control counters carved out of it on every
+     * rank (as configure_kv does at bring-up) and reset stream_prev_ so cumulative counter deltas
+     * start from zero again. */
+    const int prev_dev = dev_current();
+    for (auto& r : ranks_) {
+        if (r->kv.stream_cost().groups <= 0) continue;
+        if (rad_dev_set(r->device) < 0) {
+            (void)rad_dev_set(prev_dev);
+            device_set_error("selecting rank %d device for kvstream restore failed", r->index);
+            return RAD_E_DEVICE;
+        }
+        if (const int krc = kvstream_fill(r->kv); krc < 0) {
+            (void)rad_dev_set(prev_dev);
+            device_set_error("kvstream maps on rank %d could not be re-initialised after restore: %s",
+                             r->index, rad_strerror(krc));
+            return krc;
+        }
+    }
+    (void)rad_dev_set(prev_dev);
+    stream_prev_.clear();
+    return RAD_OK;
 }
 
 int Engine::unpark_live(std::string* why, int64_t* left) {
@@ -920,9 +740,12 @@ int Engine::run_quiet(const std::function<int()>& fn) {
     quiet_done_ = false;
     quiet_pending_.store(true, std::memory_order_release);
     sched_.wake();
-    /* Polled for a stop: the step loop may end without passing a step boundary again. */
+    /* Polled for a stop: the step loop may end without passing a step boundary again,
+     * or park into hold_point() where quiet_service() does not run. */
     while (!quiet_cv_.wait_for(lk, std::chrono::milliseconds(50), [&] {
-        return quiet_done_ || stopping_.load(std::memory_order_acquire);
+        return quiet_done_ || stopping_.load(std::memory_order_acquire) ||
+               hold_ack_.load(std::memory_order_acquire) ||
+               parked_.load(std::memory_order_acquire);
     })) {}
     quiet_pending_.store(false, std::memory_order_release);
     quiet_fn_ = nullptr;
@@ -1002,6 +825,10 @@ Engine::~Engine() {
         if (RadStream s = r->mover.transfer_stream()) (void)rad_stream_sync(s);
         r->tierx.quiesce();
     }
+    /* The step batch's staging, events and media buffers (BatchBuilder), freed BEFORE ctx.shutdown()
+     * destroys the rank streams that BatchBuilder::free_media() may sync, and while the ranks' KV
+     * managers the scheduler releases sequences into still exist. */
+    sched_.fini();
     for (auto& r : ranks_) r->ctx.shutdown();
     if (cards_claimed_) {
         const std::vector<int> cards = rank_devices();
@@ -1012,10 +839,6 @@ Engine::~Engine() {
      * since a pass reads them. Safe after a failed bring-up. */
     for (auto& r : ranks_) r->kv.free_stream(rad_device_allocator());
     step_state_fini();
-    /* The step batch's staging, events and media buffers (BatchBuilder), freed while the ranks'
-     * KV managers the scheduler releases sequences into still exist. A process that unloads
-     * models would otherwise keep every engine's. */
-    sched_.fini();
     ranks_.clear();
     for (TableCopy& c : table_copies_) table_copy_free(&c);
     table_copies_.clear();
@@ -1219,37 +1042,25 @@ void Engine::tiering_dispatch(Rank& r, int step) {
         xl.unlock();
     }
 
-    /* No swaps behind a pass the stager armed: that step is bound by its own copies on the same
-     * transfer stream, and the turnover slots are filled for it (below). Histograms are still
-     * credited; the next unstaged step swaps on them. */
+    /* Swaps go behind every trunk pass, one the prefill stager armed included, so the residency
+     * follows a long prompt's routing as it does when nothing is staged. They share the transfer
+     * stream with the stager's copies, but each promotion is a unit the stager no longer copies
+     * in later passes, so long prompts stay flat while follow-up turns on the cached context hit
+     * VRAM more and run faster.
+     *
+     * Fill after the swaps: swaps are the policy's decisions, fills only use spare memory, and a
+     * fill must not take a move record the next swap needs. The turnover slots stay free behind
+     * a staged pass as behind any other, since its swaps use them. */
     std::vector<Swap> swaps;
-    if (!r.stager.staged() && r.heat.step(&swaps) < 0) return;
-    /* What the turnover slots follow (MoverConfig::turnover_adaptive). A staged step proposes
-     * nothing and holds the turnover filled anyway (below), so it is not a quiet step. */
-    if (!r.stager.staged()) r.mover.swap_demand((int64_t)swaps.size());
+    if (r.heat.step(&swaps) < 0) return;
+    /* What the turnover slots follow (MoverConfig::turnover_adaptive). */
+    r.mover.swap_demand((int64_t)swaps.size());
     for (const Swap& s : swaps) {
         /* Contract: every proposed unit is busy until `issue` takes it or `abandon` returns it;
          * a dropped proposal stays busy forever. */
         if (r.mover.issue(s, &r.heat) < 0) r.heat.abandon(s);
     }
-
-    /* Fill after the swaps: swaps are the policy's decisions, fills only use spare memory, and a
-     * fill must not take a move record the next swap needs.
-     *
-     * Behind a staged pass the turnover slots are filled too, since that step swaps nothing; left
-     * free, the stager would copy those residents instead (at TP2 a 160K-token prompt staged 9.6%
-     * more and ran 3-5% slower).
-     *
-     * They stay filled until kTurnoverAfter consecutive unstaged steps (idle ticks included).
-     * Otherwise a short answer or a pause drops them and the next prompt's first chunk copies them
-     * back, scattering the lent residents through the pool runs the stager coalesces on (at TP2,
-     * back-to-back 26K-token prompts: 33 copies per staged layer instead of 16). Decode reaches the
-     * count in a few steps. */
-    constexpr int kTurnoverAfter = 4;
-    r.unstaged_steps = r.stager.staged() ? 0 : r.unstaged_steps + 1;
-    const bool hold = r.unstaged_steps < kTurnoverAfter;
-    r.mover.hold_turnover(hold);
-    (void)r.mover.balance(&r.heat, !hold);
+    (void)r.mover.balance(&r.heat);
 }
 
 /* ------------------------------------------------------------------ --expert-stats
@@ -1438,9 +1249,6 @@ int Engine::issue_ahead(const RadBatch** out) {
         sched_.expect_draft(block_row_[(size_t)i].seq, block_steps_);
     const RadBatch* nb = sched_.step_next();
     if (!nb) return RAD_OK;
-#ifdef RAD_ENABLE_KV_ROLLBACK_TEST_HOOK
-    kv_test_prepare(sched_.plan(), nb->step, ranks_);
-#endif
     /* Its rows' tokens, positions and slots, advanced on the card behind this step's acceptance
      * and drafts. */
     RAD_TRY(advance_all(ADV_TRUNK, 0, false));
@@ -1477,6 +1285,7 @@ int Engine::fail_loop(int st) {
     wake_hold();
     if (barrier_) barrier_->abort();
     sched_.shutdown("the engine stopped on an error and is not serving", st < 0 ? st : RAD_E_STATE);
+    if (cvec_slots_) cvec_slots_->close();
     loop_status_.store(st < 0 ? st : RAD_E_STATE, std::memory_order_release);
     return st;
 }
@@ -1503,15 +1312,6 @@ int Engine::step_loop() {
         return fail_loop(RAD_E_UNSUPPORTED);
     }
     const bool t_on = (int)log_level() >= (int)Log::Debug;
-#ifdef RAD_ENABLE_KV_ROLLBACK_TEST_HOOK
-    if (std::getenv("RADIANCE_TEST_KV_ROLLBACK_REPORT")) {
-        sched_.set_kv_rollback_test_hook([this](uint64_t seq, int proposals, int accepted,
-                                                int64_t valid, bool before) {
-            if (!ranks_.empty()) kv_test_rollback(seq, proposals, accepted, valid, before,
-                                                   *ranks_[0]);
-        });
-    }
-#endif
     /* The next step's forward pass when already issued behind the previous step, before its
      * readback (Scheduler::step_next). */
     const RadBatch* ahead = nullptr;
@@ -1538,8 +1338,10 @@ int Engine::step_loop() {
         /* Read before the step looks for work, so a request added after it found none still wakes
          * the idle wait below. */
         const uint64_t woke = issued ? 0 : sched_.wake_seq();
+        int step_st = RAD_OK;
         if (issued) sched_.promote_next();
-        else        b = sched_.step();
+        else        b = sched_.step(&step_st);
+        if (step_st < 0) return fail_loop(step_st);
         if (memory_fence_status() < 0) return fail_loop(memory_fence_status());
         if (!b) {
             /* Idle: back off in small steps instead of spinning; the first wait is short so a new
@@ -1583,9 +1385,6 @@ int Engine::step_loop() {
          * produces_token, 1 + n_spec rows each. Row and sequence indices differ (a mid-prompt
          * chunk produces no row). */
         const StepPlan& plan = sched_.plan();
-#ifdef RAD_ENABLE_KV_ROLLBACK_TEST_HOOK
-        kv_test_prepare(plan, b->step, ranks_);
-#endif
         /* One entry per request; Sampler::build_step expands each into 1 + n_draft rows itself
          * (giving each position its RNG coordinate), so one push per row would stage (1+n)^2 rows.
          * `first_row` indexes sampled tokens, so it counts rows. */
@@ -1849,9 +1648,6 @@ int Engine::step_loop() {
             res.first_row = so.first_row.data();
         }
         res.path = so.path.empty() ? nullptr : so.path.data();
-#ifdef RAD_ENABLE_KV_ROLLBACK_TEST_HOOK
-        kv_test_before_commit(plan, so, b->step, ranks_);
-#endif
         st = sched_.commit(res);
         if (t_on) phase_mark(PH_COMMIT);
         if (st < 0) { RAD_ERR("commit: %s", rad_strerror(st)); return fail_loop(st); }
@@ -3187,6 +2983,7 @@ int Engine::serve(std::unique_ptr<StallWatch> watch) {
     stopping_.store(true, std::memory_order_release);
     wake_hold();
     barrier_->abort();
+    if (cvec_slots_) cvec_slots_->close();
     /* A step loop that does not come back holds its cards and every model waiting for them, and
      * only a restart can free them, so past five minutes the process exits as for a GPU fault. */
     for (int t = 0; !stepped.load(std::memory_order_acquire); ++t) {
@@ -3225,6 +3022,119 @@ bool Engine::state_slots_of(uint64_t seq, std::vector<int32_t>* out) const {
 }
 
 /* ------------------------------------------------------------------ the HTTP frontend */
+int Engine::cvec_acquire(const std::string& name, CvecSlots::Lease* out, std::string* err) {
+    if (!cvec_slots_) {
+        if (err) *err = "this deployment has no control-vector slots";
+        return RAD_E_UNSUPPORTED;
+    }
+    return cvec_slots_->acquire(name, out, err);
+}
+
+/* One rank at a time, each on a stream of its own, as lora_copy. The host copies a park keeps of
+ * the table no longer describe it once it is written, so they are dropped on both sides of the
+ * write. Only RAD_OK or RAD_E_DEVICE: a failure may leave the block part written. */
+int Engine::cvec_copy(int slot, const std::vector<float>& rows, std::string* err) {
+    const int64_t bytes = (int64_t)rows.size() * (int64_t)sizeof(float);
+    for (const auto& r : ranks_) {
+        const size_t ri = (size_t)r->index;
+        const float* dir = ri < cvec_views_.size() ? cvec_views_[ri].dir : nullptr;
+        if (!dir || rad_dev_set(r->device) < 0) {
+            *err = fmt("rank %zu: no control-vector table to write", ri);
+            return RAD_E_DEVICE;
+        }
+        float* dst = const_cast<float*>(dir) + (size_t)slot * rows.size();
+        RadStream st{};
+        if (rad_stream_create(&st, 0) < 0) {
+            *err = fmt("rank %zu: no copy stream", ri);
+            return RAD_E_DEVICE;
+        }
+        dev_page_invalidate(dst, bytes);
+        int rc = rad_memcpy_async(dst, rows.data(), bytes, st);
+        const int sy = rad_stream_sync(st);
+        rad_stream_destroy(st);
+        dev_page_invalidate(dst, bytes);
+        if (rc < 0 || sy < 0) {
+            *err = fmt("rank %zu: the copy into control-vector slot %d failed: %s", ri, slot,
+                       rad_dev_last_error());
+            return RAD_E_DEVICE;
+        }
+    }
+    std::copy(rows.begin(), rows.end(), cvec_.dir.begin() + (size_t)slot * rows.size());
+    return RAD_OK;
+}
+
+int Engine::cvec_write(int slot, const std::vector<float>& rows, std::string* err) {
+    /* A step loop that is parked, or resting for a park, sleeps and would never run the copy; a
+     * parked model's memory is off the card too. One that is stopping may not pass another step. */
+    if (parked() || hold_req_.load(std::memory_order_acquire)) {
+        *err = "the model is parked or parking; retry once a request has woken it";
+        return RAD_E_STATE;
+    }
+    if (stopping() || !serving()) {
+        *err = "the engine is not serving; nothing was written";
+        return RAD_E_STATE;
+    }
+    bool touched = false;
+    const int rc = run_quiet([&]() -> int {
+        touched = true;
+        return cvec_copy(slot, rows, err);
+    });
+    if (rc < 0 && !touched) {
+        *err = "the engine is stopping or its device fence failed; nothing was written";
+        return RAD_E_STATE;
+    }
+    return rc;
+}
+
+std::string Engine::cvec_list_json() const {
+    if (!cvec_slots_) return "{}";
+    Json o = Json::parse(cvec_slots_->json());
+    o["default"] = cvec_default_.load();
+    return o.dump();
+}
+
+int Engine::cvec_upload_bytes(const std::string& name, std::vector<uint8_t> bytes,
+                              const CvecTune& tune, std::string* err) {
+    if (!cvec_slots_) { *err = "this deployment has no control-vector slots"; return RAD_E_UNSUPPORTED; }
+    ControlVector cv;
+    RAD_TRY(control_vector_load_bytes(std::move(bytes), "upload '" + name + "'",
+                                      cvec_slots_->arch(), cvec_slots_->n_embd(),
+                                      cvec_slots_->n_layers(), &cv, err, tune));
+    const int rc = cvec_slots_->install(name, cv, cvec_writer(), err);
+    if (rc == RAD_OK)
+        RAD_INFO("control vectors: '%s' uploaded (%s): layers %d..%d, strength %.3f", name.c_str(),
+                 control_vector_mode_name(cv.mode), cv.first, cv.last, (double)cv.user_scale);
+    return rc;
+}
+
+int Engine::cvec_upload_path(const std::string& name, const std::string& path,
+                             const CvecTune& tune, std::string* err) {
+    if (!cvec_slots_) { *err = "this deployment has no control-vector slots"; return RAD_E_UNSUPPORTED; }
+    ControlVector cv;
+    RAD_TRY(control_vector_load_upload(path, cvec_slots_->arch(), cvec_slots_->n_embd(),
+                                       cvec_slots_->n_layers(), &cv, err, tune));
+    const int rc = cvec_slots_->install(name, cv, cvec_writer(), err);
+    if (rc == RAD_OK)
+        RAD_INFO("control vectors: '%s' loaded from %s (%s): layers %d..%d, strength %.3f",
+                 name.c_str(), path.c_str(), control_vector_mode_name(cv.mode),
+                 cv.first, cv.last, (double)cv.user_scale);
+    return rc;
+}
+
+int Engine::cvec_retune(const std::string& name, const CvecTune& tune, std::string* err) {
+    if (!cvec_slots_) { *err = "this deployment has no control-vector slots"; return RAD_E_UNSUPPORTED; }
+    const int rc = cvec_slots_->retune(name, tune, cvec_writer(), err);
+    if (rc == RAD_OK) RAD_INFO("control vectors: '%s' re-tuned", name.c_str());
+    return rc;
+}
+
+int Engine::cvec_remove(const std::string& name, std::string* err) {
+    if (!cvec_slots_) { *err = "this deployment has no control-vector slots"; return RAD_E_UNSUPPORTED; }
+    const int rc = cvec_slots_->remove(name, err, &cvec_default_);
+    if (rc == RAD_OK) RAD_INFO("control vectors: '%s' deleted", name.c_str());
+    return rc;
+}
+
 /* The control vector, for /stats and /server_info. `available` is
  * what a client should test before sending the field: without a loaded vector a request that asks
  * for it is refused, so a UI can hide the control rather than offer a switch that fails. */
@@ -3242,7 +3152,28 @@ std::string Engine::cvec_json() const {
         o["n_layers"] = cvec_.n_layers;
         o["scale"]   = cvec_.user_scale;
         o["file"]    = cvec_.path;
-        o["mode"]    = "project";
+        CvecMode mode = cvec_.mode;
+        if (cvec_slots_) {
+            /* The range, strength and file are the default slot's; zero and "" while it holds
+             * nothing, so the keys a client reads are always there. */
+            o["first"] = 0;
+            o["last"] = 0;
+            o["scale"] = 0.0;
+            o["file"] = "";
+            o["slots"] = cvec_slots_->size();
+            o["default_name"] = kCvecDefaultSlot;
+            mode = CvecMode::Project;
+            int first = 0, last = 0;
+            float strength = 0.0f;
+            std::string source;
+            if (cvec_slots_->info(kCvecDefaultSlot, &first, &last, &strength, &source, &mode)) {
+                o["first"] = first;
+                o["last"] = last;
+                o["scale"] = strength;
+                o["file"] = source;
+            }
+        }
+        o["mode"]    = control_vector_mode_name(mode);
     }
     return o.dump();
 }
@@ -3733,7 +3664,29 @@ int Engine::run_server() {
         d.control_vector.available  = [this] { return cvec_loaded(); };
         d.control_vector.get_default = [this] { return cvec_default_on(); };
         d.control_vector.set_default = [this](bool on) { set_cvec_default(on); };
+        d.control_vector.is_add      = [this] { return !cvec_slotted() && cvec_.mode == CvecMode::Add; };
         d.control_vector.json        = [this] { return cvec_json(); };
+        if (cvec_slotted()) {
+            d.control_vector.acquire = [this](const std::string& n, CvecSlots::Lease* l,
+                                              std::string* e) { return cvec_acquire(n, l, e); };
+            d.control_vector.enable_default = [this](std::string* e) {
+                return cvec_slots_->enable_default(&cvec_default_, e);
+            };
+            d.control_vector.list    = [this] { return cvec_list_json(); };
+            d.control_vector.upload  = [this](const std::string& n, std::vector<uint8_t> b,
+                                              const CvecTune& t, std::string* e) {
+                return cvec_upload_bytes(n, std::move(b), t, e);
+            };
+            d.control_vector.upload_path = [this](const std::string& n, const std::string& p,
+                                                  const CvecTune& t, std::string* e) {
+                return cvec_upload_path(n, p, t, e);
+            };
+            d.control_vector.retune  = [this](const std::string& n, const CvecTune& t,
+                                              std::string* e) { return cvec_retune(n, t, e); };
+            d.control_vector.remove  = [this](const std::string& n, std::string* e) {
+                return cvec_remove(n, e);
+            };
+        }
     }
 
     /* An embedding model serves /v1/embeddings and no chat. Its named prompts are the checkpoint's
@@ -4667,6 +4620,9 @@ int Engine::run_server() {
     /* Startup ends here; a quiet server from now on is an idle one. */
     startup_watch_.reset();
     srv.note_ready(startup_begin_ns_);
+    /* With slots the upload that woke this model runs as soon as the front opens, and writes only
+     * while the engine is serving. */
+    if (cvec_slots_) serving_.store(true, std::memory_order_release);
     front_->attach(cfg_.served_model_name, front_aliases_, &srv);
     serving_.store(true, std::memory_order_release);
     RAD_INFO("model %s: ready", cfg_.served_model_name.c_str());

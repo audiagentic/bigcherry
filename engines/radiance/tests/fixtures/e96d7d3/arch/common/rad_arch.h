@@ -183,15 +183,21 @@ inline long long calib_target() {
  * calibration from a killed one, and for a per-expert file (CalibExperts) a barely-routed expert
  * from an exercised one: libquant reads a per-expert file only when it holds several times K
  * rows. `domain` is what the tap summed; a reader quantising in another domain converts the file
- * itself (libquant's calib_sum). */
+ * itself (libquant's calib_sum).
+ *
+ * The file is staged as `<path>.tmp` and renamed into place, so a file that exists is a file
+ * that is whole: a run killed mid-dump leaves a stray `.tmp` and no truncated Gram. Readers
+ * open the exact name (libquant's gram_path), so a staging file is invisible to them; a `.tmp`
+ * left in a calib directory is a tap that died, say so at once rather than convert against it. */
 inline bool calib_write_host_to(const char* dir, const float* h, int64_t k, long long rows,
                                  const char* what, uint32_t domain, int rank) {
     if (!dir || !*dir || !h || k <= 0) return false;
-    char path[512];
+    char path[512], stage[512];
     std::snprintf(path, sizeof path, "%s/gram.r%d.%s.bin", dir, rank, what);
-    FILE* f = std::fopen(path, "wb");
+    std::snprintf(stage, sizeof stage, "%s.tmp", path);
+    FILE* f = std::fopen(stage, "wb");
     if (!f) {
-        std::fprintf(stderr, "radiance: calibration cannot write %s\n", path);
+        std::fprintf(stderr, "radiance: calibration cannot write %s\n", stage);
         return false;
     }
     char hdr[32] = {};
@@ -206,8 +212,13 @@ inline bool calib_write_host_to(const char* dir, const float* h, int64_t k, long
     const bool okw = std::fwrite(hdr, 1, sizeof hdr, f) == sizeof hdr &&
                      std::fwrite(h, 4, n, f) == n;
     std::fclose(f);
-    if (!okw) std::fprintf(stderr, "radiance: calibration write to %s was short\n", path);
-    return okw;
+    if (!okw || std::rename(stage, path) != 0) {
+        std::remove(stage);
+        std::fprintf(stderr, "radiance: calibration write to %s %s\n", path,
+                     okw ? "could not be placed" : "was short");
+        return false;
+    }
+    return true;
 }
 
 inline bool calib_write_host(const float* h, int64_t k, long long rows, const char* what,
@@ -876,6 +887,9 @@ struct Geom {
     /* --kv-resident in tokens (RadBuildCtx::kv_resident_blocks), 0 when nothing streams: what
      * kv_resolve_declare states as the ring's depth. */
     int64_t kv_resident = 0;
+    /* --kv-host-tokens (RadBuildCtx::kv_host_tokens), 0 when not set: the streamed group's id
+     * space is this in whole blocks when that is under max_seqs x max_ctx (kv_resolve_declare). */
+    int64_t kv_host_tokens = 0;
     int     max_spec   = 0;
     /* Most rows the sampler can want in one step: one per sequence, or one per draft position per
      * sequence at a speculative verify. Bounds the logits buffer (at a 248K vocab, 63 MiB rather
@@ -930,6 +944,13 @@ struct Geom {
      * w_bf16 is. */
     bool    w_i8h = false;
     int64_t w_i8_group = 128;
+    /* ERNIE-5.5's int8 trunk: the scale group (256) of the IQ8R linears its container stores. The
+     * plugin reads it from one linear's encoding before declaring the shared activations, which
+     * carry rotated int8 codes (ActQ::declare_trunk). */
+    int64_t i8_group = 0;
+    /* True when serving a block-FP8 trunk container (e.g. ERNIE-5.5 native FP8+MXFP4 release)
+     * rather than IQ8R. */
+    bool    native_fp = false;
 
     int64_t q_dim()   const { return n_head * head_dim; }
     int64_t kv_dim()  const { return n_head_kv * head_dim; }
@@ -1057,9 +1078,28 @@ inline rad_op decl_all_reduce_exact(RadBuilder* b, const Geom& g, rad_buf x) {
 }
 
 /* The KV cache dtype: RadBuildCtx::kv_dtype (--kv-cache-dtype), or `dflt` when it is
- * RAD_DT_INVALID (not given). Every architecture in this tree passes RAD_BF16 as the default. */
+ * RAD_DT_INVALID (not given). Every architecture in this tree passes RAD_BF16 as the default.
+ *
+ * The rotated int4 and int6 caches (RAD_I4R, RAD_I6R, abi/rad_kv_i4r.h) have attention kernels at
+ * one geometry only, so they are refused here, by name, unless the plugin asks for them through
+ * rad_kv_cache_dtype_i4r: a group declared i4r or i6r that no attention row reads would fail at
+ * declare with no word of why. The refusal returns RAD_DT_INVALID, which rad_decl_kv_group refuses
+ * in turn. */
 static inline uint32_t rad_kv_cache_dtype(const RadBuildCtx* c, uint32_t dflt) {
+    if (c && (c->kv_dtype == RAD_I4R || c->kv_dtype == RAD_I6R)) {
+        const int six = c->kv_dtype == RAD_I6R;
+        fprintf(stderr, "radiance: --kv-cache-dtype %s: this model's attention has no rotated "
+                        "int%d cache (Qwen3.8-Flash-Next, qwen4exp_fp8, and the dense Qwen3.5/3.8 at six "
+                        "queries a KV head, qwen35_fp8, serve it); i8 is the 8-bit cache every paged "
+                        "attention serves\n", six ? "i6r" : "i4r", six ? 6 : 4);
+        return RAD_DT_INVALID;
+    }
     return (c && c->kv_dtype != RAD_DT_INVALID) ? (uint32_t)c->kv_dtype : dflt;
+}
+/* rad_kv_cache_dtype for a plugin whose attention rows serve the rotated int4 and int6 caches. */
+static inline uint32_t rad_kv_cache_dtype_i4r(const RadBuildCtx* c, uint32_t dflt) {
+    if (c && (c->kv_dtype == RAD_I4R || c->kv_dtype == RAD_I6R)) return (uint32_t)c->kv_dtype;
+    return rad_kv_cache_dtype(c, dflt);
 }
 /* Divide, refusing (with a message naming `what`) rather than rounding, before any weight is
  * mapped. */
@@ -1322,6 +1362,7 @@ inline int geom_from(Geom& g, const RadModelMeta* m, const RadBuildCtx* c,
     g.max_seqs  = c->max_seqs;
     g.max_ctx   = c->max_ctx;
     g.kv_resident = c->kv_resident_blocks;
+    g.kv_host_tokens = c->kv_host_tokens;
     g.max_spec  = c->max_spec;
     g.max_logit_rows = c->max_seqs * (c->max_spec > 0 ? c->max_spec + 1 : 1);
     if (g.max_logit_rows > c->max_tok) g.max_logit_rows = c->max_tok;
@@ -1494,7 +1535,10 @@ inline void kv_stage_next(RadCtx* c, rad_kvgroup group, int layer) {
 
 /* The `kv_resolve` a streamed group's block declares. None of its geometry is free:
  *
- *   blocks      the block-id space a selection can name: max_seqs sequences of the context;
+ *   blocks      the block-id space a selection can name: max_seqs sequences of the context, or
+ *               --kv-host-tokens in whole blocks when that is fewer (core/kvstream/plan.h,
+ *               kvstream_id_blocks): the residency map and the mirror row are that long, and the
+ *               resolve refuses a map shorter than its declaration;
  *   slots       the ring --kv-resident carves, in whole blocks, raised to one decode step's
  *               selection (max_seqs x (1 + n_spec) x sel_pitch) as kvstream_ring raises it, and
  *               at most `blocks`; the resolve is issued with the pool's depth, so declaring the
@@ -1512,7 +1556,9 @@ inline rad_op kv_resolve_declare(RadBuilder* b, const Geom& g, rad_kvgroup kv, r
     if (!rad_op_declared(b, "kv_resolve") || !sel || !nsel || sel_pitch <= 0) return 0;
     const int64_t bs     = rad_kv_block_size(b, kv);
     const int64_t bbytes = rad_kv_layer_bytes(b, kv);
-    const int64_t blocks = bs > 0 ? g.max_seqs * ((g.max_ctx + bs - 1) / bs) : 0;
+    int64_t blocks = bs > 0 ? g.max_seqs * ((g.max_ctx + bs - 1) / bs) : 0;
+    if (bs > 0 && g.kv_host_tokens > 0 && (g.kv_host_tokens + bs - 1) / bs < blocks)
+        blocks = (g.kv_host_tokens + bs - 1) / bs;
     if (bs <= 0 || bbytes <= 0 || blocks <= 0) return 0;
     const int64_t ring  = g.kv_resident > 0 ? (g.kv_resident + bs - 1) / bs : 0;
     const int64_t step  = g.max_seqs * (1 + (g.max_spec > 0 ? g.max_spec : 0)) * sel_pitch;
@@ -1930,12 +1976,14 @@ inline int drafter_geom(Geom& dg, const Geom& target, const RadModelMeta* meta, 
 /* The drafter's own KV group, bound to its layers from `base_layer`: it differs from the trunk's
  * in layer count and head geometry. A `window` > 0 makes it RAD_KV_WINDOW, which recycles blocks
  * below the window. Its dtype is --kv-cache-dtype, like every attention cache, and is written to
- * dg.kv_dtype. */
+ * dg.kv_dtype. Under a rotated trunk (i4r / i6r) the drafter keeps the int8 cache: the rotated
+ * rows are at the trunk's geometry only, and the drafter's few layers hold little of the pool. */
 inline int drafter_kv_group(RadBuilder* b, Names& nm, const RadBuildCtx* ctx, Geom& dg,
                             int64_t window, int base_layer, rad_kvgroup* out) {
     RadKVGroupDecl d{};
     d.kind      = window > 0 ? RAD_KV_WINDOW : RAD_KV_FULL;
-    d.dtype     = rad_kv_cache_dtype(ctx, RAD_BF16);
+    d.dtype     = (ctx && (ctx->kv_dtype == RAD_I4R || ctx->kv_dtype == RAD_I6R))
+                      ? (uint32_t)RAD_I8 : rad_kv_cache_dtype(ctx, RAD_BF16);
     d.window    = window;
     d.n_head_kv = dg.n_head_kv;
     d.head_dim  = dg.head_dim;
@@ -1970,6 +2018,34 @@ inline int drafter_kv_group(RadBuilder* b, Names& nm, const RadBuildCtx* ctx, Ge
         static const RadPluginInfo info = { RAD_PLUGIN_ARCH, #NS, VERSION, DESC, "" };         \
         return &info;                                                                          \
     }
+
+/* Multi-claim form (RAD_ABI_VERSION >= 47): one .so serving several (arch_id, quant) keys.
+ * Pass RadArchClaim initialisers as variadic arguments, e.g.:
+ *   RAD_ARCH_PLUGIN_CLAIMS(my_arch, "1.0", "desc",
+ *       {"myarch", "", 0, 0},
+ *       {"myarch", "gguf_ftype_15", RAD_ARCH_CLAIM_NO_IMPORTS, 0})
+ * RAD_ARCH_PLUGIN_CLAIMS_NAMED takes an explicit plugin name string when the dispatch namespace
+ * differs from the plugin name (e.g. qwen35_dispatch -> "qwen35_fp8"). */
+#define RAD_ARCH_PLUGIN_CLAIMS_NAMED(NS, NAME, VERSION, DESC, ...)                             \
+    extern "C" const RadArchClaim* rad_arch_claims(int* n_out) {                               \
+        static const RadArchClaim kClaims[] = { __VA_ARGS__ };                                 \
+        if (n_out) *n_out = (int)(sizeof(kClaims) / sizeof(kClaims[0]));                       \
+        return kClaims;                                                                        \
+    }                                                                                          \
+    extern "C" int rad_arch_declare(RadBuilder* b, const RadModelMeta* m,                      \
+                                    const RadBuildCtx* c) { return NS::declare(b, m, c); }     \
+    extern "C" void rad_arch_step(struct RadCtx* c, const struct RadBatch* batch) {            \
+        NS::step(c, batch);                                                                    \
+    }                                                                                          \
+    extern "C" uint32_t rad_plugin_abi_version(void) { return RAD_ABI_VERSION; }               \
+    extern "C" uint64_t rad_plugin_abi_layout(void) { return rad_abi_layout(); }               \
+    extern "C" const RadPluginInfo* rad_plugin_info(void) {                                    \
+        static const RadPluginInfo info = { RAD_PLUGIN_ARCH, NAME, VERSION, DESC, "" };        \
+        return &info;                                                                          \
+    }
+
+#define RAD_ARCH_PLUGIN_CLAIMS(NS, VERSION, DESC, ...)                                         \
+    RAD_ARCH_PLUGIN_CLAIMS_NAMED(NS, #NS, VERSION, DESC, __VA_ARGS__)
 
 /* Optional pre-declare probe. Without it every RadArchProbe field stays zero. Kept out of
  * RAD_ARCH_PLUGIN so adding a RadArchProbe field never breaks an existing plugin's build. */

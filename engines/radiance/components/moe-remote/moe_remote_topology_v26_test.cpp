@@ -136,7 +136,7 @@ static void geometry(LayoutShape shape, uint32_t layers, v::Topology t) {
           v::valid(p, size_t(l.bytes), shape, layers + 1, t, manifest) == v::Refusal::WrongIdentity,
           "consumer checks mapped length, topology, manifest and layers");
     auto* h = static_cast<v::Header*>(p);
-    check(h->version == 27 && h->header_bytes == r3::moe_shm::kPage, "v26 page header");
+    check(h->version == 28 && h->header_bytes == r3::moe_shm::kPage, "v26 page header");
     const auto* control = v::element<r3::moe_shm::PlacementControl>(p, l, v::Region::Placement, 0);
     check(control && control->active_slot == 0 && control->pending_slot == UINT32_MAX &&
           control->active_epoch == 1 && control->expected_helpers == ((1u << t.helpers) - 1u) &&

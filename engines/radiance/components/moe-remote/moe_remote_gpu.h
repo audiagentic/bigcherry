@@ -1396,7 +1396,7 @@ private:
             : weight_format_ == MOE_FMT_IQ8R ? (1u << kExpertI8) | (1u << kExpertRot) : 1u << kExpertGgml;
         int* const field[] = { &config.expert_w4, &config.expert_mx, &config.expert_rot, &config.expert_nl,
                                &config.expert_g64, &config.expert_w5, &config.expert_w6, &config.expert_i8,
-                               &config.expert_iqr, &config.expert_exl3i, &config.expert_bf16, &config.expert_ggml,
+                               &config.expert_iqr, &config.expert_bf16, &config.expert_ggml,
                                &config.expert_f32_scale, &config.allow_mxfp4 };
         for (uint32_t i = 0; i < sizeof(field) / sizeof(field[0]); ++i) *field[i] = (format >> i) & 1u;
         if (!form_adopted_) return;

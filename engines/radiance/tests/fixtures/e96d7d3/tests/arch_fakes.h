@@ -18,6 +18,7 @@
 
 #include "rad_builder.h"
 #include "rad_device.h"
+#include "rad_encoding.h"
 #include "rad_runtime.h"
 
 #include <algorithm>
@@ -55,6 +56,8 @@ struct RecWeight {
     int             n_part_spans = 0;
     int64_t         part_lo[RAD_MAX_ROW_PARTS] = {0}, part_hi[RAD_MAX_ROW_PARTS] = {0};
     int64_t         part_total[RAD_MAX_ROW_PARTS] = {0};
+    /* rad_weight_row_order: declared row i is stored row row_order[i]; empty is stored order. */
+    std::vector<int32_t> row_order;
 };
 struct RecBuf    { std::string name; RadBufDecl    d{}; };
 struct RecOp {
@@ -73,7 +76,7 @@ struct RecMap {
     std::vector<int>         src_index;   /* RadNameMap::src_index, one per source */
 };
 struct RecKV    { std::string name; RadKVGroupDecl d{}; bool zero = false; bool replicated = false;
-                  bool dense = false; };
+                  bool dense = false; size_t decl_op = 0; };
 struct RecIssue {
     rad_op                  op = 0;
     std::vector<RadOperand> opd;
@@ -129,6 +132,9 @@ struct RadBuilder {
     rad_buf        drafter_parents = 0;
     /* The routing counts' table (rad_route_table), 0 when the plugin declared none. */
     rad_buf        route_table = 0;
+    /* What rad_expert_profile answers: layer -> each model expert's share; a layer absent is
+     * RAD_E_NOTFOUND. Set by a test before the declare. */
+    std::map<int, std::vector<float>> expert_profile;
 
     /* The buffers named to rad_buf_concurrent: the ones a second lane touches. */
     std::vector<rad_buf> concurrent;
@@ -283,11 +289,27 @@ extern "C" int rad_op_declared(RadBuilder* b, const char* op) {
 
 extern "C" rad_kvgroup rad_decl_kv_group(RadBuilder* b, const char* name,
                                          const RadKVGroupDecl* d) {
-    b->kv_groups.push_back({name, *d, false});
+    RecKV k{name, *d, false, false, false, b->ops.size()};
+    b->kv_groups.push_back(k);
     return (rad_kvgroup)b->kv_groups.size();
 }
 
-extern "C" int64_t rad_kv_block_size(RadBuilder* b, rad_kvgroup g) { (void)g; return b->kv_block; }
+extern "C" int64_t rad_kv_block_size(RadBuilder* b, rad_kvgroup g) {
+    if (b && g > 0 && g <= b->kv_groups.size()) {
+        const size_t begin = b->kv_groups[g - 1].decl_op;
+        const size_t end = g < b->kv_groups.size() ? b->kv_groups[g].decl_op : b->ops.size();
+        for (size_t i = begin; i < end; ++i) {
+            if (b->ops[i].op == "attn_paged" || b->ops[i].op == "attn_paged_sink" ||
+                b->ops[i].op == "attn_paged_tree")
+                return b->kv_block;
+            for (const auto& p : b->ops[i].p) {
+                if (p.key == "block_size" && p.kind == RAD_P_INT && p.ival > 0)
+                    return p.ival;
+            }
+        }
+    }
+    return b ? b->kv_block : 0;
+}
 
 extern "C" int64_t rad_kv_layer_bytes(RadBuilder* b, rad_kvgroup g) {
     if (!b || !g || g > b->kv_groups.size()) return 0;
@@ -450,6 +472,27 @@ extern "C" int rad_weight_shard_span_parts(RadBuilder* b, rad_weight w, const in
         rw.part_total[g] = total[g];
     }
     rw.n_part_spans = n;
+    return RAD_OK;
+}
+extern "C" int rad_weight_row_order(RadBuilder* b, rad_weight w, const int32_t* order,
+                                    int64_t n) {
+    if (!b || w == 0 || w > b->weights.size() || !order) return RAD_E_INVAL;
+    RecWeight& rw = b->weights[w - 1];
+    if (rw.d.shard != RAD_SHARD_NONE || rw.d.rank < 1 || n != rw.d.shape[0]) return RAD_E_SHAPE;
+    std::vector<uint8_t> seen((size_t)n, 0);
+    for (int64_t i = 0; i < n; ++i) {
+        if (order[i] < 0 || order[i] >= n || seen[(size_t)order[i]]) return RAD_E_INVAL;
+        seen[(size_t)order[i]] = 1;
+    }
+    rw.row_order.assign(order, order + n);
+    return RAD_OK;
+}
+extern "C" int rad_expert_profile(RadBuilder* b, int layer, float* share, int64_t n) {
+    if (!b || !share || n < 0) return RAD_E_INVAL;
+    for (int64_t e = 0; e < n; ++e) share[e] = 0.0f;
+    auto it = b->expert_profile.find(layer);
+    if (it == b->expert_profile.end()) return RAD_E_NOTFOUND;
+    for (int64_t e = 0; e < n && e < (int64_t)it->second.size(); ++e) share[e] = it->second[(size_t)e];
     return RAD_OK;
 }
 extern "C" int rad_kv_group_zero(RadBuilder* b, rad_kvgroup g) {
@@ -1407,5 +1450,30 @@ uint64_t pinned_steps(RadBuilder& b, StepFn step, int rank, int world) {
 }
 
 }  /* namespace rad_fake */
+
+/* IQ8R trunk encoding: fwht128-rotated int8 codes, uint8 per-group scales (default group 256 =
+ * RAD_I8_GROUP_WIDE), and bf16 per-row second-level scale. */
+inline RadEncoding rad_enc_iq8r(int64_t group = 256) {
+    RadEncoding e{};
+    rad_enc_copy_str(e.scheme, "affine");
+    rad_enc_copy_str(e.transform, "fwht128");
+    e.n_planes = 3;
+    rad_enc_copy_str(e.plane[0].role, "codes");
+    e.plane[0].kind = RAD_PLANE_TILED;
+    e.plane[0].dtype = RAD_I8;
+    e.plane[0].block[0] = 1;
+    e.plane[0].block[1] = 1;
+    rad_enc_copy_str(e.plane[1].role, "scale");
+    e.plane[1].kind = RAD_PLANE_TILED;
+    e.plane[1].dtype = RAD_U8;
+    e.plane[1].block[0] = 1;
+    e.plane[1].block[1] = group;
+    rad_enc_copy_str(e.plane[2].role, "scale.1");
+    e.plane[2].kind = RAD_PLANE_TILED;
+    e.plane[2].dtype = RAD_BF16;
+    e.plane[2].block[0] = 1;
+    e.plane[2].block[1] = 0;
+    return e;
+}
 
 #endif /* RAD_ARCH_FAKES_H */

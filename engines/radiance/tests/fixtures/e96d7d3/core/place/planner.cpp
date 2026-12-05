@@ -95,7 +95,15 @@ int64_t weight_bytes(const WeightInfo& w) {
 
 int64_t file_stage_reserve(int64_t widest, bool routed) {
     return (int64_t)RAD_PLACE_FILE_STAGE_SLOTS * widest +
-           (routed ? (int64_t)RAD_PLACE_FILE_WINDOWS * RAD_PLACE_FILE_WINDOW_BYTES : 0);
+           (routed ? (int64_t)RAD_PLACE_FILE_WINDOWS * RAD_PLACE_FILE_WINDOW_BYTES +
+                         RAD_PLACE_FILE_ZERO_BYTES
+                   : 0);
+}
+
+int64_t file_stage_vram(const WeightFootprint& wf) {
+    return wf.routed && wf.expert_layer_max > 0
+               ? 2 * wf.expert_layer_max + RAD_ALIGN_UNIT
+               : 0;
 }
 
 int64_t expert_vram_floor(const WeightFootprint& wf, int64_t host_room) {
@@ -651,6 +659,17 @@ int Planner::assign_layer_offload(Plan* p) {
             }
         }
     }
+    /* The fill ran in execution order, so the stranded units are the tail of the spill and
+     * everything before them holds its bytes: had the pool held them all, the plan would have
+     * fit. Size the next --host-pool-mib from the shortfall, which the class the unfit lines
+     * name cannot say. */
+    int64_t stranded = 0;
+    for (const MoveUnit& mu : p->units)
+        if (mu.reason && std::string(mu.reason) == "fits in no tier") stranded += mu.slot_bytes;
+    if (rc == RAD_E_NOMEM && stranded > 0)
+        p->notes.push_back(fmt("the host pool ran out with %s of unit(s) still to place; raise "
+                               "--host-pool-mib by at least %s for this spill to fit",
+                               humanb(stranded).c_str(), humanb(stranded).c_str()));
     return rc;
 }
 
@@ -830,9 +849,27 @@ bool Planner::host_kernel(const MoveUnit& mu) const {
 }
 
 void Planner::note_unfit(Plan* p, const MoveUnit& mu, const char* why) const {
-    const std::string what = mu.weights.empty()
-        ? std::string("<no weights>")
-        : weight_class_key(in_.program->weights[mu.weights.front()].name);
+    std::string what;
+    if (mu.weights.empty()) {
+        what = "<no weights>";
+    } else {
+        /* The line below carries the unit's whole bytes, so its label must not read as one
+         * weight class: it names the unit's widest weight and counts the unit's other classes,
+         * since a reader would otherwise price the unit at that one class's width. The dflash
+         * drafter's blocks group fourteen weights four orders of magnitude apart, and their
+         * misfit used to print as the 9 KiB attention norm beside 235 MiB of unit bytes. */
+        rad_weight widest = mu.weights.front();
+        std::set<std::string> classes;
+        for (rad_weight w : mu.weights) {
+            if (weight_bytes(in_.program->weights[w]) >
+                weight_bytes(in_.program->weights[widest]))
+                widest = w;
+            classes.insert(weight_class_key(in_.program->weights[w].name));
+        }
+        what = weight_class_key(in_.program->weights[widest].name);
+        if (classes.size() > 1)
+            what += fmt(" + %zu more in the unit", classes.size() - 1);
+    }
     for (Plan::Unfit& u : p->unfit)
         if (u.what == what && u.why == why) { ++u.count; u.bytes += mu.bytes; return; }
     p->unfit.push_back(Plan::Unfit{what, why, 1, mu.bytes});
