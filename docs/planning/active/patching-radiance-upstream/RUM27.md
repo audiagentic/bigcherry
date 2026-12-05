@@ -62,8 +62,11 @@ Open findings: five libr3 self-test failures also present on 2.4.1 (moe_gemm_mxf
 
 2026-12-06: rad0077, rad0086 and rad0090 re-fitted to 2.5.0 (all apply in their experiment selections; not compiled). rad0096 archived (ABI 46 lab fixture bridge). Still open: rad0061_iq8r_f32_scale (diagnostic, in no selection) does not apply.
 
+2026-12-06 repeat parity (rebuilt, second pair control first) fails the same way: long8 prefill -1.0/-1.3%, cold TTFT +0.8/+1.2% (about +100 ms on 10 s; 10.10-10.21 s against 10.02-10.09 s), 8-session TTFT +0.7/+0.9%; long7 prefill is noise; decode level. Not the cause: kernel selection (same row for all 334 questions), engine kernel time per call, MoE device code, helper stages, startup memory plan. Not found: the host-side share (2.5.0 rewrites much of core/sched; there is no per-step host trace). The gate is unchanged; accepting the margin or bisecting with temporary per-step host timestamps is the owner's decision.
+
 ## Change Log
 
 - 2026-12-05T13:19:56.448221+00:00 (created-by): Created by agent
 - 2026-12-05T13:20:12.047082+00:00 (updated-by): Updated: section:description, section:steps, section:notes
 - 2026-12-05T13:30:44.371460+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T14:37:32.278214+00:00 (updated-by): Updated: section:notes
