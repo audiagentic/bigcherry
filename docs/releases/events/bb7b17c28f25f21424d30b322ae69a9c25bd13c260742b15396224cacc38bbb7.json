@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261205_000143_remote-moe-helpers-accept-mode_9645",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/moe_remote_shm.h",
+    "engines/radiance/components/moe-remote/moe_lane_front.h",
+    "engines/radiance/components/moe-remote/moe_lane_reduce.h",
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py"
+  ],
+  "plan-item-ids": [
+    "RUM22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Helper hand-off accepts bf16 or f32 router weights (route record carries f32, 12 to 16 bytes); moe_mailbox_add takes gate_sigmoid so an ungated shared expert is not sigmoided.",
+  "timestamp-utc": "2026-12-05T00:01:43.831677Z",
+  "user-summary-candidate": "Remote MoE helpers accept models with f32 router weights and an ungated shared expert."
+}
