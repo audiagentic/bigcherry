@@ -63,6 +63,8 @@ Unit harness per moved kernel (resources, output hashes, replay of changed rows)
 
 2026-12-06 code audit: libr3/native-shelved (1,983 lines) is not built. The IQR embed, vocabulary logits and IQR GEMM files (about 510 lines) are taken over by bc-iqr and can be deleted (update bc-iqr/origins.toml); the others were shelved for stated reasons (wrong in serving, slower, unqualified) and are to be classified before any deletion. Unchecked small items: libr2's R2_EXPERIMENTAL_I8 cannot be switched off, R2_I8_TILE_REUSE_B is set by nothing, libr3's R3_NATIVE=OFF mode may have no consumer.
 
+Work list: docs/evidence/2026-12-06-radiance-extension-review, tables A1 (20 patches that can move or retire, with anchors removed) and A2 (29 patches needing a hook, with the missing facility), A4 (provider rewrites). rad0046: the block-FP8 weight rows go; had_quant_act_fp8 is still needed and moves to a shared provider. rad0036 and rad0083 are used by current serving configurations and are not dead.
+
 ## Change Log
 
 - 2026-12-02T10:54:10.419965+00:00 (created-by): Created by agent
@@ -70,3 +72,4 @@ Unit harness per moved kernel (resources, output hashes, replay of changed rows)
 - 2026-12-04T12:15:20.574139+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-05T23:39:46.514690+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria
 - 2026-12-05T23:43:47.262362+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:51:09.656509+00:00 (updated-by): Updated: section:notes

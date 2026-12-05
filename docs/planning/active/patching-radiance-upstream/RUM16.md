@@ -19,12 +19,18 @@ Programme item. PRIMARY objectives (owner 2026-12-06): (1) use Radiance's own ex
 
 ## Steps
 
-- [ ] Prefer Radiance's documented extensions (kernel, architecture, quantiser, layout, lifecycle, tuning) over changing upstream source
-- [ ] RUM26 with RUM25 and RUM14: engine and helper expert execution share block declarations, operations, selector, layouts, loading and kernel providers
-- [ ] RUM21: move kernel and registry patches into owned plugin rows, highest upstream churn first; reduce remaining core changes to small generic hooks and propose them upstream
-- [ ] Remove what native adoption makes redundant
-- [ ] RUM17 and RUM22: the four models serve; RUM28: recover the 2.5.0 loss (beside the above)
-- [ ] Then RUM20 serving contraction on native facilities. RUM18, RUM23, RUM29, RUM30, RUM31 do not block; RUM15 and RUM24 are deferred
+Rule: prefer Radiance's documented extensions (kernel, architecture, quantiser, layout, lifecycle, tuning) over changing upstream source. Order (review in docs/evidence/2026-12-06-radiance-extension-review, section C1):
+- [ ] 1. RUM26 with RUM25: shared W4 kernel rows and native execution; delete rad0046's block-FP8 weight path (keep had_quant_act_fp8)
+- [ ] 2. RUM26: native registry, declared operand binding and tuning; retire rad0012 and private selection
+- [ ] 3. RUM14: shared selected-weight loading
+- [ ] 4. RUM21: rad0054, rad0049, rad0051/0052/0053 kernel rows
+- [ ] 5. RUM21: one collective provider for rad0017, 0021, 0024, 0032, 0033
+- [ ] 6. RUM21: libr3 and libr2 source rewrites and registry wrappers
+- [ ] 7. RUM26 and RUM21: propose upstream hooks (routed-expert execution, heterogeneous ranks, KV layout)
+- [ ] 8. RUM21: diagnostics and native tuning clean-up
+- [ ] 9. RUM20 and RUM21: serving lifecycle, planning and scheduler contraction on native facilities
+- [ ] 10. Optional capabilities only on demonstrated need (RUM15, RUM24 deferred)
+Alongside: RUM17 and RUM22 (four models serve), RUM28 (recover the 2.5.0 loss). RUM18, RUM23, RUM29, RUM30, RUM31 do not block. Two implementers: one owns shared helper execution and loading, the GPU one qualifies provider moves and keeps the baseline; never change one kernel family on both sides during an A/B.
 
 ## Detailed Solution & Technical Design
 
@@ -187,3 +193,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-05T23:03:34.622120+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-05T23:22:38.190626+00:00 (updated-by): Updated: section:description, section:acceptance_criteria
 - 2026-12-05T23:39:41.454638+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-05T23:51:04.608023+00:00 (updated-by): Updated: section:steps
