@@ -158,3 +158,6 @@ if(BUILD_TESTING)
     add_test(NAME r2_registry_${case} COMMAND r2_registry_test ${case})
   endforeach()
 endif()
+
+include(${LIBR3}/bc_generic.cmake)
+bc_add_generic(libr2_generic "${R2_TARGETS}")
