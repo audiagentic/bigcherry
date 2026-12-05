@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "d2d98c682a87b57c0d04921a20386552d27ec60d",
+  "bigcherry_revision": "145620552910833f746c3356ce180a28e56cbb0f",
   "evidence_gate": {},
   "first_seen": "2026-12-05T02:07:58.947103+00:00",
   "manifest_hash": "",
@@ -547,5 +547,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-05T11:29:58.076990+00:00"
+  "updated_at": "2026-12-05T11:36:14.460177+00:00"
 }
