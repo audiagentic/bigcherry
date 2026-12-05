@@ -1,0 +1,14 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261205_115240_updating-or-bumping-no-longer_6123",
+  "files": [
+    "tools/tests/patch/test_radiance_patch_packages.py",
+    "engines/radiance/components/serving/stored_manifest.cpp",
+    "tools/bigcherry/release/runtime_assets.py",
+    "tools/bigcherry/patch/disposition.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removed version, pin, source and whole-schema digests that forced revalidation: patch-output hash pins and per-pin fixtures, build identity in plan keys and replay checks, schema fingerprints, digest-bound patch dispositions.",
+  "timestamp-utc": "2026-12-05T11:52:40.774536Z",
+  "user-summary-candidate": "Updating or bumping no longer forces unrelated revalidation."
+}

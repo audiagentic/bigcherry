@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261205_115240_radiance-engine-updated-to-25_2811",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "releases/v2.5.0.json",
+    "engines/radiance/components/libr3/bc_generic.cmake",
+    "engines/radiance/components/libr2/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Radiance pin moved from 2.4.1 to 2.5.0: serving patches and components re-fitted, composed ABI 48, MoE hand-off wire version 28, libr3 and libr2 each build upstream's shared kernel library for their cards and the remote helper loads it.",
+  "timestamp-utc": "2026-12-05T11:52:40.699408Z",
+  "user-summary-candidate": "Radiance engine updated to 2.5.0."
+}
