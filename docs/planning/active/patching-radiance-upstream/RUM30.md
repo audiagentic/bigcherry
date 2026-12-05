@@ -20,9 +20,9 @@ The full libr3 self-test on gfx1100 fails five checks, identically on the 2.4.1 
 ## Steps
 
 - [ ] Establish which served models select the failing rows
-- [ ] For each failure: reproduce, size the difference, name the cause (upstream, rewrite or check)
-- [ ] Fix, or report upstream with a reproduction; MXFP4 is a retired expert format, so delete that row if nothing can reach it
-- [ ] Run the full self-test of each shipped library as part of a library change or bump
+- [ ] Delete rows nothing can reach, with their tests (MXFP4 is a retired expert format)
+- [ ] For reachable ones: reproduce, size, name the cause, then fix in the provider or report upstream
+- [ ] Run the existing self-test of a library when changing or bumping it; add no new release gate
 
 ## Detailed Solution & Technical Design
 
@@ -50,8 +50,8 @@ r3_selftest on gfx1100 with the shipped library, before and after.
 
 ## Acceptance Criteria
 
-- Each of the five checks passes, or its row is removed, or an upstream report records why the difference is correct behaviour.
-- A bump or library change runs the full self-tests.
+- Each of the five checks passes, its row is removed, or an upstream report records why the difference is correct.
+- No new gating machinery.
 
 ## Notes
 
@@ -61,3 +61,4 @@ r3_selftest on gfx1100 with the shipped library, before and after.
 
 - 2026-12-05T23:04:21.527134+00:00 (created-by): Created by agent
 - 2026-12-05T23:04:35.793827+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-05T23:43:21.828415+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria

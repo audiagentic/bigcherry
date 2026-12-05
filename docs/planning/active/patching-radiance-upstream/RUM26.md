@@ -15,9 +15,9 @@ work: L
 
 ## Description
 
-Owner direction 2026-12-05: the helper is meant to use the Radiance engine and its kernel selector, so a model does not need its own helper work, and the redundant code is removed. This is the core target for the helper line of work (RUM16, RUM19, RUM22, RUM25).
+Owner direction 2026-12-05/06: helpers are driven by reusing the engine's blocks and kernel selector, so a model needs no helper work of its own, an improvement to either reaches the other, and redundant code is removed. Core target of the helper line of work (RUM16, RUM22, RUM25).
 
-Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) declare the engine's MoE block, but the declaration states operand types itself (BF16 route weights and result). The hand-off operations are our own kernels with fixed assumptions (BF16 route weights, sigmoid shared gate, every rank holding every expert), which is why DeepSeek needed separate fixes. W4NL64 helpers still run the private Runner kernels. The accepted helper formats are a hand-kept list in the serving contract.
+Today only part of that holds. IQ8R and IQ2 run the engine's MoE block, but the helper's declaration states operand types and builds its own wire buffers. W4NL64 helpers still run the private Runner kernels. The helper also keeps its own format lists, row-name lookup, weight-source discovery, loading, layout sizing, tuning switches and memory estimates. Hand-off operations are our own kernels with fixed assumptions.
 
 ## Steps
 
@@ -34,25 +34,16 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 
 ## Detailed Solution & Technical Design
 
-1. Operand types, shared-gate form, top-k and expert layout come from what the engine graph declares and travel with the hand-off; the helper declares its block from them. No per-model or per-type branches.
-2. A combination with no kernel is refused by name at load, by selector miss; nothing is computed wrongly in silence.
-3. Accepted formats follow from what the selector resolves rather than a hand-kept list.
-4. Move W4NL64 onto the same executor. The small-row lane needs device-selected layer weight tables, which the managed operand path does not take today (RUM25): find the smallest core seam or keep routing as transport and feed the shared rows.
-5. Where a hand-off kernel repeats native arithmetic (the merge against the native gather), use the native operation if it can consume helper rows; otherwise record why.
-6. Delete what the above makes redundant: private Runner kernel forms and launch code, per-type branches, duplicated merge arithmetic, the hand-kept format list. Transport, ownership, mailbox and worker process stay. Managed patches are archived unchanged, not deleted.
+1. Operand types, shared-gate form, top-k and expert layout come from what the engine graph declares and travel with the hand-off. No per-model or per-type branches.
+2. A combination with no kernel is refused by name at load, by selector miss.
+3. Accepted formats follow from what the selector resolves.
+4. W4NL64 moves onto the same execution as IQ8R and IQ2. The small-row path needs device-selected layer weight tables, which the managed operand path does not take today (RUM25): add the smallest generic binding.
+5. Fast private kernels become full-semantics rows in the library of the card that needs them, chosen by ordinary selection.
+6. Loading, layout sizes and memory figures come from the native planner and the declared program, not helper arithmetic: weight-source discovery uses the declared weight information, and helper scratch and resident memory follow declared layouts and arenas.
+7. Where a hand-off kernel repeats native arithmetic, use the native operation if it can consume helper rows; otherwise record why.
+8. Delete what the above makes redundant. Transport, ownership, mailbox, worker process, lifecycle and physical resource accounting stay.
 
-Slice order (GPT design review 2026-12-06, read-only, nothing built):
-1. W4NL64 many-row kernels (output-lane, quad-16) as one moe_gemm_q row in a helper-only kernel plugin, device code unchanged.
-2. Crossover between the two forms becomes a row tunable measured by the engine's tuner; delete rad46_rows_policy.h and the sweep switch.
-3. W4 small-row GEMV forms as rows; delete select_gemv/launch_gemv W4 cases.
-4. FP8 many-row and small-row forms.
-5. Gated quantiser rows (separate arithmetic from request validation).
-6. Gather, inverse and reduction on native ops where order and rounding match.
-7. Resolve rows through the registry by declared shape instead of by name; drop the hand-kept format list.
-8. One native executor; delete the Runner's private expert path.
-9. Reduce the engine hand-off patch to generic lifecycle hooks.
-
-Slice 1 contract: the plugin is loaded only by the helper and is not on the engine's plugin path, because the kernels skip empty experts and null tables and do not zero-fill a narrower class, so they are not a full moe_gemm_q. Declare the exact shared moe_gemm_q schema and pass all ten operand slots (split null). Constraints: dtype w4nl64a8h, group 128, M and top_k at least 1, n_expert even and positive, N, N_odd, K, K_odd divisible by 128. The launch refuses before enqueueing what constraints cannot express: a_order token with parts 2 or sorted with parts 1, pointer-table weights (stride[0] == 0), dense activation and output, W4 physical layout as the provider's relayout produces it.
+Library row contract (design review 2026-12-06): declare the exact shared moe_gemm_q schema with all ten operand slots; constrain to what the kernels do; give full op semantics including zero-fill; a precondition the constraints cannot express is refused before anything is queued.
 
 ## Code Samples & Guidance
 
@@ -121,3 +112,4 @@ Outside extension points today (starting list for the inventory, checked against
 - 2026-12-05T23:22:43.297995+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:31:06.552088+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:39:51.614087+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-05T23:43:11.685347+00:00 (updated-by): Updated: section:description, section:detailed_solution

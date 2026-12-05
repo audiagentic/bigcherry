@@ -51,6 +51,9 @@ Exact family is available through libr2 without a reachable stub; native declara
 
 ## Notes
 
+2026-12-06: deferred. Existing gfx1030 helper work does not need engine-side tensor parallelism; reopen only for a deployment that does.
+
 ## Change Log
 
 - 2026-12-04T22:11:09.899146+00:00 (created-by): Created by agent
+- 2026-12-05T23:43:37.083451+00:00 (updated-by): Updated: section:notes

@@ -55,6 +55,8 @@ RUM22 IQ2 static model enablement remains ahead of unrelated B refactors on the 
 
 RSC35 owner correction: eight active streams share the native carved KV pool; do not partition into eight equal contexts or equate agent count to engine slots. 8/8 and 16/8 layouts use authored per-stream caps 1,000,000 and 500,000 respectively with eight engine slots, subject to real native admission. The corrected diagnostic separates cap from shared-payload estimate; use native plan, rank/BDF receipts and rad0074 capacity report to determine actual available capacity. Verify skewed mixed-length streams, single long stream, prefix reuse and exhaustion/refusal, no fixed quota or secondary planner. Preserve RUM19 and RUM20 ordering.
 
+2026-12-06 re-plan: run as a contraction onto native Engine and Fleet facilities, not as new policy development. First targets to audit (about two thirds of component code is serving): session.cpp, contract/registry.cpp, manifest_writer.cpp with v2/manifest.cpp, plan_cache.cpp with stored_manifest_cache.cpp, session_fake_engine.cpp, the worker policy driver and effect files, and host live-room measurement (v2/p1_live_room.cpp, session.cpp). None is shown replaceable yet. Small verified candidate: the historical ownership golden generator serving/golden/gen_golden_main.cpp (keep the golden and its test). Two GPT audit attempts did not finish the serving area, so it still needs reading.
+
 ## Change Log
 
 - 2026-12-02T10:54:05.412685+00:00 (created-by): Created by agent
@@ -64,3 +66,4 @@ RSC35 owner correction: eight active streams share the native carved KV pool; do
 - 2026-12-02T21:26:30.106037+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:12.868863+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-04T12:34:01.162358+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:43:42.155571+00:00 (updated-by): Updated: section:notes

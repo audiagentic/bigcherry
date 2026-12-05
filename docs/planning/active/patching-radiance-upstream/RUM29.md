@@ -22,8 +22,9 @@ GPT review (2026-12-06) of the 2.5.0 changes found no functional regression and 
 
 ## Steps
 
-- [ ] Establish whether any admission or runtime check already sees the real helper footprint on a carried start; if none, compare it after the helpers are up and re-measure when the stored budget does not admit it
-- [ ] Host-only conformance test of the engine and bc-serve artifacts selected for release, with accepted and refused inputs
+- [ ] Reproduce each concern first; close it if an existing admission or runtime check already catches it
+- [ ] If real, correct it where that decision is already made (carried helper memory: compare with the measured footprint of the helpers that came up)
+- [ ] Extend an existing test only where needed; no new conformance framework or release gate
 
 ## Detailed Solution & Technical Design
 
@@ -51,8 +52,8 @@ GPT review (2026-12-06) of the 2.5.0 changes found no functional regression and 
 
 ## Acceptance Criteria
 
-- A carried start with a helper that no longer fits the stored budget is detected and measured again.
-- A release whose engine and owner disagree on an admission field fails packaging.
+- Each concern is reproduced and fixed, or shown not to occur with the evidence.
+- No new framework, gate, version or digest tracking.
 
 ## Notes
 
@@ -62,3 +63,4 @@ A third finding, a known_broken disposition excusing any failure, is fixed separ
 
 - 2026-12-05T22:44:04.295511+00:00 (created-by): Created by agent
 - 2026-12-05T22:44:20.826721+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-05T23:43:16.760189+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
