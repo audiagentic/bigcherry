@@ -60,7 +60,10 @@ Move the pin from 2.4.1 to 2.5.0 (PR 2241). Build, CPU smoke, kernel self-tests 
 
 Open findings: five libr3 self-test failures also present on 2.4.1 (moe_gemm_mxfp4a8 exceptional tokens x2; attn_decode_h128 gqa16_i8, gqa16_bf16kv, gqa8_bf16kv verify rows); moe_gemm_iqr not testable in libr3. DeepSeek IQ2 needle prompt (about 700 tokens) took 31.7 s to first token, no 2.4 timing. 27B TP3 was started on power profile stock, not efficient. Upstream rows replacing the fused rows rad0049 added are not card-compared.
 
+2026-12-06: rad0077, rad0086 and rad0090 re-fitted to 2.5.0 (all apply in their experiment selections; not compiled). rad0096 archived (ABI 46 lab fixture bridge). Still open: rad0061_iq8r_f32_scale (diagnostic, in no selection) does not apply.
+
 ## Change Log
 
 - 2026-12-05T13:19:56.448221+00:00 (created-by): Created by agent
 - 2026-12-05T13:20:12.047082+00:00 (updated-by): Updated: section:description, section:steps, section:notes
+- 2026-12-05T13:30:44.371460+00:00 (updated-by): Updated: section:notes
