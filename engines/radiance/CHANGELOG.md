@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.21.0...bc-radiance-2050.0.0) (2026-12-05)
+
+
+### New and changed
+
+* **radiance:** serve on Radiance 2.5.0 ([#2246](https://github.com/audiagentic/bigcherry/issues/2246)) ([592a43f](https://github.com/audiagentic/bigcherry/commit/592a43fe447493b5123827d32f8497356ed07764))
+
 ## [2041.21.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.20.0...bc-radiance-2041.21.0) (2026-12-05)
 
 
