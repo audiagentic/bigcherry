@@ -285,6 +285,14 @@ int main(int argc, char** argv) {
                   "derived native n-gram tier must not change the admitted YAML plan key");
             check(!native_key.contains("tuning") && tuned_key == native_key,
                   "a native plan key must bind tuning through the YAML digest, not a second copy");
+            // A defaulted option the schema gains later reads the same as its absence, so it changes no key.
+            Json before = inputs.resolved.values;
+            before["engine"].erase("rope_scaling");
+            Json after = inputs.resolved.values;
+            after["engine"]["rope_scaling"] = "none";   // its schema default
+            check(sv::plan_key_inputs(before, facts, model_identity, "", &*inputs.native_config) ==
+                      sv::plan_key_inputs(after, facts, model_identity, "", &*inputs.native_config),
+                  "an engine option at its schema default must not change the plan key");
             check(native_key.at("native_config").at("sha256") == inputs.native_config->sha256(),
                   "the native plan key does not carry the YAML digest");
             // Two YAMLs that differ only in one tuning value: different digest, so different keys.

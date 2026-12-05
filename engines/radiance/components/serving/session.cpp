@@ -3437,6 +3437,7 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeCo
         throw PlanFailed("named CONFIG differs from the effective selected config: " + name);
     StaticResolutionInputs static_inputs;
     static_inputs.effective_values = values;
+    static_inputs.defaults = schema_defaults();
     // Preserve operator CLI overrides separately from measured-derived values.
     // RSC12's named layout selection already appears in effective_values.
     for (const std::string& set : in.options.sets) {
@@ -4388,33 +4389,27 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     check_native_helper_roles(accepted, current_config->manifest.at("process_helpers"),
                               current.at("layout").at("engine_cards").get<std::vector<std::string>>(),
                               accepted.spec.handoff ? accepted.spec.handoff->transport.shm : std::string{});
-    // The attestation binds the original static selection. The owner receipt key
-    // instead binds the exact pool whose measured result the manifest embeds.
-    Json measured_values = current;
-    measured_values["engine"]["host_pool_mib"] = accepted.spec.resources.host.pool_mib;
-    const Json key_inputs = plan_key_inputs(measured_values, facts, evidence.model_identity,
-                                            "budgets: default", &*native_snapshot);
-    const auto owner_dir = stored.parent_path() / "measurement-attempts" / receipt.attempt_id / "plan-cache";
-    const auto cached = plan_cache_lookup(owner_dir, key_inputs);
-    if (!cached || !cached->owner || cached->owner->attempt_id != receipt.attempt_id ||
-        cached->owner_sha256 != receipt.sha256 ||
-        v2::encode(accepted.spec.plan.engine_memory->expected) != cached->plan_json ||
-        (cached->resident.helpers_mib > 0) != !accepted.spec.processes.helpers.empty() ||
+    // The attestation binds the static selection; the owner entry it names holds what was measured.
+    const CarriedLoad measured = load_carried_measurement(stored);
+    if (!measured.carried || measured.carried->attempt != receipt.attempt_id ||
+        v2::encode(accepted.spec.plan.engine_memory->expected) != measured.carried->plan_json ||
+        (measured.carried->resident.helpers_mib > 0) != !accepted.spec.processes.helpers.empty() ||
         !accepted.spec.plan.resource_inputs)
         throw ReplayFailed(ReplayRefusal::bytes_or_digest,
-                           "replay: native owner measurement no longer matches the exact final manifest");
-    native_helper_resident_mib = cached->resident.helpers_mib;
-    const auto ranks = decode_engine_rank_demand(cached->rank_demand, accepted.spec.processes.engine.device.gpus,
+                           "replay: native owner measurement no longer matches the exact final manifest" +
+                               (measured.carried ? std::string{} : " (" + measured.reason + ")"));
+    native_helper_resident_mib = measured.carried->resident.helpers_mib;
+    const auto ranks = decode_engine_rank_demand(measured.carried->rank_demand, accepted.spec.processes.engine.device.gpus,
                                                  "stored native owner rank demand");
+    const auto plan = decode_engine_plan(measured.carried->plan_json, "stored native owner plan");
     if (accepted.spec.plan.resource_inputs->resident_other_bytes != ranks.resident_other_bytes ||
-        cached->plan.vram.cards.size() != ranks.gpu.size())
+        plan.vram.cards.size() != ranks.gpu.size())
         throw ReplayFailed(ReplayRefusal::bytes_or_digest,
                            "replay: native owner resident or rank facts differ from the final manifest");
     for (size_t i = 0; i < ranks.gpu.size(); ++i)
-        if (cached->plan.vram.cards[i].free != ranks.gpu[i].claimable_bytes)
+        if (plan.vram.cards[i].free != ranks.gpu[i].claimable_bytes)
             throw ReplayFailed(ReplayRefusal::bytes_or_digest,
                                "replay: native owner rank facts disagree with the measured plan");
-
     v2::P1LiveRoom room{};
     if (given.replay_live_room) {
         room = given.replay_live_room.require("session.replay.live_room", accepted, facts);

@@ -112,6 +112,9 @@ Json execution_projection(const Json& spec) {
             handoff.at("placement").erase("live_policy");
         projected["handoff"] = std::move(handoff);
     }
+    // A member at its registry default means what its absence means: a schema that adds one stales no stored manifest.
+    for (const char* name : {"intent", "processes", "handoff", "native_config"})
+        if (projected.contains(name)) v2::drop_registry_defaults(projected.at(name), {"spec", name});
     return projected;
 }
 

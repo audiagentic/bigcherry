@@ -953,6 +953,12 @@ Json detect(const fs::path& root) {
     };
 }
 
+Json schema_defaults() {
+    Json out = Json::object();
+    for (const auto& f : schema_fields())
+        if (!f.fallback.is_null()) out[f.key] = f.fallback;
+    return out;
+}
 Json json_schema() {
     Json root = {
         {"$schema", "https://json-schema.org/draft/2020-12/schema"},

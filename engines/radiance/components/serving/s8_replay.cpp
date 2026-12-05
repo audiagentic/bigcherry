@@ -171,7 +171,6 @@ v2::Status verify_stored_s8(const v2::Manifest& admitted, const Resolved& curren
     const auto& old_scope = issued.p1_record.at("scope");
     auto& scope = p1.at("scope");
     scope["model_digest"] = container_identity(admitted.spec.intent.model);
-    scope["layout_digest"] = sha256_hex(current_config.values.at("layout").dump());
     scope["inventory_digest"] = gpu_inventory_digest(facts.at("gpus"));
     scope["owner_map_digest"] = admitted.spec.plan.owner_map.owner_map_sha256;
     scope["context_target_tokens"] = current_config.values.at("service").at("max_context");
@@ -180,7 +179,7 @@ v2::Status verify_stored_s8(const v2::Manifest& admitted, const Resolved& curren
     if (scope != old_scope)
         return refusal(
             "p1.scope",
-            "current measured model/owner-map/service/inventory scope differs from S8 evidence");
+            "current measured model/owner-map/context/inventory scope differs from S8 evidence");
     Json& resources = p1.at("resource_inputs");
     resources["mem_available_bytes"] = live.mem_available_bytes;
     resources["cgroup_headroom_bytes"] = live.cgroup_headroom_bytes;

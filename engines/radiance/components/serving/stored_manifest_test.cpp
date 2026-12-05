@@ -107,6 +107,15 @@ int main() {
         e.effective_spec["handoff"]["placement"]["live_policy"]["cadence_ns"] = 1;
         require(std::holds_alternative<v2::Manifest>(ss::authenticate_replay(bytes, path.string(), e)),
                 "a different derived policy value is a startup derivation, not configuration (production)");
+        // A schema update that adds a defaulted field: the draft writes it at its default, the stored manifest predates
+        // it. Same configuration. Away from the default it is a change.
+        e = evidence;
+        e.effective_spec["processes"]["engine"]["device"]["headroom_mib"] = 96;
+        require(std::holds_alternative<v2::Manifest>(ss::authenticate_replay(bytes, path.string(), e)),
+                "a field at its registry default must not refuse a stored manifest that lacks it");
+        e.effective_spec["processes"]["engine"]["device"]["headroom_mib"] = 512;
+        refused(ss::authenticate_replay(bytes, path.string(), e), ss::ReplayRefusal::execution_projection,
+                v2::ConfigErrorCode::plan_mismatch);
         // A second start of the same YAML gets its own run directory: where the live heat histogram is written never
         // decides the plan (the stored-plan key already says so), whether it is recorded at all does.
         e = evidence;

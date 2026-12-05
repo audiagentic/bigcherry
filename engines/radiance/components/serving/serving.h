@@ -128,6 +128,9 @@ struct Resolved {
 };
 Json detect(const std::filesystem::path& root = "/");
 Json json_schema();
+// The resolver's schema defaults, {"section.key": value}. A member at its default says nothing a start did not already
+// know, so stored-plan comparisons leave it out: adding a defaulted option changes no stored plan.
+Json schema_defaults();
 Resolved resolve(const Options& options, const Json& facts,
                  const NativeEngineSettings* native = nullptr);
 /* The one named config of Options::inspected as a layout, with its file: {"layout": {name: table}, "source": {name: path},

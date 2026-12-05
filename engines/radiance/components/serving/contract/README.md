@@ -19,6 +19,11 @@ codec and `kFields` are built from this registry, release tooling compares the e
 closed-contract rules (spec §8: what needs a new edition) are held by review and the reader's conformance tests. A new
 optional field leaves every stored manifest readable.
 
+A defaulted option added later also stales nothing: a member equal to its default counts as absent in the stored-plan key
+and its recorded inputs, in the plan-cache key (the resolver's `schema_defaults()`), and in the replay's execution
+projection (the registry `default`). So give a new setting a default that means what its absence meant, and never change
+what an existing default means without expecting stored plans to be sealed again.
+
 ## Regenerate
 
 ```

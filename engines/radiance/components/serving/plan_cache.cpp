@@ -339,8 +339,9 @@ Json plan_key_inputs(const Json& values, const Json& facts, const std::string& m
     if (!gpu) throw std::runtime_error("plan key: no engine card");
     const bool uniform = std::all_of(rank_cards.begin(), rank_cards.end(), [&](const Json& c) { return c == rank_cards.at(0); });
     Json engine = Json::object();
+    const Json defaults = schema_defaults();   // a member at its default is no input: adding one changes no key
     for (auto it = values.at("engine").begin(); it != values.at("engine").end(); ++it)
-        if (!kNonPlanEngineKeys.count(it.key()) &&
+        if (!kNonPlanEngineKeys.count(it.key()) && defaults.value("engine." + it.key(), Json()) != it.value() &&
             // v3 YAML digest pins the authored policy. An omitted native auto
             // placement resolves from the engine's measured rank receipt,
             // not a new cache identity or an authored BigCherry option.

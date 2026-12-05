@@ -267,6 +267,21 @@ void effective_leaves(const Json& v, std::vector<std::string>* tokens, std::vect
 }
 }  // namespace
 
+void drop_registry_defaults(Json& value, std::vector<std::string> at) {
+    std::vector<std::vector<std::string>> leaves;
+    effective_leaves(value, &at, &leaves);
+    const size_t base = at.size();
+    for (const std::vector<std::string>& t : leaves) {
+        std::string position;
+        const FieldInfo* f = resolve_field(t, &position);
+        if (!f || f->default_json.empty() || t.size() == base) continue;
+        const std::vector<std::string> inside(t.begin() + static_cast<std::ptrdiff_t>(base), t.end());
+        const Json::json_pointer leaf(pointer_of(inside));
+        if (value.at(leaf) == Json::parse(std::string(f->default_json)))
+            value.at(leaf.parent_pointer()).erase(unescape_token(inside.back()));
+    }
+}
+
 Status check_provenance_coverage(const nlohmann::json& doc) {
     if (!doc.contains("spec") || !doc.at("spec").is_object() || !doc.contains("provenance") ||
         !doc.at("provenance").is_object())
