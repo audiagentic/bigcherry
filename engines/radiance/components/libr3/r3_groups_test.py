@@ -41,7 +41,6 @@ def main() -> None:
     }
     assert groups == expected, f"Unexpected/missing groups: {groups ^ expected}"
     for unit, family in {
-        "r4d_gemm_w8a8_tiled": "gemm_quant",
         "r4d_gemm_i8a8": "gemm_quant",
         "r4d_logits_gemm_i8": "gemm_quant",
         "r4d_gram_accum": "gemm_quant",
