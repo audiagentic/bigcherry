@@ -181,9 +181,9 @@ void refused(const std::string& text, const std::string& needle, const std::stri
 //
 // The registry is the one authoritative description of the managed enum, but the engine parser it binds to lives in
 // the pinned source tree (BC_CONTRACT_RADIANCE_SRC, the same tree bc_contract_check reads for defaults): the positive
-// literals of the --kv-cache-dtype branch in core/config.cpp, plus the managed packed-layout names of the
+// literals of parse_kv_cache_dtype in core/config.cpp, plus the managed packed-layout names of the
 // RAD_KV_LAYOUTS table in abi/rad_builder.h. No engine option enumerates the accepted values, so the guard compares
-// the managed enum against exactly those pinned positive branches. It does not make the schema equal to pristine
+// the managed enum against exactly those pinned literals. It does not make the schema equal to pristine
 // upstream: every parser value must be managed or a documented omission below, every managed value must still parse,
 // and the managed packed additions stay in the enum.
 
@@ -290,35 +290,45 @@ bool resolver_schema_values(const std::string& serving_cpp, std::set<std::string
     return true;
 }
 
-// Recognize the entire pinned rejection/admission branch, not arbitrary mentions of
-// strcmp (comments, diagnostics and unrelated comparisons are not admission).
-// Whitespace may vary. Any semantic reshaping needs an explicit guard review.
+// The values core/config.cpp admits for --kv-cache-dtype: the option table binds the flag to parse_kv_cache_dtype once,
+// and that function refuses what is none of its literals and no packed layout name. Another shape fails.
 bool parser_positive_literals(const std::string& config_cpp, std::set<std::string>* out, std::string* why) {
     const std::string code = code_text(config_cpp);
-    const std::regex branch(R"rx(else\s+if\s*\(\s*S\s*\(\s*"--kv-cache-dtype"\s*\)\s*\)\s*\{([^{}]*\{[^{}]*\}[^{}]*)\})rx");
-    std::smatch match;
-    if (!std::regex_search(code, match, branch)) {
-        *why = "missing or reshaped --kv-cache-dtype branch";
+    // In the table, only string literals (the metavariable and help) stand between the flag and the function.
+    const std::string flag = "opt_custom(\"--kv-cache-dtype\"", function = "parse_kv_cache_dtype";
+    const size_t entry = code.find(flag);
+    size_t next = entry == std::string::npos ? code.size() : entry + flag.size();
+    while (next < code.size()) {
+        if (code[next] == '"') {
+            for (++next; next < code.size() && code[next] != '"'; ++next)
+                if (code[next] == '\\') ++next;
+            ++next;
+        } else if (code[next] == ',' || std::isspace(static_cast<unsigned char>(code[next]))) {
+            ++next;
+        } else {
+            break;
+        }
+    }
+    if (next >= code.size() || code.find(flag, entry + 1) != std::string::npos ||
+        code.compare(next, function.size() + 1, function + ",") != 0) {
+        *why = "the option table does not bind --kv-cache-dtype to parse_kv_cache_dtype exactly once";
         return false;
     }
-    const std::string body = match[1];
-    const std::string tail = match.suffix();
-    if (std::regex_search(tail, branch)) {
-        *why = "duplicate KV parser branch";
+    const size_t at = code.find("bool parse_kv_cache_dtype(");
+    const size_t end = at == std::string::npos ? at : code.find("\n}", at);
+    if (end == std::string::npos) {
+        *why = "no parse_kv_cache_dtype function";
         return false;
     }
-    const std::string cmp = R"rx(std::strcmp\s*\(\s*v\s*,\s*"([a-z0-9_]+)"\s*\))rx";
-    const std::regex admission(
-        R"rx(\s*if\s*\(\s*!\s*\(\s*v\s*=\s*need\s*\(\s*i\s*\)\s*\)\s*\)\s*return\s+RAD_E_INVAL\s*;\s*if\s*\(\s*((?:)rx" + cmp +
-        R"rx(\s*&&\s*)+)rad_kvq_from_name\s*\(\s*v\s*\)\s*==\s*RAD_KVQ_NONE\s*\)\s*\{\s*RAD_ERR\s*\(\s*"(?:[^"\\]|\\.)*"\s*,\s*v\s*\)\s*;\s*return\s+RAD_E_INVAL\s*;\s*\}\s*c\s*->\s*kv_cache_dtype\s*=\s*v\s*;\s*)rx");
-    if (!std::regex_match(body, match, admission)) {
-        *why = "unrecognized KV rejection predicate or admission assignment";
+    const std::string body = code.substr(at, end - at);
+    if (!std::regex_search(body, std::regex(R"rx(rad_kvq_from_name\s*\(\s*v\s*\)\s*==\s*RAD_KVQ_NONE\s*\)\s*\{[^}]*return false;)rx")) ||
+        body.find("c->kv_cache_dtype = v;") == std::string::npos) {
+        *why = "parse_kv_cache_dtype no longer refuses unknown names and assigns the value";
         return false;
     }
-    const std::string predicate = match[1];
-    const std::regex literal(cmp);
-    for (std::sregex_iterator it(predicate.begin(), predicate.end(), literal), end; it != end; ++it)
-        out->insert((*it)[1]);
+    const std::regex literal(R"rx(std::strcmp\s*\(\s*v\s*,\s*"([a-z0-9_]+)"\s*\)\s*&&)rx");
+    for (std::sregex_iterator it(body.begin(), body.end(), literal), done; it != done; ++it) out->insert((*it)[1]);
+    if (out->empty()) *why = "parse_kv_cache_dtype admits no literal names";
     return !out->empty();
 }
 
@@ -360,7 +370,7 @@ void kv_cache_dtype_parser_guard(const bc::contract::Registry& reg) {
     const std::string config = read_engine_file(std::string(BC_CONTRACT_RADIANCE_SRC) + "/core/config.cpp", &why);
     why.clear();
     const bool parser_ok = parser_positive_literals(config, &literals, &why);
-    check(parser_ok, "the parser branch is intact: " + why);
+    check(parser_ok, "the engine parser is intact: " + why);
     check(packed_layout_names(&packed), "the pinned packed layout table and lookup agree");
     std::set<std::string> parser = literals;
     parser.insert(packed.begin(), packed.end());
@@ -676,7 +686,7 @@ doc = "Owner-requested target."
     if (failures) return 1;
     kv_cache_dtype_parser_guard(real);
     if (failures) return 1;
-    check(bc::contract::generate_all(real).size() == 6, "six generated files");
+    check(bc::contract::generate_all(real).size() == 5, "five generated files");
     if (failures) return 1;
     std::printf("ok\n");
     return 0;
