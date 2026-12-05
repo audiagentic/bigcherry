@@ -17,7 +17,7 @@ finished launch k, so no reader meets a later launch's bytes. The reduced words 
 Selected per run with `--tune-pin` (rad0022), e.g. `all_reduce:nblocks=4,nthreads=256,ts_once=1`. Over peer access
 the axis is ignored (reading a peer's VRAM would replace a write by a slower read).
 
-Source-pinned to radiance v1.17.0 (19d4e8fe), after rad0032.
+Source-pinned to radiance v2.5.0 (e96d7d3f), after rad0032.
 """
 from __future__ import annotations
 
@@ -82,16 +82,16 @@ ARGS = FilePatch(path="libr4d/r4d_args.h", language="none", description="VTP36 w
     ),
 ))
 
-ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="VTP36 write-once second hop", edits=(
+ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", description="VTP36 write-once second hop", edits=(
     _edit(
         "ts3o-entry",
-        '    R4D_TRY("ar_twoshot_3rank_exact",\n'
-        "        r4d_ar_twoshot_3rank_exact_wp(weights, ts_pieces, ts_fuse, in->peer_scratch[0], in->peer_scratch[1],\n",
+        '    RAD_AR_TRY("ar_twoshot_3rank_exact",\n'
+        "        RAD_AR_FN(ar_twoshot_3rank_exact_wp)(weights, ts_pieces, ts_fuse, in->peer_scratch[0], in->peer_scratch[1],\n",
         "    /* BC_VTP36_TS3O_ENTRY (rad0033): through the host mailbox every card maps every rank's scratch, so the\n"
         "     * reduced shard is written once and read from its owner's scratch. Not over peer access. */\n"
-        "    const long ts_once = (in->host && r4d_cfg_ar_ts_once(a) != 0) ? 1L : 0L;\n"
-        '    R4D_TRY("ar_twoshot_3rank_exact",\n'
-        "        r4d_ar_twoshot_3rank_exact_wp(weights, ts_pieces, ts_fuse, ts_once, in->peer_scratch[0],\n"
+        "    const long ts_once = (in->host && RAD_AR_FN(cfg_ar_ts_once)(a) != 0) ? 1L : 0L;\n"
+        '    RAD_AR_TRY("ar_twoshot_3rank_exact",\n'
+        "        RAD_AR_FN(ar_twoshot_3rank_exact_wp)(weights, ts_pieces, ts_fuse, ts_once, in->peer_scratch[0],\n"
         "                                   in->peer_scratch[1],\n",
         guard="BC_VTP36_TS3O_ENTRY",
     ),
