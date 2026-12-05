@@ -18,15 +18,8 @@ int main() {
         assert(rad46_rows_form(Rad46Sweep::Production, gate, crossover) == Rad46RowsForm::OutputLane);
         assert(rad46_rows_form(Rad46Sweep::Production, gate, crossover + 1) == Rad46RowsForm::Quad16);
         for (auto rows : {1u, 64u, 128u, 512u, 2048u, 4096u}) {
-            assert(rad46_rows_form(Rad46Sweep::Stock, gate, rows) == Rad46RowsForm::StockReplay);
             assert(rad46_rows_form(Rad46Sweep::OutputLane, gate, rows) == Rad46RowsForm::OutputLane);
             assert(rad46_rows_form(Rad46Sweep::Quad, gate, rows) == Rad46RowsForm::Quad16);
-            assert(rad46_rows_form(Rad46Sweep::QuadV2, gate, rows) ==
-                   (gate ? Rad46RowsForm::Quad8 : Rad46RowsForm::Quad16));
-            assert(rad46_rows_form(Rad46Sweep::RowLane16, gate, rows) ==
-                   (gate ? Rad46RowsForm::RowLane16 : rad46_rows_form(Rad46Sweep::Production, false, rows)));
-            assert(rad46_rows_form(Rad46Sweep::RowLane8, gate, rows) ==
-                   (gate ? Rad46RowsForm::RowLane8 : rad46_rows_form(Rad46Sweep::Production, false, rows)));
         }
     }
 }

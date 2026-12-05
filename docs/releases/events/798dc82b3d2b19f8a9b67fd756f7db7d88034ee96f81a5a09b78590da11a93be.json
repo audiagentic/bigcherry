@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261205_212348_unused-helper-kernel-variants_2051",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_gemm.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/rad46_rows_policy.h",
+    "engines/radiance/components/moe-remote/moe_lane_rows_stock_replay.h",
+    "tools/lab/radiance/gfx1030/rowsk.hip",
+    "engines/radiance/model_constant_guard.toml"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Deleted the W4 rows forms production never dispatches (row-lane 16/8, quad-8, the historical stock kernel) and the dead rowsk microbenchmark. Output-lane and quad-16 instructions are unchanged apart from PC-relative table offsets.",
+  "timestamp-utc": "2026-12-05T21:23:48.906248Z",
+  "user-summary-candidate": "Unused helper kernel variants are removed; serving behaviour is unchanged."
+}

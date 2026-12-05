@@ -34,13 +34,6 @@ from the signed measured quad-minus-output-lane latency differences at
 The W4 rows path requires complete K128 tiles and fails closed otherwise;
 it does not fall back to the old inaccurate kernel.
 
-For kernel-only investigation, `--replay-sweep` alone accepts
-`RAD46_SWEEP_VARIANT` values `stock`, `output_lane`, `quad`,
-`quad_v2`, `production`, `rowlane16`, and `rowlane8`. A separate
-`moe_lane_rows_stock_replay.h` isolates the historical incorrect kernel
-for comparison only, never normal serving. `rowlane16` and `rowlane8`
-are unmeasured gate/up candidates: quartet lanes own different routed
-rows, share packed weight words via quad shuffles, and construct each
-row's four K64 partials in K order without per-row DPP reductions.
-Their down stages use production dispatch. New candidate hash identity,
-per-stage speed, and end-to-end KLD/throughput remain measurement gates.
+For kernel-only investigation, `r3_moe_worker --replay-sweep` takes the
+rows variants `production`, `output_lane` and `quad`; the last two force one
+form at every row count, to measure where it overtakes the other.

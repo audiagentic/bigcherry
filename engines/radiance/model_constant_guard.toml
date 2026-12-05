@@ -248,12 +248,6 @@ category = "B"
 reason = "lab diagnostic tool, not an execution path of the product"
 
 [[allow]]
-path = "tools/lab/radiance/gfx1030/rowsk.hip"
-anchor = "const uint32_t K = gu ? 2560 : 640, N = gu ? 1280 : 2560, M = gu ? T : R;   // activation rows"
-category = "B"
-reason = "lab diagnostic tool, not an execution path of the product"
-
-[[allow]]
 path = "tools/lab/radiance/hc-upmix-epilogue-diag.hip"
 anchor = "const int64_t M = 2048, K = 320, HC = 4, n = 2560;"
 category = "B"

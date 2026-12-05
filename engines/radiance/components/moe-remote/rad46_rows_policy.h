@@ -9,8 +9,9 @@
 // The accurate quad uses 16 rows/batch for both stages. The row count is
 // already available in the dispatch; no request-specific probing is needed.
 namespace r3_moe_gpu {
-enum class Rad46RowsForm { OutputLane, Quad16, Quad8, RowLane16, RowLane8, StockReplay };
-enum class Rad46Sweep { Production, Stock, OutputLane, Quad, QuadV2, RowLane16, RowLane8 };
+enum class Rad46RowsForm { OutputLane, Quad16 };
+// Replay sweeps force either production form, to measure where one overtakes the other.
+enum class Rad46Sweep { Production, OutputLane, Quad };
 
 constexpr int kRad46SmallRows = 64;
 constexpr int kRad46LargeRows = 2048;
@@ -35,19 +36,8 @@ static_assert(kRad46GuCrossover > kRad46SmallRows &&
               kRad46DnCrossover < kRad46LargeRows, "crossover must interpolate measured sizes");
 
 constexpr Rad46RowsForm rad46_rows_form(Rad46Sweep sweep, bool gate_up, uint32_t rows) {
-    switch (sweep) {
-    case Rad46Sweep::Stock: return Rad46RowsForm::StockReplay;
-    case Rad46Sweep::OutputLane: return Rad46RowsForm::OutputLane;
-    case Rad46Sweep::Quad: return Rad46RowsForm::Quad16;
-    case Rad46Sweep::QuadV2: return gate_up ? Rad46RowsForm::Quad8 : Rad46RowsForm::Quad16;
-    case Rad46Sweep::RowLane16:
-        if (gate_up) return Rad46RowsForm::RowLane16;
-        break;
-    case Rad46Sweep::RowLane8:
-        if (gate_up) return Rad46RowsForm::RowLane8;
-        break;
-    case Rad46Sweep::Production: break;
-    }
+    if (sweep == Rad46Sweep::OutputLane) return Rad46RowsForm::OutputLane;
+    if (sweep == Rad46Sweep::Quad) return Rad46RowsForm::Quad16;
     return rows <= (gate_up ? kRad46GuCrossover : kRad46DnCrossover)
         ? Rad46RowsForm::OutputLane : Rad46RowsForm::Quad16;
 }

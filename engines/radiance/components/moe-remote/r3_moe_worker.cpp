@@ -142,8 +142,7 @@ int main(int argc, char** argv) {
         return backend_accepts(model, argv[3], true) ? 0 : 3;
     }
     /* --replay-sweep MODEL VARIANTS FILE...: one process, one model load and one expert allocation for every capture.
-     * VARIANTS is a ';'-separated list of rows-kernel variant names (stock, output_lane, quad, quad_v2, production,
-     * rowlane16, rowlane8), each replayed in turn. Every other tuning setting is the one immutable manifest's. */
+     * VARIANTS is a ';'-separated list of rows-kernel variant names (output_lane, quad, production), each replayed in turn. Every other tuning setting is the one immutable manifest's. */
     static std::vector<ReplayInput> sweep_replays;
     static std::vector<std::string> sweep_variants;
     static std::string sweep_layer, sweep_rows;
