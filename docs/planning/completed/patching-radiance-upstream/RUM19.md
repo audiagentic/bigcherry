@@ -2,7 +2,7 @@
 id: RUM19
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-02T05:03:46.747290+00:00'
 breadth: ''
 skill: advanced
@@ -207,6 +207,8 @@ Adapter C gate completed at real Flash-Next D2560/F640/top-k10 and production la
 
 2026-12-05 pass33 local implementation e3af583e4 after93dd59d09 adds IQ2 native request consumer (MoeQ/Builder/Ctx/residency), BF16 mailbox staging and format dispatch; W4/FP8 Runner retained. Lead merge overlap: moe_remote_gpu.h set_weight_format(~155), enqueue_lane(~690), plan_weight(~1740), upload_weight(~1840), build_layer_table(~1960); worker_lanes.h run(~134); rad0002 patch.py declare_publish697 and after_route784; moe_mailbox_ops.hip publish_launch951 and staging124/226. Pass30 had no production change to merge. Exact latest line map retained in pass33 report. gfx1201 real request canary rows1/8/512 at actual RAD D5120/F2304/E384/K6 passes; scalar row bound30/30 passes, cached checker overall192/4 due cross-pass drop equality, fresh checker rerun blocked by leases. gfx1030/gfx1100 not qualified; full engine/helper start not passed; native arena/budget reconciliation and real heat/changed-bundle measurement remain open. Keep pending.
 
+2026-12-06: superseded. IQ8R and IQ2 native helper execution merged (447360d2c, f875df68b). Remaining execution work and the single-executor goal are in RUM26 (with RUM25), selected loading in RUM14, model qualification in RUM17. The kernel preservation recipe here stays the reference for RUM26.
+
 ## Change Log
 
 - 2026-12-02T05:03:46.747290+00:00 (created-by): Created by agent
@@ -329,3 +331,5 @@ F3-L host build/staging preparation is a separately reviewable slice: standard C
 - 2026-12-04T19:34:50.757919+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:08:27.466106+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T20:41:22.728121+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:03:50.381716+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:03:55.521868+00:00 (state-transition): State: pending → superseded

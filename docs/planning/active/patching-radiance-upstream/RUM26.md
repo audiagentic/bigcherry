@@ -21,15 +21,16 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 
 ## Steps
 
-- [ ] DeepSeek hand-off fixes derive types and layout from the graph (in progress with RUM22)
-- [ ] Inventory what cannot be derived from the graph and the smallest core change for each
-- [ ] Selector-driven refusal and format acceptance
-- [ ] Native merge assessment
-- [ ] W4NL64 on the shared executor (RUM25)
-- [ ] Delete redundant code, listing removed symbols and line counts
-
-- [ ] Extension inventory: for each item that sits outside Radiance's extension points, name the PLUGIN.md point that replaces it, or the smallest generic core hook
-- [ ] Publish each fast private kernel as a plugin kernel row (own op where docs/OPS.md has none) so the engine's selector picks it
+- [ ] Fresh handcrafted baseline on 2.5.0 with per-architecture replay hashes
+- [ ] Delete the helper's block-FP8 expert weight path: the engine refuses that format at 2.5.0 (arch/common/rad_block_moe_q.h, linear_refuse_retired). E4M3 activations, scales and KV stay
+- [ ] W4NL64 many-row kernels as a helper-only plugin row (RUM25); delete the private launches
+- [ ] Measured row tunable for the form crossover; delete rad46_rows_policy.h
+- [ ] W4 small-row forms as rows; delete select_gemv and launch_gemv W4 cases
+- [ ] Gated quantiser, gather and reduce on native or plugin ops where order and rounding match
+- [ ] Resolve rows by the registry and declared shapes; delete name lookup and the hand-kept format list
+- [ ] Device-selected weight tables in the shared executor; delete the Runner's private expert path (takes over what RUM19 had left)
+- [ ] DeepSeek hand-off types and layout derived from the graph
+- [ ] Extension inventory (including rad0045 route replay, rad0046 retained rows, rad0054 FP8 prefill rows as plugin candidates); reduce the hand-off patch to generic lifecycle hooks
 
 ## Detailed Solution & Technical Design
 
@@ -102,6 +103,8 @@ Outside extension points today (starting list for the inventory, checked against
 
 2026-12-06 design review verdict: proceed with a helper-isolated row; making it engine-visible needs full op semantics first. Host-side bring-up, admission, placement, per-step participation, fault interrupt and shutdown cannot be kernel rows.
 
+2026-12-06 re-plan: RUM19's remaining execution work moves here. The FP8 migration step of the earlier slice order is replaced by deletion.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -110,3 +113,4 @@ Outside extension points today (starting list for the inventory, checked against
 - 2026-12-05T12:24:56.829087+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-05T15:52:46.741188+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T22:34:25.101613+00:00 (updated-by): Updated: section:detailed_solution, section:notes
+- 2026-12-05T23:03:39.891976+00:00 (updated-by): Updated: section:steps, section:notes
