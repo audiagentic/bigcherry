@@ -12,7 +12,8 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all  # noqa: E402
-from _vtp_promotion_support import CANDIDATE_COMMIT, load_patch_files, seed_pinned_paths  # noqa: E402
+from _vtp_promotion_support import (CANDIDATE_COMMIT, load_patch_files, seed_pinned_paths,
+                                   serving_chain_to)  # noqa: E402
 from test_vtp14_n1_rank_code_selection import radiance_checkout  # noqa: E402
 
 PACKAGE = "rad0076_tier_kernels_per_rank"
@@ -24,9 +25,8 @@ class TierKernelRankTests(unittest.TestCase):
         checkout = radiance_checkout()
         if checkout is None:
             raise unittest.SkipTest("set RADIANCE_SRC to a checkout with the pinned Radiance commit")
-        recipes = tomllib.loads((REPO / "engines/radiance/recipes.toml").read_text())
-        serving = [n for n in recipes["patch-set"]["serving-core"]["patches"] if n != PACKAGE]
-        groups = [(name, load_patch_files(name)) for name in serving + [PACKAGE]]
+        # the production order up to this patch: later tier patches require it and anchor on its text
+        groups = [(name, load_patch_files(name)) for name in serving_chain_to(PACKAGE)]
         cls.files = groups[-1][1]
         cls.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
         cls.root = Path(cls.tmp.name) / "radiance"

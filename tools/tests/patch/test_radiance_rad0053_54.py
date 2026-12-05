@@ -118,7 +118,8 @@ class RetainedKVTests(unittest.TestCase):
             cxx = shutil.which("c++")
             if cxx is None:
                 self.skipTest("a C++ compiler is required for the registry checks")
-            command = [cxx, "-std=c++17", "-I", str(root / "abi"), str(root / "libr4d/r4d_rows.cpp")]
+            command = [cxx, "-std=c++17", "-I", str(root / "abi"), "-I", str(root / "kernelcommon"),
+                       str(root / "libr4d/r4d_rows.cpp")]
             subprocess.run([*command, "-fsyntax-only"], check=True)
             rows = subprocess.check_output([*command, "-E", "-P"], text=True)
 
