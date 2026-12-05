@@ -26,3 +26,8 @@ See README.md.
 The diagnostic patch now depends on the ABI44 B16/V4 implementation ending at rad0053. The packed cases use opaque byte tensors and preserve the Flash-Next QSA numerical, split, mixed-step and gate fold matrix. The `bf16_i8_rows` case checks the fourteen B16 int8 registrations in this base, including the additional fused store and Hadamard rows.
 
 The patch applies and reapplies to the composed Radiance 2.2.0 source at `b6b8751cccb0e834a13ae9e5afca824ee9a487aa`. The patched C++20 selftest passes syntax checking and `bc_kv_layout_diagnostic_test` passes under GCC 14 with `NDEBUG` enabled. The historical gfx1100 results above cover the earlier base. Device execution on Radiance 2.2 remains pending.
+
+## Radiance 2.5.0
+
+Re-fitted: upstream's fused gate+quantiser case now takes the query-head count (`nq`), so the 6-head fold uses it. The
+host descriptor test no longer asserts an ABI version number. Not compiled into a device build or run on a card since.
