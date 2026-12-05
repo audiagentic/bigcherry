@@ -14,7 +14,7 @@ three-rank launch. Equal links give equal weights and keep the even split exactl
 (R4D_AR8_MIN_ELEMS_DEFAULT) stay even, so decode is unchanged.
 
 libr3 (gfx1100) is generated from this libr4d source, so both libraries of a mixed world derive the one table; the
-weights come from the shared rendezvous (rad0017) after a barrier. Source-pinned to radiance v1.17.0 (19d4e8fe).
+weights come from the shared rendezvous (rad0017) after a barrier. Source-pinned to radiance v2.5.0 (e96d7d3f).
 """
 from __future__ import annotations
 
@@ -56,29 +56,47 @@ ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="
     _edit(
         "ts3w-launch",
         "    if (c.in->world != 3) return RAD_E_SHAPE;\n"
-        "    if (c.numel > R4D_AR_TWOSHOT_WIDE_MAX_ELEMS) return RAD_E_SHAPE;\n"
-        "    const long words16 = c.numel * c.in->esize / 16;\n"
-        "    if (words16 < c.in->world) return RAD_E_SHAPE;\n"
-        "    const long sh_max = (words16 + c.in->world - 1) / c.in->world;\n"
-        "    if (2 * sh_max * 16 > c.in->slot_bytes) return RAD_E_SCRATCH;\n"
-        "    const ArInst* in = c.in;\n"
-        "    traffic_twoshot(c.in, c.numel, nullptr, kTrTwoShot);\n"
-        "    R4D_TRY(\"ar_twoshot_3rank_exact\",\n"
-        "        r4d_ar_twoshot_3rank_exact(in->peer_scratch[0], in->peer_scratch[1],\n",
+        "    if (c.numel > RAD_AR_SYM(AR_TWOSHOT_WIDE_MAX_ELEMS)) return RAD_E_SHAPE;\n"
+        "    const long words16 = c.numel * c.in->esize / 16;\n",
         "    if (c.in->world != 3) return RAD_E_SHAPE;\n"
-        "    if (c.numel > R4D_AR_TWOSHOT_WIDE_MAX_ELEMS) return RAD_E_SHAPE;\n"
-        "    /* BC_VTP14_TS3W_LAUNCH (rad0021): the settled link weights, or the even split. */\n"
+        "    if (c.numel > RAD_AR_SYM(AR_TWOSHOT_WIDE_MAX_ELEMS)) return RAD_E_SHAPE;\n"
+        "#if RAD_AR_EXTENDED\n"
+        "    /* BC_VTP14_TS3W_LAUNCH (rad0021): the settled link weights, or the even split. The libraries without\n"
+        "     * the weighted wrapper keep upstream's body below. */\n"
         "    const int* weights = ar8_weights_for(c.in, c.numel);\n"
         "    const long words16 = c.numel * c.in->esize / 16;\n"
         "    if (!weights && words16 < c.in->world) return RAD_E_SHAPE;\n"
-        "    long off[R4D_MAX_RANKS + 1];\n"
-        "    const long sh_max = r4d_ar_shard_table(words16, c.in->world, weights, off);\n"
+        "    long off[RAD_AR_SYM(MAX_RANKS) + 1];\n"
+        "    const long sh_max = RAD_AR_FN(ar_shard_table)(words16, c.in->world, weights, off);\n"
         "    if (2 * sh_max * 16 > c.in->slot_bytes) return RAD_E_SCRATCH;\n"
         "    const ArInst* in = c.in;\n"
         "    traffic_twoshot(c.in, c.numel, weights, kTrTwoShot);\n"
-        "    R4D_TRY(\"ar_twoshot_3rank_exact\",\n"
-        "        r4d_ar_twoshot_3rank_exact_w(weights, in->peer_scratch[0], in->peer_scratch[1],\n",
+        "    RAD_AR_TRY(\"ar_twoshot_3rank_exact\",\n"
+        "        RAD_AR_FN(ar_twoshot_3rank_exact_w)(weights, in->peer_scratch[0], in->peer_scratch[1],\n"
+        "                                   in->peer_flags[0], in->peer_flags[1],\n"
+        "                                   in->my_scratch, in->my_flags, in->my_seq, in->slot16,\n"
+        "                                   c.inp, c.out, c.numel, in->dtype, in->rank,\n"
+        "                                   (long)(uintptr_t)s, c.nblocks, c.nthreads, c.drain, c.acq,\n"
+        "                                   c.pub));\n"
+        "    return RAD_OK;\n"
+        "#else\n"
+        "    const long words16 = c.numel * c.in->esize / 16;\n",
         guard="BC_VTP14_TS3W_LAUNCH",
+    ),
+    _edit(
+        "ts3w-launch-end",
+        "                                   c.pub));\n"
+        "    return RAD_OK;\n"
+        "}\n"
+        "\n"
+        "extern \"C\" int RAD_AR_FN(rad_ar_twoshot_4rank_exact)",
+        "                                   c.pub));\n"
+        "    return RAD_OK;\n"
+        "#endif /* BC_VTP14_TS3W_END (rad0021) */\n"
+        "}\n"
+        "\n"
+        "extern \"C\" int RAD_AR_FN(rad_ar_twoshot_4rank_exact)",
+        guard="BC_VTP14_TS3W_END",
     ),
     _edit(
         "ts3w-log",
@@ -99,7 +117,7 @@ ENTRY_OWNED = FilePatch(
     edits=tuple(e for e in ENTRY.edits if e.id in _LIFECYCLE_EDIT_IDS),
 )
 ENTRY = FilePatch(
-    path="libr4d/r4d_ar_entry.hip", language="none",
+    path="kernelcommon/rad_ar_entry.h", language="none",
     description="Unmoved all-reduce launcher attachment",
     edits=tuple(e for e in ENTRY.edits if e.id not in _LIFECYCLE_EDIT_IDS),
 )
