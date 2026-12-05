@@ -148,7 +148,7 @@ __global__ void lane_route_count(
     const r3::moe_shm::Route* route, r3::moe_shm::Request* q,
     const uint16_t* runtime_slots,
     uint32_t rank, uint32_t sequence, uint32_t max_rows, uint32_t layers, uint32_t experts,
-    uint32_t* counts, int32_t* flat, uint16_t* ew, LaneShape shape) {
+    uint32_t* counts, int32_t* flat, float* ew, LaneShape shape) {
     using namespace r3::moe_shm;
     const uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
     if (!lane_request_valid(q, rank, sequence, max_rows, layers, shape) ||
@@ -167,7 +167,7 @@ __global__ void lane_route_count(
     }
     const uint32_t f = (uint32_t)r.token * shape.top_k + r.slot;
     flat[i] = (int32_t)f;
-    ew[f] = r.weight_bf16;
+    ew[f] = r.weight;
     atomicAdd(counts + (uint32_t)es, 1u);
 }
 
@@ -227,7 +227,7 @@ __global__ __launch_bounds__(N) void lane_front_small(
     const r3::moe_shm::Route* route, r3::moe_shm::Request* q, const DeviceLayerTables* layers_table,
     const uint16_t* runtime_slots, const uint4* src_q, const uint4* src_s, uint4* dst_q, uint4* dst_s, uint64_t* stats,
     uint32_t rank, uint32_t sequence, uint32_t max_rows, uint32_t layers, uint32_t routes_cap,
-    uint32_t experts, int32_t* off, int32_t* sorted, int32_t* inv, uint16_t* ew,
+    uint32_t experts, int32_t* off, int32_t* sorted, int32_t* inv, float* ew,
     void** guc0, void** gus0, void** dnc0, void** dns0, void** guc1, void** gus1, void** dnc1, void** dns1, LaneShape shape) {
     using namespace r3::moe_shm;
     constexpr uint32_t n = N;
@@ -300,7 +300,7 @@ __global__ __launch_bounds__(N) void lane_front_small(
                 const uint32_t f = (uint32_t)r.token * shape.top_k + r.slot;
                 r_f[t] = (int32_t)f;
                 r_es[t] = es;
-                ew[f] = r.weight_bf16;
+                ew[f] = r.weight;
                 atomicAdd(&s_cnt[es], 1u);
             }
         }

@@ -49,6 +49,7 @@ static const RadParamSpec kAddParams[] = {
     {"M", RAD_P_INT, RAD_REQUIRED},
     {"n", RAD_P_INT, RAD_REQUIRED},
     {"top_k", RAD_P_INT, RAD_REQUIRED},
+    {"gate_sigmoid", RAD_P_INT, RAD_REQUIRED},   /* 1: sigmoid of `shared_gate`; 0 (ungated shared expert): the value as is */
 };
 static const RadOperandSpec kAddOperands[] = {
     {"sorted", RAD_OPD_IN, 0},
@@ -157,11 +158,16 @@ __global__ void mailbox_stage_kernel(
  * overwritable rank cell (AQL tape arguments are immutable across plays). */
 using r3::mailbox_completion::published_ticket_offset;
 
+/* The router weights in the dtype the graph declares: f32 (a sigmoid router) or bf16. */
+__device__ __forceinline__ float router_weight(const void* ew, uint32_t ew_f32, uint64_t i) {
+    return ew_f32 ? static_cast<const float*>(ew)[i] : __uint_as_float((uint32_t)static_cast<const uint16_t*>(ew)[i] << 16);
+}
+
 __global__ void mailbox_publish_kernel(
     uint8_t* base, const uint8_t* owner0, const uint8_t* owner1, const R3MoeOwnerBinding* bindings,
     const StepTicket* ticket_cell, ConsumptionStamp* stamps, uint32_t capacity,
     uint32_t* sequence, uint32_t* published, uint32_t rank,
-    uint32_t helpers, int32_t* ids, const uint16_t* ew, uint32_t* heat,
+    uint32_t helpers, int32_t* ids, const void* ew, uint32_t ew_f32, uint32_t* heat,
     const uint8_t* aq, const uint8_t* aq_base,
     uint32_t layer, uint32_t rows, uint32_t hidden, uint32_t top_k,
     int32_t expert_base, uint32_t n_expert, uint32_t max_rows,
@@ -265,8 +271,9 @@ __global__ void mailbox_publish_kernel(
                 const uint32_t p = atomicAdd(&nr, 1u);
                 route[p].token = (int32_t)(i / top_k);
                 route[p].expert = le;
-                route[p].weight_bf16 = ew[i];
+                route[p].weight = router_weight(ew, ew_f32, i);
                 route[p].slot = (uint16_t)(i % top_k);
+                route[p].reserved = 0;
             }
             if (role.mask_local) ids[i] = -1;
         }
@@ -515,7 +522,7 @@ __global__ void mailbox_mask_ref_kernel(
 __global__ void mailbox_route_mark_kernel(
     uint8_t* base, const uint32_t* sequence,
     const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
-    const uint16_t* ew, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k) {
+    const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k) {
     Header* h = reinterpret_cast<Header*>(base);
     /* The four immutable ticket words are L2-resident from publish, and
      * independent threads can decode them. No per-block LDS exchange/barrier.
@@ -547,7 +554,7 @@ __global__ void mailbox_route_mark_kernel(
             const uint32_t flat = (uint32_t)r.token * top_k + r.slot;
             /* Publish generated this Route from the ticket-selected bitmap;
              * route-mark only checks its identity and router-weight integrity. */
-            if (r.weight_bf16 != ew[flat]) __builtin_trap();
+            if (__float_as_uint(r.weight) != __float_as_uint(router_weight(ew, ew_f32, flat))) __builtin_trap();
             if (atomicCAS(rmask + flat, 0u, k + 1u) != 0u) __builtin_trap();   /* two routes for one slot */
         }
     }
@@ -567,8 +574,8 @@ __global__ void mailbox_route_mark_kernel(
  * late-publish schedule. */
 __global__ void mailbox_add_rows_kernel(
     uint8_t* base, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
-    const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const uint16_t* ew,
-    const uint16_t* shared, const uint16_t* shared_gate, uint16_t* out,
+    const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const void* ew, uint32_t ew_f32,
+    const uint16_t* shared, const uint16_t* shared_gate, uint32_t gate_sigmoid, uint16_t* out,
     const uint16_t* mask_ref, uint32_t mask_only,
     uint32_t rows, uint32_t hidden, uint32_t top_k) {
     const uint32_t token = blockIdx.x;
@@ -627,7 +634,7 @@ __global__ void mailbox_add_rows_kernel(
     float gate = 0.0f;
     if (shared) {
         const float v = bf16_to_f32(shared_gate[token]);
-        gate = 1.0f / (1.0f + __expf(-v));
+        gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;   /* ungated: the plane holds the factor itself */
     }
     for (uint32_t col = threadIdx.x; col < hidden; col += blockDim.x) {
         float acc = 0.0f;
@@ -639,7 +646,8 @@ __global__ void mailbox_add_rows_kernel(
             } else if (local_index[slot] >= 0) {
                 src = down + (uint64_t)(uint32_t)local_index[slot] * hidden;
             }
-            if (src) acc += bf16_to_f32(ew[flat]) * bf16_to_f32(src[col]);
+            /* fmaf as the engine's f32 gather does; a bf16 x bf16 product is exact in f32, so the bits do not change there */
+            if (src) acc = fmaf(router_weight(ew, ew_f32, flat), bf16_to_f32(src[col]), acc);
         }
         /* Host-mapped and rewritten every request by the helpers: read past the caches. */
         if (use_combined) {
@@ -685,7 +693,7 @@ __global__ void mailbox_inject_init_kernel(uint32_t* next, const int32_t* eoff, 
  * sum is not). */
 __global__ void mailbox_inject_kernel(
     uint8_t* base, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers, uint32_t consumer,
-    const uint32_t* rmask, int32_t* sorted, uint16_t* down, uint16_t* ew, uint32_t* next,
+    const uint32_t* rmask, int32_t* sorted, uint16_t* down, void* ew, uint32_t ew_f32, uint32_t* next,
     uint32_t rows, uint32_t hidden, uint32_t top_k) {
     const uint32_t token = blockIdx.x;
     if (token >= rows) return;
@@ -706,7 +714,8 @@ __global__ void mailbox_inject_kernel(
             if (p >= cap) __builtin_trap();   /* every injected slot is a masked one, so a spare row always exists */
             const uint32_t flat = token * top_k + (uint32_t)s;
             sorted[p] = (int32_t)flat;
-            ew[flat] = kInjectWeightBf16;
+            if (ew_f32) static_cast<float*>(ew)[flat] = 1.0f;
+            else static_cast<uint16_t*>(ew)[flat] = kInjectWeightBf16;
             row_of[k] = p;
             any = 1;
         }
@@ -727,7 +736,7 @@ __global__ void mailbox_inject_kernel(
  * helpers' returned rows with the same weighted sum over the engine's own rows for those slots. */
 __global__ void mailbox_shadow_rows_kernel(
     uint8_t* base, const uint32_t* sequence, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
-    const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const uint16_t* ew,
+    const int32_t* inv, const uint32_t* rmask, const uint16_t* down, const void* ew, uint32_t ew_f32,
     uint32_t rows, uint32_t hidden, uint32_t top_k,
     R3MoeShadowLayerStats* stats, R3MoeShadowFirst* first) {
     const uint32_t token = blockIdx.x;
@@ -768,7 +777,7 @@ __global__ void mailbox_shadow_rows_kernel(
         for (uint32_t slot = 0; slot < top_k; ++slot) {
             const uint32_t flat = token * top_k + slot;
             if (!rmask[flat]) continue;
-            ref += bf16_to_f32(ew[flat]) * bf16_to_f32(down[(uint64_t)(uint32_t)inv[flat] * hidden + col]);
+            ref = fmaf(router_weight(ew, ew_f32, flat), bf16_to_f32(down[(uint64_t)(uint32_t)inv[flat] * hidden + col]), ref);
         }
         ref = bf16_to_f32(f32_to_bf16_rn(ref));
         float hv = 0.0f;
@@ -948,6 +957,8 @@ int mailbox_init(const RadParam* params, int n_params, int rank, int world_size,
     return RAD_OK;
 }
 
+bool router_weight_dtype(uint32_t dtype) { return dtype == RAD_BF16 || dtype == RAD_F32; }
+
 int publish_launch(const RadArgs* a, RadStream stream) {
     if (!a || !a->instance || !stream || a->n_t != 6) return RAD_E_INVAL;
     auto* d = static_cast<R3MoeMailboxDevice*>(a->instance);
@@ -981,7 +992,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     if (a->t[0].shape[1] != top_k || a->t[1].shape[1] != top_k) return reject("ids/weights width is not top_k");
     if (a->t[2].shape[1] != hidden || a->t[3].shape[1] != hidden || a->t[5].shape[1] != hidden) return reject("an activation width is not hidden");
     if (a->t[4].shape[1] != (bf16_input ? hidden : hidden / kActGroup)) return reject("scale plane width is not hidden / group");
-    if (a->t[0].dtype != RAD_I32 || a->t[1].dtype != RAD_BF16 || a->t[2].dtype != RAD_BF16 || a->t[3].dtype != (bf16_input ? RAD_BF16 : RAD_F8E4M3) ||
+    if (a->t[0].dtype != RAD_I32 || !router_weight_dtype(a->t[1].dtype) || a->t[2].dtype != RAD_BF16 || a->t[3].dtype != (bf16_input ? RAD_BF16 : RAD_F8E4M3) ||
         a->t[4].dtype != (bf16_input ? RAD_BF16 : RAD_F32) || a->t[5].dtype != (bf16_input ? RAD_BF16 : RAD_F8E4M3))
         return reject("operand dtypes");
     for (int i = 0; i < 6; ++i)
@@ -1021,7 +1032,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
                        d->ticket, d->stamps, d->consumed_capacity,
                        d->sequence, d->published, d->rank,
                        d->helpers, static_cast<int32_t*>(a->t[0].data),
-                       static_cast<const uint16_t*>(a->t[1].data), d->heat,
+                       a->t[1].data, a->t[1].dtype == RAD_F32, d->heat,
                        static_cast<const uint8_t*>(a->t[3].data),
                        static_cast<const uint8_t*>(a->t[5].data),
                        (uint32_t)layer, (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k,
@@ -1063,7 +1074,7 @@ int mask_ref_launch(const RadArgs* a, RadStream stream) {
 }
 
 /* Wait for the helper, then build the step's slot maps (see mailbox_route_mark_kernel). */
-int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, const uint16_t* ew,
+int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, const RadTensor& ew,
                 uint32_t rows, uint32_t hidden, uint32_t top_k) {
     const uint32_t slots = rows * top_k;
     hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
@@ -1073,7 +1084,7 @@ int launch_maps(R3MoeMailboxDevice* d, RadStream stream, const int32_t* sorted, 
         return RAD_E_DEVICE;
     hipLaunchKernelGGL(mailbox_route_mark_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
-                       d->sequence, d->published, d->rank, d->world, d->helpers, ew, d->rmask, rows, hidden, top_k);
+                       d->sequence, d->published, d->rank, d->world, d->helpers, ew.data, ew.dtype == RAD_F32, d->rmask, rows, hidden, top_k);
     hipLaunchKernelGGL(r3_mailbox_inverse::mailbox_inverse_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
                        (hipStream_t)stream, sorted, d->inv, slots);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
@@ -1084,13 +1095,14 @@ int add_launch(const RadArgs* a, RadStream stream) {
     auto* d = static_cast<R3MoeMailboxDevice*>(a->instance);
     const long long hidden = geti(a, "n");
     const long long top_k = geti(a, "top_k");
+    const long long gate_sigmoid = geti(a, "gate_sigmoid");
     const long long rows = a->t[5].rank > 0 ? a->t[5].shape[0] : 0;
     const bool has_shared = a->t[3].data || a->t[4].data;
     const bool ok = rows > 0 && rows <= (long long)d->max_rows &&
         hidden == (long long)d->hidden && top_k == (long long)d->top_k &&
         a->t[0].data && a->t[1].data && a->t[2].data && a->t[5].data &&
         a->t[0].dtype == RAD_I32 && a->t[1].dtype == RAD_BF16 &&
-        a->t[2].dtype == RAD_BF16 && a->t[5].dtype == RAD_BF16 &&
+        router_weight_dtype(a->t[2].dtype) && a->t[5].dtype == RAD_BF16 &&
         a->t[0].rank >= 1 && a->t[1].rank >= 2 && a->t[2].rank >= 2 &&
         a->t[5].rank >= 2 && a->t[0].shape[0] >= rows * top_k &&
         a->t[1].shape[0] >= rows * top_k && a->t[1].shape[1] == hidden &&
@@ -1105,20 +1117,19 @@ int add_launch(const RadArgs* a, RadStream stream) {
         rad_tensor_is_contiguous(&a->t[2]) && rad_tensor_is_contiguous(&a->t[5]) &&
         (!has_shared || (rad_tensor_is_contiguous(&a->t[3]) &&
                          rad_tensor_is_contiguous(&a->t[4]))) &&
-        (!d->mask_only || d->mask_ref);
+        (!d->mask_only || d->mask_ref) && (gate_sigmoid == 0 || gate_sigmoid == 1);
     if (!ok) return RAD_E_SHAPE;
 
-    if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data),
-                    static_cast<const uint16_t*>(a->t[2].data),
+    if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data), a->t[2],
                     (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k) != RAD_OK)
         return RAD_E_DEVICE;
     hipLaunchKernelGGL(mailbox_add_rows_kernel, dim3((uint32_t)rows), dim3(256), sizeof(uint32_t) * d->helpers,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
                        d->published, d->rank, d->world, d->helpers, d->inv, d->rmask,
                        static_cast<const uint16_t*>(a->t[1].data),
-                       static_cast<const uint16_t*>(a->t[2].data),
+                       a->t[2].data, a->t[2].dtype == RAD_F32,
                        static_cast<const uint16_t*>(a->t[3].data),
-                       static_cast<const uint16_t*>(a->t[4].data),
+                       static_cast<const uint16_t*>(a->t[4].data), (uint32_t)gate_sigmoid,
                        static_cast<uint16_t*>(a->t[5].data),
                        d->mask_ref, d->mask_only,
                        (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k);
@@ -1150,7 +1161,7 @@ int inject_launch(const RadArgs* a, RadStream stream) {
         hidden == (long long)d->hidden && top_k == (long long)d->top_k && n_expert > 0 &&
         n_expert <= (long long)d->experts && d->inject_next &&
         a->t[0].data && a->t[1].data && a->t[2].data && a->t[3].data &&
-        a->t[0].dtype == RAD_I32 && a->t[1].dtype == RAD_BF16 && a->t[2].dtype == RAD_BF16 && a->t[3].dtype == RAD_I32 &&
+        a->t[0].dtype == RAD_I32 && a->t[1].dtype == RAD_BF16 && router_weight_dtype(a->t[2].dtype) && a->t[3].dtype == RAD_I32 &&
         a->t[0].rank >= 1 && a->t[0].shape[0] >= rows * top_k &&
         a->t[1].rank >= 2 && a->t[1].shape[0] >= rows * top_k && a->t[1].shape[1] == hidden &&
         a->t[2].rank >= 2 && a->t[2].shape[0] == rows && a->t[2].shape[1] == top_k &&
@@ -1178,14 +1189,14 @@ int inject_launch(const RadArgs* a, RadStream stream) {
     hipLaunchKernelGGL(mailbox_route_mark_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
                        d->sequence, d->published, d->rank, d->world, d->helpers,
-                       static_cast<const uint16_t*>(a->t[2].data), d->rmask, (uint32_t)rows, (uint32_t)hidden,
+                       a->t[2].data, a->t[2].dtype == RAD_F32, d->rmask, (uint32_t)rows, (uint32_t)hidden,
                        (uint32_t)top_k);
     hipLaunchKernelGGL(mailbox_inject_init_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
                        d->inject_next, static_cast<const int32_t*>(a->t[3].data), (uint32_t)n_expert, d->published, d->slots);
     hipLaunchKernelGGL(mailbox_inject_kernel, dim3((uint32_t)rows), dim3(256), sizeof(uint32_t) * d->helpers, (hipStream_t)stream,
                        static_cast<uint8_t*>(d->mailbox), d->published, d->rank, d->world, d->helpers, consumer,
                        d->rmask, static_cast<int32_t*>(a->t[0].data), static_cast<uint16_t*>(a->t[1].data),
-                       static_cast<uint16_t*>(a->t[2].data), d->inject_next,
+                       a->t[2].data, a->t[2].dtype == RAD_F32, d->inject_next,
                        (uint32_t)rows, (uint32_t)hidden, (uint32_t)top_k);
     /* after every reader of the helper planes: the consumption records, as the add's */
     hipLaunchKernelGGL(mailbox_add_finish_kernel, dim3(1), dim3(d->finish_threads), 0, (hipStream_t)stream,
@@ -1206,7 +1217,7 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
         !a->t[0].data || !a->t[1].data || a->t[0].dtype != RAD_I32 ||
         a->t[1].dtype != RAD_BF16 || a->t[1].rank < 2 ||
         a->t[1].shape[1] != hidden || !rad_tensor_is_contiguous(&a->t[0]) ||
-        !rad_tensor_is_contiguous(&a->t[1]) || !a->t[2].data || a->t[2].dtype != RAD_BF16 ||
+        !rad_tensor_is_contiguous(&a->t[1]) || !a->t[2].data || !router_weight_dtype(a->t[2].dtype) ||
         !rad_tensor_is_contiguous(&a->t[2]))
         return RAD_E_SHAPE;
     const long long slots = a->t[1].shape[0];
@@ -1214,8 +1225,7 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
         return RAD_E_SHAPE;
     const uint32_t rows = (uint32_t)(slots / top_k);
 
-    if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data),
-                    static_cast<const uint16_t*>(a->t[2].data), rows, (uint32_t)hidden,
+    if (launch_maps(d, stream, static_cast<const int32_t*>(a->t[0].data), a->t[2], rows, (uint32_t)hidden,
                     (uint32_t)top_k) != RAD_OK)
         return RAD_E_DEVICE;
     hipLaunchKernelGGL(mailbox_add_tail_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
@@ -1224,7 +1234,7 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
                        (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
                        d->sequence, d->published, d->rank, d->world, d->helpers, d->inv, d->rmask,
                        static_cast<const uint16_t*>(a->t[1].data),
-                       static_cast<const uint16_t*>(a->t[2].data),
+                       a->t[2].data, a->t[2].dtype == RAD_F32,
                        rows, (uint32_t)hidden, (uint32_t)top_k,
                        d->shadow_stats, d->shadow_first);
     /* This is after every true output-plane reader and (for combined steps)

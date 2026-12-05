@@ -154,7 +154,7 @@ int main() {
             check(w.d_act.bytes == cap * H * 2 && w.d_flat.bytes == routes * 4 &&
                   w.d_sorted.bytes == routes * 4 && w.d_off.bytes == (E + 1) * 4,
                   "activations and routing allocations");
-            check(w.d_ew.bytes == routes * 2 && w.d_inv.bytes == routes * 4 &&
+            check(w.d_ew.bytes == routes * 4 && w.d_inv.bytes == routes * 4 &&
                   w.d_aq.bytes == cap * H && w.d_as.bytes == cap * (H / G) * 4,
                   "route weights and quantised activations");
             check(w.d_gu.bytes == routes * 2 * I * 2 && w.d_mid.bytes == routes * I &&

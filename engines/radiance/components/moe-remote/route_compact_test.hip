@@ -52,7 +52,7 @@ __global__ void ref_kernel(uint32_t n_cand, uint32_t top_k, Route* route, uint32
         const uint32_t p = atomicAdd(&nr, 1u);
         route[p].token = (int32_t)(i / top_k);
         route[p].expert = le;
-        route[p].weight_bf16 = ew[i];
+        route[p].weight = __uint_as_float((uint32_t)ew[i] << 16);
         route[p].slot = (uint16_t)(i % top_k);
         if (clear) ids[i] = -1;
     }
@@ -71,11 +71,12 @@ struct Dev {
     int32_t* ids; uint16_t* ew; uint8_t* own; Route* route; uint32_t* count;
 };
 
-using Key = std::tuple<int32_t, int32_t, uint16_t, uint16_t>;
+using Key = std::tuple<int32_t, int32_t, uint32_t, uint16_t>;
 
+static uint32_t wbits(float w) { uint32_t u; std::memcpy(&u, &w, 4); return u; }
 static std::vector<Key> keys(const std::vector<Route>& r, uint32_t n) {
     std::vector<Key> k;
-    for (uint32_t i = 0; i < n; ++i) k.emplace_back(r[i].token, r[i].expert, r[i].weight_bf16, r[i].slot);
+    for (uint32_t i = 0; i < n; ++i) k.emplace_back(r[i].token, r[i].expert, wbits(r[i].weight), r[i].slot);
     std::sort(k.begin(), k.end());
     return k;
 }
@@ -165,7 +166,7 @@ int main(int argc, char** argv) {
             const uint32_t i = (uint32_t)nr_[p].token * c.top_k + nr_[p].slot;
             const int32_t le = ids[i] - c.base;
             ok = i < n && !seen[i] && le == nr_[p].expert && le >= 0 && (uint32_t)le < c.n_expert && own[le] &&
-                 nr_[p].weight_bf16 == ew[i];
+                 wbits(nr_[p].weight) == (uint32_t)ew[i] << 16;
             if (ok) seen[i] = 1;
         }
         if (!ok) {

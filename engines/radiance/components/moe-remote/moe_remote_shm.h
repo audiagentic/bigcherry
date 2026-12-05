@@ -83,10 +83,11 @@ constexpr uint16_t kInjectWeightBf16 = 0x3F80;
 struct Route {
     int32_t token;       /* activation/result row to which this expert contribution belongs. */
     int32_t expert;      /* global expert id; addresses the .rad expert group directly. */
-    uint16_t weight_bf16;/* router weight exactly as supplied by the patch ABI. */
-    uint16_t slot;        /* original top-k slot; gather arithmetic is defined in slot order. */
+    float weight;        /* router weight. The graph's router gives it as bf16 or f32; bf16 widens to f32 exactly. */
+    uint16_t slot;       /* original top-k slot; gather arithmetic is defined in slot order. */
+    uint16_t reserved;
 };
-static_assert(sizeof(Route) == 12);
+static_assert(sizeof(Route) == 16);
 
 constexpr uint8_t kOwnerLocal = 0xff;
 

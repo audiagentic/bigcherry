@@ -31,7 +31,7 @@ __device__ inline void compact_routes(uint32_t n_cand, uint32_t top_k, uint32_t*
             const uint32_t p = span + (uint32_t)__popcll(mask & ((1ull << lane) - 1ull));
             route[p].token = (int32_t)(i / top_k);
             route[p].expert = le;
-            route[p].weight_bf16 = ew[i];
+            route[p].weight = __uint_as_float((uint32_t)ew[i] << 16);
             route[p].slot = (uint16_t)(i % top_k);
             if (clear) ids[i] = -1;
         }

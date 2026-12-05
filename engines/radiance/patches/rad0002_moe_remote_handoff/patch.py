@@ -753,7 +753,8 @@ struct BcMoeRemote {
         if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
         if (!publish && declare_publish(b, m, layer) < 0) return RAD_E_INVAL;
         add = RAD_OP(b, "moe_mailbox_add",
-                     RAD_PARAMS(RAD_INT("owner", bc_moe_remote_owner(gen)), RAD_RANGE("M", 1, c.rows), RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k)),
+                     RAD_PARAMS(RAD_INT("owner", bc_moe_remote_owner(gen)), RAD_RANGE("M", 1, c.rows), RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k),
+                                RAD_INT("gate_sigmoid", c.shared_ungated ? 0 : 1)),
                      RAD_NOWEIGHTS);
         if (add) {
             const rad_buf rd[5] = { w.sorted, w.edn, w.ew, w.sout, w.sgate };

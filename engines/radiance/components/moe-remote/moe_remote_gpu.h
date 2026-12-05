@@ -754,7 +754,7 @@ public:
         if (!fuse &&
             (!hip_ok(hipMemsetAsync(w.d_counts.p, 0, experts() * sizeof(uint32_t), w.stream),
                      "clear route counts") ||
-             !hip_ok(hipMemsetAsync(w.d_ew.p, 0, routes * sizeof(uint16_t), w.stream),
+             !hip_ok(hipMemsetAsync(w.d_ew.p, 0, routes * sizeof(float), w.stream),
                      "clear route weights") ||
              !hip_ok(hipMemsetAsync(w.d_sorted.p, 0xff, routes * sizeof(int32_t), w.stream),
                      "clear sorted routes") ||
@@ -816,7 +816,7 @@ public:
                                    static_cast<uint64_t*>(w.d_stats.p),
                                    rank, sequence, rows, model_.layers, routes,
                                    experts(), static_cast<int32_t*>(w.d_off.p), static_cast<int32_t*>(w.d_sorted.p),
-                                   static_cast<int32_t*>(w.d_inv.p), static_cast<uint16_t*>(w.d_ew.p),
+                                   static_cast<int32_t*>(w.d_inv.p), static_cast<float*>(w.d_ew.p),
                                    static_cast<void**>(w.gu_code[0].p), static_cast<void**>(w.gu_scale[0].p),
                                    static_cast<void**>(w.dn_code[0].p), static_cast<void**>(w.dn_scale[0].p),
                                    static_cast<void**>(w.gu_code[1].p), static_cast<void**>(w.gu_scale[1].p),
@@ -834,7 +834,7 @@ public:
                            rank, sequence, rows, model_.layers, experts(),
                            static_cast<uint32_t*>(w.d_counts.p),
                            static_cast<int32_t*>(w.d_flat.p),
-                           static_cast<uint16_t*>(w.d_ew.p), lane_shape_);
+                           static_cast<float*>(w.d_ew.p), lane_shape_);
         auto prefix = [&](auto block_n) {
             constexpr uint32_t N = decltype(block_n)::value;
             hipLaunchKernelGGL((lane_route_prefix<N>), dim3(1), dim3(N), 0, w.stream,
@@ -1180,13 +1180,13 @@ public:
             hipLaunchKernelGGL(lane_reduce_tokens_v, dim3(rows), block, 0, w.stream,
                                static_cast<const uint16_t*>(w.d_down.p),
                                static_cast<const int32_t*>(w.d_inv.p),
-                               static_cast<const uint16_t*>(w.d_ew.p),
+                               static_cast<const float*>(w.d_ew.p),
                                dst, rows, shape_.hidden, poison_, lane_shape_, chunks);
         else
             hipLaunchKernelGGL(lane_reduce_tokens, dim3(rows), block, 0, w.stream,
                                static_cast<const uint16_t*>(w.d_down.p),
                                static_cast<const int32_t*>(w.d_inv.p),
-                               static_cast<const uint16_t*>(w.d_ew.p),
+                               static_cast<const float*>(w.d_ew.p),
                                dst, rows, shape_.hidden, poison_, lane_shape_, chunks);
         if (!hip_ok(hipGetLastError(), "lane reduce tokens")) return -EIO;
 
@@ -1398,7 +1398,7 @@ private:
                 route.expert < 0 || uint32_t(route.expert) >= experts() || !views[size_t(route.expert)].live) return -EINVAL;
             const size_t j = size_t(route.token) * shape_.top_k + route.slot;
             if (n.ids[j] != -1) return -EINVAL;
-            n.ids[j] = route.expert; n.weights[j] = route.weight_bf16;
+            n.ids[j] = route.expert; n.weights[j] = route.weight;
         }
         if (n.executor->rebind(borrowed) != RAD_OK) return -EIO;
         auto dev_at = [&](const void* p) { return static_cast<uint8_t*>(device_map) +
@@ -1426,7 +1426,7 @@ private:
     struct NativeLane {
         std::unique_ptr<r3::NativeHelperExecutor> executor;
         std::vector<int32_t> ids;
-        std::vector<uint16_t> weights;
+        std::vector<float> weights;
     };
     rad::Registry native_registry_;
     std::vector<NativeLane> native_lanes_;
@@ -2135,7 +2135,7 @@ private:
         };
         if (!scratch_need(gather_,
                           { tensor(w.d_down.p, RAD_BF16, {routes, shape_.hidden}),
-                            tensor(w.d_ew.p, RAD_BF16, {rows, shape_.top_k}),
+                            tensor(w.d_ew.p, RAD_F32, {rows, shape_.top_k}),
                             tensor(w.d_sorted.p, RAD_I32, {routes}),
                             absent(), absent(), tensor(w.d_act.p, RAD_BF16, {rows, shape_.hidden}) },
                           mp, &need))

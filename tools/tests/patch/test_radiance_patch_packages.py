@@ -106,7 +106,7 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 PIN_BLOBS = {
     RAD0002: {
         "abi/bc_moe_remote.h": (None, "d22a40d"),
-        "arch/common/bc_moe_remote_block.h": (None, "546c989"),
+        "arch/common/bc_moe_remote_block.h": (None, "f54031b"),
         "arch/common/rad_arch.h": ("2f976c8", "1137850"),
         "arch/common/rad_block_hc.h": ("4819e74", "9eede15"),
         "arch/common/rad_block_moe_q.h": ("c68a664", "c7e432c"),
@@ -394,6 +394,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
             block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_mailbox_publish", block)
             self.assertIn("moe_mailbox_add", block)
+            self.assertIn('RAD_INT("gate_sigmoid", c.shared_ungated ? 0 : 1)', block)
             self.assertIn("moe_mailbox_inject", block)
             self.assertIn("return m.ar_out_take != kArOutNorm && active(T) && !fused(m, T);", block)
             self.assertIn("inline int64_t bc_moe_remote_fuse_rows(const Geom& g) { return 1 + (g.max_spec > 0 ? g.max_spec : 0); }",
@@ -714,7 +715,7 @@ int main() {
         self.assertIn('{"shared_gate", RAD_OPD_IN, 1}', ops)
         self.assertIn('{"out", RAD_OPD_OUT, 0}', ops)
         self.assertIn('for (uint32_t slot = 0; slot < top_k; ++slot)', ops)
-        self.assertIn('if (src) acc += bf16_to_f32(ew[flat]) * bf16_to_f32(src[col]);', ops)
+        self.assertIn('if (src) acc = fmaf(router_weight(ew, ew_f32, flat), bf16_to_f32(src[col]), acc);', ops)
         self.assertIn('acc += bf16_to_f32(__builtin_nontemporal_load(result + col))', ops)
         self.assertIn('const uint16_t gathered = f32_to_bf16_rn(acc);', ops)
         self.assertIn(
@@ -728,7 +729,8 @@ int main() {
         self.assertIn('hipMalloc mask-only engine rows', hook)
         self.assertIn('"moe_mailbox_mask_ref"', ops)
         self.assertIn('if (mask_only == 1u) src = mask_ref + (uint64_t)flat * hidden;', ops)
-        self.assertIn('r.weight_bf16 != ew[flat]', ops)
+        self.assertIn('__float_as_uint(r.weight) != __float_as_uint(router_weight(ew, ew_f32, flat))', ops)
+        self.assertIn('gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;', ops)
         self.assertIn('if (mask_only && m && local_index[slot] >= 0) __builtin_trap();', ops)
         self.assertIn('hipMemsetAsync(d->mask_ref, 0', ops)
         self.assertIn('extern "C" int bc_moe_remote_plugin_open(const EngineOpenArgs* args, EnginePlugin* out)', hook)

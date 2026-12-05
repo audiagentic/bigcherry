@@ -43,7 +43,7 @@ public:
         MoeQ::Wire w{};
         w.h.x = buffer("result", RAD_BF16, {m, d});
         w.ids = buffer("ids", RAD_I32, {m, k});
-        w.ew = buffer("weights", RAD_BF16, {m, k});
+        w.ew = buffer("weights", RAD_F32, {m, k});
         w.eoff = buffer("offsets", RAD_I32, {e + 1});
         w.ecnt = buffer("counts", RAD_I32, {e});
         w.sorted = buffer("sorted", RAD_I32, {n * k});
@@ -92,7 +92,7 @@ public:
         int rows;
         uint64_t sequence;
         const int32_t* ids;
-        const uint16_t* weights;
+        const float* weights;
         const uint16_t* activations;
         uint16_t* result;
     };
@@ -108,7 +108,7 @@ public:
         };
         const int64_t m = request.rows, d = block_.g.n_embd;
         int rc = copy(w.ids, request.ids, m * block_.c.top_k * sizeof(int32_t));
-        if (rc == RAD_OK) rc = copy(w.ew, request.weights, m * block_.c.top_k * sizeof(uint16_t));
+        if (rc == RAD_OK) rc = copy(w.ew, request.weights, m * block_.c.top_k * sizeof(float));
         if (rc == RAD_OK) rc = copy(w.h.x, request.activations, m * d * sizeof(uint16_t));
         if (rc != RAD_OK) return rc;
         RadBatch batch{};

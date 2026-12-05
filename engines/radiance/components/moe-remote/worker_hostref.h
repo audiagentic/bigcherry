@@ -238,7 +238,7 @@ int compute_host_engine(const Container& f, void* map, Request* q,
             for (uint32_t slot = 0; slot < topk; ++slot) {
                 const int32_t ri = slot_route[(size_t)t * topk + slot];
                 if (ri < 0) continue;
-                acc += bf16(routes[(uint32_t)ri].weight_bf16) *
+                acc += routes[(uint32_t)ri].weight *
                        bf16(down[(size_t)(uint32_t)ri * hid + h]);
             }
             dst[(size_t)t * hid + h] = to_bf16(acc);
@@ -344,7 +344,7 @@ int compute_host_engine_fp8(const Container& f, void* map, Request* q,
             for (uint32_t slot = 0; slot < topk; ++slot) {
                 const int32_t ri = slot_route[(size_t)t * topk + slot];
                 if (ri < 0) continue;
-                acc += bf16(routes[(uint32_t)ri].weight_bf16) *
+                acc += routes[(uint32_t)ri].weight *
                        bf16(down[(size_t)(uint32_t)ri * hid + h]);
             }
             dst[(size_t)t * hid + h] = to_bf16(acc);
@@ -387,7 +387,7 @@ int compute_host(const Container& f, void* map, Request* q) {
             if(!decode_row(f,dn,h,wd)) return -ENOTSUP;
             for(size_t a=0;a<ri.size();++a) {
                 float s=0.f; for(int64_t j=0;j<width;++j) s += mid[a*(size_t)width+(size_t)j]*wd[(size_t)(lo+j)];
-                const Route& r=routes[ri[a]]; out[(size_t)r.token*hid+(size_t)h] += s*bf16(r.weight_bf16);
+                const Route& r=routes[ri[a]]; out[(size_t)r.token*hid+(size_t)h] += s*r.weight;
             }
         }
     }
