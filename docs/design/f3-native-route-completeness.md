@@ -1,6 +1,8 @@
 # F3 native expected-route completeness
 
 Status: design only; production has **no expected-route completeness check**.
+The host library, model and tests named below are parked in `tools/lab/radiance/route-completeness/`
+(run with its `run.sh`); no component builds them. Plan item RUM31.
 READ means source inspection, not execution. PROPOSED/UNVERIFIED means a new
 native integration requirement. The host test below is a boundary characterization,
 not native helper execution or a device visibility proof.
@@ -142,7 +144,7 @@ bits for mismatch. Do not log model payloads or machine-local paths.
 
 ## Evidence limits and next test
 
-The discrete `r3_f3_native_route_seam_test` calls the real shared
+The discrete `f3_native_route_seam_test` calls the real shared
 `matches_request` predicate with full, shortened and empty declared route counts,
 then shows that the proposed model rejects every single-slot omission from an
 independently derived set. This proves an identity/completeness distinction,

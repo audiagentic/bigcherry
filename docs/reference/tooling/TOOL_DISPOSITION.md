@@ -777,8 +777,15 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/bigcherry/bench/radiance_lab_records.py` | **KEEP** | Platform MRC06 adapter for native C++ calibration receipts, needle/image and leased RSC02 evidence; never imported into the C++ serving runtime. |
 
 | `tools/lab/radiance/qwen4-native-expert-contract/contract.cpp` | **TRANSITIONAL** | RSC35/RUM19 native host declaration and synthetic RAD selected-load diagnostic; retire or graduate into existing native qualification after real model cells pass. |
-| `tools/lab/radiance/qwen4-native-expert-contract/routes.cpp` | **TRANSITIONAL** | RSC35/RUM19 host fixture exercising existing F3 route sidecar at Qwen4 geometry; no device or production ownership. |
 | `tools/lab/radiance/qwen4-native-expert-contract/run.py` | **TRANSITIONAL** | RSC35/RUM19 isolated lab driver reusing matched native F1C host archive and plugin; writes only scratch receipts, no production build or serving authority. |
+| `tools/lab/radiance/route-completeness/README.md` | **TRANSITIONAL** | RUM31 parked route-completeness lab: what the parked check is, why and how to run it; no production imports. Graduate or delete under RUM31. |
+| `tools/lab/radiance/route-completeness/run.sh` | **TRANSITIONAL** | RUM31 parked route-completeness lab: builds and runs the four host tests into a scratch directory; no production imports. Graduate or delete under RUM31. |
+| `tools/lab/radiance/route-completeness/route_sidecar.h` | **TRANSITIONAL** | RUM31 parked route-completeness lab: expected-route host library; no production imports. Graduate or delete under RUM31. |
+| `tools/lab/radiance/route-completeness/mailbox_route_expected.h` | **TRANSITIONAL** | RUM31 parked route-completeness lab: specification model of the expected-route set; no production imports. Graduate or delete under RUM31. |
+| `tools/lab/radiance/route-completeness/route_sidecar_test.cpp` | **TRANSITIONAL** | RUM31 parked route-completeness lab: library host test; no production imports. Graduate or delete under RUM31. |
+| `tools/lab/radiance/route-completeness/route_sidecar_evaluate_test.cpp` | **TRANSITIONAL** | RUM31 parked route-completeness lab: claim evaluator host test; no production imports. Graduate or delete under RUM31. |
+| `tools/lab/radiance/route-completeness/f3_native_route_seam_test.cpp` | **TRANSITIONAL** | RUM31 parked route-completeness lab: completion seam host test; no production imports. Graduate or delete under RUM31. |
+| `tools/lab/radiance/route-completeness/f3_route_expected_test.cpp` | **TRANSITIONAL** | RUM31 parked route-completeness lab: specification model host test; no production imports. Graduate or delete under RUM31. |
 
 ## Exit status
 
