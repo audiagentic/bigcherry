@@ -151,10 +151,6 @@ needs = []
 # Experiments contain only unpromoted patches; promotion retires their memberships. Earlier experiments'
 # patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
 
-[experiment.qwen4-converter-bridge]
-description = "RSC35 opt-in temporary Qwen4 conversion bridge; not production."
-patches = ["rad0097_qwen4_converter_bridge"]
-
 [experiment.f1-native-routed]
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
 patches = ["rad0091_f1_native_routed_test"]

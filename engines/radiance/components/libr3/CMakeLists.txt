@@ -214,3 +214,6 @@ if(BUILD_TESTING)
     COMMAND ${CMAKE_COMMAND} -DNM=${R3_NM} -DLIBRARY=$<TARGET_FILE:libr3>
       -P ${CMAKE_CURRENT_SOURCE_DIR}/helper_config_exports_test.cmake)
 endif()
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/bc_generic.cmake)
+bc_add_generic(libr3_generic "${R3_TARGETS}")

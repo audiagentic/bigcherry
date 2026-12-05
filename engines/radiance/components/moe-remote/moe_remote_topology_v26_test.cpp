@@ -361,7 +361,7 @@ int main() {
           r3::moe_shm::slots_fit(1,2) && r3::moe_shm::slots_fit(2,2) &&
           r3::moe_shm::slots_fit(1,3) && r3::moe_shm::slots_fit(2,3),
           "v25 baseline and old TP3 refusals");
-    check(r3::moe_shm::kVersion == 27 && v::kVersion == 27,
+    check(r3::moe_shm::kVersion == 28 && v::kVersion == 28,
           "old active and new staged versions distinguishable");
     hostile();
     const v::Topology topologies[] = {{1,1},{2,1},{1,2},{2,2},{1,3},{2,3},{3,2},{4,1}};

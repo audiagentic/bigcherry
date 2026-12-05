@@ -157,14 +157,14 @@ public:
             if (!moe_ggml_ || !moe_ggml_->layout || !moe_ggml_->relayout) return false;
             weight_format_ = fmt;
             gemv_ = false;
-            return native_registry_.load_plugin(plugin_path(), 0) == RAD_OK;
+            return load_native_plugins();
         }
         if (fmt == MOE_FMT_W4NL64) {
             if (gemv_w4h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on - packed f16 W4 decode GEMV\n");
             return true;
         }
         if (fmt == MOE_FMT_IQ8R) {
-            if (native_registry_.load_plugin(plugin_path(), 0) != RAD_OK) return false;
+            if (!load_native_plugins()) return false;
             moe_ = nullptr;
             for (const auto& row : native_registry_.rows())
                 if (std::strcmp(row.info->name, "moe_gemm_i8a8") == 0) moe_ = row.info;
@@ -1633,6 +1633,16 @@ private:
         const auto& conf = r3_serving::settings();
         if (!conf.plugin.empty()) return conf.plugin;
         return conf.radiance_home + "/kernels/" + conf.plugin_file;
+    }
+
+    /* The card's own kernel library first, then the build of upstream's shared kernels that ships beside it
+     * (<library>_generic.so: the gates a clamping model declares live there). */
+    bool load_native_plugins() {
+        std::string generic = plugin_path();
+        if (generic.size() < 3) return false;
+        generic.insert(generic.size() - 3, "_generic");
+        return native_registry_.load_plugin(plugin_path(), 0) == RAD_OK &&
+               native_registry_.load_plugin(generic, 1) == RAD_OK;
     }
 
     bool load_plugin() {

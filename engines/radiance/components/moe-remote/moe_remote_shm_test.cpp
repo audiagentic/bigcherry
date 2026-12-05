@@ -50,7 +50,7 @@ struct Segment {
 };
 
 static void Geometry_RuntimeCountsAndABI() {
-    check(kVersion == 27 && sizeof(Header) == kPage && alignof(Header) == kPage &&
+    check(kVersion == 28 && sizeof(Header) == kPage && alignof(Header) == kPage &&
           sizeof(Request) == 256 && sizeof(LaneSignal) == 64 &&
           sizeof(CombineSignal) == 128 && sizeof(CombineChunks) == 64,
           "one v26 wire ABI and no inline fixed topology arrays");
