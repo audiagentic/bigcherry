@@ -147,6 +147,7 @@ __global__ void lane_reduce_tokens_v(const uint16_t* down, const int32_t* inv,
     lane_chunk_publish(chunks, token, rows);
 }
 
+
 /* Every mapped result writer has drained before this kernel can run. Publish completion with a
  * system-scope release; the engine-side join waits with a system-scope acquire. A pre-queued wait released at burst end
  * (RAD20) is above the lane's publish limit (device memory, set by the helper while it parks): it publishes nothing. */

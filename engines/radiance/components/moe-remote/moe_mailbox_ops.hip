@@ -272,11 +272,7 @@ __global__ void mailbox_publish_kernel(
             const RouteRole role = route_role(consume, true, true, shadow != 0u);   /* an owned route's role */
             if (role.publish) {
                 const uint32_t p = atomicAdd(&nr, 1u);
-                route[p].token = (int32_t)(i / top_k);
-                route[p].expert = le;
-                route[p].weight = router_weight(ew, ew_f32, i);
-                route[p].slot = (uint16_t)(i % top_k);
-                route[p].reserved = 0;
+                route[p] = make_route(i / top_k, (uint32_t)le, router_weight(ew, ew_f32, i), i % top_k);
             }
             if (role.mask_local) ids[i] = -1;
         }
@@ -553,7 +549,7 @@ __global__ void mailbox_route_mark_kernel(
         for (uint32_t j = blockIdx.x * blockDim.x + threadIdx.x; j < q->route_count;
              j += gridDim.x * blockDim.x) {
             const Route r = route[j];
-            if (r.token < 0 || (uint32_t)r.token >= rows || r.slot >= top_k) __builtin_trap();
+            if ((uint32_t)r.token >= rows || r.slot >= top_k) __builtin_trap();
             const uint32_t flat = (uint32_t)r.token * top_k + r.slot;
             /* Publish generated this Route from the ticket-selected bitmap;
              * route-mark only checks its identity and router-weight integrity. */
@@ -996,8 +992,9 @@ int publish_launch(const RadArgs* a, RadStream stream) {
     if (a->t[0].shape[1] != top_k || a->t[1].shape[1] != top_k) return reject("ids/weights width is not top_k");
     if (a->t[2].shape[1] != hidden || a->t[3].shape[1] != hidden || a->t[5].shape[1] != hidden) return reject("an activation width is not hidden");
     if (a->t[4].shape[1] != (bf16_input ? hidden : hidden / kActGroup)) return reject("scale plane width is not hidden / group");
-    if (a->t[0].dtype != RAD_I32 || !router_weight_dtype(a->t[1].dtype) || a->t[2].dtype != RAD_BF16 || a->t[3].dtype != (bf16_input ? RAD_BF16 : RAD_F8E4M3) ||
-        a->t[4].dtype != (bf16_input ? RAD_BF16 : RAD_F32) || a->t[5].dtype != (bf16_input ? RAD_BF16 : RAD_F8E4M3))
+    if (a->t[0].dtype != RAD_I32 || !router_weight_dtype(a->t[1].dtype) || a->t[2].dtype != RAD_BF16 ||
+        (bf16_input ? a->t[3].dtype != RAD_BF16 : a->t[3].dtype != RAD_F8E4M3 && a->t[3].dtype != RAD_I8) ||
+        a->t[4].dtype != (bf16_input ? RAD_BF16 : RAD_F32) || a->t[5].dtype != a->t[3].dtype)
         return reject("operand dtypes");
     for (int i = 0; i < 6; ++i)
         if (!rad_tensor_is_contiguous(&a->t[i])) return reject("a non-contiguous operand");
@@ -1259,7 +1256,7 @@ const RadKernelInfo kPublish = [] {
     x.family = "moe";
     x.computes = "GPU-only remote MoE mailbox publication";
     x.shape = "decode rows, hidden=2560, top_k=10";
-    x.dtypes = "i32,bf16,bf16,f8e4m3,f32,f8e4m3";
+    x.dtypes = "i32,bf16,f8e4m3,f32,i8";
     x.domain = RAD_DOMAIN_DEVICE;
     x.priority = 1000;
     x.init = mailbox_init;

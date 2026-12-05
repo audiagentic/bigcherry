@@ -1,0 +1,72 @@
+{
+  "source_revision": "fe12b49a610b6b7f57f747a84369441a258fabe3",
+  "target": "gfx1030",
+  "compiler": [
+    "HIP version: 7.2.53211-97f5574fe2",
+    "AMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.4 26084 f58b06dce1f9c15707c5f808fd002e18c2accf7e)",
+    "Target: x86_64-unknown-linux-gnu"
+  ],
+  "method": "libr3/r3_rewrite.py with libr2 rewrites.txt and native directory; hipcc --offload-arch=gfx1030 -std=c++17 -O1 -fPIC -include libr3/r3_compat.h; includes build-tree r4d-src, source abi, libr2 and libr3",
+  "compile": [
+    {
+      "unit": "r4d_ar_entry",
+      "exit": 0,
+      "diagnostic": "",
+      "object_sha256": "4a97d8998b6cab0825310f4fef8cd7e83f53c9d5016326d2226c74cefdaf1a7a"
+    },
+    {
+      "unit": "r4d_ar_oneshot_2rank_exact",
+      "exit": 0,
+      "diagnostic": "",
+      "object_sha256": "ea0cb634a72881d2a4c0ef9e28016c69da00263de78ea900096303c77d71e76b"
+    },
+    {
+      "unit": "r4d_ar_oneshot_Nrank_exact",
+      "exit": 0,
+      "diagnostic": "",
+      "object_sha256": "0eebfb710a3a7284e7882391476d57d5d9a92e8d55f71bde7228a8a9f582a203"
+    },
+    {
+      "unit": "r4d_ar_twoshot_Nrank_exact",
+      "exit": 0,
+      "diagnostic": "",
+      "object_sha256": "9c63899c3d10b29323e2cefda2967af437681ec01b838eb592d3f8a7057bf56c"
+    }
+  ],
+  "unresolved_r4d_symbols_across_four_objects": [
+    "r4d_ar_gather_2rank",
+    "r4d_ar_gather_3rank",
+    "r4d_ar_gather_4rank",
+    "r4d_ar_gather_8rank",
+    "r4d_ar_hc_write_wht6",
+    "r4d_ar_ln_blocks_min",
+    "r4d_ar_ln_had_quant_i8",
+    "r4d_ar_ln_wire_dims",
+    "r4d_ar_max_blocks",
+    "r4d_ar_mhc_pcn_4rank",
+    "r4d_ar_mhc_pcn_4rank_ti8",
+    "r4d_ar_mhc_post_4rank",
+    "r4d_ar_mhc_post_4rank_ti8",
+    "r4d_ar_oneshot_2rank_wht6",
+    "r4d_ar_rmsnorm_bf16",
+    "r4d_ar_rmsnorm_had_quant_i8g",
+    "r4d_ar_rmsnorm_quant_fp8",
+    "r4d_ar_rmsnorm_quant_fp8_chunk_elems",
+    "r4d_ar_rmsnorm_quant_i8",
+    "r4d_ar_rmsnorm_quant_i8_4rank",
+    "r4d_ar_ti8_dims",
+    "r4d_ar_twoshot_3rank_ti8",
+    "r4d_ar_twoshot_4rank_ti8",
+    "r4d_ar_wht6_dims",
+    "r4d_cfg_ar",
+    "r4d_cfg_ar_tail",
+    "r4d_cfg_ar_ts_duplex",
+    "r4d_cfg_ar_ts_fuse",
+    "r4d_cfg_ar_ts_min",
+    "r4d_cfg_ar_ts_once",
+    "r4d_cfg_ar_ts_pieces",
+    "r4d_cfg_ar_ts_pieces_min",
+    "r4d_quant_act_fp8_group"
+  ],
+  "qualification": "compile only; no product link, native registry/issue, GPU execution or performance claim"
+}

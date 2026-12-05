@@ -136,7 +136,7 @@ static void geometry(LayoutShape shape, uint32_t layers, v::Topology t) {
           v::valid(p, size_t(l.bytes), shape, layers + 1, t, manifest) == v::Refusal::WrongIdentity,
           "consumer checks mapped length, topology, manifest and layers");
     auto* h = static_cast<v::Header*>(p);
-    check(h->version == 26 && h->header_bytes == r3::moe_shm::kPage, "v26 page header");
+    check(h->version == 27 && h->header_bytes == r3::moe_shm::kPage, "v26 page header");
     const auto* control = v::element<r3::moe_shm::PlacementControl>(p, l, v::Region::Placement, 0);
     check(control && control->active_slot == 0 && control->pending_slot == UINT32_MAX &&
           control->active_epoch == 1 && control->expected_helpers == ((1u << t.helpers) - 1u) &&
@@ -330,6 +330,19 @@ static void hostile() {
     check(!v::role_masks({1,32}, &c.slots, &c.acks), "role mask refuses overflowing shift");
     v::Layout l{};
     LayoutShape s{128, 2, 3, 8, 128, 64};
+    /* The 8-byte route record's limits: the largest value of each field is admitted, one more is refused by name. */
+    {
+        v::Layout limit{};
+        auto with = [&](uint32_t top_k, uint32_t experts, uint32_t rows) {
+            return v::layout_for({128, top_k, experts, rows, 128, 64}, 1, {1,1}, &limit);
+        };
+        check(with(16, 65536, 4096) == v::Refusal::None, "route fields hold their largest shape");
+        check(with(16, 65536, 4097) == v::Refusal::RouteRows, "rows past the token field refused");
+        check(with(17, 65536, 4096) == v::Refusal::RouteTopK, "top-k past the slot field refused");
+        check(with(16, 65537, 4096) == v::Refusal::RouteExperts, "experts past the expert field refused");
+        const r3::moe_shm::Route r = r3::moe_shm::make_route(4095, 65535, 0.25f, 15);
+        check(r.token == 4095 && r.expert == 65535 && r.slot == 15 && r.weight == 0.25f, "route round trips its largest fields");
+    }
     check(v::layout_for(s, 0, {1,1}, &l) == v::Refusal::InvalidShape &&
           v::layout_for({128, 4, 3, 8, 128, 64}, 2, {1,1}, &l) == v::Refusal::InvalidShape &&
           v::layout_for({127, 2, 3, 8, 128, 64}, 2, {1,1}, &l) == v::Refusal::InvalidShape &&
@@ -348,7 +361,7 @@ int main() {
           r3::moe_shm::slots_fit(1,2) && r3::moe_shm::slots_fit(2,2) &&
           r3::moe_shm::slots_fit(1,3) && r3::moe_shm::slots_fit(2,3),
           "v25 baseline and old TP3 refusals");
-    check(r3::moe_shm::kVersion == 26 && v::kVersion == 26,
+    check(r3::moe_shm::kVersion == 27 && v::kVersion == 27,
           "old active and new staged versions distinguishable");
     hostile();
     const v::Topology topologies[] = {{1,1},{2,1},{1,2},{2,2},{1,3},{2,3},{3,2},{4,1}};

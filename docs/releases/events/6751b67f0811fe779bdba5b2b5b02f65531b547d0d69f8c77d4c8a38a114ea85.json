@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261204_220311_qwen4-starts-and-answers-tempe_8107",
+  "files": [
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "docs/evidence/RUM19-native-helper-iq8r-start/README.md",
+    "docs/evidence/RUM19-native-helper-iq8r-start/window-receipt.json",
+    "docs/evidence/RUM19-native-helper-iq8r-start/window-canary.json"
+  ],
+  "plan-item-ids": [
+    "RUM19",
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Bind native IQ8R helper publication to MoeQ selected gin_q/gin_s, supporting rotated trunk w.h without assuming w.hr. Exclusive four-GPU Qwen4 INT8 KV/MTP start reaches running156.43219168600626s; four temperature0 canaries pass; owner/stop0, all children exited. Production +3/-3. Official experiment composition FFmpeg ON and scoped patch mechanics2/2 pass.",
+  "timestamp-utc": "2026-12-04T22:03:11.403161Z",
+  "user-summary-candidate": "Qwen4 starts and answers temperature-zero canaries using XTX pair with R9700 and6900XT IQ8R helpers; broader model quality and production heat qualification remain pending."
+}

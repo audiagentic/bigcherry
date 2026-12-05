@@ -188,12 +188,12 @@ static void run_capture(const char* path) {
     std::vector<Route> routes;
     for (const RouteV3& r : old_routes) {
         uint32_t bits = uint32_t(r.weight_bf16) << 16; float w; std::memcpy(&w, &bits, 4);
-        routes.push_back(Route{r.token, r.expert, w, r.slot, 0});
+        routes.push_back(make_route(r.token, r.expert, w, r.slot));
     }
     Selected selected{};
     std::set<uint32_t> distinct;
     for (const Route& r : routes) {
-        check(r.expert >= 0 && uint32_t(r.expert) < hd[6], "capture expert in range");
+        check(uint32_t(r.expert) < hd[6], "capture expert in range");
         if (distinct.insert(uint32_t(r.expert)).second)
             selected.expert.emplace_back(hd[2], uint32_t(r.expert));
     }

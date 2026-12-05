@@ -171,7 +171,7 @@ int compute_host_engine(const Container& f, void* map, Request* q,
     std::vector<int32_t> slot_route((size_t)q->rows * topk, -1);
     for (uint32_t i = 0; i < q->route_count; ++i) {
         const Route& r = routes[i];
-        if (r.token < 0 || (uint32_t)r.token >= q->rows || r.expert < 0 ||
+        if ((uint32_t)r.token >= q->rows ||
             r.expert >= (int32_t)f.experts || r.slot >= topk)
             return -EINVAL;
         const size_t fslot = (size_t)r.token * topk + r.slot;
@@ -247,7 +247,7 @@ int compute_host_engine(const Container& f, void* map, Request* q,
     return 0;
 }
 
-int compute_host_engine_fp8(const Container& f, void* map, Request* q,
+int compute_host_engine_quantized(const Container& f, void* map, Request* q,
                         std::vector<uint16_t>* route_down = nullptr) {
     const uint32_t hid = static_cast<const Header*>(map)->hidden, topk = static_cast<const Header*>(map)->top_k;
     const int64_t hdr_intermediate = static_cast<const Header*>(map)->intermediate;
@@ -261,15 +261,24 @@ int compute_host_engine_fp8(const Container& f, void* map, Request* q,
     uint16_t* dst = ptr<uint16_t>(map, q->result_offset);
 
     std::vector<float> aq((size_t)q->rows * hid);
-    for (size_t i = 0; i < aq.size(); ++i) aq[i] = bf16(act[i]);
-    for (uint32_t t = 0; t < q->rows; ++t)
-        if (!quant_plain_engine(aq.data() + (size_t)t * hid, hid)) return -EINVAL;
+    MoeExpertDesc desc{};
+    if (!bc::experts::describe_expert(f, q->layer, 0, &desc)) return -EINVAL;
+    const bool i8 = desc.weight.format == MOE_FMT_IQ8R;
+    if (i8) {
+        const auto* codes = ptr<int8_t>(map, q->activation_q_offset);
+        const auto* scales = ptr<float>(map, q->activation_s_offset);
+        for (size_t i = 0; i < aq.size(); ++i) aq[i] = codes[i] * scales[i / 128];
+    } else {
+        for (size_t i = 0; i < aq.size(); ++i) aq[i] = bf16(act[i]);
+        for (uint32_t t = 0; t < q->rows; ++t)
+            if (!quant_plain_engine(aq.data() + (size_t)t * hid, hid)) return -EINVAL;
+    }
 
     std::vector<std::vector<uint32_t>> by_exp(f.experts);
     std::vector<int32_t> slot_route((size_t)q->rows * topk, -1);
     for (uint32_t i = 0; i < q->route_count; ++i) {
         const Route& r = routes[i];
-        if (r.token < 0 || (uint32_t)r.token >= q->rows || r.expert < 0 ||
+        if ((uint32_t)r.token >= q->rows ||
             r.expert >= (int32_t)f.experts || r.slot >= topk)
             return -EINVAL;
         const size_t fslot = (size_t)r.token * topk + r.slot;
@@ -318,8 +327,19 @@ int compute_host_engine_fp8(const Container& f, void* map, Request* q,
                     bf16(to_bf16((gate / (1.0f + ::expf(-gate))) * up));
             }
         }
-        for (size_t a = 0; a < ri.size(); ++a)
-            if (!quant_plain_engine(mid.data() + a * mw, mw)) return -EINVAL;
+        for (size_t a = 0; a < ri.size(); ++a) {
+            float* v = mid.data() + a * mw;
+            if (i8) {
+                for (size_t b = 0; b < mw; b += 128) {
+                    fwht128(v + b);
+                    float maximum = 0;
+                    for (size_t j = 0; j < 128; ++j) maximum = std::max(maximum, std::abs(v[b+j]));
+                    const float scale = maximum > 0 ? maximum * (1.f / 127.f) : 1.f;
+                    for (size_t j = 0; j < 128; ++j)
+                        v[b+j] = std::nearbyint(std::clamp(v[b+j] / scale, -127.f, 127.f)) * scale;
+                }
+            } else if (!quant_plain_engine(v, mw)) return -EINVAL;
+        }
 
         for (int64_t h = 0; h < hid; ++h) {
             if (!decode_row(f, dn, h, wd, false)) {
@@ -364,7 +384,7 @@ int compute_host(const Container& f, void* map, Request* q) {
     std::vector<float> out((size_t)q->rows*hid,0.f);
     std::vector<std::vector<uint32_t>> by_exp(f.experts);
     for(uint32_t i=0;i<q->route_count;++i) {
-        if(routes[i].token<0 || (uint32_t)routes[i].token>=q->rows || routes[i].expert<0 || routes[i].expert>=(int)f.experts) return -EINVAL;
+        if((uint32_t)routes[i].token>=q->rows || routes[i].expert>=(int)f.experts) return -EINVAL;
         by_exp[(uint32_t)routes[i].expert].push_back(i);
     }
     std::vector<float> wg, wu, wd;

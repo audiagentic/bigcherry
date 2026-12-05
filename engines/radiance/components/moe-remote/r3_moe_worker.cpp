@@ -305,7 +305,7 @@ int main(int argc, char** argv) {
         std::set<std::pair<uint32_t, uint32_t>> seen;
         auto own_routes = [&](const ReplayInput& ri) {
             for (const Route& r : ri.routes)
-                if (r.expert >= 0 && r.expert < (int32_t)model.experts &&
+                if (uint32_t(r.expert) < model.experts &&
                     seen.emplace(ri.hd.layer, (uint32_t)r.expert).second)
                     owned.expert.emplace_back(ri.hd.layer, (uint32_t)r.expert);
         };

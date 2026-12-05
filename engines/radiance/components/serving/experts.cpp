@@ -67,6 +67,11 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
             /* the two scale levels relayout to one E4M3 byte per 64 columns (the helper checks this geometry at upload) */
             (void)scale1;
             d.weight = MoeWeightDesc{MOE_FMT_W4NL64, MOE_ACT_FP8_E4M3_GROUP, MOE_SCALE_E4M3, 0, (uint32_t)sp.block[1], 0};
+        } else if (cp.dtype == RAD_I8 && table < 0 && enc->n_planes == 2 &&
+                   sp.dtype == RAD_BF16 && sp.block[0] == 1 && sp.block[1] == 128 &&
+                   cp.block[0] == 1 && cp.block[1] == 1 &&
+                   std::strcmp(enc->transform, "fwht128") == 0) {
+            d.weight = MoeWeightDesc{MOE_FMT_IQ8R, MOE_ACT_I8_GROUP, MOE_SCALE_BF16, 1, 128, 0};
         } else if (cp.dtype == RAD_F8E4M3 && table < 0) {
             d.weight = MoeWeightDesc{MOE_FMT_FP8_E4M3_BLOCK, MOE_ACT_FP8_E4M3_GROUP, scale_dtype_of(sp.dtype),
                                      (uint32_t)sp.block[0], (uint32_t)sp.block[1], 0};
@@ -103,7 +108,7 @@ bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Back
     uint32_t mask = 0;
     const char* env = formats;
     if (!r3::moe_backend::parse_formats(env, &mask)) {
-        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FORMATS must list the weight formats this card runs (w4nl64, fp8_e4m3_block, iq2_xxs), got '%s'; "
+        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_FORMATS must list the weight formats this card runs (w4nl64, fp8_e4m3_block, iq8r, iq2_xxs), got '%s'; "
                              "the card types are engines/radiance/archs.yaml\n", env ? env : "");
         return false;
     }

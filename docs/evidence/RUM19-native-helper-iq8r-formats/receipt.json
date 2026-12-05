@@ -1,0 +1,194 @@
+{
+  "status": "NOT READY",
+  "production_dispatch_implemented": false,
+  "production_lines_added": 0,
+  "production_lines_removed": 0,
+  "model_geometry": {
+    "hidden": 2048,
+    "intermediate": 512,
+    "candidate_experts": 256,
+    "top_k": 8,
+    "trunk_layers": 40,
+    "container_layers_including_mtp": 41,
+    "experts_per_helper": null,
+    "owner_map_available": false
+  },
+  "scratch_candidate": {
+    "lines": 149,
+    "prior_lines": 147,
+    "unchanged_prior_lines": 136,
+    "retained_production_lines": 0
+  },
+  "source_composition": "7b60e5f2177b0c7ad5c930824a48c6ec",
+  "worktree_base": "e2d1e494804be3028ce7b4e22910934338f82e49",
+  "raw_scratch": "work/native-helper-formats",
+  "engine_start_executed": false,
+  "helper_start_executed": false,
+  "gpu_leases_released": true,
+  "unit_weight_payload": "synthetic, full candidate expert count; no real owner map",
+  "gate": "existing rad0094 F1C arithmetic-derived projection/gather envelope; native request vs same-ISA qualified native chain must be bit equal",
+  "oracle_limit": "conditions projection bounds on actual native quantized input/intermediate; does not independently qualify silu/Hadamard or checkpoint/model quality",
+  "timing": "median32 after1 warmup; chain includes native input quantization; request uses already-quantized native INT8 and includes route/activation/result copies plus stream sync; neither includes mailbox/host wait or helper layer selection",
+  "cells": {
+    "host": {
+      "checks": 6725,
+      "failures": 0,
+      "rows": [
+        {
+          "rows": 1,
+          "request_cells": 2048,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.903898,
+          "request_median_us": 678.761,
+          "chain_median_us": null
+        },
+        {
+          "rows": 8,
+          "request_cells": 16384,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.933717394,
+          "request_median_us": 1689.531,
+          "chain_median_us": null
+        },
+        {
+          "rows": 512,
+          "request_cells": 1048576,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.980382884,
+          "request_median_us": 51233.458,
+          "chain_median_us": null
+        }
+      ]
+    },
+    "gfx1030": {
+      "checks": 6726,
+      "failures": 0,
+      "rows": [
+        {
+          "rows": 1,
+          "request_cells": 2048,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.903898,
+          "request_median_us": 216.005,
+          "chain_median_us": 220.925
+        },
+        {
+          "rows": 8,
+          "request_cells": 16384,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.969579185,
+          "request_median_us": 426.511,
+          "chain_median_us": 443.093
+        },
+        {
+          "rows": 512,
+          "request_cells": 1048576,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.969579185,
+          "request_median_us": 5513.598,
+          "chain_median_us": 4820.833
+        }
+      ]
+    },
+    "gfx1201": {
+      "checks": 6726,
+      "failures": 0,
+      "rows": [
+        {
+          "rows": 1,
+          "request_cells": 2048,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.903898,
+          "request_median_us": 195.95,
+          "chain_median_us": 232.269
+        },
+        {
+          "rows": 8,
+          "request_cells": 16384,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.969579185,
+          "request_median_us": 240.429,
+          "chain_median_us": 218.951
+        },
+        {
+          "rows": 512,
+          "request_cells": 1048576,
+          "unequal_bits": 0,
+          "oracle_mismatches": 0,
+          "max_bound_ratio": 0.969579185,
+          "request_median_us": 2647.383,
+          "chain_median_us": 1848.316
+        }
+      ]
+    }
+  },
+  "validation": {
+    "worker_mailbox_build_exit": 0,
+    "component_host_tests_passed": 56,
+    "masked_core_lab": {
+      "passed": 1220,
+      "skipped": 19,
+      "subtests": 435,
+      "seconds": 182.41
+    }
+  },
+  "final_exits": {
+    "host": 0,
+    "gpu3": 0,
+    "gpu2": 0
+  },
+  "sha256": {
+    "prepare-host.py": "a830cf9a9ce917f44cfa1c1b15bf09f740c797efe19ef2733e6c99994f7137a4",
+    "prepare-gpu.py": "9cdf0f81582baf77f7fdd9740a96637b35ca96831c6d11b62b3eee547500c0ee",
+    "prepare-native.py": "7bbbad6084d98fafe95d5d3937a771662a108e78f0c62c315407d5b8cd6aa768",
+    "native_iq8r_candidate.h": "22e047483237358723479786e4c3eec174800a23b3aa32496508e3166b98e0d2",
+    "add-request-check.py": "f015edb308e5661a66fd8587a75ffafda16732f5e80fcdca65a3956f2d671bac",
+    "add-request-timing.py": "4dfa83fd55ea86b9bb4c633c50baeaf3cb086861fa1d4a123fd65366835e289c",
+    "final-runs.py": "f3ceedd80c410d5d423ba9d3a349d6d0ca08dc690042c81b3d72c5bc493e3bf8",
+    "receipt.py": "b3447c20af5c72452319fe5d1f67e6ec654350c97352a015495cdd4fb7883146",
+    "real-iq8r-host.cpp": "ae5f755c1239f22a78e2ade587105e9bfb778e065f9902965913056fd105c5ca",
+    "real-iq8r-gpu.cpp": "9510c538ac4b81715bbfc552f5e01c5d01a2dbf23210db19a5cfdf05089f3a90",
+    "real-iq8r-host": "2939c8e172c52463d5ca74d0dfd3b21c21c594920e75dcd22e7676c203c01e76",
+    "real-iq8r-gpu": "64560ab4a2b013901f05cd2935cef6c694f6b9ca09cf2b057e6a67efc99fed8d",
+    "real-iq8r-host-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "real-iq8r-gpu-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "real-iq8r-host.log": "6c73af4e7e8c5ee1ef168b474119bc260f8dc11bd1b0c56633ffde8d5d63fb9f",
+    "gfx1030.log": "c0352f9790b26963113b1c847f3351a1c267fdc969fff2fd50f851ae884be5ec",
+    "gfx1201.log": "916e1dbd2077c98ceeb49f04174fd84531c6ea1ef4f9975e721852f1309d9567",
+    "native-preflight.cpp": "f29ab5af0f7bbadd41d83661be08d9ecaa9c6aab0e5aa610ac0f46bef39ad99f",
+    "native-preflight": "3d477928311a996c140d2dcba50f7d14498d95b4ec903d95438dce575849331e",
+    "preflight-libavx.log": "1060cbb48db0f32100d06bc75ef0208122276290a46bd0a499a6f7e2b9956771",
+    "preflight-libr2.log": "49375210fb0130db41dfc958dd3f79de8e1664daa46f48ddac0d2d596d4df9b2",
+    "preflight-libr4d.log": "889642fe7c6ab3fec82520858a337830c42e20c26738fbcb377565c473373dc7",
+    "admission.cpp": "e74a10672de72c0bbd07f75e2ddc7622ff1b8b11d80e9e011b127e9dbc473b9b",
+    "admission": "9b4b58892ec9491c7a09851c0b0d864023595629ca4a2c42dea59a2dd4681532",
+    "admission.log": "856e5a9469b5e43ea8c6979faec8e3ba4e20a56b00d8af10c405d981a6476c9d",
+    "candidate-meta.log": "f5456ecbbbb209f6044e38ae6519b0507d1770cee798c66f967cb9ebcc19e58f",
+    "configure.log": "783c23aa50857ac315164d9c480802a1b403f3d5efbaa0fc16c707e9260af2b5",
+    "worker-mailbox-host-build.log": "6a81edc6b9a352921555e2c2a739ce1b4227e993d842dd40ea94935f49479138",
+    "host-tests.log": "a18422085037dab381313c09a1742600df03af8c62caeb792b1390cd585ddcc4",
+    "masked-tests.log": "9a4125e2cdb86c5d54e4002ba2ed04c925f8b71239086f311d1e125541d9b706",
+    "r2-configure.log": "58a0df40972288ef1ea2d829718b58bb9b971192f307b654e887608b5c62d036",
+    "r2-build.log": "fecd16c86e3a9c48d73bc5ebcced7e979d3667edbfc0bc08deb7f9cafeeefedb",
+    "r2/radiance_home/kernels/libr2.so": "12fae7f11dc9cd965dff4da883699385a518f5277335f069102d388dd9278520",
+    "graph/radiance_home/helpers/r3_moe_worker": "674480b3c762657fc03f31fe93cc75f7ce5de588653535449c4fc0b52e6ed1ee",
+    "graph/radiance_home/kernels/libr3moe.so": "051d30ffea7d877d740a651a2f4f3bb4c46dafd6bf3c1afe604aac0afdb64745",
+    "final-exits.json": "8d508d9affdfd5acb75162669dc31f2a38d27fe38e0d335fb48320c200aa31a9"
+  },
+  "external_input_sha256": {
+    "Qwen4-pinned-config.json": "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba",
+    "candidate-sources-i8.jsonl": "57e3160a0fad4e0cb31fabf3ba5a1114e62173a0796d8ac552f6ed51e8be6476",
+    "cached-libr4d.so": "0e52080ffe9c81c3e9d7e95b1193ad79580f202d0296a9e7fd2dd91812ff6310",
+    "cached-libavx.so": "112ab9b777b9e4f82980521a584fde4ccc0c1a496a78fc1de5a828b529b16a99",
+    "cached-native-core.a": "14b0de68d2cb98f9cc07b3f50d7502bceffe9624f2a551d64781e3467e65bdc9",
+    "cached-source-metadata.json": "0387805bc256dccda3ebca1785ff58fc010c33434403d8989e1d24a9f0fbfa52"
+  }
+}

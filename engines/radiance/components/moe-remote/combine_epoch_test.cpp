@@ -95,7 +95,7 @@ static void publisher_shaped_combine(uint32_t helpers, uint32_t world, uint32_t 
         auto* routes = ptr<Route>(map, q[k]->route_offset);
         for (uint32_t i = 0; i < q[k]->route_count; ++i) {
             const uint32_t token = routed[k][i];
-            routes[i] = Route{(int32_t)token, (int32_t)k, 1.0f, (uint16_t)i, 0};
+            routes[i] = make_route(token, k, 1.0f, i);
             expected[token] |= (uint8_t)(1u << k);
         }
         auto* plane = ptr<uint16_t>(map, h->result_offset[result_index(slot, consumer)]);
@@ -256,7 +256,7 @@ static void tp2_combine_transitions() {
             uint32_t n = 0;
             for (uint32_t t = 0; t < rows; ++t)   /* t%3: 0 helper 0 only, 1 helper 1 only, 2 both */
                 if ((k == 0 && t % 3 != 1) || (k == 1 && t % 3 != 0)) {
-                    routes[n++] = Route{(int32_t)t, (int32_t)k, 1.0f, (uint16_t)k, 0};
+                    routes[n++] = make_route(t, k, 1.0f, k);
                     (*expected)[t] |= uint8_t(1u << k);
                 }
             q->route_count = n;

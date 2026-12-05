@@ -81,8 +81,8 @@ __global__ void lane_mark_rows(
     using namespace r3::moe_shm;
     const uint32_t i = blockIdx.x * blockDim.x + threadIdx.x;
     if (!lane_request_valid(q, rank, sequence, max_rows, layers, shape) || i >= q->route_count) return;
-    const int32_t t = route[i].token;
-    if (t >= 0 && (uint32_t)t < q->rows) mask[t] = 1;
+    const uint32_t t = route[i].token;
+    if (t < q->rows) mask[t] = 1;
 }
 
 __global__ void lane_prepare_activation_sparse(
@@ -154,8 +154,7 @@ __global__ void lane_route_count(
     if (!lane_request_valid(q, rank, sequence, max_rows, layers, shape) ||
         i >= q->route_count) return;
     const Route r = route[i];
-    if (r.token < 0 || (uint32_t)r.token >= q->rows || r.expert < 0 ||
-        r.expert >= (int32_t)experts || r.slot >= shape.top_k) {
+    if ((uint32_t)r.token >= q->rows || (uint32_t)r.expert >= experts || r.slot >= shape.top_k) {
         flat[i] = -1;
         return;
     }
@@ -291,7 +290,7 @@ __global__ __launch_bounds__(N) void lane_front_small(
         const Route r = route[t];
         r_f[t] = -1;
         r_es[t] = 0;
-        if (!(r.token < 0 || (uint32_t)r.token >= q->rows || r.expert < 0 || r.expert >= (int32_t)experts ||
+        if (!((uint32_t)r.token >= q->rows || (uint32_t)r.expert >= experts ||
               r.slot >= shape.top_k)) {
             const uint16_t es = runtime_slots[size_t(q->layer) * experts + (uint32_t)r.expert];
             if (es >= experts) {

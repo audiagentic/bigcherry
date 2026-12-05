@@ -84,6 +84,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.19.0 | 77366b7b | n/a | 23 s | FAIL flashnext-4gpu: the engine's declare phase refused the remote-MoE mailbox kernels ("called in the wrong phase"): the F3 ownership and snapshot wiring required a finite budget that no product code supplied. 27B passed. Wiring reverted (#2212). |
 | 2041.19.2 | 79e8b94b | n/a | 24 s | FAIL flashnext-4gpu: declare passes; the host memory plan was refused under MemFree (71.7 GB free against 101 GB planned) because reading the checkpoint filled the page cache while MemAvailable was ample. 27B passed. Floor removed (#2218). |
 | 2041.19.4 | 7d6da0f2 | 205 s | 21 s | Removes the F3 sidecar wiring and the MemFree admission floor, accepts the fractional host reserve in the sealed inspector and registers the remote worker in the engine's CMake graph; PASS on both layouts. |
+| 2041.20.0 | 3efe23fb | 215 s | 21 s | PASS. Adds the native IQ8R expert-helper executor; the W4 helper path is unchanged |
 
 ## How to read this, and when Gate E need not be run again
 

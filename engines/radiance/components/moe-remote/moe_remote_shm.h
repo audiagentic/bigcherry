@@ -23,7 +23,7 @@ namespace r3::moe_shm {
 // ownership/combine masks, lane-class count and ring depth are representation
 // constants. The old v25 offsets and fixed-capacity header do not exist.
 constexpr uint64_t kMagic = 0x31454f4d33485253ull;
-constexpr uint32_t kVersion = 26;
+constexpr uint32_t kVersion = 27;
 constexpr uint32_t kPage = 4096;
 constexpr int kStartupWaitSeconds = 1800;
 constexpr uint16_t kCombineFallback = 0x7E01;
@@ -80,14 +80,22 @@ constexpr int32_t inject_slot(const uint32_t* rmask_row, uint32_t top_k, uint32_
 }
 /* The router weight the injected slot takes: bf16 1.0, so the gather adds the helper's already weighted row unchanged. */
 constexpr uint16_t kInjectWeightBf16 = 0x3F80;
+/* One published route, 8 bytes. The engine's GPU stores each one to host memory, so it is written whole (make_route) -
+ * writing a single field of the packed word would read host memory back. layout_for refuses a shape whose rows, top-k or
+ * experts would not fit the fields. */
+constexpr uint32_t kRouteTokenBits = 12, kRouteSlotBits = 4;
 struct Route {
-    int32_t token;       /* activation/result row to which this expert contribution belongs. */
-    int32_t expert;      /* global expert id; addresses the .rad expert group directly. */
-    float weight;        /* router weight. The graph's router gives it as bf16 or f32; bf16 widens to f32 exactly. */
-    uint16_t slot;       /* original top-k slot; gather arithmetic is defined in slot order. */
-    uint16_t reserved;
+    uint16_t token : kRouteTokenBits;  /* activation/result row to which this expert contribution belongs. */
+    uint16_t slot : kRouteSlotBits;    /* original top-k slot; gather arithmetic is defined in slot order. */
+    uint16_t expert;                   /* global expert id; addresses the .rad expert group directly. */
+    float weight;                      /* router weight. The graph gives bf16 or f32; bf16 widens to f32 exactly. */
 };
-static_assert(sizeof(Route) == 16);
+static_assert(sizeof(Route) == 8);
+constexpr uint32_t kRouteMaxRows = 1u << kRouteTokenBits, kRouteMaxTopK = 1u << kRouteSlotBits, kRouteMaxExperts = 1u << 16;
+static_assert(kMaxRows <= kRouteMaxRows && kMaxTopK <= kRouteMaxTopK);
+constexpr Route make_route(uint32_t token, uint32_t expert, float weight, uint32_t slot) {
+    return Route{static_cast<uint16_t>(token), static_cast<uint16_t>(slot), static_cast<uint16_t>(expert), weight};
+}
 
 constexpr uint8_t kOwnerLocal = 0xff;
 
@@ -312,7 +320,7 @@ enum class Refusal : uint8_t {
     None, NullOutput, ZeroTopology, SlotOverflow, LaneOverflow, RingOverflow,
     AckOverflow, ResultOverflow, ParticipantMask, OwnerId, CombineMask,
     InvalidShape, SizeOverflow, AddressOverflow, BadMapping, Unpublished,
-    WrongVersion, WrongIdentity, CorruptDescriptor
+    WrongVersion, WrongIdentity, CorruptDescriptor, RouteRows, RouteTopK, RouteExperts
 };
 struct Topology { uint32_t helpers, ranks; };
 constexpr bool operator==(Topology a, Topology b) {
@@ -612,6 +620,9 @@ inline Refusal layout_for(const LayoutShape& s, uint32_t layers, Topology t, Lay
     if (!layers || !s.hidden || !s.top_k || !s.experts || !s.max_rows ||
         !s.act_group || !s.intermediate || s.top_k > s.experts ||
         s.hidden % s.act_group) return Refusal::InvalidShape;
+    if (s.max_rows > kRouteMaxRows) return Refusal::RouteRows;
+    if (s.top_k > kRouteMaxTopK) return Refusal::RouteTopK;
+    if (s.experts > kRouteMaxExperts) return Refusal::RouteExperts;
 
     uint64_t routes, rows_hidden, groups, scalars, scale_bytes;
     uint64_t route_bytes, result_bytes, act_bytes, owner_bytes, generation_bytes, tmp;

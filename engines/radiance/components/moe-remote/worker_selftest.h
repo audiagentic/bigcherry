@@ -29,7 +29,7 @@ int route_selftest() {
                 for (uint32_t e = 0; e < experts; ++e) slot[e] = permuted ? (uint16_t)((e * 7u + 3u) % experts) : (uint16_t)e;
                 for (uint32_t t = 0; t < rows; ++t)
                     for (uint32_t k = 0; k < kTopK; ++k)
-                        routes[t * kTopK + k] = Route{(int32_t)t, (int32_t)(next() % experts), 1.0f + (float)k / 128.0f, (uint16_t)k, 0};
+                        routes[t * kTopK + k] = make_route(t, next() % experts, 1.0f + (float)k / 128.0f, k);
                 const LaneShape lane_shape{kHidden, kTopK, kActGroup, experts, 1u};   // passed to the kernels as an argument
                 std::vector<uint32_t> counts(experts, 0), excl(experts + 1, 0);
                 std::vector<std::vector<int32_t>> want(experts);

@@ -50,10 +50,7 @@ __global__ void ref_kernel(uint32_t n_cand, uint32_t top_k, Route* route, uint32
         const int32_t le = routed(ids, own, expert_base, n_expert, i);
         if (le < 0) continue;
         const uint32_t p = atomicAdd(&nr, 1u);
-        route[p].token = (int32_t)(i / top_k);
-        route[p].expert = le;
-        route[p].weight = __uint_as_float((uint32_t)ew[i] << 16);
-        route[p].slot = (uint16_t)(i % top_k);
+        route[p] = r3::moe_shm::make_route(i / top_k, (uint32_t)le, __uint_as_float((uint32_t)ew[i] << 16), i % top_k);
         if (clear) ids[i] = -1;
     }
     __syncthreads();

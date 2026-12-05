@@ -1,0 +1,47 @@
+{
+  "started_at": 1796421518.354385,
+  "peak_rss_bytes": 30903775232,
+  "vram_baseline_bytes": [
+    27959296,
+    27959296,
+    59924480,
+    17199104
+  ],
+  "peak_vram_per_card_bytes": [
+    2347741184,
+    2347745280,
+    32879755264,
+    16922812416
+  ],
+  "seconds_to_running": 156.43219168600626,
+  "canary_exit": 0,
+  "owner_poll_before_stop": null,
+  "stop_exit": 0,
+  "owner_exit": 0,
+  "exclusive_peak_vram_delta_bytes": [
+    2319781888,
+    2319785984,
+    32819830784,
+    16905613312
+  ],
+  "elapsed_seconds": 160.16789679485373,
+  "status": "WORKING",
+  "sample_period_seconds": 0.1,
+  "host_metric": "peak sum of process-family VmRSS, shared pages may be counted more than once; host RSS is not attributable per card",
+  "vram_metric": "exclusive per-card sysfs high-water across measuring, loading, canaries and stop; includes baseline driver allocations",
+  "source_slice": "9912fdd886f69ea0f89b4ffe748bc7dc",
+  "build_plan": "0f4748e5ac36c453db3ce3266b6f4211",
+  "all_children_exited": true,
+  "raw_root": "work/native-helper-iq8r-start",
+  "raw_sha256": {
+    "window-run.py": "4ab68c87c9bc247bedbf651d4b7ae241b97bc63a0cadd1694de12732c5a0299e",
+    "window-build.py": "3cb50d4e4ddb13fdea2dff549b44cc020c78f09de0469f45097ba176b36bff40",
+    "window-build.log": "a1e71c87be391189917292d2f60fa71b4c0619ab6b8c925164fe0747c2178804",
+    "window-result.json": "88525d607f6ed3662f82fbc2fc7ddc3c5b0e723e4b96034e2a79247fc2135bda",
+    "window-canary.json": "9347336faeac7ffb7a6648c3f0ee8cb1a3a730ad1d9b40ebb8071075c3e47ba7",
+    "window-serve.log": "ec79588732d30bbd7ca051c6d8abbac4763c3e36c32e1e64f5d528bf5e84ce11",
+    "window-stop.log": "f247a76b2893208aae7751dbf51f4c495efacfb6d9e743802870300f31ac45c8",
+    "window-tests.log": "4808c7aa79b6ff46166f3cf8f8e4ee6821d3e518b34144fd1ceed7f0e3d40672",
+    "session5-window-result.json": "27932670b7ab73f0a32df62c6c82b77d3c0ca4e19d910ddeb7ec03c50a4cf7fd"
+  }
+}

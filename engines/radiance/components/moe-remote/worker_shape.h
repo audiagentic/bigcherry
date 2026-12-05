@@ -49,9 +49,14 @@ bool segment_shape(const Container& f, uint32_t helpers, uint32_t world, r3::moe
     }
     *shape = r3::moe_shm::LayoutShape{cs.hidden, cs.top_k ? cs.top_k : r3::moe_shm::kTopK, cs.experts, r3::moe_shm::kMaxRows,
                                       r3::moe_shm::kActGroup, cs.intermediate};
-    if (!r3::moe_shm::slots_fit(helpers, world) ||
-        r3::moe_shm::v26::layout_for(*shape, f.layers, {helpers, world}, lay) != r3::moe_shm::Refusal::None) {
-        std::fprintf(stderr, "r3_moe_worker: the shared-memory layout for this shape is invalid\n");
+    const auto refusal = r3::moe_shm::slots_fit(helpers, world)
+        ? r3::moe_shm::v26::layout_for(*shape, f.layers, {helpers, world}, lay) : r3::moe_shm::Refusal::SlotOverflow;
+    if (refusal != r3::moe_shm::Refusal::None) {
+        const char* why = refusal == r3::moe_shm::Refusal::RouteRows ? "rows exceed the route record's token field"
+            : refusal == r3::moe_shm::Refusal::RouteTopK ? "top-k exceeds the route record's slot field"
+            : refusal == r3::moe_shm::Refusal::RouteExperts ? "experts exceed the route record's expert field" : "invalid";
+        std::fprintf(stderr, "r3_moe_worker: the shared-memory layout for this shape (rows %u, top-k %u, experts %u) is refused: %s\n",
+                     shape->max_rows, shape->top_k, shape->experts, why);
         return false;
     }
     return true;

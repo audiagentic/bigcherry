@@ -223,7 +223,7 @@ private:
                 break;
             }
             /* R3_MOE_WORKER_COMBINE (RAD42): helper 0 combines chunk by chunk while its own GPU and the others still write. */
-            if (combine_.on && cfg_.helper_index == 0 &&
+            if (combine_.on && cfg_.helper_index == 0 && !lane_is_small(lane, h_->slot_count) &&
                 ![&] {
                     std::lock_guard<std::mutex> lock(combine_.mu);
                     return combine_step(map_, q, cfg_.helper_count, combine_.pool.get(), &combine_.mask, &combine_.stats);

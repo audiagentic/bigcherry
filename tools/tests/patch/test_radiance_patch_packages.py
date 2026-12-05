@@ -510,7 +510,7 @@ int main(int argc, char** argv) {
             self.assertIn("if (refuses(m, T)) {\n            rad_step_fail(c_,", block)
             self.assertLess(block.index("if (refuses(m, T)) {"), block.index("if (fused(m, T)) {"))
             fused = block[block.index("    template <class Moe>\n    bool fused("):
-                          block.index("    /* Keep mailbox-only buffers")]
+                          block.index("    /* Preserve the native group-128 activation pair")]
             program = """
 #include <cstdint>
 #include <cstdio>
