@@ -12,6 +12,16 @@ walk, which may replace them), and the engine reads its proposal from the gather
 0's. Every rank then verifies and accepts rank 0's draft. The gather moves the tokens' bytes; the tokens buffer gets
 rows enough for whole 16-byte words. A tree proposal (whose parents the engine reads too) is left as it was.
 Source-pinned to radiance v1.17.0 (19d4e8fe), after rad0027.
+
+Draft re-anchor for Radiance v2.5.0 (e96d7d3f): v2.5.0 hoisted the DFlash2 drafter wiring out of qwen35_fp8.cpp into
+the shared `declare_dflash2_from_meta` (rad_block_dflash2.h), which four archs call (qwen35_fp8, gemma3, gemma4_bf16,
+museglimmer). The old patch was qwen35-local, so the two moved edits (rcd-buf, rcd-prop) gain the new per-arch gate
+`Dflash2MetaOpts.rank_consistent_drafts` (edit rcd-opt, default false; the other archs' graphs and pinned hashes stay
+untouched) and qwen35 sets it unconditionally in its wrapper (edit rcd-q35), as the old code did for every variant
+(the BF16 variant is new in v2.5.0 and never resolves a tree, which the rcd-prop expression covers). rcd-op re-anchors
+to the struct line that carries the rerank/selector ops the old line sat beside, and rcd-arch-pin to v2.5.0's
+two-rank w8a8 DFlash2 pin; the RCD-added hash constant is 0x0ull here by necessity (graph_hash is computed at test
+run; the test prints it) and is documented in NOTES.md. Everything else is unchanged.
 """
 from __future__ import annotations
 
@@ -50,12 +60,13 @@ BLOCK = FilePatch(path="arch/common/rad_block_dflash2.h", language="none", descr
     ),
     _edit(
         "rcd-op",
-        """    rad_op op_drerank = 0;                  /* the candidates rescored against the target's head */
-""",
-        """    rad_op op_drerank = 0;                  /* the candidates rescored against the target's head */
+        "    rad_op op_hp = 0, op_sel = 0;\n",
+        """    rad_op op_hp = 0, op_sel = 0;
     rad_op op_tgather = 0;                  /* BC_VTP31_RCD_OP (rad0028): every rank's draft */
 """,
         guard="BC_VTP31_RCD_OP",
+        why="VTP31: the gather op sits beside the selector ops the old line (op_drerank, gone in "
+            "v2.5.0) sat beside; the rerank/selector work this patch couples to",
     ),
     _edit(
         "rcd-decl",
@@ -89,22 +100,28 @@ BLOCK = FilePatch(path="arch/common/rad_block_dflash2.h", language="none", descr
 """,
         guard="BC_VTP31_RCD_ISSUE",
     ),
-))
-
-PLUGIN = FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", description="VTP31 rank-consistent drafts",
-                   edits=(
+    _edit(
+        "rcd-opt",
+        "    bool*       tree         = nullptr;  /* in/out: requested tree mode, updated to df->cfg.tree */\n",
+        """    bool*       tree         = nullptr;  /* in/out: requested tree mode, updated to df->cfg.tree */
+    bool        rank_consistent_drafts = false; /* BC_VTP31_RCD_OPT (rad0028): every rank verifies rank 0's block draft */
+""",
+        guard="BC_VTP31_RCD_OPT",
+        why="VTP31: the drafter wiring is shared by four archs in v2.5.0; the flag keeps the gather on the "
+            "qwen35 drafters the old qwen35-local code covered and leaves the others' graphs and pins alone",
+    ),
     _edit(
         "rcd-buf",
-        """    dw.tokens  = decl_b(b, nm.f("dflash_tokens"), RAD_I32, {dg.max_seqs, nodes});
+        """    dw.tokens = decl_b(b, nm.f("dflash_tokens"), RAD_I32, {dg.max_seqs, nodes});
 """,
         """    /* BC_VTP31_RCD_BUF (rad0028): with ranks to agree, the tokens buffer holds whole 16-byte
      * words for the gather, and every rank's copy lands in `dflash_tokens_ranks`.
      * Preserve native proposal width; a resolved tree does not issue or read the gather.
      * A tree request that falls back to an equal-width chain still needs the gather. */
-    const bool rcd = dg.world > 1 && nodes == dc.steps();
+    const bool rcd = o.rank_consistent_drafts && dg.world > 1 && nodes == dc.steps();
     int64_t tok_rows = dg.max_seqs;
     while (rcd && (tok_rows * dc.steps()) % 4) ++tok_rows;
-    dw.tokens  = decl_b(b, nm.f("dflash_tokens"), RAD_I32, {tok_rows, nodes});
+    dw.tokens = decl_b(b, nm.f("dflash_tokens"), RAD_I32, {tok_rows, nodes});
     if (rcd) {
         dw.tok_rows = tok_rows;
         dw.tokg = decl_b(b, nm.f("dflash_tokens_ranks"), RAD_I32,
@@ -113,14 +130,35 @@ PLUGIN = FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", descr
     }
 """,
         guard="BC_VTP31_RCD_BUF",
+        why="VTP31: moved from qwen35_fp8.cpp with the v2.5.0 drafter hoist; gated to the qwen35 drafters "
+            "the old code covered",
     ),
     _edit(
         "rcd-prop",
-        """    drf.proposal       = dw.tokens;
+        """    RAD_ARCH_TRY(dflash_decl_drafter(b, "dflash2", ctx->max_spec, dc.block, dw.tokens, nodes,
 """,
-        """    drf.proposal       = !m.tree && dw.tokg ? dw.tokg : dw.tokens; /* BC_VTP31_RCD_PROP (rad0028): rank 0's */
+        """    RAD_ARCH_TRY(dflash_decl_drafter(b, "dflash2", ctx->max_spec, dc.block,
+                                     /* BC_VTP31_RCD_PROP (rad0028): rank 0's draft, all-gathered */
+                                     (!(o.tree && *o.tree) && dw.tokg) ? dw.tokg : dw.tokens, nodes,
 """,
         guard="BC_VTP31_RCD_PROP",
+        why="VTP31: the proposal is a dflash_decl_drafter argument in v2.5.0 (was drf.proposal in "
+            "qwen35_fp8.cpp); the resolved tree, written back to *o.tree above, leaves tree proposals as they were",
+    ),
+))
+
+PLUGIN = FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", description="VTP31 rank-consistent drafts",
+                   edits=(
+    _edit(
+        "rcd-q35",
+        """    RAD_ARCH_TRY(declare_dflash2_from_meta(b, m.nm, meta, ctx, m.g, o, &m.df, &m.dfw, &m.kv_draft));
+""",
+        """    o.rank_consistent_drafts = true;  /* BC_VTP31_RCD_Q35 (rad0028): every rank verifies rank 0's block draft */
+    RAD_ARCH_TRY(declare_dflash2_from_meta(b, m.nm, meta, ctx, m.g, o, &m.df, &m.dfw, &m.kv_draft));
+""",
+        guard="BC_VTP31_RCD_Q35",
+        why="VTP31: set for every qwen35 variant, as the old qwen35-local code was active for every variant; "
+            "v2.5.0's new BF16 variant never resolves a tree, which the rcd-prop expression already covers",
     ),
 ))
 
@@ -128,12 +166,14 @@ ARCH_TEST = FilePatch(path="tests/arch_test.cpp", language="none", description="
                       edits=(
     _edit(
         "rcd-arch-pin",
-        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x6c5267846652829full);
+        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x8a1ca0867e3046c7ull);
 """,
-        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x88fed8746befd12dull); /* BC_VTP31_RCD_PIN (rad0028) */
+        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x0ull); /* BC_VTP31_RCD_PIN (rad0028): set to the hash the arch test prints */
 """,
         guard="BC_VTP31_RCD_PIN",
-        why="VTP31 pin: the rank-0 draft gather adds ops to the two-rank DFlash2 graph, so upstream's pinned graph hash moves with it",
+        why="VTP31 pin: the rank-0 draft gather adds ops to the two-rank DFlash2 graph, so upstream's pinned "
+            "graph hash moves with it; the constant is 0x0ull in this draft because graph_hash (arch_fakes.h) "
+            "runs at test time -- the failing check prints the value to record (see NOTES.md)",
     ),
 ))
 

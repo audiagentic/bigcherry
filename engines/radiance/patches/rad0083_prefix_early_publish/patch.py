@@ -24,18 +24,30 @@ CORE_RAD_CORE_H = FilePatch(path="core/rad_core.h", language="none", description
 ))
 
 CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description="--prefix-cache-early-publish: parse, explain, help", edits=(
-    _edit('early-publish-config-cpp-1',
-          '    "                                    auto slots). Needs the prefix cache" },\n',
-          '    "                                    auto slots). Needs the prefix cache" },\n    { "--prefix-cache-early-publish", nullptr, "while a prompt is still prefilling, index its whole entries\\n"\n    "                                    up to each checkpoint it commits, so a request with the\\n"\n    "                                    same head adopts them before it ends (VRAM only). Off by\\n"\n    "                                    default. Needs the prefix cache" },\n',
-          '    { "--prefix-cache-early-publish", nullptr, "while a prompt is still prefilling, index its whole entries\\n"'),
-    _edit('early-publish-config-cpp-2',
-          '        else if (S("--checkpoint-draft-window")) c->checkpoint_draft_window = true;\n',
-          '        else if (S("--checkpoint-draft-window")) c->checkpoint_draft_window = true;\n        else if (S("--prefix-cache-early-publish")) c->prefix_cache_early_publish = true;\n',
-          '        else if (S("--prefix-cache-early-publish")) c->prefix_cache_early_publish = true;'),
-    _edit('early-publish-config-cpp-3',
-          '    { "--checkpoint-draft-window", [](const Config& c) { return onoff(c.checkpoint_draft_window); } },\n',
-          '    { "--checkpoint-draft-window", [](const Config& c) { return onoff(c.checkpoint_draft_window); } },\n    { "--prefix-cache-early-publish", [](const Config& c) { return onoff(c.prefix_cache_early_publish); } },\n',
-          '    { "--prefix-cache-early-publish", [](const Config& c) { return onoff(c.prefix_cache_early_publish); } },'),
+    # v2.5.0 draft: the 2.4.1 static-table help row (early-publish-config-cpp-1), the S()
+    # parse branch (early-publish-config-cpp-2) and the explain lambda
+    # (early-publish-config-cpp-3) are one declarative kOpts entry in 2.5.0's rewritten
+    # CLI; they merge into this single edit. opt_flag() gives exactly the old parse
+    # (c->prefix_cache_early_publish = true) and the old explain (onoff(...)). Inserted
+    # where the old rows sat: after --checkpoint-draft-window, before --prefix-resume.
+    # early-publish-config-cpp-2 and -3 are dropped: 2.5.0's option table already does
+    # exactly what they did (one ConfigOpt per flag drives --help, parsing and the
+    # startup report, core/config.cpp:193-194).
+    Edit(id='early-publish-config-cpp-1',
+         anchor=re.escape('        opt_bool("--prefix-resume", "MODE",\n'),
+         mode="replace",
+         text=('        opt_flag("--prefix-cache-early-publish",\n'
+               '                "while a prompt is still prefilling, index its whole entries\\n"\n'
+               '                "                                    up to each checkpoint it commits, so a request with the\\n"\n'
+               '                "                                    same head adopts them before it ends (VRAM only). Off by\\n"\n'
+               '                "                                    default. Needs the prefix cache",\n'
+               '                &Config::prefix_cache_early_publish),\n'
+               '        opt_bool("--prefix-resume", "MODE",\n'),
+         guard=re.escape('opt_flag("--prefix-cache-early-publish",'),
+         expect_matches=1,
+         max_span_lines=2,
+         rationale="v2.5.0 declarative option table (config_opts()'s kOpts): --prefix-cache-early-publish's "
+                   "help, parse and show as one opt_flag entry after --checkpoint-draft-window"),
 ))
 
 CORE_ENGINE_CPP = FilePatch(path="core/engine.cpp", language="none", description="after the step's draft passes and before the tier tick, the scheduler publishes committed prefill", edits=(
@@ -64,7 +76,12 @@ CORE_SCHED_MEM_IFACE_H = FilePatch(path="core/sched/mem_iface.h", language="none
           '    EarlyCounts early_counts() const override {'),
 ))
 
-CORE_SCHED_METRICS_H = FilePatch(path="core/sched/metrics.h", language="none", description="the early-publication counters", edits=(
+# v2.5.0 draft: the prefix counters moved from core/sched/metrics.h into
+# core/sched/metrics_common.h's SchedMetricsCommon (2.5.0 split: SchedMetrics in
+# sched/metrics.h and the server's SchedMetrics in server/iface.h both inherit it,
+# and bridge_metrics copies the common half whole). The anchor and the inserted
+# text are unchanged; only the file moved.
+CORE_SCHED_METRICS_H = FilePatch(path="core/sched/metrics_common.h", language="none", description="the early-publication counters", edits=(
     _edit('early-publish-metrics-h-1',
           '    int64_t prefix_evictions = 0;\n',
           '    int64_t prefix_evictions = 0;\n    /* --prefix-cache-early-publish (IPrefixCache::EarlyCounts). */\n    int64_t prefix_early_published = 0, prefix_early_admissions = 0, prefix_early_adopted_tokens = 0;\n',
@@ -167,19 +184,14 @@ CORE_MEM_PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", des
           '    if (!early_owned_.empty() || !early_live_.empty()) early_join(req);'),
 ))
 
-CORE_SERVER_IFACE_H = FilePatch(path="core/server/iface.h", language="none", description="the early-publication counters", edits=(
-    _edit('early-publish-iface-h-1',
-          '    int64_t prefix_evictions = 0;\n',
-          "    int64_t prefix_evictions = 0;\n    /* --prefix-cache-early-publish: entries indexed while their request prefilled; admissions that\n     * adopted such an entry while its publisher still ran, and those entries' tokens. */\n    int64_t prefix_early_published = 0, prefix_early_admissions = 0, prefix_early_adopted_tokens = 0;\n",
-          '    /* --prefix-cache-early-publish: entries indexed while their request prefilled; admissions that'),
-))
-
-CORE_SERVER_ADAPTERS_H = FilePatch(path="core/server/adapters.h", language="none", description="the early-publication counters", edits=(
-    _edit('early-publish-adapters-h-1',
-          '    o.prefix_evictions = m.prefix_evictions;\n',
-          '    o.prefix_evictions = m.prefix_evictions;\n    o.prefix_early_published = m.prefix_early_published;\n    o.prefix_early_admissions = m.prefix_early_admissions;\n    o.prefix_early_adopted_tokens = m.prefix_early_adopted_tokens;\n',
-          '    o.prefix_early_published = m.prefix_early_published;'),
-))
+# v2.5.0 draft: early-publish-iface-h-1 (add the three counters to the server's
+# SchedMetrics) and early-publish-adapters-h-1 (bridge them in bridge_metrics)
+# are DROPPED as whole FilePatches: in 2.5.0 the server's SchedMetrics inherits
+# rad::SchedMetricsCommon (core/server/iface.h:41) and bridge_metrics copies the
+# common half whole (core/server/adapters.h:52
+# `static_cast<rad::SchedMetricsCommon&>(o) = m;`), so the counters the retargeted
+# early-publish-metrics-h-1 adds to SchedMetricsCommon are exported and bridged
+# with no per-field line -- 2.5.0 already does exactly what those edits did.
 
 CORE_SERVER_METRICS_H = FilePatch(path="core/server/metrics.h", language="none", description="the early-publication counters", edits=(
     _edit('early-publish-metrics-h-1',
@@ -220,4 +232,4 @@ TESTS_SCHED_TEST_CPP = FilePatch(path="tests/sched_test.cpp", language="none", d
           '/* --prefix-cache-early-publish: after each step, a prefill whose step committed a checkpoint in its'),
 ))
 
-PATCHES = (CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_CPP, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_METRICS_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_METRICS_H, CORE_SERVER_METRICS_CPP, TESTS_MEM_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP)
+PATCHES = (CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_CPP, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_METRICS_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_METRICS_H, CORE_SERVER_METRICS_CPP, TESTS_MEM_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP)

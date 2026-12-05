@@ -18,6 +18,15 @@ patch, per plans/radiance-2.5.0/kv-v4.md:
 
 Every other edit carries its v2.5.0 anchor verbatim (vanilla text intact or earlier
 patches' chain state re-anchored by their own ports).
+
+drafts2 revision (2026-12-05): `prefill-native-q35-drafter`'s anchor assumed the
+v2.4.1-era shape of rad0052's override (`if (ctx->kv_layout != RAD_KVQ_NONE) {`). The
+re-fitted rad0052 (committed on the bump branch) gates the same block on the new
+`Dflash2MetaOpts.native_cache_over_packed` flag (default false, set by qwen35 only), so
+the anchor is re-anchored to that gated line and the extension keeps the flag:
+`o.native_cache_over_packed && (ctx->kv_layout != RAD_KVQ_NONE || ctx->kv_dtype ==
+RAD_F8E4M3)` — the override still fires exactly where the old qwen35-local condition did
+(packed trunk, or native E4M3 cache), for exactly the archs it fired for before (qwen35).
 """
 from __future__ import annotations
 
@@ -327,8 +336,10 @@ PATCHES = (
                  '                          attn_param_count - (g.attn_prefill_fp8 == 0), RAD_NOWEIGHTS);'),
     )),
     FilePatch(path="arch/common/rad_block_dflash2.h", language="none", edits=(
-        _replace("prefill-native-q35-drafter", "    if (ctx->kv_layout != RAD_KVQ_NONE) {",
-                 "    if (ctx->kv_layout != RAD_KVQ_NONE || ctx->kv_dtype == RAD_F8E4M3) {"),
+        _replace("prefill-native-q35-drafter",
+                 "    if (o.native_cache_over_packed && ctx->kv_layout != RAD_KVQ_NONE) {",
+                 "    if (o.native_cache_over_packed && (ctx->kv_layout != RAD_KVQ_NONE || "
+                 "ctx->kv_dtype == RAD_F8E4M3)) {"),
         _replace("prefill-native-q35-drafter-error", "DFlash2 over a packed trunk", "the native E4M3 DFlash2 cache"),
     )),
     FilePatch(path="arch/qwen35_fp8/qwen35_fp8.cpp", language="none", edits=(

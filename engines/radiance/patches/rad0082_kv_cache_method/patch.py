@@ -90,18 +90,39 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
           ' */\n#include "rad_core.h"\n',
           ' */\n#include "cache_method.h"\n#include "rad_core.h"\n',
           '#include "cache_method.h"'),
-    _edit('kv-cache-config-cpp-2',
-          '    "                                    is wanted" },\n',
-          '    "                                    is wanted" },\n    { "--kv-cache-method",    "NAME",   "which entries the host KV tier copies and gives up, and which\\n"\n    "                                    leave VRAM: copy-all (default) or overlap" },\n',
-          '    { "--kv-cache-method",    "NAME",   "which entries the host KV tier copies and gives up, and which\\n"'),
-    _edit('kv-cache-config-cpp-3',
-          '        else if (S("--prefix-cache-ttl"))      { if (!num(0, INT32_MAX, &c->prefix_cache_ttl)) return RAD_E_INVAL; }\n',
-          '        else if (S("--prefix-cache-ttl"))      { if (!num(0, INT32_MAX, &c->prefix_cache_ttl)) return RAD_E_INVAL; }\n        else if (S("--kv-cache-method")) {\n            if (!(v = need(i))) return RAD_E_INVAL;\n            if (!bc::kv_cache::is_cache_method(v)) {\n                RAD_ERR("--kv-cache-method takes %s, not \'%s\'", bc::kv_cache::cache_method_list().c_str(), v);\n                return RAD_E_INVAL;\n            }\n            c->kv_cache_method = v;\n        }\n',
-          '        else if (S("--kv-cache-method")) {'),
-    _edit('kv-cache-config-cpp-4',
-          '          return c.prefix_cache_ttl ? num(c.prefix_cache_ttl) + " s" : std::string("0 (never)"); } },\n',
-          '          return c.prefix_cache_ttl ? num(c.prefix_cache_ttl) + " s" : std::string("0 (never)"); } },\n    { "--kv-cache-method",    [](const Config& c) {\n          return c.kv_cache_method.empty() ? std::string(bc::kv_cache::kDefaultCacheMethod) : c.kv_cache_method; } },\n',
-          '    { "--kv-cache-method",    [](const Config& c) {'),
+    # v2.5.0 draft: the 2.4.1 static-table help row (kv-cache-config-cpp-2), the S() parse
+    # branch (kv-cache-config-cpp-3) and the explain lambda (kv-cache-config-cpp-4) are one
+    # declarative kOpts entry in 2.5.0's rewritten CLI; they merge into this single edit,
+    # which keeps the same parse/show logic (a false parse is RAD_E_INVAL from
+    # config_parse's dispatch, and the entry's "NAME" arg gives the old need(i) check).
+    # Inserted where the old rows sat: after --prefix-cache-ttl, i.e. before --lora (after
+    # rad0081's --kv-tier-verify entry once it has landed). kv-cache-config-cpp-3 and
+    # -4 are dropped: 2.5.0's option table already does exactly what they did (one
+    # ConfigOpt per flag drives --help, parsing and the startup report).
+    Edit(id='kv-cache-config-cpp-2',
+         anchor=re.escape('        opt_custom("--lora", "ADAPTER",\n'),
+         mode="replace",
+         text=('        opt_custom("--kv-cache-method", "NAME",\n'
+               '                "which entries the host KV tier copies and gives up, and which\\n"\n'
+               '                "                                    leave VRAM: copy-all (default) or overlap",\n'
+               '                [](const char*, const char* v, Config* c, ParseCtx*) {\n'
+               "                    if (!bc::kv_cache::is_cache_method(v)) {\n"
+               "                        RAD_ERR(\"--kv-cache-method takes %s, not '%s'\", bc::kv_cache::cache_method_list().c_str(), v);\n"
+               '                        return false;\n'
+               '                    }\n'
+               '                    c->kv_cache_method = v;\n'
+               '                    return true;\n'
+               '                },\n'
+               '                [](const Config& c) {\n'
+               '                    return c.kv_cache_method.empty() ? std::string(bc::kv_cache::kDefaultCacheMethod) : c.kv_cache_method;\n'
+               '                }),\n'
+               '\n'
+               '        opt_custom("--lora", "ADAPTER",\n'),
+         guard=re.escape('opt_custom("--kv-cache-method", "NAME",'),
+         expect_matches=1,
+         max_span_lines=2,
+         rationale="v2.5.0 declarative option table (config_opts()'s kOpts): --kv-cache-method's "
+                   "help, parse and show as one ConfigOpt entry before --lora"),
 ))
 
 CORE_ENGINE_BRINGUP_CPP = FilePatch(path="core/engine_bringup.cpp", language="none", description="the tier takes the configured method", edits=(
