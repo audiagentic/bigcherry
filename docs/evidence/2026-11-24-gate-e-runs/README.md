@@ -86,6 +86,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.19.4 | 7d6da0f2 | 205 s | 21 s | Removes the F3 sidecar wiring and the MemFree admission floor, accepts the fractional host reserve in the sealed inspector and registers the remote worker in the engine's CMake graph; PASS on both layouts. |
 | 2041.20.0 | 3efe23fb | 215 s | 21 s | PASS. Adds the native IQ8R expert-helper executor; the W4 helper path is unchanged |
 | 2041.21.0 | d2adfec5 | 197 s | 23 s | PASS. Native IQ2 and IQ8R expert helpers on the engine's blocks, 8-byte route records |
+| 2050.0.0 | 0db22c15 | 237 s | 26 s | Radiance 2.5.0 pin (upstream shared kernels, MoE hand-off wire 28); Flash-Next prefill about 1% slower than 2.4.1, accepted by the owner |
 
 ## How to read this, and when Gate E need not be run again
 
