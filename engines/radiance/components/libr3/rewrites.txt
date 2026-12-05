@@ -20,3 +20,7 @@ return std::strncmp(arch, "gfx1201", 7) == 0 || std::strncmp(arch, "gfx1200", 7)
 C_LE("M", 128), C_LE("N", 36864), C_DIV("K", 64), C_DIV("N", 16), C_IN("dtype", "mxfp4a8"), ==> C_LE("M", 16), C_LE("N", 36864), C_DIV("K", 64), C_DIV("N", 16), C_IN("dtype", "mxfp4a8"),
 C_GE("M", 9), C_LE("M", 64), C_DIV("K", 128), C_DIV("N", 16), C_IN("dtype", "mxfp4a8"), ==> C_GE("M", 9), C_LE("M", 8), C_DIV("K", 128), C_DIV("N", 16), C_IN("dtype", "mxfp4a8"),
 C_GE("M", 33), C_LE("M", 64), C_GE("N", 8192), C_LE("N", 36864), C_LE("K", 2560), C_DIV("K", 64), ==> C_GE("M", 33), C_LE("M", 32), C_GE("N", 8192), C_LE("N", 36864), C_LE("K", 2560), C_DIV("K", 64),
+
+# The selftest also loads the generic kernel library beside the plugin. libgeneric.so holds gfx12 code only (launching it
+# on a gfx11 card faults inside the HIP runtime); libr3_generic.so is the same library built for gfx11.
++ "libgeneric.so"; ==> + "libr3_generic.so";  /* libr3: the gfx11 build of libgeneric */

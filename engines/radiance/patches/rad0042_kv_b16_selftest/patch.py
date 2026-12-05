@@ -222,6 +222,21 @@ PATCHES = (
               """        PS("kv_dtype", selftest_packed_kv(kvq) != RAD_KVQ_NONE ? rad_kvq_desc(selftest_packed_kv(kvq))->name :
                        bf16 ? "bf16" : kvq == 3 ? "i8" : "fp8_e4m3"),""",
               'PS("kv_dtype", selftest_packed_kv(kvq) != RAD_KVQ_NONE'),
+        _edit("scratch-packed-row", """                           : !std::strcmp(kvs, "i6r") ? 3 * hd / 2 + 4 : 2 * hd;
+""", """                           : !std::strcmp(kvs, "i6r") ? 3 * hd / 2 + 4
+                           : !std::strcmp(kvs, "b16f8") ? rad_kv_group_row_elems(RAD_KVQ_B16F8, RAD_U8, hd)
+                           : !std::strcmp(kvs, "b16i8") ? rad_kv_group_row_elems(RAD_KVQ_B16I8, RAD_U8, hd) : 2 * hd;
+        const char* const packed = !std::strcmp(kvs, "b16f8") ? "bf16_fp8"
+                                 : !std::strcmp(kvs, "b16i8") ? "bf16_i8" : nullptr;
+""", 'const char* const packed = !std::strcmp(kvs, "b16f8")'),
+        _edit("scratch-packed-param", """                    PS("kv_dtype", bf ? "bf16" : "fp8_e4m3") };
+                RadArgs d;
+""", """                    PS("kv_dtype", packed ? packed : bf ? "bf16" : "fp8_e4m3") };
+                RadArgs d;
+""", 'PS("kv_dtype", packed ? packed'),
+        _edit("scratch-packed-tensor", "T(fake, bf ? RAD_BF16 : RAD_F8E4M3, { n * mb, kv, bs, rowe }),",
+              "T(fake, packed ? RAD_U8 : bf ? RAD_BF16 : RAD_F8E4M3, { n * mb, kv, bs, rowe }),",
+              "T(fake, packed ? RAD_U8"),
         _edit("packed-inventory", "/* --------------------------- the attention with the output gate and quantiser",
               _ROW_INVENTORY,
               "static void bf16_i8_rows_case(", mode="insert_before"),
