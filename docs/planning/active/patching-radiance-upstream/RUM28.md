@@ -7,7 +7,7 @@ created-at: '2026-12-05T20:53:08.094344+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P2
+priority: P1
 work: M
 ---
 
@@ -55,7 +55,10 @@ Radiance 2.5.0 was accepted by the owner on 2026-12-06 with a small Flash-Next l
 
 Ruled out (RUM27): kernel selection (same row for all 334 questions), engine kernel time per call, MoE device code, helper stages, startup memory plan. 2.5.0 rewrites much of core/sched. Fill times are bimodal on both builds; 2.5.0 is mainly worse in the slower group.
 
+2026-12-06: runs beside RUM26 and must close before its performance acceptance. The 2.5.0 handcrafted anchor shows cold and 8-session first token +0.9%, document prefill -0.35%. Attribute with matched host-stage timing (scheduler, batch build, issue, helper waits, completion) and examine the slow group of fills; remove temporary instrumentation. An upstream issue alone does not satisfy RUM26.
+
 ## Change Log
 
 - 2026-12-05T20:53:08.094344+00:00 (created-by): Created by agent
 - 2026-12-05T20:53:23.839226+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-05T23:04:11.087652+00:00 (updated-by): Updated: priority='P1', section:notes

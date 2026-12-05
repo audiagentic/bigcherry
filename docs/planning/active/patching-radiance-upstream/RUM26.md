@@ -21,15 +21,16 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 
 ## Steps
 
-- [ ] DeepSeek hand-off fixes derive types and layout from the graph (in progress with RUM22)
-- [ ] Inventory what cannot be derived from the graph and the smallest core change for each
-- [ ] Selector-driven refusal and format acceptance
-- [ ] Native merge assessment
-- [ ] W4NL64 on the shared executor (RUM25)
-- [ ] Delete redundant code, listing removed symbols and line counts
-
-- [ ] Extension inventory: for each item that sits outside Radiance's extension points, name the PLUGIN.md point that replaces it, or the smallest generic core hook
-- [ ] Publish each fast private kernel as a plugin kernel row (own op where docs/OPS.md has none) so the engine's selector picks it
+- [ ] Fresh handcrafted baseline on 2.5.0 with per-architecture replay hashes
+- [ ] Delete the helper's block-FP8 expert weight path: the engine refuses that format at 2.5.0 (arch/common/rad_block_moe_q.h, linear_refuse_retired). E4M3 activations, scales and KV stay
+- [ ] W4NL64 many-row kernels as a helper-only plugin row (RUM25); delete the private launches
+- [ ] Measured row tunable for the form crossover; delete rad46_rows_policy.h
+- [ ] W4 small-row forms as rows; delete select_gemv and launch_gemv W4 cases
+- [ ] Gated quantiser, gather and reduce on native or plugin ops where order and rounding match
+- [ ] Resolve rows by the registry and declared shapes; delete name lookup and the hand-kept format list
+- [ ] Device-selected weight tables in the shared executor; delete the Runner's private expert path (takes over what RUM19 had left)
+- [ ] DeepSeek hand-off types and layout derived from the graph
+- [ ] Extension inventory (including rad0045 route replay, rad0046 retained rows, rad0054 FP8 prefill rows as plugin candidates); reduce the hand-off patch to generic lifecycle hooks
 
 ## Detailed Solution & Technical Design
 
@@ -39,6 +40,19 @@ Today only part of that holds. The IQ8R path (merged) and the IQ2 path (branch) 
 4. Move W4NL64 onto the same executor. The small-row lane needs device-selected layer weight tables, which the managed operand path does not take today (RUM25): find the smallest core seam or keep routing as transport and feed the shared rows.
 5. Where a hand-off kernel repeats native arithmetic (the merge against the native gather), use the native operation if it can consume helper rows; otherwise record why.
 6. Delete what the above makes redundant: private Runner kernel forms and launch code, per-type branches, duplicated merge arithmetic, the hand-kept format list. Transport, ownership, mailbox and worker process stay. Managed patches are archived unchanged, not deleted.
+
+Slice order (GPT design review 2026-12-06, read-only, nothing built):
+1. W4NL64 many-row kernels (output-lane, quad-16) as one moe_gemm_q row in a helper-only kernel plugin, device code unchanged.
+2. Crossover between the two forms becomes a row tunable measured by the engine's tuner; delete rad46_rows_policy.h and the sweep switch.
+3. W4 small-row GEMV forms as rows; delete select_gemv/launch_gemv W4 cases.
+4. FP8 many-row and small-row forms.
+5. Gated quantiser rows (separate arithmetic from request validation).
+6. Gather, inverse and reduction on native ops where order and rounding match.
+7. Resolve rows through the registry by declared shape instead of by name; drop the hand-kept format list.
+8. One native executor; delete the Runner's private expert path.
+9. Reduce the engine hand-off patch to generic lifecycle hooks.
+
+Slice 1 contract: the plugin is loaded only by the helper and is not on the engine's plugin path, because the kernels skip empty experts and null tables and do not zero-fill a narrower class, so they are not a full moe_gemm_q. Declare the exact shared moe_gemm_q schema and pass all ten operand slots (split null). Constraints: dtype w4nl64a8h, group 128, M and top_k at least 1, n_expert even and positive, N, N_odd, K, K_odd divisible by 128. The launch refuses before enqueueing what constraints cannot express: a_order token with parts 2 or sorted with parts 1, pointer-table weights (stride[0] == 0), dense activation and output, W4 physical layout as the provider's relayout produces it.
 
 ## Code Samples & Guidance
 
@@ -87,6 +101,14 @@ Outside extension points today (starting list for the inventory, checked against
 
 2026-12-06 reading of 2.5.0 docs/PLUGIN.md and rad0002, for the second-card hand-off (not tested). Plugin kinds are kernel, architecture and quantiser only. A kernel launch may not synchronise or use hipLaunchHostFunc, so a kernel row cannot run the host side of the hand-off. The graph-side edits (MoE block, HyperConn block) sit in headers that architecture plugins compile in: they could belong to an architecture plugin of our own, but the engine matches one plugin per (arch, quant) with no fallback, so that means owning each served architecture plugin. The engine-side edits (planner placement, bringup, step ticket and admission, fault interrupt, shutdown) have no extension point in any plugin kind. Likely shape, to be checked: keep a small core hook for the lifecycle, put the kernels and ops in a kernel plugin, and shrink the block edits to one adopted call each; a generic per-step host-participant hook would be an upstream request.
 
+2026-12-06 design review verdict: proceed with a helper-isolated row; making it engine-visible needs full op semantics first. Host-side bring-up, admission, placement, per-step participation, fault interrupt and shutdown cannot be kernel rows.
+
+2026-12-06 re-plan: RUM19's remaining execution work moves here. The FP8 migration step of the earlier slice order is replaced by deletion.
+
+2026-12-06 owner: helpers are driven by reusing the engine so both align and benefit from enhancements to either. Judge every step by that. Also delete the abandoned route sidecar (route_sidecar.h and its two tests, 1214 lines): outside its own tests only the lab qwen4-native-expert-contract tool refers to it, and production wiring was removed in 58ac80a75.
+
+2026-12-06: the route sidecar is not deleted: it is parked in tools/lab/radiance/route-completeness under RUM31 (owner). This supersedes the earlier note listing it for deletion.
+
 ## Change Log
 
 - 2026-12-05T00:08:05.714854+00:00 (created-by): Created by agent
@@ -94,3 +116,7 @@ Outside extension points today (starting list for the inventory, checked against
 - 2026-12-05T01:55:08.655028+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T12:24:56.829087+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-05T15:52:46.741188+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T22:34:25.101613+00:00 (updated-by): Updated: section:detailed_solution, section:notes
+- 2026-12-05T23:03:39.891976+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-05T23:22:43.297995+00:00 (updated-by): Updated: section:notes
+- 2026-12-05T23:31:06.552088+00:00 (updated-by): Updated: section:notes

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.40.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.40.0...bc-platform-2.40.1) (2026-12-05)
+
+
+### Fixes
+
+* **patch:** a known-broken disposition covers only the failure it records ([#2253](https://github.com/audiagentic/bigcherry/issues/2253)) ([6e88173](https://github.com/audiagentic/bigcherry/commit/6e8817336150b8f9900204f6cd092efe91c56fb1))
+
 ## [2.40.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.39.0...bc-platform-2.40.0) (2026-12-05)
 
 
