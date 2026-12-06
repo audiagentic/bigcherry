@@ -256,6 +256,31 @@ int main(int argc, char** argv) {
             } catch (const std::runtime_error& e) {
                 refused_invalid = std::string(e.what()).find("ngram_placement") != std::string::npos;
             }
+            // RUM36: the expert-plane facts size the engine reservation: the smallest whole-unit count over the ranks.
+            {
+                const std::vector<std::string> two = {"0000:09:00.0", "0000:0a:00.0"};
+                Json rich = {{"schema_version", 1}, {"kind", "radiance_p1_rank_demand"},
+                             {"gpu", Json::array({{{"bdf", two[0]}, {"required_bytes", 10}, {"fixed_bytes", 1},
+                                                   {"claimable_bytes", 1000}, {"expert_plane_bytes", 700},
+                                                   {"expert_unit_bytes", 100}, {"evidence", "rad0011 plane fixture"}},
+                                                  {{"bdf", two[1]}, {"required_bytes", 10}, {"fixed_bytes", 1},
+                                                   {"claimable_bytes", 1000}, {"expert_plane_bytes", 650},
+                                                   {"expert_unit_bytes", 100}, {"evidence", "rad0011 plane fixture"}}})},
+                             {"resident_other_bytes", 0}};
+                check(sv::engine_resident_units(sv::decode_engine_rank_demand(rich, two, "plane fixture")) == 6,
+                      "the engine reservation is not the smallest whole-unit count over the ranks");
+                bool refused_plain = false, refused_half = false, refused_over = false;
+                try { (void)sv::engine_resident_units(sv::decode_engine_rank_demand(rank_demand, bdfs, "plain")); }
+                catch (const std::runtime_error& e) { refused_plain = std::string(e.what()).find("remeasure") != std::string::npos; }
+                Json half = rich; half["gpu"][0].erase("expert_unit_bytes");
+                try { (void)sv::decode_engine_rank_demand(half, two, "half"); }
+                catch (const std::runtime_error&) { refused_half = true; }
+                Json over = rich; over["gpu"][1]["expert_plane_bytes"] = 1001;
+                try { (void)sv::decode_engine_rank_demand(over, two, "over"); }
+                catch (const std::runtime_error&) { refused_over = true; }
+                check(refused_plain && refused_half && refused_over,
+                      "a record without, with half of, or beyond its expert-plane facts sized a reservation");
+            }
             check(refused_missing && refused_mismatch && refused_invalid,
                   "an absent, contradictory or unresolved n-gram receipt was admitted");
         }
