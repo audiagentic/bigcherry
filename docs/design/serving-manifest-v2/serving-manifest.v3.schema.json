@@ -1741,7 +1741,7 @@
                   "role",
                   "gpu",
                   "vram_budget_mib",
-                  "plugin_file",
+                  "plugins",
                   "formats",
                   "tier",
                   "share"
@@ -1761,10 +1761,15 @@
                     "description": "VRAM the helper may use, MiB.",
                     "$ref": "#/$defs/positive"
                   },
-                  "plugin_file": {
-                    "description": "Kernel plugin library.",
-                    "type": "string",
-                    "minLength": 1
+                  "plugins": {
+                    "description": "Kernel libraries the helper loads, in selection order (the first with a matching row supplies it); the last is the card's own library.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
                   },
                   "formats": {
                     "description": "Expert weight formats the helper serves.",

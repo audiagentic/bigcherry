@@ -249,7 +249,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/helpers/[]/role` | string, length ≤ 32, `^helper(?:0\|[1-9][0-9]*)$` | yes | derived |  | Role name, `helper<index>`. |
 | `/spec/processes/helpers/[]/gpu` | `bdf` | yes | derived |  | The helper's GPU address. |
 | `/spec/processes/helpers/[]/vram_budget_mib` | `positive` | yes | derived |  | VRAM the helper may use, MiB. |
-| `/spec/processes/helpers/[]/plugin_file` | string, length ≥ 1 | yes | derived |  | Kernel plugin library. |
+| `/spec/processes/helpers/[]/plugins` | array of string, length ≥ 1 (1–), unique | yes | derived |  | Kernel libraries the helper loads, in selection order (the first with a matching row supplies it); the last is the card's own library. |
 | `/spec/processes/helpers/[]/formats` | array of one of `"w4nl64"`, `"iq8r"`, `"iq2_xxs"` (1–), unique | yes | derived |  | Expert weight formats the helper serves. |
 | `/spec/processes/helpers/[]/tier` | one of `"head"`, `"tail"` | yes | derived |  | `head` or `tail` helper tier. |
 | `/spec/processes/helpers/[]/share` | `uint` | yes | derived |  | Relative share of owned experts. |
