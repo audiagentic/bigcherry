@@ -1719,14 +1719,6 @@
                       "description": "4-bit cross-card all-reduce wire at M >= 512 (`R3_AR_WIRE4`; experimental, costs quality).",
                       "type": "boolean"
                     },
-                    "dec11": {
-                      "description": "gfx11 MXFP4 decode GEMV form (`R3_DEC11`; experimental).",
-                      "type": "boolean"
-                    },
-                    "gemv": {
-                      "description": "Decode GEMV selection (`R3_GEMV`).",
-                      "type": "boolean"
-                    },
                     "fuse_stage": {
                       "description": "Stage a decode-sized step (at most 16 rows) in the publish kernel itself (`R3_MOE_WORKER_FUSESTAGE`; amendment 15).",
                       "type": "boolean"

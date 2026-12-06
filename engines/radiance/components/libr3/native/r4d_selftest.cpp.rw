@@ -1,6 +1,5 @@
-# radiance's selftest has no MXFP4 decode case with one activation row, which is the case libr3's vector kernel
-# (r3_mxfp4_gemv.h) serves. Add them beside the first decode case: both activation scale grids, an N that is not a
-# multiple of the 128-column block, and the 27B's deepest K.
+# Extend upstream's MXFP4 decode selftest for libr3's default native rewrite: one-row and multi-row
+# cases, both activation scale grids, ragged N, and the 27B's deepest K.
 @@ find 1
             { "gemm_mxfp4a8_decode", 120, 5120, 6144, 0, true }, { "gemm_mxfp4a8_decode", 112, 5120, 2560, 0, false },
 @@ replace
@@ -14,24 +13,6 @@
             { "gemm_mxfp4a8_decode", 4, 5120, 6144, 0, false },   // libr3
 @@ end
 
-# RR08 full host-reference oracle, opt-in because the production-shape matrix is deliberately large: the tiled row at
-# the shapes upstream's case table does not cover.
-@@ find 1
-        mxd_overlap_case(pl);
-@@ replace
-        if (std::getenv("R3_BT_ORACLE") && std::atoi(std::getenv("R3_BT_ORACLE")) != 0) {
-            struct R3MxPfShape { int N, K; };
-            const R3MxPfShape r3_shapes[] = {
-                {34816, 5120}, {5120, 17408}, {16384, 5120}, {5120, 6144}, {12288, 5120},
-            };
-            for (const R3MxPfShape& sh : r3_shapes)
-                for (int mm : {64, 128, 512}) {
-                    mxfp4a8_numeric(pl, "gemm_mxfp4a8_tiled", mm, sh.N, sh.K, 0, false);
-                    mxfp4a8_numeric(pl, "gemm_mxfp4a8_tiled", mm, sh.N, sh.K, 0, true);
-                }
-        }
-        mxd_overlap_case(pl);
-@@ end
 
 @@ find 1
 static void w8_perf(const Plugin& pl, int64_t N, int64_t K, int64_t M, int iters) {
@@ -163,7 +144,7 @@ static void w8_perf(const Plugin& pl, int64_t N, int64_t K, int64_t M, int iters
                 "  --perfw8 N K M [iters]:  the int8 trunk GEMMs (W8A8 and the i8a8 / IQ8R rows) at\n"
 @@ replace
                 "  --perfmxfp4 N K M [iters]: the MXFP4 prefill row, including activation pre-pass,\n"
-                "             with all weight planes rotated past cache; R3_BT selects implementation.\n"
+                "             with all weight planes rotated past cache.\n"
                 "  --perfw8 N K M [iters]:  the int8 trunk GEMMs (W8A8 and the i8a8 / IQ8R rows) at\n"
 @@ end
 

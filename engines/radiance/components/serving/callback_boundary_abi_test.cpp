@@ -24,7 +24,7 @@ extern "C" int bc_serving_engine_settings(BcEngineSettings* settings) {
     settings->manifest = callback_case == 3 ? 0U : 1U;
     if (callback_case == 4)
         settings->struct_size = 0U;
-    settings->gemv = 1U;
+    settings->attn_native = 0U;
     return callback_case == 5 ? 0 : 1;
 }
 
@@ -38,9 +38,9 @@ int main() {
         callback_case = i;
         const auto settings = bc_engine_settings_snapshot();
         if (i == 0) {
-            assert(settings.manifest == 1U && settings.gemv == 1U);
+            assert(settings.manifest == 1U && settings.attn_native == 0U);
         } else {
-            assert(settings.manifest == 0U && settings.gemv == 0U);
+            assert(settings.manifest == 0U && settings.attn_native == 1U);
         }
     }
     return 0;

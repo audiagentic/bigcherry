@@ -21,8 +21,6 @@ struct BcEngineSettings {
     uint32_t moe_native = 1;
     uint32_t moe_fp16 = 1;
     uint32_t moe_ahalf = 1;
-    uint32_t gemv = 0;
-    uint32_t dec11 = 0;
     uint32_t fuse_stage = 1;
     uint32_t attn_native = 1;
     uint32_t all_reduce_wire4 = 0;
