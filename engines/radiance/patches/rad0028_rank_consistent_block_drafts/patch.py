@@ -166,7 +166,7 @@ ARCH_TEST = FilePatch(path="tests/arch_test.cpp", language="none", description="
                       edits=(
     _edit(
         "rcd-arch-unpinned",
-        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x8a1ca0867e3046c7ull);
+        """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0x1167ab2341e22d4full);
 """,
         """            nullptr, 7, { "ar_rmsnorm_quant_fp8" }, 0 /* BC_VTP31_RCD_UNPINNED (rad0028): no graph hash; the gather is checked below */);
 """,
