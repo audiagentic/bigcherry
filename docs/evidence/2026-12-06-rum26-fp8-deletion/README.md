@@ -1,8 +1,7 @@
 # RUM26: the block-FP8 expert-weight path leaves the remote-MoE helper
 
 The helper served three formats on its own kernels: W4NL64, block-scaled E4M3 (`fp8_e4m3_block`) and, through radiance's
-native expert block, IQ8R and IQ2. Nothing serves block-FP8 experts now (no layout lists the format; the Qwen 35B FP8 helper
-runs are retired), so the format, its GEMV kernels and everything that served only them are deleted. W4NL64, IQ8R and IQ2
+native expert block, IQ8R and IQ2. No serving layout or example lists block-FP8 experts any more, so the format, its GEMV kernels and everything that served only them are deleted. W4NL64, IQ8R and IQ2
 are unchanged.
 
 ## Removed
@@ -24,7 +23,7 @@ are unchanged.
 ## Kept
 
 - `had_quant_act_fp8` and `gated_had_quant_fp8` (the W4 path's rotated quantisers).
-- `GemvLdsRows`-free `lane_moe_gemv<TOKEN>` (the W4 debug comparison) and `lane_moe_gemv_w4h2<TOKEN>`.
+- `lane_moe_gemv<TOKEN>` (the W4 debug comparison) and `lane_moe_gemv_w4h2<TOKEN>`.
 
 ## Not removed, and why
 
