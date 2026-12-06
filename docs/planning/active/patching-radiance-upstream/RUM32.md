@@ -19,12 +19,18 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 
 ## Steps
 
-- [ ] Coverage at 2.5.0, card-free: for every served config, which row each op resolves to today and whether libr3d has an eligible row (shape, dtype, stored weight layout)
-- [ ] Measure on one XTX the ops where both have a row (rad-kbench, same operands): keep ours only where it wins or upstream has none
-- [ ] Helper contract: what the MoE helper needs from its kernel library (configurator and down-tile pin exports, replay) and how libr3d provides it, or what stays in our library
-- [ ] Prove reuse on one kernel: a variant built in our library from unchanged upstream source, selected and hash-equal to the patched one (had_quant_act_fp8, rad0046)
-- [ ] Cut configs over to ours-then-native per card family; retire libr3's rebuilt units and .rw rewrites
-- [ ] Move rows patched into libr4d (rad0046, rad0049, rad0051-54) into the override library
+Breakdown: docs/evidence/2026-12-06-rum32-native-libraries.
+- [ ] 1. libr4d-bc: rotated FP8 activation quantiser from unchanged upstream source, selected by library order, output bytes equal to the patched row at model widths (rad0046)
+- [ ] 2. libr3d-bc: the same row for gfx11 (native accepts only K = 128)
+- [ ] 3. Card-free coverage and weight-layout matrix for native libr3d per served config
+- [ ] 4. Qwen dense, quantised GEMM and GDN families on native plus override
+- [ ] 5. Native collectives between mixed cards
+- [ ] 6. rad0054 FP8 prefill products
+- [ ] 7. rad0049 page-4 attention
+- [ ] 8. rad0051-rad0053 packed KV families (after a symbol-level reuse check)
+- [ ] 9. Helper: several libraries, rows resolved by operation, private exports gone (with RUM26)
+- [ ] 10. libr2d-bc without source rewrites
+- [ ] 11. Remove libr3, libr2, rewrite trees and renamed registry wrappers; rename per the naming rule
 
 ## Detailed Solution & Technical Design
 
@@ -67,3 +73,4 @@ Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream
 - 2026-12-06T01:03:40.794258+00:00 (created-by): Created by agent
 - 2026-12-06T01:04:06.048548+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-06T01:07:46.159367+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T01:18:07.598339+00:00 (updated-by): Updated: section:steps
