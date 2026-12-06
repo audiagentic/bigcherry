@@ -22,7 +22,7 @@ FACTS = {"gpus": [
 ]}
 HELPER = {
     "bdf": BDFS[2], "hip_ordinal": 2, "arch": "gfx1201",
-    "budget_mib": 30000, "plugin_file": "libr3.so",
+    "budget_mib": 30000, "plugins": ["libr3.so"],
     "formats": ["w4nl64", "iq2_xxs"],
     "placement": "head", "share": 1,
 }
@@ -38,7 +38,7 @@ def explained(*, engines=(BDFS[0], BDFS[1]), helpers=(BDFS[2],), facts=None):
         rows.append({
             "bdf": bdf, "hip_ordinal": gpu.get("hip_ordinal"),
             "arch": gpu.get("arch"), "budget_mib": 30000,
-            "plugin_file": arch.plugin, "formats": list(arch.formats),
+            "plugins": list(arch.plugins), "formats": list(arch.formats),
             "placement": "head", "share": 1,
         })
     return {
