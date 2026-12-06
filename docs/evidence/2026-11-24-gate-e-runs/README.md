@@ -91,6 +91,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2050.4.0 | adb7731f | 191 s | 21 s | PASS. libr2d-bc added; the replay script runs through bash |
 | 2050.5.0 | 118f543f | 189 s | 23 s | PASS. libr3d-bc registers the wide IQ8R tiled row (M >= 65) |
 | 2050.6.0 | 4290116f | 204 s | 23 s | PASS. Ordered helper plugin libraries; libr3d-bc gfx1100 Hadamard FP8 row |
+| 2050.7.0 | 48ae6fb1 | 195 s | 24 s | PASS. Release carries upstream libr3d, built unchanged |
 
 ## How to read this, and when Gate E need not be run again
 
