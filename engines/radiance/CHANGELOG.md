@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.0.0...bc-radiance-2050.1.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** libr4d-bc, an override library built from upstream source (RUM32) ([#2270](https://github.com/audiagentic/bigcherry/issues/2270)) ([f0a9aab](https://github.com/audiagentic/bigcherry/commit/f0a9aab0c10ae149c94bab80d1c880fdb2e62ebe))
+
 ## [2050.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2041.21.0...bc-radiance-2050.0.0) (2026-12-05)
 
 
