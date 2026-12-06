@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "docs/reference/engines/radiance/kernel-catalog.json"
 DOC = ROOT / "docs/reference/engines/radiance/KERNEL_CATALOG.md"
+STORED_FORM_OPS = ("gemm_nt_q", "moe_gemm_q")   # their rows re-lay-out the weight; one weight has one stored form in every band
 TIE = 1.03   # an alternative at or below this ratio (candidate time / production time) ties or wins
 
 
@@ -61,13 +62,16 @@ def render(data: dict) -> str:
     out += ["## libr3 deletion candidates (gfx1100)", "",
             "Per op and row-count band, over every libr3 row selected in the tables above: the best alternative's ratio per row,",
             f"and the count of rows with no alternative. A band is a candidate when it has no row without an alternative and every",
-            f"best ratio is at most {TIE} (an alternative that ties or wins).", "",
+            f"best ratio is at most {TIE} (an alternative that ties or wins). Ops whose rows re-lay-out the weight (`gemm_nt_q`, `moe_gemm_q`) are judged over all their bands together: one weight has one stored form, so a band cannot move alone.", "",
             "| op | rows | libr3 rows | worst best-ratio | rows with no alternative | verdict |", "|---|---|---|---|---|---|"]
     for key in sorted(set(candidates) | set(only_ours)):
         ratios = candidates.get(key, [])
         missing = only_ours.get(key, 0)
         worst = max(ratios) if ratios else None
         verdict = "candidate" if worst is not None and not missing and worst <= TIE else "keep"
+        if verdict == "candidate" and key[0] in STORED_FORM_OPS and any(
+                k[0] == key[0] and (not candidates.get(k) or only_ours.get(k) or max(candidates[k]) > TIE) for k in set(candidates) | set(only_ours)):
+            verdict = "keep (stored form)"
         out.append(f"| `{key[0]}` | {key[1]} | {len(ratios) + missing} | {'-' if worst is None else f'{worst:.2f}'} | {missing} | {verdict} |")
     out += ["", "## Gaps", ""]
     for gap in data["gaps"]:

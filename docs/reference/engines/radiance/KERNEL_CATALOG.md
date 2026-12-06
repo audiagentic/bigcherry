@@ -343,7 +343,7 @@ on the same inputs; they are kernel-level, not engine results.
 
 Per op and row-count band, over every libr3 row selected in the tables above: the best alternative's ratio per row,
 and the count of rows with no alternative. A band is a candidate when it has no row without an alternative and every
-best ratio is at most 1.03 (an alternative that ties or wins).
+best ratio is at most 1.03 (an alternative that ties or wins). Ops whose rows re-lay-out the weight (`gemm_nt_q`, `moe_gemm_q`) are judged over all their bands together: one weight has one stored form, so a band cannot move alone.
 
 | op | rows | libr3 rows | worst best-ratio | rows with no alternative | verdict |
 |---|---|---|---|---|---|
@@ -363,7 +363,7 @@ best ratio is at most 1.03 (an alternative that ties or wins).
 | `gemm_nt_bias` | 17-64 | 7 | 0.58 | 0 | candidate |
 | `gemm_nt_bias` | 2-16 | 7 | 0.54 | 0 | candidate |
 | `gemm_nt_bias` | 65+ | 7 | 0.56 | 0 | candidate |
-| `gemm_nt_q` | 1 | 18 | 1.02 | 0 | candidate |
+| `gemm_nt_q` | 1 | 18 | 1.02 | 0 | keep (stored form) |
 | `gemm_nt_q` | 17-64 | 18 | - | 18 | keep |
 | `gemm_nt_q` | 2-16 | 18 | - | 18 | keep |
 | `gemm_nt_q` | 65+ | 18 | - | 18 | keep |
