@@ -1,0 +1,21 @@
+# RUM32: BigCherry's gfx1030 override library, listed ahead of libr2 in a helper's libraries; libr2 serves every other row. The row
+# and its sources are libr4d-bc's (../libr4d-bc); only the card and the compatibility layer differ.
+schema = 1
+name = "libr2d-bc"
+engine = "radiance"
+targets = ["gfx1030"]
+built-against = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
+outputs = ["kernels/libr2d-bc.so"]
+
+[build]
+configure = { RADIANCE_SRC = "{engine_source}" }
+
+[coupling]
+upstream-headers = []
+upstream-files = ["libr4d/r4d_quant_act_fp8.hip"]
+upstream-source-globs = []
+patch-provided-files = []
+protocol-flags = []
+owned-flags = []
+runtime-env = []
+abi-version = 47

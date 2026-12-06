@@ -30,6 +30,7 @@ Breakdown: docs/evidence/2026-12-06-rum32-native-libraries.
 - [ ] 8. rad0051-rad0053 packed KV families (after a symbol-level reuse check)
 - [ ] 9. Helper: several libraries, rows resolved by operation, private exports gone (with RUM26)
 - [ ] 10. libr2d-bc without source rewrites
+      (2026-12-06: libr2d-bc exists with the rotated FP8 activation quantiser row, libr4d-bc's sources built for gfx1030 through libr3's compat header, unit unedited; not yet on a card, not yet listed in a helper's libraries; libr2's own rows still come from rewrite copies)
 - [ ] 11. Remove libr3, libr2, rewrite trees and renamed registry wrappers; rename per the naming rule
 
 ## Detailed Solution & Technical Design
