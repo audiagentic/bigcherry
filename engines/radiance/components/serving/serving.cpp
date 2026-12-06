@@ -418,7 +418,7 @@ Json parse_set(const std::string& key, const std::string& raw) {
 // defined without a rebuild. Device choice comes only from discovery. The numeric limits are interim RSC03 inputs.
 
 struct ArchInfo {
-    std::string plugin;                   // kernels/<plugin>, e.g. libr4d.so
+    std::vector<std::string> plugins;     // kernels/<plugin> in selection order, e.g. libr4d-bc.so then libr4d.so; the last is the card's own
     std::vector<std::string> formats;
     uint64_t reserve_mib = 0;
     std::vector<std::string> roles;
@@ -453,7 +453,7 @@ ArchInfo arch_info(const std::string& arch) {
         throw std::runtime_error("archs.yaml: no card type " + arch);
     const Json& a = archs.at("arch").at(arch);
     ArchInfo info;
-    info.plugin = a.at("plugin").get<std::string>();
+    info.plugins = a.at("plugins").get<std::vector<std::string>>();
     info.formats = a.at("formats").get<std::vector<std::string>>();
     info.reserve_mib = a.at("reserve-mib").get<uint64_t>();
     info.roles = a.at("roles").get<std::vector<std::string>>();
@@ -1383,14 +1383,15 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
           "RSC03 memory/reserve projection: one reserve for the plan and the engine", "memory.host_reserve_mib");
     // The engine architecture's plugin (archs.yaml), the mailbox plugin when helpers exist, then ref.
     {
-        // every engine group's plugin, in rank order and once each (a mixed world loads one plugin per architecture)
+        // every engine group's plugins, in rank order and once each (a mixed world loads each architecture's libraries)
         std::string stems, archs;
         std::set<std::string> have;
         for (const auto& [arch, count] : layout.engine_groups) {
-            const std::string plugin = arch_info(arch).plugin;
-            const std::string stem = plugin.substr(0, plugin.rfind(".so"));
             archs += (archs.empty() ? "" : "+") + arch;
-            if (have.insert(stem).second) stems += (stems.empty() ? "" : ",") + stem;
+            for (const std::string& plugin : arch_info(arch).plugins) {
+                const std::string stem = plugin.substr(0, plugin.rfind(".so"));
+                if (have.insert(stem).second) stems += (stems.empty() ? "" : ",") + stem;
+            }
         }
         const std::string required = stems + (engine_only ? "" : ",libr3moe") + ",libref";
         if (native) {
@@ -1526,7 +1527,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             {"config", worker}, {"bdf", cards[i]},
             {"arch", selected[i].at("arch")}, {"budget_mib", effective_budgets[i]},
             {"hip_ordinal", selected[i].at("hip_ordinal")},
-            {"plugin_file", arch.plugin},
+            {"plugins", arch.plugins},
             {"formats", arch.formats},
             {"placement", tail_card ? "tail" : "head"}, {"share", share},
             {"provenance", {{"origin", "archs.yaml + layout + KFD"},

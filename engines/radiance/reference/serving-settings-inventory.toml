@@ -1127,7 +1127,7 @@ default = "28672"
 status = "experimental"
 
 [[setting]]
-key = "env.R3_MOE_WORKER_PLUGIN_FILE"
+key = "env.R3_MOE_WORKER_PLUGINS"
 type = "str"
 class = "discovered"
 owner = "engines/radiance/components/moe-remote/component.toml"

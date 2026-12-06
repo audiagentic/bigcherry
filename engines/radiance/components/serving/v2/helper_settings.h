@@ -38,7 +38,7 @@ struct HelperSettings {
     // Projection of existing v1 identity fields, not new manifest members.
     std::string plan_cache_key, layout, objective;
     bool lab_profile = false;
-    std::string plugin, plugin_file, formats;
+    std::string plugin, plugins, formats;   // plugins: the kernel libraries in selection order, comma-separated
     std::vector<uint64_t> budgets_mib, shares;
     std::vector<double> balance_speeds;
     std::vector<uint32_t> small_lanes;

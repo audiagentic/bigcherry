@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.5.0...bc-radiance-2050.6.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** register gfx1100 Hadamard FP8 row ([#2298](https://github.com/audiagentic/bigcherry/issues/2298)) ([6d30d37](https://github.com/audiagentic/bigcherry/commit/6d30d374c7838cc8b6940a6e5be7e6e9b8e0df68))
+
 ## [2050.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.4.0...bc-radiance-2050.5.0) (2026-12-06)
 
 

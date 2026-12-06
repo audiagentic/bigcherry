@@ -22,6 +22,11 @@ std::string join_formats(const std::vector<v2::ExpertFormat>& formats) {
     }
     return out;
 }
+std::string join_plugins(const std::vector<std::string>& plugins) {
+    std::string out;
+    for (const std::string& p : plugins) out += (out.empty() ? "" : ",") + p;
+    return out;
+}
 template <class T>
 uint32_t u32(T v) { return static_cast<uint32_t>(v); }
 }  // namespace
@@ -55,7 +60,7 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
                  u32(h.telemetry.period_s),
                  u32(h.kernels.moe_down_tile),
                  h.transport.skip_owned};
-    s.plugin_file = v.process.plugin_file;
+    s.plugins = join_plugins(v.process.plugins);
     s.formats = join_formats(v.process.formats);
     s.budget_mib = static_cast<uint64_t>(v.process.vram_budget_mib);
     for (const v2::HelperProcess& other : p.helpers) {
@@ -149,7 +154,7 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["objective"] = s.objective;
     o["lab_profile"] = s.lab_profile;
     o["plugin"] = s.plugin;
-    o["plugin_file"] = s.plugin_file;
+    o["plugins"] = s.plugins;
     o["formats"] = s.formats;
     o["budgets_mib"] = s.budgets_mib;
     o["shares"] = s.shares;
@@ -227,7 +232,7 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         s.objective = w.text("objective");
         s.lab_profile = w.boolean("lab_profile");
         s.plugin = w.text("plugin");
-        s.plugin_file = w.text("plugin_file");
+        s.plugins = w.text("plugins");
         s.formats = w.text("formats");
         s.budgets_mib = w.list<uint64_t>("budgets_mib");
         s.shares = w.list<uint64_t>("shares");

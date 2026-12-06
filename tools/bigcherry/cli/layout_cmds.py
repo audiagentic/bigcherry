@@ -87,7 +87,7 @@ def _run(args: Namespace) -> int:
             "helpers": [{"helper": i, "device": h.index, "bdf": layout.helper_bdfs[i],
                          "arch": h.arch.name, "vram_mib": h.vram_mib,
                          "budget_mib": h.budget_mib, "placement": h.placement,
-                         "share": h.share, "plugin": h.arch.plugin,
+                         "share": h.share, "plugins": list(h.arch.plugins),
                          "formats": list(h.arch.formats)}
                         for i, h in enumerate(r.helpers)],
             "common_env": r.common_env,

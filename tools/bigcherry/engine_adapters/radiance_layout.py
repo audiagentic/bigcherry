@@ -30,7 +30,7 @@ class LayoutError(ValueError):
 class Arch:
     name: str
     description: str
-    plugin: str
+    plugins: tuple[str, ...]   # kernel libraries, first wins; the last is the card's own library
     formats: tuple[str, ...]
     reserve_mib: int
     roles: tuple[str, ...]
@@ -75,7 +75,7 @@ class Resolved:
 
 def card_env(arch: Arch) -> dict[str, str]:
     """What a card type adds to a helper process's environment: the plugin it loads and the formats its backend runs."""
-    env = {"R3_MOE_WORKER_PLUGIN_FILE": arch.plugin, "R3_MOE_WORKER_FORMATS": ",".join(arch.formats)}
+    env = {"R3_MOE_WORKER_PLUGINS": ",".join(arch.plugins), "R3_MOE_WORKER_FORMATS": ",".join(arch.formats)}
     return env
 
 
@@ -161,22 +161,24 @@ def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
     out: dict[str, Arch] = {}
     for name, a in (raw.get("arch") or {}).items():
         where = f"{path}: arch.{name}"
-        _allow(a, {"description", "plugin", "formats", "reserve-mib", "roles"}, where)
-        for key in ("plugin", "formats", "reserve-mib", "roles"):
+        _allow(a, {"description", "plugins", "formats", "reserve-mib", "roles"}, where)
+        for key in ("plugins", "formats", "reserve-mib", "roles"):
             if key not in a:
                 raise LayoutError(f"{where}: {key} is required")
         formats, roles = tuple(a["formats"]), tuple(a["roles"])
         if not re.fullmatch(r"gfx[0-9a-f]+", name):
             raise LayoutError(f"{where}: not a gfx architecture name")
-        if not isinstance(a["plugin"], str) or not re.fullmatch(r"[A-Za-z0-9_.-]+\.so", a["plugin"]):
-            raise LayoutError(f"{where}: plugin must be a plain .so file name")
+        plugins = tuple(a["plugins"]) if isinstance(a["plugins"], list) else ()
+        if not plugins or len(set(plugins)) != len(plugins) or not all(
+                isinstance(p, str) and re.fullmatch(r"[A-Za-z0-9_.-]+\.so", p) for p in plugins):
+            raise LayoutError(f"{where}: plugins must be a non-empty list of distinct plain .so file names")
         if not formats or any(f not in WEIGHT_FORMATS for f in formats):
             raise LayoutError(f"{where}: formats must be a non-empty list of {WEIGHT_FORMATS}")
         if not roles or any(r not in ROLES for r in roles):
             raise LayoutError(f"{where}: roles must be a non-empty list of {ROLES}")
         if not isinstance(a["reserve-mib"], int) or isinstance(a["reserve-mib"], bool) or a["reserve-mib"] < 0:
             raise LayoutError(f"{where}: reserve-mib is a non-negative integer")
-        out[name] = Arch(name, str(a.get("description", "")), a["plugin"], formats, a["reserve-mib"], roles)
+        out[name] = Arch(name, str(a.get("description", "")), plugins, formats, a["reserve-mib"], roles)
     if not out:
         raise LayoutError(f"{path}: no arch tables")
     return out

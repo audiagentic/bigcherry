@@ -212,7 +212,7 @@ def resolve(
                 raise InventoryError(f"bc-serve helper{i} role/BDF/ordinal disagrees with detected KFD/PCI inventory")
             if gpu.arch not in archs:
                 raise InventoryError(f"unknown helper architecture {gpu.arch}")
-            if rec.get("plugin_file") != archs[gpu.arch].plugin or rec.get("formats") != list(archs[gpu.arch].formats):
+            if rec.get("plugins") != list(archs[gpu.arch].plugins) or rec.get("formats") != list(archs[gpu.arch].formats):
                 raise InventoryError(f"bc-serve helper{i} architecture metadata disagrees with archs.yaml")
             budget = rec.get("budget_mib")
             share = rec.get("share")
@@ -236,7 +236,7 @@ def resolve(
                 common["R3_MOE_WORKER_COMBINE"] = "1"
         # rank order; a mixed world (several engine groups) names each architecture and plugin once
         engine_arch = "+".join(dict.fromkeys(g.arch for g in engine))
-        engine_plugin = ",".join(dict.fromkeys(archs[g.arch].plugin for g in engine))
+        engine_plugin = ",".join(dict.fromkeys(p for g in engine for p in archs[g.arch].plugins))
         selected = radiance_layout.Resolved(
             name, tuple(g.ordinal for g in engine), engine_arch, engine_plugin,
             recipe["model"], values["engine"].get("tp_wire"), tuple(recipe.get("server-args", [])),
