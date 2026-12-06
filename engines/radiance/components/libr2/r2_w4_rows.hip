@@ -1,6 +1,9 @@
 // libr2's W4NL64 E4M3 many-row moe_gemm_q row (gfx1030). The two row kernels were the remote-MoE helper's private ones, moved
 // here unchanged: one block an (expert, column tile) that walks all of the expert's routed rows. The row adds the op's zero
 // fill around them and takes libr4d's moe_gemm_w4a8 row's layout, relayout and scratch, so its stored weights are the same.
+#include <atomic>
+#include <cstdio>
+
 #include "r2_w4_rows.h"
 
 #include "r2_w4_rows_contract.h"
@@ -393,7 +396,15 @@ bool takes(const RadArgs* a, Geometry* g) {
 
 int launch(const RadArgs* a, RadStream stream) {
     Geometry g;
-    if (!takes(a, &g)) return grouped->launch(a, stream);
+    if (!takes(a, &g)) {
+        static std::atomic_flag told = ATOMIC_FLAG_INIT;
+        if (!told.test_and_set()) {
+            Geometry why;
+            std::fprintf(stderr, "libr2: %s: operand form not taken (validate=%d), using %s\n", kRowName,
+                         validate(a, &why), grouped->name);
+        }
+        return grouped->launch(a, stream);
+    }
     auto s = reinterpret_cast<hipStream_t>(stream);
     if (g.cls == W4Class::Gu) launch_rows<true>(a, g, s);
     else launch_rows<false>(a, g, s);
