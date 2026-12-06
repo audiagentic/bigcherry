@@ -1,4 +1,4 @@
-"""RUM32: card-free IQ8R M-banded row, native-source build and export boundary."""
+"""RUM32: card-free IQ8R M-banded row and exported ABI boundary."""
 import ctypes
 import os
 import subprocess
@@ -49,7 +49,8 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["outputs"], ["kernels/libr3d-bc.so"])
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
-                         ["libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp"])
+                         ["libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
+                          "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp"])
         self.assertIn("libr3d/r3d_i8_gemm_rows.h", spec["coupling"]["upstream-files"])
         self.assertIn("#include <r3dh_gemm_i8a8.hip>", (COMP / "launcher.hip").read_text())
         self.assertIn("#include <r3dh_i8_layout.cpp>", (COMP / "layout.cpp").read_text())
@@ -83,8 +84,8 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
-        self.assertIn("rad_kernel_count(void) { return 1; }", registry)
-        self.assertIn("i == 0 ? &kRow : nullptr", registry)
+        self.assertIn("rad_kernel_count(void) { return 2; }", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : nullptr", registry)
 
 
 @unittest.skipUnless(BUILD.is_dir(),
@@ -100,7 +101,7 @@ class BuildTests(unittest.TestCase):
 @unittest.skipUnless(SO.is_file(),
                      "set RUM32_LIBR3D_BC_SO (or configure the local build) to inspect the linked .so")
 class SharedObjectTests(unittest.TestCase):
-    def test_exact_plugin_exports_and_one_row(self):
+    def test_exact_plugin_exports_and_wide_row(self):
         proc = subprocess.run(["nm", "-D", "--defined-only", str(SO)],
                               capture_output=True, text=True, check=True)
         exported = {line.split()[-1].split("@")[0]
@@ -112,10 +113,10 @@ class SharedObjectTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 1)
+        self.assertEqual(lib.rad_kernel_count(), 2)
         self.assertEqual(lib.rad_kernel_schema_count(), 0)
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(1))
+        self.assertFalse(lib.rad_kernel_at(2))
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"gemm_nt_q_iq8r_halo_tiled_bc", b"gemm_nt_q", b"gemm"))

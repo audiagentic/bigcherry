@@ -2,17 +2,20 @@
 
 ## Summary
 
-BigCherry's RDNA3 (gfx1100) IQ8R tiled override library. To preserve
+BigCherry's RDNA3 (gfx1100) IQ8R tiled and Hadamard FP8 activation override library. To preserve
 decode performance, configure `server.kernels` in the order
 `libr3d-bc`, `libr3`, then `libr3d` (if included). Upstream source
 is compiled unchanged, never copied or patched into this component.
 
 ## Outcome
 
-One `gemm_nt_q` IQ8R row, `gemm_nt_q_iq8r_halo_tiled_bc`, is **registered**
-for `M >= 65`. This is a card-free build/ABI/constraint result, **not yet
-engine-qualified**: correctness, actual band selection, stored IQ8R bytes,
-serving performance and precedence still need testing on the gfx1100 card.
+Two rows are **registered**: the existing `gemm_nt_q_iq8r_halo_tiled_bc` for
+`M >= 65`, and `had_quant_act_fp8_bc` for bf16, `group=128` and
+`n % 128 == 0`. The latter launches the pristine upstream gfx11
+single-group Hadamard kernel once per contiguous 128-element group, without
+changing its arithmetic or introducing a DPP loop. **Registered does not
+mean engine-qualified**: byte equality against rad0046 at model widths and
+engine/helper resolution still need a gfx1100 card.
 
 ## Detail
 
@@ -38,10 +41,20 @@ The only exported dynamic symbols are the standard `rad_plugin_*` and
 `rad_kernel_*` ABI entry points. The upstream `r3dh_*` functions and
 layout hooks are hidden by the link version script.
 
+The Hadamard launcher includes `libr3d/r3d_had_quant.hip` unchanged.
+Its output shapes come from the likewise unchanged `libr3d/r3d_shapes.cpp`.
+Each kernel block sees exactly one 128-element group; the grid covers
+`M * (n / 128)` such blocks and writes one E4M3 group and one f32 scale
+per block. The original 128-wide unit continues to own the FWHT and E4M3
+encoding.
+
 ## Remaining qualification (requires gfx1100)
 
 Verify `M=64` goes to `libr3` and `M=65` goes to `libr3d-bc` with
 the library order above. Compare IQ8R layout and numerical hashes against
 the engine reference across representative N/K, split_n and TP ranks;
 then validate cold/warm latency, throughput and mixed decode/prefill.
+For `had_quant_act_fp8_bc`, compare E4M3 code bytes and scale bytes with the
+rad0046 row at representative model widths, and verify the engine and
+remote-MoE helper select the -bc row with ordered plugin loading.
 Until then this row must not be reported as engine-qualified.

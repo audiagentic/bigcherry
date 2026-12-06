@@ -3,6 +3,7 @@
 #include "rad_abi.h"
 #include "rad_abi_layout.h"
 #include "r3d_i8_gemm_rows.h"
+#include "r3d_plugin.h"  // upstream quantiser priority and operand shape
 
 #include <array>
 #include <iterator>
@@ -39,6 +40,28 @@ constexpr RadKernelInfo kRow = [] {
     return row;
 }();
 
+// gfx11 upstream has a single-group Hadamard row. The owned multi-group
+// launcher below reuses that kernel unchanged for every 128-wide group.
+extern "C" int r3d_bc_had_quant_act_fp8(const RadArgs*, RadStream);
+
+const RadConstraint kHadConstraints[] = {
+    RAD_CDIV("n", R3D_FP8_BLOCK),
+    RAD_CEQ("group", R3D_FP8_BLOCK),
+    RAD_CIN("dtype", "bf16"),
+};
+
+const RadKernelInfo kHadRow = {
+    "had_quant_act_fp8_bc", "had_quant_act_fp8", "quant",
+    "128-wide Hadamard followed by symmetric E4M3 quantisation",
+    "n a multiple of 128, group 128",
+    "bf16 input, row-major E4M3 codes and f32 scales",
+    RAD_DOMAIN_DEVICE, R3D_PRIO_ONLY,
+    kHadConstraints, (int)(sizeof(kHadConstraints) / sizeof(kHadConstraints[0])),
+    nullptr, 0, nullptr,
+    nullptr, nullptr, r3d_bc_had_quant_act_fp8, nullptr, nullptr, nullptr,
+    r3d_shape_had_quant_act_fp8, nullptr, nullptr, 0,
+};
+
 }  // namespace
 
 // Expose only the plugin ABI; the source-included r3dh_* functions remain
@@ -55,8 +78,8 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
 }
 extern "C" int rad_kernel_schema_count(void) { return 0; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
-extern "C" int rad_kernel_count(void) { return 1; }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : nullptr; }
+extern "C" int rad_kernel_count(void) { return 2; }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : nullptr; }
 extern "C" int rad_kernel_concurrent(int) { return 0; }
 extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int) { return 0; }
