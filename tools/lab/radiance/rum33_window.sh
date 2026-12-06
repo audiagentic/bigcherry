@@ -36,11 +36,11 @@ selection() {
     --model "$R9700_MODEL" --out "$OUT/selection"
 }
 engine() {
-  ROCR_VISIBLE_DEVICES=$CARD0 DEV=$CARD0 EXPECT_KERNEL="${EXPECT_KERNEL:-moe_gemm}" TRACEDIR="$OUT/trace" \
+  ROCR_VISIBLE_DEVICES=$CARD0 DEV=$CARD0 EXPECT_KERNEL="${EXPECT_KERNEL:-moe_w4}" TRACEDIR="$OUT/trace" \
     "$HERE/w4-replay-hash.sh" "$MANIFEST" | tee "$OUT/replay.txt" | grep -q replay_hash
 }
 step 1 "tile bench libr3 vs libr3d" tile
 step 2 "R9700 libr4d-bc selection" selection
-step 3 "registry-rows engine start" engine
+[ "${SKIP_ENGINE:-0}" = 1 ] || step 3 "registry-rows engine start" engine
 echo "failures: $fail"
 exit $fail
