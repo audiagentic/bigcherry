@@ -98,3 +98,12 @@ def test_kernel_catalog_is_current_and_has_no_host_paths() -> None:
     for name in ("KERNEL_CATALOG.md", "kernel-catalog.json"):
         text = (ROOT / "docs/reference/engines/radiance" / name).read_text(encoding="utf-8")
         assert not any(f"/{root}/" in text for root in ("work", "mnt", "home")), name
+
+
+def test_kernel_catalog_evidence_files_exist() -> None:
+    import json
+    data = json.loads((ROOT / "docs/reference/engines/radiance/kernel-catalog.json").read_text(encoding="utf-8"))
+    names = {n for m in data["models"] for rows in m["cards"].values() for r in rows for n in r["evidence"]}
+    assert names
+    for name in names:
+        assert (ROOT / "docs/evidence/2026-12-06-kernel-sweep" / name).is_file(), name
