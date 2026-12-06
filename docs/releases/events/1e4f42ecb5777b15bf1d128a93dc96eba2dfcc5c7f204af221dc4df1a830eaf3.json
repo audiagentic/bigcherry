@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261206_014956_added-the-first-override-kerne_8294",
+  "files": [
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/registry.cpp",
+    "engines/radiance/components/libr4d-bc/had_quant_act_fp8.hip",
+    "engines/radiance/components/libr4d-bc/component.toml",
+    "engines/radiance/engine.toml",
+    ".github/workflows/radiance-build.yml"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New component libr4d-bc, an RDNA4 override library listed ahead of libr4d: one row, the rotated FP8 activation quantiser, built by including upstream's unit and shape hooks rather than patching, copying or rewriting. Not yet listed by any serving config or shown on a card.",
+  "timestamp-utc": "2026-12-06T01:49:56.243815Z",
+  "user-summary-candidate": "Added the first override kernel library built from unpatched Radiance source (not yet in use)."
+}

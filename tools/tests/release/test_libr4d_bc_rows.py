@@ -1,0 +1,104 @@
+"""RUM32: card-free one-row override contract, with optional built-SO inspection."""
+import ctypes
+import os
+import tomllib
+import unittest
+from pathlib import Path
+
+from bigcherry.core import paths
+
+ROOT = paths.REPO_ROOT
+COMP = ROOT / "engines/radiance/components/libr4d-bc"
+
+
+class Constraint(ctypes.Structure):
+    _fields_ = [("key", ctypes.c_char_p), ("op", ctypes.c_int),
+                ("ival", ctypes.c_longlong), ("sval", ctypes.c_char_p)]
+
+
+class Row(ctypes.Structure):
+    _fields_ = [
+        ("name", ctypes.c_char_p), ("op", ctypes.c_char_p),
+        ("family", ctypes.c_char_p), ("computes", ctypes.c_char_p),
+        ("shape", ctypes.c_char_p), ("dtypes", ctypes.c_char_p),
+        ("domain", ctypes.c_int), ("priority", ctypes.c_int),
+        ("constraints", ctypes.POINTER(Constraint)), ("n_constraints", ctypes.c_int),
+        ("tunables", ctypes.c_void_p), ("n_tunables", ctypes.c_int),
+        ("tune_valid", ctypes.c_void_p), ("init", ctypes.c_void_p),
+        ("fini", ctypes.c_void_p), ("launch", ctypes.c_void_p),
+        ("scratch", ctypes.c_void_p), ("layout", ctypes.c_void_p),
+        ("relayout", ctypes.c_void_p), ("opd_shape", ctypes.c_void_p),
+        ("unrelayout", ctypes.c_void_p), ("replaces", ctypes.c_void_p),
+        ("capabilities", ctypes.c_uint64),
+    ]
+
+
+class DeclarationTests(unittest.TestCase):
+    def test_manifest_and_one_upstream_include(self):
+        spec = tomllib.loads((COMP / "component.toml").read_text())
+        self.assertEqual(spec["name"], "libr4d-bc")
+        self.assertEqual(spec["targets"], ["gfx1201"])
+        self.assertEqual(spec["outputs"], ["kernels/libr4d-bc.so"])
+        self.assertEqual(spec["coupling"]["upstream-source-globs"],
+                         ["libr4d/r4d_quant_act_fp8.hip", "libr4d/r4d_shapes.cpp"])
+        native = (COMP / "had_quant_act_fp8.hip").read_text()
+        self.assertIn("#include <r4d_quant_act_fp8.hip>", native)
+        self.assertIn("return rad_quant_act_fp8(a, stream, true);", native)
+        self.assertFalse((COMP / "r4d_quant_act_fp8.hip").exists(),
+                         "never fork or copy the upstream HIP unit into BigCherry")
+        cmake = (COMP / "CMakeLists.txt").read_text()
+        self.assertIn("shapes.cpp", cmake)
+        self.assertIn("#include <r4d_shapes.cpp>", (COMP / "shapes.cpp").read_text())
+        self.assertNotRegex(cmake, r"v\d+\.\d+\.\d+", "a version literal would pin the component to one release")
+        self.assertIn("HIP_VISIBILITY_PRESET hidden", cmake)
+
+    def test_exact_single_row_contract_matches_rad0046(self):
+        registry = (COMP / "registry.cpp").read_text()
+        patch = (ROOT / "engines/radiance/patches/rad0046_retained_moe_rows/patch.py").read_text()
+        self.assertIn('"had_quant_act_fp8_bc", "had_quant_act_fp8", "quant"', registry)
+        self.assertIn('ROW_DEV_NOTUNE("had_quant_act_fp8", "had_quant_act_fp8", "quant"', patch)
+        for phrase in ("128-wide Hadamard followed by symmetric E4M3 quantisation",
+                       "n a multiple of 128, group 128",
+                       "bf16 input, row-major E4M3 codes and f32 scales"):
+            self.assertIn(phrase, registry)
+            self.assertIn(phrase, patch)
+        for entry in ('RAD_CDIV("n", R4D_I8_GROUP)',
+                      'RAD_CEQ("group", R4D_I8_GROUP)',
+                      'RAD_CIN("dtype", "bf16")'):
+            self.assertIn(entry, registry)
+        self.assertIn("R4D_PRIO_ONLY", registry)
+        self.assertIn("r4d_shape_quant_act_fp8", registry)
+        self.assertIn("return 1; }", registry)  # rad_kernel_count
+        self.assertIn("return 0; }", registry)  # no separate schemas
+
+
+@unittest.skipUnless(os.environ.get("RUM32_LIBR4D_BC_SO"),
+                     "set RUM32_LIBR4D_BC_SO to inspect the built library without a card")
+class BuiltLibraryTests(unittest.TestCase):
+    def test_only_row_and_expected_constraints(self):
+        lib = ctypes.CDLL(os.environ["RUM32_LIBR4D_BC_SO"], mode=ctypes.RTLD_LOCAL)
+        lib.rad_kernel_count.restype = ctypes.c_int
+        lib.rad_kernel_schema_count.restype = ctypes.c_int
+        lib.rad_kernel_at.restype = ctypes.POINTER(Row)
+        lib.rad_kernel_at.argtypes = [ctypes.c_int]
+        self.assertEqual(lib.rad_kernel_count(), 1)
+        self.assertEqual(lib.rad_kernel_schema_count(), 0)
+        self.assertFalse(lib.rad_kernel_at(-1))
+        self.assertFalse(lib.rad_kernel_at(1))
+        row = lib.rad_kernel_at(0).contents
+        self.assertEqual((row.name, row.op, row.family),
+                         (b"had_quant_act_fp8_bc", b"had_quant_act_fp8", b"quant"))
+        self.assertEqual(row.n_constraints, 3)
+        self.assertEqual([(row.constraints[i].key, row.constraints[i].ival)
+                          for i in range(row.n_constraints)],
+                         [(b"n", 128), (b"group", 128), (b"dtype", 0)])
+        self.assertEqual(row.constraints[2].sval, b"bf16")
+        self.assertTrue(row.launch)
+        self.assertTrue(row.opd_shape)
+        self.assertFalse(row.layout)
+        self.assertFalse(row.relayout)
+        self.assertFalse(row.scratch)
+
+
+if __name__ == "__main__":
+    unittest.main()
