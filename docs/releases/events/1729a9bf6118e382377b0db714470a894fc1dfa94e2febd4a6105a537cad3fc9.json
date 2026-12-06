@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261206_032341_documented-that-radiances-own_4764",
+  "files": [
+    "docs/evidence/2026-12-06-rum32-libr3d-iq8r/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM32.md"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded the measured comparison of Radiance 2.5.0 libr3d against our libr3 on the production 27B IQ8R weights and the resulting RUM32 direction.",
+  "timestamp-utc": "2026-12-06T03:23:41.032850Z",
+  "user-summary-candidate": "Documented that Radiance's own RDNA3 int8 GEMM is 20% faster for prefill than ours."
+}
