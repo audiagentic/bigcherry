@@ -910,7 +910,7 @@ public:
                     true, (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
                     (uint32_t)shape_.act_group, GemvVariant::GenericW4);
                 if (const auto* selected = std::get_if<GemvSelection>(&debug_choice)) {
-                    hipLaunchKernelGGL((lane_moe_gemv<true, false>), gemv_grid_gu,
+                    hipLaunchKernelGGL((lane_moe_gemv<true>), gemv_grid_gu,
                                        dim3(256), selected->dynamic_lds, w.stream,
                                        static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
                                        static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
