@@ -252,7 +252,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/helpers/[]/gpu` | `bdf` | yes | derived |  | The helper's GPU address. |
 | `/spec/processes/helpers/[]/vram_budget_mib` | `positive` | yes | derived |  | VRAM the helper may use, MiB. |
 | `/spec/processes/helpers/[]/plugin_file` | string, length ≥ 1 | yes | derived |  | Kernel plugin library. |
-| `/spec/processes/helpers/[]/formats` | array of one of `"w4nl64"`, `"fp8_e4m3_block"`, `"iq8r"`, `"iq2_xxs"` (1–), unique | yes | derived |  | Expert weight formats the helper serves. |
+| `/spec/processes/helpers/[]/formats` | array of one of `"w4nl64"`, `"iq8r"`, `"iq2_xxs"` (1–), unique | yes | derived |  | Expert weight formats the helper serves. |
 | `/spec/processes/helpers/[]/tier` | one of `"head"`, `"tail"` | yes | derived |  | `head` or `tail` helper tier. |
 | `/spec/processes/helpers/[]/share` | `uint` | yes | derived |  | Relative share of owned experts. |
 | `/spec/processes/helpers/[]/settings` | `helperPatch` |  | policy |  | This role's partial override of `helper_common`. |
@@ -408,10 +408,7 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/runtime/queue_warm` | boolean | yes | policy |  | Keep the helper's queues warm. |
 | `$defs/helperCommon/gemv` | object `HelperGemv` | yes | policy |  | GEMV kernels. |
 | `$defs/helperCommon/gemv/mode` | one of `0`, `1`, `2` | yes | policy |  | GEMV mode (0, 1 or 2). |
-| `$defs/helperCommon/gemv/wide` | boolean | yes | policy |  | Use the wide GEMV kernel. |
-| `$defs/helperCommon/gemv/h2` | one of `0`, `1`, `2`, `4`; default `2` (setting:R3_MOE_WORKER_GEMV_H2) | yes | policy |  | Half-precision pair mode (0, 1, 2 or 4). |
 | `$defs/helperCommon/gemv/w4h2` | boolean; default `true` (setting:R3_MOE_WORKER_GEMV_W4H2) | yes | policy |  | Use the W4 H2 kernel. |
-| `$defs/helperCommon/gemv/mr` | boolean; default `false` (setting:R3_MOE_WORKER_GEMV_MR) | yes | policy |  | Use the multi-row GEMV kernel. |
 | `$defs/helperCommon/lanes` | object `HelperLanes` | yes | policy |  | Request lanes. |
 | `$defs/helperCommon/lanes/small_lanes` | array of `positive` (0–4) | yes | policy |  | Up to four sorted small-lane row thresholds. |
 | `$defs/helperCommon/combine` | object `HelperCombine` | yes | policy |  | Helper-side combine. |
