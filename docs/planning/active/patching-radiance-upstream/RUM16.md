@@ -19,18 +19,23 @@ Programme item. PRIMARY objectives (owner 2026-12-06): (1) use Radiance's own ex
 
 ## Steps
 
-Rule: prefer Radiance's documented extensions (kernel, architecture, quantiser, layout, lifecycle, tuning) over changing upstream source. Order (review in docs/evidence/2026-12-06-radiance-extension-review, section C1):
+Rule: prefer Radiance's documented extensions (kernel, architecture, quantiser, layout, lifecycle, tuning) over changing upstream source. Order (review in docs/evidence/2026-12-06-radiance-extension-review, section C1). Status 2026-12-07 (each line says what is merged and what is open):
 - [ ] 1. RUM26 with RUM25: shared W4 kernel rows and native execution; delete rad0046's block-FP8 weight path (keep had_quant_act_fp8)
+      Done: block-FP8 expert path deleted (#2280), W4 many-row forms are a libr2 moe_gemm_q row (#2276), had_quant_act_fp8 rows in libr4d-bc, libr2d-bc, libr3d-bc (#2270, 2298 and RUM32). Open: rad0046 retirement S3 (config cutover, built, needs on-card gate), S4 archive unchanged, S5 delete anchors (RUM32 step 1-2 close it).
 - [ ] 2. RUM26: native registry, declared operand binding and tuning; retire rad0012 and private selection
-- [ ] 3. RUM14: shared selected-weight loading
-- [ ] 4. RUM21: rad0054, rad0049, rad0051/0052/0053 kernel rows
-- [ ] 5. RUM21: one collective provider for rad0017, 0021, 0024, 0032, 0033
+      Done: helper W4 rows through the registry (#2285), ordered helper plugin lists (#2299). Open: rad0012 helper configure, name lookups and format capability lists (RUM26 steps 5-6), cost-based selection (RUM34).
+- [ ] 3. RUM14: shared selected-weight loading (not started in this stretch)
+- [ ] 4. RUM21: rad0054, rad0049, rad0051/0052/0053 kernel rows (RUM32 steps 6-8; not started, next after the libr3 deletions)
+- [ ] 5. RUM21: one collective provider for rad0017, 0021, 0024, 0032, 0033 (scoping read: R17a, all-reduce row; R17c overlap question queued; no change yet)
 - [ ] 6. RUM21: libr3 and libr2 source rewrites and registry wrappers
+      Done: long-rows MoE rewrite blocks deleted (#2282). Open: libr3 GEMM, attention, gemm_nt blocks (R11 slices S1-S4) wait for the libr3d A/B, which needs a release that ships upstream libr3d (#2306). libr3 is not deletable wholesale: 42 of 60 geometries only libr3 serves.
 - [ ] 7. RUM26 and RUM21: propose upstream hooks (routed-expert execution, heterogeneous ranks, KV layout)
-- [ ] 8. RUM21: diagnostics and native tuning clean-up
-- [ ] 9. RUM20 and RUM21: serving lifecycle, planning and scheduler contraction on native facilities
+      Written: RUM34 (cost-based row selection), RUM35 (host KV tier mechanism and HostTierPolicy hook). Open: routed-expert execution and heterogeneous-rank hooks.
+- [ ] 8. RUM21: diagnostics and native tuning clean-up (not started)
+- [ ] 9. RUM20 and RUM21: serving lifecycle, planning and scheduler contraction on native facilities (not started; gated on 1-6)
 - [ ] 10. Optional capabilities only on demonstrated need (RUM15, RUM24 deferred)
-Alongside: RUM17 and RUM22 (four models serve), RUM28 (recover the 2.5.0 loss). RUM18, RUM23, RUM29, RUM30, RUM31 do not block. Two implementers: one owns shared helper execution and loading, the GPU one qualifies provider moves and keeps the baseline; never change one kernel family on both sides during an A/B.
+Alongside: RUM17 and RUM22 (four models serve: Qwen3.8-27B, Qwen3.6 iq8r and Qwen4 iq8r-df2 start and decode on 2050.6.0; DeepSeek blocked by MXFP4 weights the build does not serve and a four-R9700 requirement), RUM28 (the 2.5.0 prefill loss: the same-session bisect found document prefill level and cold TTFT about 2% higher from 2050.2.0, unattributed). RUM18, RUM23, RUM29, RUM30, RUM31 do not block. Two implementers: one owns shared helper execution and loading, the GPU one qualifies provider moves and keeps the baseline; never change one kernel family on both sides during an A/B.
+Next, in order: (a) release with upstream libr3d, 27B A/B of libr3 against libr3d-first; (b) libr3 deletions R11 plus attention, gemm_nt, gemm_nt_bias, moe_gemm_q; (c) rad0046 S3-S5; (d) step 4 kernel families; (e) step 5 collectives; (f) step 9.
 
 ## Detailed Solution & Technical Design
 
@@ -194,3 +199,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-05T23:22:38.190626+00:00 (updated-by): Updated: section:description, section:acceptance_criteria
 - 2026-12-05T23:39:41.454638+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-05T23:51:04.608023+00:00 (updated-by): Updated: section:steps
+- 2026-12-06T13:01:51.703027+00:00 (updated-by): Updated: section:steps
