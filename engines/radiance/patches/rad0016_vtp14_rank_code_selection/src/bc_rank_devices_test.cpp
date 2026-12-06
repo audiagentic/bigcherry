@@ -40,20 +40,20 @@ Geometry norm_geom() {
 
 /* radtest_over's code runs on the XTX cards (ordinals 1, 2) and not on the R9700 (ordinal 0);
  * radtest_base's runs on every card. */
-int xtx_only_over(const std::string& plugin, int device, std::string* why) {
-    if (plugin == "radtest_over" && device == 0) {
+bool xtx_only_over(const Plugin& p, int device, std::string* why) {
+    if (p.name == "radtest_over" && device == 0) {
         if (why) *why = "no code object for gfx1201";
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }
 
-int over_nowhere(const std::string& plugin, int, std::string* why) {
-    if (plugin == "radtest_over") {
+bool over_nowhere(const Plugin& p, int, std::string* why) {
+    if (p.name == "radtest_over") {
         if (why) *why = "no code object for this card";
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }
 
 }  /* namespace */
@@ -159,9 +159,14 @@ TEST(the_rank_list_is_checked_before_any_library_loads) {
     CHECK_OK(r.set_code_devices({ 1, 2, 0 }));
     CHECK_EQ(r.code_devices().size(), (size_t)3);
 
+    /* A loaded set is re-filtered when the list arrives (upstream's per-registry filter). */
     Registry loaded;
+    loaded.set_device_code_probe(xtx_only_over);
     CHECK_OK(loaded.load_dir(kernels_dir(), { "radtest_over", "radtest_base" }));
-    CHECK_EQ(loaded.set_code_devices({ 1, 2, 0 }), RAD_E_INVAL);   /* rows exist: too late */
+    CHECK_OK(loaded.set_code_devices({ 1, 2, 0 }));
+    CHECK_EQ(picked(loaded.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, 0)), "t_over_norm");
+    CHECK_EQ(picked(loaded.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, 2)),
+             "t_norm_specialised");
 
     /* The one-device setter returns to the unchanged path. */
     Registry back;
@@ -173,7 +178,7 @@ TEST(the_rank_list_is_checked_before_any_library_loads) {
 TEST(each_rank_selects_a_row_its_own_card_runs) {
     Registry r;
     CHECK_OK(r.set_code_devices({ 1, 2, 0 }));   /* XTX, XTX, R9700 */
-    r.set_code_runs_probe(xtx_only_over);
+    r.set_device_code_probe(xtx_only_over);
     CHECK_OK(r.load_dir(kernels_dir(), { "radtest_over", "radtest_base" }));
 
     const Geometry g = norm_geom();
@@ -206,18 +211,16 @@ TEST(each_rank_selects_a_row_its_own_card_runs) {
 
     /* The mask is fixed at load: the over row runs on ranks 0 and 1 only. */
     for (const KernelRow& row : r.rows())
-        if (row.plugin == "radtest_over" && row.info->domain == RAD_DOMAIN_DEVICE) CHECK_EQ(row.code_ranks, 3u);
+        if (row.plugin == "radtest_over" && row.info->domain == RAD_DOMAIN_DEVICE) CHECK_EQ(r.row_rank_mask(row), 3u);
 }
 
 TEST(a_library_no_rank_can_run_loses_its_device_rows) {
     Registry r;
     CHECK_OK(r.set_code_devices({ 1, 2, 0 }));
-    r.set_code_runs_probe(over_nowhere);
+    r.set_device_code_probe(over_nowhere);
     CHECK_OK(r.load_dir(kernels_dir(), { "radtest_over", "radtest_base" }));
-    const Plugin* over = r.plugin("radtest_over");
-    REQUIRE(over != nullptr);
-    CHECK(over->device_code_absent);
-    for (const KernelRow& row : r.rows()) CHECK(row.plugin != "radtest_over");
+    for (const KernelRow& row : r.rows())
+        if (row.plugin == "radtest_over") CHECK(!r.row_runs_on_device(row) || row.info->domain != RAD_DOMAIN_DEVICE);
     for (int rank = 0; rank < 3; ++rank)
         CHECK_EQ(picked(r.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, rank)),
                  "t_norm_specialised");
@@ -231,7 +234,7 @@ TEST(the_one_device_path_is_unchanged) {
     for (int rank : { -1, 0, 2, 7 })
         CHECK_EQ(picked(r.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, rank)),
                  "t_over_norm");
-    for (const KernelRow& row : r.rows()) CHECK_EQ(row.code_ranks, ~0u);
+    for (const KernelRow& row : r.rows()) CHECK_EQ(r.row_rank_mask(row), ~0u);
 }
 
 /* ------------------------------------------------------------------ the engine's admission */

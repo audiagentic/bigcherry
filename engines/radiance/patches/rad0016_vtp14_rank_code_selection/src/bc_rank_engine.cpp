@@ -8,52 +8,58 @@
 
 namespace rad {
 
-/* The rank list is fixed before any row exists, so the masks rows carry never change while rank threads select. */
+/* The rank list belongs to this registry view and is set before the engine's first selection, so the masks selection reads
+ * never change while rank threads select (rebuild_device_filter_ runs here, on the caller's thread). */
 int Registry::set_code_devices(const std::vector<int>& devices) {
-    if (shared() || !set_->rows.empty() || devices.empty() || devices.size() > 32) return RAD_E_INVAL;
+    if (devices.empty() || devices.size() > 32) return RAD_E_INVAL;
     for (size_t i = 0; i < devices.size(); ++i) {
         if (devices[i] < 0) return RAD_E_INVAL;
         for (size_t j = 0; j < i; ++j)
             if (devices[j] == devices[i]) return RAD_E_INVAL;
     }
-    set_->code_devices = devices;
-    set_->code_device = devices[0];
+    code_device_ = devices[0];
+    code_devices_ = devices;
+    /* As set_code_device: a shared registry keeps its own tuning rows for its card. */
+    if (shared()) {
+        own_tune_ = TuneCache{};
+        has_own_tune_ = true;
+    }
+    rebuild_device_filter_(true);
     return RAD_OK;
 }
 
 uint32_t Registry::rank_bits(int rank) const {
-    if (set_->code_devices.empty()) return 0;
-    const size_t n = set_->code_devices.size();
+    if (code_devices_.empty()) return 0;
+    const size_t n = code_devices_.size();
     const uint32_t all = n >= 32 ? ~0u : ((1u << n) - 1u);
     if (rank < 0) return all;
     if ((size_t)rank >= n) return ~0u;   /* more bits than any device row carries: no match */
     return 1u << rank;
 }
 
+uint32_t Registry::row_rank_mask(const KernelRow& r) const {
+    if (code_devices_.empty() || !r.info || r.info->domain != RAD_DOMAIN_DEVICE) return ~0u;
+    auto it = set_->plugin_idx.find(r.plugin);
+    if (it == set_->plugin_idx.end() || it->second >= plugin_rank_mask_.size()) return ~0u;
+    return plugin_rank_mask_[it->second];
+}
+
 /* With a rank list, a library's code is checked against each rank's card. Its device rows stay when any rank runs them,
  * carrying the mask; selection offers a row only to those ranks. A library no rank runs loses its device rows exactly as on
- * the one-device path: the mask is 0 and `why` names each rank that cannot run it. */
-uint32_t Registry::rank_code_mask(const std::string& plugin, size_t code_from, size_t code_to, int n_device,
-                                  std::string* why) const {
+ * the one-device path (mask 0). `why` names each rank that cannot run it. */
+uint32_t Registry::rank_plugin_mask(const Plugin& p, std::string* why) const {
     uint32_t mask = 0;
     std::string skipped;
-    for (size_t i = 0; i < set_->code_devices.size(); ++i) {
+    for (size_t i = 0; i < code_devices_.size(); ++i) {
         std::string why_i;
-        int runs = 0;
-        if (set_->no_device_code) why_i = *why;
-        else if (set_->code_probe) runs = set_->code_probe(plugin, set_->code_devices[i], &why_i);
-        else runs = rad::dev_code_runs(code_from, code_to, set_->code_devices[i], &why_i);
-        if (runs > 0) {
+        if (probe_plugin_device_(p, code_devices_[i], &why_i)) {
             mask |= 1u << i;
         } else {
-            skipped += fmt("%srank %zu (device %d: %s)", skipped.empty() ? "" : ", ", i,
-                           set_->code_devices[i], why_i.empty() ? "no code object for it" : why_i.c_str());
+            skipped += fmt("%srank %zu (device %d: %s)", skipped.empty() ? "" : ", ", i, code_devices_[i],
+                           why_i.empty() ? "no code object for it" : why_i.c_str());
         }
     }
-    if (mask != 0 && !skipped.empty())
-        RAD_INFO("kernel plugin '%s': its %d device kernel(s) are offered only to the ranks whose "
-                 "card runs them; not to %s", plugin.c_str(), n_device, skipped.c_str());
-    if (mask == 0) *why = skipped;
+    if (why) *why = skipped;
     return mask;
 }
 
