@@ -167,29 +167,26 @@ class LabWindowTests(unittest.TestCase):
         self.addCleanup(self.reap)
 
     def reap(self) -> None:
-        """Kill every fake process TREE (each holder leads its own session/group) and require that they are gone."""
-        pids = [int(p) for p in self.pids.read_text().split()]
+        # SIGKILL can leave zombies: killpg(pg, 0) still succeeds for a dead group.
+        # Check for live group members, including any not recorded in FAKE_PIDS.
+        pids = {int(p) for p in self.pids.read_text().split()}
         for pid in pids:
             for fn in (os.killpg, os.kill):
                 try:
                     fn(pid, signal.SIGKILL)
                 except (OSError, ValueError):
                     pass
-        deadline = time.time() + 5
-        left = pids
-        while left and time.time() < deadline:
-            left = [p for p in left if self.exists(p)]
-            if left:
-                time.sleep(0.1)
+        deadline = time.monotonic() + 5
+        while True:
+            left = [p for p in pids if self.exists(p)]
+            snapshot = subprocess.check_output(["ps", "-eo", "pid=,pgid=,stat="], text=True)
+            group_left = [line for line in snapshot.splitlines()
+                          if (cols := line.split()) and int(cols[1]) in pids and cols[2][0] not in "ZX"]
+            if not left and not group_left or time.monotonic() >= deadline:
+                break
+            time.sleep(0.1)
         self.assertEqual(left, [], "fake processes still running after cleanup")
-        for pg in {p for p in pids}:
-            try:
-                os.killpg(pg, 0)
-            except ProcessLookupError:
-                continue
-            except PermissionError:
-                pass
-            self.fail(f"process group {pg} still has members")
+        self.assertEqual(group_left, [], "fake process groups still have live members after cleanup")
 
     @staticmethod
     def exists(pid: int) -> bool:
@@ -464,10 +461,11 @@ class LabWindowTests(unittest.TestCase):
         self.assertNotIn("serve", self.fake_log())
         self.assertFalse(self.exists_matching("serve"))
 
-    @staticmethod
-    def exists_matching(word: str) -> bool:
+    def exists_matching(self, word: str) -> bool:
+        # Other pytest workers launch their own bc-serve fakes; scan only ours.
         out = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True).stdout
-        return any(word in ln and "FAKE" not in ln and "release/radiance_home/bin/bc-serve" in ln for ln in out.splitlines())
+        own_serve = str(self.rel / "radiance_home/bin/bc-serve")
+        return any(word in ln and own_serve in ln for ln in out.splitlines())
 
     def run_interrupt(self, new_session: bool) -> None:
         p = subprocess.Popen(self.base_args("--health-timeout", "60"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,

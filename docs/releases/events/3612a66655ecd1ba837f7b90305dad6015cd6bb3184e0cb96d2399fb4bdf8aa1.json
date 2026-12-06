@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261206_025209_fixed-intermittent-lab-window_3924",
+  "files": [
+    "tools/tests/lab/test_lab_window.py"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Fixed two load-dependent races in the lab-window tests: teardown counted exited (zombie) processes as live group members, and an interrupt test scanned every process and matched another worker's fake server.",
+  "timestamp-utc": "2026-12-06T02:52:09.451505Z",
+  "user-summary-candidate": "Fixed intermittent lab-window test failures under parallel load."
+}
