@@ -175,7 +175,7 @@ struct Container {
     }
 };
 
-/* What selection reads from the helper's settings: the heat ranking, the placement, the shares, the R3_MOE_WORKER_BALANCE
+/* What selection reads from the helper's settings: the heat key file (smaller value = owned first; max-count form), the placement, the shares, the R3_MOE_WORKER_BALANCE
  * split and the weight formats the card runs. The helper fills it from its manifest section; bc-serve from the resolved
  * helper sections. */
 struct OwnerPolicy {

@@ -171,6 +171,36 @@ int main(int argc, char** argv) {
         }
         assert(digest(engine) != digest(first));
     }
+    // The heat file is a key read as "smaller value = owned first". The same route counts written in the max-count
+    // form make a helper own the hottest experts; written raw they make it own the coldest. 16 units, four per count
+    // value, so the cut falls between count values.
+    {
+        auto count_of = [](uint32_t l, uint32_t x) { return (x * 7 + l * 3) % 16 + 1; };
+        auto write_keys = [&](const char* name, bool max_count) {
+            std::vector<uint32_t> keys(128 * 16, 0);
+            for (uint32_t l = 0; l < 4; ++l)
+                for (uint32_t x = 0; x < 16; ++x) keys[l * 16 + x] = max_count ? 16 - count_of(l, x) : count_of(l, x);
+            const auto path = root / name;
+            std::ofstream h(path, std::ios::binary);
+            h.write(reinterpret_cast<const char*>(keys.data()), static_cast<std::streamsize>(keys.size() * 4));
+            return path;
+        };
+        auto owned_counts = [&](const fs::path& path) {
+            bc::experts::OwnerPolicy p = policy("w4nl64,iq2_xxs");
+            p.heat = path.string();
+            p.placement = "roundrobin";
+            p.shares.clear();
+            const uint64_t b1[1] = {16 * e};
+            bc::experts::Owned own;
+            assert(bc::experts::select_owned(f, p, "gfx1100", true, {}, b1, 0, 1, &own));
+            assert(own.expert.size() == 16);
+            std::vector<uint32_t> counts;
+            for (const auto& [l, x] : own.expert) counts.push_back(count_of(l, x));
+            return counts;
+        };
+        for (uint32_t c : owned_counts(write_keys("owners.max-count", true))) assert(c >= 13);
+        for (uint32_t c : owned_counts(write_keys("owners.raw", false))) assert(c <= 4);
+    }
     // The tail card runs only w4nl64; an iq8r-only formats list for it is refused, naming the helper.
     auto refused = pols;
     refused[2].formats = "iq8r";
