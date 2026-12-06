@@ -224,6 +224,22 @@ bool select_owned(const Container& f, const OwnerPolicy& policy, const std::stri
         if (a->layer != b->layer) return a->layer < b->layer;
         return a->expert < b->expert;
     });
+    /* RUM36 engine-first reservation: `order` is ranked smaller key first (the hottest units under the max-count form), so
+     * its first engine_units distinct units are the ones the engine's own VRAM keeps; the helpers rank only the rest. The
+     * reserved units belong to no helper and so fall to the engine's own placement. */
+    if (policy.engine_units) {
+        std::vector<uint8_t> reserved((size_t)f.layers * f.experts, 0);
+        uint64_t taken = 0;
+        for (const RadFileProfile* p : order) {
+            uint8_t& r = reserved[(size_t)p->layer * f.experts + (uint32_t)p->expert];
+            if (!r && taken < policy.engine_units) { r = 1; ++taken; }
+        }
+        order.erase(std::remove_if(order.begin(), order.end(),
+                                   [&](const RadFileProfile* p) {
+                                       return reserved[(size_t)p->layer * f.experts + (uint32_t)p->expert] != 0;
+                                   }),
+                    order.end());
+    }
     /* R3_MOE_WORKER_BALANCE (RAD06, needs R3_MOE_WORKER_HEAT and two helpers): the same jointly owned set the
      * alternation below would pick, split per layer by predicted cost instead. A layer finishes when both helpers
      * have, so each layer wants max(helper0, helper1) small; alternating down one global ranking balances the number
