@@ -85,6 +85,8 @@ Medium-high. The provisional pass adds one measuring cycle to a cold start (the 
 
 Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a read of vram_budget.cpp, session.cpp measuring flow and the rad0011 rank record. Open points to settle before delegating: the provisional minimum owner map, and where unit bytes per rank are first known (provider init) so the report can carry them.
 
+Draft-window check (2026-12-07 AEDT, installed 2050.7.0, floor arm q4bmincf, fixed depth 7 vs draft-window adaptive): Qwen4 one stream 169.3 vs 123.4 tok/s (engine 195.2 vs 137.0), 6 streams 379.6 vs 349.7, prefill unchanged; drafted/accepted 0.40 (fixed, about 3 of 7 per step) vs 0.48 (adaptive, more steps for the same tokens). Flash-Next fn0: adaptive changes nothing (identical draft counters, 112.2 vs 111.9 tok/s). Fixed depth 7 stays for Qwen4. The final window runs one depth-3 arm (q4d3) on the new plan, since the bundled DFlash2 depth must be 3 or 7.
+
 ## Change Log
 
 - 2026-12-06T18:52:44.231513+00:00 (created-by): Created by bigcherry-1
@@ -92,3 +94,4 @@ Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a
 - 2026-12-06T19:09:20.545481+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-06T19:33:54.435368+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:notes
 - 2026-12-06T20:17:40.393130+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-06T21:03:36.604630+00:00 (updated-by): Updated: section:notes
