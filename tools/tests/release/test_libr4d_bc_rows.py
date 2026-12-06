@@ -47,7 +47,8 @@ class DeclarationTests(unittest.TestCase):
         self.assertFalse((COMP / "r4d_quant_act_fp8.hip").exists(),
                          "never fork or copy the upstream HIP unit into BigCherry")
         cmake = (COMP / "CMakeLists.txt").read_text()
-        self.assertIn("${r4d}/r4d_shapes.cpp", cmake)
+        self.assertIn("shapes.cpp", cmake)
+        self.assertIn("#include <r4d_shapes.cpp>", (COMP / "shapes.cpp").read_text())
         self.assertNotRegex(cmake, r"v\d+\.\d+\.\d+", "a version literal would pin the component to one release")
         self.assertIn("HIP_VISIBILITY_PRESET hidden", cmake)
 
