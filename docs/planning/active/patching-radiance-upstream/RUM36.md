@@ -26,6 +26,9 @@ On Qwen4 (iq8r, DFlash2, tp2 on the XTX pair, R9700 expert helper) the serving p
 - Card-free tests: synthetic unequal rank costs, exact fit, zero spare, no helper, protected units, helper exhausted, variable stride, tie ordering, missing or inverted heat, owner digest parity worker vs manifest, head-versus-tail orientation
 - Cards, one short window: Qwen4 default derived plan with no budget key reaches the engine-first result (owned counts, KV unchanged, decode, KLD vs stock, acceptance); Flash-Next plan counts and decode unchanged within noise; a layout with no helper unchanged; record the plan receipts per layout
 
+- Step 3b (after the first release carrying the rad0011 fields is installed): delete the absent-facts N=0 compatibility branch in session.cpp so an engine that reports no expert room is a refusal ('remeasure'), not a helper-first plan.
+- Step 4 (later, separate): route B, the worker reads the manifest's owner pairs instead of recomputing the selection.
+
 ## Detailed Solution & Technical Design
 
 Observation that shapes the design: the engine already fills its own VRAM with experts. In vendor core/mem/vram_budget.cpp the elastic space (claimable minus statics) is divided between the KV cache (up to its ceiling) and the experts the engine owns (up to expert_ceiling, the footprint of every expert not masked out as helper-owned); with the helper owning nearly everything the ceiling is tiny, so the card idles (Qwen4 default: 0.64 GB of experts, about 13 GiB idle per rank). So no new engine allocator is needed: the rule only has to hand the helpers a smaller owned set. The measured expert plane of a rank is a fact the planner already computes (vb.experts after the split).
@@ -38,6 +41,8 @@ Two-pass shape inside the existing session lifecycle (session.cpp, measuring eng
 Why this is neutral where nothing is idle: Flash-Next (KV-first, no idle engine VRAM) gets plane approximately its current resident count, so N is the present resident set and the helper-owned remainder is unchanged in size; which units stay local follows heat. A layout with no helper skips all of this.
 
 Heat orientation: see the step; experts.cpp's file form and comment/log text change together with the rule; seeds stay as shipped (max-count).
+
+rad0011 rank-record sketch (not applied; patches/rad0011 stays untouched until the bump re-anchors it). In bc_plan_memory_note the per-rank VramBudget `vb` already holds the elastic split (vb.elastic, vb.kv, vb.experts, vb.expert_floor, vb.expert_ceiling after refit_serving_pools). Define the new rank-record field expert_plane_bytes as expert ROOM = vb.elastic - vb.kv (what the card could hold in experts once the session KV is placed; identical in the provisional and final measure because KV does not depend on helper ownership). expert_unit_bytes = the per-card WeightFootprint.expert_unit_max already pushed into p.vram.cards (the padded stride of the largest laid-out unit). Both are added to the gpu.push_back row at the rank-demand writer (next to required_bytes/fixed_bytes/claimable_bytes), always together; the decoder (rank_demand.cpp, #2324) already accepts 5-field or 7-field rows, requires plane <= claimable and unit > 0, and engine_resident_units() = min over ranks of floor(plane/unit), refusing with 'remeasure' if any rank lacks them. The elastic split is computed in vram_budget.cpp (expert_ceiling = footprint of experts not masked as helper-owned), which is why the provisional pass (one slot per helper) is needed: with helpers owning nearly everything the engine would otherwise see a tiny expert_ceiling; the fields report room, not what the current ceiling happens to allow.
 
 ## Code Samples & Guidance
 
@@ -86,3 +91,4 @@ Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a
 - 2026-12-06T18:53:08.582845+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-06T19:09:20.545481+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-06T19:33:54.435368+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:files, section:effort_risk, section:notes
+- 2026-12-06T20:17:40.393130+00:00 (updated-by): Updated: section:steps, section:detailed_solution
