@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.3.0...bc-radiance-2050.4.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** libr2d-bc, the rotated FP8 activation quantiser row for gfx1030 (RUM32) ([#2283](https://github.com/audiagentic/bigcherry/issues/2283)) ([05658f2](https://github.com/audiagentic/bigcherry/commit/05658f2b15983df77859d2583adac7ebe38dc557))
+
 ## [2050.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.2.0...bc-radiance-2050.3.0) (2026-12-06)
 
 
