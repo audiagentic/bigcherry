@@ -87,6 +87,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2041.20.0 | 3efe23fb | 215 s | 21 s | PASS. Adds the native IQ8R expert-helper executor; the W4 helper path is unchanged |
 | 2041.21.0 | d2adfec5 | 197 s | 23 s | PASS. Native IQ2 and IQ8R expert helpers on the engine's blocks, 8-byte route records |
 | 2050.0.0 | 0db22c15 | 237 s | 26 s | Radiance 2.5.0 pin (upstream shared kernels, MoE hand-off wire 28); Flash-Next prefill about 1% slower than 2.4.1, accepted by the owner |
+| 2050.3.0 | d4f10bb4 | 185 s | 24 s | PASS. The helper selects its W4 rows through the registry; the long-rows MoE split is deleted; libr3d-bc skeleton added |
 
 ## How to read this, and when Gate E need not be run again
 

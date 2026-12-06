@@ -72,6 +72,22 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("return 0; }", registry)  # no separate schemas
 
 
+class Libr2dBcDeclarationTests(unittest.TestCase):
+    """libr2d-bc is libr4d-bc's row built for gfx1030: no sources of its own, no copy of the upstream unit."""
+
+    def test_shares_libr4d_bc_sources(self):
+        comp = ROOT / "engines/radiance/components/libr2d-bc"
+        spec = tomllib.loads((comp / "component.toml").read_text())
+        self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
+                         ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml"])
+        cmake = (comp / "CMakeLists.txt").read_text()
+        for shared in ("registry.cpp", "shapes.cpp", "had_quant_act_fp8.hip"):
+            self.assertIn("${shared}/" + shared, cmake)
+        self.assertIn("-include;r3_compat.h", cmake)
+        self.assertIn('BC_PLUGIN_NAME="libr2d-bc" BC_PLUGIN_ARCH="gfx1030"', cmake)
+
+
 @unittest.skipUnless(os.environ.get("RUM32_LIBR4D_BC_SO"),
                      "set RUM32_LIBR4D_BC_SO to inspect the built library without a card")
 class BuiltLibraryTests(unittest.TestCase):

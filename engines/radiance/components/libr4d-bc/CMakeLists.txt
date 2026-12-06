@@ -22,4 +22,5 @@ set_target_properties(libr4d-bc PROPERTIES
   HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
   CXX_VISIBILITY_PRESET hidden HIP_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON)
+target_compile_definitions(libr4d-bc PRIVATE BC_PLUGIN_NAME="libr4d-bc" BC_PLUGIN_ARCH="gfx1201")
 target_link_libraries(libr4d-bc PRIVATE ${RAD_HIP_RUNTIME})
