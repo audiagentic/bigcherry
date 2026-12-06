@@ -2596,20 +2596,6 @@ env_setting = "R3_AR_WIRE4"
 doc = "4-bit cross-card all-reduce wire at M >= 512 (`R3_AR_WIRE4`; experimental, costs quality)."
 
 [[field]]
-path = "/spec/processes/engine/kernels/dec11"
-optional = true
-kind = "boolean"
-env_setting = "R3_DEC11"
-doc = "gfx11 MXFP4 decode GEMV form (`R3_DEC11`; experimental)."
-
-[[field]]
-path = "/spec/processes/engine/kernels/gemv"
-optional = true
-kind = "boolean"
-env_setting = "R3_GEMV"
-doc = "Decode GEMV selection (`R3_GEMV`)."
-
-[[field]]
 path = "/spec/processes/engine/kernels/fuse_stage"
 optional = true
 kind = "boolean"

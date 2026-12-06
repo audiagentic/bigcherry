@@ -33,7 +33,7 @@ struct EngineAdmission {
     int64_t max_rows = 64, histogram_period_s = 0;
     std::string shm;
     std::optional<std::string> histogram_file;
-    bool moe_native = true, moe_fp16 = true, moe_ahalf = true, gemv = false, dec11 = false, fuse_stage = true,
+    bool moe_native = true, moe_fp16 = true, moe_ahalf = true, fuse_stage = true,
          attn_native = true, all_reduce_wire4 = false;
     std::map<std::string, std::string> env;   // the engine switches not yet typed (RSC11), names from the contract's env bindings
     // An offline KL run (record a reference or score against one): the run's files, not configuration. Serving and

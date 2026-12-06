@@ -54,11 +54,13 @@ class Libr3ComponentTests(unittest.TestCase):
     def test_engine_kernel_switches_are_manifest_owned(self):
         production = {s.name for s in self.libr3.settings.values() if s.status == "production"}
         self.assertEqual(production, set())
-        for name in ("R3_ATTN_NATIVE", "R3_MOE_FP16", "R3_MOE_AHALF", "R3_GEMV", "R3_DEC11"):
+        for name in ("R3_ATTN_NATIVE", "R3_MOE_FP16", "R3_MOE_AHALF"):
             self.assertNotIn(name, self.libr3.settings)
         registry = (paths.REPO_ROOT / "engines/radiance/components/serving/contract/serving.toml").read_text()
-        for field in ("attn_native", "moe_fp16", "moe_ahalf", "gemv", "dec11"):
+        for field in ("attn_native", "moe_fp16", "moe_ahalf"):
             self.assertIn(f'/spec/processes/engine/kernels/{field}', registry)
+        for retired in ("dec11", "gemv"):
+            self.assertNotIn(f'/spec/processes/engine/kernels/{retired}', registry)
 
     def test_content_digest_is_stable(self):
         self.assertEqual(self.libr3.content_digest(), self.libr3.content_digest())

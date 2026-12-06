@@ -253,6 +253,10 @@ int main(int argc, char** argv) {
             const auto r = bc::serving::engine_admission_from_json(doc);
             check(!r.ok() && r.error().code == code && r.error().path.find(field) != std::string::npos, field);
         };
+        for (const char* retired : {"dec11", "gemv"}) {
+            Json old = wire; old["settings"][retired] = true;
+            refused_with(old, Code::unknown_field, retired);
+        }
         Json extra = wire; extra["surprise"] = 1;
         refused_with(extra, Code::unknown_field, "surprise");
         Json inner = wire; inner["host"]["extra"] = 1;

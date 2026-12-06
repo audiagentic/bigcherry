@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261206_022816_removed-the-unused-kernelsdec_6355",
+  "files": [
+    "engines/radiance/components/libr3/r3_mxfp4_bt.h",
+    "engines/radiance/components/libr3/r3_mxfp4_dec11.h",
+    "engines/radiance/components/libr3/r3_mxfp4_gemv.h",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/bc_engine_settings.h",
+    "engines/radiance/components/serving/v2/engine_admission.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Deleted three MXFP4 kernel forms in libr3 that were off everywhere (the block-transposed form, the dec11 decode form and the one-row vector form) with the dec11 and gemv engine settings. The default MXFP4 rewrites that serve speculative drafters are unchanged; kernels were not recompiled locally.",
+  "timestamp-utc": "2026-12-06T02:28:16.288983Z",
+  "user-summary-candidate": "Removed the unused kernels/dec11 and kernels/gemv engine settings and their switched-off kernel forms."
+}

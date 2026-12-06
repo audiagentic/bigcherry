@@ -99,8 +99,6 @@ void bc_serving_install_engine_state(const bc::serving::EngineAdmission& a, cons
     settings.moe_native = a.moe_native ? 1u : 0u;
     settings.moe_fp16 = a.moe_fp16 ? 1u : 0u;
     settings.moe_ahalf = a.moe_ahalf ? 1u : 0u;
-    settings.gemv = a.gemv ? 1u : 0u;
-    settings.dec11 = a.dec11 ? 1u : 0u;
     settings.fuse_stage = a.fuse_stage ? 1u : 0u;
     settings.attn_native = a.attn_native ? 1u : 0u;
     settings.all_reduce_wire4 = a.all_reduce_wire4 ? 1u : 0u;
