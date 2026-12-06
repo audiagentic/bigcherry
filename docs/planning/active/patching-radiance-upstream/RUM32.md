@@ -20,6 +20,7 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 ## Steps
 
 - [ ] 1. libr4d-bc rotated FP8 row built (#2270): list ahead of libr4d in relevant serving configs; prove selected/issued and byte equality at full model widths.
+- [ ] 2b. Retire libr3d-bc's IQ8R wide row once slice 2 (the whole IQ8R `gemm_nt_q`/`moe_gemm_q` family moves to libr3d, one stored form in every band) is decided: needs a gfx1100 engine window; the 2-16 and 17-64 row ratios above 1 must be fixed or accepted with a measured end-to-end no-regression. Until then a configuration listing libr3d-bc lists libr3d and libr3 after it (test_libr3d_bc_skeleton).
 - [ ] 2. libr3d-bc Hadamard FP8 registered (#2298), IQ8R wide row (#2293): qualify on gfx1100; do not insert its IQ8R ahead of libr3 for 27B without a measured win.
 - [ ] 3. Card-free per-config native libr3d rows and layout matrix; confirm actual stored-weight compatibility and output parity before selection.
 - [ ] 4. Move dense, quantised GEMM and GDN onto pristine libr3d (shipped by the release since 2050.7.0) plus owned overrides when faster; no duplicate native body.

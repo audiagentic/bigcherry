@@ -87,6 +87,26 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("rad_kernel_count(void) { return 2; }", registry)
         self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : nullptr", registry)
 
+    def test_wide_row_keeps_upstream_stored_form_and_config_order(self):
+        """One weight has one stored form in every band (RUM32, found in the 27B libr3d A/B).
+
+        The wide row relayouts the weight with upstream libr3d's own hooks, so every other IQ8R gemm_nt_q band must come from
+        libr3d too: a configuration that lists libr3d-bc must list libr3d next and libr3 after it. Listing libr3 ahead of
+        libr3d leaves M <= 64 on libr3's stored form and the engine's declare refuses the weight (two stored forms).
+        """
+        registry = (COMP / "registry.cpp").read_text()
+        self.assertNotRegex(registry, r"row\.(layout|relayout)\s*=", "the row must keep the upstream hooks")
+        import re
+        for path in sorted((ROOT / "engines/radiance/configs").glob("*.yaml")):
+            match = re.search(r"^\s*kernels:\s*(\S+)", path.read_text(), re.M)
+            if not match or "libr3d-bc" not in match.group(1).split(","):
+                continue
+            order = match.group(1).split(",")
+            self.assertIn("libr3d", order, path.name)
+            self.assertIn("libr3", order, path.name)
+            self.assertLess(order.index("libr3d-bc"), order.index("libr3d"), path.name)
+            self.assertLess(order.index("libr3d"), order.index("libr3"), path.name)
+
 
 @unittest.skipUnless(BUILD.is_dir(),
                      "configure RUM32_LIBR3D_BC_BUILD (or local .build-rum32-libr3d-bc) first")
