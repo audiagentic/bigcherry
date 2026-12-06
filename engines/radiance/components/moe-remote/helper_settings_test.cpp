@@ -37,7 +37,7 @@ HelperSettings populated() {
     HelperSettings s = load("example.flashnext-4gpu.json", "helper1");   // a real live_policy and real budgets
     s.measuring = true;
     s.helper = {4, 1, 2, true, false, true, true, 77, 5, false};
-    s.handoff = {"/r3-serve-roundtrip", "/h/heat", "/h/hist", "tail", 123, 9, 33, 17, 2, false};
+    s.handoff = {"/r3-serve-roundtrip", "/h/heat", "/h/hist", "tail", 123, 9, 33, 17, 2, false, 6};
     s.model = "/m/model.rad";
     s.radiance_home = "/runtime";
     s.plan_cache_key = "key-1";
@@ -83,7 +83,7 @@ void wire_tests() {
     const HelperSettings s = populated();
     // The size is a tripwire: a member added to HelperSettings changes it, and this test then asks for the wire
     // (helper_settings_to_json / helper_settings_from_json) and for populated() above to learn the new member.
-    static_assert(sizeof(HelperSettings) == 984, "HelperSettings changed: extend the wire and populated()");
+    static_assert(sizeof(HelperSettings) == 992, "HelperSettings changed: extend the wire and populated()");
     const Json j = bc::serving::helper_settings_to_json(s);
     const auto back = bc::serving::helper_settings_from_json(j);
     if (!back) std::cerr << bc::serving::v2::render_human("wire", back.error());
