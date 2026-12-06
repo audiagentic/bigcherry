@@ -1772,7 +1772,6 @@
                     "items": {
                       "enum": [
                         "w4nl64",
-                        "fp8_e4m3_block",
                         "iq8r",
                         "iq2_xxs"
                       ]
@@ -2753,10 +2752,7 @@
           "additionalProperties": false,
           "required": [
             "mode",
-            "wide",
-            "h2",
-            "w4h2",
-            "mr"
+            "w4h2"
           ],
           "properties": {
             "mode": {
@@ -2767,29 +2763,10 @@
                 2
               ]
             },
-            "wide": {
-              "description": "Use the wide GEMV kernel.",
-              "type": "boolean"
-            },
-            "h2": {
-              "description": "Half-precision pair mode (0, 1, 2 or 4).",
-              "enum": [
-                0,
-                1,
-                2,
-                4
-              ],
-              "default": 2
-            },
             "w4h2": {
               "description": "Use the W4 H2 kernel.",
               "type": "boolean",
               "default": true
-            },
-            "mr": {
-              "description": "Use the multi-row GEMV kernel.",
-              "type": "boolean",
-              "default": false
             }
           }
         },
@@ -2971,25 +2948,8 @@
                 2
               ]
             },
-            "wide": {
-              "description": "Use the wide GEMV kernel.",
-              "type": "boolean"
-            },
-            "h2": {
-              "description": "Half-precision pair mode (0, 1, 2 or 4).",
-              "enum": [
-                0,
-                1,
-                2,
-                4
-              ]
-            },
             "w4h2": {
               "description": "Use the W4 H2 kernel.",
-              "type": "boolean"
-            },
-            "mr": {
-              "description": "Use the multi-row GEMV kernel.",
               "type": "boolean"
             }
           },

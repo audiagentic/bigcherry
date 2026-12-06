@@ -1492,7 +1492,7 @@ void quality_lab_experiment_file(Fixture& t) {
     }
     refused("lab-not-json.json", "{", "is not a JSON object");
     refused("lab-array.json", "[]", "is not a JSON object");
-    refused("lab-shape.json", R"({"shape":{"helper_common":{"gemv":{"h2":4}}}})", "must hold exactly `placement`");
+    refused("lab-shape.json", R"({"shape":{"helper_common":{"gemv":{"mode":2}}}})", "must hold exactly `placement`");
     refused("lab-two.json", R"({"placement":{"mode":"observe"},"diagnostics":{}})", "must hold exactly `placement`");
     refused("lab-observe.json", R"({"placement":{"mode":"observe"}})", "forced_churn");
     refused("lab-cycle.json", R"({"placement":{"mode":"forced_churn","epoch_cycle_s":5,"forced":{"repeat":1,"steps":[

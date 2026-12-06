@@ -44,7 +44,7 @@ class Libr3ComponentTests(unittest.TestCase):
         fields = set(re.findall(r'(?m)^path = "([^"]+)"', registry))
         moved = {s.name: s.manifest for c in components.load_all(paths.REPO_ROOT, engines.RADIANCE).values()
                  for s in c.settings.values() if s.manifest}
-        self.assertGreater(len(moved), 40)
+        self.assertGreater(len(moved), 30)
         for name, pointer in moved.items():
             # the shared helper_common type is registered once, as $defs/helperCommon
             registered = pointer.replace("/spec/processes/helper_common/", "$defs/helperCommon/")

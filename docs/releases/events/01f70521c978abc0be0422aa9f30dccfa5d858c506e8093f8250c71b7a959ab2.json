@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261206_034505_the-helper-no-longer-accepts-b_4415",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_lane_gemm.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/gemv_geometry.h",
+    "engines/radiance/components/moe-remote/moe_backend.h",
+    "engines/radiance/components/serving/contract/serving.toml"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The remote-MoE helper no longer serves block-scaled E4M3 expert weights: the FP8 GEMV kernels and geometry variants, the block-FP8 backend format and sizing, the host FP8 reference and the helper_common.gemv wide, h2 and mr settings are removed. W4NL64, IQ8R and IQ2 are unchanged; a manifest carrying the removed fields or the fp8_e4m3_block format is refused.",
+  "timestamp-utc": "2026-12-06T03:45:05.276478Z",
+  "user-summary-candidate": "The helper no longer accepts block-FP8 experts or the gemv wide, h2 and mr settings."
+}

@@ -109,7 +109,7 @@ required for every instrumented lab run.
 A startup ON state reports only startup derivation, **not** that every owner-generation transition is valid. The helper independently
 refuses a manually supplied explicit policy on head-only, single-helper or multi-rank TP layouts, even if a lab experiment would
 otherwise bypass derived policy selection. Only source/target slot eligibility plus the receiving helper's authoritative checks
-can permit a transaction. gfx1201 and gfx1100 support w4nl64 and fp8_e4m3_block, but gfx1030 supports w4nl64 only.
+can permit a transaction. The formats each card type runs are listed in `engines/radiance/archs.yaml`; a helper whose card does not list the model's format is refused.
 
 | Layout | Helper roles | Live policy | Calibrated key / run | Hardware migration and quality |
 | --- | --- | --- | --- | --- |

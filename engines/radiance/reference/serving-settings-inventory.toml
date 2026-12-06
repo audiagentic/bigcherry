@@ -1255,28 +1255,6 @@ default = "1"
 status = "experimental"
 
 [[setting]]
-key = "env.R3_MOE_WORKER_GEMV_WIDE"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = "1"
-status = "experimental"
-
-[[setting]]
-key = "env.R3_MOE_WORKER_GEMV_H2"
-type = "int"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = "2"
-status = "experimental"
-
-[[setting]]
 key = "env.R3_MOE_WORKER_GEMV_W4H2"
 type = "bool"
 class = "tuned"
@@ -1286,17 +1264,6 @@ lifecycle = "startup-only"
 derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
 default = "1"
 status = "validated"
-
-[[setting]]
-key = "env.R3_MOE_WORKER_GEMV_MR"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-default = "0"
-status = "evaluated"
-derive_from = "model/topology calibration and measured runtime overhead (RCS10/RHP09)"
 
 [[setting]]
 key = "env.R3_MOE_WORKER_MOE_FORM"
