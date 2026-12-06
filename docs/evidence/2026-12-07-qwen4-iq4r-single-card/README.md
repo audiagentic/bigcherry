@@ -24,16 +24,11 @@ For comparison, the 3-card IQ8R floor arm gave 169 tok/s one stream, 307.5 at 4 
 Quality, KLD against the stock IQ8R reference (4 documents, 8,240 positions, no speculation): mean 0.0314, median 0.0109,
 p99 0.274, top-1 agreement 0.916, perplexity ratio 0.99997. The IQ8R floor arm scored 0.0189 / 0.934 against the same reference.
 
-## Tensor parallel 2 is slower (depth 3)
+## Tensor parallel 2: first attempt invalid, rerun pending
 
-| layout | 1 stream tok/s | 4 streams tok/s |
-|---|---|---|
-| single R9700 (control, same lease) | 212.2 | 459.5 |
-| tp2 on the two 7900 XTX | 40.4 | 60.8 |
-| tp2 on one XTX + the R9700 | 38.6 | 54.0 |
-| tp2 XTX pair + R9700 as expert helper | refused: the gfx1201 helper does not accept the IQ4R expert format |
-
-Per-op profile (decode run, rank 0): total op time 16.5 s on tp2 against 3.5 s on one card; `moe_gemm_q` costs 491 us per call
-on the gfx1100 rank (722 us on the other) against 67 us on the R9700; the all-reduce proper costs 38 us per call, while
-`ar_gather_hc_write` (524 us) is mostly the faster rank waiting for the slower one. The 7x slower expert GEMM on gfx1100 is
-the lever, not the link. Timings in this table were taken at host load of 3-6 (another build running).
+The first tp2 attempts (two 7900 XTX at 40.4 tok/s one stream and 60.8 at four; one XTX plus the R9700 at 38.6 / 54.0)
+left the n-gram table at its default placement, which put it in each card's VRAM (19 GiB): the engine log shows static
+weights 21.5 GiB and 0 B of experts resident, so every expert was read from the host pool over the link. Those numbers
+measure that placement, not tensor parallelism, and are not a comparison with the single card. A rerun with
+`ngram-placement: ram` is to follow. The R3 expert helper on the R9700 refuses the IQ4R expert format ("unsupported
+pair/format"), so a tp2 + helper layout cannot start with this file today.
