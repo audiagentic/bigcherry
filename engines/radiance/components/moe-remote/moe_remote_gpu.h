@@ -5,7 +5,6 @@
 #include "moe_lane_front.h"
 #include "moe_lane_gemm.h"
 #include "gemv_geometry.h"
-#include "rad46_rows_policy.h"
 #include "moe_lane_quant.h"
 #include "moe_lane_reduce.h"
 #include "moe_lane_host.h"
@@ -231,16 +230,6 @@ public:
         lane_shape_ = LaneShape{s.hidden, s.top_k, s.act_group, s.experts, lane_shape_.world, lane_shape_.slots};
         return true;
     }
-    // Only --replay-sweep calls this method; production never reads RAD46
-    // switches and always uses the measured, stage-specific accurate policy.
-    bool set_rad46_sweep_variant(const char* name) {
-        if (!name) return false;
-        if (std::strcmp(name, "output_lane") == 0) rad46_sweep_ = Rad46Sweep::OutputLane;
-        else if (std::strcmp(name, "quad") == 0) rad46_sweep_ = Rad46Sweep::Quad;
-        else if (std::strcmp(name, "production") == 0) rad46_sweep_ = Rad46Sweep::Production;
-        else return false;
-        return true;
-    }
     uint32_t route_block() const {
         uint32_t n = kFuseMaxRoutes;
         while (n < model_.experts) n <<= 1;
@@ -278,8 +267,6 @@ public:
         if (gemv_mr_)
             std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_MR on - the FP8 decode GEMV batches an expert's rows\n");
         gemv_wide_env_ = conf.gemv_wide ? 1 : 0;
-        rows_ = conf.rows;
-        if (rows_) std::fprintf(stderr, "r3_moe_worker: few-rows prefill kernel on the large lane\n");
         gemv_debug_ = conf.gemv == 2;
         gemv_ = conf.gemv == 1;
         gemv_large_rows_ = conf.handoff.gemv_large_rows;
@@ -931,90 +918,29 @@ public:
             const int64_t w1 = mid_w();
             /* Small lane, decode GEMV (RAD05): the step's routes, one block a (row, 64 outputs). */
             const bool gemv = gemv_ && (lane_is_small(lane, lane_shape_.slots) || rows <= gemv_large_rows_);
-            /* R3_MOE_WORKER_ROWS_SMALL (RAD06): the few-rows kernel on the small (decode) lane too. A decode request's 8 rows
-             * send ~2.4 routes to each distinct expert (the hot experts are owned by the helpers), and the per-route GEMV
-             * reads that expert's weights once a route; here they are read once for all the expert's rows. Read each
-             * call so a replay sweep can compare; the rows accumulate in a different order, so it is not bit-exact. */
-            const bool rows_small = r3_serving::settings().rows_small &&
-                                    lane_is_small(lane, lane_shape_.slots) && rows <= 16u;
-            const bool rowk = (rows_ && !lane_is_small(lane, lane_shape_.slots)) || rows_small;
             // Resolve BOTH projection stages before any output writer executes.
             // A post-launch fallback could overwrite a partially written result.
             GemvChoice gu_choice = gemv_geometry::GenericGemm{gemv_geometry::Reason::KernelUnavailable};
             GemvChoice dn_choice = gemv_geometry::GenericGemm{gemv_geometry::Reason::KernelUnavailable};
-            if (!rowk) {
-                gu_choice = select_gemv<true>(gemv, (uint32_t)shape_.hidden,
-                                              (uint32_t)shape_.hidden, (uint32_t)shape_.act_group);
-                dn_choice = select_gemv<false>(gemv, (uint32_t)w0, (uint32_t)w1,
-                                               (uint32_t)shape_.act_group);
-                if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&gu_choice)) {
-                    std::fprintf(stderr, "r3_moe_worker: gate/up K=%u refused before launch (reason=%u)\n",
-                                 shape_.hidden, (unsigned)failure->reason);
-                    return -ENOTSUP;
-                }
-                if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&dn_choice)) {
-                    std::fprintf(stderr, "r3_moe_worker: down K=%lld refused before launch (reason=%u)\n",
-                                 (long long)mid_w(), (unsigned)failure->reason);
-                    return -ENOTSUP;
-                }
+            gu_choice = select_gemv<true>(gemv, (uint32_t)shape_.hidden,
+                                          (uint32_t)shape_.hidden, (uint32_t)shape_.act_group);
+            dn_choice = select_gemv<false>(gemv, (uint32_t)w0, (uint32_t)w1,
+                                           (uint32_t)shape_.act_group);
+            if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&gu_choice)) {
+                std::fprintf(stderr, "r3_moe_worker: gate/up K=%u refused before launch (reason=%u)\n",
+                             shape_.hidden, (unsigned)failure->reason);
+                return -ENOTSUP;
             }
-            // Accurate W4 rows only. The historical inaccurate fp16-scaled
-            // path is absent from production; unsupported tile geometry fails
-            // closed instead of quietly restoring the precision regression.
-            const bool w4_rows = rowk && weight_format_ == MOE_FMT_W4NL64;
-            const bool accurate_geometry =
-                shape_.hidden % kOutputLaneK == 0 &&
-                w0 > 0 && w1 > 0 && w0 <= mid_w() && w1 <= mid_w() &&
-                w0 % kOutputLaneK == 0 && w1 % kOutputLaneK == 0 &&
-                mid_w() % kOutputLaneK == 0;
-            if (w4_rows && !accurate_geometry) {
-                std::fprintf(stderr, "r3_moe_worker: accurate W4 rows need complete K128 groups\n");
-                return -EINVAL;
+            if (const auto* failure = std::get_if<gemv_geometry::Refuse>(&dn_choice)) {
+                std::fprintf(stderr, "r3_moe_worker: down K=%lld refused before launch (reason=%u)\n",
+                             (long long)mid_w(), (unsigned)failure->reason);
+                return -ENOTSUP;
             }
-            const Rad46RowsForm gu_form = rad46_rows_form(rad46_sweep_, true, rows);
-            const Rad46RowsForm dn_form = rad46_rows_form(rad46_sweep_, false, rows);
-            const dim3 rows_grid_gu(experts(), (uint32_t)((2 * std::max(w0, w1) + kRowsTileN - 1) / kRowsTileN));
-            const dim3 rows_grid_dn(experts(), (uint32_t)((shape_.hidden + kRowsTileN - 1) / kRowsTileN));
             const dim3 gemv_grid_gu(routes, (uint32_t)((2 * std::max(w0, w1) + kGemvTile - 1) / kGemvTile));
             const dim3 gemv_grid_dn(routes, (uint32_t)((shape_.hidden + kGemvTile - 1) / kGemvTile));
             std::vector<RadParam> gp =
                 gemm_params(rows, 2 * w0, shape_.hidden, 2, "token", 2 * w1, shape_.hidden);
-            if (rowk) {
-                if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK)
-                    hipLaunchKernelGGL((lane_moe_rows_fp8<true>), rows_grid_gu, dim3(256), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w());
-                else if (gu_form == Rad46RowsForm::Quad16)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_quaddpp<true, kQuadDppRB>),
-                                   dim3(experts(), (uint32_t)(2 * std::max(w0, w1) / kQuadDppN)), dim3(128), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w());
-                else if (gu_form == Rad46RowsForm::OutputLane)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_outputlane<true, kOutputLaneRB>),
-                                   dim3(experts(), (uint32_t)(2 * std::max(w0, w1) / kOutputLaneN)), dim3(kOutputLaneN), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.gu_code[0].p), static_cast<void* const*>(w.gu_scale[0].p),
-                                   static_cast<void* const*>(w.gu_code[1].p), static_cast<void* const*>(w.gu_scale[1].p),
-                                   (uint32_t)(2 * w0), (uint32_t)(2 * w1), (uint32_t)shape_.hidden, (uint32_t)shape_.hidden,
-                                   (uint32_t)shape_.hidden, (uint32_t)(2 * mid_w()), static_cast<uint16_t*>(w.d_gu.p),
-                                   (uint32_t)mid_w());
-                else return -EINVAL;
-                if (!hip_ok(hipGetLastError(), "lane gate/up rows")) return -EIO;
-            } else if (const auto* selected = std::get_if<GemvSelection>(&gu_choice)) {
+            if (const auto* selected = std::get_if<GemvSelection>(&gu_choice)) {
                 if (launch_gemv<true>(*selected, gemv_grid_gu, w.stream,
                                    static_cast<const uint8_t*>(w.d_aq.p), static_cast<const float*>(w.d_as.p),
                                    static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
@@ -1102,39 +1028,7 @@ public:
             if (sampling && !hip_ok(hipEventRecord(w.stage[2], w.stream), "lane stage 2")) return -EIO;
             std::vector<RadParam> dp =
                 gemm_params(rows, shape_.hidden, w0, 1, "sorted", shape_.hidden, w1);
-            if (rowk) {
-                if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK)
-                    hipLaunchKernelGGL((lane_moe_rows_fp8<false>), rows_grid_dn, dim3(256), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.dn_code[0].p), static_cast<void* const*>(w.dn_scale[0].p),
-                                   static_cast<void* const*>(w.dn_code[1].p), static_cast<void* const*>(w.dn_scale[1].p),
-                                   (uint32_t)shape_.hidden, (uint32_t)shape_.hidden, (uint32_t)w0, (uint32_t)w1,
-                                   (uint32_t)mid_w(), (uint32_t)shape_.hidden, static_cast<uint16_t*>(out_down), 0u);
-                else if (dn_form == Rad46RowsForm::Quad16)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_quaddpp<false, kQuadDppRB>),
-                                   dim3(experts(), (uint32_t)(shape_.hidden / kQuadDppN)), dim3(128), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.dn_code[0].p), static_cast<void* const*>(w.dn_scale[0].p),
-                                   static_cast<void* const*>(w.dn_code[1].p), static_cast<void* const*>(w.dn_scale[1].p),
-                                   (uint32_t)shape_.hidden, (uint32_t)shape_.hidden, (uint32_t)w0, (uint32_t)w1,
-                                   (uint32_t)mid_w(), (uint32_t)shape_.hidden, static_cast<uint16_t*>(out_down), 0u);
-                else if (dn_form == Rad46RowsForm::OutputLane)
-                    hipLaunchKernelGGL((lane_moe_rows_w4_outputlane<false, kOutputLaneRB>),
-                                   dim3(experts(), (uint32_t)(shape_.hidden / kOutputLaneN)), dim3(kOutputLaneN), 0, w.stream,
-                                   static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
-                                   static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
-                                   (uint32_t)shape_.top_k,
-                                   static_cast<void* const*>(w.dn_code[0].p), static_cast<void* const*>(w.dn_scale[0].p),
-                                   static_cast<void* const*>(w.dn_code[1].p), static_cast<void* const*>(w.dn_scale[1].p),
-                                   (uint32_t)shape_.hidden, (uint32_t)shape_.hidden, (uint32_t)w0, (uint32_t)w1,
-                                   (uint32_t)mid_w(), (uint32_t)shape_.hidden, static_cast<uint16_t*>(out_down), 0u);
-                else return -EINVAL;
-                if (!hip_ok(hipGetLastError(), "lane down rows")) return -EIO;
-            } else if (const auto* selected = std::get_if<GemvSelection>(&dn_choice)) {
+            if (const auto* selected = std::get_if<GemvSelection>(&dn_choice)) {
                 if (launch_gemv<false>(*selected, gemv_grid_dn, w.stream,
                                    static_cast<const uint8_t*>(w.d_mid.p), static_cast<const float*>(w.d_mid_s.p),
                                    static_cast<const int32_t*>(w.d_sorted.p), static_cast<const int32_t*>(w.d_off.p),
@@ -1550,8 +1444,6 @@ private:
     bool gemv_mr_ = false;      /* R3_MOE_WORKER_GEMV_MR: the wide FP8 GEMV batching an expert's rows (RAD14) */
     int gemv_wide_env_ = -1;    /* R3_MOE_WORKER_GEMV_WIDE as set: -1 unset, 0 off, 1 on */
     bool gemv_wide_ = false;    /* R3_MOE_WORKER_GEMV_WIDE: sixteen-byte FP8 loads in the decode GEMV (RAD14) */
-    Rad46Sweep rad46_sweep_ = Rad46Sweep::Production; // replay-sweep overrides only between runs
-    bool rows_ = false;         /* R3_MOE_WORKER_ROWS: few-rows-a-expert kernel on the large lane (RAD06) */
     uint32_t chunk_helper_ = UINT32_MAX;   /* R3_MOE_WORKER_COMBINE: this helper's index for the chunk words (RAD42) */
     bool trace_ = r3_serving::settings().trace > 0;   /* RAD40 stage stamps */
     bool gemv_debug_ = false;   /* R3_MOE_WORKER_GEMV=2: grouped GEMM AND GEMV gate/up, compared (--compare) */
@@ -1651,7 +1543,10 @@ private:
                 break;
             }
         }
-        moe_ = find("moe_gemm_q", "moe_gemm_w4a8");
+        /* A library with a many-row W4 form declares it over its moe_gemm_w4a8 row (same layout, relayout and scratch),
+         * and that row takes the launches. */
+        moe_ = find("moe_gemm_q", "moe_gemm_w4a8_rows");
+        if (!moe_) moe_ = find("moe_gemm_q", "moe_gemm_w4a8");
         had_quant_ = find("had_quant_act_fp8", "had_quant_act_fp8");
         gated_quant_ = find("gated_had_quant_fp8", "gated_had_quant_fp8");
         gated_had_ = gated_quant_;

@@ -72,16 +72,6 @@ row:
     value: []
     basis: "unset_means"
 
-  - leaf: "lanes/rows"
-    setting: "R3_MOE_WORKER_ROWS"
-    value: false
-    basis: "component_default"
-
-  - leaf: "lanes/rows_small"
-    setting: "R3_MOE_WORKER_ROWS_SMALL"
-    value: false
-    basis: "unset_means"
-
   - leaf: "combine/enabled"
     setting: "R3_MOE_WORKER_COMBINE"
     value: false

@@ -95,9 +95,12 @@ not a tested recipe for every architecture. Device stages require a lease.
 | L0 offline: build, scope, layout and refusal contracts? | `python3 tools/lab/radiance/unit_harness.py build --tree TREE --family FAMILY --arch ARCH --out BUILD_DIR`, with `unit_families.toml` defining families/support/coverage. `CHECK_ONLY_FREE=1 bash tools/lab/radiance/ggml-row-check.sh` runs the IQ2/router card-free stages with configured build/model metadata. | Build/resources and host tests do not establish device arithmetic. `--unit` is resource-only. Typed route-fixture validation and expanded independent layout/oracle coverage are proposed. |
 | L1 one logical op/cell: checked and plausibly fast? | Native `rad-kbench --skeleton` / `--record` prepare fixtures; checked replay uses `rad-kbench --fixture FIXTURE --all-rows --bench --report REPORT`. `PYTHONPATH=tools python3 tools/lab/radiance/kbench_ab.py probe`, `run` and `compare` use the existing documented arguments below. `python3 tools/lab/radiance/unit_harness.py determinism BUILD_DIR --bdf BDF --repeats N` checks family selftests/hashes; `bash tools/lab/radiance/ggml-row-check.sh` adds the leased IQ2/router device check. | Native replay needs no model/server; device correctness/timing still needs a card. The A/B driver is timing-only, with optional A-again, not checked ABBA. Missing family selftest/replay stays inconclusive. Paired blocks and stronger calibration are proposed. |
 | L2 actual routes and whole chain: does the benefit survive skew/tails/conversions? | Partial estimate: `python3 tools/lab/radiance/kbench_step.py GRAPH REPORT --rows ROWS --layers LAYERS --draft-passes PASSES` joins graph instances to timings offline. Existing worker `--replay` / `--replay-sweep` and `bash tools/lab/radiance/w4-replay-hash.sh` provide legacy capture anchors, requiring a card, worker and loaded model/experts, but no full server. | A route-fixture exporter and native route injection with checked whole-chain timings are proposed. Graph-weighted sums are estimates, synthetic routing is not real traffic, and concurrent durations cannot be added as step wall time. Worker FAST hashes alone are not an independent oracle. |
-| L3 matched legacy microbench: no worse than the optimized legacy implementation? | H13a has one opt-in W4H2 gate/up cell with an offline oracle; device execution remains unverified. No common multi-cell legacy benchmark today. Helper-local OutputLane, Quad16/Quad8, RowLane and W4H2 launches are not native plugin rows reachable by `rad-kbench --kernels`. Existing worker replay remains an integration anchor. | Thin opt-in legacy lane microbench, exact logical cell mapping and matched L2 fixtures; same operands/layout contract, cold/warm policy, independent oracle, per-cell and whole-chain timing. No invented legacy comparator for IQ2. |
-| L4 finalist integration: actual serving issue, quality, overlap and transport preserved? | Existing served A/B owner and recall tools: `python3 tools/lab/radiance/recall2.py BASE_URL --out RECALL_JSONL --sizes SIZES` (chat) and `recall.py` (completion). `bash tools/lab/radiance/lab-window.sh --help` documents stop/install/test/restore windows; `bash tools/lab/radiance/gate-e.sh TAG --result RESULT` checks installed release health on actual layouts. | The ladder's finalist receipt requires actual selected/issued provider, matched fresh-process ABBA, work equivalence and independent quality. Recall is narrow retrieval evidence; Gate E is release health, not performance parity. Full integration remains necessary for scheduling/transport effects. |
+| L3 matched legacy microbench: no worse than the optimized legacy implementation? | H13a has one opt-in W4H2 gate/up cell with an offline oracle; device execution remains unverified. No common multi-cell legacy benchmark today. The W4 many-row OutputLane and quad forms are libr2's `moe_gemm_w4a8_rows` row; no stock fixture holds `w4nl64a8h` and `r4d_selftest` looks rows up by name, so its device check took a lab build (`docs/evidence/2026-12-06-rum26-w4-row/`). `r4d_selftest` is libr4d's own test; `rad-kbench` is the way to check a row of any library. The helper's GEMV launches are not native plugin rows reachable by `rad-kbench --kernels`. Existing worker replay remains an integration anchor. | Thin opt-in legacy lane microbench, exact logical cell mapping and matched L2 fixtures; same operands/layout contract, cold/warm policy, independent oracle, per-cell and whole-chain timing. No invented legacy comparator for IQ2. |
+| L4 finalist integration: actual serving issue, quality, overlap and transport preserved? | Existing served A/B owner and recall tools: `python3 tools/lab/radiance/recall2.py BASE_URL --out RECALL_JSONL --sizes SIZES` (chat) and `recall.py` (completion). `bash tools/lab/radiance/lab-window.sh --help` documents stop/install/test/restore windows; `bash tools/lab/radiance/gate-e.sh TAG --result RESULT` checks installed release health on actual layouts. | Proposed, not yet usable: for a change confined to one kernel with identical output, one real engine start and a short prefill A/B in place of the full suite (`flashnext-parity.sh` has no prefill-only mode). The ladder's finalist receipt requires actual selected/issued provider, matched fresh-process ABBA, work equivalence and independent quality. Recall is narrow retrieval evidence; Gate E is release health, not performance parity. Full integration remains necessary for scheduling/transport effects. |
 | Cross-level receipts, energy and cost | Existing run.json/logs/reports, unit-harness receipts and stress telemetry remain with their owners; raw artifacts stay in the work root, compact reviewed proof in `docs/evidence/`. | Shared evidence emitter, matched energy telemetry and run-budget estimator are proposed. Existing stress telemetry is not yet a paired per-op joules receipt; forecasts are not measurements. |
+
+At every device level, show which row ran (a kernel trace, or the library's own line). Equal output hashes do not show
+it: a row that handed every launch back to the old kernel still matched five of seven replays.
 
 Escalate only with complete required-case coverage, exact artifact/ABI/provider,
 architecture/role/phase/geometry and fixture identities, and independent checked
@@ -518,7 +521,7 @@ reference. No plugin, no native row, no INT8, no device arithmetic and no perfor
 `h08_lane_oracle.h` is a header-only C++17 scalar host reference of the legacy
 OutputLane W4 chain (design
 `docs/design/radiance-light-harness-ladder.md`, slice H08): the route front end
-(count/prefix/scatter/inverse), the gate/up GEMM (`lane_moe_rows_w4_outputlane`
+(count/prefix/scatter/inverse), the gate/up GEMM (`lane_moe_rows_w4_outputlane`, now libr2's,
 with mixed per-class N/K and the part_pitch column remap), the gated quant
 (bf16-rounded SiLU product, optional 128-wide Hadamard, per-128 absmax scale,
 E4M3 codes, the `route_count` early return), the down GEMM over the quantised
@@ -588,7 +591,7 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 ## Legacy W4 measurement adapter (RUM19 H06/H07)
 
 `legacy_lane_bench.hip` is a temporary, measurement-only lab adapter, deleted
-with the legacy executor at H5. It compiles W4H2, OutputLane and Quad16 for gate/up and DOWN through
+with the legacy executor at H5. It compiles the W4H2 GEMV for gate/up and DOWN through
 the original `moe_lane_gemm.h` templates. H13a adds one fixed-cell W4H2 gate/up
 execution mode with guarded buffers, event batches and raw output. See the
 [wire format, source rules, oracle and card checks](legacy_lane_h13a.md). It has
@@ -636,21 +639,15 @@ payloads, allocate planes, launch kernels, establish numerical correctness,
 measure timing, or prove production dispatch eligibility. Those gates and
 replay-sweep anchoring remain later work; the existing worker owns replay.
 
-H07 adds `--projection gate-up|down` and `--kernel w4h2|outputlane|quad16`.
+H07 adds `--projection gate-up|down` (`--kernel w4h2`).
 Defaults remain gate-up/W4H2. DOWN requires `--k1`: K/K1 are parity intermediate
 widths, N0=N1 is hidden output width. Its activation rows are sorted routes,
 stride max(K,K1), and part pitch zero. Gate/up uses a shared K and token rows.
-OutputLane uses RB8, block128, expert grid x and N/128 grid y; Quad16 uses
-RB16, block128 and N/32. Both pass zero dynamic LDS. Prefill requires complete
-K128 groups and gate/up half-widths divisible by 128, as production's
-accurate_geometry requires; output tiles must be complete and prefill DOWN hidden width must be K128 aligned. W4H2 reserves LDS
+W4H2 reserves LDS
 for the larger parity K and uses routes x ceil(maxN/64).
 
-Static LDS is derived from the original shared arrays (OutputLane 20768 bytes,
-Quad16 8384 bytes before compiler padding). Host budgets refuse with
-`LdsLimitExceeded`; actual compiled attributes and positive occupancy are
-checked only inside the unreachable skeleton. `DownOutputMismatch`,
-`PrefillWidthAlignment`, `PrefillHiddenAlignment`, and `PrefillTileAlignment` identify new refusals.
+Host budgets refuse with `LdsLimitExceeded`; actual compiled attributes and positive occupancy are
+checked only inside the unreachable skeleton. `DownOutputMismatch` refuses unequal DOWN output widths.
 The source comments cite the exact production launch ranges. Six explicit
 instantiations force both projections and every template through compilation;
 there is no execution option. No route payload, device correctness, timing,

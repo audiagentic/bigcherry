@@ -420,7 +420,6 @@ Json parse_set(const std::string& key, const std::string& raw) {
 struct ArchInfo {
     std::string plugin;                   // kernels/<plugin>, e.g. libr4d.so
     std::vector<std::string> formats;
-    bool rows_kernel = false;
     uint64_t reserve_mib = 0;
     std::vector<std::string> roles;
 };
@@ -456,7 +455,6 @@ ArchInfo arch_info(const std::string& arch) {
     ArchInfo info;
     info.plugin = a.at("plugin").get<std::string>();
     info.formats = a.at("formats").get<std::vector<std::string>>();
-    info.rows_kernel = a.at("rows-kernel").get<bool>();
     info.reserve_mib = a.at("reserve-mib").get<uint64_t>();
     info.roles = a.at("roles").get<std::vector<std::string>>();
     return info;
@@ -1529,7 +1527,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             {"arch", selected[i].at("arch")}, {"budget_mib", effective_budgets[i]},
             {"hip_ordinal", selected[i].at("hip_ordinal")},
             {"plugin_file", arch.plugin},
-            {"formats", arch.formats}, {"rows_kernel", arch.rows_kernel},
+            {"formats", arch.formats},
             {"placement", tail_card ? "tail" : "head"}, {"share", share},
             {"provenance", {{"origin", "archs.yaml + layout + KFD"},
                             {"inputs", Json::array({"layout.name", "facts.gpus"})},

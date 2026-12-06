@@ -960,17 +960,6 @@ source = "radiance CLI option; runtime default when omitted"
 lifecycle = "startup-only"
 
 [[setting]]
-key = "env.BC_GFX12_MOE_GEMV"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/components/bc-gfx12/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = "1"
-status = "validated"
-
-[[setting]]
 key = "env.R3_ATTN_NATIVE"
 type = "bool"
 class = "tuned"
@@ -1442,16 +1431,6 @@ default = "1"
 status = "validated"
 
 [[setting]]
-key = "env.R3_MOE_WORKER_ROWS_SMALL"
-type = "str"
-class = "retire"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-default = ""
-status = "evaluated"
-
-[[setting]]
 key = "env.R3_MOE_WORKER_FUSESTAGE"
 type = "bool"
 class = "tuned"
@@ -1564,17 +1543,6 @@ lifecycle = "startup-only"
 derive_from = "model geometry, sessions, draft depth and calibrated step cost (RCS10)"
 default = "0"
 status = "evaluated"
-
-[[setting]]
-key = "env.R3_MOE_WORKER_ROWS"
-type = "bool"
-class = "derived"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model geometry, sessions, draft depth and calibrated step cost (RCS10)"
-default = "0"
-status = "experimental"
 
 [[setting]]
 key = "env.R3_MOE_WORKER_INDEX"
@@ -1801,15 +1769,6 @@ class = "discovered"
 owner = "engines/radiance/archs.yaml"
 source = "engines/radiance/archs.yaml"
 lifecycle = "startup-only"
-
-[[setting]]
-key = "arch.rows-kernel"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/archs.yaml"
-source = "engines/radiance/archs.yaml"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
 
 [[setting]]
 key = "arch.reserve-mib"

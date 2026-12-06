@@ -275,13 +275,6 @@ reason = "hard-coded container path belongs in the layout's model entry"
 owner = "MEN14"
 
 [[allow]]
-path = "tools/lab/radiance/helper-sweep.sh"
-anchor = "M=${BC_MODEL_ROOT}/radiance/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/qwen3.8-next-flash-fp8-iq4"
-category = "D"
-reason = "hard-coded container path belongs in the layout's model entry"
-owner = "MEN14"
-
-[[allow]]
 path = "tools/lab/radiance/idle-gap-bench.hip"
 anchor = "hipLaunchKernelGGL(stream_read, dim3(384), dim3(256), 0, s, w + (i % sets) * n, n, st + 2 * i, sink)"
 category = "B"

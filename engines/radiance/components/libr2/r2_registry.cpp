@@ -1,6 +1,7 @@
 // libr2 kernel table: libr4d's rows for gfx10.3 (RDNA2), the ones whose unit is built (units.txt). The remote-MoE mailbox rows live in the
 // libr3moe plugin (components/moe-remote), which serves every architecture.
 #include "rad_abi.h"
+#include "r2_w4_rows.h"
 
 #include <vector>
 #include <cstring>
@@ -49,6 +50,12 @@ const std::vector<LiveRow>& live() {
             if (found != 1) throw std::runtime_error(
                 std::string("R2_DECLARED_I8_ROW_UNAVAILABLE: libr2 gfx1030 declared INT8 row ") + name +
                 " missing, duplicate or stubbed (qualification: unqualified)");
+        }
+        // BigCherry's own rows, each over the upstream row it falls back to.
+        const size_t upstream_rows = out.size();
+        for (size_t i = 0; i < upstream_rows; ++i) {
+            const auto* k = r4d_up_kernel_at(out[i].upstream);
+            if (k->name && !std::strcmp(k->name, "moe_gemm_w4a8")) out.push_back({-1, r2_w4::row(k)});
         }
         return out;
     }();

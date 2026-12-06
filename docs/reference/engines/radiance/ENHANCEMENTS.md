@@ -76,11 +76,10 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0094_f1c_iq8r_host_test](../../../../engines/radiance/patches/rad0094_f1c_iq8r_host_test/SUMMARY.md) | `untested` | Experimental first F1C cell: native external-route IQ8R quantised host execution on libavx, with independent scalar checks and a derived bound covering scaled-f32 accumulation, grouped BF16-code accumulation and final BF16 rounding. |
 | [rad0095_stream_keepalive](../../../../engines/radiance/patches/rad0095_stream_keepalive/SUMMARY.md) | `untested` | Starts admitted Anthropic messages before queued/prefill work on an Open model, then sends ping events at the existing scheduler.keepalive interval until content begins. OpenAI streams send SSE keepalive comments. |
 
-## Components (7)
+## Components (6)
 
 | Package | State | Summary |
 | --- | --- | --- |
-| [bc-gfx12](../../../../engines/radiance/components/bc-gfx12/README.md) | *See component settings* | BigCherry's RDNA4 kernel component supplies targeted Radiance kernel rows alongside the upstream library. The engine uses a BigCherry row where its constraints match and otherwise keeps the upstream implementation. |
 | [bc-iqr](../../../../engines/radiance/components/bc-iqr/README.md) | *See component settings* | BigCherry's owned IQR kernels as one overlay plugin (`libbciqr`) for gfx1100 and gfx1201. It is listed ahead of libr3 and libr4d in `--kernels`; a row of it wins where its constraints and the base's weight layout hook accept, and the base library serves everything else. |
 | [libr2](../../../../engines/radiance/components/libr2/README.md) | *See component settings* | A subset of Radiance device kernels adapted for RDNA2, built against the pinned engine sources. It currently supplies expert computation and activation quantisation for the remote-MoE worker; it is not a complete replacement for Radiance's upstream kernel library. |
 | [libr3](../../../../engines/radiance/components/libr3/README.md) | *See component settings* | BigCherry's gfx1100 (RX 7900 XTX) kernel plugin for radiance (RAD01 PR 5): native WMMA forms for the GEMMs, attention and all-reduce, built against the pinned engine's libr4d sources via `rewrites.txt` + `native/*.rw` and loaded through `RADIANCE_HOME`. It is BigCherry source compiled against the installed engine, not a patch to the engine itself. |

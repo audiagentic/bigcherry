@@ -8,7 +8,6 @@ from bigcherry.core import components, config, engines, paths
 #: getenv, and the moe-remote helper's validated readers (worker_config.h: u32/flag, peek_u32/peek_flag)
 _GETENV = re.compile(r'(?:getenv|\bu32|\bflag|\bchoice|\bpeek_u32|\bpeek_flag)\("((?:R3|BC)_[A-Z0-9_]+)"')
 #: settings the campaign harness reads (engine_adapters/radiance.py), not the plugin source
-#: the remaining kernel-bridge exception is BC_GFX12_MOE_GEMV, not migrated in S1
 HARNESS_ONLY = {"R3_MOE_WORKER_DEVICES", "R3_MOE_WORKER_LAYOUT"}
 
 
@@ -32,8 +31,7 @@ class Libr3ComponentTests(unittest.TestCase):
             if name == "serving":
                 read.discard("BC_WORK_ROOT")
             # Engine-side R3_* switches in S1 are no longer component settings.
-            # The remaining BC_GFX12_MOE_GEMV binding still uses a registry
-            # carrier; every other manifest-bound component setting is typed.
+            # Every manifest-bound component setting is typed.
             moved = {
                 s.name for s in component.settings.values()
                 if s.manifest and not s.manifest.startswith("/spec/processes/engine/kernels/")

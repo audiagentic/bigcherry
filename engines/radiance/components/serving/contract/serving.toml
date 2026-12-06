@@ -381,16 +381,6 @@ max_items = 4
 doc = "Up to four sorted small-lane row thresholds."
 
 [[field]]
-path = "$defs/helperCommon/lanes/rows"
-kind = "boolean"
-doc = "Use the rows kernel by policy (active also when the architecture requires it)."
-
-[[field]]
-path = "$defs/helperCommon/lanes/rows_small"
-kind = "boolean"
-doc = "Use the rows kernel for small lanes."
-
-[[field]]
 path = "$defs/helperCommon/combine"
 kind = "object"
 cpp = "HelperCombine"
@@ -2619,13 +2609,6 @@ env_setting = "R3_MOE_AHALF"
 doc = "Grouped MoE GEMM stages its activation tile as half in the engine process (`R3_MOE_AHALF`)."
 
 [[field]]
-path = "/spec/processes/engine/kernels/gfx12_moe_gemv"
-optional = true
-kind = "boolean"
-env_setting = "BC_GFX12_MOE_GEMV"
-doc = "gfx12 fp8a8 MoE decode GEMV on the packed-f16 form (`BC_GFX12_MOE_GEMV`)."
-
-[[field]]
 path = "/spec/processes/engine/kernels/all_reduce_wire4"
 optional = true
 kind = "boolean"
@@ -2694,11 +2677,6 @@ min_items = 1
 unique_items = true
 cpp_type = "ExpertFormat"
 doc = "Expert weight formats the helper serves."
-
-[[field]]
-path = "/spec/processes/helpers/[]/rows_kernel"
-kind = "boolean"
-doc = "The architecture requires the rows kernel."
 
 [[field]]
 path = "/spec/processes/helpers/[]/tier"
@@ -3300,12 +3278,6 @@ kind = "object"
 cpp = "KernelDiagnostics"
 min_properties = 1
 doc = "Kernel diagnostics."
-
-[[field]]
-path = "/spec/experiment/diagnostics/kernels/rows_kernel"
-kind = "boolean"
-optional = true
-doc = "RAD49 lab-only override of the helper rows-kernel capability; false forces the grouped-expert large lane."
 
 [[field]]
 path = "/spec/experiment/diagnostics/kernels/plugin_override"

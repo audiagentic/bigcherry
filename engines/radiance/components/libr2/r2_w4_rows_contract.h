@@ -1,28 +1,14 @@
-// libr2's W4NL64 prefill rows: the host-only launch contract (W4 prefill design, Slice 1).
+// libr2's W4NL64 many-row row (r2_w4_rows.hip): the host-only launch contract.
 //
-// Pure parameter validation, the explicit moe_gemm_q schema positions, overflow checks, the GU
-// part mapping and the band decisions. No device code and no row registration in this slice:
-// later slices add the kernels and register rows against this contract, which they must pass.
-//
-// Where the numbers come from (the contract text, W4 prefill design section 3):
-//   - the admission envelope ("Eligibility and bands"): dtype w4nl64a8h, group 128,
-//     1 <= M <= 4096, 1 <= n_expert <= 512, 1 <= top_k <= 16, a_order token|sorted, explicit
-//     parts / N_odd / K_odd, N and N_odd positive and divisible by 256, K and K_odd positive
-//     and divisible by 128;
-//   - the four rows and their M bands (the table at "Eligibility and bands"):
-//     GU a_order=token parts=2, OutputLane 1-309 / Quad16 310-4096;
-//     DN a_order=sorted parts=1, OutputLane 1-922 / Quad16 923-4096;
-//   - the live tensor bounds ("Live tensor bounds and output semantics"), which validate()
-//     checks, mirroring the native moe_gemm_q launcher's host preflight (libr4d/r4d_moe.hip,
-//     moe_gemm_launch).
-// The band crossovers are not transcribed: they are the RAD46 measured crossovers themselves,
-// interpolated from the production latencies in moe-remote/rad46_rows_policy.h. The test pins
-// them to the values the design states (309 and 922) so a moved measurement is a loud event.
+// Parameter admission, the explicit moe_gemm_q schema positions, the live operand preflight, the GU part mapping and the form
+// by M. What validate() admits runs on the rows kernels; the row sends everything else to libr4d's moe_gemm_w4a8 row.
+//   - envelope: dtype w4nl64a8h, group 128, 1 <= M <= 4096, 1 <= n_expert <= 512, 1 <= top_k <= 16, a_order token|sorted,
+//     explicit parts / N_odd / K_odd, N and N_odd multiples of 256, K and K_odd of 128;
+//   - forms: GU (token, parts 2) OutputLane 1-309, Quad16 above; DN (sorted, parts 1) OutputLane 1-922, Quad16 above.
+// The crossovers are the RAD46 measured kernel latencies on gfx1030, interpolated between 64 and 2048 rows.
 #pragma once
 
 #include "rad_abi.h"  // RadParam, RadArgs, RadTensor, the RAD_* status codes
-// The measured RAD46 crossovers (host-only constexpr, no GPU).
-#include "../moe-remote/rad46_rows_policy.h"
 
 namespace r2_w4 {
 
@@ -36,9 +22,9 @@ constexpr int kKDiv = 128;     // "K,K_odd positive and divisible by 128"
 constexpr int kGuParts = 2;    // the GU rows hold two stacked parts (fused gate/up)
 constexpr int kDnParts = 1;    // the DN rows hold one
 
-// The band edges, from the RAD46 measured crossovers (rad46_rows_policy.h:30-31).
-constexpr int kGuCrossover = (int)r3_moe_gpu::kRad46GuCrossover;  // OutputLane through M=309
-constexpr int kDnCrossover = (int)r3_moe_gpu::kRad46DnCrossover;  // OutputLane through M=922
+// The band edges: the last M that takes OutputLane.
+constexpr int kGuCrossover = 309;
+constexpr int kDnCrossover = 922;
 
 enum class W4Class { Gu, Dn };  // GU: fused gate/up over token rows. DN: down over routed rows.
 enum class W4Form { OutputLane, Quad16 };
@@ -81,15 +67,11 @@ const OperandSpec* operand_at(int i);
 // non-128 a_group, RAD_E_SHAPE for an envelope violation.
 int geometry(const RadParam* p, int n_p, Geometry* out);
 
-// Structural host preflight: geometry, live extents, alignment and pitches. Encoding/layout
-// qualification and device pointer-table readiness belong to later slices. A negative return
-// is an error, never a fallback request. This pilot enqueues nothing.
-// Returns RAD_OK or negative (RAD_E_INVAL / RAD_E_DTYPE / RAD_E_SHAPE / RAD_E_STRIDE /
-// RAD_E_ALIGN as named in the checks below).
+// Structural host preflight: geometry, live extents, alignment and pitches. Returns RAD_OK or negative (RAD_E_INVAL /
+// RAD_E_DTYPE / RAD_E_SHAPE / RAD_E_STRIDE / RAD_E_ALIGN as named in the checks below). Nothing is enqueued.
 int validate(const RadArgs* a, Geometry* out);
 
-// The band decision: OutputLane at and below the measured crossover, Quad16 above it
-// (rad46_rows_policy.h, the production form rule: rows <= crossover).
+// The form for M rows: OutputLane at and below the crossover, Quad16 above it.
 W4Form form_for(W4Class cls, long long M);
 
 // The GU part mapping: weight row p * (Nclass / parts) + j writes output column

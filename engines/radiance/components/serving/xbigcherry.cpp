@@ -33,7 +33,7 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
                     {"power-save", Kind::boolean}, {"queue-warm", Kind::boolean}, {"count", Kind::integer},
                     {"engine-ranks", Kind::integer}, {"index", Kind::integer}}},
         {"kernels", {{"all-reduce-wire4", Kind::scalar}, {"attn-native", Kind::scalar},
-                     {"fuse-stage", Kind::scalar}, {"gfx12-moe-gemv", Kind::scalar},
+                     {"fuse-stage", Kind::scalar},
                      {"moe-ahalf", Kind::scalar}, {"moe-fp16", Kind::scalar}, {"moe-native", Kind::scalar}}},
     };
     return table;

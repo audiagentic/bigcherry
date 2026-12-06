@@ -1,7 +1,7 @@
 #!/bin/bash
 # RAD15: decode-path quality of one radiance setting (decode_logprobs.py). Serves the model on the R9700 once with SETTING=0
 # and once with SETTING=1 (same binary, home and flags), captures greedy top-20 logprobs from each and compares them.
-#   RAD_BIN, RAD_HOME, MODEL, SETTING (e.g. BC_GFX12_MOE_GEMV); EXTRA: further server flags; ROCR (default 2, the R9700).
+#   RAD_BIN, RAD_HOME, MODEL, SETTING (an engine setting name); EXTRA: further server flags; ROCR (default 2, the R9700).
 set -u
 W=${BC_REPO_ROOT}/work
 OUT=$W/decode-lp-$(date +%m%d-%H%M%S); mkdir -p "$OUT"

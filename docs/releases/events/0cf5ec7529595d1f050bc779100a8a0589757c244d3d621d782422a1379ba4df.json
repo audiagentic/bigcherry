@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261206_025444_the-rx-6900-xt-helpers-many-r_9237",
+  "files": [
+    "engines/radiance/components/libr2/r2_w4_rows.hip",
+    "engines/radiance/components/libr2/r2_registry.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/serving/contract/serving.toml"
+  ],
+  "plan-item-ids": [
+    "RUM26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The remote-MoE helper's private W4NL64 many-row kernels are libr2's moe_gemm_w4a8_rows moe_gemm_q row (with the op's zero fill); the private launch path, rad46 rows policy and the rows, rows_small and rows_kernel manifest fields are removed. Large-lane requests of 9 to 32 rows now take the decode GEMV on gfx1030.",
+  "timestamp-utc": "2026-12-06T02:54:44.311578Z",
+  "user-summary-candidate": "The RX 6900 XT helper's many-row kernels are now a libr2 row; the lanes rows, rows_small and rows_kernel manifest fields no longer exist."
+}

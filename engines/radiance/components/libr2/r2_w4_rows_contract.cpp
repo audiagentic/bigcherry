@@ -232,10 +232,9 @@ int validate(const RadArgs* a, Geometry* out) {
     Geometry g;
     const int rc0 = geometry(a->p, a->n_p, &g);
     if (rc0) return rc0;
-    // The explicit schema positions: the existing ten-operand parity schema, not a nine-operand
-    // helper approximation. There is always one entry per schema operand; a shorter n_t is a
-    // schema disagreement, not an absent operand.
-    if (a->n_t != n_operands()) return RAD_E_INVAL;
+    // The op's operand positions. The ten-entry schema ends in the optional split operand, which a
+    // caller may leave off (the ABI reads a missing trailing entry as absent; the helper passes nine).
+    if (a->n_t < n_operands() - 1 || a->n_t > n_operands()) return RAD_E_INVAL;
     const RadTensor* a_t = rad_arg_in(a, 0);
     const RadTensor* as_t = rad_arg_in(a, 1);  // optional in the schema; required by these rows
     const RadTensor* w = rad_arg_in(a, 2);

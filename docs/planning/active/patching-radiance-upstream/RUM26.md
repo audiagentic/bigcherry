@@ -24,6 +24,8 @@ Today only part of that holds. IQ8R and IQ2 run the engine's MoE block, but the 
 - [x] Fresh handcrafted baseline on 2.5.0 (bigcherry-2: anchor and per-capture replay hashes; anchor PR to land)
 - [ ] Delete the block-FP8 expert-weight path, keeping E4M3 activations, scales and KV (with rad0046's block-FP8 rows)
 - [ ] W4NL64 many-row kernels as a moe_gemm_q row in libr2 with full op semantics, chosen by ordinary selection; remove rows_kernel, the private launches and rad46_rows_policy.h
+      (2026-12-06: the row is libr2 `moe_gemm_w4a8_rows` and the removals are done, `docs/evidence/2026-12-06-rum26-w4-row/`;
+      open: the helper still takes it by name, not by ordinary selection)
 - [ ] Measured tunable for the form choice; W4 small-row forms as rows; remove private row selection
 - [ ] One routed-expert block declaration and execution for engine and helper: operand types, geometry, expert forms, layout and operations from the native graph
 - [ ] Resolve every helper operation through the native registry; remove name lookup, format capability lists and kernel switches (and rad0012's helper configure)

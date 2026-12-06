@@ -14,7 +14,7 @@ PATCH_ROOT = ROOT / "engines/radiance/patches"
 class ComponentCouplingTests(unittest.TestCase):
     def test_every_radiance_component_coupling_is_declared(self):
         declared = components.load_all(ROOT, engines.RADIANCE)
-        self.assertEqual(set(declared), {"libr3", "libr2", "moe-remote", "bc-gfx12", "bc-iqr", "libr4d-bc", "serving"})
+        self.assertEqual(set(declared), {"libr3", "libr2", "moe-remote", "bc-iqr", "libr4d-bc", "serving"})
         for name, component in declared.items():
             with self.subTest(component=name):
                 self.assertEqual(
@@ -35,7 +35,7 @@ class ComponentCouplingTests(unittest.TestCase):
         self.assertTrue(any("undeclared runtime-env: RADIANCE_FUTURE_ENV" in p for p in result), result)
 
     def test_deleted_upstream_header_and_abi_change_refuse(self):
-        component = components.load_all(ROOT, engines.RADIANCE)["bc-gfx12"]
+        component = components.load_all(ROOT, engines.RADIANCE)["bc-iqr"]
         result = component_coupling.problems(
             component, upstream_paths={"abi/rad_abi.h"},
             upstream_abi=40)
@@ -93,7 +93,7 @@ class ComponentCouplingTests(unittest.TestCase):
         self.assertTrue(any("wire constant" in message for message in result), result)
 
     def test_declaration_without_target_abi_is_failure(self):
-        component = components.load_all(ROOT, engines.RADIANCE)["bc-gfx12"]
+        component = components.load_all(ROOT, engines.RADIANCE)["bc-iqr"]
         result = component_coupling.problems(component, upstream_paths=set(component.coupling["upstream-files"]))
         self.assertTrue(any("ABI" in message for message in result), result)
 
