@@ -73,9 +73,6 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     s.gemv_wide = c.gemv.wide;
     s.gemv_w4h2 = c.gemv.w4h2;
     s.gemv_mr = c.gemv.mr;
-    s.rows_kernel = v.process.rows_kernel;
-    s.rows = v.rows_active;
-    s.rows_small = c.lanes.rows_small;
     s.fuseroute = c.kernels.fuseroute;
     s.vecio = c.kernels.vecio;
     s.sparse_act = c.kernels.sparse_act;
@@ -173,9 +170,6 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["gemv_wide"] = s.gemv_wide;
     o["gemv_w4h2"] = s.gemv_w4h2;
     o["gemv_mr"] = s.gemv_mr;
-    o["rows"] = s.rows;
-    o["rows_small"] = s.rows_small;
-    o["rows_kernel"] = s.rows_kernel;
     o["fuseroute"] = s.fuseroute;
     o["vecio"] = s.vecio;
     o["sparse_act"] = s.sparse_act;
@@ -255,9 +249,6 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         s.gemv_wide = w.boolean("gemv_wide");
         s.gemv_w4h2 = w.boolean("gemv_w4h2");
         s.gemv_mr = w.boolean("gemv_mr");
-        s.rows = w.boolean("rows");
-        s.rows_small = w.boolean("rows_small");
-        s.rows_kernel = w.boolean("rows_kernel");
         s.fuseroute = w.boolean("fuseroute");
         s.vecio = w.boolean("vecio");
         s.sparse_act = w.boolean("sparse_act");

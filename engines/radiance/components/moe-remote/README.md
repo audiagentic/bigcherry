@@ -18,22 +18,9 @@ The helper receives its whole configuration as typed `HelperSettings` (`serving/
 
 Startup timing: each helper logs one `r3_moe_worker: bootstrap_stage_timing {json}` line when its bootstrap ends, before the `ready shm` line (`worker_bootstrap_timing.h`). Stages `map_wait` (waiting for the engine's layer map), `read` (buffered source-plane pread), `relayout` (CPU W4 relayout), `h2d` (synchronous per-plane copy), `table` (pointer tables), `layer_load` (the whole per-layer load, containing the four before it) and `seal`, each as `[bytes, calls, total_ns, max_ns]`, in `totals` and per layer. The engine logs one `libr3: layer_map_wait {json}` line (calls, total_ns, max_ns, per layer) with its first rank attach after the seal: its wait for helpers to consume the maps it publishes while declaring layers. Both are startup-only; nothing is timed on the decode path.
 
-## RAD46 gfx1030 accurate W4 rows
+## W4 many-row prefill
 
-W4 rows use **accurate arithmetic by default**. The old large-lane kernel
-narrowed scale-multiplied operands to fp16 before accumulation, affecting
-small products and failing the tail quality gate. The production W4 rows
-path uses unscaled fp16 dot8 terms, an ordered four-dot16 K64 sum, f32
-weight scales, and an f32 K128 activation scale before one BF16 narrow.
-
-Dispatch uses the already-known request row count and selects **by stage**:
-output-lane for at most 309 rows in gate/up and at most 922 in down;
-quad-DPP (RB16) above each crossover. These boundaries are calculated
-from the signed measured quad-minus-output-lane latency differences at
-64 and 2048 rows in `rad46_rows_policy.h`, not arbitrary tuning switches.
-The W4 rows path requires complete K128 tiles and fails closed otherwise;
-it does not fall back to the old inaccurate kernel.
-
-For kernel-only investigation, `r3_moe_worker --replay-sweep` takes the
-rows variants `production`, `output_lane` and `quad`; the last two force one
-form at every row count, to measure where it overtakes the other.
+The W4NL64 many-row forms are libr2's `moe_gemm_w4a8_rows` row (`../libr2/r2_w4_rows.hip`), declared over its
+`moe_gemm_w4a8` row with the same schema, layout and relayout. The worker launches it where its card's library has it;
+requests up to `gemv_large_rows` take the decode GEMV. `r3_moe_worker --replay-sweep MODEL FILE...` replays captures in
+one process.

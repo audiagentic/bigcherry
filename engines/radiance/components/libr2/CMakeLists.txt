@@ -88,8 +88,8 @@ set_source_files_properties(${r4d}/r4d_rows.cpp PROPERTIES COMPILE_DEFINITIONS
 
 # r3_mma16.h is looked up with <>: libr2's directory first, so its tile replaces libr3's WMMA one; r3_compat.h itself is libr3's.
 rad_add_plugin(libr2 kernels
-  SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r2_registry.cpp
-  HIP_SOURCES ${device}
+  SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r2_registry.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
+  HIP_SOURCES ${device} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS ${R2_TARGETS}
   INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${LIBR3} ${RADIANCE_SRC}/kernelcommon)
 target_compile_definitions(libr2 PRIVATE R2_TARGETS="${R2_TARGETS}")
@@ -130,9 +130,7 @@ set_property(TARGET libr2 APPEND PROPERTY LINK_DEPENDS ${LIBR3}/r3_gen_stubs.py)
 
 target_include_directories(libr2 PRIVATE ${RADIANCE_SRC}/abi)
 
-# The W4NL64 prefill rows' host contract (W4 prefill design, Slice 1): parameter validation,
-# explicit moe_gemm_q schema positions, overflow checks, part mapping and the band decisions.
-# No device code and no row registration in this slice. Card-free.
+# The W4NL64 rows row's host contract. Card-free.
 include(CTest)
 if(BUILD_TESTING)
   add_executable(r2_w4_rows_contract_test EXCLUDE_FROM_ALL

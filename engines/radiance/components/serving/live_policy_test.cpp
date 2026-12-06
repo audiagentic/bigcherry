@@ -364,9 +364,9 @@ static void derive_says_why() {
         {"processes", {{"engine", {{"device", {{"gpus", Json::array({"0000:09:00.0"})}}}}},
                        {"helpers", Json::array({
                             Json{{"gpu", "0000:03:00.0"}, {"tier", "head"},
-                                 {"formats", Json::array({"w4nl64"})}, {"rows_kernel", "gemm"}},
+                                 {"formats", Json::array({"w4nl64"})}},
                             Json{{"gpu", "0000:06:00.0"}, {"tier", "tail"},
-                                 {"formats", Json::array({"w4nl64"})}, {"rows_kernel", "gemm"}}
+                                 {"formats", Json::array({"w4nl64"})}}
                        })},
                        {"helper_common", Json::object()}}},
         {"handoff", {{"transport", {{"max_rows", 4096}, {"small_rows", 8},

@@ -88,7 +88,7 @@ def _run(args: Namespace) -> int:
                          "arch": h.arch.name, "vram_mib": h.vram_mib,
                          "budget_mib": h.budget_mib, "placement": h.placement,
                          "share": h.share, "plugin": h.arch.plugin,
-                         "formats": list(h.arch.formats), "rows_kernel": h.arch.rows_kernel}
+                         "formats": list(h.arch.formats)}
                         for i, h in enumerate(r.helpers)],
             "common_env": r.common_env,
         }, indent=2))

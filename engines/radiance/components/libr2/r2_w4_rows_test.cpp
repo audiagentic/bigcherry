@@ -324,7 +324,9 @@ int main() {
 
     RadArgs a9 = make_args(p, Spec{});
     a9.n_t = 9;
-    check(r2_w4::validate(&a9, &g) == RAD_E_INVAL, "schema: a nine-operand RadArgs is refused (RAD_E_INVAL)");
+    check(r2_w4::validate(&a9, &g) == RAD_OK, "schema: the trailing split operand may be left off");
+    a9.n_t = 8;
+    check(r2_w4::validate(&a9, &g) == RAD_E_INVAL, "schema: a missing required operand is refused (RAD_E_INVAL)");
 
     // ---- dtype admission: exactly w4nl64a8h
     check(geom(p, &g) == RAD_OK, "dtype: w4nl64a8h admitted");
@@ -433,8 +435,8 @@ int main() {
     check(geom(p, &g) == RAD_OK && g.T == 8 && g.Arows == 8, "derived: DN Arows=T=8 routed rows");
 
     // ---- the band decisions: crossovers and their neighbours
-    check(r2_w4::kGuCrossover == 309, "pin: the GU crossover is 309, as the design states the band 1-309 / 310-4096");
-    check(r2_w4::kDnCrossover == 922, "pin: the DN crossover is 922, as the design states the band 1-922 / 923-4096");
+    check(r2_w4::kGuCrossover == 309, "pin: the GU crossover is 309: OutputLane 1-309, Quad16 310-4096");
+    check(r2_w4::kDnCrossover == 922, "pin: the DN crossover is 922: OutputLane 1-922, Quad16 923-4096");
     struct { W4Class cls; long long edge; const char* who; } edges[] = {
         {W4Class::Gu, r2_w4::kGuCrossover, "GU"},
         {W4Class::Dn, r2_w4::kDnCrossover, "DN"},

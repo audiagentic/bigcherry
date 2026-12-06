@@ -19,7 +19,6 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 a = d["arms"][0]
 a["name"] = "capture-a"
-a["settings"]["R3_MOE_WORKER_ROWS"] = "0"
 a.setdefault("environment", {}).update({"R3_MOE_WORKER_CAPTURE": sys.argv[3],
                                         "R3_MOE_WORKER_CAPTURE_EVERY": sys.argv[4],
                                         "R3_MOE_WORKER_CAPTURE_MAX": sys.argv[5]})

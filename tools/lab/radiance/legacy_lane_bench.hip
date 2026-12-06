@@ -18,29 +18,16 @@ hipError_t enqueue_validated(const Parameters& p, const Geometry& g,
     const int32_t* off, void* const* code0, void* const* scale0,
     void* const* code1, void* const* scale1, uint16_t* out) {
     const uint32_t k1 = TOKEN ? p.k : p.k1;
-    if constexpr (FORM == Kernel::W4H2) {
-        const r3_moe_gpu::LaneShape shape{TOKEN ? uint32_t(p.k) : uint32_t(p.n0),
-            uint32_t(p.top_k), 128, uint32_t(p.experts), 0, 0};
-        hipLaunchKernelGGL((r3_moe_gpu::lane_moe_gemv_w4h2<TOKEN>), dim3(g.grid_x, g.grid_y),
-            dim3(256), g.dynamic_lds, stream, aq, as, sorted, off, uint32_t(p.top_k),
-            code0, scale0, code1, scale1, uint32_t(p.n0), uint32_t(p.n1),
-            uint32_t(p.k), k1, g.a_stride, g.out_stride, out, g.part_pitch, shape);
-    } else if constexpr (FORM == Kernel::OutputLane) {
-        hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>),
-            dim3(g.grid_x, g.grid_y), dim3(r3_moe_gpu::kOutputLaneN), 0, stream,
-            aq, as, sorted, off, uint32_t(p.top_k), code0, scale0, code1, scale1,
-            uint32_t(p.n0), uint32_t(p.n1), uint32_t(p.k), k1, g.a_stride, g.out_stride, out, g.part_pitch);
-    } else {
-        hipLaunchKernelGGL((r3_moe_gpu::lane_moe_rows_w4_quaddpp<TOKEN, r3_moe_gpu::kQuadDppRB>),
-            dim3(g.grid_x, g.grid_y), dim3(128), 0, stream,
-            aq, as, sorted, off, uint32_t(p.top_k), code0, scale0, code1, scale1,
-            uint32_t(p.n0), uint32_t(p.n1), uint32_t(p.k), k1, g.a_stride, g.out_stride, out, g.part_pitch);
-    }
+    static_assert(FORM == Kernel::W4H2);
+    const r3_moe_gpu::LaneShape shape{TOKEN ? uint32_t(p.k) : uint32_t(p.n0),
+        uint32_t(p.top_k), 128, uint32_t(p.experts), 0, 0};
+    hipLaunchKernelGGL((r3_moe_gpu::lane_moe_gemv_w4h2<TOKEN>), dim3(g.grid_x, g.grid_y),
+        dim3(256), g.dynamic_lds, stream, aq, as, sorted, off, uint32_t(p.top_k),
+        code0, scale0, code1, scale1, uint32_t(p.n0), uint32_t(p.n1),
+        uint32_t(p.k), k1, g.a_stride, g.out_stride, out, g.part_pitch, shape);
     return hipGetLastError();
 }
-// Shared preflight for the retained H06/H07 forms. Production: moe_remote_gpu.h:914-915 grids,
-// :942-952 Quad16 GU, :973-983 OutputLane GU, :1080-1101 rows DOWN,
-// :997-1005 GU GEMV, :1124-1132 DOWN GEMV. No executor is linked.
+// Shared preflight for the retained H06/H07 form (the GEMV launches of moe_remote_gpu.h). No executor is linked.
 template<bool TOKEN, Kernel FORM>
 hipError_t launch_skeleton(const Parameters& p, uint32_t block_lds,
     hipStream_t stream, const uint8_t* aq, const float* as, const int32_t* sorted,
@@ -50,12 +37,7 @@ hipError_t launch_skeleton(const Parameters& p, uint32_t block_lds,
         return hipErrorInvalidValue;
     Geometry g; std::string refusal;
     if (!validate(p, g, refusal)) return hipErrorInvalidValue;
-    const void* kernel;
-    if constexpr (FORM == Kernel::W4H2)
-        kernel = reinterpret_cast<const void*>(r3_moe_gpu::lane_moe_gemv_w4h2<TOKEN>);
-    else if constexpr (FORM == Kernel::OutputLane)
-        kernel = reinterpret_cast<const void*>(r3_moe_gpu::lane_moe_rows_w4_outputlane<TOKEN, r3_moe_gpu::kOutputLaneRB>);
-    else kernel = reinterpret_cast<const void*>(r3_moe_gpu::lane_moe_rows_w4_quaddpp<TOKEN, r3_moe_gpu::kQuadDppRB>);
+    const void* kernel = reinterpret_cast<const void*>(r3_moe_gpu::lane_moe_gemv_w4h2<TOKEN>);
     hipFuncAttributes attrs{};
     auto err = hipFuncGetAttributes(&attrs, kernel);
     if (err != hipSuccess) return err;
@@ -80,14 +62,10 @@ hipError_t launch_skeleton(const Parameters& p, uint32_t block_lds,
     }
     return enqueue_validated<TOKEN,FORM>(p,g,stream,aq,as,sorted,off,code0,scale0,code1,scale1,out);
 }
-// Retain compile coverage for every H06/H07 form; execution CLI is W4H2 GU only.
+// Retain compile coverage for gate/up and DOWN; execution CLI is W4H2 GU only.
 #define INSTANTIATE(T, F) template hipError_t launch_skeleton<T, Kernel::F>(const Parameters&, uint32_t, hipStream_t, const uint8_t*, const float*, const int32_t*, const int32_t*, void* const*, void* const*, void* const*, void* const*, uint16_t*);
 INSTANTIATE(true, W4H2)
 INSTANTIATE(false, W4H2)
-INSTANTIATE(true, OutputLane)
-INSTANTIATE(false, OutputLane)
-INSTANTIATE(true, Quad16)
-INSTANTIATE(false, Quad16)
 #undef INSTANTIATE
 } // namespace legacy_lane_bench
 
@@ -237,8 +215,6 @@ int main(int argc, char** argv) {
             if (arg == "--projection" && v == "gate-up") p.projection = Projection::GateUp;
             else if (arg == "--projection" && v == "down") p.projection = Projection::Down;
             else if (arg == "--kernel" && v == "w4h2") p.kernel = Kernel::W4H2;
-            else if (arg == "--kernel" && v == "outputlane") p.kernel = Kernel::OutputLane;
-            else if (arg == "--kernel" && v == "quad16") p.kernel = Kernel::Quad16;
             else { std::cerr << "SelectorError: " << arg << '\n'; return 2; }
             continue;
         }

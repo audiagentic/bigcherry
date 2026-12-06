@@ -58,24 +58,6 @@ int main() {
     p = dn; p.k1 = 1023; refuse(p, "LayoutAlignment");
     p = dn; p.n1 = 1280; refuse(p, "DownOutputMismatch");
     p = dn; p.lds_limit = 2603; refuse(p, "LdsLimitExceeded");
-    for (auto form : {Kernel::OutputLane, Kernel::Quad16}) {
-        p = base; p.kernel = form;
-        assert(validate(p, g, reason));
-        assert(g.grid_x == 16 && g.grid_y == (form == Kernel::OutputLane ? 10u : 40u));
-        assert(g.block == 128 && g.dynamic_lds == 0);
-        assert(g.static_lds == (form == Kernel::OutputLane ? 20768u : 8384u));
-        auto gu = p;
-        p.n0 = 1282; refuse(p, "PrefillWidthAlignment");
-        p = gu; p.lds_limit = (form == Kernel::OutputLane ? 20767 : 8383);
-        refuse(p, "LdsLimitExceeded");
-        p.lds_limit++; assert(validate(p, g, reason));
-        p = dn; p.kernel = form;
-        assert(validate(p, g, reason) && g.grid_x == 16);
-        assert(g.grid_y == (form == Kernel::OutputLane ? 20u : 80u));
-        p.n0 = p.n1 = 2559; refuse(p, "PrefillTileAlignment");
-    }
-    p = dn; p.kernel = Kernel::Quad16; p.n0 = p.n1 = 2528;
-    refuse(p, "PrefillHiddenAlignment");
     p = dn; assert(validate(p, g, reason));
     const Capabilities good{65536, 65536, 4, 1, 256, true};
     assert(validate_caps(g, good, reason));

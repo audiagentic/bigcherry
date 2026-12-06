@@ -11,8 +11,7 @@ replacement for Radiance's upstream kernel library.
 
 Limited to the rows listed in `units.txt`. Unsupported W4 integer-matrix and
 attention units are omitted. Each added row requires a successful build and
-comparison against the host reference. The standalone W4 host contract test
-below covers the prefill pilot; it does not qualify device rows.
+comparison against the host reference.
 
 ## Detail
 
@@ -28,7 +27,16 @@ See `docs/planning/active/patching-radiance-rdna3/RAD23.md` and RCS07
 for design and qualification history; [component.toml](component.toml)
 declares the build outputs.
 
-## W4 prefill host contract test
+## W4 many-row row
+
+`r2_w4_rows.hip` declares `moe_gemm_w4a8_rows`, a `moe_gemm_q` row over libr4d's `moe_gemm_w4a8` (same schema, layout,
+relayout and scratch, one priority higher) for w4nl64a8h: one block an (expert, column tile) walks all of the expert's
+routed rows (OutputLane up to 309 gate/up and 922 down rows, quad-DPP above), then a zero-fill kernel writes the dropped
+rows and a narrower class's trailing columns. Operand forms the kernels cannot take (stacked weight planes, a split, a
+differently pitched scale) go to `moe_gemm_w4a8`. Measured on gfx1030 it takes a quarter to a third of the grouped row's
+GEMM time from 64 rows up (docs/evidence/2026-12-06-rum26-w4-anchor).
+
+## W4 host contract test
 
 Configure against a matched Radiance SDK and source tree (the existing component
 configuration requires HIP source metadata), then build only the host target:
@@ -50,11 +58,9 @@ which builds the same executable and matches the CTest registration.
 
 This CPU-only test checks parameter presence/type/refusal boundaries, schema
 positions, structural live tensor bounds and strides, checked arithmetic, GU/DN
-part mapping and measured crossover decisions. Named parameter cases isolate
-zero and negative divisible dimensions from divisibility failures. It registers
-no production row and enqueues no device work. It does not establish encoded
-weight correctness, pointer-table device readiness, numerical/device correctness,
-end-to-end tail gather behavior, production selection or performance.
+part mapping and form crossovers. Named parameter cases isolate zero and
+negative divisible dimensions from divisibility failures. It enqueues no device
+work and does not establish numerical correctness or performance.
 
 ## Experimental native rotated INT8 (Qwen4 / RUM19)
 

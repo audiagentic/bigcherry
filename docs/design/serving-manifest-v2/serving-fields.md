@@ -253,7 +253,6 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/helpers/[]/vram_budget_mib` | `positive` | yes | derived |  | VRAM the helper may use, MiB. |
 | `/spec/processes/helpers/[]/plugin_file` | string, length ≥ 1 | yes | derived |  | Kernel plugin library. |
 | `/spec/processes/helpers/[]/formats` | array of one of `"w4nl64"`, `"fp8_e4m3_block"`, `"iq8r"`, `"iq2_xxs"` (1–), unique | yes | derived |  | Expert weight formats the helper serves. |
-| `/spec/processes/helpers/[]/rows_kernel` | boolean | yes | derived |  | The architecture requires the rows kernel. |
 | `/spec/processes/helpers/[]/tier` | one of `"head"`, `"tail"` | yes | derived |  | `head` or `tail` helper tier. |
 | `/spec/processes/helpers/[]/share` | `uint` | yes | derived |  | Relative share of owned experts. |
 | `/spec/processes/helpers/[]/settings` | `helperPatch` |  | policy |  | This role's partial override of `helper_common`. |
@@ -344,7 +343,6 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/experiment/diagnostics/lanes/trace_level` | `uint` |  | diagnostic |  | Lane trace verbosity. |
 | `/spec/experiment/diagnostics/lanes/test_stop_at` | string, length ≥ 1 or null |  | diagnostic |  | Test hook stop point; null disables it. |
 | `/spec/experiment/diagnostics/kernels` | object `KernelDiagnostics` |  | diagnostic |  | Kernel diagnostics. |
-| `/spec/experiment/diagnostics/kernels/rows_kernel` | boolean |  | diagnostic |  | RAD49 lab-only override of the helper rows-kernel capability; false forces the grouped-expert large lane. |
 | `/spec/experiment/diagnostics/kernels/plugin_override` | string, length ≥ 1 or null |  | diagnostic |  | Plugin library to load instead; null keeps the configured one. |
 | `/spec/experiment/diagnostics/kernels/poison` | one of `"off"`, `"zero"`, `"one"` |  | diagnostic |  | Fill pattern for uninitialized outputs. |
 | `/spec/experiment/diagnostics/kernels/sweep_fast` | boolean |  | diagnostic |  | Shorten kernel sweeps. |
@@ -416,8 +414,6 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/gemv/mr` | boolean; default `false` (setting:R3_MOE_WORKER_GEMV_MR) | yes | policy |  | Use the multi-row GEMV kernel. |
 | `$defs/helperCommon/lanes` | object `HelperLanes` | yes | policy |  | Request lanes. |
 | `$defs/helperCommon/lanes/small_lanes` | array of `positive` (0–4) | yes | policy |  | Up to four sorted small-lane row thresholds. |
-| `$defs/helperCommon/lanes/rows` | boolean | yes | policy |  | Use the rows kernel by policy (active also when the architecture requires it). |
-| `$defs/helperCommon/lanes/rows_small` | boolean | yes | policy |  | Use the rows kernel for small lanes. |
 | `$defs/helperCommon/combine` | object `HelperCombine` | yes | policy |  | Helper-side combine. |
 | `$defs/helperCommon/combine/enabled` | boolean | yes | policy |  | Combine expert outputs on the helper. |
 | `$defs/helperCommon/combine/min_rows` | `positive` | yes | policy |  | Fewest rows a combine is used for. |
