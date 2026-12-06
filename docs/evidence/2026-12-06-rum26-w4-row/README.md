@@ -81,6 +81,26 @@ Against the helper's CPU reference on the same operands (`rel_l2`, rows kernels 
 9.65e-4 / 9.65e-4 and 2.77e-4 / 2.77e-4; 16 rows 8.23e-4 / 8.23e-4 and 2.87e-4 / 2.86e-4; 32 rows 1.29e-3 / 1.20e-3 and
 1.34e-3 / 1.24e-3.
 
-## Open
+## Real engine starts and Flash-Next, old against new
 
-One real engine start and Flash-Next old against new on all four cards, before merge.
+`flashnext-parity.sh measure`, A B A B, one launch each, all four cards; A = installed bc-radiance-2050.0.0, B = this
+change (its lane build, the release's configs, the same heat file). Four of four engine starts reached ready and served
+the whole workload; the B manifests name the new build's runtime home, and no launch printed the row's hand-back line.
+
+| metric | A1 | A2 | B1 | B2 | B vs A |
+|---|---|---|---|---|---|
+| cold TTFT s | 10.36 | 10.10 | 10.21 | 10.39 | +0.6% |
+| 8-session TTFT s | 28.66 | 28.04 | 27.98 | 27.70 | -1.8% |
+| document prefill tok/s | 3528 | 3648 | 3687 | 3682 | +2.7% |
+| long-7 prefill tok/s | 2360 | 2355 | 2447 | 2399 | +2.8% |
+| long-8 prefill tok/s | 2421 | 2377 | 2408 | 2434 | +0.9% |
+| decode, 1 stream, ms/step | 24.53 | 24.52 | 24.51 | 24.51 | -0.1% |
+| decode, 6 streams, ms/step | 47.72 | 48.77 | 45.94 | 46.36 | -4.3% |
+| 8 sessions, ms/step | 26.74 | 26.21 | 26.02 | 26.12 | -1.6% |
+
+`results compare` of B against a baseline of A's two launches passes every gated metric. No gain is claimed: the A
+launches differ from each other by up to 3%. Draft acceptance moved between builds at 6 streams (A 0.661, 0.668; B 0.705,
+0.718) and on long-8 (0.676 to 0.623), and was equal at 1 stream (0.759); it is reported, not gated.
+
+Against the stored 2050.0.0 anchor, taken the same morning, the unchanged release (A) reads 1.3 to 4.2% worse on every
+prefill and TTFT metric, so that anchor did not reproduce later in the day and the same-session A is the comparison.
