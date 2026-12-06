@@ -431,6 +431,26 @@ int main(int argc, char** argv) {
                   "explicit budgets and an engine without expert room must stay helper-first");
             check(engine_first.second.find("\"engine_resident_units\": 7") != std::string::npos,
                   "the sealed manifest must record the derived engine resident units");
+            // Flash-Next neutrality: explicit budgets ignore the room facts, so the owner map is what an engine without
+            // them produces, and a plan without sealed units keeps today's ownership.
+            const auto owner_map_of = [](const std::string& text) {
+                return Json::parse(text).at("spec").at("plan").at("owner_map").dump();
+            };
+            const auto explicit_plain = cycles_of("eb-explicit-plain", false, "");
+            check(owner_map_of(explicit_budgets.second) == owner_map_of(explicit_plain.second),
+                  "an explicit-budget plan must keep the same owner map whether or not the engine reports expert room");
+            check(owner_map_of(engine_first.second) != owner_map_of(older_engine.second),
+                  "the engine-first owner map must leave the engine its hottest experts");
+            // Stale or inconsistent facts fail closed (the missing-rank remeasure refusal is covered by the rank-demand tests).
+            {   // room beyond the claimable bytes (the fake reports 10)
+                bool refused = false;
+                try {
+                    (void)cycles_of("eb-bad-room", true, "50");
+                } catch (const std::exception& e) {
+                    refused = std::string(e.what()).find("expert plane exceeds measured claimable room") != std::string::npos;
+                }
+                check(refused, "stale expert-room facts must refuse the plan");
+            }
         }
         int id = 0;
         const auto next_root = [&] { return tmp.root / ("case-" + std::to_string(++id)); };
