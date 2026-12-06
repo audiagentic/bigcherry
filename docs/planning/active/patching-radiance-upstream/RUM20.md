@@ -19,7 +19,9 @@ Delivery B after RUM19 closes: serving contraction S1-S3 (RSC29 transferred), RC
 
 ## Steps
 
-Open the child plans listed above in their own order once RUM19 is closed; each keeps its own acceptance. One ABI change at a time; retire only code proven redundant with parity, a deletion register and rollback.
+- [ ] B1. Audit session, registry, manifest_writer/v2 manifest, plan_cache/stored_manifest_cache, fake engine, worker policy and live-room accounting by caller and used field; keep only one authority for each plan, measurement and policy. The historical golden generator is already deleted (#2263).
+- [ ] B2. Replace duplicate serving facts with native Engine::plan/VramFacts, typed receipt, cache and admission only where exact parity is proved; retain rad0011 refit/admission and rad0070 lifecycle until equivalence, including last-good-plan restart.
+- [ ] B3. Close RCS29 provider adoption and RHP01/09/11/12 safety/placement follow-ons with independent acceptance; RHP13 stays deferred without evidence and approval. One ABI change at a time; no new planner or automatic move policy.
 
 ## Detailed Solution & Technical Design
 
@@ -47,7 +49,7 @@ Each reduction has a native successor or a stated remaining delta, exact evidenc
 
 ## Acceptance Criteria
 
-Every named child plan closed or explicitly superseded with evidence, no waived holds. Serving S1-S3 transferred from RUM16: single authority per config/plan/fact/policy, no second manifest/allocator, measurable source reduction with no feature or safety loss; exact native vs managed values, all shipped YAML, cache invalidation, cold/cached/failed admission, helper exact-once and drain, power restore, compiled plan flags and installed baseline. Preserve rad0011 refit/admission until equivalent native typed receipt, rad0070 lifecycle, RSC23-27 and RHP09 acceptance. Each provider replacement requires actual winning row and parity; no regression by dropping custom kernels. Existing audit and RUM16-S detail retained as historical design source.
+Single config/plan/fact/policy owner; no second manifest, allocator, version/digest fingerprint or cache invalidation policy. Cold, cached, failed-admission and last-good-plan restart; all shipped YAML, exact rank/BDF bytes, skewed eight-slot shared KV, helper exact-once/drain and power restore pass on the installed baseline. Every removed file has an identified reader replacement, deletion register, rollback and observed footprint change; preserve native refit/admission/lifecycle and all RHP gates until equivalent.
 
 ## Notes
 
@@ -67,3 +69,4 @@ RSC35 owner correction: eight active streams share the native carved KV pool; do
 - 2026-12-04T12:15:12.868863+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-04T12:34:01.162358+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:43:42.155571+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T13:23:46.145616+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria

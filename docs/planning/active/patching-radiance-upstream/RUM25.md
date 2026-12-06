@@ -19,7 +19,10 @@ The pre-queued small lane needs device-side routing and per-layer table selectio
 
 ## Steps
 
-
+- [ ] Register retained small output-lane and quad-16 W4 forms as fully constrained helper-eligible native rows; ensure all operation effects including dropped-row zero-fill, not private dispatch.
+- [ ] Measure form costs in the existing tune system on gfx1030, gfx1100 and gfx1201; no hand-set crossover or promotion based on a single faster cell.
+- [ ] Bind device-selected layer weight tables through the smallest shared engine operand seam; W4 uses the same native expert block as IQ8R and IQ2 (RUM26/RUM14).
+- [ ] Remove private GEMV/down dispatch and obsolete switches only after no-slower same-card A/A, byte/reference/issued-row proof; preserve fallback until then.
 
 ## Detailed Solution & Technical Design
 
@@ -47,7 +50,7 @@ The pre-queued small lane needs device-side routing and per-layer table selectio
 
 ## Acceptance Criteria
 
-
+Every W4 row family has full operation semantics and is selected by native eligibility/costs; 1/2/4/8/16/32/64/256/512+ row cells pass byte/reference replay and actual launch checks on all three cards, within the measured A/A no-slower floor vs the handcrafted helper. No private W4 launch path, invented threshold or engine-visible incomplete row remains. Final Flash-Next Gate E and rollback pass.
 
 ## Notes
 
@@ -63,3 +66,4 @@ The pre-queued small lane needs device-side routing and per-layer table selectio
 - renumbered from RUM24, whose id another branch had taken
 - 2026-12-05T08:15:27.083956+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:03:45.084585+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T13:23:51.351162+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria

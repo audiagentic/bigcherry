@@ -19,20 +19,17 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 
 ## Steps
 
-Breakdown: docs/evidence/2026-12-06-rum32-native-libraries.
-- [ ] 1. libr4d-bc: rotated FP8 activation quantiser from unchanged upstream source, selected by library order, output bytes equal to the patched row at model widths (rad0046)
-- [ ] 2. libr3d-bc: the same row for gfx11 (native accepts only K = 128)
-- [ ] 3. Card-free coverage and weight-layout matrix for native libr3d per served config
-- [ ] 4. Qwen dense, quantised GEMM and GDN families on native plus override
-- [ ] 5. Native collectives between mixed cards
-- [ ] 6. rad0054 FP8 prefill products
-- [ ] 7. rad0049 page-4 attention
-- [ ] 8. rad0051-rad0053 packed KV families (after a symbol-level reuse check)
-- [ ] 9. Helper: several libraries, rows resolved by operation, private exports gone (with RUM26)
-      (2026-12-06: the several-libraries half is in: archs.yaml `plugins` lists, the manifest field `helpers[].plugins`, and the helper loads the list in order, the card's own library last. Not yet on a card, and no override library is listed; private exports and the IQ8R/IQ2 name lookups remain)
-- [ ] 10. libr2d-bc without source rewrites
-      (2026-12-06: libr2d-bc exists with the rotated FP8 activation quantiser row, libr4d-bc's sources built for gfx1030 through libr3's compat header, unit unedited; not yet on a card, not yet listed in a helper's libraries; libr2's own rows still come from rewrite copies)
-- [ ] 11. Remove libr3, libr2, rewrite trees and renamed registry wrappers; rename per the naming rule
+- [ ] 1. libr4d-bc rotated FP8 row built (#2270): list ahead of libr4d in relevant serving configs; prove selected/issued and byte equality at full model widths.
+- [ ] 2. libr3d-bc Hadamard FP8 registered (#2298), IQ8R wide row (#2293): qualify on gfx1100; do not insert its IQ8R ahead of libr3 for 27B without a measured win.
+- [ ] 3. Card-free per-config native libr3d rows and layout matrix; confirm actual stored-weight compatibility and output parity before selection.
+- [ ] 4. Move dense, quantised GEMM and GDN onto pristine libr3d (shipped by the release since 2050.7.0) plus owned overrides when faster; no duplicate native body.
+- [ ] 5. Qualify native all_reduce mixed-card ranks; replace old collectives only after exact parity.
+- [ ] 6. rad0054 FP8 prefill products as qualified owned rows.
+- [ ] 7. rad0049 page-4 attention as qualified owned rows and callbacks.
+- [ ] 8. rad0051/52/53 packed KV after symbol reuse and physical-layout check.
+- [ ] 9. Helper ordered-library load merged (#2299), W4 selection merged (#2285): add -bc names to archs.yaml, migrate IQ8R/IQ2 name lookups and remove private exports.
+- [ ] 10. libr2d-bc row built (#2283): list ahead of libr2 in gfx1030 helper, card parity/selection then retirement of redundant rewrites.
+- [ ] 11. Remove active libr3/libr2 .rw trees, renamed registries and consumers once each native or -bc row wins; no aliases or shims; use the naming rule.
 
 ## Detailed Solution & Technical Design
 
@@ -60,9 +57,7 @@ Unit harness and rad-kbench per row: output hashes or reference error, time and 
 
 ## Acceptance Criteria
 
-- Native libraries carry no kernel patch and no source rewrite, or each remaining one has a recorded reason and upstream hook proposal.
-- Our libraries hold only rows that beat or are absent from upstream.
-- No speed or correctness regression on served configurations.
+Native kernel libraries remain unchanged; every required owned override is loaded ahead of a matching primary and actually wins at its eligible geometries. Zero active libr3/libr2 .rw files after family-by-family parity, no unselected or unneeded -bc rows in a shipped config, no regression on served cards. Match native/plugin row semantics, outputs, ABI, layout and A/A speed; describe any irreducible core hook and retain fallback until qualification. Selection does not assume a manually set M band.
 
 ## Notes
 
@@ -80,3 +75,4 @@ Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream
 - 2026-12-06T01:07:46.159367+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T01:18:07.598339+00:00 (updated-by): Updated: section:steps
 - 2026-12-06T03:23:35.922804+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T13:23:30.219991+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria

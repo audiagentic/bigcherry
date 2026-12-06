@@ -19,13 +19,12 @@ Split out of RUM16 (owner direction 2026-12-02). Delivery C of the native-first 
 
 ## Steps
 
-Patch-by-patch classification: review of 2026-12-06 over the 49 composed patches (20 can move wholly or partly to extensions or be retired; 29 need an upstream hook or equivalent).
-- [ ] Confirm each patch's class as it is worked: wholly extensible, partly, needs a core hook, or retire
-- [ ] Kernel and registration patches by upstream churn: rad0054 FP8 prefill products, rad0046 retained MoE rows (its block-FP8 weight part is deleted), rad0049 page-4 attention, then rad0051, rad0052, rad0053 packed KV rows
-- [ ] Collective family rad0017, rad0021, rad0024, rad0032, rad0033 as one all_reduce provider; rad0045 replay op as a plugin schema (keep the injection hook); rad0008, rad0012, rad0022 onto native rows and tuning
-- [ ] Replace libr3 and libr2 source rewrites and renamed registry wrappers with native provider reuse and owned rows
-- [ ] Retire diagnostics after checking consumers: rad0004, rad0023, rad0031, rad0042, rad0055
-- [ ] For each core change that stays, write the smallest upstream hook that would remove it and propose it (KV cache method rad0082, early publish rad0083, hand-off rad0002, rank assignment rad0016, packed KV storage rad0048/rad0050 first)
+- [ ] Classify every live patch as plugin, partial plugin/core seam, required core hook or proved deletion. The A1/A2 tables are a work list, not completed retirements; record actual composed anchors and consumers.
+- [ ] With RUM32, retire rad0046 once -bc Hadamard quantisers are selected and byte-equal on gfx1201/1100/1030; then move rad0054, rad0049 and rad0051/52/53 by qualified kernel family, keeping required mode/layout contracts.
+- [ ] One all_reduce provider for rad0017/21/24/32/33; separate rad0045 replay schema from its lifecycle hook; migrate rad0008/0012/0022 to native selection/tune where equivalent.
+- [ ] Replace 17 libr3 and 2 libr2 active .rw files, registry renaming and custom kernel dispatch with unpatched upstream plus owned winning rows. Keep native-shelved until bc-iqr origins/tests and every consumer are migrated.
+- [ ] Retire optional rad0004/23/31/42/55 only with no missing trace/test consumer, and keep needed diagnostics in the correct composition.
+- [ ] Write smallest generic upstream proposals for retained core changes, especially KV tier mechanism/policy (RUM35), early publication, routed handoff, heterogeneous ranks and packed storage. One ABI change at a time.
 
 ## Detailed Solution & Technical Design
 
@@ -53,11 +52,7 @@ Unit harness per moved kernel (resources, output hashes, replay of changed rows)
 
 ## Acceptance Criteria
 
-- No upstream kernel or registry patch retained only to register or select a BigCherry kernel.
-- First-stage exposure: 530 upstream anchors on 72 files in the standard composition, 579 on 73 across compositions, subject to eligibility.
-- Provider source rewrites removed wherever public extensions give the same function.
-- Every remaining core patch has an upstream hook proposal or a recorded reason.
-- Correctness and speed requirements still met, with no new framework or release gate.
+Actual recomposed upstream exposure at most 530 anchors/72 files standard and 579/73 union if parity proves eligible; record exceptions rather than infer a saving. No upstream kernel or registry patch kept solely for a BigCherry row; 19 active .rw -> 0 without speed loss. Every remaining core change has a named upstream facility or justified retention. Row, layout, numerical-mode, collective, memory and replay proofs use same-pin A/B, selected and issued rows, with no added framework or release gate.
 
 ## Notes
 
@@ -82,3 +77,4 @@ Order for the first moves: (1) serving configs list owned libraries where their 
 - 2026-12-05T23:43:47.262362+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:51:09.656509+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T00:45:55.333675+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T13:23:40.829554+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
