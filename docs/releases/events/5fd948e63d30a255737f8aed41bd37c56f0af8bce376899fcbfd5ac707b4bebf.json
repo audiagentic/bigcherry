@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261206_011807_broke-down-the-move-to-native_4899",
+  "files": [
+    "docs/evidence/2026-12-06-rum32-native-libraries/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "First breakdown for RUM32: what native libr3d offers on Radiance 2.5.0, blockers, the include-based reuse of upstream source and the ordered slices.",
+  "timestamp-utc": "2026-12-06T01:18:07.634793Z",
+  "user-summary-candidate": "Broke down the move to native kernel libraries into steps."
+}
