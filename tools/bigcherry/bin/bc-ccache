@@ -6,9 +6,17 @@
 # keep the real paths.
 if [ -n "${BC_CCACHE_REAL_SRC:-}" ] && [ -n "${BC_CCACHE_REAL_BLD:-}" ]; then
   args=()
+  keep=0
   for a in "$@"; do
-    a=${a//"$BC_CCACHE_REAL_BLD"/"$BC_CCACHE_LINK_BLD"}
-    a=${a//"$BC_CCACHE_REAL_SRC"/"$BC_CCACHE_LINK_SRC"}
+    # The value after -o, -MF, -MT or -MQ names an output (an object whose source lies outside its target's directory has
+    # the source's whole path inside its own name): it keeps the real path, or the compiler writes where nothing made a directory.
+    if [ "$keep" = 1 ]; then
+      keep=0
+    else
+      case "$a" in -o|-MF|-MT|-MQ) keep=1 ;; esac
+      a=${a//"$BC_CCACHE_REAL_BLD"/"$BC_CCACHE_LINK_BLD"}
+      a=${a//"$BC_CCACHE_REAL_SRC"/"$BC_CCACHE_LINK_SRC"}
+    fi
     args+=("$a")
   done
   set -- "${args[@]}"
