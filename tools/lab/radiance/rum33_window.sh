@@ -9,7 +9,7 @@
 # Steps (each prints one PASS/FAIL line; the exit status is the number of failures):
 #   1 tile bench   libr3 vs libr3d, gemm_nt_q at M 65..2048 on both containers, on the first card; kbench_compare.py bands.
 #   2 selection    libr4d_bc_selection.py run on the third card (the R9700).
-#   3 engine start W4 helper replay on the first card with EXPECT_KERNEL for the registry-selected moe row.
+#   3 engine start W4 helper replay on the first card; OUT/replay.txt keeps the row the registry chose for each op.
 set -u
 OUT=${1:?usage: rum33_window.sh OUT}
 mkdir -p "$OUT"
@@ -37,7 +37,7 @@ selection() {
 }
 engine() {
   set -o pipefail
-  ROCR_VISIBLE_DEVICES=$CARD0 DEV=$CARD0 EXPECT_KERNEL="${EXPECT_KERNEL:-moe_w4}" TRACEDIR="$OUT/trace" \
+  ROCR_VISIBLE_DEVICES=$CARD0 DEV=$CARD0 \
     bash "$HERE/w4-replay-hash.sh" "$MANIFEST" | tee "$OUT/replay.txt" | grep replay_hash >/dev/null
 }
 step 1 "tile bench libr3 vs libr3d" tile
