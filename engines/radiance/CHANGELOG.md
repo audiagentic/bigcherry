@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.4.0...bc-radiance-2050.5.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** register wide IQ8R tiled libr3d-bc row ([#2293](https://github.com/audiagentic/bigcherry/issues/2293)) ([ade7257](https://github.com/audiagentic/bigcherry/commit/ade7257b44ac6de6c8815d9358d8091f7aad6135))
+
 ## [2050.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.3.0...bc-radiance-2050.4.0) (2026-12-06)
 
 
