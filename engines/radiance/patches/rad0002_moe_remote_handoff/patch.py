@@ -1163,7 +1163,7 @@ PATCHES = (
             ),
             Edit(
                 id="bc-remote-publish-placeholder",
-                anchor=r"^[ \t]*if \(\(w\.tier == Tier::Mapped \|\| w\.tier == Tier::SSD\) && \(!direct \|\| !e\)\) \{$",
+                anchor=r"^[ \t]*if \(\(w\.tier == Tier::Mapped && \(!direct \|\| !e\)\) \|\|$",
                 mode="insert_before",
                 text="            if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), r->program.ctx.rank, cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;\n",
                 guard=r"if \(bc_moe_remote_publish_placeholder\(bc_moe_remote_lookup\(rad_build_slot\(&r->program\.ctx\)\), r->program\.ctx\.rank, cfg_\.max_tok, w, e, \*file_, r->mover, \(rad_weight\)i\)\) continue;",
