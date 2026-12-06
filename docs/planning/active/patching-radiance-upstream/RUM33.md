@@ -25,9 +25,9 @@ Four follow-ups left by RUM26 slice 1 (the W4 many-row forms as libr2 `moe_gemm_
 
 ## Steps
 
-- [ ] Helper resolves the many-row W4 row through the registry's selection; remove the name lookup (with the RUM26 selector step)
+- [x] Helper resolves the W4 rows (grouped GEMM, rotated quantiser, gated quantiser, gather) through the registry's selection; the name lookup is gone (2026-12-06; IQ8R and IQ2 still look rows up by name: RUM26 selector step)
 - [ ] Synthetic W4 (`w4nl64a8h`) fixture in `rad-kbench`, from the container's table form
-- [ ] Replay reports the row that issued each launch and fails when a named row did not run
+- [x] Replay reports the row the registry selected for each op (helper start-up line) and `w4-replay-hash.sh` fails when a named kernel did not launch (`EXPECT_KERNEL`, rocprofv3 trace, `issued_rows.py`) (2026-12-06; a device run showing it catch the nine-operand hand-back is still owed)
 - [ ] Prefill-only mode in `flashnext-parity.sh`; then settle whether a one-kernel change with identical output may use one engine start plus a short prefill A/B (proposed in the ladder README, not yet usable)
 
 
