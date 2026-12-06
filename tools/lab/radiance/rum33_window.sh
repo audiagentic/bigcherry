@@ -36,8 +36,9 @@ selection() {
     --model "$R9700_MODEL" --out "$OUT/selection"
 }
 engine() {
+  set -o pipefail
   ROCR_VISIBLE_DEVICES=$CARD0 DEV=$CARD0 EXPECT_KERNEL="${EXPECT_KERNEL:-moe_w4}" TRACEDIR="$OUT/trace" \
-    "$HERE/w4-replay-hash.sh" "$MANIFEST" | tee "$OUT/replay.txt" | grep -q replay_hash
+    bash "$HERE/w4-replay-hash.sh" "$MANIFEST" | tee "$OUT/replay.txt" | grep replay_hash >/dev/null
 }
 step 1 "tile bench libr3 vs libr3d" tile
 step 2 "R9700 libr4d-bc selection" selection
