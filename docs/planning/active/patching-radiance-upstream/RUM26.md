@@ -21,18 +21,16 @@ Today only part of that holds. IQ8R and IQ2 run the engine's MoE block, but the 
 
 ## Steps
 
-- [x] Fresh handcrafted baseline on 2.5.0 (bigcherry-2: anchor and per-capture replay hashes; anchor PR to land)
-- [ ] Delete the block-FP8 expert-weight path, keeping E4M3 activations, scales and KV (with rad0046's block-FP8 rows)
-- [ ] W4NL64 many-row kernels as a moe_gemm_q row in libr2 with full op semantics, chosen by ordinary selection; remove rows_kernel, the private launches and rad46_rows_policy.h
-      (2026-12-06: the row is libr2 `moe_gemm_w4a8_rows` and the removals are done, `docs/evidence/2026-12-06-rum26-w4-row/`;
-      the helper now resolves it, and the other three W4 rows, by registry selection, RUM33; open: engine start on a card)
-- [ ] Measured tunable for the form choice; W4 small-row forms as rows; remove private row selection
-- [ ] One routed-expert block declaration and execution for engine and helper: operand types, geometry, expert forms, layout and operations from the native graph
-- [ ] Resolve every helper operation through the native registry; remove name lookup, format capability lists and kernel switches (and rad0012's helper configure)
-- [ ] Shared selected-weight loading and residency (RUM14); the smallest generic binding for device-selected weight tables or externally owned weights
-- [ ] Replace private quantise, scatter, gather and reduce with native operations or shared rows where semantics match
-- [ ] DeepSeek hand-off types and layout from the graph
-- [ ] Reduce the hand-off patch to transport, ownership, placement and lifecycle hooks; delete the private execution path
+- [x] 2.5.0 matched baseline and handcrafted Flash-Next replay/release gate (#2241/#2246).
+- [ ] Remove block-FP8 expert weights completely: helper deletion #2280 done; rad0046 retirement awaits the three -bc quantiser parity/cutover gates. Keep E4M3 activations, scales and KV.
+- [x] W4NL64 many-row provider in libr2, ordinary selection and private many-row deletion (#2276/#2285); retain row-level Gate E evidence.
+- [ ] RUM25: measured W4 small forms/tunables, not slower than private control; remove remaining W4 dispatch.
+- [ ] W4, IQ8R and IQ2 use one native routed-expert block and declared operand, geometry, layout, scratch and device weight-table binding.
+- [ ] All helper operations use native registry selection by operation/geometry, not row name, format lists or private configuration; retire rad0012 and pins.
+- [ ] RUM14: native selected-weight loading and residency, no parallel discovery, size calculation or loading owner.
+- [ ] Replace redundant private quant/scatter/gather/reduce with shared rows or write the measured, semantics-based retained reason.
+- [ ] DeepSeek handoff type/layout comes from the graph; unknown combinations refuse by native eligibility before enqueue.
+- [ ] Reduce handoff to transport, ownership, placement and lifecycle hooks; delete duplicate execution and legacy reads, preserve exact-once.
 
 ## Detailed Solution & Technical Design
 
@@ -70,12 +68,7 @@ Library row contract (design review 2026-12-06): declare the exact shared moe_ge
 
 ## Acceptance Criteria
 
-- W4NL64, IQ8R and IQ2 run through the same native expert block and kernel selection.
-- An eligible improvement to a shared block, row, layout or loader is available to both roles without a helper change.
-- Unsupported declarations are refused by native eligibility, not a helper format list.
-- No private expert arithmetic dispatcher or duplicate loader remains; removed symbols are listed.
-- The four target models serve; Flash-Next matches the handcrafted baseline, end to end and per step.
-- Transport, exact-once ownership, numerics and lifecycle safety are unchanged.
+Shared native expert formats 2/3 -> 3/3, with W4 device-selected weights and no second helper executor/selector/loader. An eligible row/layout/loader improvement reaches both roles; unsupported combinations refuse natively. No private expert arithmetic launcher, hand-picked form threshold or format capability table. Four goal models serve, Flash-Next same-pin per-step and end-to-end no slower than handcrafted control, selected/issued-row and numerical proofs, unchanged transport/exact-once and rollback.
 
 ## Notes
 
@@ -118,3 +111,4 @@ What the helper still implements itself, with file and line and the native repla
 - 2026-12-05T23:39:51.614087+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
 - 2026-12-05T23:43:11.685347+00:00 (updated-by): Updated: section:description, section:detailed_solution
 - 2026-12-05T23:51:14.738398+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T13:23:35.528665+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria

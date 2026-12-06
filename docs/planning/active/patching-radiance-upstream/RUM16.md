@@ -19,23 +19,18 @@ Programme item. PRIMARY objectives (owner 2026-12-06): (1) use Radiance's own ex
 
 ## Steps
 
-Rule: prefer Radiance's documented extensions (kernel, architecture, quantiser, layout, lifecycle, tuning) over changing upstream source. Order (review in docs/evidence/2026-12-06-radiance-extension-review, section C1). Status 2026-12-07 (each line says what is merged and what is open):
-- [ ] 1. RUM26 with RUM25: shared W4 kernel rows and native execution; delete rad0046's block-FP8 weight path (keep had_quant_act_fp8)
-      Done: block-FP8 expert path deleted (#2280), W4 many-row forms are a libr2 moe_gemm_q row (#2276), had_quant_act_fp8 rows in libr4d-bc, libr2d-bc, libr3d-bc (#2270, 2298 and RUM32). Open: rad0046 retirement S3 (config cutover, built, needs on-card gate), S4 archive unchanged, S5 delete anchors (RUM32 step 1-2 close it).
-- [ ] 2. RUM26: native registry, declared operand binding and tuning; retire rad0012 and private selection
-      Done: helper W4 rows through the registry (#2285), ordered helper plugin lists (#2299). Open: rad0012 helper configure, name lookups and format capability lists (RUM26 steps 5-6), cost-based selection (RUM34).
-- [ ] 3. RUM14: shared selected-weight loading (not started in this stretch)
-- [ ] 4. RUM21: rad0054, rad0049, rad0051/0052/0053 kernel rows (RUM32 steps 6-8; not started, next after the libr3 deletions)
-- [ ] 5. RUM21: one collective provider for rad0017, 0021, 0024, 0032, 0033 (scoping read: R17a, all-reduce row; R17c overlap question queued; no change yet)
-- [ ] 6. RUM21: libr3 and libr2 source rewrites and registry wrappers
-      Done: long-rows MoE rewrite blocks deleted (#2282). Open: libr3 GEMM, attention, gemm_nt blocks (R11 slices S1-S4) wait for the libr3d A/B, which needs a release that ships upstream libr3d (#2306). libr3 is not deletable wholesale: 42 of 60 geometries only libr3 serves.
-- [ ] 7. RUM26 and RUM21: propose upstream hooks (routed-expert execution, heterogeneous ranks, KV layout)
-      Written: RUM34 (cost-based row selection), RUM35 (host KV tier mechanism and HostTierPolicy hook). Open: routed-expert execution and heterogeneous-rank hooks.
-- [ ] 8. RUM21: diagnostics and native tuning clean-up (not started)
-- [ ] 9. RUM20 and RUM21: serving lifecycle, planning and scheduler contraction on native facilities (not started; gated on 1-6)
-- [ ] 10. Optional capabilities only on demonstrated need (RUM15, RUM24 deferred)
-Alongside: RUM17 and RUM22 (four models serve: Qwen3.8-27B, Qwen3.6 iq8r and Qwen4 iq8r-df2 start and decode on 2050.6.0; DeepSeek blocked by MXFP4 weights the build does not serve and a four-R9700 requirement), RUM28 (the 2.5.0 prefill loss: the same-session bisect found document prefill level and cold TTFT about 2% higher from 2050.2.0, unattributed). RUM18, RUM23, RUM29, RUM30, RUM31 do not block. Two implementers: one owns shared helper execution and loading, the GPU one qualifies provider moves and keeps the baseline; never change one kernel family on both sides during an A/B.
-Next, in order: (a) release with upstream libr3d, 27B A/B of libr3 against libr3d-first; (b) libr3 deletions R11 plus attention, gemm_nt, gemm_nt_bias, moe_gemm_q; (c) rad0046 S3-S5; (d) step 4 kernel families; (e) step 5 collectives; (f) step 9.
+Rule: Radiance extensions and plugins first; the helper runs the engine's blocks and rows. One ABI change at a time, no duplicated selector, loading policy, shim or hand-set crossover. All completions need actual selected/issued rows, replay, speed and rollback evidence. Status as of 2026-12-07 is in docs/evidence/2026-12-07-rum16-reconciliation.
+- [ ] 1. RUM26/RUM25: finish W4 small-row and native block binding; the many-row provider is merged (#2276/#2285), and helper block-FP8 weights are deleted (#2280). Retire rad0046 only after -bc row card parity and real configuration selection.
+- [ ] 2. RUM26: IQ8R and IQ2 join W4 on operation/geometry registry selection; remove private pins/configuration and rad0012 only after equivalent native tunables.
+- [ ] 3. RUM14: one selected-weight materialiser, device tables and residency contract shared with the engine, not a second helper loader.
+- [ ] 4. RUM21/RUM32: rad0054 prefill, rad0049 page-4, rad0051/52/53 packed KV rows; keep the generic core capability/layout seams where necessary.
+- [ ] 5. RUM21: one parity-qualified native collective provider for rad0017/21/24/32/33.
+- [ ] 6. RUM21/RUM32: 17 libr3 and 2 libr2 active .rw files to zero, migrate named wrappers and every caller, no aliases. The long-rows blocks are gone (#2282); the GEMM, attention, gemm_nt and moe_gemm_q blocks wait for the libr3 against libr3d-first A/B on the release that ships libr3d (2050.7.0).
+- [ ] 7. RUM21/RUM35: propose missing generic core hooks; do not represent mechanism moved into another patch as an upstream retirement (RUM34 and RUM35 proposals are written).
+- [ ] 8. RUM21/RUM34: retire only unneeded diagnostics and tuning switches, with consumer searches and measured row costs.
+- [ ] 9. RUM20: contract serving plan, cache, admission and lifecycle onto native facts without parallel authorities or fingerprints.
+- [x] 10. Keep RUM15/RUM24 optional until a demonstrated need; optional features do not block completion.
+Alongside: RUM17/RUM22 serve all four models (three serve on 2050.6.0; DeepSeek is blocked); RUM28 owns performance recovery (same-session bisect: document prefill level, cold TTFT about 2% higher from 2050.2.0, unattributed). RUM33 supplies the qualification harness; RUM34 cost selection and RUM35 host-tier proposal do not replace the native-first delivery order.
 
 ## Detailed Solution & Technical Design
 
@@ -75,15 +70,11 @@ High coupling: rad0048–54 (219 anchors) depends on rad0025 ABI; schedule one A
 
 ## Acceptance Criteria
 
-Measures (baseline at 2.5.0, docs/evidence/radiance-patch-footprint; first-stage targets are conditional on each move proving eligible):
-- Upstream anchors in the standard composition 669 to 530, upstream files 94 to 72; all compositions 794 to 579 anchors, 103 to 73 files.
-- Upstream source rewrites in libr3 and libr2 (.rw files): 19 to 0 wherever a public extension gives the same function and speed.
-- Live helper expert formats on native blocks: 2 of 3 (IQ8R, IQ2) to 3 of 3.
-Also:
-- No upstream kernel or registry patch remains where the public extension contract can express the behaviour; every retained core change names the missing facility.
-- An improvement to a shared native block, kernel row, layout or loader reaches the helper with no helper change.
-- The four target models serve; Flash-Next no slower than its handcrafted baseline.
-- No new compatibility framework, duplicate selector, loader or scheduler, and no version or digest tracking.
+- Recomputed on the same five compositions: standard upstream anchors 669 -> at most 530 and files 94 -> at most 72; union 794 -> at most 579 and files 103 -> at most 73. Show each actual retired patch and created/removed lines; conditional targets are not an excuse to count projected savings.
+- Active libr3/libr2 .rw files 19 -> 0, with no lost fast row or duplicate renamed registry. Helper expert formats on the shared engine block 2/3 -> 3/3 (IQ8R, IQ2, W4).
+- No upstream kernel/registry patch retained where a supported provider can win; each surviving core patch names its needed native facility and upstream hook proposal or verified reason to stay.
+- All four models serve; Flash-Next same-pin A/B no slower than handcrafted control, output/issued-row parity, exact-once, native admission, safe rollback and full release Gate E.
+- No duplicate loader, scheduler, allocator, manifest or format selector; no hand-picked tuning constants, compatibility shims, version/digest cache fingerprints or new release gate.
 
 ## Notes
 
@@ -200,3 +191,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-05T23:39:41.454638+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-05T23:51:04.608023+00:00 (updated-by): Updated: section:steps
 - 2026-12-06T13:01:51.703027+00:00 (updated-by): Updated: section:steps
+- 2026-12-06T13:23:24.914582+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
