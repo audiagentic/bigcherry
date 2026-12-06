@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.2.0...bc-radiance-2050.3.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** scaffold the libr3d-bc IQ8R plugin (RUM32) ([#2284](https://github.com/audiagentic/bigcherry/issues/2284)) ([1aaf611](https://github.com/audiagentic/bigcherry/commit/1aaf61191c2badfa6249dcb55f2b399c2575946e))
+
 ## [2050.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.1.0...bc-radiance-2050.2.0) (2026-12-06)
 
 
