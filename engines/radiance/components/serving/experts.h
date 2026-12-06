@@ -182,6 +182,7 @@ struct OwnerPolicy {
     std::string heat, placement, formats;
     std::string shares;                    // R3_MOE_WORKER_SHARES text ("w0,w1,.."; "" = equal), parsed where the worker parsed it
     bool balance = false;
+    uint64_t engine_units = 0;             // RUM36: the hottest this many distinct units stay with the engine; helpers rank the rest
     std::vector<double> balance_speeds;    // two positive speeds; checked when balance is on
 };
 
