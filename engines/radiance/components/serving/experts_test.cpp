@@ -123,6 +123,54 @@ int main(int argc, char** argv) {
     assert(bc::experts::plan_owners(f, pols, archs, {20 * e, 20 * e, 14 * e}, &bigger_tail, &why));
     assert(bigger_tail.helpers[2].expert.size() == 14 && bigger_tail.unowned.size() == 10);
     assert(digest(bigger_tail) != digest(map));
+    // RUM36 engine-first reservation, max-count heat (the shipped form): the engine keeps the hottest N distinct units; the
+    // helpers rank the rest, so the owned set shrinks to what is left. Neutral where nothing is idle: the same unit counts as
+    // the helper-first plan, with the tail still on the coldest.
+    {
+        auto count_of = [](uint32_t l, uint32_t x) { return (x * 7 + l * 3) % 16 + 1; };
+        auto counts_of = [&](const std::vector<std::pair<uint32_t, uint32_t>>& v) {
+            std::vector<uint32_t> c;
+            for (const auto& [l, x] : v) c.push_back(count_of(l, x));
+            return c;
+        };
+        std::vector<uint32_t> keys(128 * 16, 0);
+        for (uint32_t l = 0; l < 4; ++l)
+            for (uint32_t x = 0; x < 16; ++x) keys[l * 16 + x] = 16 - count_of(l, x);
+        const auto path = root / "owners.engine-first";
+        {
+            std::ofstream h(path, std::ios::binary);
+            h.write(reinterpret_cast<const char*>(keys.data()), static_cast<std::streamsize>(keys.size() * 4));
+        }
+        auto reserved = pols;
+        for (auto& p : reserved) { p.heat = path.string(); p.engine_units = 14; }
+        auto helper_first = reserved;
+        for (auto& p : helper_first) p.engine_units = 0;
+        bc::experts::OwnerMap first, engine;
+        assert(bc::experts::plan_owners(f, helper_first, archs, {20 * e, 20 * e, 10 * e}, &first, &why));
+        assert(bc::experts::plan_owners(f, reserved, archs, {20 * e, 20 * e, 10 * e}, &engine, &why));
+        // Neutral: the same counts of owned and unowned units; the reservation only changes which units they are.
+        for (int h = 0; h < 3; ++h) assert(engine.helpers[h].expert.size() == first.helpers[h].expert.size());
+        assert(engine.unowned.size() == 14 && first.unowned.size() == 14);
+        uint32_t owned_max = 0, unowned_min = 99, tail_max = 0, heads_min = 99;
+        for (int h = 0; h < 3; ++h)
+            for (uint32_t c : counts_of(engine.helpers[h].expert)) {
+                owned_max = std::max(owned_max, c);
+                if (h == 2) tail_max = std::max(tail_max, c); else heads_min = std::min(heads_min, c);
+            }
+        for (uint32_t c : counts_of(engine.unowned)) unowned_min = std::min(unowned_min, c);
+        assert(unowned_min >= owned_max);   // the engine kept the hottest
+        assert(tail_max <= heads_min);      // the slow tail still takes the coldest of the remainder
+        // Helper-first left the engine a middle band (the tail takes the coldest, the heads the hottest); engine-first keeps the hottest.
+        assert(engine.unowned != first.unowned);
+        // Every helper's own selection, as it runs it from the same policy, is exactly its part of the map.
+        uint64_t b3[3] = {20 * e, 20 * e, 10 * e};
+        for (uint32_t h = 0; h < 3; ++h) {
+            bc::experts::Owned own;
+            assert(bc::experts::select_owned(f, reserved[h], archs[h], true, {}, b3, h, 3, &own));
+            assert(own.expert == engine.helpers[h].expert);
+        }
+        assert(digest(engine) != digest(first));
+    }
     // The tail card runs only w4nl64; an iq8r-only formats list for it is refused, naming the helper.
     auto refused = pols;
     refused[2].formats = "iq8r";
