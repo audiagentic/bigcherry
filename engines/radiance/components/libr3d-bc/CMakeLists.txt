@@ -6,14 +6,18 @@ rad_plugin_defaults()
 
 set(RADIANCE_SRC "" CACHE PATH "radiance source tree for native libr3d units")
 if(NOT EXISTS "${RADIANCE_SRC}/libr3d/r3dh_gemm_i8a8.hip" OR
-   NOT EXISTS "${RADIANCE_SRC}/libr3d/r3dh_i8_layout.cpp")
+   NOT EXISTS "${RADIANCE_SRC}/libr3d/r3dh_i8_layout.cpp" OR
+   NOT EXISTS "${RADIANCE_SRC}/libr3d/r3d_had_quant.hip" OR
+   NOT EXISTS "${RADIANCE_SRC}/libr3d/r3d_shapes.cpp")
   message(FATAL_ERROR "libr3d-bc: -DRADIANCE_SRC must name a radiance source tree with native IQ8R units")
 endif()
 set(r3d "${RADIANCE_SRC}/libr3d")
 
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp"
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
+              "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${RADIANCE_SRC}/kernelcommon ${CMAKE_CURRENT_SOURCE_DIR})
 # HIP instantiates weak kernel-template symbols with public visibility despite
