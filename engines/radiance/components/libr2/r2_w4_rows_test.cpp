@@ -324,7 +324,9 @@ int main() {
 
     RadArgs a9 = make_args(p, Spec{});
     a9.n_t = 9;
-    check(r2_w4::validate(&a9, &g) == RAD_E_INVAL, "schema: a nine-operand RadArgs is refused (RAD_E_INVAL)");
+    check(r2_w4::validate(&a9, &g) == RAD_OK, "schema: the trailing split operand may be left off");
+    a9.n_t = 8;
+    check(r2_w4::validate(&a9, &g) == RAD_E_INVAL, "schema: a missing required operand is refused (RAD_E_INVAL)");
 
     // ---- dtype admission: exactly w4nl64a8h
     check(geom(p, &g) == RAD_OK, "dtype: w4nl64a8h admitted");
