@@ -237,7 +237,7 @@ manifest = "/spec/processes/helper_common/runtime/queue_warm"
 default = ""
 status = "diagnostic"
 summary = "RAD06 replay-sweep harness only: print a sum_abs checksum instead of running the CPU reference (r3_moe_worker --replay-sweep); never set while serving"
-activation = "R3_MOE_SWEEP_FAST"
+activation = "sweep_sum layer"
 manifest = "/spec/experiment/diagnostics/kernels/sweep_fast"
 
 [setting.R3_MOE_WORKER_CAPTURE]

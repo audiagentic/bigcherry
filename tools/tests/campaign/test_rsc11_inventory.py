@@ -39,7 +39,7 @@ def explained(*, engines=(BDFS[0], BDFS[1]), helpers=(BDFS[2],), facts=None):
             "bdf": bdf, "hip_ordinal": gpu.get("hip_ordinal"),
             "arch": gpu.get("arch"), "budget_mib": 30000,
             "plugin_file": arch.plugin, "formats": list(arch.formats),
-            "rows_kernel": arch.rows_kernel, "placement": "head", "share": 1,
+            "placement": "head", "share": 1,
         })
     return {
         "facts": facts,
