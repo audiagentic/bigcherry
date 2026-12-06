@@ -23,7 +23,7 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 - [ ] 2b. Retire libr3d-bc's IQ8R wide row once slice 2 (the whole IQ8R `gemm_nt_q`/`moe_gemm_q` family moves to libr3d, one stored form in every band) is decided: needs a gfx1100 engine window; the 2-16 and 17-64 row ratios above 1 must be fixed or accepted with a measured end-to-end no-regression. Until then a configuration listing libr3d-bc lists libr3d and libr3 after it (test_libr3d_bc_skeleton).
 - [ ] 2. libr3d-bc Hadamard FP8 registered (#2298), IQ8R wide row (#2293): qualify on gfx1100; do not insert its IQ8R ahead of libr3 for 27B without a measured win.
 - [ ] 3. Card-free per-config native libr3d rows and layout matrix; confirm actual stored-weight compatibility and output parity before selection.
-- [ ] 4. Move dense, quantised GEMM and GDN onto pristine libr3d (shipped by the release since 2050.7.0) plus owned overrides when faster; no duplicate native body.
+- [ ] 4. Move dense, quantised GEMM and GDN onto pristine libr3d (shipped by the release since 2050.7.0) plus owned overrides when faster; no duplicate native body. Slice 1 (the six bf16 gemm and attention rows) measured and dropped 2026-12-07 (docs/evidence/2026-12-07-libr3d-handoff-slice1): the rows stay in libr3 and libr3d stays unlisted in serving configs. Reopen only with per-op ordering that leaves libr3_generic bands alone and a Flash-Next and Qwen4 no-regression arm (decode, KLD against a stock reference).
 - [ ] 5. Qualify native all_reduce mixed-card ranks; replace old collectives only after exact parity.
 - [ ] 6. rad0054 FP8 prefill products as qualified owned rows.
 - [ ] 7. rad0049 page-4 attention as qualified owned rows and callbacks.
@@ -68,6 +68,8 @@ Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream
 
 
 2026-12-06 measurement (docs/evidence/2026-12-06-rum32-libr3d-iq8r): on one XTX with the production 27B IQ8R weights, native libr3d is equal at decode (1-16 rows) and 19.8% faster at 17+ rows; libr3 is faster in 15 of 54 narrow geometries (small N or long K, 19-62%). Plan: list libr3d for IQ8R after per-rank qualification; keep a narrow K-parallel override only through an upstream-body hook (owner: possible patch) or a kernel of our own. Libr3 rewrite classes (136 blocks): 45 MXFP4 (default forms still serve the q4bc drafter), 22 on our own rad0017/rad0051 files (fold in), 19 selftest cases, 50 real kernel edits (moe 23, i8a8 12, switches 7, logits 4, other 4). Deleted: switched-off MXFP4 forms and the unused bc-gfx12 library.
+
+2026-12-07 slice 1 result (docs/evidence/2026-12-07-libr3d-handoff-slice1): listing libr3d before libr3_generic displaces 40 to 49 generic bands per model; on Qwen4 the output is wrong over a stretch of a long document (KLD up to 14.9, top-1 0.918), on Flash-Next decode is 8% slower, and the six rows served by libr3d are slower still on Flash-Next. With the six rows kept in libr3 and libr3d after the generic library the control is reproduced exactly (Qwen4 KLD 1e-7, top-1 1.0; Flash-Next 112.6 against 112-115 tok/s). The libr3d rows that displace generic bands are not identified and not reported upstream because no serving config lists libr3d.
 
 ## Change Log
 
