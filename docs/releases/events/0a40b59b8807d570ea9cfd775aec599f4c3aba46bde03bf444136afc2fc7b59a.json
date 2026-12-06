@@ -1,0 +1,12 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261206_005344_tests-no-longer-leave-build-lo_5756",
+  "files": [
+    "tools/tests/campaign/test_build_flip.py",
+    "tools/tests/campaign/test_campaign_build_flip.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The build command tests now use their own temporary work root; they were writing log folders into the real work root's build-logs on every run.",
+  "timestamp-utc": "2026-12-06T00:53:44.418385Z",
+  "user-summary-candidate": "Tests no longer leave build logs in the real work folder."
+}
