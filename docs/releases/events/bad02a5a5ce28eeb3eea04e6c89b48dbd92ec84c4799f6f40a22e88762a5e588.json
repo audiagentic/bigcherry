@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261206_010943_completed-the-radiance-250-b_3670",
+  "files": [
+    "docs/planning/completed/patching-radiance-upstream/RUM27.md"
+  ],
+  "plan-item-ids": [
+    "RUM27"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM27 closed: the re-fitted diagnostics rad0077, rad0086 and rad0090 build on Radiance 2.5.0; open findings have owning items.",
+  "timestamp-utc": "2026-12-06T01:09:43.118359Z",
+  "user-summary-candidate": "Completed the Radiance 2.5.0 bump."
+}
