@@ -212,8 +212,8 @@ PATCHES = (
         _replace("b16-fold-shape",
                  "  const long long rowe = i4r ? hd + 4 : hd * 3 / 2 + 4;\n",
                  """  if (b16 && (hd != 256 || (bs != 4 && bs != 16))) return R4D_NO(RAD_E_SHAPE);
-  const long long rowe = rad_kv_group_row_elems(layout, kv->dtype, hd);
-""", "rad_kv_group_row_elems(layout, kv->dtype, hd)"),
+  const long long rowe = bc_kv_group_row_elems(layout, kv->dtype, hd);
+""", "bc_kv_group_row_elems(layout, kv->dtype, hd)"),
         _before("b16-fold-launch", "  if (!streamed)\n    return i4r ? qk_body<QK_KV_I4R>",
                 """  if (layout == RAD_KVQ_B16F8) return qk_body<QK_KV_NONE, RAD_KVQ_B16F8>(args, stream, kvs);
   if (layout == RAD_KVQ_B16I8) return qk_body<QK_KV_NONE, RAD_KVQ_B16I8>(args, stream, kvs);
@@ -429,7 +429,7 @@ static RadOpdDesc r4d_kv_storage_operand(const RadParam* p, int n_p, uint32_t na
     const RadKVLayout layout = rad_kvq_from_name(r4d_pgets(p, n_p, "kv_dtype"));
     if (layout == RAD_KVQ_NONE)
         return opd(native_dtype, blocks, heads, page, rad_kv_row_elems(native_dtype, hd));
-    return opd(RAD_U8, blocks, heads, page, rad_kv_group_row_elems(layout, RAD_U8, hd));
+    return opd(RAD_U8, blocks, heads, page, bc_kv_group_row_elems(layout, RAD_U8, hd));
 #endif
 }
 
@@ -546,7 +546,7 @@ _Q4_B16_TEST = r"""TEST(qwen4exp_packed_b16_e4m3_and_i8_keep_mtp_and_qsa_caches_
         CHECK_EQ(cache.dtype, (uint32_t)RAD_U8);
         CHECK_EQ(cache.head_dim, 256);
         CHECK_EQ(cache.n_head_kv, 2);
-        CHECK_EQ(rad_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim),
+        CHECK_EQ(bc_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim),
                  layout == RAD_KVQ_B16F8 ? 768 : 784);
         CHECK_EQ(b.kv_groups[model.kv_qsa_bkey - 1].d.kv_layout, (RadKVLayout)RAD_KVQ_NONE);
         CHECK_EQ(b.kv_groups[model.kv_qsa_bkey - 1].d.dtype, (uint32_t)RAD_BF16);

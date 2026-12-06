@@ -180,10 +180,10 @@ PATCHES = (
         _edit("host-row-size", """    return kvq == 5 ? head_dim * 3 / 2 + 4 : kvq == 4 ? head_dim + 4 : kvq == 3 ? 2 * head_dim + 4
          : kvq == 2 ? 22 * head_dim / 16 : kvq == 1 ? 25 * head_dim / 16 : 2 * head_dim;""",
               """    const auto layout = selftest_packed_kv(kvq);
-    if (layout != RAD_KVQ_NONE) return rad_kv_group_row_elems(layout, RAD_U8, head_dim);
+    if (layout != RAD_KVQ_NONE) return bc_kv_group_row_elems(layout, RAD_U8, head_dim);
     return kvq == 5 ? head_dim * 3 / 2 + 4 : kvq == 4 ? head_dim + 4
          : kvq == 3 ? 2 * head_dim + 4 : 2 * head_dim;""",
-              "return rad_kv_group_row_elems(layout, RAD_U8, head_dim);"),
+              "return bc_kv_group_row_elems(layout, RAD_U8, head_dim);"),
         _edit("host-layout-selector", """         : !std::strcmp(kv_dtype, "i6r") ? 5 : 0;""",
               """         : !std::strcmp(kv_dtype, "i6r") ? 5 : !std::strcmp(kv_dtype, "bf16_fp8") ? 6
          : !std::strcmp(kv_dtype, "bf16_i8") ? 7 : 0;""", 'std::strcmp(kv_dtype, "bf16_i8") ? 7'),
@@ -224,8 +224,8 @@ PATCHES = (
               'PS("kv_dtype", selftest_packed_kv(kvq) != RAD_KVQ_NONE'),
         _edit("scratch-packed-row", """                           : !std::strcmp(kvs, "i6r") ? 3 * hd / 2 + 4 : 2 * hd;
 """, """                           : !std::strcmp(kvs, "i6r") ? 3 * hd / 2 + 4
-                           : !std::strcmp(kvs, "b16f8") ? rad_kv_group_row_elems(RAD_KVQ_B16F8, RAD_U8, hd)
-                           : !std::strcmp(kvs, "b16i8") ? rad_kv_group_row_elems(RAD_KVQ_B16I8, RAD_U8, hd) : 2 * hd;
+                           : !std::strcmp(kvs, "b16f8") ? bc_kv_group_row_elems(RAD_KVQ_B16F8, RAD_U8, hd)
+                           : !std::strcmp(kvs, "b16i8") ? bc_kv_group_row_elems(RAD_KVQ_B16I8, RAD_U8, hd) : 2 * hd;
         const char* const packed = !std::strcmp(kvs, "b16f8") ? "bf16_fp8"
                                  : !std::strcmp(kvs, "b16i8") ? "bf16_i8" : nullptr;
 """, 'const char* const packed = !std::strcmp(kvs, "b16f8")'),
@@ -259,8 +259,8 @@ PATCHES = (
 #include <string.h>
 
 int main(void) {
-    assert(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_F8E4M3, 256) == 512);
-    assert(rad_kv_group_row_elems(RAD_KVQ_NONE, RAD_I8, 256) == 516);
+    assert(bc_kv_group_row_elems(RAD_KVQ_NONE, RAD_F8E4M3, 256) == 512);
+    assert(bc_kv_group_row_elems(RAD_KVQ_NONE, RAD_I8, 256) == 516);
     struct Case {
         RadKVLayout layout;
         const char* name;
@@ -278,9 +278,9 @@ int main(void) {
         assert(d->row16 * 16 == c->row && d->value16 * 16 == c->value);
         assert(d->key_scale16 * 16 == c->key_scale && d->value_scale16 * 16 == c->value_scale);
         assert(d->scale_group == c->group);
-        assert(rad_kv_group_row_elems(c->layout, RAD_U8, 256) == c->row);
-        assert(!rad_kv_group_row_elems(c->layout, RAD_I8, 256));
-        assert(!rad_kv_group_row_elems(c->layout, RAD_U8, 255));
+        assert(bc_kv_group_row_elems(c->layout, RAD_U8, 256) == c->row);
+        assert(!bc_kv_group_row_elems(c->layout, RAD_I8, 256));
+        assert(!bc_kv_group_row_elems(c->layout, RAD_U8, 255));
     }
     assert(!rad_kvq_desc(RAD_KVQ_COUNT));
     assert(rad_kvq_from_name("i8") == RAD_KVQ_NONE);

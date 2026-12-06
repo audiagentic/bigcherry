@@ -744,9 +744,9 @@ BC_B16_QSA_ROWS(K6V4, k6v4, "int6 K, int4 V with FP16 scales")
         const auto* row = rad_kvq_desc(layout);""",
         ),
         _edit('packed-gqa12-extent',
-              """        CHECK_EQ(rad_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim),
+              """        CHECK_EQ(bc_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim),
                  layout == RAD_KVQ_B16F8 ? 768 : 784);""",
-              '        CHECK_EQ(rad_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim), 16 * row->row16);',
+              '        CHECK_EQ(bc_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim), 16 * row->row16);',
         ),
     )),
 )

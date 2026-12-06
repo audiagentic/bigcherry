@@ -69,7 +69,7 @@ inline bool packed_kv_group_supported(const RadKVGroupDecl& d) {
  * or overflowing declarations cannot produce a usable pool plan. */
 inline int64_t packed_kv_block_bytes(const RadKVGroupDecl& d, int64_t page, int64_t layers) {
     if (!packed_kv_group_supported(d) || (page != 4 && page != 16) || layers <= 0) return 0;
-    const int64_t per_head = page * rad_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);
+    const int64_t per_head = page * bc_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);
     if (per_head <= 0 || d.n_head_kv > INT64_MAX / per_head) return 0;
     const int64_t per_layer = per_head * d.n_head_kv;
     return layers <= INT64_MAX / per_layer ? per_layer * layers : 0;
@@ -383,7 +383,7 @@ PATCHES = (
     )),
     FilePatch(path="core/runtime/kvbind.cpp", language="none", edits=(
         _replace("b16-bind-row", '            b.shape[3] = rad_kv_row_elems(d.dtype, d.head_dim);',
-                 '            b.shape[3] = rad_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);'),
+                 '            b.shape[3] = bc_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);'),
     )),
     FilePatch(path="core/kvstream/bringup.cpp", language="none", edits=(
         _replace("b16-stream-refusal", _STREAM, _STREAM_GUARD + _STREAM),
