@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261206_010406_planned-the-move-to-native-ker_9977",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM32.md"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New plan item RUM32: native kernel libraries stay unpatched and BigCherry kernels live in an override library listed ahead, on every card family.",
+  "timestamp-utc": "2026-12-06T01:04:06.170158Z",
+  "user-summary-candidate": "Planned the move to native kernel libraries with our kernels layered ahead."
+}
