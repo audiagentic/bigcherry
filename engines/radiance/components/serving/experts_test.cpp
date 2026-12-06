@@ -97,7 +97,7 @@ int main(int argc, char** argv) {
         p.balance_speeds = {1.0, 1.0};
         return p;
     };
-    const std::vector<bc::experts::OwnerPolicy> pols = {policy("w4nl64,iq8r"), policy("w4nl64,iq8r"),
+    const std::vector<bc::experts::OwnerPolicy> pols = {policy("w4nl64,iq2_xxs"), policy("w4nl64,iq2_xxs"),
                                                         policy("w4nl64")};
     const std::vector<std::string> archs = {"gfx1100", "gfx1100", "gfx1030"};
     const uint64_t e = 25344;

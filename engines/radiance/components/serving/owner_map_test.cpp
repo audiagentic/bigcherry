@@ -99,7 +99,7 @@ int main(int, char**) {
         p.balance_speeds = {1.0, 1.0};
         return p;
     };
-    const std::vector<bc::experts::OwnerPolicy> hand = {policy("w4nl64,iq8r"), policy("w4nl64,iq8r"), policy("w4nl64")};
+    const std::vector<bc::experts::OwnerPolicy> hand = {policy("w4nl64,iq2_xxs"), policy("w4nl64,iq2_xxs"), policy("w4nl64")};
     const std::vector<std::string> archs = {"gfx1100", "gfx1100", "gfx1030"};
     const std::vector<uint64_t> budgets = {10ull << 20, 10ull << 20, 5ull << 20};
     bc::experts::OwnerMap planned;
@@ -277,7 +277,7 @@ int main(int, char**) {
         bc::experts::OwnerPolicy hb;
         hb.heat = heat.string();
         hb.placement = "roundrobin";
-        hb.formats = "w4nl64,iq8r";
+        hb.formats = "w4nl64,iq2_xxs";
         hb.shares = "1,1";
         hb.balance = true;
         hb.balance_speeds = {2.0, 1.0};
