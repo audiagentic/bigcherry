@@ -162,7 +162,7 @@ static void test_cross_arch_eligibility_matrix() {
     in.heat={5,4,0,3,2,0,90,80,200};
     in.devices={{30},{30},{20}}; // gfx1100, gfx1100, gfx1030
     in.allowed.assign(9,{1,1,1});
-    // fp8_e4m3_block: gfx1100 can execute, gfx1030 cannot.
+    // iq2_xxs: gfx1100 can execute, gfx1030 cannot.
     for (size_t i: {size_t(0),size_t(3)})
         in.allowed[i][2]=0;
     // Engine-owned expert is not part of the helper transaction, even if hot.

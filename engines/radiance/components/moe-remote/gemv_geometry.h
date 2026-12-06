@@ -1,8 +1,7 @@
 #pragma once
 
 // Host-only GEMV LDS geometry and pre-launch eligibility, independent of HIP.
-// This mirrors the compiled staging layouts in moe_lane_gemm.h and
-// bc-gfx12/bc_moe_gemv.hip. It does not change kernel dispatch by itself.
+// This mirrors the compiled staging layouts in moe_lane_gemm.h. It does not change kernel dispatch by itself.
 #include <algorithm>
 #include <cstdint>
 #include <limits>
@@ -11,15 +10,8 @@
 namespace r3_moe_gpu::gemv_geometry {
 
 enum class Variant {
-    GenericFp8,       // lane_moe_gemv<TOKEN, true>
-    GenericW4,        // lane_moe_gemv<TOKEN, false>
-    WideFp8,          // lane_moe_gemv_wide<TOKEN>
-    H2Fp8R1,          // lane_moe_gemv_h2<TOKEN, 1>
-    H2Fp8R2,          // lane_moe_gemv_h2<TOKEN, 2>
-    H2Fp8R4,          // lane_moe_gemv_h2<TOKEN, 4>
+    GenericW4,        // lane_moe_gemv<TOKEN>
     W4H2,             // lane_moe_gemv_w4h2<TOKEN>
-    MultiRowFp8R4,    // lane_moe_gemv_mr<TOKEN>, kMrRows=4
-    Gfx12Fp8R2,       // bc-gfx12 moe_gemv_fp8_h2<TOKEN>, kRows=2
 };
 
 enum class Reason {
@@ -86,43 +78,25 @@ inline Geometry required_lds_bytes(Variant variant, uint32_t k, uint32_t group) 
     if (k % group) return Refuse{Reason::MisalignedK};
 
     uint32_t rows = 1, planes = 1, activation_bytes_per_element = sizeof(float);
-    uint32_t static_bytes = sizeof(uint32_t);  // sh_e in generic, wide and W4H2
+    uint32_t static_bytes = sizeof(uint32_t);  // sh_e
     bool has_scales = false;
     switch (variant) {
-        case Variant::GenericFp8:
         case Variant::GenericW4:
             break;
-        case Variant::WideFp8:
-            planes = 4;
-            break;
-        case Variant::H2Fp8R1:
-            rows = 1; planes = 2; activation_bytes_per_element = sizeof(uint16_t);
-            static_bytes = 2 * sizeof(uint32_t); has_scales = true; break;
-        case Variant::H2Fp8R2:
-        case Variant::Gfx12Fp8R2:
-            rows = 2; planes = 2; activation_bytes_per_element = sizeof(uint16_t);
-            static_bytes = 2 * sizeof(uint32_t); has_scales = true; break;
-        case Variant::H2Fp8R4:
-            rows = 4; planes = 2; activation_bytes_per_element = sizeof(uint16_t);
-            static_bytes = 2 * sizeof(uint32_t); has_scales = true; break;
         case Variant::W4H2:
             activation_bytes_per_element = sizeof(uint16_t);
             has_scales = true;
             break;
-        case Variant::MultiRowFp8R4:
-            rows = 4; planes = 4; static_bytes = 0; break;
         default:
             return Refuse{Reason::UnsupportedVariant};
     }
     // All vector-LDS kernels have aligned K-dependent row strides. The
     // generic scalar variant still uses the same activation group contract.
-    const uint32_t vector_alignment = (planes > 1 || variant == Variant::W4H2)
+    const uint32_t vector_alignment = variant == Variant::W4H2
         ? detail::kVectorBytes : alignof(float);
     if ((static_cast<uint64_t>(k) * activation_bytes_per_element) % vector_alignment)
         return Refuse{Reason::MisalignedK};
-    if ((variant == Variant::GenericW4 || variant == Variant::W4H2) &&
-        (k % detail::kW4WeightGroup))
-        return Refuse{Reason::MisalignedK};
+    if (k % detail::kW4WeightGroup) return Refuse{Reason::MisalignedK};
 
     uint64_t row_activation = 0, row_scales = 0, activation = 0, scales = 0;
     uint64_t scale_offset = 0, dynamic = 0, total = 0;
@@ -156,28 +130,11 @@ inline Geometry required_lds_bytes(Variant variant, uint32_t k, uint32_t group) 
 // The preference order is the production launch order; use one testable
 // contract for it and for the HIP dispatcher.
 struct Preferences {
-    bool fp8;
     bool w4h2;
-    bool multi_row;
-    uint32_t h2_rows;
-    bool wide;
 };
 inline Variant preferred_variant(const Preferences& p, uint32_t k0, uint32_t k1) {
-    if (!p.fp8)
-        return p.w4h2 && !(k0 % detail::kW4WeightGroup) &&
-               !(k1 % detail::kW4WeightGroup) ? Variant::W4H2 : Variant::GenericW4;
-    if (p.multi_row && !(k0 % detail::kVectorBytes) && !(k1 % detail::kVectorBytes))
-        return Variant::MultiRowFp8R4;
-    if (!(k0 % detail::kVectorBytes) && !(k1 % detail::kVectorBytes)) {
-        switch (p.h2_rows) {
-            case 4: return Variant::H2Fp8R4;
-            case 2: return Variant::H2Fp8R2;
-            case 1: return Variant::H2Fp8R1;
-            default: break;
-        }
-        if (p.wide) return Variant::WideFp8;
-    }
-    return Variant::GenericFp8;
+    return p.w4h2 && !(k0 % detail::kW4WeightGroup) &&
+           !(k1 % detail::kW4WeightGroup) ? Variant::W4H2 : Variant::GenericW4;
 }
 
 struct Capabilities {

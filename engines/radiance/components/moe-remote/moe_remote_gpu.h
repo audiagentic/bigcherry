@@ -33,14 +33,8 @@ public:
     template <bool TOKEN>
     static const void* gemv_function(GemvVariant variant) {
         switch (variant) {
-            case GemvVariant::GenericFp8: return (const void*)lane_moe_gemv<TOKEN, true>;
-            case GemvVariant::GenericW4: return (const void*)lane_moe_gemv<TOKEN, false>;
-            case GemvVariant::WideFp8: return (const void*)lane_moe_gemv_wide<TOKEN>;
-            case GemvVariant::H2Fp8R1: return (const void*)lane_moe_gemv_h2<TOKEN, 1>;
-            case GemvVariant::H2Fp8R2: return (const void*)lane_moe_gemv_h2<TOKEN, 2>;
-            case GemvVariant::H2Fp8R4: return (const void*)lane_moe_gemv_h2<TOKEN, 4>;
+            case GemvVariant::GenericW4: return (const void*)lane_moe_gemv<TOKEN>;
             case GemvVariant::W4H2: return (const void*)lane_moe_gemv_w4h2<TOKEN>;
-            case GemvVariant::MultiRowFp8R4: return (const void*)lane_moe_gemv_mr<TOKEN>;
             default: return nullptr;
         }
     }
@@ -82,10 +76,7 @@ public:
     template <bool TOKEN>
     GemvChoice select_gemv(bool requested, uint32_t k0, uint32_t k1,
                            uint32_t group) const {
-        const auto preferences = gemv_geometry::Preferences{
-            weight_format_ == MOE_FMT_FP8_E4M3_BLOCK,
-            r3_serving::settings().gemv_w4h2, gemv_mr_,
-            gemv_h2_ > 0 ? (uint32_t)gemv_h2_ : 0u, gemv_wide_};
+        const auto preferences = gemv_geometry::Preferences{r3_serving::settings().gemv_w4h2};
         return select_gemv<TOKEN>(requested, k0, k1, group,
             gemv_geometry::preferred_variant(preferences, k0, k1));
     }
@@ -105,32 +96,8 @@ public:
                 hipLaunchKernelGGL((lane_moe_gemv_w4h2<TOKEN>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
                                    scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
                 break;
-            case GemvVariant::MultiRowFp8R4:
-                hipLaunchKernelGGL((lane_moe_gemv_mr<TOKEN>), dim3(experts(), (std::max(n0, n1) + kMrTile - 1) / kMrTile), dim3(256), lds, stream, aq, as, sorted, off, top_k, code0,
-                                   scale0, code1, scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch);
-                break;
-            case GemvVariant::H2Fp8R4:
-                hipLaunchKernelGGL((lane_moe_gemv_h2<TOKEN, 4>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            case GemvVariant::H2Fp8R2:
-                hipLaunchKernelGGL((lane_moe_gemv_h2<TOKEN, 2>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            case GemvVariant::H2Fp8R1:
-                hipLaunchKernelGGL((lane_moe_gemv_h2<TOKEN, 1>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            case GemvVariant::WideFp8:
-                hipLaunchKernelGGL((lane_moe_gemv_wide<TOKEN>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
-            case GemvVariant::GenericFp8:
-                hipLaunchKernelGGL((lane_moe_gemv<TOKEN, true>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
-                                   scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
-                break;
             case GemvVariant::GenericW4:
-                hipLaunchKernelGGL((lane_moe_gemv<TOKEN, false>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
+                hipLaunchKernelGGL((lane_moe_gemv<TOKEN>), grid, dim3(256), lds, stream, aq, as, sorted, off, top_k, code0, scale0, code1,
                                    scale1, n0, n1, k0, k1, a_stride, out_stride, out, part_pitch, lane_shape_);
                 break;
             default: return -EINVAL;
@@ -145,9 +112,7 @@ public:
      * kernels are built for (per-token scratch, the GEMV's LDS row, whole 16-byte activation pieces) and copied to the device. */
     r3::moe_shm::LayoutShape shape_{};
     LaneShape lane_shape_{};              /* what the lane kernels are launched with (RCS05: an argument, not a device global) */
-    /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared; FP8 block-scaled
-     * switches to radiance's fp8a8 grouped GEMM and the plain quantisers, reads the container's planes as they are (that kernel's
-     * layout is the checkpoint's own row-major bytes) and takes the grouped GEMM for decode too (no FP8 GEMV yet). */
+    /* The expert weight format the worker serves (the backend contract's MOE_FMT_*). W4NL64 is what open() prepared. */
     /* Formats served by radiance's own expert block (native_helper_executor.h) rather than the private lane kernels. */
     bool native_format() const { return weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R; }
     bool set_weight_format(uint32_t fmt) {
@@ -171,26 +136,8 @@ public:
             weight_format_ = fmt;
             return true;
         }
-        if (fmt != MOE_FMT_FP8_E4M3_BLOCK) {
-            std::fprintf(stderr, "r3_moe_worker: no kernels for weight format %u\n", fmt);
-            return false;
-        }
-        if (!moe_fp8_ || !moe_fp8_->layout || !quant_plain_ || !gated_plain_) {
-            std::fprintf(stderr, "r3_moe_worker: installed libr4d lacks the fp8a8 grouped GEMM or the plain quantiser rows\n");
-            return false;
-        }
-        weight_format_ = fmt;
-        dtype_ = "fp8a8";   // the decode GEMV (R3_MOE_WORKER_GEMV, default on) now has an FP8 form
-        moe_ = moe_fp8_;
-        had_quant_ = quant_plain_;
-        gated_quant_ = gated_plain_;
-        gemv_debug_ = false;   // the grouped-GEMM-vs-GEMV debug comparison is W4-only
-        /* Large-lane steps of up to 32 rows take the FP8 GEMV too: with the wide kernel (below) 32 rows is +60-70% engine decode at 6 streams
-         * over 16 (35B stream A/B); with the old kernel 32 rows was worse. R3_MOE_WORKER_GEMV_LARGE_ROWS still overrides. */
-        gemv_wide_ = gemv_wide_env_ < 0 ? true : gemv_wide_env_ > 0;
-        gemv_h2_ = gemv_h2_env_ < 0 ? 2 : gemv_h2_env_;   /* FP8 default: packed f16 dot products, two rows a block */
-        if (gemv_h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_H2 on - packed f16 dot products in the FP8 decode GEMV, %d row(s) a block\n", gemv_h2_);
-        return !shape_.hidden || set_shape(shape_);
+        std::fprintf(stderr, "r3_moe_worker: no kernels for weight format %u\n", fmt);
+        return false;
     }
     /* The engine width of the segment this runner serves (Header::rank_count), checked on every request at the lane boundary. */
     bool set_engine_world(uint32_t world, uint32_t helpers) {
@@ -261,12 +208,7 @@ public:
 
     bool open() {
         const auto& conf = r3_serving::settings();
-        gemv_h2_env_ = (int)conf.gemv_h2;
         gemv_w4h2_ = conf.gemv_w4h2;
-        gemv_mr_ = conf.gemv_mr;
-        if (gemv_mr_)
-            std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_MR on - the FP8 decode GEMV batches an expert's rows\n");
-        gemv_wide_env_ = conf.gemv_wide ? 1 : 0;
         gemv_debug_ = conf.gemv == 2;
         gemv_ = conf.gemv == 1;
         gemv_large_rows_ = conf.handoff.gemv_large_rows;
@@ -1000,7 +942,7 @@ public:
             /* the plugin's gated quantiser in a lane kernel that stops at the request's route count (moe_lane_quant.h): the
              * plugin's form quantises every row of the lane's capacity. Read each call so a replay can compare. */
             const bool lane_quant = r3_serving::settings().lane_quant &&
-                                    (gated_quant_ == gated_had_ || gated_quant_ == gated_plain_) && mid_w() % 4u == 0 &&
+                                    gated_quant_ == gated_had_ && mid_w() % 4u == 0 &&
                                     (gated_quant_ != gated_had_ || mid_w() % kGroup == 0);   /* the plugin refuses a rotated ragged width too */
             if (lane_quant) {
                 const uint32_t nkb = (uint32_t)((mid_w() + kGroup - 1) / kGroup);
@@ -1380,11 +1322,6 @@ private:
     const RadKernelInfo* gated_quant_ = nullptr;
     const RadKernelInfo* gated_had_ = nullptr;   // the rotated form, so the lane kernel knows which it replaces
     const RadKernelInfo* gather_ = nullptr;
-    /* The plain-E4M3 weight rows (RAD13): radiance's own fp8a8 grouped GEMM and the quantisers without the Hadamard rotation
-     * (the rotated twins exist for four-bit weights only). Chosen by set_weight_format. */
-    const RadKernelInfo* moe_fp8_ = nullptr;
-    const RadKernelInfo* quant_plain_ = nullptr;
-    const RadKernelInfo* gated_plain_ = nullptr;
     uint32_t weight_format_ = MOE_FMT_W4NL64;
     const char* dtype_ = kDtype;
     std::vector<Expert> experts_;
@@ -1438,12 +1375,7 @@ private:
     uint32_t poison_ = 0;
     bool gemv_ = true;          /* R3_MOE_WORKER_GEMV: decode GEMV on the small lane (RAD05); 0 = off */
     uint32_t gemv_large_rows_ = 0; /* R3_MOE_WORKER_GEMV_LARGE_ROWS: GEMV for large-lane requests this small */
-    int gemv_h2_env_ = -1;      /* R3_MOE_WORKER_GEMV_H2 as set: -1 unset, else 0 (wide kernel), 1, 2 or 4 rows a block */
-    int gemv_h2_ = 0;           /* R3_MOE_WORKER_GEMV_H2: 1 packed f16 dot products in the FP8 decode GEMV, 2 the same with two rows a block (RAD14) */
     bool gemv_w4h2_ = true;     /* R3_MOE_WORKER_GEMV_W4H2: packed f16 W4 decode GEMV (RAD14), default on */
-    bool gemv_mr_ = false;      /* R3_MOE_WORKER_GEMV_MR: the wide FP8 GEMV batching an expert's rows (RAD14) */
-    int gemv_wide_env_ = -1;    /* R3_MOE_WORKER_GEMV_WIDE as set: -1 unset, 0 off, 1 on */
-    bool gemv_wide_ = false;    /* R3_MOE_WORKER_GEMV_WIDE: sixteen-byte FP8 loads in the decode GEMV (RAD14) */
     uint32_t chunk_helper_ = UINT32_MAX;   /* R3_MOE_WORKER_COMBINE: this helper's index for the chunk words (RAD42) */
     bool trace_ = r3_serving::settings().trace > 0;   /* RAD40 stage stamps */
     bool gemv_debug_ = false;   /* R3_MOE_WORKER_GEMV=2: grouped GEMM AND GEMV gate/up, compared (--compare) */
@@ -1551,9 +1483,6 @@ private:
         gated_quant_ = find("gated_had_quant_fp8", "gated_had_quant_fp8");
         gated_had_ = gated_quant_;
         gather_ = find("moe_gather", "moe_gather_bf16");
-        moe_fp8_ = find("moe_gemm_q", "moe_gemm_fp8a8");
-        quant_plain_ = find("quant_act_fp8", "quant_act_fp8");
-        gated_plain_ = find("gated_quant_fp8", "gated_quant_fp8");
         if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_ || !gather_) {
             std::fprintf(stderr, "r3_moe_worker: installed libr4d lacks required MoE/quant rows\n");
             return false;
@@ -1611,14 +1540,6 @@ private:
             *code = r3::moe_backend::matrix_bytes(d.weight, nr, nc);
             *scale = 0;
             return *code > 0;
-        }
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {   // one byte a weight, one bf16 scale a 128x128 tile
-            const int64_t rows = gate_up ? 2 * width : nr, cols = gate_up ? nc : width;
-            if (gate_up ? (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden)
-                        : (nr != shape_.hidden || nc != (int64_t)shape_.intermediate)) return false;
-            *code = rows * cols;
-            *scale = ((rows + 127) / 128) * ((cols + 127) / 128) * 2;
-            return true;
         }
         if (gate_up) {
             if (nr != 2 * (int64_t)shape_.intermediate || nc != shape_.hidden) return false;
@@ -1719,19 +1640,15 @@ private:
             return moe_ggml_->layout(out->params.data(), int(out->params.size()), 1, enc,
                 out->native_sel.data(), out->native_planes.data(), int(enc->n_planes), &out->code) == RAD_OK;
         }
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {   // E4M3 codes and one bf16 scale plane, in the layout the kernel reads
-        }
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK || weight_format_ == MOE_FMT_IQ8R) {   // Native identity planes and one bf16 scale plane, in the layout the kernel reads
+        if (weight_format_ == MOE_FMT_IQ8R) {   // Native identity planes and one bf16 scale plane, in the layout the kernel reads
             const int c = rad_enc_find(enc, "codes"), sc = rad_enc_find_level(enc, "scale", 0);
             if (c < 0 || sc < 0) return false;
-            /* the identity layout is right only if the planes ARE the kernel's: E4M3 codes one byte a weight, a bf16 scale a 128x128 tile,
-             * nothing else (no zero point, table, transform or second scale level) */
-            const bool i8 = weight_format_ == MOE_FMT_IQ8R;
-            if (enc->n_planes != 2 || enc->plane[c].dtype != (i8 ? RAD_I8 : RAD_F8E4M3) ||
-                (i8 && enc->plane[c].block[0] != 1) || enc->plane[c].block[1] != 1 ||
-                enc->plane[sc].dtype != RAD_BF16 || enc->plane[sc].kind != RAD_PLANE_TILED ||
-                enc->plane[sc].block[0] != (i8 ? 1 : 128) || enc->plane[sc].block[1] != 128 ||
-                std::strcmp(enc->transform, i8 ? "fwht128" : "") != 0) return false;
+            /* the identity layout is right only if the planes ARE the kernel's: int8 codes one byte a weight, a bf16 scale a 128 columns,
+             * the fwht128 transform, nothing else (no zero point, table or second scale level) */
+            if (enc->n_planes != 2 || enc->plane[c].dtype != RAD_I8 || enc->plane[c].block[0] != 1 ||
+                enc->plane[c].block[1] != 1 || enc->plane[sc].dtype != RAD_BF16 ||
+                enc->plane[sc].kind != RAD_PLANE_TILED || enc->plane[sc].block[0] != 1 ||
+                enc->plane[sc].block[1] != 128 || std::strcmp(enc->transform, "fwht128") != 0) return false;
             int64_t rows = 1, cols = 1;
             rad_enc_view(e->rank, e->shape, &rows, &cols);
             int64_t pr = 0, pc = 0;
@@ -1741,8 +1658,8 @@ private:
             rad_enc_plane_dims(&enc->plane[sc], rows, cols, &pr, &pc);
             out->scale_sel = {sc, -1};
             out->scale_planes[0] = tensor(nullptr, enc->plane[sc].dtype, {pr, pc});
-            /* The row-major fp8a8 hook checks the planes (dtype, 128x128 tiles, N/K) and then answers RAD_E_UNSUPPORTED on purpose:
-             * the kernel reads the checkpoint's own bytes, so there is no layout to compute. Any other answer is a refusal. */
+            /* The row-major hook checks the planes and then answers RAD_E_UNSUPPORTED on purpose: the kernel reads the
+             * checkpoint's own bytes, so there is no layout to compute. Any other answer is a refusal. */
             const int f0 = moe_->layout(out->params.data(), (int)out->params.size(), 2, enc, out->code_sel.data(),
                                         out->code_planes.data(), 1, &out->code);
             const int f1 = moe_->layout(out->params.data(), (int)out->params.size(), 3, enc, out->scale_sel.data(),
@@ -1826,10 +1743,8 @@ private:
             out->scale_bytes = 0;
             return out->code && transfer_plane(out->code, packed.data(), packed.size(), "upload native expert blocks");
         }
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) {
-        }
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK || weight_format_ == MOE_FMT_IQ8R) {
-            /* the container's planes ARE the kernel's layout (fp8a8's hook is the checkpoint's own row-major bytes): no relayout */
+        if (weight_format_ == MOE_FMT_IQ8R) {
+            /* the container's planes ARE the kernel's layout (the hook is the checkpoint's own row-major bytes): no relayout */
             std::vector<uint8_t> code, scale;
             RadTensor ct = p.code_planes[0], st = p.scale_planes[0];
             if (!load_plane_data(e, p.code_sel[0], &ct, &code) || !load_plane_data(e, p.scale_sel[0], &st, &scale)) {
@@ -1839,7 +1754,7 @@ private:
             int64_t cb = 0, sb = 0;
             if (!stored_bytes(e, gate_up, &cb, &sb) || (int64_t)code.size() != cb || (int64_t)scale.size() != sb ||
                 p.code.bytes != cb || p.scale.bytes != sb) {
-                std::fprintf(stderr, "r3_moe_worker: unexpected fp8a8 plane geometry for %s\n", gate_up ? "gate/up" : "down");
+                std::fprintf(stderr, "r3_moe_worker: unexpected i8a8 plane geometry for %s\n", gate_up ? "gate/up" : "down");
                 return false;
             }
             StoredWeight& w = *out;
@@ -1999,10 +1914,8 @@ private:
                experts_[(size_t)layer * experts() + expert].live;
     }
 
-    /* The scale table of a weight of logical dims [n, k]: W4 has one E4M3 scale per 64 columns of every row; FP8 block-scaled has one
-     * bf16 scale per 128x128 tile (the checkpoint's own plane), so its scale tensor is [ceil(n/128), ceil(k/128)]. */
+    /* The scale table of a weight of logical dims [n, k]: W4 has one E4M3 scale per 64 columns of every row. */
     RadTensor table_scale_tensor(void* table, uint32_t dtype, int64_t n, int64_t k) const {
-        if (weight_format_ == MOE_FMT_FP8_E4M3_BLOCK) return table_tensor(table, dtype, (n + 127) / 128, (k + 127) / 128);
         return table_tensor(table, dtype, n, k / 64);
     }
     RadTensor table_tensor(void* table, uint32_t dtype, int64_t n, int64_t k) const {

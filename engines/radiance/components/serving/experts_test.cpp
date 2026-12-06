@@ -97,7 +97,7 @@ int main(int argc, char** argv) {
         p.balance_speeds = {1.0, 1.0};
         return p;
     };
-    const std::vector<bc::experts::OwnerPolicy> pols = {policy("w4nl64,fp8_e4m3_block"), policy("w4nl64,fp8_e4m3_block"),
+    const std::vector<bc::experts::OwnerPolicy> pols = {policy("w4nl64,iq8r"), policy("w4nl64,iq8r"),
                                                         policy("w4nl64")};
     const std::vector<std::string> archs = {"gfx1100", "gfx1100", "gfx1030"};
     const uint64_t e = 25344;
@@ -123,9 +123,9 @@ int main(int argc, char** argv) {
     assert(bc::experts::plan_owners(f, pols, archs, {20 * e, 20 * e, 14 * e}, &bigger_tail, &why));
     assert(bigger_tail.helpers[2].expert.size() == 14 && bigger_tail.unowned.size() == 10);
     assert(digest(bigger_tail) != digest(map));
-    // The tail card runs only w4nl64; an fp8-only formats list for it is refused, naming the helper.
+    // The tail card runs only w4nl64; an iq8r-only formats list for it is refused, naming the helper.
     auto refused = pols;
-    refused[2].formats = "fp8_e4m3_block";
+    refused[2].formats = "iq8r";
     assert(!bc::experts::plan_owners(f, refused, archs, {20 * e, 20 * e, 10 * e}, &map, &why));
     assert(why.find("helper 2 (gfx1030)") != std::string::npos);
     assert(!bc::experts::plan_owners(f, pols, archs, {20 * e, 20 * e}, &map, &why));

@@ -35,7 +35,7 @@ def fake_manifest():
         "handoff": {"placement": {"strategy": "tail"}},
         "processes": {"engine": {"execution": {"num_speculative_tokens": 3}},
                       "helpers": [{"gpu": b, "tier": "head" if i < 2 else "tail",
-                                   "formats": ["w4nl64", "fp8_e4m3_block"] if i < 2 else ["w4nl64"],
+                                   "formats": ["w4nl64", "iq2_xxs"] if i < 2 else ["w4nl64"],
                                    "vram_budget_mib": 1024} for i, b in enumerate(bdfs)]}}}
 
 
@@ -81,7 +81,7 @@ class RHP20Tests(unittest.TestCase):
         with self.assertRaisesRegex(GateError, "zero-owner"):
             manifest_evidence(m, TAIL, set())
         m = fake_manifest()
-        m["spec"]["processes"]["helpers"][2]["formats"] += ["fp8_e4m3_block"]
+        m["spec"]["processes"]["helpers"][2]["formats"] += ["iq2_xxs"]
         with self.assertRaisesRegex(GateError, "format"):
             manifest_evidence(m, TAIL, set())
         with self.assertRaisesRegex(GateError, "different layout"):

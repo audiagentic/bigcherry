@@ -99,7 +99,7 @@ int main(int, char**) {
         p.balance_speeds = {1.0, 1.0};
         return p;
     };
-    const std::vector<bc::experts::OwnerPolicy> hand = {policy("w4nl64,fp8_e4m3_block"), policy("w4nl64,fp8_e4m3_block"), policy("w4nl64")};
+    const std::vector<bc::experts::OwnerPolicy> hand = {policy("w4nl64,iq8r"), policy("w4nl64,iq8r"), policy("w4nl64")};
     const std::vector<std::string> archs = {"gfx1100", "gfx1100", "gfx1030"};
     const std::vector<uint64_t> budgets = {10ull << 20, 10ull << 20, 5ull << 20};
     bc::experts::OwnerMap planned;
@@ -193,7 +193,7 @@ int main(int, char**) {
     // a placement the planner refuses (a format the tail card cannot run) names the owner map
     {
         v2::Manifest m = good;
-        m.spec.processes.helpers[2].formats = {v2::ExpertFormat::kFp8E4m3Block};
+        m.spec.processes.helpers[2].formats = {v2::ExpertFormat::kIq8r};
         assert(refused_at(m, model, "spec.plan.owner_map"));
     }
     {
@@ -277,7 +277,7 @@ int main(int, char**) {
         bc::experts::OwnerPolicy hb;
         hb.heat = heat.string();
         hb.placement = "roundrobin";
-        hb.formats = "w4nl64,fp8_e4m3_block";
+        hb.formats = "w4nl64,iq8r";
         hb.shares = "1,1";
         hb.balance = true;
         hb.balance_speeds = {2.0, 1.0};

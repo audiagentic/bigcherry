@@ -2,7 +2,7 @@
 //
 // The helper (transport, lanes, scheduling, expert ownership) is model- and format-independent. What differs per weight format and
 // per GPU architecture - how an expert is sized and laid out, and the kernels that run it - sits behind this contract, so a new format
-// (FP8 block-scaled) or a new architecture (RDNA2) is a new backend and not an edit to the helper.
+// (int8) or a new architecture (RDNA2) is a new backend and not an edit to the helper.
 //
 // This header is plain C-compatible data and pure functions: no HIP, no radiance headers, no allocation. It is what the helper's
 // ownership and sizing logic and the offline tests share. Every size is computed with checked 64-bit arithmetic and a failure is a
@@ -19,7 +19,6 @@ enum MoeWeightFormat : uint32_t {
     MOE_FMT_IQ8R = 3,          // signed INT8, BF16 scales per 128 columns, fwht128
     MOE_FMT_W4NL64 = 1,         // 4-bit nonlinear codes, one E4M3 scale per 64 columns (Flash-Next, "w4nl64a8h")
     MOE_FMT_IQ2_XXS = 4,       // native ggml packed blocks; geometry supplied by libquant
-    MOE_FMT_FP8_E4M3_BLOCK = 2, // E4M3 codes, one scale per block_n x block_k tile (Qwen3.6-35B-A3B-FP8: 128 x 128)
 };
 
 enum MoeActivationFormat : uint32_t {
@@ -51,7 +50,7 @@ struct MoeWeightDesc {
     uint32_t format;           // MoeWeightFormat
     uint32_t activation;       // MoeActivationFormat the backend will be fed
     uint32_t scale_dtype;      // MoeScaleDtype
-    uint32_t block_n, block_k; // scale tile (FP8 block-scaled); block_k is the group width for W4NL64
+    uint32_t block_n, block_k; // scale tile (IQ8R); block_k is the group width for W4NL64
     uint32_t layout_id;        // backend-private physical layout selector
 };
 
@@ -83,7 +82,6 @@ inline bool add_ok(uint64_t a, uint64_t b, uint64_t* out) {
     *out = a + b;
     return true;
 }
-inline uint64_t ceil_div(uint64_t a, uint64_t b) { return b ? a / b + (a % b != 0) : 0; }
 
 inline uint32_t scale_bytes(uint32_t dtype) {
     switch (dtype) {
@@ -114,14 +112,6 @@ inline int64_t matrix_bytes(const MoeWeightDesc& w, uint64_t rows, uint64_t cols
                 return MOE_BAD_GEOMETRY;
             if (!mul_ok(rows, cols, &codes) || !mul_ok(rows, cols / w.block_k, &scales) ||
                 !mul_ok(scales, scale_bytes(w.scale_dtype), &scales)) return MOE_OVERFLOW;
-            break;
-        }
-        case MOE_FMT_FP8_E4M3_BLOCK: {
-            const uint32_t sb = scale_bytes(w.scale_dtype);
-            if (!w.block_n || !w.block_k || !sb) return MOE_BAD_GEOMETRY;
-            if (!mul_ok(rows, cols, &codes)) return MOE_OVERFLOW;       // one byte per weight
-            if (!mul_ok(ceil_div(rows, w.block_n), ceil_div(cols, w.block_k), &scales)) return MOE_OVERFLOW;
-            scales *= sb;
             break;
         }
         default:
@@ -161,10 +151,10 @@ struct Backend {
 };
 
 inline const char* format_name(uint32_t fmt) {
-    return fmt == MOE_FMT_IQ8R ? "iq8r" : fmt == MOE_FMT_W4NL64 ? "w4nl64" : fmt == MOE_FMT_FP8_E4M3_BLOCK ? "fp8_e4m3_block" : fmt == MOE_FMT_IQ2_XXS ? "iq2_xxs" : "unrecognised";
+    return fmt == MOE_FMT_IQ8R ? "iq8r" : fmt == MOE_FMT_W4NL64 ? "w4nl64" : fmt == MOE_FMT_IQ2_XXS ? "iq2_xxs" : "unrecognised";
 }
 
-// "w4nl64,fp8_e4m3_block" -> a format mask. False (mask untouched) on an empty list, an unknown name or a repeat.
+// "w4nl64,iq8r" -> a format mask. False (mask untouched) on an empty list, an unknown name or a repeat.
 inline bool parse_formats(const char* text, uint32_t* mask) {
     if (!text || !*text || !mask) return false;
     uint32_t m = 0;
@@ -172,7 +162,7 @@ inline bool parse_formats(const char* text, uint32_t* mask) {
         const char* e = p;
         while (*e && *e != ',') ++e;
         uint32_t bit = 0;
-        static const uint32_t kKnown[] = {MOE_FMT_W4NL64, MOE_FMT_FP8_E4M3_BLOCK, MOE_FMT_IQ8R, MOE_FMT_IQ2_XXS};
+        static const uint32_t kKnown[] = {MOE_FMT_W4NL64, MOE_FMT_IQ8R, MOE_FMT_IQ2_XXS};
         for (uint32_t f : kKnown) {
             const char* n = format_name(f);
             if ((size_t)(e - p) == std::strlen(n) && std::strncmp(p, n, (size_t)(e - p)) == 0) bit = 1u << f;

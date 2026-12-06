@@ -115,7 +115,7 @@ bool type_name(const std::string& s) {
     return identifier(s) && std::isupper(static_cast<unsigned char>(s[0]));
 }
 
-/* "fp8_e4m3_block" -> "kFp8E4m3Block", "host_reserve.floor_mib" -> "kHostReserveFloorMib". */
+/* "iq2_xxs" -> "kIq2Xxs", "host_reserve.floor_mib" -> "kHostReserveFloorMib". */
 std::string enumerator(const std::string& wire) {
     std::string out = "k";
     bool up = true;
