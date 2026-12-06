@@ -89,6 +89,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2050.0.0 | 0db22c15 | 237 s | 26 s | Radiance 2.5.0 pin (upstream shared kernels, MoE hand-off wire 28); Flash-Next prefill about 1% slower than 2.4.1, accepted by the owner |
 | 2050.3.0 | d4f10bb4 | 185 s | 24 s | PASS. The helper selects its W4 rows through the registry; the long-rows MoE split is deleted; libr3d-bc skeleton added |
 | 2050.4.0 | adb7731f | 191 s | 21 s | PASS. libr2d-bc added; the replay script runs through bash |
+| 2050.5.0 | 118f543f | 189 s | 23 s | PASS. libr3d-bc registers the wide IQ8R tiled row (M >= 65) |
 
 ## How to read this, and when Gate E need not be run again
 
