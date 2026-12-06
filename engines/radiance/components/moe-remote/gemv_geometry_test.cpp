@@ -25,32 +25,13 @@ constexpr uint32_t kFixtureK = 2560; // current kernel's fixed-array regression 
 constexpr uint32_t kFixtureGroups = kFixtureK / 128;
 
 // The declarations deliberately match the __shared__ arrays and scalar words
-// in moe_lane_gemm.h and bc-gfx12/bc_moe_gemv.hip at the old fixed K.
+// in moe_lane_gemm.h at the old fixed K.
 struct FixedGeneric { float a[kFixtureK]; uint32_t sh_e; };
 struct FixedW4H2 { uint16_t a[kFixtureK]; float asc[kFixtureGroups]; uint32_t sh_e; };
-template <uint32_t R> struct FixedH2 {
-    uint32_t a[R][kFixtureK / 2];
-    float asc[R][kFixtureGroups];
-    uint32_t sh_e, sh_first;
-};
-struct FixedMultiRow { float a[4][kFixtureK]; };
 static_assert(sizeof(FixedGeneric) == sizeof(float[kFixtureK]) + sizeof(uint32_t));
 static_assert(sizeof(FixedW4H2) == sizeof(uint16_t[kFixtureK]) + sizeof(float[kFixtureGroups]) + sizeof(uint32_t));
-static_assert(sizeof(FixedH2<1>) == sizeof(uint32_t[1][kFixtureK / 2]) + sizeof(float[1][kFixtureGroups]) + 2 * sizeof(uint32_t));
-static_assert(sizeof(FixedH2<2>) == sizeof(uint32_t[2][kFixtureK / 2]) + sizeof(float[2][kFixtureGroups]) + 2 * sizeof(uint32_t));
-static_assert(sizeof(FixedH2<4>) == sizeof(uint32_t[4][kFixtureK / 2]) + sizeof(float[4][kFixtureGroups]) + 2 * sizeof(uint32_t));
-static_assert(sizeof(FixedMultiRow) == sizeof(float[4][kFixtureK]));
-
-constexpr std::array<Variant, 9> variants = {
-    Variant::GenericFp8, Variant::GenericW4, Variant::WideFp8,
-    Variant::H2Fp8R1, Variant::H2Fp8R2, Variant::H2Fp8R4,
-    Variant::W4H2, Variant::MultiRowFp8R4, Variant::Gfx12Fp8R2,
-};
-constexpr std::array<uint32_t, 9> old_sizes = {
-    sizeof(FixedGeneric), sizeof(FixedGeneric), sizeof(FixedGeneric),
-    sizeof(FixedH2<1>), sizeof(FixedH2<2>), sizeof(FixedH2<4>),
-    sizeof(FixedW4H2), sizeof(FixedMultiRow), sizeof(FixedH2<2>),
-};
+constexpr std::array<Variant, 2> variants = {Variant::GenericW4, Variant::W4H2};
+constexpr std::array<uint32_t, 2> old_sizes = {sizeof(FixedGeneric), sizeof(FixedW4H2)};
 
 const LdsLayout& geometry(Variant variant, uint32_t k) {
     // Only call for expected-valid cases; copy into stable storage.
@@ -101,22 +82,10 @@ void test_sizes_and_shapes() {
             CHECK(a.dynamic_bytes == a.activation_bytes + a.scale_bytes);
             CHECK(a.total_bytes == a.dynamic_bytes + a.static_bytes);
             CHECK(a.scale_offset_bytes % 16 == 0);
-            if (v == Variant::H2Fp8R1 || v == Variant::H2Fp8R2 ||
-                v == Variant::H2Fp8R4 || v == Variant::Gfx12Fp8R2) {
-                CHECK(a.planes == 2);
-                CHECK(a.activation_row_stride_bytes == 2 * k);
-                CHECK(a.scale_row_stride_bytes == 4 * (k / 128));
-                CHECK(a.static_bytes == 2 * sizeof(uint32_t));
-            } else if (v == Variant::W4H2) {
+            if (v == Variant::W4H2) {
                 CHECK(a.activation_row_stride_bytes == 2 * k);
                 CHECK(a.scale_row_stride_bytes == 4 * (k / 128));
                 CHECK(a.static_bytes == sizeof(uint32_t));
-            } else if (v == Variant::MultiRowFp8R4) {
-                CHECK(a.rows == 4);
-                CHECK(a.planes == 4);
-                CHECK(a.activation_row_stride_bytes == 4 * k);
-                CHECK(a.scale_bytes == 0);
-                CHECK(a.static_bytes == 0);
             } else {
                 CHECK(a.activation_row_stride_bytes == 4 * k);
                 CHECK(a.scale_bytes == 0);
@@ -135,38 +104,6 @@ void test_sizes_and_shapes() {
         check_reason(required_lds_bytes(v, huge, 128), Reason::ArithmeticOverflow);
     }
 
-    CHECK(geometry(Variant::H2Fp8R1, kFixtureK).rows == 1);
-    CHECK(geometry(Variant::H2Fp8R2, kFixtureK).rows == 2);
-    CHECK(geometry(Variant::H2Fp8R4, kFixtureK).rows == 4);
-    CHECK(geometry(Variant::Gfx12Fp8R2, kFixtureK).rows == 2);
-}
-
-void test_layout_indices() {
-    // A CPU bijection oracle for the exact four float4 planes of wide/MR,
-    // and the two half2 planes of H2. Each logical K value is stored once.
-    for (uint32_t k : {uint32_t{128}, kFixtureK, uint32_t{3072}}) {
-        const uint32_t k16 = k / 16;
-        std::vector<unsigned> wide(k, 0), half(k, 0);
-        for (uint32_t i = 0; i < k; ++i) {
-            const uint32_t d = i >> 4, q = (i >> 2) & 3u, c = i & 3u;
-            const uint32_t wide_index = (q * k16 + d) * 4u + c;
-            const uint32_t j = i & 3u;
-            const uint32_t half_index = ((((j & 1u) * k16 + d) * 4u + q) << 1) + (j >> 1);
-            CHECK(wide_index < k);
-            CHECK(half_index < k);
-            if (wide_index < k) ++wide[wide_index];
-            if (half_index < k) ++half[half_index];
-        }
-        for (uint32_t i = 0; i < k; ++i) {
-            CHECK(wide[i] == 1);
-            CHECK(half[i] == 1);
-        }
-        const auto h2 = geometry(Variant::H2Fp8R4, k);
-        CHECK(h2.scale_offset_bytes == 4u * h2.activation_row_stride_bytes);
-        CHECK(h2.scale_offset_bytes + 4u * h2.scale_row_stride_bytes == h2.dynamic_bytes);
-        const auto mr = geometry(Variant::MultiRowFp8R4, k);
-        CHECK(mr.rows * mr.activation_row_stride_bytes == mr.dynamic_bytes);
-    }
 }
 
 void test_prelaunch_dispatch() {
@@ -222,37 +159,30 @@ void test_prelaunch_dispatch() {
                             Reason::MisalignedK, true);
     }
 
-    const auto wide = Variant::H2Fp8R2;
-    auto caps = caps_for(geometry(wide, 3072));
-    const Choice both = choose_gemv(wide, 2560, 3072, 128, caps);
+    const auto w4 = Variant::W4H2;
+    auto caps = caps_for(geometry(w4, 3072));
+    const Choice both = choose_gemv(w4, 2560, 3072, 128, caps);
     CHECK(std::holds_alternative<Gemv>(both));
     if (const auto* gemv = std::get_if<Gemv>(&both))
-        CHECK(gemv->dynamic_lds == geometry(wide, 3072).dynamic_bytes);
-    CHECK(std::holds_alternative<Gemv>(choose_gemv(wide, 3072, 2560, 128, caps)));
+        CHECK(gemv->dynamic_lds == geometry(w4, 3072).dynamic_bytes);
+    CHECK(std::holds_alternative<Gemv>(choose_gemv(w4, 3072, 2560, 128, caps)));
 
     // Gate/up's hidden K fits but down's intermediate K does not. The
     // caller must invoke the selector with the down pair, not hidden.
-    caps = caps_for(geometry(wide, 2560));
-    CHECK(std::holds_alternative<Gemv>(choose_gemv(wide, 2560, 2560, 128, caps)));
-    check_choice_reason(choose_gemv(wide, 3072, 3072, 128, caps),
+    caps = caps_for(geometry(w4, 2560));
+    CHECK(std::holds_alternative<Gemv>(choose_gemv(w4, 2560, 2560, 128, caps)));
+    check_choice_reason(choose_gemv(w4, 3072, 3072, 128, caps),
                         Reason::KernelDynamicLdsExceeded, true);
     caps.generic_gemm_available = false;
-    check_choice_reason(choose_gemv(wide, 3072, 3072, 128, caps),
+    check_choice_reason(choose_gemv(w4, 3072, 3072, 128, caps),
                         Reason::KernelDynamicLdsExceeded, false);
 }
 
 void test_stage_dispatch() {
-    const Preferences fp8{true, false, false, 2, true};
-    const Preferences w4{false, true, false, 0, false};
-    CHECK(preferred_variant(fp8, 2560, 3072) == Variant::H2Fp8R2);
+    const Preferences w4{true};
     CHECK(preferred_variant(w4, 2560, 3072) == Variant::W4H2);
-    CHECK(preferred_variant({true, false, true, 4, true}, 2560, 3072) ==
-          Variant::MultiRowFp8R4);
-    CHECK(preferred_variant({true, false, false, 0, true}, 2560, 3072) ==
-          Variant::WideFp8);
-    CHECK(preferred_variant({false, false, false, 0, false}, 2560, 3072) ==
-          Variant::GenericW4);
-    const auto variant = preferred_variant(fp8, 2560, 3072);
+    CHECK(preferred_variant({false}, 2560, 3072) == Variant::GenericW4);
+    const auto variant = preferred_variant(w4, 2560, 3072);
     auto caps = caps_for(geometry(variant, 2560));
     CHECK(std::holds_alternative<Gemv>(
         choose_stage(true, variant, 2560, 2560, 128, caps)));
@@ -273,10 +203,8 @@ void test_stage_dispatch() {
                         Reason::KernelDynamicLdsExceeded, false);
     check_choice_reason(choose_stage(false, variant, 2560, 2560, 128, caps),
                         Reason::KernelUnavailable, false);
-    // Debug W4 and gfx12 decode paths obey the same selector.
+    // The debug W4 decode path obeys the same selector.
     check_choice_reason(choose_stage(true, Variant::GenericW4, 3072, 3072, 128, caps),
-                        Reason::KernelDynamicLdsExceeded, false);
-    check_choice_reason(choose_stage(true, Variant::Gfx12Fp8R2, 3072, 3072, 128, caps),
                         Reason::KernelDynamicLdsExceeded, false);
 }
 
@@ -333,7 +261,6 @@ void test_large_k_model_stage_admission() {
 
 int main() {
     test_sizes_and_shapes();
-    test_layout_indices();
     test_prelaunch_dispatch();
     test_stage_dispatch();
     test_large_k_model_stage_admission();

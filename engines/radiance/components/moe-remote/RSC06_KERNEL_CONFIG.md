@@ -18,7 +18,7 @@ The first four reads formerly occupied native/r4d_moe.hip.rw lines
 
 | Current file:line | Variable | Reader now | Former helper route |
 | --- | --- | --- | --- |
-| libr3/r3_moe_settings.h:9 | R3_MOE_NATIVE | Engine only | dlopen libr3 -> MoE W4/FP8 launcher -> native rewrite |
+| libr3/r3_moe_settings.h:9 | R3_MOE_NATIVE | Engine only | dlopen libr3 -> MoE W4 launcher -> native rewrite |
 | libr3/r3_moe_settings.h:10 | R3_MOE_FP16 | Engine only | Same launcher; f16 after native |
 | libr3/r3_moe_settings.h:11 | R3_MOE_AHALF | Engine only | Same launcher; activation half staging after f16 |
 | libr3/r3_moe_settings.h:12 | R3_MOE_PROBE | Engine only | Same launcher; timing ablations after f16 |
@@ -31,8 +31,8 @@ The diagnostic accessor checks typed configuration before the cached engine
 environment read, including on error paths. libr2 and stock libr4d use typed
 diagnostics; libr3 alone applies the native gfx11 MoE rewrite.
 
-The helper selects moe_gemm_w4a8, moe_gemm_fp8a8, had_quant_act_fp8,
-gated_had_quant_fp8, quant_act_fp8, gated_quant_fp8 and moe_gather_bf16.
+The helper selects moe_gemm_w4a8_rows (else moe_gemm_w4a8), had_quant_act_fp8,
+gated_had_quant_fp8 and moe_gather_bf16.
 It invokes MoE launch/scratch and weight layout/relayout callbacks. Enumerating
 the registry does not execute other rows. Shipped kernel plugins have no
 plugin-open callback reading application settings. ABI/container helpers and

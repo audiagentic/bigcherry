@@ -20,7 +20,7 @@ outputs = ["kernels/libr3moe.so", "helpers/r3_moe_worker"]
 # be declared here, or component-tests fails.
 [test]
 targets = ["r3_moe_mailbox_lifetime_test", "r3_moe_factory_bind_test", "r3_hook_identity_test", "r3_layer_map_wait_test", "r3_bootstrap_timing_test", "r3_helper_registration_test", "r3_hook_retire_test", "r3_generation_close_test", "r3_mailbox_trace_test", "r3_topology_v26_test", "r3_worker_topology_v26_test", "r3_v26_gpu_contract_test", "r3_gemv_geometry_test", "r3_moe_shm_test", "r3_moe_backend_test", "r3_worker_share_test", "r3_worker_heat_test", "r3_heat_source_test", "r3_policy_input_test", "r3_policy_live_test", "r3_policy_config_test", "r3_policy_driver_test", "r3_policy_effect_test", "r3_policy_measure_test", "r3_policy_replay_test",
-           "r3_moe_epoch_test", "r3_moe_fp8_ref_test", "r3_combine_f16_test", "r3_combine_pool_test",
+           "r3_moe_epoch_test", "r3_combine_f16_test", "r3_combine_pool_test",
            "r3_admission_ledger_test", "r3_mailbox_completion_test", "r3_owner_generation_test",
            "r3_f3_route_contract_test", "r3_f3_completion_contract_test", "r3_f3_ticket_contract_test", "r3_f3_cancel_contract_test",
            "r3_worker_slot_pool_test", "r3_replay_bootstrap_test", "r3_combine_epoch_test",
@@ -61,7 +61,7 @@ manifest = "/spec/processes/helpers/[]/plugin_file"
 [setting.R3_MOE_WORKER_FORMATS]
 default = ""
 status = "experimental"
-summary = "the expert weight formats this helper's card runs, comma separated (w4nl64, fp8_e4m3_block); required. Set from engines/radiance/archs.yaml by the launcher and the harness; a container whose format is not listed is refused before any expert is touched (RAD23)"
+summary = "the expert weight formats this helper's card runs, comma separated (w4nl64, iq8r, iq2_xxs); required. Set from engines/radiance/archs.yaml by the launcher and the harness; a container whose format is not listed is refused before any expert is touched (RAD23)"
 manifest = "/spec/processes/helpers/[]/formats"
 
 [setting.R3_MOE_WORKER_MIBS]
@@ -107,34 +107,13 @@ status = "experimental"
 summary = "decode MoE GEMV for the helper's small lane (RAD05): no WMMA, dot products straight off the packed w4nl64 nibbles. R9700 engine + two XTX helpers, Flash-Next: decode 69.6/69.7 -> 95.7/95.5 tok/s, prefill unchanged, KLD 0.0605 (noise floor 0.058-0.062). 0 turns it off; 2 compares it with the grouped GEMM (--compare)"
 manifest = "/spec/processes/helper_common/gemv/mode"
 
-[setting.R3_MOE_WORKER_GEMV_WIDE]
-default = "1"
-status = "experimental"
-summary = "RAD14: on by default for FP8 experts (0 is the off switch). The FP8 decode GEMV with sixteen-byte weight loads (four in flight a lane) and a branch-free E4M3 decode. On real 35B decode captures, per 16-row request on one XTX: gate/up 301 -> 109 us, down 150 -> 82 us (about 2.4x less kernel time); output within f32 rounding of the default kernel (a different K-sum order)."
-activation = "r3_moe_worker: R3_MOE_WORKER_GEMV_WIDE on"
-manifest = "/spec/processes/helper_common/gemv/wide"
-
-[setting.R3_MOE_WORKER_GEMV_H2]
-default = "2"
-status = "experimental"
-summary = "RAD14: the FP8 decode GEMV on packed f16 dot products (v_dot2_f32_f16, f32 accumulate); the value is the rows a block handles (1, 2 or 4), 0 falls back to the wide kernel (R3_MOE_WORKER_GEMV_WIDE). On by default for FP8 experts with two rows a block. E4M3 codes and their products are exact in f16 and the activation and weight scales are applied to each sixteen-element partial sum, so only the f32 accumulation order differs from the default. Per 16-row 35B decode request on one XTX: gate/up 106 -> 85 us, down 72 -> 56 us against the wide kernel; engine decode +17-20% at 1 stream, within noise at 4 and 6."
-activation = "r3_moe_worker: R3_MOE_WORKER_GEMV_H2 on"
-manifest = "/spec/processes/helper_common/gemv/h2"
-
 [setting.R3_MOE_WORKER_GEMV_W4H2]
 default = "1"
 status = "validated"
 evidence = ["docs/evidence/RAD23/R3_MOE_WORKER_GEMV_W4H2.run.json"]
-summary = "RAD14: the W4 (w4nl64) decode GEMV rebuilt like the FP8 one (sixteen-byte loads, byte-permute level lookup, v_dot2_f32_f16). In October it was measured only on the <=8-row small lane, where it is off the Flash-Next critical path (4-row kernel 101 -> 77 us, no end-to-end change). Paired with R3_MOE_WORKER_GEMV_LARGE_ROWS=32, so 9-32-row multi-stream decode steps (6 streams x MTP 3 = 24 rows) leave the grouped GEMM for it: XTX expert step 470 -> 262 us a layer, flashnext-4gpu decode step 1 stream 26.8 -> 24.5 ms, 4 streams 47.8 -> 41.3, 6 streams 55.9 -> 46.6 ms (engine decode ~282 -> 330-342 tok/s; 2026-11-01). The Flash-Next launcher sets both; KLD passed (mean 0.0598 vs 0.0660 control). Validated by a single-variable capture (GEMV_LARGE_ROWS=32 in both arms, 2 pairs): decode step 1/2/4/6 streams -6/-7/-16/-14%."
+summary = "RAD14: the W4 (w4nl64) decode GEMV rebuilt (sixteen-byte loads, byte-permute level lookup, v_dot2_f32_f16). In October it was measured only on the <=8-row small lane, where it is off the Flash-Next critical path (4-row kernel 101 -> 77 us, no end-to-end change). Paired with R3_MOE_WORKER_GEMV_LARGE_ROWS=32, so 9-32-row multi-stream decode steps (6 streams x MTP 3 = 24 rows) leave the grouped GEMM for it: XTX expert step 470 -> 262 us a layer, flashnext-4gpu decode step 1 stream 26.8 -> 24.5 ms, 4 streams 47.8 -> 41.3, 6 streams 55.9 -> 46.6 ms (engine decode ~282 -> 330-342 tok/s; 2026-11-01). The Flash-Next launcher sets both; KLD passed (mean 0.0598 vs 0.0660 control). Validated by a single-variable capture (GEMV_LARGE_ROWS=32 in both arms, 2 pairs): decode step 1/2/4/6 streams -6/-7/-16/-14%."
 activation = "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on"
 manifest = "/spec/processes/helper_common/gemv/w4h2"
-
-[setting.R3_MOE_WORKER_GEMV_MR]
-default = "0"
-status = "evaluated"
-summary = "RAD14: the wide FP8 GEMV with an expert's rows batched four at a time (weights decoded once a pass). Slower than the single-row wide kernel on real 35B decode requests (gate/up 148 vs 109 us, down 95 vs 82 us): about twelve experts a request is too little parallelism and each block restages its activation rows. Kept for other shapes."
-activation = "r3_moe_worker: R3_MOE_WORKER_GEMV_MR on"
-manifest = "/spec/processes/helper_common/gemv/mr"
 
 [setting.R3_MOE_WORKER_MOE_FORM]
 default = "0"

@@ -42,7 +42,7 @@ inline const std::vector<Case>& cases() {
         {"heat-balance-3", {{"HEAT", "@heat"}, {"BALANCE", "1"}}, 3, {16, 16, 16}},
         {"noheat-balance", {{"BALANCE", "1"}}, 2, {16, 16}},
         {"heat-missing-file", {{"HEAT", "/nonexistent/heat"}}, 2, {10, 10}},
-        {"heat-fp8-only-formats", {{"HEAT", "@heat"}, {"FORMATS", "fp8_e4m3_block"}}, 2, {10, 10}},
+        {"heat-iq8r-only-formats", {{"HEAT", "@heat"}, {"FORMATS", "iq8r"}}, 2, {10, 10}},
         {"heat-no-budget", {{"HEAT", "@heat"}}, 2, {0, 10}},
         {"heat-tiny-budget", {{"HEAT", "@heat"}}, 2, {1, 1}},
         // the container-embedded profile path: coldest share first, ties by layer then expert

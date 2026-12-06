@@ -69,10 +69,7 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
         s.balance_speeds = {1.0, 1.0};
     for (int64_t lane : c.lanes.small_lanes) s.small_lanes.push_back(u32(lane));
     s.gemv = u32(c.gemv.mode);
-    s.gemv_h2 = u32(c.gemv.h2);
-    s.gemv_wide = c.gemv.wide;
     s.gemv_w4h2 = c.gemv.w4h2;
-    s.gemv_mr = c.gemv.mr;
     s.fuseroute = c.kernels.fuseroute;
     s.vecio = c.kernels.vecio;
     s.sparse_act = c.kernels.sparse_act;
@@ -164,12 +161,9 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["small_lanes"] = s.small_lanes;
     o["budget_mib"] = s.budget_mib;
     o["gemv"] = s.gemv;
-    o["gemv_h2"] = s.gemv_h2;
     o["moe_form"] = s.moe_form;
     o["moe_long_rows"] = s.moe_long_rows;
-    o["gemv_wide"] = s.gemv_wide;
     o["gemv_w4h2"] = s.gemv_w4h2;
-    o["gemv_mr"] = s.gemv_mr;
     o["fuseroute"] = s.fuseroute;
     o["vecio"] = s.vecio;
     o["sparse_act"] = s.sparse_act;
@@ -243,12 +237,9 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         s.small_lanes = w.list<uint32_t>("small_lanes");
         s.budget_mib = w.u64("budget_mib");
         s.gemv = w.u32("gemv");
-        s.gemv_h2 = w.u32("gemv_h2");
         s.moe_form = w.u32("moe_form");
         s.moe_long_rows = w.u32("moe_long_rows");
-        s.gemv_wide = w.boolean("gemv_wide");
         s.gemv_w4h2 = w.boolean("gemv_w4h2");
-        s.gemv_mr = w.boolean("gemv_mr");
         s.fuseroute = w.boolean("fuseroute");
         s.vecio = w.boolean("vecio");
         s.sparse_act = w.boolean("sparse_act");

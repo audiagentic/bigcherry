@@ -43,8 +43,8 @@ struct HelperSettings {
     std::vector<double> balance_speeds;
     std::vector<uint32_t> small_lanes;
     uint64_t budget_mib = 0;
-    uint32_t gemv = 1, gemv_h2 = 2, moe_form = 0, moe_long_rows = 0;
-    bool gemv_wide = true, gemv_w4h2 = true, gemv_mr = false;
+    uint32_t gemv = 1, moe_form = 0, moe_long_rows = 0;
+    bool gemv_w4h2 = true;
     bool fuseroute = true, vecio = true, sparse_act = true, lane_quant = true;
     bool native = true, fp16 = true, ahalf = true;
     bool balance = false;

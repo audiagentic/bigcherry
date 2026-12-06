@@ -28,18 +28,8 @@ int64_t canonical_expert_bytes(const Container& f, uint32_t l, uint32_t e) {
 }
 
 /* What the container says an expert is (RCS09/RAD11): its weight format, scale type and tile, read from the encoding, never assumed.
- * W4NL64 = 4-bit codes through a lookup table with scales per 64 columns; FP8_E4M3_BLOCK = E4M3 codes with a scale per tile.
+ * W4NL64 = 4-bit codes through a lookup table with scales per 64 columns; IQ8R = int8 codes with a bf16 scale per 128 columns.
  * Anything else is MOE_FMT_NONE and is refused by name before any expert is laid out. */
-static uint32_t scale_dtype_of(uint32_t dtype) {
-    switch (dtype) {
-        case RAD_F8E4M3: return MOE_SCALE_E4M3;
-        case RAD_F16: return MOE_SCALE_F16;
-        case RAD_BF16: return MOE_SCALE_BF16;
-        case RAD_F32: return MOE_SCALE_F32;
-        default: return MOE_SCALE_NONE;
-    }
-}
-
 bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* out) {
     const RadFileEntry* gu = f.weight(l, e, 0);
     const RadFileEntry* dn = f.weight(l, e, 1);
@@ -72,9 +62,6 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
                    cp.block[0] == 1 && cp.block[1] == 1 &&
                    std::strcmp(enc->transform, "fwht128") == 0) {
             d.weight = MoeWeightDesc{MOE_FMT_IQ8R, MOE_ACT_I8_GROUP, MOE_SCALE_BF16, 1, 128, 0};
-        } else if (cp.dtype == RAD_F8E4M3 && table < 0) {
-            d.weight = MoeWeightDesc{MOE_FMT_FP8_E4M3_BLOCK, MOE_ACT_FP8_E4M3_GROUP, scale_dtype_of(sp.dtype),
-                                     (uint32_t)sp.block[0], (uint32_t)sp.block[1], 0};
         }
     }
     for (const auto type : {lq::ggml::GGML_TYPE_IQ2_XXS}) {
@@ -108,7 +95,7 @@ bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Back
     uint32_t mask = 0;
     const char* env = formats;
     if (!r3::moe_backend::parse_formats(env, &mask)) {
-        std::fprintf(stderr, "r3_moe_worker: the helper formats must list the weight formats this card runs (w4nl64, fp8_e4m3_block, iq8r, iq2_xxs), got '%s'; "
+        std::fprintf(stderr, "r3_moe_worker: the helper formats must list the weight formats this card runs (w4nl64, iq8r, iq2_xxs), got '%s'; "
                              "the card types are engines/radiance/archs.yaml\n", env ? env : "");
         return false;
     }

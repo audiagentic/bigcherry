@@ -47,24 +47,9 @@ row:
     value: 1
     basis: "component_default"
 
-  - leaf: "gemv/wide"
-    setting: "R3_MOE_WORKER_GEMV_WIDE"
-    value: true
-    basis: "component_default"
-
-  - leaf: "gemv/h2"
-    setting: "R3_MOE_WORKER_GEMV_H2"
-    value: 2
-    basis: "component_default"
-
   - leaf: "gemv/w4h2"
     setting: "R3_MOE_WORKER_GEMV_W4H2"
     value: true
-    basis: "component_default"
-
-  - leaf: "gemv/mr"
-    setting: "R3_MOE_WORKER_GEMV_MR"
-    value: false
     basis: "component_default"
 
   - leaf: "lanes/small_lanes"

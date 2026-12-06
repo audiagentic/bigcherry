@@ -132,23 +132,6 @@ float dot_f32(const float* x, const std::vector<float>& w) {
     return s;
 }
 
-/* The plain activation quantiser of FP8 block-scaled weights (radiance's quant_act_fp8): per row, per 128 columns, E4M3 with an f32 scale
- * of amax / 448 and no rotation (the Hadamard twin exists for four-bit weights only). Returns the dequantised values. */
-bool quant_plain_engine(float* v, size_t n) {
-    if (!v || n == 0 || n % 128 != 0) return false;
-    for (size_t b = 0; b < n; b += 128) {
-        float m = 0.0f;
-        for (size_t j = 0; j < 128; ++j) m = std::max(m, std::abs(v[b + j]));
-        const float sc = m > 0.0f ? m * (1.0f / 448.0f) : 1.0f;
-        const float inv = 1.0f / sc;
-        for (size_t j = 0; j < 128; ++j) {
-            const float q = std::max(-448.0f, std::min(448.0f, v[b + j] * inv));
-            v[b + j] = e4m3_round(q) * sc;
-        }
-    }
-    return true;
-}
-
 int compute_host_engine(const Container& f, void* map, Request* q,
                         std::vector<uint16_t>* route_down = nullptr) {
     const uint32_t hid = static_cast<const Header*>(map)->hidden, topk = static_cast<const Header*>(map)->top_k;
@@ -257,22 +240,15 @@ int compute_host_engine_quantized(const Container& f, void* map, Request* q,
         return -EINVAL;
 
     const Route* routes = ptr<Route>(map, q->route_offset);
-    const uint16_t* act = ptr<uint16_t>(map, q->activation_offset);
     uint16_t* dst = ptr<uint16_t>(map, q->result_offset);
 
     std::vector<float> aq((size_t)q->rows * hid);
     MoeExpertDesc desc{};
     if (!bc::experts::describe_expert(f, q->layer, 0, &desc)) return -EINVAL;
-    const bool i8 = desc.weight.format == MOE_FMT_IQ8R;
-    if (i8) {
-        const auto* codes = ptr<int8_t>(map, q->activation_q_offset);
-        const auto* scales = ptr<float>(map, q->activation_s_offset);
-        for (size_t i = 0; i < aq.size(); ++i) aq[i] = codes[i] * scales[i / 128];
-    } else {
-        for (size_t i = 0; i < aq.size(); ++i) aq[i] = bf16(act[i]);
-        for (uint32_t t = 0; t < q->rows; ++t)
-            if (!quant_plain_engine(aq.data() + (size_t)t * hid, hid)) return -EINVAL;
-    }
+    if (desc.weight.format != MOE_FMT_IQ8R) return -ENOTSUP;   // the reference is the int8 expert's
+    const auto* codes = ptr<int8_t>(map, q->activation_q_offset);
+    const auto* scales = ptr<float>(map, q->activation_s_offset);
+    for (size_t i = 0; i < aq.size(); ++i) aq[i] = codes[i] * scales[i / 128];
 
     std::vector<std::vector<uint32_t>> by_exp(f.experts);
     std::vector<int32_t> slot_route((size_t)q->rows * topk, -1);
@@ -303,7 +279,7 @@ int compute_host_engine_quantized(const Container& f, void* map, Request* q,
 
         const int32_t es = layer_slot(map, q->layer, e);
         if (es < 0) {
-            std::fprintf(stderr, "r3_moe_worker: fp8 reference: layer %u expert %u has no runtime slot but is routed\n", q->layer, e);
+            std::fprintf(stderr, "r3_moe_worker: int8 reference: layer %u expert %u has no runtime slot but is routed\n", q->layer, e);
             return -ENOTSUP;
         }
         (void)es;
@@ -315,7 +291,7 @@ int compute_host_engine_quantized(const Container& f, void* map, Request* q,
         for (int64_t j = 0; j < width; ++j) {
             if (!decode_row(f, gu, lo + j, wg, false) ||
                 !decode_row(f, gu, dnc + lo + j, wu, false)) {
-                std::fprintf(stderr, "r3_moe_worker: fp8 reference: gate/up row %lld of expert %u (layer %u) cannot be decoded\n", (long long)j, e, q->layer);
+                std::fprintf(stderr, "r3_moe_worker: int8 reference: gate/up row %lld of expert %u (layer %u) cannot be decoded\n", (long long)j, e, q->layer);
                 return -ENOTSUP;
             }
             for (size_t a = 0; a < ri.size(); ++a) {
@@ -329,21 +305,19 @@ int compute_host_engine_quantized(const Container& f, void* map, Request* q,
         }
         for (size_t a = 0; a < ri.size(); ++a) {
             float* v = mid.data() + a * mw;
-            if (i8) {
-                for (size_t b = 0; b < mw; b += 128) {
-                    fwht128(v + b);
-                    float maximum = 0;
-                    for (size_t j = 0; j < 128; ++j) maximum = std::max(maximum, std::abs(v[b+j]));
-                    const float scale = maximum > 0 ? maximum * (1.f / 127.f) : 1.f;
-                    for (size_t j = 0; j < 128; ++j)
-                        v[b+j] = std::nearbyint(std::clamp(v[b+j] / scale, -127.f, 127.f)) * scale;
-                }
-            } else if (!quant_plain_engine(v, mw)) return -EINVAL;
+            for (size_t b = 0; b < mw; b += 128) {
+                fwht128(v + b);
+                float maximum = 0;
+                for (size_t j = 0; j < 128; ++j) maximum = std::max(maximum, std::abs(v[b+j]));
+                const float scale = maximum > 0 ? maximum * (1.f / 127.f) : 1.f;
+                for (size_t j = 0; j < 128; ++j)
+                    v[b+j] = std::nearbyint(std::clamp(v[b+j] / scale, -127.f, 127.f)) * scale;
+            }
         }
 
         for (int64_t h = 0; h < hid; ++h) {
             if (!decode_row(f, dn, h, wd, false)) {
-                std::fprintf(stderr, "r3_moe_worker: fp8 reference: down row %lld of expert %u (layer %u) cannot be decoded\n", (long long)h, e, q->layer);
+                std::fprintf(stderr, "r3_moe_worker: int8 reference: down row %lld of expert %u (layer %u) cannot be decoded\n", (long long)h, e, q->layer);
                 return -ENOTSUP;
             }
             for (size_t a = 0; a < ri.size(); ++a) {
