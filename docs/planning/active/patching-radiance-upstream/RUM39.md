@@ -20,7 +20,7 @@ On Qwen4 (hyper-connection layers, 40 per token) the 7900 XTX (gfx1100) reads th
 ## Steps
 
 - [x] 1. (done 2026-12-07, root cause below) Card-free: read the upstream `hc_read` source (the unit libr3 builds for gfx1100 through its compat header) and the Qwen4 geometry (n=2048 hc=4 lowrank=256, mix e4m3, inject and rotate variants); find why 1 to 4 rows cost more than 8 (block count, rows per block, LDS use, the gfx12 fragment path emulated on gfx11).
-- [ ] 2. Write the row in libr3d-bc (listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
+- [x] 2. (row `hc_read_e4m3_bc` built, 0 spills; see Measured below) Write the row in libr3d-bc (listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
 - [ ] 3. Unit harness: bit-identical output to libr3's `hc_read_e4m3` on the kbench cases (or a stated tolerance where the order of a reduction changes).
 - [ ] 4. kbench on the XTX and R9700: per-call time at M=1..64 against the table in the evidence note; target at or below 1.4 times the gfx1201 time at 1 to 4 rows, then the engine arm.
 - [ ] 5. Engine window: Qwen4 IQ4R on the single XTX and tp2 XTX pair, decode and per-op profile; `hc_read` per call and ms/step; text hash and KLD against the stock reference; the served arm checked by the engine's kernel-selection line.
@@ -36,6 +36,19 @@ Evidence: the kbench table (gfx1100 libr3 against gfx1201 libr4d, same container
 Target (owner direction 2026-12-07): the row lives in libr3d-bc (libr3 is being retired for the -bc libraries, RUM32/RUM21), listed ahead of libr3 in the kernel order. `hc_read.hip` there includes `r3_compat.h` (read from the libr3 component, not copied; it moves with the compat layer when libr3 retires), sets the cap through a preprocessor wrapper (`#define amdgpu_waves_per_eu(lo, hi) amdgpu_waves_per_eu(1, hi)`) and includes upstream's `r4d_hc_bf16.hip` unchanged; the registry adds `hc_read_e4m3_bc` (hc_write_read, which Qwen4 does not select, stays on libr3) with upstream's launcher, scratch, layout and shape hooks and Qwen4's geometry (hc 4, n 2048..2560). Card-free measured: fused and A kernels 0 spills at 243-245 VGPRs (6 waves a SIMD) against 119-137 spilled dwords under the upstream cap.
 
 Rejected: two textual rules in libr3's `rewrites.txt` (the RAD47 mechanism). It works and anchors on the current pin and v2.6.0, but it adds coupling to a component that is being retired. Recorded here so it is not re-proposed.
+
+### Measured (kbench, one 7900 XTX, Qwen4 IQ4R container, device us per call, cold weights, 2026-12-07)
+
+| rows | libr3 inject=1 | -bc row inject=1 | libr3 inject=0 | -bc row inject=0 | gfx1201 libr4d inject=1 |
+|---|---|---|---|---|---|
+| 1 | 48.1 | 40.1 | 45.0 | 38.1 | 18.0 |
+| 2 | 52.6 | 41.2 | 49.2 | 39.0 | 18.7 |
+| 4 | 60.7 | 57.8 | 56.6 | 54.8 | 19.7 |
+| 8 | 43.2 | 44.5 | 38.6 | 38.7 | 31.3 |
+| 16 | 47.1 | 46.0 | 40.4 | 39.4 | 32.8 |
+| 32 | 53.6 | 53.4 | 45.0 | 45.3 | 37.3 |
+
+30 of 30 correctness cases pass (worst rel_l2 1.28e-2, as libr3). The spill removal is worth 17 to 22% at 1 to 2 rows and nothing from 4 rows up, so the cap was a real cost but not the main one: the row is still 2.2 to 2.9 times gfx1201 at 1 to 4 rows, and 4 rows (58 us) is slower than 8 (44 us). Next: the launch grid and ticket wait of the fused kernel at 4 against 8 rows. `hc_up_w` (66 spilled dwords at the 256-VGPR limit) is a code change, not a cap; queue it only if its share of the engine profile justifies it.
 
 ## Code Samples & Guidance
 
