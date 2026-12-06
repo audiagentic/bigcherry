@@ -241,7 +241,6 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/engine/kernels/moe_native` | boolean |  | policy | env `R3_MOE_NATIVE` | Native w4nl64 MoE inner loop in the engine process (`R3_MOE_NATIVE`; an unset engine reads off). |
 | `/spec/processes/engine/kernels/moe_fp16` | boolean |  | policy | env `R3_MOE_FP16` | Grouped MoE GEMM widens E4M3 operands to f16 in the engine process (`R3_MOE_FP16`). |
 | `/spec/processes/engine/kernels/moe_ahalf` | boolean |  | policy | env `R3_MOE_AHALF` | Grouped MoE GEMM stages its activation tile as half in the engine process (`R3_MOE_AHALF`). |
-| `/spec/processes/engine/kernels/gfx12_moe_gemv` | boolean |  | policy | env `BC_GFX12_MOE_GEMV` | gfx12 fp8a8 MoE decode GEMV on the packed-f16 form (`BC_GFX12_MOE_GEMV`). |
 | `/spec/processes/engine/kernels/all_reduce_wire4` | boolean |  | policy | env `R3_AR_WIRE4` | 4-bit cross-card all-reduce wire at M >= 512 (`R3_AR_WIRE4`; experimental, costs quality). |
 | `/spec/processes/engine/kernels/dec11` | boolean |  | policy | env `R3_DEC11` | gfx11 MXFP4 decode GEMV form (`R3_DEC11`; experimental). |
 | `/spec/processes/engine/kernels/gemv` | boolean |  | policy | env `R3_GEMV` | Decode GEMV selection (`R3_GEMV`). |
