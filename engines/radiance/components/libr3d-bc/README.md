@@ -1,4 +1,17 @@
-# libr3d-bc (RUM32 stage 1)
+# libr3d-bc
+
+## Summary
+
+BigCherry's RDNA3 override library for a narrow-K IQ8R row, listed ahead of `libr3d` in `--kernels`; Radiance's own
+library serves every other row (RUM32). Upstream source is included unchanged from the Radiance tree the component is
+built against and is never copied or rewritten.
+
+## Outcome
+
+Skeleton only: the library registers zero kernel rows, so naming it ahead of `libr3d` changes nothing yet. Stage 2 adds
+the row and qualifies bytes and timing on the target card.
+
+## Detail
 
 BigCherry-owned RDNA3 plugin library for a future *narrow-K* IQ8R override.
 The native `libr3d/r3dh_gemm_i8a8.hip` is included unchanged from
