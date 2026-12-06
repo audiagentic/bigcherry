@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261206_010746_set-the-naming-convention-for_5705",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM32.md"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM32 records the naming of BigCherry kernel libraries: the upstream library name with a -bc postfix, upstream row naming, no aliases.",
+  "timestamp-utc": "2026-12-06T01:07:46.238063Z",
+  "user-summary-candidate": "Set the naming convention for BigCherry kernel libraries."
+}
