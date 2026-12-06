@@ -131,6 +131,10 @@ Json json_schema();
 // The resolver's schema defaults, {"section.key": value}. A member at its default says nothing a start did not already
 // know, so stored-plan comparisons leave it out: adding a defaulted option changes no stored plan.
 Json schema_defaults();
+/* The smallest budget each helper accepts (RUM36's provisional measurement): one routed expert's padded slot, rounded up to MiB,
+ * per helper of `values`, derived from the model container. Throws when the container cannot be read. */
+std::vector<uint64_t> provisional_helper_budgets_mib(const Json& values);
+
 Resolved resolve(const Options& options, const Json& facts,
                  const NativeEngineSettings* native = nullptr);
 /* The one named config of Options::inspected as a layout, with its file: {"layout": {name: table}, "source": {name: path},

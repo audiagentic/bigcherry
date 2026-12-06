@@ -606,9 +606,27 @@ int main(int argc, char** argv) {
                       {"resident_other_bytes", resident_other_bytes}};
         if (requested_ngram == "auto")
             ranks["ngram_placement"] = ngram;
-        for (const auto& bdf : cards)
-            ranks["gpu"].push_back({{"bdf", bdf}, {"required_bytes", 10}, {"fixed_bytes", 1},
-                                    {"claimable_bytes", 10}, {"evidence", "rad0011 fake measurement"}});
+        // RUM36: TEST_FAKE_EXPERT_ROOM (bytes per rank, comma separated) with TEST_FAKE_EXPERT_UNIT adds the expert-room facts
+        // to the rank record; TEST_FAKE_MEASURE_LOG appends one line per measuring run, so a test counts a start's cycles.
+        if (const char* log = std::getenv("TEST_FAKE_MEASURE_LOG")) std::ofstream(log, std::ios::app) << "measure\n";
+        std::vector<int64_t> room;
+        if (const char* rooms = std::getenv("TEST_FAKE_EXPERT_ROOM"))
+            for (std::stringstream list(rooms); list.good();) {
+                std::string item;
+                std::getline(list, item, ',');
+                if (!item.empty()) room.push_back(std::stoll(item));
+            }
+        size_t rank_index = 0;
+        for (const auto& bdf : cards) {
+            json row = {{"bdf", bdf}, {"required_bytes", 10}, {"fixed_bytes", 1},
+                        {"claimable_bytes", 10}, {"evidence", "rad0011 fake measurement"}};
+            if (rank_index < room.size()) {
+                row["expert_plane_bytes"] = room[rank_index];
+                row["expert_unit_bytes"] = fake_env("TEST_FAKE_EXPERT_UNIT", 1);
+            }
+            ranks["gpu"].push_back(row);
+            ++rank_index;
+        }
         std::ofstream(plan) << plan_doc.dump(2) << '\n';
         std::ofstream(arg_after(argc, argv, "--plan-memory-ranks")) << ranks.dump(2) << '\n';
         std::printf("I --plan-memory: wrote %s; engine start-up took %lld MiB of MemAvailable; done\n", plan.c_str(),

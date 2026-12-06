@@ -3508,6 +3508,7 @@ struct CarriedMeasurement {
     std::string attempt, engine_identity, manifest;
     fs::path histogram; // where the stored manifest records live heat ("" = it does not)
     fs::path runtime_home; // the runtime home the stored manifest embeds (where the measuring build lived)
+    uint64_t engine_units = 0; // spec.handoff.placement.engine_resident_units of the stored manifest (RUM36)
     Json provenance() const {
         return {{"attempt", attempt}, {"engine_identity", engine_identity}, {"manifest", manifest}};
     }
@@ -3550,11 +3551,24 @@ static CarriedLoad load_carried_measurement(const fs::path& stored) {
                                    recorded.at("key_inputs").at("host_kv_tier_staged").get<bool>(),
                                    bound.native_measurement->attempt_id,
                                    m.spec.plan.engine_memory->engine_identity, stored.string(), histogram,
-                                   m.spec.processes.engine.runtime.radiance_home},
+                                   m.spec.processes.engine.runtime.radiance_home,
+                                   m.spec.handoff ? static_cast<uint64_t>(m.spec.handoff->placement.engine_resident_units.value_or(0)) : 0},
                 {}};
     } catch (const std::exception&) {
         return {std::nullopt, "the stored measurement cannot be read back"};
     }
+}
+
+// A round's helpers must have retired their transport before the same start measures again.
+static void require_transport_retired(const std::string& handoff) {
+    if (handoff.empty()) return;
+    const int fd = ::shm_open(handoff.c_str(), O_RDONLY | O_CLOEXEC, 0);
+    if (fd >= 0) {
+        ::close(fd);
+        throw PlanFailed("native v3 helpers did not retire the measuring transport before retry");
+    }
+    if (errno != ENOENT)
+        throw PlanFailed("native v3 cannot verify measuring transport retirement: " + errno_text());
 }
 
 EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_dir, const Hooks& hooks) {
@@ -3804,6 +3818,10 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     Options round_options = in.options;
     const auto initial_pool = v.at("engine").at("host_pool_mib").get<int64_t>();
     std::set<int64_t> measured_pools{initial_pool};
+    // RUM36: the hottest experts the engine ranks keep resident. A stored plan carries it in its manifest; a fresh one derives it
+    // from a provisional measurement (below); 0 = helpers rank every expert, as before.
+    uint64_t engine_units = carried ? carried->engine_units : 0;
+    bool engine_first_done = bool(carried);
     if (carried) {
         // The carried plan was measured with its own host pool; it must still fit this configuration and
         // these ranks, or there is nothing to carry and this start measures.
@@ -3853,7 +3871,26 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         NativeWriterRequest draft_request = writer_base;
         draft_request.options = round_options;
         draft_request.unmeasured = true;
-        draft_request.expected_plan_key = plan_key(frozen_key);
+        draft_request.engine_resident_units = engine_units;
+        // RUM36 provisional round: with budgets derived (no site, profile or --set cap) the helpers start with one expert slot
+        // each so the engine reports the expert room its ranks really have; the next round plans with the derived count.
+        const bool provisional =
+            !engine_first_done && round_resolved.provenance.contains("memory.helper_budgets_mib") &&
+            round_resolved.provenance.at("memory.helper_budgets_mib").at("origin") == "derived" &&
+            !round_values.at("memory").at("helper_budgets_mib").empty();
+        if (provisional) {
+            draft_request.options.sets.push_back("memory.helper_budgets_mib=" +
+                                                 Json(provisional_helper_budgets_mib(round_values)).dump());
+            // The draft's inputs now carry the one-slot budgets, so its plan key is the one those inputs resolve to.
+            const Resolved provisional_resolved = resolve(draft_request.options, round_facts, &settings);
+            Json provisional_key = plan_key_inputs(provisional_resolved.values, round_facts,
+                                                   initial_key.at("model").get<std::string>(),
+                                                   draft_request.plan_extra, &snapshot);
+            provisional_key["engine"]["host_pool_mib"] = initial_pool;
+            provisional_key["host_kv_tier_staged"] = initial_key.at("host_kv_tier_staged");
+            draft_request.expected_plan_key = plan_key(provisional_key);
+        }
+        if (!provisional) draft_request.expected_plan_key = plan_key(frozen_key);
         draft_request.manifest_name = draft.filename().string();
         if (!handoff.empty()) {
             draft_request.options.sets.insert(draft_request.options.sets.end(), {"handoff.shm=" + handoff});
@@ -3969,6 +4006,19 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 throw PlanFailed("native v3 rank sidecar and rad0011 engine resident-memory log disagree; see " +
                                  measurement_log.string());
         }
+        if (provisional) {
+            // The expert room of every rank, from the engine's own plan. An engine whose record carries no room (an older
+            // build) cannot be engine-first: the plan stays helper-first. A partial or inconsistent record is refused.
+            bool any_room = false;
+            for (const auto& gpu : decoded_ranks.gpu) any_room = any_room || gpu.expert_plane_bytes || gpu.expert_unit_bytes;
+            engine_units = any_room ? engine_resident_units(decoded_ranks) : 0;
+            engine_first_done = true;
+            std::cerr << "plan: engine-first expert ownership: the engine keeps " << engine_units
+                      << " experts" << (any_room ? "" : " (this engine reports no expert room; helper-first)") << "\n";
+            require_transport_retired(handoff);
+            --round;  // not a host-pool change
+            continue;
+        }
         check_plan_for_configuration(round_values, decoded_plan);
         if (decoded_plan.vram.cards.size() != selected_bdfs.size() || decoded_ranks.gpu.size() != selected_bdfs.size())
             throw PlanFailed("native v3 measurement rank count differs from the selected ordered BDFs");
@@ -4007,6 +4057,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         final_request.options = round_options;
         if (!handoff.empty()) final_request.options.sets.push_back("handoff.shm=" + handoff);
         final_request.unmeasured = false;
+        final_request.engine_resident_units = engine_units;
         final_request.engine_binary = absolute_engine;
         final_request.plan_cache = owner_cache;
         final_request.expected_plan_key = plan_key(frozen_key);
@@ -4028,17 +4079,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed(std::string("native v3 measured writer refused its owner receipt: ") + error.what());
         }
         // A round's helpers must have retired their transport before the same start measures again.
-        const auto require_retired_transport = [&] {
-            if (!handoff.empty()) {
-                const int fd = ::shm_open(handoff.c_str(), O_RDONLY | O_CLOEXEC, 0);
-                if (fd >= 0) {
-                    ::close(fd);
-                    throw PlanFailed("native v3 helpers did not retire the measuring transport before retry");
-                }
-                if (errno != ENOENT)
-                    throw PlanFailed("native v3 cannot verify measuring transport retirement: " + errno_text());
-            }
-        };
+        const auto require_retired_transport = [&] { require_transport_retired(handoff); };
         if (finished.kind == NativeWriterOutcome::Kind::host_kv_off) {
             std::cerr << finished.notes;
             if (!kv_off_sets.empty())

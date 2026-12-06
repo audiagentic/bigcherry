@@ -91,6 +91,7 @@ struct NativeWriterRequest {
     nlohmann::json experiment;            // null = none
     std::string experiment_from;
     bool auto_calibrate = false;
+    uint64_t engine_resident_units = 0;   // spec.handoff.placement.engine_resident_units (RUM36); 0 leaves the field out
     bool want_s8_replay_evidence = false; // measured only: also return the exact P1/P2 record S8 consumed
 };
 
