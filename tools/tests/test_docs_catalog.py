@@ -87,3 +87,14 @@ def test_current_entry_page_links() -> None:
             if not destination or destination.startswith(("http://", "https://", "mailto:")):
                 continue
             assert (page.parent / unquote(destination)).exists(), f"{path}: {destination}"
+
+
+def test_kernel_catalog_is_current_and_has_no_host_paths() -> None:
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "tools/docs/generate_kernel_catalog.py"), "--check"],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr + result.stdout
+    for name in ("KERNEL_CATALOG.md", "kernel-catalog.json"):
+        text = (ROOT / "docs/reference/engines/radiance" / name).read_text(encoding="utf-8")
+        assert not any(f"/{root}/" in text for root in ("work", "mnt", "home")), name

@@ -134,7 +134,7 @@ def parse(path: Path):
 
 
 def row_count(geometry: str) -> int:
-    m = re.search(r"\b(?:M|q|rows|T)=(\d+)", geometry)
+    m = re.search(r"\b(?:M|q|q_len|rows|T)=(\d+)", geometry)
     return int(m.group(1)) if m else 1
 
 
