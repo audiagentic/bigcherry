@@ -25,7 +25,7 @@ Rule: Radiance extensions and plugins first; the helper runs the engine's blocks
 - [ ] 3. RUM14: one selected-weight materialiser, device tables and residency contract shared with the engine, not a second helper loader.
 - [ ] 4. RUM21/RUM32: rad0054 prefill, rad0049 page-4, rad0051/52/53 packed KV rows; keep the generic core capability/layout seams where necessary.
 - [ ] 5. RUM21: one parity-qualified native collective provider for rad0017/21/24/32/33.
-- [ ] 6. RUM21/RUM32: 17 libr3 and 2 libr2 active .rw files to zero, migrate named wrappers and every caller, no aliases. The long-rows blocks are gone (#2282); the GEMM, attention, gemm_nt and moe_gemm_q blocks wait for the libr3 against libr3d-first A/B on the release that ships libr3d (2050.7.0).
+- [ ] 6. RUM21/RUM32: 17 libr3 and 2 libr2 active .rw files to zero, migrate named wrappers and every caller, no aliases. The long-rows blocks are gone (#2282); the GEMM, attention, gemm_nt and moe_gemm_q blocks wait for the libr3 against libr3d-first A/B on the release that ships libr3d (2050.7.0); the first A/B (six bf16 gemm and attention rows, 2026-12-07, docs/evidence/2026-12-07-libr3d-handoff-slice1) found no gain and a Qwen4 output defect and a Flash-Next slowdown when libr3d is listed first, so those rows stay in libr3.
 - [ ] 7. RUM21/RUM35: propose missing generic core hooks; do not represent mechanism moved into another patch as an upstream retirement (RUM34 and RUM35 proposals are written).
 - [ ] 8. RUM21/RUM34: retire only unneeded diagnostics and tuning switches, with consumer searches and measured row costs.
 - [ ] 9. RUM20: contract serving plan, cache, admission and lifecycle onto native facts without parallel authorities or fingerprints.
