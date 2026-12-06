@@ -2,8 +2,7 @@
 // prefill form. A pure reference for what the helper's lane kernels compute on a miniature case, so
 // a card-free test can pin the semantics and a later L3 run can compare the real kernels against it.
 // Header-only, C++17, standard headers only: no HIP, no worker, no server, no radiance headers.
-// (Same disposition as the component's own host reference, engines/radiance/components/moe-remote/
-// moe_fp8_ref.h:1-8: "this is the reference, not a fast path".)
+// (This is the reference, not a fast path.)
 //
 // Chain mirrored (all line numbers are the production sources on this branch):
 //

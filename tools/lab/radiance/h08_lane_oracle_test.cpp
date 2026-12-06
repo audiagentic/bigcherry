@@ -1,7 +1,7 @@
 // H08 oracle test: miniature cases of the legacy lane quant + reduce chain (OutputLane W4 form),
 // run entirely on the host. Dropped routes, weighted routes, mixed widths, the route_count early
 // return and the combine threshold are each exercised. No GPU, no worker, no server, no model.
-// Style follows the component's offline references (moe_fp8_ref_test.cpp, combine_f16_test.cpp):
+// Style follows the component's offline references (combine_f16_test.cpp):
 // one main(), check() exits 1 on the first failure. The conversions are pinned against
 // independent models (double arithmetic, the compiler's _Float16, a naive FWHT); the stage tests
 // then use only dyadic values, so every expected fold is exact in f32 and the assertions are
