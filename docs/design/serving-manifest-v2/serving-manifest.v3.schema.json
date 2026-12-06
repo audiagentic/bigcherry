@@ -2822,7 +2822,6 @@
             "fp16",
             "ahalf",
             "moe_form",
-            "moe_long_rows",
             "fuseroute",
             "vecio",
             "sparse_act",
@@ -2848,10 +2847,6 @@
                 1,
                 2
               ]
-            },
-            "moe_long_rows": {
-              "description": "Row count from which the long-rows MoE kernel is used.",
-              "$ref": "#/$defs/uint"
             },
             "fuseroute": {
               "description": "Fuse routing into the MoE kernel.",
@@ -3016,10 +3011,6 @@
                 1,
                 2
               ]
-            },
-            "moe_long_rows": {
-              "description": "Row count from which the long-rows MoE kernel is used.",
-              "$ref": "#/$defs/uint"
             },
             "fuseroute": {
               "description": "Fuse routing into the MoE kernel.",

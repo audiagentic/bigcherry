@@ -75,7 +75,6 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     s.sparse_act = c.kernels.sparse_act;
     s.lane_quant = c.kernels.lane_quant;
     s.moe_form = u32(c.kernels.moe_form);
-    s.moe_long_rows = u32(c.kernels.moe_long_rows);
     s.native = c.kernels.native;
     s.fp16 = c.kernels.fp16;
     s.ahalf = c.kernels.ahalf;
@@ -162,7 +161,6 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["budget_mib"] = s.budget_mib;
     o["gemv"] = s.gemv;
     o["moe_form"] = s.moe_form;
-    o["moe_long_rows"] = s.moe_long_rows;
     o["gemv_w4h2"] = s.gemv_w4h2;
     o["fuseroute"] = s.fuseroute;
     o["vecio"] = s.vecio;
@@ -238,7 +236,6 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
         s.budget_mib = w.u64("budget_mib");
         s.gemv = w.u32("gemv");
         s.moe_form = w.u32("moe_form");
-        s.moe_long_rows = w.u32("moe_long_rows");
         s.gemv_w4h2 = w.boolean("gemv_w4h2");
         s.fuseroute = w.boolean("fuseroute");
         s.vecio = w.boolean("vecio");
