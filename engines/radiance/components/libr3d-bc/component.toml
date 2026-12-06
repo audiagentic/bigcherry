@@ -1,0 +1,26 @@
+# RUM32: BigCherry's RDNA3 IQ8R launcher, including native source without copying or editing it.
+schema = 1
+name = "libr3d-bc"
+engine = "radiance"
+targets = ["gfx1100"]
+built-against = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
+outputs = ["kernels/libr3d-bc.so"]
+
+[build]
+configure = { RADIANCE_SRC = "{engine_source}" }
+
+[coupling]
+upstream-headers = ["rad_abi.h", "rad_abi_layout.h"]
+upstream-files = [
+  "abi/rad_abi.h", "abi/rad_abi_layout.h",
+  "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
+  "libr3d/r3dh_chain.h", "libr3d/r3dh.h", "libr3d/r3dh_launch.h",
+  "libr3d/r3dh_fp8_args.h", "libr3d/r3dh_wmma.h", "libr3d/r3dh_gdn_wmma.h",
+  "libr3d/r3dh_args.h", "libr3d/r3dh_fp8_frag.h", "libr3d/r3dh_enc.h",
+]
+upstream-source-globs = ["libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp"]
+patch-provided-files = []
+protocol-flags = []
+owned-flags = []
+runtime-env = []
+abi-version = 47

@@ -96,6 +96,7 @@ moe-remote = "engines/radiance/components/moe-remote"
 bc-iqr = "engines/radiance/components/bc-iqr"
 libr4d-bc = "engines/radiance/components/libr4d-bc"
 libr2d-bc = "engines/radiance/components/libr2d-bc"
+libr3d-bc = "engines/radiance/components/libr3d-bc"
 serving = "engines/radiance/components/serving"
 
 # RAM-only smoke test (MEN15): `bigcherry --engine radiance smoke-cpu --build <dir>` serves this tiny container on the

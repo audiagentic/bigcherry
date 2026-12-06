@@ -4,6 +4,8 @@ A serving config is **one native Radiance YAML file**, `engines/radiance/configs
 (`bc-serve start NAME`). There is no other catalogue: the RSC12 TOML files and the layout files are gone. Plan: RUM04, design:
 [radiance-native-config-x-bigcherry.md](../../../docs/design/radiance-native-config-x-bigcherry.md).
 
+For a future gfx1100 IQ8R override, a native config may list `server.kernels: libr3d-bc,libr3d,libref` (in that order). RUM32 stage 1 registers zero rows; no shipped profile is changed until stage 2 is qualified.
+
 The example is a dense 27B layout with engine ranks only. For a layout with
 MoE helpers, see [Flash-Next on four GPUs](flashnext-4gpu.yaml).
 
