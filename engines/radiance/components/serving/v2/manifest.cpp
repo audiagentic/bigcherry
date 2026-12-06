@@ -346,7 +346,7 @@ std::string plan_cache_key(const Manifest& m) {
         Json formats = Json::array();
         for (ExpertFormat f : h.formats) formats.push_back(kExpertFormatNames[static_cast<size_t>(f)]);
         helpers.push_back(Json{{"role", h.role}, {"arch", gpus.count(h.gpu) ? gpus.at(h.gpu)->arch : std::string()},
-                               {"plugin_file", h.plugin_file}, {"formats", formats},
+                               {"plugins", h.plugins}, {"formats", formats},
                                {"settings", encode(effective(m, i))}});
     }
     const Service& sv = s.intent.service;

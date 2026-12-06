@@ -52,11 +52,11 @@ status = "experimental"
 summary = "VRAM budget in MiB for cold full-expert units owned by the gfx1201 helper"
 manifest = "/spec/processes/helpers/[]/vram_budget_mib"
 
-[setting.R3_MOE_WORKER_PLUGIN_FILE]
+[setting.R3_MOE_WORKER_PLUGINS]
 default = ""
 status = "experimental"
-summary = "the kernel plugin file (under RADIANCE_HOME/kernels) this helper's card loads, e.g. libr3.so; required unless R3_MOE_WORKER_PLUGIN names a full path. Which file belongs to which card type is engines/radiance/archs.yaml, set by the launcher and the harness (RAD23)"
-manifest = "/spec/processes/helpers/[]/plugin_file"
+summary = "the kernel libraries (under RADIANCE_HOME/kernels) this helper's card loads, comma separated in selection order (the first library with a matching row supplies it), e.g. libr4d-bc.so,libr4d.so; the last is the card's own library; required unless R3_MOE_WORKER_PLUGIN names a full path. Which files belong to which card type is engines/radiance/archs.yaml, set by the launcher and the harness (RAD23)"
+manifest = "/spec/processes/helpers/[]/plugins"
 
 [setting.R3_MOE_WORKER_FORMATS]
 default = ""

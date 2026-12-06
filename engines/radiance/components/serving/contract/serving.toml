@@ -2637,10 +2637,13 @@ ref = "positive"
 doc = "VRAM the helper may use, MiB."
 
 [[field]]
-path = "/spec/processes/helpers/[]/plugin_file"
-kind = "string"
-min_length = 1
-doc = "Kernel plugin library."
+path = "/spec/processes/helpers/[]/plugins"
+kind = "array"
+item_kind = "string"
+item_min_length = 1
+min_items = 1
+unique_items = true
+doc = "Kernel libraries the helper loads, in selection order (the first with a matching row supplies it); the last is the card's own library."
 
 [[field]]
 path = "/spec/processes/helpers/[]/formats"

@@ -32,7 +32,8 @@ class RepoDataTests(unittest.TestCase):
         for toml in (paths.REPO_ROOT / "engines/radiance/components").glob("*/component.toml"):
             built |= set(re.findall(r'kernels/([A-Za-z0-9_.-]+\.so)', toml.read_text(encoding="utf-8")))
         for name, a in rl.load_archs().items():
-            self.assertIn(a.plugin, built, name)
+            for plugin in a.plugins:
+                self.assertIn(plugin, built, f"{name}: {plugin}")
 
 
 class BuildTargetsTests(unittest.TestCase):
@@ -88,17 +89,17 @@ class FileRuleTests(unittest.TestCase):
     ARCHS = '''schema: 1
 arch:
   gfx1100:
-    plugin: "libr3.so"
+    plugins: ["libr3.so"]
     formats: ["w4nl64"]
     reserve-mib: 1024
     roles: ["helper"]
   gfx1201:
-    plugin: "libr4d.so"
+    plugins: ["libr4d.so"]
     formats: ["w4nl64"]
     reserve-mib: 2048
     roles: ["engine", "helper"]
   gfx1030:
-    plugin: "libr2.so"
+    plugins: ["libr2.so"]
     formats: ["w4nl64"]
     reserve-mib: 1024
     roles: ["helper"]
@@ -110,7 +111,7 @@ arch:
         self.assertEqual(rl.topology_refusal(1, 32), "ParticipantMask")
 
     def test_archs_file_rules(self):
-        for why, archs in {"plugin must be": self.ARCHS.replace("libr3.so", "../libr3.so"), "formats must be": self.ARCHS.replace('formats: ["w4nl64"]', 'formats: ["fp9"]', 1),
+        for why, archs in {"plugins must be": self.ARCHS.replace("libr3.so", "../libr3.so"), "plugins must be a non-empty list of distinct": self.ARCHS.replace('plugins: ["libr3.so"]', 'plugins: ["libr3.so", "libr3.so"]'), "formats must be": self.ARCHS.replace('formats: ["w4nl64"]', 'formats: ["fp9"]', 1),
                            "roles must be": self.ARCHS.replace('roles: ["helper"]', 'roles: []', 1), "required": self.ARCHS.replace("    reserve-mib: 1024\n", "", 1),
                            "not a gfx": self.ARCHS.replace("  gfx1100:", "  card:")}.items():
             with self.subTest(why=why):
@@ -144,7 +145,7 @@ class ServingLayoutTests(unittest.TestCase):
             helper_bdfs = [bdfs[2]] if two else []
             arch = radiance_layout.load_archs()["gfx1201"]
             helpers = ([{"bdf": bdfs[2], "hip_ordinal": 2, "arch": "gfx1201",
-                         "budget_mib": 30000, "plugin_file": arch.plugin,
+                         "budget_mib": 30000, "plugins": list(arch.plugins),
                          "formats": list(arch.formats),
                          "placement": "head", "share": 1}] if two else [])
             return {"facts": facts,

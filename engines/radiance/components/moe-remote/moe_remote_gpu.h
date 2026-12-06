@@ -1305,6 +1305,7 @@ private:
     };
     rad::Registry native_registry_;
     bool native_primary_loaded_ = false;
+    int native_plugins_loaded_ = 0;   /* the next library's position in the registry's hierarchy */
     std::vector<NativeLane> native_lanes_;
     r3::moe_shm::ExpertForm form_{};
     bool form_adopted_ = false;
@@ -1395,20 +1396,34 @@ private:
         return true;
     }
 
-    // Both the plugin file and installation root are manifest-validated.
-    std::string plugin_path() const {
+    // Both the plugin files and installation root are manifest-validated. The kernel libraries in selection order: the first
+    // with a matching row supplies it, so an override library is listed ahead of the card's own. A lab override names one path.
+    std::vector<std::string> plugin_paths() const {
         const auto& conf = r3_serving::settings();
-        if (!conf.plugin.empty()) return conf.plugin;
-        return conf.radiance_home + "/kernels/" + conf.plugin_file;
+        if (!conf.plugin.empty()) return {conf.plugin};
+        std::vector<std::string> out;
+        for (size_t at = 0; at < conf.plugins.size();) {
+            const size_t comma = std::min(conf.plugins.find(',', at), conf.plugins.size());
+            out.push_back(conf.radiance_home + "/kernels/" + conf.plugins.substr(at, comma - at));
+            at = comma + 1;
+        }
+        return out;
     }
 
-    /* The card's own kernel library first, then (for the formats that run upstream's blocks) the build of upstream's
-     * shared kernels that ships beside it (the gates a clamping model declares live there): libgeneric.so beside
-     * upstream's own libr4d.so, and <library>_generic.so beside each library this project builds for other cards. */
+    // The card's own library, the last of the list: the generic build beside it and the private exports come from it.
+    std::string plugin_path() const {
+        const std::vector<std::string> all = plugin_paths();
+        return all.empty() ? std::string() : all.back();
+    }
+
+    /* The listed libraries in order, then (for the formats that run upstream's blocks) the build of upstream's shared
+     * kernels that ships beside the card's own library (the gates a clamping model declares live there): libgeneric.so
+     * beside upstream's own libr4d.so, and <library>_generic.so beside each library this project builds for other cards. */
     bool load_native_plugins(bool with_generic = true) {
         if (plugin_path().size() < 3) return false;
         if (!native_primary_loaded_) {
-            if (native_registry_.load_plugin(plugin_path(), 0) != RAD_OK) return false;
+            for (const std::string& path : plugin_paths())
+                if (native_registry_.load_plugin(path, native_plugins_loaded_++) != RAD_OK) return false;
             native_primary_loaded_ = true;
         }
         if (!with_generic) return true;
@@ -1418,7 +1433,7 @@ private:
             generic.replace(base, std::string::npos, "libgeneric.so");
         else
             generic.insert(generic.size() - 3, "_generic");
-        return native_registry_.load_plugin(generic, 1) == RAD_OK;
+        return native_registry_.load_plugin(generic, native_plugins_loaded_++) == RAD_OK;
     }
 
     /* The row the registry's ordinary selection picks for `op` at this geometry: libraries in order, then priority,

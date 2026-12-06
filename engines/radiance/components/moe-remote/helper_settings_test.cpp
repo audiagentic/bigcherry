@@ -45,7 +45,7 @@ HelperSettings populated() {
     s.objective = "latency";
     s.lab_profile = true;
     s.plugin = "libx.so";
-    s.plugin_file = "libr4d.so";
+    s.plugins = "libr4d.so";
     s.formats = "w4nl64";
     s.budgets_mib = {1, 2, 3, 4};
     s.shares = {4, 3, 2, 1};
@@ -151,7 +151,7 @@ int main() {
         assert(h0.handoff.placement == "tail" && h0.handoff.heat == "/models/flash-next.heat");
         assert(h0.handoff.histogram == "/models/flash-next.hist" && h0.handoff.histogram_period_s == 60);
         assert(h0.model == "/models/flash-next.rad");
-        assert(h0.plugin_file == "libr3.so" && h0.formats == "w4nl64,iq2_xxs" && h0.plugin.empty());
+        assert(h0.plugins == "libr3.so" && h0.formats == "w4nl64,iq2_xxs" && h0.plugin.empty());
         assert((h0.budgets_mib == std::vector<uint64_t>{22528, 22528, 14336}) && h0.budget_mib == 22528);
         assert((h0.shares == std::vector<uint64_t>{1, 1, 0}));
         assert(h0.gemv == 1 && h0.gemv_w4h2);
@@ -163,7 +163,7 @@ int main() {
 
         assert(load("example.flashnext-4gpu.json", "helper1").helper.index == 1);
         const HelperSettings h2 = load("example.flashnext-4gpu.json", "helper2");
-        assert(h2.plugin_file == "libr2.so" && h2.formats == "w4nl64" && h2.budget_mib == 14336);
+        assert(h2.plugins == "libr2.so" && h2.formats == "w4nl64" && h2.budget_mib == 14336);
     }
     {   // lab example: experiment shape overlays (common, then helper2) and typed diagnostics
         const HelperSettings h0 = load("example.lab-experiment.json", "helper0");

@@ -319,7 +319,7 @@ Json helpers_of(const Resolved& r) {
     for (size_t i = 0; i < ph.size(); ++i) {
         const Json& h = ph[i];
         out.push_back({{"role", "helper" + std::to_string(i)}, {"gpu", h.at("bdf")}, {"vram_budget_mib", h.at("budget_mib")},
-                       {"plugin_file", h.at("plugin_file")}, {"formats", h.at("formats")},
+                       {"plugins", h.at("plugins")}, {"formats", h.at("formats")},
                        {"tier", h.at("placement")}, {"share", h.at("share")}});
     }
     return out;
