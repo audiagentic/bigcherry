@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.43.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.42.0...bc-platform-2.43.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** libr2d-bc, the rotated FP8 activation quantiser row for gfx1030 (RUM32) ([#2283](https://github.com/audiagentic/bigcherry/issues/2283)) ([05658f2](https://github.com/audiagentic/bigcherry/commit/05658f2b15983df77859d2583adac7ebe38dc557))
+* **radiance:** scaffold the libr3d-bc IQ8R plugin (RUM32) ([#2284](https://github.com/audiagentic/bigcherry/issues/2284)) ([1aaf611](https://github.com/audiagentic/bigcherry/commit/1aaf61191c2badfa6249dcb55f2b399c2575946e))
+
 ## [2.42.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.41.0...bc-platform-2.42.0) (2026-12-06)
 
 
