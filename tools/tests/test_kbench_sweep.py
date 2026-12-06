@@ -23,7 +23,7 @@ def test_table_pairs_by_op_and_geometry(tmp_path):
                          capture_output=True, text=True, check=True).stdout
     assert "| `gemm_nt_q` (cand) | 65-up | 1 | 200 | 100 | 0.500 |" in out and "cand wins" in out
     assert "| `gemm_nt_q` (cand) | 1-1 | 1 | 10 | 10 | 1.000 |" in out and "tie" in out
-    assert "`attn_paged`" in out.split("no matching case")[1]
+    assert "`attn_paged`" in out.split("no device row")[1]
 
 
 def dump(rank, rows):

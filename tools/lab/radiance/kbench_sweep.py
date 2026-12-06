@@ -118,7 +118,8 @@ def parse(path: Path):
             section = line[3:].strip()
             continue
         c = [x.strip().strip("`") for x in line.split("|")]
-        if section == "Speed" and len(c) > 6 and c[1] and c[4] != "geometry" and not c[1].startswith("-"):
+        # the oracle's host rows are what an op falls back to where a library has no row: not a candidate, so not paired
+        if section == "Speed" and len(c) > 6 and c[1] and c[4] != "geometry" and not c[1].startswith("-") and c[3] != "libref":
             try:
                 us[(c[1], c[4])] = float(c[5])
                 kernel[(c[1], c[4])] = c[3] + ":" + c[2]
@@ -156,7 +157,7 @@ def cmd_table(args) -> int:
                           f"{sum(cand_us[p] for p in sel):.0f} | {gm:.3f} | {ref_w.get(op, 0):.1e} | {cand_w.get(op, 0):.1e} | {verdict} |")
             only_ref = {p[0] for p in set(ref_us) - set(cand_us)}
             if only_ref:
-                print(f"\n{cand}: no matching case for {len(set(ref_us) - set(cand_us))} geometry(ies) of: {', '.join(f'`{o}`' for o in sorted(only_ref))}")
+                print(f"\n{cand}: no device row for {len(set(ref_us) - set(cand_us))} geometry(ies) the reference ran, of: {', '.join(f'`{o}`' for o in sorted(only_ref))}")
     return 0
 
 
