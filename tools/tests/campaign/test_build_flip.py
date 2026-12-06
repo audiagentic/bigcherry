@@ -13,7 +13,9 @@ NoLegacyTreeStateMechanicsTests for the remaining static-reference guard).
 
 from __future__ import annotations
 
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -21,6 +23,19 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from bigcherry.cli import main as cli  # noqa: E402
+
+# `build` writes its logs under the work root: give these tests their own, never the real one.
+_WORK_ROOT = tempfile.TemporaryDirectory()
+_ENV = patch.dict(os.environ, {"BC_WORK_ROOT": _WORK_ROOT.name})
+
+
+def setUpModule():
+    _ENV.start()
+
+
+def tearDownModule():
+    _ENV.stop()
+    _WORK_ROOT.cleanup()
 
 
 class BuildParserSplitTests(unittest.TestCase):
