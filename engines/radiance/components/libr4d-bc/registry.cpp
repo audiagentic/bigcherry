@@ -1,4 +1,4 @@
-// RUM32 slice 1: a single override row. Schemas are Radiance's, and the
+// RUM32: a single override row, shared by libr4d-bc and libr2d-bc (BC_PLUGIN_NAME, BC_PLUGIN_ARCH come from the build). Schemas are Radiance's, and the
 // operand shape hook is upstream's own r4d_shapes.cpp, compiled into this library.
 #include "rad_abi.h"
 #include "rad_abi_layout.h"
@@ -40,8 +40,8 @@ extern "C" uint32_t rad_plugin_abi_version(void) { return RAD_ABI_VERSION; }
 RAD_PLUGIN_ABI_LAYOUT_EXPORT
 extern "C" const RadPluginInfo* rad_plugin_info(void) {
     static const RadPluginInfo info = {
-        RAD_PLUGIN_KERNEL, "libr4d-bc", "0.0.1",
-        "BigCherry RDNA4 override over pristine native libr4d code", "gfx1201",
+        RAD_PLUGIN_KERNEL, BC_PLUGIN_NAME, "0.0.1",
+        "BigCherry override row over pristine upstream code", BC_PLUGIN_ARCH,
     };
     return &info;
 }
