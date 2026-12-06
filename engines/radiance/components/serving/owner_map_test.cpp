@@ -152,6 +152,46 @@ int main(int, char**) {
     // an owner map equal to the planner's is accepted
     assert(!bc::serving::verify_owner_map(good, model));
 
+    // RUM36: a manifest that records engine_resident_units makes the planner, the verifier and each helper's own selection
+    // (from the policy the manifest implies) agree on the same pairs and digest; the map planned without it is refused.
+    {
+        const uint32_t n = 6;
+        auto engine_hand = hand;
+        for (auto& p : engine_hand) p.engine_units = n;
+        bc::experts::OwnerMap em;
+        assert(bc::experts::plan_owners(model, engine_hand, archs, budgets, &em, &why));
+        assert(em.helpers[0].expert != planned.helpers[0].expert);
+        Json ej = j;
+        ej["spec"]["handoff"]["placement"]["engine_resident_units"] = n;
+        Json ehelpers = Json::array();
+        std::string eall;
+        for (size_t i = 0; i < em.helpers.size(); ++i) {
+            Json experts = Json::array();
+            std::vector<std::array<int64_t, 2>> pairs;
+            for (auto [l, e] : em.helpers[i].expert) {
+                experts.push_back(Json::array({l, e}));
+                pairs.push_back({static_cast<int64_t>(l), static_cast<int64_t>(e)});
+            }
+            const std::string segment = v2::owner_segment(i, pairs);
+            eall += segment;
+            ehelpers.push_back({{"owned_sha256", bc::serving::sha256_hex(segment)}, {"count", experts.size()},
+                                {"bytes", em.helpers[i].bytes}, {"experts", experts}});
+        }
+        ej["spec"]["plan"]["owner_map"] = {{"owner_map_sha256", bc::serving::sha256_hex(eall)}, {"helpers", ehelpers}};
+        const v2::Manifest eng = decode_json(ej);
+        const auto engine_implied = bc::serving::owner_policies(eng);
+        for (size_t i = 0; i < 3; ++i) assert(engine_implied[i].engine_units == n);
+        assert(!bc::serving::verify_owner_map(eng, model));
+        for (uint32_t h = 0; h < 3; ++h) {
+            bc::experts::Owned worker;
+            assert(bc::experts::select_owned(model, engine_implied[h], archs[h], true, {}, budgets.data(), h, 3, &worker));
+            assert(worker.expert == em.helpers[h].expert && worker.bytes == em.helpers[h].bytes);
+        }
+        v2::Manifest stale = eng;
+        stale.spec.plan.owner_map = good.spec.plan.owner_map;
+        assert(bc::serving::verify_owner_map(stale, model));
+    }
+
     // exact bytes: one byte more or less is refused at the helper's bytes pointer
     for (int64_t delta : {1, -1}) {
         v2::Manifest m = good;

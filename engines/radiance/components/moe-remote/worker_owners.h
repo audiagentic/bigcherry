@@ -31,6 +31,7 @@ bool select_owned(const Container& f, r3_moe_gpu::Runner* gpu, const uint64_t* b
     policy.placement = s.handoff.placement;
     policy.formats = s.formats;
     for (size_t i = 0; i < s.shares.size(); ++i) policy.shares += (i ? "," : "") + std::to_string(s.shares[i]);
+    policy.engine_units = s.handoff.engine_units;
     policy.balance = s.balance;
     policy.balance_speeds = s.balance_speeds;
     return bc::experts::select_owned(f, policy, gpu ? gpu->arch() : std::string("host"), gpu != nullptr,
