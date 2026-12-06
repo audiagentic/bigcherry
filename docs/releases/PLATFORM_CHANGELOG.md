@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.46.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.45.0...bc-platform-2.46.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** the release carries upstream libr3d, built unchanged (RUM34) ([#2306](https://github.com/audiagentic/bigcherry/issues/2306)) ([833f7c1](https://github.com/audiagentic/bigcherry/commit/833f7c1bfc9c8f078a94b7c58a888f86d1be1f6e))
+
 ## [2.45.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.44.0...bc-platform-2.45.0) (2026-12-06)
 
 
