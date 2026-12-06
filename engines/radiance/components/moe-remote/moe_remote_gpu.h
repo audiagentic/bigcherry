@@ -123,6 +123,7 @@ public:
             return load_native_plugins();
         }
         if (fmt == MOE_FMT_W4NL64) {
+            if (!select_w4_rows()) return false;
             if (gemv_w4h2_) std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_GEMV_W4H2 on - packed f16 W4 decode GEMV\n");
             return true;
         }
@@ -1303,6 +1304,7 @@ private:
         uint64_t stats[3]{};   /* requests, rows, routes: what lane_stats reports for a native lane */
     };
     rad::Registry native_registry_;
+    bool native_primary_loaded_ = false;
     std::vector<NativeLane> native_lanes_;
     r3::moe_shm::ExpertForm form_{};
     bool form_adopted_ = false;
@@ -1400,19 +1402,69 @@ private:
         return conf.radiance_home + "/kernels/" + conf.plugin_file;
     }
 
-    /* The card's own kernel library first, then the build of upstream's shared kernels that ships beside it (the
-     * gates a clamping model declares live there): libgeneric.so beside upstream's own libr4d.so, and
-     * <library>_generic.so beside each library this project builds for other cards. */
-    bool load_native_plugins() {
+    /* The card's own kernel library first, then (for the formats that run upstream's blocks) the build of upstream's
+     * shared kernels that ships beside it (the gates a clamping model declares live there): libgeneric.so beside
+     * upstream's own libr4d.so, and <library>_generic.so beside each library this project builds for other cards. */
+    bool load_native_plugins(bool with_generic = true) {
+        if (plugin_path().size() < 3) return false;
+        if (!native_primary_loaded_) {
+            if (native_registry_.load_plugin(plugin_path(), 0) != RAD_OK) return false;
+            native_primary_loaded_ = true;
+        }
+        if (!with_generic) return true;
         std::string generic = plugin_path();
-        if (generic.size() < 3) return false;
         const size_t base = generic.find_last_of('/') + 1;   /* 0 without a directory */
         if (generic.compare(base, std::string::npos, "libr4d.so") == 0)
             generic.replace(base, std::string::npos, "libgeneric.so");
         else
             generic.insert(generic.size() - 3, "_generic");
-        return native_registry_.load_plugin(plugin_path(), 0) == RAD_OK &&
-               native_registry_.load_plugin(generic, 1) == RAD_OK;
+        return native_registry_.load_plugin(generic, 1) == RAD_OK;
+    }
+
+    /* The row the registry's ordinary selection picks for `op` at this geometry: libraries in order, then priority,
+     * then each row's own constraints. Null on a miss, with the refusing constraint printed. */
+    const RadKernelInfo* select_row(const char* op, const std::vector<RadParam>& params) {
+        rad::Geometry geometry;
+        for (const auto& p : params) {
+            if (p.kind == RAD_P_INT) geometry.set_i(p.key, p.ival);
+            else geometry.set_s(p.key, p.sval);
+        }
+        rad::SelectionTrace why;
+        const rad::KernelRow* row = native_registry_.select(op, geometry, RAD_DOMAIN_DEVICE, &why);
+        if (!row) {
+            std::fprintf(stderr, "r3_moe_worker: no %s row for %s: %s\n", op, geometry.str().c_str(), why.reason.c_str());
+            return nullptr;
+        }
+        std::fprintf(stderr, "r3_moe_worker: %s -> %s (%s)\n", op, row->info->name, row->plugin.c_str());
+        return row->info;
+    }
+
+    /* The four rows a W4 helper launches, chosen at the shapes it serves: row capacity at the protocol's bound, the
+     * container's widths. The grouped GEMM must resolve to one row for the gate/up and the down shapes. */
+    bool select_w4_rows() {
+        if (!load_native_plugins(false)) return false;
+        const uint32_t rows = r3::moe_shm::kMaxRows;
+        const uint32_t routes = rows * shape_.top_k;
+        const std::vector<RadParam> aq = { pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16") };
+        const std::vector<RadParam> gated = { pi("M", routes), pi("n", mid_w()), pi("group", kGroup),
+                                              ps("dtype", "bf16"), ps("act", "silu") };
+        const std::vector<RadParam> gather = { pi("M", rows), pi("n", shape_.hidden), pi("top_k", shape_.top_k), ps("dtype", "bf16") };
+        const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
+        const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
+        if (gu != dn) {
+            std::fprintf(stderr, "r3_moe_worker: the gate/up and down shapes resolve to different rows\n");
+            return false;
+        }
+        moe_ = gu;
+        had_quant_ = select_row("had_quant_act_fp8", aq);
+        gated_quant_ = select_row("gated_had_quant_fp8", gated);
+        gated_had_ = gated_quant_;
+        gather_ = select_row("moe_gather", gather);
+        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_ || !gather_) {
+            std::fprintf(stderr, "r3_moe_worker: the kernel library lacks required MoE/quant rows\n");
+            return false;
+        }
+        return true;
     }
 
     bool load_plugin() {
@@ -1458,34 +1510,12 @@ private:
             return false;
         }
         plugin_opened_ = true;
-        // A shared op name can select different stored weights and activation encodings.
-        // The helper prepares its buffers for these exact rows.
-        auto find = [&](const char* op, const char* name) -> const RadKernelInfo* {
-            for (int i = 0; i < count(); ++i) {
-                const RadKernelInfo* r = at(i);
-                if (r && r->op && r->name && std::strcmp(r->op, op) == 0 &&
-                    std::strcmp(r->name, name) == 0) return r;
-            }
-            return nullptr;
-        };
         for (int i = 0; i < count(); ++i) {
             const auto* row = at(i);
             if (row && row->op && !std::strcmp(row->op, "moe_gemm_ggml") && row->layout && row->relayout) {
                 moe_ggml_ = row;
                 break;
             }
-        }
-        /* A library with a many-row W4 form declares it over its moe_gemm_w4a8 row (same layout, relayout and scratch),
-         * and that row takes the launches. */
-        moe_ = find("moe_gemm_q", "moe_gemm_w4a8_rows");
-        if (!moe_) moe_ = find("moe_gemm_q", "moe_gemm_w4a8");
-        had_quant_ = find("had_quant_act_fp8", "had_quant_act_fp8");
-        gated_quant_ = find("gated_had_quant_fp8", "gated_had_quant_fp8");
-        gated_had_ = gated_quant_;
-        gather_ = find("moe_gather", "moe_gather_bf16");
-        if (!moe_ || !moe_->layout || !moe_->relayout || !had_quant_ || !gated_quant_ || !gather_) {
-            std::fprintf(stderr, "r3_moe_worker: installed libr4d lacks required MoE/quant rows\n");
-            return false;
         }
         const auto& conf = r3_serving::settings();
         if (conf.moe_form) {
