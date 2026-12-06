@@ -452,7 +452,7 @@ Json policy_cards(const Json& spec, const bool detail) {
     for (const Json& h : spec.at("processes").at("helpers")) {
         Json selected = card(h.at("gpu"));
         if (detail)
-            for (const char* k : {"tier", "formats", "rows_kernel"}) selected[k] = h.at(k);
+            for (const char* k : {"tier", "formats"}) selected[k] = h.at(k);
         helpers.push_back(std::move(selected));
     }
     return {{"engine_cards", engines}, {"helper_cards", helpers}};

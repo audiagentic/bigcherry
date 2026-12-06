@@ -32,7 +32,6 @@ class Arch:
     description: str
     plugin: str
     formats: tuple[str, ...]
-    rows_kernel: bool
     reserve_mib: int
     roles: tuple[str, ...]
 
@@ -75,10 +74,8 @@ class Resolved:
 
 
 def card_env(arch: Arch) -> dict[str, str]:
-    """What a card type adds to a helper process's environment: the plugin it loads, the formats its backend runs, the few-rows kernel."""
+    """What a card type adds to a helper process's environment: the plugin it loads and the formats its backend runs."""
     env = {"R3_MOE_WORKER_PLUGIN_FILE": arch.plugin, "R3_MOE_WORKER_FORMATS": ",".join(arch.formats)}
-    if arch.rows_kernel:
-        env["R3_MOE_WORKER_ROWS"] = "1"
     return env
 
 
@@ -164,8 +161,8 @@ def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
     out: dict[str, Arch] = {}
     for name, a in (raw.get("arch") or {}).items():
         where = f"{path}: arch.{name}"
-        _allow(a, {"description", "plugin", "formats", "rows-kernel", "reserve-mib", "roles"}, where)
-        for key in ("plugin", "formats", "rows-kernel", "reserve-mib", "roles"):
+        _allow(a, {"description", "plugin", "formats", "reserve-mib", "roles"}, where)
+        for key in ("plugin", "formats", "reserve-mib", "roles"):
             if key not in a:
                 raise LayoutError(f"{where}: {key} is required")
         formats, roles = tuple(a["formats"]), tuple(a["roles"])
@@ -177,9 +174,9 @@ def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
             raise LayoutError(f"{where}: formats must be a non-empty list of {WEIGHT_FORMATS}")
         if not roles or any(r not in ROLES for r in roles):
             raise LayoutError(f"{where}: roles must be a non-empty list of {ROLES}")
-        if not isinstance(a["rows-kernel"], bool) or not isinstance(a["reserve-mib"], int) or isinstance(a["reserve-mib"], bool) or a["reserve-mib"] < 0:
-            raise LayoutError(f"{where}: rows-kernel is a boolean, reserve-mib a non-negative integer")
-        out[name] = Arch(name, str(a.get("description", "")), a["plugin"], formats, a["rows-kernel"], a["reserve-mib"], roles)
+        if not isinstance(a["reserve-mib"], int) or isinstance(a["reserve-mib"], bool) or a["reserve-mib"] < 0:
+            raise LayoutError(f"{where}: reserve-mib is a non-negative integer")
+        out[name] = Arch(name, str(a.get("description", "")), a["plugin"], formats, a["reserve-mib"], roles)
     if not out:
         raise LayoutError(f"{path}: no arch tables")
     return out

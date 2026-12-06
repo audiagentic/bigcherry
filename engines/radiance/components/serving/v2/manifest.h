@@ -71,7 +71,6 @@ struct HelperView {
     const OwnedSet& owned;
     const Handoff& handoff;
     HelperCommon settings;
-    bool rows_active;   // spec §2.2: the rows kernel runs when the architecture requires it or the policy asks for it
     std::optional<NativeConfigIdentity> native_config;
 };
 

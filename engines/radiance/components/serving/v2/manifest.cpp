@@ -346,7 +346,7 @@ std::string plan_cache_key(const Manifest& m) {
         Json formats = Json::array();
         for (ExpertFormat f : h.formats) formats.push_back(kExpertFormatNames[static_cast<size_t>(f)]);
         helpers.push_back(Json{{"role", h.role}, {"arch", gpus.count(h.gpu) ? gpus.at(h.gpu)->arch : std::string()},
-                               {"plugin_file", h.plugin_file}, {"formats", formats}, {"rows_kernel", h.rows_kernel},
+                               {"plugin_file", h.plugin_file}, {"formats", formats},
                                {"settings", encode(effective(m, i))}});
     }
     const Service& sv = s.intent.service;
@@ -720,10 +720,9 @@ Result<HelperView> helper_view(const Manifest& m, std::string_view role) {
     for (size_t i = 0; i < helpers.size(); ++i)
         if (helpers[i].role == role) {
             HelperCommon settings = effective(m, i);
-            const bool rows = helpers[i].rows_kernel || settings.lanes.rows;
             const auto native = native_config_view(m.spec);
             return HelperView{i, helpers[i], m.spec.plan.owner_map.helpers.at(i), *m.spec.handoff, std::move(settings),
-                              rows, native ? std::optional(native->identity) : std::nullopt};
+                              native ? std::optional(native->identity) : std::nullopt};
         }
     return err(C::unresolved_reference, "spec.processes.helpers", "no helper has role " + std::string(role),
                "start the helper with a role the manifest defines");

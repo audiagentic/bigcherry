@@ -1,5 +1,6 @@
 // Card-free production registry check against the matched ABI; no device work.
 #include "rad_abi.h"
+#include "r2_w4_rows.h"
 #include <cassert>
 #include <cstring>
 #include <set>
@@ -14,8 +15,16 @@ const RadKernelInfo* rad_kernel_at(int);
 const RadPluginInfo* rad_plugin_info();
 }
 static RadKernelInfo rows[3]{};
-static int count = 2;
+static int count = 3;
 static int launch(const RadArgs*, RadStream) { return 0; }
+static const RadKernelInfo* w4_base = nullptr;   // the row the registry puts the W4 rows row over
+const RadKernelInfo* r2_w4::row(const RadKernelInfo* base) {
+    static RadKernelInfo info;
+    w4_base = base;
+    info = *base;
+    info.name = r2_w4::kRowName;
+    return &info;
+}
 extern "C" int r4d_up_kernel_schema_count() { return 0; }
 extern "C" const RadOpSchema* r4d_up_kernel_schema_at(int) { return nullptr; }
 extern "C" int r4d_up_kernel_count() { return count; }
@@ -27,6 +36,7 @@ int main(int argc, char** argv) {
     assert(argc == 2);
     rows[0].name = "moe_gemm_i8a8";
     rows[1].name = "moe_gemm_i8a8_mod4";
+    rows[2].name = "moe_gemm_w4a8";
     for (auto& row : rows) row.launch = launch;
     assert(std::strstr(rad_plugin_info()->description, "INT8 qualification: unqualified"));
     bool valid = !std::strcmp(argv[1], "valid");
@@ -41,11 +51,15 @@ int main(int argc, char** argv) {
         std::set<std::string> exported;
         for (int i = 0; i < rad_kernel_count(); ++i)
             assert(exported.insert(rad_kernel_at(i)->name).second);
-        assert(exported == declared);
-        assert(rad_kernel_count() == 2);
+        for (const auto& name : declared) assert(exported.count(name) == 1);
+        // The upstream rows, then the W4 rows row over moe_gemm_w4a8.
+        assert(rad_kernel_count() == 4);
+        assert(w4_base == &rows[2]);
+        assert(!std::strcmp(rad_kernel_at(2)->name, "moe_gemm_w4a8"));
+        assert(!std::strcmp(rad_kernel_at(3)->name, r2_w4::kRowName));
         assert(!std::strcmp(rad_kernel_at(0)->name, rows[0].name));
         assert(!std::strcmp(rad_kernel_at(1)->name, rows[1].name));
-        assert(rad_kernel_at(2) == nullptr);
+        assert(rad_kernel_at(4) == nullptr);
     }
     return 0;
 }

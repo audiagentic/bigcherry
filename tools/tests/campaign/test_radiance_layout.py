@@ -90,19 +90,16 @@ arch:
   gfx1100:
     plugin: "libr3.so"
     formats: ["w4nl64"]
-    rows-kernel: false
     reserve-mib: 1024
     roles: ["helper"]
   gfx1201:
     plugin: "libr4d.so"
     formats: ["w4nl64"]
-    rows-kernel: false
     reserve-mib: 2048
     roles: ["engine", "helper"]
   gfx1030:
     plugin: "libr2.so"
     formats: ["w4nl64"]
-    rows-kernel: true
     reserve-mib: 1024
     roles: ["helper"]
 '''
@@ -148,7 +145,7 @@ class ServingLayoutTests(unittest.TestCase):
             arch = radiance_layout.load_archs()["gfx1201"]
             helpers = ([{"bdf": bdfs[2], "hip_ordinal": 2, "arch": "gfx1201",
                          "budget_mib": 30000, "plugin_file": arch.plugin,
-                         "formats": list(arch.formats), "rows_kernel": arch.rows_kernel,
+                         "formats": list(arch.formats),
                          "placement": "head", "share": 1}] if two else [])
             return {"facts": facts,
                     "values": {"layout": {"name": name, "engine_cards": engine_bdfs,

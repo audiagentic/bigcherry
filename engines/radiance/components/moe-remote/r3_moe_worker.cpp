@@ -141,22 +141,15 @@ int main(int argc, char** argv) {
         }
         return backend_accepts(model, argv[3], true) ? 0 : 3;
     }
-    /* --replay-sweep MODEL VARIANTS FILE...: one process, one model load and one expert allocation for every capture.
-     * VARIANTS is a ';'-separated list of rows-kernel variant names (output_lane, quad, production), each replayed in turn. Every other tuning setting is the one immutable manifest's. */
+    /* --replay-sweep MODEL FILE...: one process, one model load and one expert allocation for every capture, each replayed
+     * once under the one immutable manifest. */
     static std::vector<ReplayInput> sweep_replays;
-    static std::vector<std::string> sweep_variants;
     static std::string sweep_layer, sweep_rows;
     static const char* sweep_argv[8];
-    if (argc >= 5 && std::strcmp(argv[1], "--replay-sweep") == 0) {
-        for (const char* q = argv[3];;) {
-            const char* e = std::strchr(q, ';');
-            sweep_variants.emplace_back(q, e ? (size_t)(e - q) : std::strlen(q));
-            if (!e) break;
-            q = e + 1;
-        }
-        sweep_replays.resize((size_t)(argc - 4));
-        for (int i = 4; i < argc; ++i)
-            if (!load_replay(argv[i], &sweep_replays[(size_t)(i - 4)])) {
+    if (argc >= 4 && std::strcmp(argv[1], "--replay-sweep") == 0) {
+        sweep_replays.resize((size_t)(argc - 3));
+        for (int i = 3; i < argc; ++i)
+            if (!load_replay(argv[i], &sweep_replays[(size_t)(i - 3)])) {
                 std::fprintf(stderr, "r3_moe_worker: --replay-sweep %s: invalid capture\n", argv[i]);
                 return 2;
             }
@@ -348,25 +341,19 @@ int main(int argc, char** argv) {
     const uint64_t compare_manifest = v26::segment_identity(settings.handoff.shm,
                                                            settings.measuring);
     if (compare && !sweep_replays.empty()) {
-        int rc = 0, run = 0;
+        int rc = 0;
         for (size_t c = 0; c < sweep_replays.size(); ++c) {
             g_replay = &sweep_replays[c];
-            for (const std::string& v : sweep_variants) {
-                if (!gpu->set_rad46_sweep_variant(v.c_str())) {
-                    std::fprintf(stderr, "r3_moe_worker: replay sweep needs a known rows-kernel variant, got '%s'\n", v.c_str());
-                    return 2;
-                }
-                std::printf("SWEEP run %d capture %zu layer %u variant [%s] segment [%s]\n", run++, c, g_replay->hd.layer,
-                            v.c_str(), settings.handoff.shm.c_str());
-                std::fflush(stdout);
-                rc |= compare_mode(model, *gpu, owned, g_replay->hd.layer, g_replay->hd.rows, lane_classes,
-                                   lane_large_rows, false, compare_manifest);
-                if (!gpu->release_compare_lanes()) {
-                    std::fprintf(stderr, "r3_moe_worker: --compare release lanes failed\n");
-                    return 1;
-                }
-                std::fflush(stdout);
+            std::printf("SWEEP run %zu capture %zu layer %u segment [%s]\n", c, c, g_replay->hd.layer,
+                        settings.handoff.shm.c_str());
+            std::fflush(stdout);
+            rc |= compare_mode(model, *gpu, owned, g_replay->hd.layer, g_replay->hd.rows, lane_classes,
+                               lane_large_rows, false, compare_manifest);
+            if (!gpu->release_compare_lanes()) {
+                std::fprintf(stderr, "r3_moe_worker: --compare release lanes failed\n");
+                return 1;
             }
+            std::fflush(stdout);
         }
         return rc;
     }

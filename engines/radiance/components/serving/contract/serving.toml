@@ -381,16 +381,6 @@ max_items = 4
 doc = "Up to four sorted small-lane row thresholds."
 
 [[field]]
-path = "$defs/helperCommon/lanes/rows"
-kind = "boolean"
-doc = "Use the rows kernel by policy (active also when the architecture requires it)."
-
-[[field]]
-path = "$defs/helperCommon/lanes/rows_small"
-kind = "boolean"
-doc = "Use the rows kernel for small lanes."
-
-[[field]]
 path = "$defs/helperCommon/combine"
 kind = "object"
 cpp = "HelperCombine"
@@ -2710,11 +2700,6 @@ cpp_type = "ExpertFormat"
 doc = "Expert weight formats the helper serves."
 
 [[field]]
-path = "/spec/processes/helpers/[]/rows_kernel"
-kind = "boolean"
-doc = "The architecture requires the rows kernel."
-
-[[field]]
 path = "/spec/processes/helpers/[]/tier"
 kind = "enum"
 values = ["head", "tail"]
@@ -3314,12 +3299,6 @@ kind = "object"
 cpp = "KernelDiagnostics"
 min_properties = 1
 doc = "Kernel diagnostics."
-
-[[field]]
-path = "/spec/experiment/diagnostics/kernels/rows_kernel"
-kind = "boolean"
-optional = true
-doc = "RAD49 lab-only override of the helper rows-kernel capability; false forces the grouped-expert large lane."
 
 [[field]]
 path = "/spec/experiment/diagnostics/kernels/plugin_override"

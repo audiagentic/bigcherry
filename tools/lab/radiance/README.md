@@ -518,7 +518,7 @@ reference. No plugin, no native row, no INT8, no device arithmetic and no perfor
 `h08_lane_oracle.h` is a header-only C++17 scalar host reference of the legacy
 OutputLane W4 chain (design
 `docs/design/radiance-light-harness-ladder.md`, slice H08): the route front end
-(count/prefix/scatter/inverse), the gate/up GEMM (`lane_moe_rows_w4_outputlane`
+(count/prefix/scatter/inverse), the gate/up GEMM (`lane_moe_rows_w4_outputlane`, now libr2's,
 with mixed per-class N/K and the part_pitch column remap), the gated quant
 (bf16-rounded SiLU product, optional 128-wide Hadamard, per-128 absmax scale,
 E4M3 codes, the `route_count` early return), the down GEMM over the quantised
@@ -588,7 +588,7 @@ bash tools/lab/radiance/lab-window.sh --release-root RELEASE_DIR --config engine
 ## Legacy W4 measurement adapter (RUM19 H06/H07)
 
 `legacy_lane_bench.hip` is a temporary, measurement-only lab adapter, deleted
-with the legacy executor at H5. It compiles W4H2, OutputLane and Quad16 for gate/up and DOWN through
+with the legacy executor at H5. It compiles the W4H2 GEMV for gate/up and DOWN through
 the original `moe_lane_gemm.h` templates. H13a adds one fixed-cell W4H2 gate/up
 execution mode with guarded buffers, event batches and raw output. See the
 [wire format, source rules, oracle and card checks](legacy_lane_h13a.md). It has
@@ -636,21 +636,15 @@ payloads, allocate planes, launch kernels, establish numerical correctness,
 measure timing, or prove production dispatch eligibility. Those gates and
 replay-sweep anchoring remain later work; the existing worker owns replay.
 
-H07 adds `--projection gate-up|down` and `--kernel w4h2|outputlane|quad16`.
+H07 adds `--projection gate-up|down` (`--kernel w4h2`).
 Defaults remain gate-up/W4H2. DOWN requires `--k1`: K/K1 are parity intermediate
 widths, N0=N1 is hidden output width. Its activation rows are sorted routes,
 stride max(K,K1), and part pitch zero. Gate/up uses a shared K and token rows.
-OutputLane uses RB8, block128, expert grid x and N/128 grid y; Quad16 uses
-RB16, block128 and N/32. Both pass zero dynamic LDS. Prefill requires complete
-K128 groups and gate/up half-widths divisible by 128, as production's
-accurate_geometry requires; output tiles must be complete and prefill DOWN hidden width must be K128 aligned. W4H2 reserves LDS
+W4H2 reserves LDS
 for the larger parity K and uses routes x ceil(maxN/64).
 
-Static LDS is derived from the original shared arrays (OutputLane 20768 bytes,
-Quad16 8384 bytes before compiler padding). Host budgets refuse with
-`LdsLimitExceeded`; actual compiled attributes and positive occupancy are
-checked only inside the unreachable skeleton. `DownOutputMismatch`,
-`PrefillWidthAlignment`, `PrefillHiddenAlignment`, and `PrefillTileAlignment` identify new refusals.
+Host budgets refuse with `LdsLimitExceeded`; actual compiled attributes and positive occupancy are
+checked only inside the unreachable skeleton. `DownOutputMismatch` refuses unequal DOWN output widths.
 The source comments cite the exact production launch ranges. Six explicit
 instantiations force both projections and every template through compilation;
 there is no execution option. No route payload, device correctness, timing,

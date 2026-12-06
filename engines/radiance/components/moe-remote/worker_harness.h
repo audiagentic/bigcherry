@@ -81,8 +81,7 @@ struct ReplayInput {
     std::vector<float> acts;
 };
 const ReplayInput* g_replay = nullptr;
-/* --replay-sweep with R3_MOE_SWEEP_FAST=1: no CPU reference; each variant's output is compared bit for bit with the
- * first variant's of the same capture. */
+/* experiment diagnostics sweep_fast: no CPU reference; the output's hash and a checksum only. */
 bool g_sweep_fast = false;
 
 bool load_replay(const char* path, ReplayInput* out) {
@@ -377,30 +376,10 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
                         (unsigned long long)fnv);
         }
         if (g_sweep_fast) {
-            static std::map<std::pair<const ReplayInput*, uint32_t>, std::vector<uint16_t>> base;
             double sum_abs = 0.0;
             size_t nonzero = 0;
             for (uint16_t v : got) { const double x = std::abs((double)bf16(v)); sum_abs += x; nonzero += v != 0; }
             std::printf("sweep_sum layer %u rank %u sum_abs=%.6g nonzero=%zu of %zu\n", layer, rank, sum_abs, nonzero, got.size());
-            const auto key = std::make_pair(g_replay, rank);
-            const auto it = base.find(key);
-            if (it == base.end()) {
-                base[key] = got;
-                std::printf("sweep_cmp layer %u rank %u baseline mismatches=0\n", layer, rank);
-            } else {
-                size_t mism = 0;
-                long double dn = 0.0L, dd = 0.0L;
-                double dmax = 0.0;
-                for (size_t i = 0; i < got.size(); ++i) {
-                    mism += got[i] != it->second[i];
-                    const double a = bf16(got[i]), b = bf16(it->second[i]);   /* this variant against the first one */
-                    dn += (long double)(a - b) * (a - b);
-                    dd += (long double)b * b;
-                    dmax = std::max(dmax, std::abs(a - b));
-                }
-                std::printf("sweep_cmp layer %u rank %u mismatches=%zu of %zu rel_l2=%.6g max_abs=%.6g\n", layer, rank, mism, got.size(),
-                            std::sqrt((double)(dn / std::max<long double>(dd, 1.0e-30L))), dmax);
-            }
             continue;
         }
 

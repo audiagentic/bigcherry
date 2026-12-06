@@ -54,7 +54,6 @@ HelperSettings populated() {
     s.small_lanes = {3, 6};
     s.gemv = 2; s.gemv_h2 = 8; s.moe_form = 3; s.moe_long_rows = 11;
     s.gemv_wide = false; s.gemv_w4h2 = false; s.gemv_mr = true;
-    s.rows = true; s.rows_small = true; s.rows_kernel = true;
     s.fuseroute = false; s.vecio = false; s.sparse_act = false; s.lane_quant = false;
     s.native = false; s.fp16 = false; s.ahalf = false; s.balance = true;
     s.capture = "/c"; s.poison = "one"; s.test_stop_at = "stop";
@@ -156,7 +155,7 @@ int main() {
         assert((h0.budgets_mib == std::vector<uint64_t>{22528, 22528, 14336}) && h0.budget_mib == 22528);
         assert((h0.shares == std::vector<uint64_t>{1, 1, 0}));
         assert(h0.gemv == 1 && h0.gemv_h2 == 2 && h0.gemv_wide && h0.gemv_w4h2 && !h0.gemv_mr);
-        assert(!h0.rows && !h0.rows_kernel && !h0.balance && h0.small_lanes.empty());
+        assert(!h0.balance && h0.small_lanes.empty());
         assert(h0.native && h0.fp16 && h0.ahalf && h0.lane_quant && h0.vecio && h0.sparse_act && h0.fuseroute);
         // a production manifest carries no diagnostics: all off
         assert(h0.capture.empty() && h0.poison == "0" && h0.test_stop_at.empty() && h0.trace == 0 && h0.moe_probe == 0);

@@ -23,7 +23,7 @@ targets = ["r3_moe_mailbox_lifetime_test", "r3_moe_factory_bind_test", "r3_hook_
            "r3_moe_epoch_test", "r3_moe_fp8_ref_test", "r3_combine_f16_test", "r3_combine_pool_test",
            "r3_admission_ledger_test", "r3_mailbox_completion_test", "r3_owner_generation_test",
            "r3_f3_route_contract_test", "r3_f3_completion_contract_test", "r3_f3_ticket_contract_test", "r3_f3_cancel_contract_test",
-           "r3_worker_slot_pool_test", "r3_replay_bootstrap_test", "r3_rad46_rows_policy_test", "r3_combine_epoch_test",
+           "r3_worker_slot_pool_test", "r3_replay_bootstrap_test", "r3_combine_epoch_test",
            "r3_forced_move_test", "r3_segment_version_test", "r3_helper_settings_test", "r3_helper_plugin_config_test", "r3_policy_calibration_test", "r3_policy_derive_test", "r3_policy_probe_test", "r3_replay_memory_test", "r3_tp_exactly_once_test", "r3_worker_footprint_test", "r3_credited_heat_source_test", "r3_credited_heat_ring_test"]
 
 # Only active helper-side environment readers remain here. Engine-side
@@ -212,13 +212,6 @@ activation = "r3_moe_worker: R3_MOE_WORKER_FUSEROUTE on"
 evidence = ["docs/evidence/RAD06/R3_MOE_WORKER_FUSEROUTE.run.json"]
 manifest = "/spec/processes/helper_common/kernels/fuseroute"
 
-[setting.R3_MOE_WORKER_ROWS_SMALL]
-default = ""
-status = "evaluated"
-summary = "RAD06: the few-rows-a-expert kernel (R3_MOE_WORKER_ROWS's) on the small (decode) lane: weights read once an expert for all its rows instead of once a route, since a decode request sends ~2.4 routes to each distinct expert; read per request, not bit-exact (different accumulation order)"
-activation = "R3_MOE_WORKER_ROWS_SMALL"
-manifest = "/spec/processes/helper_common/lanes/rows_small"
-
 [setting.R3_MOE_WORKER_TRACE]
 default = ""
 status = "diagnostic"
@@ -243,7 +236,7 @@ manifest = "/spec/processes/helper_common/runtime/queue_warm"
 [setting.R3_MOE_SWEEP_FAST]
 default = ""
 status = "diagnostic"
-summary = "RAD06 replay-sweep harness only: compare each variant bitwise against the first and print a sum_abs checksum instead of running the CPU reference (r3_moe_worker --replay-sweep); never set while serving"
+summary = "RAD06 replay-sweep harness only: print a sum_abs checksum instead of running the CPU reference (r3_moe_worker --replay-sweep); never set while serving"
 activation = "R3_MOE_SWEEP_FAST"
 manifest = "/spec/experiment/diagnostics/kernels/sweep_fast"
 
@@ -271,13 +264,6 @@ status = "evaluated"
 summary = "large-lane requests of at most this many rows take the decode GEMV (RAD06): replayed real requests show 9-row steps at ~0.5 ms a grouped-GEMM call for 25-51 routes; the large lane is sized per request, so the small lane is untouched"
 activation = "r3_moe_worker: large-lane requests up to"
 manifest = "/spec/handoff/transport/gemv_large_rows"
-
-[setting.R3_MOE_WORKER_ROWS]
-default = "0"
-status = "experimental"
-summary = "few-rows-a-expert MoE kernel for the helper's large (prefill) lane (RAD06): one block an (expert, 32 outputs), each decoded weight applied to up to 16 of the expert's rows. Set for a card whose archs.yaml entry has rows-kernel = true (no matrix instructions; RAD23). Shelved on gfx1100: correct but slower - 38% prefill (lab, 2026-10-15); harness A/B 2026-10-17: -76% pp4096, -40% tg512"
-activation = "r3_moe_worker: few-rows prefill kernel on the large lane"
-manifest = "/spec/processes/helper_common/lanes/rows"
 
 [setting.R3_MOE_WORKER_INDEX]
 default = "0"
