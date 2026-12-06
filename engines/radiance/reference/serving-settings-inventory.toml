@@ -1407,17 +1407,6 @@ default = ""
 status = "experimental"
 
 [[setting]]
-key = "env.R3_MOE_WORKER_MOE_LONG_ROWS"
-type = "str"
-class = "tuned"
-owner = "engines/radiance/components/moe-remote/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = ""
-status = "evaluated"
-
-[[setting]]
 key = "env.R3_MOE_WORKER_SPARSE_ACT"
 type = "bool"
 class = "tuned"

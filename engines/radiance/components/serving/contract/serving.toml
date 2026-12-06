@@ -411,12 +411,6 @@ values = [0, 1, 2]
 doc = "MoE kernel form (0, 1 or 2)."
 
 [[field]]
-path = "$defs/helperCommon/kernels/moe_long_rows"
-kind = "ref"
-ref = "uint"
-doc = "Row count from which the long-rows MoE kernel is used."
-
-[[field]]
 path = "$defs/helperCommon/kernels/fuseroute"
 kind = "boolean"
 doc = "Fuse routing into the MoE kernel."
