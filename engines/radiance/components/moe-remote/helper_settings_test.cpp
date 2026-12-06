@@ -52,7 +52,7 @@ HelperSettings populated() {
     s.budget_mib = 2;
     s.balance_speeds = {0.5, 2.25};
     s.small_lanes = {3, 6};
-    s.gemv = 2; s.moe_form = 3; s.moe_long_rows = 11;
+    s.gemv = 2; s.moe_form = 3;
     s.gemv_w4h2 = false;
     s.fuseroute = false; s.vecio = false; s.sparse_act = false; s.lane_quant = false;
     s.native = false; s.fp16 = false; s.ahalf = false; s.balance = true;

@@ -418,7 +418,6 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/kernels/fp16` | boolean | yes | policy |  | Use fp16 kernels. |
 | `$defs/helperCommon/kernels/ahalf` | boolean | yes | policy |  | Use half-precision activations. |
 | `$defs/helperCommon/kernels/moe_form` | one of `0`, `1`, `2` | yes | policy |  | MoE kernel form (0, 1 or 2). |
-| `$defs/helperCommon/kernels/moe_long_rows` | `uint` | yes | policy |  | Row count from which the long-rows MoE kernel is used. |
 | `$defs/helperCommon/kernels/fuseroute` | boolean | yes | policy |  | Fuse routing into the MoE kernel. |
 | `$defs/helperCommon/kernels/vecio` | boolean | yes | policy |  | Vectorized I/O. |
 | `$defs/helperCommon/kernels/sparse_act` | boolean | yes | policy |  | Sparse activations. |

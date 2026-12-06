@@ -95,11 +95,6 @@ row:
     value: 0
     basis: "component_default"
 
-  - leaf: "kernels/moe_long_rows"
-    setting: "R3_MOE_WORKER_MOE_LONG_ROWS"
-    value: 0
-    basis: "unset_means"
-
   - leaf: "kernels/fuseroute"
     setting: "R3_MOE_WORKER_FUSEROUTE"
     value: true

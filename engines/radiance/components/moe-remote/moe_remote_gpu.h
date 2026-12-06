@@ -1508,16 +1508,6 @@ private:
             std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_MOE_DOWN_TILE=%u applied\n",
                          conf.handoff.moe_down_tile);
         }
-        if (conf.moe_long_rows) {
-            auto fn = reinterpret_cast<void (*)(int)>(dlsym(so_, "r4d_moe_gemm_pin_long_rows"));
-            if (!fn) {
-                std::fprintf(stderr, "r3_moe_worker: plugin lacks r4d_moe_gemm_pin_long_rows\n");
-                return false;
-            }
-            fn((int)conf.moe_long_rows);
-            std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_MOE_LONG_ROWS=%u applied\n",
-                         conf.moe_long_rows);
-        }
         return true;
     }
 
