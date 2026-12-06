@@ -5,7 +5,9 @@
 installed 2.5.0 engine with `<work-root>` toolchains; the table is in `docs/planning/active/patching-radiance-upstream/RUM39.md`
 ("Measured"). 30 of 30 correctness cases pass (worst rel_l2 1.277e-2).
 
-Built code object (card-free): `hc_read_fused_kernel` 64 instances at 245 VGPRs and `hc_read_a_kernel` at 243, no spill; the same kernels in libr3
-spill 119 to 137 dwords under upstream's `amdgpu_waves_per_eu(9, 9)`. `hc_up_w_kernel` still spills 66 dwords at 256 VGPRs.
+Result (device us per call, inject=1, rows 1/2/4/8): libr3 48.2/52.5/60.8/43.2, `hc_read_e4m3_bc` 20.2/23.9/29.2/38.7, gfx1201 libr4d 18.0/18.7/19.7/31.3. Full table in RUM39.
 
-Not measured here: engine decode (the kernel gain is 8 to 11 us on two of three small-row shapes, at most about 1 to 1.5 ms of a decode step).
+Built code object (card-free): `hc_up_w_kernel` 226 VGPRs with no spill (libr3: 256 and 66 dwords spilled; gfx1201: 100); `hc_read_g_down_kernel` 158, no spill. The first version of the row
+(register cap only) removed the fused and A kernels' spills but gained 17 to 22% at 1 to 2 rows only: Qwen4's decode runs the G pair, not those.
+
+Not measured here: engine decode. The gain at 1 to 4 rows is 28 to 31 us a call, about 80 calls a step.

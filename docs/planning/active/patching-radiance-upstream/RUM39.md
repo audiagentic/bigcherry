@@ -20,7 +20,7 @@ On Qwen4 (hyper-connection layers, 40 per token) the 7900 XTX (gfx1100) reads th
 ## Steps
 
 - [x] 1. (done 2026-12-07, root cause below) Card-free: read the upstream `hc_read` source (the unit libr3 builds for gfx1100 through its compat header) and the Qwen4 geometry (n=2048 hc=4 lowrank=256, mix e4m3, inject and rotate variants); find why 1 to 4 rows cost more than 8 (block count, rows per block, LDS use, the gfx12 fragment path emulated on gfx11).
-- [x] 2. (row `hc_read_e4m3_bc` built, 0 spills; see Measured below) Write the row in libr3d-bc (listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
+- [x] 2. (row `hc_read_e4m3_bc` built; see Measured below) Write the row in libr3d-bc (listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
 - [ ] 3. Unit harness: bit-identical output to libr3's `hc_read_e4m3` on the kbench cases (or a stated tolerance where the order of a reduction changes).
 - [ ] 4. kbench on the XTX and R9700: per-call time at M=1..64 against the table in the evidence note; target at or below 1.4 times the gfx1201 time at 1 to 4 rows, then the engine arm.
 - [ ] 5. Engine window: Qwen4 IQ4R on the single XTX and tp2 XTX pair, decode and per-op profile; `hc_read` per call and ms/step; text hash and KLD against the stock reference; the served arm checked by the engine's kernel-selection line.
@@ -39,16 +39,22 @@ Rejected: two textual rules in libr3's `rewrites.txt` (the RAD47 mechanism). It 
 
 ### Measured (kbench, one 7900 XTX, Qwen4 IQ4R container, device us per call, cold weights, 2026-12-07)
 
-| rows | libr3 inject=1 | -bc row inject=1 | libr3 inject=0 | -bc row inject=0 | gfx1201 libr4d inject=1 |
-|---|---|---|---|---|---|
-| 1 | 48.1 | 40.1 | 45.0 | 38.1 | 18.0 |
-| 2 | 52.6 | 41.2 | 49.2 | 39.0 | 18.7 |
-| 4 | 60.7 | 57.8 | 56.6 | 54.8 | 19.7 |
-| 8 | 43.2 | 44.5 | 38.6 | 38.7 | 31.3 |
-| 16 | 47.1 | 46.0 | 40.4 | 39.4 | 32.8 |
-| 32 | 53.6 | 53.4 | 45.0 | 45.3 | 37.3 |
+The engine's decode graph asks for inject=1 (160 calls a step); inject=0 (2 calls) stays on libr3.
 
-30 of 30 correctness cases pass (worst rel_l2 1.28e-2, as libr3). The spill removal is worth 17 to 22% at 1 to 2 rows and nothing from 4 rows up, so the cap was a real cost but not the main one: the row is still 2.2 to 2.9 times gfx1201 at 1 to 4 rows, and 4 rows (58 us) is slower than 8 (44 us). Next: the launch grid and ticket wait of the fused kernel at 4 against 8 rows. `hc_up_w` (66 spilled dwords at the 256-VGPR limit) is a code change, not a cap; queue it only if its share of the engine profile justifies it.
+| rows | libr3 | libr3d-bc row | gfx1201 libr4d |
+|---|---|---|---|
+| 1 | 48.2 | 20.2 | 18.0 |
+| 2 | 52.5 | 23.9 | 18.7 |
+| 4 | 60.8 | 29.2 | 19.7 |
+| 8 | 43.2 | 38.7 | 31.3 |
+| 16 | 47.5 | 40.8 | 32.8 |
+| 32 | 53.6 | 50.2 | 37.3 |
+
+30 of 30 correctness cases pass (worst rel_l2 1.28e-2, as libr3).
+
+What the gap was, found card-free from the code objects. Qwen4's decode (inject gains, n 2048) does not run the fused kernel: it runs the G pair, `hc_read_g_down_kernel` and `hc_up_w_kernel`. On gfx1201 `hc_up_w` needs 100 VGPRs; through the compat layer on gfx1100 it needed 256 and spilled 66 dwords, because its E4M3 dot converts 160 codes a lane through `r3_e4m3_to_f32`, a branchy software routine (disassembly: 6256 lines against 1075, 731 `v_cndmask` and 562 `v_cmp`). The row points the unit's `__builtin_amdgcn_cvt_pk_f32_fp8` at a branch-free exact conversion (`bc_e4m3.h`: the code's low seven bits as an f16, converted, times 256; equal to the reference on every code except the NaN code S1111111, which reads +-480 instead of NaN and which the quantisers never write; checked on the host by `bc_e4m3_test.cpp`). Result: `hc_up_w` 226 VGPRs, 0 spills. The first version of the row (register cap only, 0 spills in the fused and A kernels but no change to `hc_up_w`) gained only 17 to 22% at 1 to 2 rows, because those kernels are not on Qwen4's path.
+
+Limits: the row is bound to n 2048, hc 4, inject 1. With the cheaper conversion the fused kernel (n 2560) and `hc_read_a` (inject 0) spill more (116 and 109 dwords), so those shapes stay on libr3; making them gain too needs the conversion in only some kernels, a follow-up if a model needs it.
 
 ## Code Samples & Guidance
 
