@@ -243,8 +243,6 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/engine/kernels/moe_ahalf` | boolean |  | policy | env `R3_MOE_AHALF` | Grouped MoE GEMM stages its activation tile as half in the engine process (`R3_MOE_AHALF`). |
 | `/spec/processes/engine/kernels/gfx12_moe_gemv` | boolean |  | policy | env `BC_GFX12_MOE_GEMV` | gfx12 fp8a8 MoE decode GEMV on the packed-f16 form (`BC_GFX12_MOE_GEMV`). |
 | `/spec/processes/engine/kernels/all_reduce_wire4` | boolean |  | policy | env `R3_AR_WIRE4` | 4-bit cross-card all-reduce wire at M >= 512 (`R3_AR_WIRE4`; experimental, costs quality). |
-| `/spec/processes/engine/kernels/dec11` | boolean |  | policy | env `R3_DEC11` | gfx11 MXFP4 decode GEMV form (`R3_DEC11`; experimental). |
-| `/spec/processes/engine/kernels/gemv` | boolean |  | policy | env `R3_GEMV` | Decode GEMV selection (`R3_GEMV`). |
 | `/spec/processes/engine/kernels/fuse_stage` | boolean |  | policy | env `R3_MOE_WORKER_FUSESTAGE` | Stage a decode-sized step (at most 16 rows) in the publish kernel itself (`R3_MOE_WORKER_FUSESTAGE`; amendment 15). |
 | `/spec/processes/helper_common` | `helperCommon` |  | policy |  | Settings shared by every helper; per-role and lab patches apply on top (spec §2.2). Present exactly when `processes.helpers` is not empty (amendment 12). |
 | `/spec/processes/helpers` | array of object `HelperProcess` (0–4) | yes | derived |  | Helper processes, ordered helper0, helper1, ...; a helper's index is its position. Empty for an engine-only configuration (amendment 12). |

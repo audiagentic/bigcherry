@@ -23,7 +23,7 @@ Json engine_admission_to_json(const EngineAdmission& a) {
                      {"max_rows", static_cast<uint64_t>(a.max_rows)}, {"histogram_period_s", static_cast<uint64_t>(a.histogram_period_s)}, {"shm", a.shm},
                      {"histogram_file", a.histogram_file ? Json(*a.histogram_file) : Json(nullptr)},
                      {"moe_native", a.moe_native}, {"moe_fp16", a.moe_fp16}, {"moe_ahalf", a.moe_ahalf},
-                     {"gemv", a.gemv}, {"dec11", a.dec11}, {"fuse_stage", a.fuse_stage},
+                     {"fuse_stage", a.fuse_stage},
                      {"attn_native", a.attn_native}, {"all_reduce_wire4", a.all_reduce_wire4}};
     Json env = Json::object();
     for (const auto& [name, value] : a.env) env[name] = value;
@@ -116,8 +116,6 @@ v2::Result<EngineAdmission> engine_admission_from_json(const Json& j) {
             a.moe_native = s.boolean("moe_native");
             a.moe_fp16 = s.boolean("moe_fp16");
             a.moe_ahalf = s.boolean("moe_ahalf");
-            a.gemv = s.boolean("gemv");
-            a.dec11 = s.boolean("dec11");
             a.fuse_stage = s.boolean("fuse_stage");
             a.attn_native = s.boolean("attn_native");
             a.all_reduce_wire4 = s.boolean("all_reduce_wire4");
@@ -195,8 +193,6 @@ v2::Result<EngineAdmission> engine_admission_from_manifest(const v2::Manifest& m
         a.moe_native = k.moe_native.value_or(true);
         a.moe_fp16 = k.moe_fp16.value_or(true);
         a.moe_ahalf = k.moe_ahalf.value_or(true);
-        a.gemv = k.gemv.value_or(false);
-        a.dec11 = k.dec11.value_or(false);
         a.fuse_stage = k.fuse_stage.value_or(true);
         a.attn_native = k.attn_native.value_or(true);
         a.all_reduce_wire4 = k.all_reduce_wire4.value_or(false);
@@ -212,8 +208,8 @@ v2::Result<EngineAdmission> engine_admission_from_manifest(const v2::Manifest& m
     // the manifest entry, minus the ones that are typed settings above.
     const Json doc = v2::encode(m);
     for (const v2::EnvBinding& b : v2::kEnvBindings) {
-        if (b.env == "R3_MOE_NATIVE" || b.env == "R3_MOE_FP16" || b.env == "R3_MOE_AHALF" || b.env == "R3_GEMV" ||
-            b.env == "R3_DEC11" || b.env == "R3_MOE_WORKER_FUSESTAGE" || b.env == "R3_MOE_WORKER_MASK_ONLY" ||
+        if (b.env == "R3_MOE_NATIVE" || b.env == "R3_MOE_FP16" || b.env == "R3_MOE_AHALF" ||
+            b.env == "R3_MOE_WORKER_FUSESTAGE" || b.env == "R3_MOE_WORKER_MASK_ONLY" ||
             b.env == "R3_ATTN_NATIVE" || b.env == "R3_AR_WIRE4")
             continue;
         const Json::json_pointer ptr{std::string(b.path)};

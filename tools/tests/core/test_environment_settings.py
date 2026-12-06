@@ -22,7 +22,7 @@ TYPED_ENGINE_VARS = {
     "R3_MOE_WORKER_HISTOGRAM_PERIOD_S", "R3_MOE_WORKER_COMBINE",
     "R3_MOE_REMOTE_MIN_ROWS", "R3_MOE_REMOTE_MAX_ROWS",
     "R3_MOE_NATIVE", "R3_MOE_FP16", "R3_MOE_AHALF",
-    "R3_GEMV", "R3_DEC11", "R3_ATTN_NATIVE", "R3_AR_WIRE4",
+    "R3_ATTN_NATIVE", "R3_AR_WIRE4",
     "R3_MOE_WORKER_MASK_ONLY", "R3_MOE_WORKER_FUSESTAGE",
 }
 #: the self-test tool toggles these around a check; it is a test harness, never a serving process
@@ -34,7 +34,8 @@ _SKIP_PARTS = ("native-shelved", "/tests/", "golden/", "/patches/archive/")   # 
 
 def _tracked(prefix: str) -> list[str]:
     out = subprocess.run(["git", "ls-files", prefix], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    return [f for f in out.split("\n") if f]
+    # git ls-files includes paths deleted but not yet staged in a worktree.
+    return [f for f in out.split("\n") if f and (ROOT / f).is_file()]
 
 
 class EnvironmentSettingsGuard(unittest.TestCase):

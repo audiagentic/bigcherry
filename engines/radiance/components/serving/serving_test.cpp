@@ -1718,7 +1718,7 @@ void session_engine_plan(Fixture& t) {
                                    {"service", {{"objective", "balanced"}}},
                                    {"memory", {{"host-pool-mib", 0}}},
                                    {"handoff", {{"heat", "@bundle/heat/x"}, {"moe-down-tile", true}}},
-                                   {"helper", {{"combine", true}}}, {"kernels", {{"dec11", true}}}};
+                                   {"helper", {{"combine", true}}}, {"kernels", {{"attn-native", true}}}};
                 if (const std::string pass = preflight(section(full)); !pass.empty())
                     throw std::runtime_error("preflight: a full x-bigcherry section was refused: " + pass);
                 const auto with = [&](const char* key, Json value) { Json j = full; j[key] = value; return j; };
@@ -1728,6 +1728,8 @@ void session_engine_plan(Fixture& t) {
                 refused_for("x-bigcherry.bogus is not a key", section(with("bogus", 1)));
                 refused_for("x-bigcherry.helper.combine must be true or false", section(with("helper", {{"combine", "yes"}})));
                 refused_for("x-bigcherry.helper.nope is not a key", section(with("helper", {{"nope", true}})));
+                refused_for("x-bigcherry.kernels.dec11 is not a key", section(with("kernels", {{"dec11", true}})));
+                refused_for("x-bigcherry.kernels.gemv is not a key", section(with("kernels", {{"gemv", true}})));
                 refused_for("x-bigcherry.schema is 2", section(with("schema", 2)));
                 refused_for("x-bigcherry.description is required", section({{"schema", 1}, {"ranks", ranks}}));
                 refused_for("x-bigcherry.helpers[0].placement must be head or tail",
