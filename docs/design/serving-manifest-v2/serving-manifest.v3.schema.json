@@ -1715,10 +1715,6 @@
                       "description": "Grouped MoE GEMM stages its activation tile as half in the engine process (`R3_MOE_AHALF`).",
                       "type": "boolean"
                     },
-                    "gfx12_moe_gemv": {
-                      "description": "gfx12 fp8a8 MoE decode GEMV on the packed-f16 form (`BC_GFX12_MOE_GEMV`).",
-                      "type": "boolean"
-                    },
                     "all_reduce_wire4": {
                       "description": "4-bit cross-card all-reduce wire at M >= 512 (`R3_AR_WIRE4`; experimental, costs quality).",
                       "type": "boolean"

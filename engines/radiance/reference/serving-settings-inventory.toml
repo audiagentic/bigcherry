@@ -960,17 +960,6 @@ source = "radiance CLI option; runtime default when omitted"
 lifecycle = "startup-only"
 
 [[setting]]
-key = "env.BC_GFX12_MOE_GEMV"
-type = "bool"
-class = "tuned"
-owner = "engines/radiance/components/bc-gfx12/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-derive_from = "model and topology keyed calibration, shape and serving objective (RCS10/RHP09)"
-default = "1"
-status = "validated"
-
-[[setting]]
 key = "env.R3_ATTN_NATIVE"
 type = "bool"
 class = "tuned"
