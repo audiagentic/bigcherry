@@ -333,24 +333,30 @@ __global__ __launch_bounds__(128) void lane_moe_rows_w4_quaddpp(
 }
 
 /* The op's zero rows around the two kernels, which write only the routed rows' own class columns: every column of a row past
- * off[n_expert] (a dropped slot), and in a routed row of the narrower class the columns after each part's. One block a row. */
+ * off[n_expert] (a dropped slot), and in a routed row of the narrower class the columns after each part's. A block takes
+ * kZeroRows rows: most rows have nothing to zero, and a block a row costs 1% of the GEMM in dispatch. */
+constexpr uint32_t kZeroRows = 16;
+
 __global__ __launch_bounds__(256) void r2_w4_zero_fill(const int32_t* off, uint32_t n_expert, uint32_t n0, uint32_t n1,
-                                                       uint32_t parts, uint32_t out_stride, uint16_t* out) {
-    const uint32_t r = blockIdx.x, nmax = n0 > n1 ? n0 : n1;
-    uint16_t* row = out + (uint64_t)r * out_stride;
-    uint32_t pitch = nmax, from = 0u;   /* zero [p * pitch + from, (p + 1) * pitch) of every part p */
-    if (r < (uint32_t)off[n_expert]) {
-        if (n0 == n1) return;
-        uint32_t lo = 0, hi = n_expert;
-        while (hi - lo > 1u) {
-            const uint32_t mid = (lo + hi) / 2u;
-            if ((uint32_t)off[mid] <= r) lo = mid; else hi = mid;
+                                                       uint32_t parts, uint32_t out_stride, uint32_t out_rows, uint16_t* out) {
+    const uint32_t nmax = n0 > n1 ? n0 : n1, routed = (uint32_t)off[n_expert];
+    const uint32_t first = blockIdx.x * kZeroRows, end = first + kZeroRows < out_rows ? first + kZeroRows : out_rows;
+    for (uint32_t r = first; r < end; ++r) {
+        uint32_t pitch = nmax, from = 0u;   /* zero [p * pitch + from, (p + 1) * pitch) of every part p */
+        if (r < routed) {
+            if (n0 == n1) continue;
+            uint32_t lo = 0, hi = n_expert;
+            while (hi - lo > 1u) {
+                const uint32_t mid = (lo + hi) / 2u;
+                if ((uint32_t)off[mid] <= r) lo = mid; else hi = mid;
+            }
+            pitch = nmax / parts;
+            from = ((lo & 1u) ? n1 : n0) / parts;
         }
-        pitch = nmax / parts;
-        from = ((lo & 1u) ? n1 : n0) / parts;
+        uint16_t* row = out + (uint64_t)r * out_stride;
+        for (uint32_t base = from; base < nmax; base += pitch)
+            for (uint32_t col = base + threadIdx.x; col < base + pitch - from; col += blockDim.x) row[col] = 0u;
     }
-    for (uint32_t base = from; base < nmax; base += pitch)
-        for (uint32_t col = base + threadIdx.x; col < base + pitch - from; col += blockDim.x) row[col] = 0u;
 }
 
 }  // namespace r3_moe_gpu
@@ -408,9 +414,9 @@ int launch(const RadArgs* a, RadStream stream) {
     auto s = reinterpret_cast<hipStream_t>(stream);
     if (g.cls == W4Class::Gu) launch_rows<true>(a, g, s);
     else launch_rows<false>(a, g, s);
-    hipLaunchKernelGGL(r3_moe_gpu::r2_w4_zero_fill, dim3((uint32_t)g.y_rows), dim3(256), 0, s,
+    hipLaunchKernelGGL(r3_moe_gpu::r2_w4_zero_fill, dim3(((uint32_t)g.y_rows + r3_moe_gpu::kZeroRows - 1) / r3_moe_gpu::kZeroRows), dim3(256), 0, s,
                        static_cast<const int32_t*>(a->t[5].data), (uint32_t)g.n_expert, (uint32_t)g.N, (uint32_t)g.N_odd,
-                       (uint32_t)g.parts, (uint32_t)g.y_pitch, static_cast<uint16_t*>(a->t[8].data));
+                       (uint32_t)g.parts, (uint32_t)g.y_pitch, (uint32_t)g.y_rows, static_cast<uint16_t*>(a->t[8].data));
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
