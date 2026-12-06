@@ -24,7 +24,8 @@ Move the pin from 2.4.1 to 2.5.0 (PR 2241). Build, CPU smoke, kernel self-tests 
 - [x] Parity margins investigated; owner accepted them for this release; the cause is RUM28
 - [x] Rebuild with the gfx1201 helper fix and repeat parity
 - [x] Merge, release (bc-radiance 2050.0.0), install, Gate E
-- [ ] Archive rad0061 unchanged (does not apply); compile rad0077, rad0086, rad0090 (rad0096 archived)
+- [x] Archive rad0061 unchanged (did not apply); rad0096 archived
+- [ ] Compile the re-fitted diagnostics rad0077, rad0086, rad0090
 - [x] Self-test failures that predate 2.5.0 moved to RUM30
 
 ## Detailed Solution & Technical Design
@@ -77,3 +78,4 @@ Open findings: five libr3 self-test failures also present on 2.4.1 (moe_gemm_mxf
 - 2026-12-05T14:37:32.278214+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T20:53:28.811876+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:04:16.309166+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria
+- 2026-12-05T23:58:05.304099+00:00 (updated-by): Updated: section:steps

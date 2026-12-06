@@ -1,0 +1,12 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261205_235800_archived-a-diagnostic-patch-th_5942",
+  "files": [
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/patches/unit-sharing.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0061_iq8r_f32_scale (diagnostic, does not apply to Radiance 2.5.0, in no selection) is archived unchanged.",
+  "timestamp-utc": "2026-12-05T23:58:00.156094Z",
+  "user-summary-candidate": "Archived a diagnostic patch that no longer applies."
+}
