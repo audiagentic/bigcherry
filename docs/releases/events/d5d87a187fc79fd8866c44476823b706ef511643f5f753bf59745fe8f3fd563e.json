@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261206_004555_designed-the-first-moves-from_7737",
+  "files": [
+    "docs/evidence/2026-12-06-radiance-extension-review/migration-design.md"
+  ],
+  "plan-item-ids": [
+    "RUM21"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Records the design review for the first moves of patched kernels into plugin libraries (rad0046, rad0054, rad0049): library order is absolute, some launches are not exported upstream, and RUM21 carries the order.",
+  "timestamp-utc": "2026-12-06T00:45:55.456454Z",
+  "user-summary-candidate": "Designed the first moves from engine patches to kernel plugins."
+}
