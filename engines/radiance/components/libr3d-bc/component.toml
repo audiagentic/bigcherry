@@ -1,4 +1,4 @@
-# RUM32: BigCherry's RDNA3 IQ8R launcher, including native source without copying or editing it.
+# RUM32: one measured M>=65 IQ8R tiled row; include pristine native sources.
 schema = 1
 name = "libr3d-bc"
 engine = "radiance"
@@ -13,6 +13,7 @@ configure = { RADIANCE_SRC = "{engine_source}" }
 upstream-headers = ["rad_abi.h", "rad_abi_layout.h"]
 upstream-files = [
   "abi/rad_abi.h", "abi/rad_abi_layout.h",
+  "libr3d/r3d_i8_gemm_rows.h", "libr3d/r3d_plugin.h",
   "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
   "libr3d/r3dh_chain.h", "libr3d/r3dh.h", "libr3d/r3dh_launch.h",
   "libr3d/r3dh_fp8_args.h", "libr3d/r3dh_wmma.h", "libr3d/r3dh_gdn_wmma.h",

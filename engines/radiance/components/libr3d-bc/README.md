@@ -2,33 +2,46 @@
 
 ## Summary
 
-BigCherry's RDNA3 override library for a narrow-K IQ8R row, listed ahead of `libr3d` in `--kernels`; Radiance's own
-library serves every other row (RUM32). Upstream source is included unchanged from the Radiance tree the component is
-built against and is never copied or rewritten.
+BigCherry's RDNA3 (gfx1100) IQ8R tiled override library. To preserve
+decode performance, configure `server.kernels` in the order
+`libr3d-bc`, `libr3`, then `libr3d` (if included). Upstream source
+is compiled unchanged, never copied or patched into this component.
 
 ## Outcome
 
-Skeleton only: the library registers zero kernel rows, so naming it ahead of `libr3d` changes nothing yet. Stage 2 adds
-the row and qualifies bytes and timing on the target card.
+One `gemm_nt_q` IQ8R row, `gemm_nt_q_iq8r_halo_tiled_bc`, is **registered**
+for `M >= 65`. This is a card-free build/ABI/constraint result, **not yet
+engine-qualified**: correctness, actual band selection, stored IQ8R bytes,
+serving performance and precedence still need testing on the gfx1100 card.
 
 ## Detail
 
-BigCherry-owned RDNA3 plugin library for a future *narrow-K* IQ8R override.
-The native `libr3d/r3dh_gemm_i8a8.hip` is included unchanged from
-`RADIANCE_SRC` in `launcher.hip`; the native
-`libr3d/r3dh_i8_layout.cpp` is compiled unchanged through `layout.cpp`.
-No native library is patched or copied into this component.
+The native `libr3d/r3dh_gemm_i8a8.hip` is included unchanged by
+`launcher.hip`; native `libr3d/r3dh_i8_layout.cpp` is included unchanged by
+`layout.cpp`. The row uses the native tiled launch, group-256 layout and
+relayout hooks, stored-weight encoding checks, and launch behavior. All
+constraints except the measured M threshold are inherited from upstream's
+`halo_iq8r_tiled_constraints`: `dtype=i8a8h`, `group=256`, `K>=256`,
+`K%256=0`, `N>=128`, `N%128=0`.
 
-The library currently advertises **zero kernel rows**, so naming
-`libr3d-bc` ahead of `libr3d` in a native serving config's
-`server.kernels` is safe but has no effect on kernel selection. The only
-dynamic public symbols are the standard `rad_plugin_*` and `rad_kernel_*`
-entry points (plus toolchain-generated HIP bookkeeping symbols); upstream
-`r3dh_*` functions and layout hooks have hidden visibility.
+The `M >= 65` bound comes from **docs/evidence tile bench libr3 vs libr3d**:
+the native tiled row outperforms libr3 for wide prefill, whereas native
+libr3d IQ8R rows are slower for some M=2..16 and M=17..64 shapes. Radiance
+resolves rows in M bands at plan time: our row is absent from the band
+ending at 64, allowing the configured `libr3` fallback to serve it.
+The higher native-relative row priority is deliberate, though cross-library
+precedence is controlled by library order, not priority. Listing `libr3d`
+ahead of `libr3` would still make upstream's unconstrained IQ8R row
+win below M=65.
 
-Stage 2 must add a constrained IQ8R `gemm_nt_q` row with a new launcher
-that selects the narrow-K geometry from the native template, reuse the
-existing native group-256 validation, layout and relayout hooks and
-`split_n`/chain semantics, prove loader precedence over `libr3d`, and
-qualify bytes and timing on the target card. No row is enabled before those
-checks.
+The only exported dynamic symbols are the standard `rad_plugin_*` and
+`rad_kernel_*` ABI entry points. The upstream `r3dh_*` functions and
+layout hooks are hidden by the link version script.
+
+## Remaining qualification (requires gfx1100)
+
+Verify `M=64` goes to `libr3` and `M=65` goes to `libr3d-bc` with
+the library order above. Compare IQ8R layout and numerical hashes against
+the engine reference across representative N/K, split_n and TP ranks;
+then validate cold/warm latency, throughput and mixed decode/prefill.
+Until then this row must not be reported as engine-qualified.
