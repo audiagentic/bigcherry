@@ -65,6 +65,14 @@ Unit harness per moved kernel (resources, output hashes, replay of changed rows)
 
 Work list: docs/evidence/2026-12-06-radiance-extension-review, tables A1 (20 patches that can move or retire, with anchors removed) and A2 (29 patches needing a hook, with the missing facility), A4 (provider rewrites). rad0046: the block-FP8 weight rows go; had_quant_act_fp8 is still needed and moves to a shared provider. rad0036 and rad0083 are used by current serving configurations and are not dead.
 
+2026-12-06 code audit: libr3/native-shelved (1,983 lines) is not built. It is kept on purpose: bc-iqr's origins.toml names the absorbed rewrites there and test_bc_iqr_kernel_order requires them, so do not delete without changing that rule. Unchecked small items: libr2's R2_EXPERIMENTAL_I8 cannot be switched off, R2_I8_TILE_REUSE_B is set by nothing, libr3's R3_NATIVE=OFF mode may have no consumer.
+
+Work list: docs/evidence/2026-12-06-radiance-extension-review, tables A1 (20 patches that can move or retire, with anchors removed) and A2 (29 patches needing a hook, with the missing facility), A4 (provider rewrites). rad0046: the block-FP8 weight rows go; had_quant_act_fp8 is still needed and moves to a shared provider. rad0036 and rad0083 are used by current serving configurations and are not dead.
+
+2026-12-06 migration design (same folder, migration-design.md): library order in --kernels is absolute, so a moved row needs its library listed in every serving config that needs it; libbcgfx12 is listed by none. Where upstream does not export a launch specialisation (rad0054, rad0049, rad0046's rotated quantiser), a move needs an owned launch unit or an upstream hook; do not copy kernel bodies just to drop a patch.
+
+Order for the first moves: (1) serving configs list owned libraries where their rows must win, derived rather than hand-kept; (2) had_quant_act_fp8 rows as the first proof; (3) rad0054 kernel rows; (4) rad0049 page-4 rows.
+
 ## Change Log
 
 - 2026-12-02T10:54:10.419965+00:00 (created-by): Created by agent
@@ -73,3 +81,4 @@ Work list: docs/evidence/2026-12-06-radiance-extension-review, tables A1 (20 pat
 - 2026-12-05T23:39:46.514690+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria
 - 2026-12-05T23:43:47.262362+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:51:09.656509+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T00:45:55.333675+00:00 (updated-by): Updated: section:notes
