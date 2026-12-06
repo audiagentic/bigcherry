@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.6.0...bc-radiance-2050.7.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** the release carries upstream libr3d, built unchanged (RUM34) ([#2306](https://github.com/audiagentic/bigcherry/issues/2306)) ([833f7c1](https://github.com/audiagentic/bigcherry/commit/833f7c1bfc9c8f078a94b7c58a888f86d1be1f6e))
+
 ## [2050.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.5.0...bc-radiance-2050.6.0) (2026-12-06)
 
 
