@@ -1,4 +1,3 @@
-// Build the upstream kernel translation unit byte-for-byte unchanged.
-// Stage 1 deliberately registers no override rows: stage 2 adds the narrow-K
-// launcher and a constrained row, without altering this included implementation.
+// Compile the upstream tiled IQ8R launcher unchanged. The M >= 65 cutoff
+// lives only in registry.cpp; the original HIP implementation is not edited.
 #include <r3dh_gemm_i8a8.hip>

@@ -1,4 +1,4 @@
-"""RUM32 stage 1: card-free native IQ8R include, build and export boundary."""
+"""RUM32: card-free IQ8R M-banded row, native-source build and export boundary."""
 import ctypes
 import os
 import subprocess
@@ -20,6 +20,26 @@ ABI_EXPORTS = {
     "rad_kernel_chain",
 }
 
+# ABI47 RadConstraint and the RadKernelInfo prefix, from rad_types.h/rad_abi.h.
+class Constraint(ctypes.Structure):
+    _fields_ = [("key", ctypes.c_char_p), ("op", ctypes.c_int),
+                ("ival", ctypes.c_longlong), ("sval", ctypes.c_char_p)]
+
+
+class Row(ctypes.Structure):
+    _fields_ = [
+        ("name", ctypes.c_char_p), ("op", ctypes.c_char_p),
+        ("family", ctypes.c_char_p), ("computes", ctypes.c_char_p),
+        ("shape", ctypes.c_char_p), ("dtypes", ctypes.c_char_p),
+        ("domain", ctypes.c_int), ("priority", ctypes.c_int),
+        ("constraints", ctypes.POINTER(Constraint)), ("n_constraints", ctypes.c_int),
+        ("tunables", ctypes.c_void_p), ("n_tunables", ctypes.c_int),
+        ("tune_valid", ctypes.c_void_p), ("init", ctypes.c_void_p),
+        ("fini", ctypes.c_void_p), ("launch", ctypes.c_void_p),
+        ("scratch", ctypes.c_void_p), ("layout", ctypes.c_void_p),
+        ("relayout", ctypes.c_void_p),
+    ]
+
 
 class DeclarationTests(unittest.TestCase):
     def test_owned_native_sources_and_coupling(self):
@@ -30,6 +50,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
                          ["libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp"])
+        self.assertIn("libr3d/r3d_i8_gemm_rows.h", spec["coupling"]["upstream-files"])
         self.assertIn("#include <r3dh_gemm_i8a8.hip>", (COMP / "launcher.hip").read_text())
         self.assertIn("#include <r3dh_i8_layout.cpp>", (COMP / "layout.cpp").read_text())
         self.assertFalse((COMP / "r3dh_gemm_i8a8.hip").exists())
@@ -49,16 +70,21 @@ class DeclarationTests(unittest.TestCase):
                          ABI_EXPORTS)
         self.assertIn("local:", version_map)
 
-    def test_registered_but_inert_until_stage_two(self):
+    def test_single_wide_row_derived_from_upstream(self):
         engine = tomllib.loads((ROOT / "engines/radiance/engine.toml").read_text())
         self.assertEqual(engine["components"]["libr3d-bc"],
                          "engines/radiance/components/libr3d-bc")
         registry = (COMP / "registry.cpp").read_text()
-        self.assertIn("rad_kernel_count(void) { return 0; }", registry)
-        self.assertIn("rad_kernel_at(int) { return nullptr; }", registry)
         self.assertIn('RAD_PLUGIN_KERNEL, "libr3d-bc"', registry)
         self.assertIn("RAD_PLUGIN_ABI_LAYOUT_EXPORT", registry)
-        self.assertNotIn("RadKernelInfo kRow", registry)
+        self.assertIn("kMeasuredTiledMinM = 65", registry)
+        self.assertIn("halo_iq8r_tiled_constraints", registry)
+        self.assertIn("constraints[kUpstreamMConstraint].ival = kMeasuredTiledMinM", registry)
+        self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
+        self.assertIn("halo_iq8r_m16.priority + 1", registry)
+        self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
+        self.assertIn("rad_kernel_count(void) { return 1; }", registry)
+        self.assertIn("i == 0 ? &kRow : nullptr", registry)
 
 
 @unittest.skipUnless(BUILD.is_dir(),
@@ -74,22 +100,48 @@ class BuildTests(unittest.TestCase):
 @unittest.skipUnless(SO.is_file(),
                      "set RUM32_LIBR3D_BC_SO (or configure the local build) to inspect the linked .so")
 class SharedObjectTests(unittest.TestCase):
-    def test_exact_plugin_exports_and_zero_rows(self):
+    def test_exact_plugin_exports_and_one_row(self):
         proc = subprocess.run(["nm", "-D", "--defined-only", str(SO)],
                               capture_output=True, text=True, check=True)
         exported = {line.split()[-1].split("@")[0]
                     for line in proc.stdout.splitlines() if line.split()}
         self.assertEqual(exported, ABI_EXPORTS,
-                         "the SO must hide native r3dh functions AND weak HIP template instances")
+                         "the SO must hide upstream r3dh entry points and weak HIP templates")
         lib = ctypes.CDLL(str(SO), mode=ctypes.RTLD_LOCAL)
         lib.rad_kernel_count.restype = ctypes.c_int
         lib.rad_kernel_schema_count.restype = ctypes.c_int
-        lib.rad_kernel_at.restype = ctypes.c_void_p
+        lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 0)
+        self.assertEqual(lib.rad_kernel_count(), 1)
         self.assertEqual(lib.rad_kernel_schema_count(), 0)
-        self.assertFalse(lib.rad_kernel_at(0))
         self.assertFalse(lib.rad_kernel_at(-1))
+        self.assertFalse(lib.rad_kernel_at(1))
+        row = lib.rad_kernel_at(0).contents
+        self.assertEqual((row.name, row.op, row.family),
+                         (b"gemm_nt_q_iq8r_halo_tiled_bc", b"gemm_nt_q", b"gemm"))
+        self.assertEqual(row.domain, 0)  # RAD_DOMAIN_DEVICE
+        self.assertGreater(row.priority, 70)  # upstream IQ8R m16 row
+        self.assertTrue(row.launch)
+        self.assertTrue(row.layout)
+        self.assertTrue(row.relayout)
+        self.assertFalse(row.scratch)
+        self.assertEqual(row.n_constraints, 7)
+        cons = [(c.key, c.op, c.ival, c.sval)
+                for c in (row.constraints[i] for i in range(row.n_constraints))]
+        self.assertEqual(cons, [
+            (b"dtype", 4, 0, b"i8a8h"),  # RAD_C_IN
+            (b"group", 0, 256, None),  # RAD_C_EQ
+            (b"M", 2, 65, None),       # RAD_C_GE: rejects 64, admits 65
+            (b"K", 2, 256, None),
+            (b"K", 3, 256, None),      # RAD_C_DIV
+            (b"N", 2, 128, None),
+            (b"N", 3, 128, None),
+        ])
+        # Symbol/constraint-level boundary proof only: the engine's own M-band
+        # resolution and real execution remain hardware qualification gates.
+        m_floor = next(c[2] for c in cons if c[0] == b"M" and c[1] == 2)
+        self.assertFalse(64 >= m_floor)
+        self.assertTrue(65 >= m_floor)
         lib.rad_plugin_abi_version.restype = ctypes.c_uint32
         self.assertEqual(lib.rad_plugin_abi_version(), 47)
 
