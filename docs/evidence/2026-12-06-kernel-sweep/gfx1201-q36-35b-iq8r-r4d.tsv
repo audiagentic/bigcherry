@@ -1,0 +1,251 @@
+op	library	row	geometry	device_us
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=1	5.36
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=128	5.23
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=16	5.38
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=2	5.37
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=256	7.99
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=32	5.43
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=4	5.37
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=512	13.41
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=64	5.45
+attn_dense	libr4d	attn_vit_h72_bf16	head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=2048 M=8	5.37
+attn_paged	libr4d	attn_decode_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=1 splits=0	8.54
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=10	11.92
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=11	12.22
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=130	16.94
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=16	11.5
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=17	11.63
+attn_paged	libr4d	attn_decode_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=2 splits=0	8.65
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=260	29.83
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=32	12.44
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=33	12.51
+attn_paged	libr4d	attn_decode_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=4 splits=0	8.29
+attn_paged	libr4d	attn_decode_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=5 splits=0	8.84
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=512	53.41
+attn_paged	libr4d	attn_decode_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=6 splits=0	8.9
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=64	13.65
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=65	13.63
+attn_paged	libr4d	attn_decode_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=8 splits=0	8.67
+attn_paged	libr4d	attn_prefill_h256_gqa8_bf16kv	head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=16 max_seqs=8 max_ctx=4096 q_dtype=bf16 kv_dtype=bf16 q_len=9	11.91
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=1 K=2048 dtype=bf16 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	2.94
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=1 K=2048 dtype=bf16 M=130 wv=1 sk=0 mb=0 npw=1 nt=1	3.02
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=1 K=2048 dtype=bf16 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	3.01
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=1 K=2048 dtype=bf16 M=17 wv=1 sk=0 mb=0 npw=1 nt=1	2.99
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=1 K=2048 dtype=bf16 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	2.94
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=1 K=2048 dtype=bf16 M=260 wv=1 sk=0 mb=0 npw=1 nt=1	3.01
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=1 K=2048 dtype=bf16 M=34 wv=1 sk=0 mb=0 npw=1 nt=1	2.99
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=1 K=2048 dtype=bf16 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	2.94
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=1 K=2048 dtype=bf16 M=512 wv=1 sk=0 mb=0 npw=1 nt=1	3.07
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=1 K=2048 dtype=bf16 M=64 wv=1 sk=0 mb=0 npw=1 nt=1	3.04
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=1 K=2048 dtype=bf16 M=65 wv=1 sk=0 mb=0 npw=1 nt=1	3.01
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=1 K=2048 dtype=bf16 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	2.96
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=2048 K=4096 dtype=bf16 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	34.86
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=2048 K=4096 dtype=bf16 M=130 tile=0	55.4
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=2048 K=4096 dtype=bf16 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	35.41
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=2048 K=4096 dtype=bf16 M=17 wv=1 sk=0 mb=0 npw=1 nt=1	35.86
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=2048 K=4096 dtype=bf16 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	35.25
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=2048 K=4096 dtype=bf16 M=260 tile=0	78.25
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=2048 K=4096 dtype=bf16 M=34 wv=1 sk=0 mb=0 npw=1 nt=1	36.75
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=2048 K=4096 dtype=bf16 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	35.35
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=2048 K=4096 dtype=bf16 M=512 tile=0	96.44
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=2048 K=4096 dtype=bf16 M=64 wv=1 sk=0 mb=0 npw=1 nt=1	37.04
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=2048 K=4096 dtype=bf16 M=65 tile=0	42.87
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=2048 K=4096 dtype=bf16 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	35.42
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=256 K=2048 dtype=bf16 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	4.45
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=256 K=2048 dtype=bf16 M=130 tile=0	15.89
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=256 K=2048 dtype=bf16 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	4.51
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=256 K=2048 dtype=bf16 M=17 wv=1 sk=0 mb=0 npw=1 nt=1	4.51
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=256 K=2048 dtype=bf16 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	4.46
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=256 K=2048 dtype=bf16 M=260 tile=0	15.97
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=256 K=2048 dtype=bf16 M=34 wv=1 sk=0 mb=0 npw=1 nt=1	4.69
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=256 K=2048 dtype=bf16 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	4.46
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=256 K=2048 dtype=bf16 M=512 tile=0	16.27
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=256 K=2048 dtype=bf16 M=64 wv=1 sk=0 mb=0 npw=1 nt=1	4.83
+gemm_nt	libr4d	gemm_bf16_nt_tiled	N=256 K=2048 dtype=bf16 M=65 tile=0	15.93
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=256 K=2048 dtype=bf16 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	4.47
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=64 K=2048 dtype=bf16 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	3.24
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=64 K=2048 dtype=bf16 M=130 wv=1 sk=0 mb=0 npw=1 nt=1	3.65
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=64 K=2048 dtype=bf16 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	3.36
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=64 K=2048 dtype=bf16 M=17 wv=1 sk=0 mb=0 npw=1 nt=1	3.28
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=64 K=2048 dtype=bf16 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	3.25
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=64 K=2048 dtype=bf16 M=260 wv=1 sk=0 mb=0 npw=1 nt=1	5.38
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=64 K=2048 dtype=bf16 M=34 wv=1 sk=0 mb=0 npw=1 nt=1	3.36
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=64 K=2048 dtype=bf16 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	3.29
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=64 K=2048 dtype=bf16 M=512 wv=1 sk=0 mb=0 npw=1 nt=1	16.68
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=64 K=2048 dtype=bf16 M=64 wv=1 sk=0 mb=0 npw=1 nt=1	3.38
+gemm_nt	libr4d	gemm_bf16_nt_m64	N=64 K=2048 dtype=bf16 M=65 wv=1 sk=0 mb=0 npw=1 nt=1	3.39
+gemm_nt	libr4d	gemm_bf16_nt_m16	N=64 K=2048 dtype=bf16 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	3.35
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=1	9.97
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=128	14.98
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=16	10.75
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=2	10.15
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=256	20.02
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=32	11.67
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=4	10.27
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=512	22.71
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=64	11.75
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1152 dtype=bf16 act=none M=8	10.77
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=1	13.69
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=128	18.87
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=16	14.5
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=2	13.78
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=256	25.67
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=32	15.37
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=4	13.98
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=512	27.92
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=64	15.46
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=1536 dtype=bf16 act=none M=8	14.46
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=1	27.89
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=128	43.96
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=16	29.24
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=2	28.06
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=256	64.14
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=32	30.78
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=4	28.4
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=512	72.08
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=64	31.11
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=1152 K=4304 dtype=bf16 act=none M=8	29.12
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=1	36.42
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=128	51.47
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=16	38.04
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=2	36.61
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=256	51.91
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=32	39.5
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=4	36.94
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=512	94.52
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=64	40.08
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=2048 K=4608 dtype=bf16 act=none M=8	37.76
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=1	16.57
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=128	27.59
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=16	18.1
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=2	16.77
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=256	26.15
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=32	19.83
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=4	17.17
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=512	49.11
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=64	20.23
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=3456 K=1152 dtype=bf16 act=none M=8	17.91
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=1	23.32
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=128	32.74
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=16	23.91
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=2	23.42
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=256	44.08
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=32	26.01
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=4	23.56
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=512	74.17
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=64	31.84
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4304 K=1152 dtype=bf16 act=gelu_tanh M=8	23.67
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=1	75.84
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=128	86.7
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=16	76.71
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=2	75.43
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=256	128.7
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=32	78.97
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=4	76.08
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=512	225.81
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=64	83.61
+gemm_nt_bias	libr4d	gemm_bf16_nt_bias_tiled	N=4608 K=4608 dtype=bf16 act=gelu M=8	76.42
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=1	5.96
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=1024 K=2048 group=256 dtype=i8a8h M=128	18.19
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=1024 K=2048 group=256 dtype=i8a8h M=129	17.97
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=18	6.06
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=2	5.97
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=1024 K=2048 group=256 dtype=i8a8h M=258	18.44
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=32	6.08
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=33	6.22
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=4	5.92
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=1024 K=2048 group=256 dtype=i8a8h M=512	19.23
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=64	7.39
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=1024 K=2048 group=256 dtype=i8a8h M=65	17.97
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=8	5.93
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=1024 K=2048 group=256 dtype=i8a8h M=9	5.93
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=1	42.69
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=12288 K=2048 group=256 dtype=i8a8h M=128	58.42
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=12288 K=2048 group=256 dtype=i8a8h M=129	75.04
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=18	44.91
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=2	42.87
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=12288 K=2048 group=256 dtype=i8a8h M=258	107.66
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=32	45.71
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=33	46.18
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=4	43.19
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=12288 K=2048 group=256 dtype=i8a8h M=512	138.23
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=64	49.89
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=12288 K=2048 group=256 dtype=i8a8h M=65	52.99
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=8	43.69
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=12288 K=2048 group=256 dtype=i8a8h M=9	43.8
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=1	15.97
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=2048 K=4096 group=256 dtype=i8a8h M=128	37.03
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=2048 K=4096 group=256 dtype=i8a8h M=129	37.86
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=18	16.3
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=2	16.02
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=2048 K=4096 group=256 dtype=i8a8h M=258	46.2
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=32	16.57
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=33	16.94
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=4	16.03
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=2048 K=4096 group=256 dtype=i8a8h M=512	52.24
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=64	18.74
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=2048 K=4096 group=256 dtype=i8a8h M=65	36.43
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=8	16.05
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=2048 K=4096 group=256 dtype=i8a8h M=9	16.06
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=1	4.27
+gemm_nt_q	libr4d	gemm_i8a8_tiled	N=2048 K=512 group=128 dtype=i8a8h M=128	6.01
+gemm_nt_q	libr4d	gemm_i8a8_tiled	N=2048 K=512 group=128 dtype=i8a8h M=129	7.09
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=18	4.51
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=2	4.27
+gemm_nt_q	libr4d	gemm_i8a8_tiled	N=2048 K=512 group=128 dtype=i8a8h M=258	9.21
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=32	4.54
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=33	4.77
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=4	4.27
+gemm_nt_q	libr4d	gemm_i8a8_tiled	N=2048 K=512 group=128 dtype=i8a8h M=512	11.38
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=64	5.96
+gemm_nt_q	libr4d	gemm_i8a8_tiled	N=2048 K=512 group=128 dtype=i8a8h M=65	5.66
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=8	4.27
+gemm_nt_q	libr4d	gemm_i8a8_nt_m16	N=2048 K=512 group=128 dtype=i8a8h M=9	4.28
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=1	4.25
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=512 K=2048 group=256 dtype=i8a8h M=128	17.84
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=512 K=2048 group=256 dtype=i8a8h M=129	17.7
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=18	4.38
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=2	4.25
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=512 K=2048 group=256 dtype=i8a8h M=258	17.74
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=32	4.39
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=33	4.51
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=4	4.25
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=512 K=2048 group=256 dtype=i8a8h M=512	18.0
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=64	5.6
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=512 K=2048 group=256 dtype=i8a8h M=65	17.69
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=8	4.25
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=512 K=2048 group=256 dtype=i8a8h M=9	4.26
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=1	29.3
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=8192 K=2048 group=256 dtype=i8a8h M=128	40.06
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=8192 K=2048 group=256 dtype=i8a8h M=129	56.31
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=18	30.72
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=2	29.42
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=8192 K=2048 group=256 dtype=i8a8h M=258	80.1
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=32	31.23
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=33	31.65
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=4	29.57
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=8192 K=2048 group=256 dtype=i8a8h M=512	113.56
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=64	35.08
+gemm_nt_q	libr4d	gemm_iq8r_tiled	N=8192 K=2048 group=256 dtype=i8a8h M=65	36.84
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=8	29.86
+gemm_nt_q	libr4d	gemm_iq8r_nt_m16	N=8192 K=2048 group=256 dtype=i8a8h M=9	29.93
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=1	34.92
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=128	988.69
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=16	462.9
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=2	83.98
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=256	1000.95
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=32	780.21
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=4	162.26
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=512	1021.61
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=64	975.63
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=256 M=8	277.0
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=1	13.14
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=128	459.82
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=16	200.49
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=2	25.49
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=256	474.51
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=32	361.52
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=4	50.11
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=512	505.16
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=64	450.12
+moe_gemm_q	libr4d	moe_gemm_i8a8	N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=8	96.84

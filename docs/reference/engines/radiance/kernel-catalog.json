@@ -38,6 +38,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -48,6 +53,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -71,6 +81,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -81,6 +96,11 @@
      {
       "alternatives": [],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -91,6 +111,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -114,6 +139,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -137,6 +167,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -160,6 +195,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -183,6 +223,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -206,6 +251,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -216,6 +266,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -226,6 +281,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -236,6 +296,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -259,6 +324,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -269,6 +339,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -279,6 +354,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -289,6 +369,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -312,6 +397,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -322,6 +412,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -332,6 +427,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -342,6 +442,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -365,6 +470,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -375,6 +485,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -385,6 +500,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -395,6 +515,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -418,6 +543,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -428,6 +558,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -438,6 +573,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -448,6 +588,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -471,6 +616,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -481,6 +631,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -491,6 +646,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -501,6 +661,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn6656-r3.tsv",
+       "gfx1100-27b-ffn6656-r3d.tsv",
+       "gfx1100-27b-ffn6656-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -520,6 +685,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -537,6 +706,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -554,6 +727,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -571,6 +748,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -588,6 +769,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -605,6 +790,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -622,6 +811,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -639,6 +832,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -656,6 +853,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -673,6 +874,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -690,6 +895,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -707,6 +916,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -724,6 +937,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -741,6 +958,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -758,6 +979,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -775,6 +1000,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -792,6 +1021,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -809,6 +1042,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -826,6 +1063,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -843,6 +1084,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -860,6 +1105,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -877,6 +1126,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -894,6 +1147,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -911,6 +1168,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -928,6 +1189,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -945,6 +1210,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -962,6 +1231,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -979,6 +1252,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -996,6 +1273,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1013,6 +1294,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1030,6 +1315,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1047,6 +1336,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1064,6 +1357,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn6656-r4d.tsv",
+       "gfx1201-27b-ffn6656-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1081,6 +1378,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -1091,6 +1393,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -1114,6 +1421,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -1124,6 +1436,11 @@
      {
       "alternatives": [],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -1134,6 +1451,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -1157,6 +1479,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -1180,6 +1507,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -1203,6 +1535,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -1226,6 +1563,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -1249,6 +1591,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1259,6 +1606,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1269,6 +1621,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1279,6 +1636,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1302,6 +1664,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1312,6 +1679,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1322,6 +1694,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1332,6 +1709,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1355,6 +1737,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1365,6 +1752,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1375,6 +1767,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1385,6 +1782,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1408,6 +1810,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1418,6 +1825,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1428,6 +1840,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1438,6 +1855,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1461,6 +1883,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1471,6 +1898,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1481,6 +1913,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1491,6 +1928,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1514,6 +1956,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1524,6 +1971,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1534,6 +1986,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1544,6 +2001,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-27b-ffn4096-r3.tsv",
+       "gfx1100-27b-ffn4096-r3d.tsv",
+       "gfx1100-27b-ffn4096-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -1563,6 +2025,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -1580,6 +2046,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -1597,6 +2067,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -1614,6 +2088,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -1631,6 +2109,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -1648,6 +2130,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -1665,6 +2151,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -1682,6 +2172,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -1699,6 +2193,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -1716,6 +2214,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1733,6 +2235,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1750,6 +2256,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1767,6 +2277,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1784,6 +2298,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1801,6 +2319,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1818,6 +2340,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1835,6 +2361,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1852,6 +2382,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1869,6 +2403,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1886,6 +2424,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1903,6 +2445,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1920,6 +2466,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1937,6 +2487,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1954,6 +2508,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1971,6 +2529,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -1988,6 +2550,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2005,6 +2571,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2022,6 +2592,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2039,6 +2613,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2056,6 +2634,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2073,6 +2655,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2090,6 +2676,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2107,6 +2697,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-27b-ffn4096-r4d.tsv",
+       "gfx1201-27b-ffn4096-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -2137,6 +2731,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_dense",
       "origin": "ours",
@@ -2160,6 +2759,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_dense",
       "origin": "ours",
@@ -2183,6 +2787,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_dense",
       "origin": "ours",
@@ -2206,6 +2815,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_dense",
       "origin": "ours",
@@ -2216,6 +2830,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -2226,6 +2845,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -2249,6 +2873,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -2259,6 +2888,11 @@
      {
       "alternatives": [],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -2269,6 +2903,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "attn_paged",
       "origin": "ours",
@@ -2292,6 +2931,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2315,6 +2959,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2338,6 +2987,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2361,6 +3015,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2384,6 +3043,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2407,6 +3071,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2430,6 +3099,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2453,6 +3127,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2476,6 +3155,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2499,6 +3183,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2522,6 +3211,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2545,6 +3239,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2568,6 +3267,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2591,6 +3295,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2614,6 +3323,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2637,6 +3351,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt",
       "origin": "ours",
@@ -2660,6 +3379,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2683,6 +3407,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2706,6 +3435,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2729,6 +3463,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2752,6 +3491,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2775,6 +3519,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2798,6 +3547,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2821,6 +3575,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2844,6 +3603,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2867,6 +3631,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2890,6 +3659,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2913,6 +3687,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2936,6 +3715,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2959,6 +3743,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -2982,6 +3771,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3005,6 +3799,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3028,6 +3827,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3051,6 +3855,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3074,6 +3883,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3097,6 +3911,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3120,6 +3939,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3143,6 +3967,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3166,6 +3995,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3189,6 +4023,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3212,6 +4051,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3235,6 +4079,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3258,6 +4107,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3281,6 +4135,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_bias",
       "origin": "ours",
@@ -3304,6 +4163,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3314,6 +4178,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3324,6 +4193,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3334,6 +4208,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3357,6 +4236,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3367,6 +4251,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3377,6 +4266,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3387,6 +4281,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3410,6 +4309,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3420,6 +4324,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3430,6 +4339,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3440,6 +4354,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3463,6 +4382,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3473,6 +4397,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3483,6 +4412,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3493,6 +4427,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3516,6 +4455,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3526,6 +4470,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3536,6 +4485,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3546,6 +4500,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3569,6 +4528,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3579,6 +4543,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3589,6 +4558,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3599,6 +4573,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "gemm_nt_q",
       "origin": "ours",
@@ -3616,6 +4595,11 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3633,6 +4617,11 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3650,6 +4639,11 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3667,6 +4661,11 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3677,6 +4676,11 @@
      {
       "alternatives": [],
       "band": "1",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3687,6 +4691,11 @@
      {
       "alternatives": [],
       "band": "17-64",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3697,6 +4706,11 @@
      {
       "alternatives": [],
       "band": "2-16",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3707,6 +4721,11 @@
      {
       "alternatives": [],
       "band": "65+",
+      "evidence": [
+       "gfx1100-q36-35b-iq8r-r3.tsv",
+       "gfx1100-q36-35b-iq8r-r3d.tsv",
+       "gfx1100-q36-35b-iq8r-r3dbc.tsv"
+      ],
       "library": "libr3",
       "op": "moe_gemm_q",
       "origin": "ours",
@@ -3726,6 +4745,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_dense",
       "origin": "upstream",
@@ -3743,6 +4766,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_dense",
       "origin": "upstream",
@@ -3760,6 +4787,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_dense",
       "origin": "upstream",
@@ -3777,6 +4808,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_dense",
       "origin": "upstream",
@@ -3794,6 +4829,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -3811,6 +4850,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -3828,6 +4871,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -3845,6 +4892,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -3862,6 +4913,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "attn_paged",
       "origin": "upstream",
@@ -3879,6 +4934,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -3896,6 +4955,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -3913,6 +4976,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -3930,6 +4997,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -3947,6 +5018,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -3964,6 +5039,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -3981,6 +5060,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -3998,6 +5081,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4015,6 +5102,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4032,6 +5123,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4049,6 +5144,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4066,6 +5165,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4083,6 +5186,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4100,6 +5207,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4117,6 +5228,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4134,6 +5249,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt",
       "origin": "upstream",
@@ -4151,6 +5270,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4168,6 +5291,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4185,6 +5312,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4202,6 +5333,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4219,6 +5354,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4236,6 +5375,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4253,6 +5396,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4270,6 +5417,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4287,6 +5438,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4304,6 +5459,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4321,6 +5480,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4338,6 +5501,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4355,6 +5522,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4372,6 +5543,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4389,6 +5564,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4406,6 +5585,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4423,6 +5606,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4440,6 +5627,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4457,6 +5648,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4474,6 +5669,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4491,6 +5690,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4508,6 +5711,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4525,6 +5732,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4542,6 +5753,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4559,6 +5774,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4576,6 +5795,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4593,6 +5816,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4610,6 +5837,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_bias",
       "origin": "upstream",
@@ -4627,6 +5858,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4644,6 +5879,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4661,6 +5900,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4678,6 +5921,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4695,6 +5942,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4712,6 +5963,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4729,6 +5984,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4746,6 +6005,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4763,6 +6026,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4780,6 +6047,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4797,6 +6068,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4814,6 +6089,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4831,6 +6110,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4848,6 +6131,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4865,6 +6152,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4882,6 +6173,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4899,6 +6194,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4916,6 +6215,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4933,6 +6236,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4950,6 +6257,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4967,6 +6278,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -4984,6 +6299,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -5001,6 +6320,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -5018,6 +6341,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "gemm_nt_q",
       "origin": "upstream",
@@ -5035,6 +6362,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",
@@ -5052,6 +6383,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",
@@ -5069,6 +6404,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",
@@ -5086,6 +6425,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",
@@ -5103,6 +6446,10 @@
        }
       ],
       "band": "1",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",
@@ -5120,6 +6467,10 @@
        }
       ],
       "band": "17-64",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",
@@ -5137,6 +6488,10 @@
        }
       ],
       "band": "2-16",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",
@@ -5154,6 +6509,10 @@
        }
       ],
       "band": "65+",
+      "evidence": [
+       "gfx1201-q36-35b-iq8r-r4d.tsv",
+       "gfx1201-q36-35b-iq8r-r4dbc.tsv"
+      ],
       "library": "libr4d",
       "op": "moe_gemm_q",
       "origin": "upstream",

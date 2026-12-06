@@ -49,6 +49,18 @@ def table(report: Path) -> dict:
     return out
 
 
+def evidence(report: Path, dest: Path) -> str:
+    """Write the report's Speed rows as a small TSV (op, library, row, geometry, device us); returns its repo-relative name."""
+    us, kernel, _ = sweep.parse(report)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    lines = ["op\tlibrary\trow\tgeometry\tdevice_us"]
+    for (op, geometry), value in sorted(us.items()):
+        library, _, row = kernel[(op, geometry)].partition(":")
+        lines.append(f"{op}\t{library}\t{row}\t{geometry}\t{value}")
+    dest.write_text("\n".join(lines) + "\n")
+    return dest.name
+
+
 def collect(args) -> dict:
     models = []
     gaps = []
@@ -64,6 +76,8 @@ def collect(args) -> dict:
                 gaps.append({"model": name, "card": arch, "why": f"no report for the production arm {prod}"})
                 continue
             base = table(main)
+            names = {arm: evidence(rep / f"{label}-{arm}.md", args.evidence / f"{arch}-{label}-{arm}.tsv")
+                     for arm in [prod, *alts] if (rep / f"{label}-{arm}.md").is_file()}
             alt_tables = {a: table(rep / f"{label}-{a}.md") for a in alts if (rep / f"{label}-{a}.md").is_file()}
             rows = []
             for key in sorted(base):
@@ -77,7 +91,7 @@ def collect(args) -> dict:
                         alt.append({"arm": arm, "row": ", ".join(sorted(t[key]["rows"])),
                                     "library": ", ".join(sorted(set(t[key]["rows"].values()))),
                                     "ratio": round(t[key]["us"] / cell["us"], 3) if cell["us"] else None})
-                rows.append({"op": op, "shape": shape, "band": band, "row": row, "library": library,
+                rows.append({"evidence": [names[a] for a in (prod, *alt_tables) if a in names], "op": op, "shape": shape, "band": band, "row": row, "library": library,
                              "origin": "ours" if all(lib in OURS for lib in cell["rows"].values()) else "upstream",
                              "us": round(cell["us"], 1), "alternatives": alt})
             entry["cards"][arch] = rows
@@ -92,10 +106,13 @@ def main(argv: list[str]) -> int:
     p.add_argument("--card", action="append", required=True, metavar="ARCH=PROD:ALT:ALT")
     p.add_argument("--model", action="append", required=True, metavar="LABEL=NAME")
     p.add_argument("--reports-arch", action="append", required=True, metavar="ARCH=DIR")
+    p.add_argument("--evidence", required=True, type=Path, help="directory that receives the per-arm TSVs")
     p.add_argument("--extra-gap", action="append", default=[], metavar="MODEL|WHY")
     args = p.parse_args(argv)
     args.reports = dict(s.split("=", 1) for s in args.reports_arch)
+    kept = [g for g in json.loads(args.out.read_text())["gaps"] if not g["card"]] if args.out.is_file() else []
     data = collect(args)
+    data["gaps"] += kept
     data["gaps"] += [{"model": g.split("|", 1)[0], "card": "", "why": g.split("|", 1)[1]} for g in args.extra_gap]
     args.out.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
     return 0
