@@ -1,0 +1,13 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261206_002907_removed-an-unused-historical-t_7046",
+  "files": [
+    "engines/radiance/components/serving/golden/README.md",
+    "engines/radiance/components/serving/experts.cpp",
+    "engines/radiance/model_constant_guard.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Removes the historical ownership golden generator, which could only rebuild from a past commit, with its guard entries and the R3_MOE_WORKER_FORMATS runtime-env declaration that only it read. The golden file and its test stay.",
+  "timestamp-utc": "2026-12-06T00:29:07.761990Z",
+  "user-summary-candidate": "Removed an unused historical test-data generator."
+}

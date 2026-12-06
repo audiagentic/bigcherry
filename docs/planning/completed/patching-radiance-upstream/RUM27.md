@@ -2,7 +2,7 @@
 id: RUM27
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-05T13:19:56.448221+00:00'
 breadth: ''
 skill: advanced
@@ -25,7 +25,7 @@ Move the pin from 2.4.1 to 2.5.0 (PR 2241). Build, CPU smoke, kernel self-tests 
 - [x] Rebuild with the gfx1201 helper fix and repeat parity
 - [x] Merge, release (bc-radiance 2050.0.0), install, Gate E
 - [x] Archive rad0061 unchanged (did not apply); rad0096 archived
-- [ ] Compile the re-fitted diagnostics rad0077, rad0086, rad0090
+- [x] Compile the re-fitted diagnostics rad0077, rad0086, rad0090
 - [x] Self-test failures that predate 2.5.0 moved to RUM30
 
 ## Detailed Solution & Technical Design
@@ -70,6 +70,8 @@ Open findings: five libr3 self-test failures also present on 2.4.1 (moe_gemm_mxf
 
 2026-12-06: owner accepted the parity margin (option A) and the pin merges with it; finding the loss is RUM28. The gate and its allowances are unchanged. rad0061 (diagnostic, in no selection) still does not apply.
 
+2026-12-06 closure: lane builds of stock with the tier-offload (rad0086, rad0090) and tier-karg-shadow (rad0077) selections succeeded on 2.5.0, and each patch's symbols are present in the built source. Owners of what stays open: parity margin RUM28; libr3 self-test failures and moe_gemm_iqr testability RUM30; DeepSeek first-token timing RUM17; upstream rows against the fused rows of rad0049 RUM32.
+
 ## Change Log
 
 - 2026-12-05T13:19:56.448221+00:00 (created-by): Created by agent
@@ -79,3 +81,6 @@ Open findings: five libr3 self-test failures also present on 2.4.1 (moe_gemm_mxf
 - 2026-12-05T20:53:28.811876+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:04:16.309166+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria
 - 2026-12-05T23:58:05.304099+00:00 (updated-by): Updated: section:steps
+- 2026-12-06T01:09:32.743427+00:00 (updated-by): Updated: section:steps
+- 2026-12-06T01:09:37.916714+00:00 (updated-by): Updated: section:notes
+- 2026-12-06T01:09:43.069939+00:00 (state-transition): State: pending → completed

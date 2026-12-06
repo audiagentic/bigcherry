@@ -1,7 +1,6 @@
 #pragma once
-// Cases shared by the golden generator (compiled against the PRE-MOVE worker headers, commit 6a3d11433) and by
-// bc_experts_test (compiled against bc::experts): the same container, heat file and environment settings in, the owned
-// sets out. See golden/README.md for the command that regenerates golden/owned_golden.txt.
+// Cases of bc_experts_test: the container, heat file and environment settings in, the owned sets out, compared with
+// golden/owned_golden.txt.
 #include <cstdint>
 #include <string>
 #include <utility>

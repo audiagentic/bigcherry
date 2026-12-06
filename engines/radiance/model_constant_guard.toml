@@ -182,18 +182,6 @@ category = "B"
 reason = "self-test fixture at Flash-Next's shape"
 
 [[allow]]
-path = "engines/radiance/components/serving/golden/gen_golden_main.cpp"
-anchor = "const std::string model = scratch + \"/owners.rad\", heat = scratch + \"/owners.hot-first\";"
-category = "B"
-reason = "golden-file generator writes scratch containers"
-
-[[allow]]
-path = "engines/radiance/components/serving/golden/gen_golden_main.cpp"
-anchor = "const std::string model_prof = scratch + \"/owners-profile.rad\";"
-category = "B"
-reason = "golden-file generator writes scratch containers"
-
-[[allow]]
 path = "engines/radiance/components/serving/plan_cache.cpp"
 anchor = "if (size < sizeof(RadFileHeader)) throw std::runtime_error(model.string() + \": too small to be a .ra"
 category = "E"

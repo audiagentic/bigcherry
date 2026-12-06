@@ -24,7 +24,9 @@ called this one time".
 
 from __future__ import annotations
 
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -35,6 +37,19 @@ from bigcherry.cli import main as cli  # noqa: E402
 from bigcherry.core import config as campaign_config # noqa: E402
 from bigcherry.core import context as context_module # noqa: E402
 from bigcherry.core import paths # noqa: E402
+
+# `build` writes its logs under the work root: give these tests their own, never the real one.
+_WORK_ROOT = tempfile.TemporaryDirectory()
+_ENV = patch.dict(os.environ, {"BC_WORK_ROOT": _WORK_ROOT.name})
+
+
+def setUpModule():
+    _ENV.start()
+
+
+def tearDownModule():
+    _ENV.stop()
+    _WORK_ROOT.cleanup()
 
 
 def _build_args(**overrides):
