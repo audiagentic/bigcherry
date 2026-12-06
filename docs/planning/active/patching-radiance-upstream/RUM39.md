@@ -19,7 +19,7 @@ On Qwen4 (hyper-connection layers, 40 per token) the 7900 XTX (gfx1100) reads th
 
 ## Steps
 
-- [ ] 1. Card-free: read the upstream `hc_read` source (the unit libr3 builds for gfx1100 through its compat header) and the Qwen4 geometry (n=2048 hc=4 lowrank=256, mix e4m3, inject and rotate variants); find why 1 to 4 rows cost more than 8 (block count, rows per block, LDS use, the gfx12 fragment path emulated on gfx11).
+- [x] 1. (done 2026-12-07, root cause below) Card-free: read the upstream `hc_read` source (the unit libr3 builds for gfx1100 through its compat header) and the Qwen4 geometry (n=2048 hc=4 lowrank=256, mix e4m3, inject and rotate variants); find why 1 to 4 rows cost more than 8 (block count, rows per block, LDS use, the gfx12 fragment path emulated on gfx11).
 - [ ] 2. Write the row in our own library for gfx1100 (a `-bc` library listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
 - [ ] 3. Unit harness: bit-identical output to libr3's `hc_read_e4m3` on the kbench cases (or a stated tolerance where the order of a reduction changes).
 - [ ] 4. kbench on the XTX and R9700: per-call time at M=1..64 against the table in the evidence note; target at or below 1.4 times the gfx1201 time at 1 to 4 rows, then the engine arm.
@@ -28,6 +28,12 @@ On Qwen4 (hyper-connection layers, 40 per token) the 7900 XTX (gfx1100) reads th
 ## Detailed Solution & Technical Design
 
 Evidence: the kbench table (gfx1100 libr3 against gfx1201 libr4d, same container) and the engine per-op profiles of a single XTX, the tp2 XTX pair and the single R9700 (2026-12-07). Expected engine gain if the row reaches the R9700's 39 us: about 1.2 ms a decode step on one XTX (83 calls x 30 us = 2.5 ms of a 16.2 ms step at depth 3) and the same on tp2, which on its own does not close the tp2 deficit (13.2 ms against 11.0 ms); the other gfx1100 ops (`moe_gemm_q`, 98 us a call on one XTX against 67 us on the R9700) need their own measurement, because kbench cannot lay out the IQR expert table with the bump-2.5.0 build (see the evidence note).
+
+### Root cause (step 1, from the shipped code objects, card-free)
+
+`hc_read_fused_kernel` (the decode form at hc 4, n 2048 or 2560, 1 to 8 rows) carries `__attribute__((amdgpu_waves_per_eu(9, 9)))`, which caps it at 168 VGPRs for nine waves a SIMD. On gfx1201 (libr4d) the kernel needs 127 to 137 VGPRs and spills nothing. In libr3's gfx1100 build, the fp8 and WMMA compat paths need more than 168: every `hc_read_fused_kernel` instance reports vgpr 168, 119 to 137 spilled dwords and 384 to 404 bytes of scratch per lane; `hc_read_a_kernel` (F8) spills 119 to 132 and `hc_up_w_kernel` (256 VGPR) 61 to 66. Scratch traffic in a latency-bound kernel explains the cost at 1 to 4 rows (one block's critical path) and why 8 rows, which takes other forms (G/S, tiled) at gfx1100's selection, is cheaper. Measured by reading `.vgpr_spill_count` of the libr3.so and libr4d.so gfx code objects (scratch `qwen4-iq4r/isa`).
+
+Fix to try first: the same bodies compiled for gfx1100 with the cap lifted (`amdgpu_waves_per_eu(1, 9)` or removed, nothing else changed), in our -bc library; compare spills (expect 0) and kbench us at M=1..8.
 
 ## Code Samples & Guidance
 
