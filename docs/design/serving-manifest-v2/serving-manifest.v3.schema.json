@@ -1755,7 +1755,6 @@
                   "vram_budget_mib",
                   "plugin_file",
                   "formats",
-                  "rows_kernel",
                   "tier",
                   "share"
                 ],
@@ -1792,10 +1791,6 @@
                     },
                     "minItems": 1,
                     "uniqueItems": true
-                  },
-                  "rows_kernel": {
-                    "description": "The architecture requires the rows kernel.",
-                    "type": "boolean"
                   },
                   "tier": {
                     "description": "`head` or `tail` helper tier.",
@@ -2419,10 +2414,6 @@
                   "additionalProperties": false,
                   "required": [],
                   "properties": {
-                    "rows_kernel": {
-                      "description": "RAD49 lab-only override of the helper rows-kernel capability; false forces the grouped-expert large lane.",
-                      "type": "boolean"
-                    },
                     "plugin_override": {
                       "description": "Plugin library to load instead; null keeps the configured one.",
                       "oneOf": [
@@ -2819,9 +2810,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "small_lanes",
-            "rows",
-            "rows_small"
+            "small_lanes"
           ],
           "properties": {
             "small_lanes": {
@@ -2832,14 +2821,6 @@
               },
               "minItems": 0,
               "maxItems": 4
-            },
-            "rows": {
-              "description": "Use the rows kernel by policy (active also when the architecture requires it).",
-              "type": "boolean"
-            },
-            "rows_small": {
-              "description": "Use the rows kernel for small lanes.",
-              "type": "boolean"
             }
           }
         },
@@ -3039,14 +3020,6 @@
               },
               "minItems": 0,
               "maxItems": 4
-            },
-            "rows": {
-              "description": "Use the rows kernel by policy (active also when the architecture requires it).",
-              "type": "boolean"
-            },
-            "rows_small": {
-              "description": "Use the rows kernel for small lanes.",
-              "type": "boolean"
             }
           },
           "minProperties": 1

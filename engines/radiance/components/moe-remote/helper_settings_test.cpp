@@ -164,13 +164,13 @@ int main() {
         assert(load("example.flashnext-4gpu.json", "helper1").gemv_h2 == 4);
         assert(load("example.flashnext-4gpu.json", "helper1").helper.index == 1);
         const HelperSettings h2 = load("example.flashnext-4gpu.json", "helper2");
-        assert(h2.rows && h2.plugin_file == "libr2.so" && h2.formats == "w4nl64" && h2.budget_mib == 14336);
+        assert(h2.plugin_file == "libr2.so" && h2.formats == "w4nl64" && h2.budget_mib == 14336);
     }
     {   // lab example: experiment shape overlays (common, then helper2) and typed diagnostics
         const HelperSettings h0 = load("example.lab-experiment.json", "helper0");
         assert(h0.gemv_h2 == 4 && !h0.lane_quant && h0.gemv == 1);
         const HelperSettings h2 = load("example.lab-experiment.json", "helper2");
-        assert(h2.gemv == 0 && h2.gemv_h2 == 4 && (h2.small_lanes == std::vector<uint32_t>{4, 8}) && h2.rows);
+        assert(h2.gemv == 0 && h2.gemv_h2 == 4 && (h2.small_lanes == std::vector<uint32_t>{4, 8}));
         assert(h2.moe_probe == 1 && h2.refusal_trace && h2.trace == 2 && h2.sweep_fast);
         assert(h2.capture == "/tmp/bigcherry/capture.lab" && h2.capture_every == 37 && h2.capture_max == 16);
         assert(h2.poison == "0");
