@@ -24,11 +24,21 @@ For comparison, the 3-card IQ8R floor arm gave 169 tok/s one stream, 307.5 at 4 
 Quality, KLD against the stock IQ8R reference (4 documents, 8,240 positions, no speculation): mean 0.0314, median 0.0109,
 p99 0.274, top-1 agreement 0.916, perplexity ratio 0.99997. The IQ8R floor arm scored 0.0189 / 0.934 against the same reference.
 
-## Tensor parallel 2: first attempt invalid, rerun pending
+## Tensor parallel 2 (depth 3, n-gram table in host RAM)
 
-The first tp2 attempts (two 7900 XTX at 40.4 tok/s one stream and 60.8 at four; one XTX plus the R9700 at 38.6 / 54.0)
-left the n-gram table at its default placement, which put it in each card's VRAM (19 GiB): the engine log shows static
-weights 21.5 GiB and 0 B of experts resident, so every expert was read from the host pool over the link. Those numbers
-measure that placement, not tensor parallelism, and are not a comparison with the single card. A rerun with
-`ngram-placement: ram` is to follow. The R3 expert helper on the R9700 refuses the IQ4R expert format ("unsupported
-pair/format"), so a tp2 + helper layout cannot start with this file today.
+| layout | 1 stream tok/s (engine) | 4 streams tok/s | best ms/step | 2k / 64k prefill tok/s |
+|---|---|---|---|---|
+| single R9700, depth 3 | 214.5 (236.8) | 463.5 | 10.98 | 11.7k / 9.4k |
+| single R9700, depth 7 (control, same lease) | 213.4 (231.5) | 493.0 | 13.59 | 11.5k / 9.3k |
+| tp2 on the two 7900 XTX | 174.7 (205.1) | 416.2 | 13.16 | 4.8k / 4.3k |
+| tp2 on one XTX + the R9700 | 182.0 (214.6) | 434.4 | 13.19 | 5.1k / 4.5k |
+| tp2 XTX pair + R9700 as expert helper | refused: the gfx1201 helper does not accept the IQR expert format (RUM38) | | | |
+
+Host load was 3 to 5 at the start of each arm, so these are perturbed. A first attempt left the 19 GiB n-gram table in
+each card's VRAM (no experts resident, 40 tok/s) and is not a comparison.
+
+Per-op profile of the XTX pair (one stream, rank 0; total op time 4.86 s against 3.51 s on the single card): `moe_gemm_q`
+54 us per call on gfx1100 (67 us on the R9700), so the expert kernel is not the cost; `hc_read` 69 us per call against
+39 us (every call, same geometry, so it is a steady cost, not a pace-setter wait); the all-reduce-fused hc write ops add
+about 0.5 s. The engine runs the tp2 collectives through pinned host memory (no P2P). At 2 to 8 rows the ops are
+latency-bound, so a half shard does not halve the compute.
