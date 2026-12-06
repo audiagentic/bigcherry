@@ -33,6 +33,7 @@ std::vector<bc::experts::OwnerPolicy> owner_policies(const v2::Manifest& m) {
         p.placement = std::string(v2::kPlacementStrategyNames[static_cast<size_t>(m.spec.handoff->placement.strategy)]);
         std::vector<std::string> formats;
         for (v2::ExpertFormat f : h.formats) formats.push_back(std::string(v2::kExpertFormatNames[static_cast<size_t>(f)]));
+        p.engine_units = static_cast<uint64_t>(m.spec.handoff->placement.engine_resident_units.value_or(0));
         p.formats = join(formats);
         p.shares = join(shares);
         const v2::HelperCommon settings = v2::effective_helper_settings(m, i);

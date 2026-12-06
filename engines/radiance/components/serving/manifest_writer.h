@@ -39,6 +39,9 @@ struct ManifestInputs {
     // The measured plan: present writes plan.state measured; absent writes the unmeasured manifest of the measuring start
     // (owner map and settings only: no engine_memory, no checkpoint slots).
     std::optional<MeasuredPlan> measured;
+    // spec.handoff.placement.engine_resident_units: the hottest routed experts the engine ranks keep (RUM36), derived by the
+    // session from the measured expert plane; 0 = helpers rank every expert (the field is then left out).
+    uint64_t engine_resident_units = 0;
     // spec.handoff.placement.live_policy: an object with every member (the reader refuses anything less); null = no
     // policy. `live_policy_from` names where it came from, for its provenance record.
     nlohmann::json live_policy;

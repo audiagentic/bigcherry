@@ -29,6 +29,7 @@ struct WorkerHandoff {
     uint32_t histogram_period_s = 0;
     uint32_t moe_down_tile = 0;
     bool skip_owned = true;
+    uint32_t engine_units = 0;   // RUM36: the hottest units the engine keeps; helpers rank the rest
 };
 struct HelperSettings {
     WorkerHelper helper;
