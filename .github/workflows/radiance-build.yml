@@ -156,7 +156,7 @@ jobs:
       fail-fast: true
       matrix:
         # the engine (with its plugins) and the components; the small components share one runner
-        stage: ["engine", "component:libr3", "component:libr2", "component:bc-iqr", "component:moe-remote,serving,bc-gfx12"]
+        stage: ["engine", "component:libr3", "component:libr2", "component:bc-iqr", "component:moe-remote,serving"]
     steps:
       - uses: actions/checkout@v4
         with:

@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261206_021203_removed-the-unused-libbcgfx12_1012",
+  "files": [
+    "engines/radiance/components/bc-gfx12/CMakeLists.txt",
+    "engines/radiance/engine.toml",
+    ".github/workflows/radiance-build.yml",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/reference/serving-settings-inventory.toml"
+  ],
+  "plan-item-ids": [
+    "RUM32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Deleted the bc-gfx12 component (libbcgfx12.so) and its gfx12_moe_gemv setting: no serving config listed the library; it held a MoE GEMV for the retired block-FP8 format, a prefill row that declined every call, and an unqualified HyperConn decode experiment.",
+  "timestamp-utc": "2026-12-06T02:12:03.419145Z",
+  "user-summary-candidate": "Removed the unused libbcgfx12 kernel library and its BC_GFX12_MOE_GEMV setting."
+}

@@ -2619,13 +2619,6 @@ env_setting = "R3_MOE_AHALF"
 doc = "Grouped MoE GEMM stages its activation tile as half in the engine process (`R3_MOE_AHALF`)."
 
 [[field]]
-path = "/spec/processes/engine/kernels/gfx12_moe_gemv"
-optional = true
-kind = "boolean"
-env_setting = "BC_GFX12_MOE_GEMV"
-doc = "gfx12 fp8a8 MoE decode GEMV on the packed-f16 form (`BC_GFX12_MOE_GEMV`)."
-
-[[field]]
 path = "/spec/processes/engine/kernels/all_reduce_wire4"
 optional = true
 kind = "boolean"

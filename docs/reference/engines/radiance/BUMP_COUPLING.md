@@ -8,9 +8,9 @@ inventory snapshot or a semantic acceptance certificate. Read
 
 ## Resolve the current selection
 
-- `engines/radiance/engine.toml` lists the six owned components:
-  `serving`, `moe-remote`, `libr3`, `libr2`, `bc-iqr`,
-  `bc-gfx12`. Each `component.toml` declares `built-against`,
+- `engines/radiance/engine.toml` lists the owned components:
+  `serving`, `moe-remote`, `libr3`, `libr2`, `bc-iqr`.
+  Each `component.toml` declares `built-against`,
   `[coupling]` source paths, header/ABI, flag/env literals, and (where
   relevant) helper wire identities. The parser and gate in
   `tools/bigcherry/core/component_coupling.py` check the *declared*
