@@ -37,6 +37,16 @@ target_tokens = 900
 max_tokens = 256
 seed = 7
 
+[workload.decode-4stream]
+version = 1
+kind = "stream"
+description = "stream-bench calibrated 900-token prompt, seed 7, 256 tokens, 2 reps at four concurrent streams."
+streams = 4
+reps = 2
+target_tokens = 900
+max_tokens = 256
+seed = 7
+
 [workload.pwr-phases]
 version = 1
 kind = "power"
