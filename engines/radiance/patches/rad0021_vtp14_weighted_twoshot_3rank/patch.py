@@ -49,8 +49,8 @@ ENTRY = FilePatch(path="libr4d/r4d_ar_entry.hip", language="none", description="
     ),
     _edit(
         "ts3w-size",
-        "            2 * r4d_ar_shard_max_bound((long)max_numel * in->esize / 16, world, in->shard_w);\n",
-        "            2 * r4d_ar_shard_max_bound((long)max_numel * in->esize / 16, world, in->shard_w); /* BC_VTP14_TS3W_SIZE */\n",
+        "            2 * r4d_ar_shard_max_bound((long)cap_numel * in->esize / 16, world, in->shard_w);\n",
+        "            2 * r4d_ar_shard_max_bound((long)cap_numel * in->esize / 16, world, in->shard_w); /* BC_VTP14_TS3W_SIZE */\n",
         guard="BC_VTP14_TS3W_SIZE",
     ),
     _edit(
