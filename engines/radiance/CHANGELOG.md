@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.1.0...bc-radiance-2050.2.0) (2026-12-06)
+
+
+### New and changed
+
+* **radiance:** run the W4 many-row forms as a libr2 moe_gemm_q row ([#2276](https://github.com/audiagentic/bigcherry/issues/2276)) ([b7be5d1](https://github.com/audiagentic/bigcherry/commit/b7be5d17d3050405655f7a8a881d2fdc648d5e41))
+
 ## [2050.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.0.0...bc-radiance-2050.1.0) (2026-12-06)
 
 
