@@ -1,0 +1,481 @@
+{
+ "common": 54,
+ "only_ref": 42,
+ "only_cand": 36,
+ "points": [
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=1",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 83.04,
+   "cand_us": 82.83,
+   "ratio": 0.9975
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=1",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 77.35,
+   "cand_us": 76.72,
+   "ratio": 0.9919
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=1",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 9.16,
+   "cand_us": 9.25,
+   "ratio": 1.0098
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=1",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 44.92,
+   "cand_us": 43.07,
+   "ratio": 0.9588
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=1",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 53.21,
+   "cand_us": 49.58,
+   "ratio": 0.9318
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=1",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 100.57,
+   "cand_us": 100.62,
+   "ratio": 1.0005
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=2",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 83.35,
+   "cand_us": 83.13,
+   "ratio": 0.9974
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=2",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 77.98,
+   "cand_us": 76.99,
+   "ratio": 0.9873
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=2",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 44.81,
+   "cand_us": 43.38,
+   "ratio": 0.9681
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=2",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 9.2,
+   "cand_us": 9.32,
+   "ratio": 1.013
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=2",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 100.85,
+   "cand_us": 100.87,
+   "ratio": 1.0002
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=2",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 53.42,
+   "cand_us": 49.61,
+   "ratio": 0.9287
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=4",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 84.03,
+   "cand_us": 84.46,
+   "ratio": 1.0051
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=4",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 9.25,
+   "cand_us": 9.61,
+   "ratio": 1.0389
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=4",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 78.41,
+   "cand_us": 79.04,
+   "ratio": 1.008
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=4",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 53.4,
+   "cand_us": 51.85,
+   "ratio": 0.971
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=4",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 44.85,
+   "cand_us": 43.67,
+   "ratio": 0.9737
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=4",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 101.6,
+   "cand_us": 103.23,
+   "ratio": 1.016
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=8",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 45.07,
+   "cand_us": 44.74,
+   "ratio": 0.9927
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=8",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 85.26,
+   "cand_us": 94.65,
+   "ratio": 1.1101
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=8",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 103.06,
+   "cand_us": 110.26,
+   "ratio": 1.0699
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=8",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 53.24,
+   "cand_us": 54.63,
+   "ratio": 1.0261
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=8",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 79.55,
+   "cand_us": 89.99,
+   "ratio": 1.1312
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=8",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 9.37,
+   "cand_us": 10.77,
+   "ratio": 1.1494
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=16",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 53.24,
+   "cand_us": 55.75,
+   "ratio": 1.0471
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=16",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 86.85,
+   "cand_us": 101.19,
+   "ratio": 1.1651
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=16",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 9.59,
+   "cand_us": 11.4,
+   "ratio": 1.1887
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=16",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 45.82,
+   "cand_us": 44.01,
+   "ratio": 0.9605
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=16",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 105.31,
+   "cand_us": 104.21,
+   "ratio": 0.9896
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=16",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 80.99,
+   "cand_us": 78.97,
+   "ratio": 0.9751
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=17",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 11.73,
+   "cand_us": 31.19,
+   "ratio": 2.659
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=17",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 88.02,
+   "cand_us": 106.21,
+   "ratio": 1.2067
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=17",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 53.17,
+   "cand_us": 77.22,
+   "ratio": 1.4523
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=17",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 82.18,
+   "cand_us": 81.97,
+   "ratio": 0.9974
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=17",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 61.01,
+   "cand_us": 75.9,
+   "ratio": 1.2441
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=17",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 106.47,
+   "cand_us": 113.7,
+   "ratio": 1.0679
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=64",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 111.51,
+   "cand_us": 154.3,
+   "ratio": 1.3837
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=64",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 291.97,
+   "cand_us": 144.35,
+   "ratio": 0.4944
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=64",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 34.26,
+   "cand_us": 64.52,
+   "ratio": 1.8832
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=64",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 119.26,
+   "cand_us": 157.82,
+   "ratio": 1.3233
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=64",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 500.14,
+   "cand_us": 242.88,
+   "ratio": 0.4856
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=64",
+   "ref_kernel": "gemm_iq8r_nt_m16",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_m16",
+   "ref_us": 509.19,
+   "cand_us": 248.35,
+   "ratio": 0.4877
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=65",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 265.82,
+   "cand_us": 159.56,
+   "ratio": 0.6003
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=65",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 132.39,
+   "cand_us": 34.07,
+   "ratio": 0.2573
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=65",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 271.19,
+   "cand_us": 164.69,
+   "ratio": 0.6073
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=65",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 176.08,
+   "cand_us": 95.86,
+   "ratio": 0.5444
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=65",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 167.98,
+   "cand_us": 90.82,
+   "ratio": 0.5407
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=65",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 201.92,
+   "cand_us": 117.26,
+   "ratio": 0.5807
+  },
+  {
+   "geometry": "N=13312 K=5120 group=256 dtype=i8a8h M=2048",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 3245.32,
+   "cand_us": 2939.52,
+   "ratio": 0.9058
+  },
+  {
+   "geometry": "N=5120 K=6656 group=256 dtype=i8a8h M=2048",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 1641.38,
+   "cand_us": 1493.48,
+   "ratio": 0.9099
+  },
+  {
+   "geometry": "N=5120 K=6144 group=256 dtype=i8a8h M=2048",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 1532.6,
+   "cand_us": 1367.46,
+   "ratio": 0.8922
+  },
+  {
+   "geometry": "N=1024 K=5120 group=256 dtype=i8a8h M=2048",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 268.47,
+   "cand_us": 239.93,
+   "ratio": 0.8937
+  },
+  {
+   "geometry": "N=16384 K=5120 group=256 dtype=i8a8h M=2048",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 3995.81,
+   "cand_us": 3608.83,
+   "ratio": 0.9032
+  },
+  {
+   "geometry": "N=12288 K=5120 group=256 dtype=i8a8h M=2048",
+   "ref_kernel": "gemm_iq8r_tiled",
+   "cand_kernel": "gemm_nt_q_iq8r_halo_tiled",
+   "ref_us": 2966.98,
+   "cand_us": 2674.56,
+   "ratio": 0.9014
+  }
+ ],
+ "bands": [
+  {
+   "rows": [
+    1,
+    1
+   ],
+   "n": 6,
+   "ref_us": 368.2,
+   "cand_us": 362.1,
+   "geomean": 0.9813
+  },
+  {
+   "rows": [
+    2,
+    16
+   ],
+   "n": 24,
+   "ref_us": 1498.5,
+   "cand_us": 1535.7,
+   "geomean": 1.0275
+  },
+  {
+   "rows": [
+    17,
+    64
+   ],
+   "n": 12,
+   "ref_us": 1968.9,
+   "cand_us": 1498.4,
+   "geomean": 1.0791
+  },
+  {
+   "rows": [
+    65,
+    null
+   ],
+   "n": 12,
+   "ref_us": 14865.9,
+   "cand_us": 12986.0,
+   "geomean": 0.6726
+  }
+ ]
+}
