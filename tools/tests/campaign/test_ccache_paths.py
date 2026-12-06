@@ -224,6 +224,19 @@ class LauncherTokenTests(unittest.TestCase):
             self.skipTest("not a git checkout")
         self.assertTrue(out.stdout.startswith("100755"), out.stdout)
 
+    def test_the_launcher_keeps_real_paths_in_output_arguments(self) -> None:
+        """An object whose source lies outside its target's directory carries the source's whole path in its name; the -o,
+        -MF and -MT values must stay as ninja made them while the source argument is rewritten to the slot's link."""
+        with tempfile.TemporaryDirectory() as tmp:
+            bindir = _fake_ccache(Path(tmp), Path(tmp) / "args.log")
+            env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}", BC_CCACHE_REAL_SRC="/real/src",
+                       BC_CCACHE_LINK_SRC="/link/src", BC_CCACHE_REAL_BLD="/real/bld", BC_CCACHE_LINK_BLD="/link/bld")
+            subprocess.run([str(LAUNCHER), "echo", "-MT", "o/real/src/x.o", "-MF", "o/real/src/x.o.d", "-o", "o/real/src/x.o",
+                            "-c", "/real/src/x.hip"], env=env, check=True, capture_output=True)
+            logged = (Path(tmp) / "args.log").read_text().split()
+            self.assertEqual(logged, ["echo", "-MT", "o/real/src/x.o", "-MF", "o/real/src/x.o.d", "-o", "o/real/src/x.o",
+                                      "-c", "/link/src/x.hip"])
+
     def test_the_radiance_recipe_names_the_token_for_every_compiler_launcher(self) -> None:
         text = (REPO / "engines/radiance/recipes.toml").read_text(encoding="utf-8")
         for language in ("C", "CXX", "HIP"):
