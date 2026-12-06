@@ -352,6 +352,10 @@ __device__ __forceinline__ r3_v16bf r3_row16_e4m3_to_bf16(const unsigned char* p
     return r3_e4m3x16_to_bf16(r3_u4(*reinterpret_cast<const r3_u4u*>(p)));
 }
 
+// For kernels written against gfx12's accumulator: D row 8h + j sits in slot j of lane half h, while gfx11's C layout puts
+// row 2j + h there. The lane that supplies A row m' (lane & 15) therefore loads row 8 * (m' & 1) + (m' >> 1).
+__device__ __forceinline__ unsigned r3_arow(unsigned lane) { return ((lane & 1u) << 3) | ((lane & 15u) >> 1); }
+
 // A row held in registers the gfx12 way: this lane has 8 of its row's 16 E4M3 codes (k 0-7 in lanes 0-15, k 8-15 in
 // lanes 16-31, two dwords each); the partner lane (lane ^ 16) has the other 8. One exchange of two dwords gives every
 // lane the whole row, widened to the gfx11 bf16 fragment.
