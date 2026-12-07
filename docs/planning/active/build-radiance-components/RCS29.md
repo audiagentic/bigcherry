@@ -107,6 +107,10 @@ S08b (2026-12-08, PR #2390): the ten remaining paged-prefill rows (fp8kv, fp8 qk
 
 S08c (planned): the gqa6 decode rows (bc_b16_decode_impl.h) with the S08a/S08b unit already built; S08d (planned): the Qwen4 gqa8_bs4 prefill/decode rows (attn_prefill_h256_gqa8_bs4_i8, attn_decode_h256_gqa8_bs4_i8, attn_decode_ghq_h256_gqa8_bs4_i8, attn_decode_h128_gqa8w_i8), served by libr3 today and reachable on the Qwen4 config where libr3d-bc is already ahead: the first attention slice that can be served-checked on a real configuration (one short Qwen4 window). Recon: which rw blocks and patch headers (rad0049, rad0051-53) they use, A/B classification as before.
 
+
+
+S08e part 1 (gqa12 fp8kv rows, docs/evidence/2026-12-08-rcs29-attn-gqa12): reach finding for S13: the only shipped config listing libr3d-bc is qwen4-tp2-xtx-iq4r (gqa8); every Flash-Next config lists libr4d or libr3 without libr3d-bc, so the moved gqa12 rows are not live anywhere today. When a Flash-Next config gains libr3d-bc (S13 rehearsal/cutover) it must be served with these rows and compared. The device-assembly identity of a moved unit is a lab-qualified claim at one pin (tools/lab/radiance/unit_asm_compare.py), re-run after a pin change that touches the unit, the shim or the compiler; it is not a CI guarantee.
+
 ## Change Log
 
 - 2026-11-30T04:22:54.499538+00:00 (created-by): Created by agent
@@ -126,3 +130,4 @@ S08c (planned): the gqa6 decode rows (bc_b16_decode_impl.h) with the S08a/S08b u
 - 2026-12-07T12:24:12.210995+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T13:06:07.265196+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T14:30:24.827183+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T20:58:35.334070+00:00 (updated-by): Updated: section:notes

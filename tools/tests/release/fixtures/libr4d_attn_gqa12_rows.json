@@ -1,0 +1,274 @@
+{
+ "rows": {
+  "attn_prefill_h256_gqa12_fp8kv": {
+   "name": "attn_prefill_h256_gqa12_fp8kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Paged E4M3 cache attention with dynamic prefill splits",
+   "shape": "H256/GQA12/page4",
+   "dtypes": "bf16 query and output, E4M3 K and V",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_PREFILL",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "12",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "4",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_e4m3"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_prefill_h256_gqa12_fp8",
+   "scratch": "r4d_rad_attn_prefill_h256_gqa12_fp8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "1ull << 0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa12_fp8kv": {
+   "name": "attn_decode_h256_gqa12_fp8kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Paged E4M3 cache attention with split-KV decode and verification",
+   "shape": "H256/GQA12/page4",
+   "dtypes": "bf16 query and output, E4M3 K and V",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "12",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "4",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_e4m3"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "5",
+     "0"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_gqa12_fp8",
+   "scratch": "r4d_rad_attn_decode_h256_gqa12_fp8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_gq_h256_gqa12_fp8kv": {
+   "name": "attn_decode_gq_h256_gqa12_fp8kv",
+   "op": "attn_paged_gate_quant",
+   "family": "attn",
+   "computes": "Paged split-KV decode with the output gate and quantiser in the merge",
+   "shape": "H256/GQA12/page4",
+   "dtypes": "bf16 query and gated output, E4M3 K and V, group-128 quantised output",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "12",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "4",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_e4m3"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "5",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "act",
+     "RAD_C_IN",
+     "0",
+     "sigmoid"
+    ]
+   ],
+   "n_constraints": "10",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_gq_h256_gqa12_fp8",
+   "scratch": "r4d_rad_attn_decode_h256_gqa12_fp8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged_gate_quant",
+   "unrelayout": "0",
+   "replaces": "r4d_fuse_attn_paged_gate_quant",
+   "capabilities": "0",
+   "count_matches_array": true
+  }
+ },
+ "priority_values": {
+  "R4D_PRIO_ATTN_DECODE": 70,
+  "R4D_PRIO_ATTN_PREFILL": 60
+ },
+ "tunables": [
+  {
+   "key": "splits",
+   "values": [
+    0,
+    8,
+    16,
+    32,
+    64
+   ],
+   "n_values": "5",
+   "count_matches": true,
+   "default": "0",
+   "doc": "split-KV segments per sequence. 0 = libr4d's split law"
+  }
+ ],
+ "gated": [],
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "attn_decode_h256_gqa12_fp8kv"
+ ]
+}

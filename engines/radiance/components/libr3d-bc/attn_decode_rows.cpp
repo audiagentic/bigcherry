@@ -347,7 +347,7 @@ const char* const kChainedRows[] = {
 
 int bc_attn_decode_row_count() { return (int)(sizeof(kRows) / sizeof(kRows[0])); }
 const RadKernelInfo* bc_attn_decode_row_at(int i) { return i >= 0 && i < bc_attn_decode_row_count() ? &kRows[i] : nullptr; }
-int bc_attn_decode_owns(const RadKernelInfo* k) { return k >= kRows && k < kRows + bc_attn_decode_row_count() ? 1 : 0; }
+int bc_attn_decode_owns(const RadKernelInfo* k) { for (const RadKernelInfo& r : kRows) if (&r == k) return 1; return 0; }
 int bc_attn_decode_chain(const RadKernelInfo* k) {
     if (!bc_attn_decode_owns(k)) return 0;
     for (const char* n : kChainedRows) if (std::strcmp(k->name, n) == 0) return 2;
