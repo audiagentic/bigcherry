@@ -305,6 +305,12 @@ category = "A"
 reason = "Packed KV descriptor row widths and scale geometry are the ABI44 format contract itself, not a model default."
 
 [[allow]]
+path = "engines/radiance/patches/rad0048_abi44_kv_contract/patch.py"
+anchor = "{ \"RadArchProbe\", \"attn_shard_bytes\", 160, 8 },"
+category = "A"
+reason = "A byte offset of an upstream ABI struct field (RadArchProbe), checked against the header by the patch's own layout test; not a model default."
+
+[[allow]]
 path = "engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/patch.toml"
 anchor = "order = 49"
 category = "E"
