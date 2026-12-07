@@ -89,7 +89,7 @@ class MoeW4I8Rows(unittest.TestCase):
 
     def test_unit_is_built_with_the_one_rule_file_and_no_libr3(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        for f in ("r4d_moe.hip", "moe_w4i8_rows.cpp", "moe_cfg.cpp", "bc_gfx11_fp8.h"):
+        for f in ("r4d_moe.hip", "moe_w4i8_rows.cpp", "r4d_cfg.cpp", "bc_gfx11_fp8.h"):
             self.assertIn(f, cm)
         code = "\n".join(l for l in cm.splitlines() if not l.lstrip().startswith("#"))
         self.assertNotIn("components/libr3/", code.replace("libr3d", ""), "libr3d-bc builds without libr3")
@@ -161,6 +161,7 @@ CFG_TEST = r"""
 #include "rad_abi.h"
 #include "r4d_args.h"
 extern "C" void r4d_cfg_gemm(const RadArgs*, R4dGemmCfg*);
+extern "C" void r4d_cfg_split(const RadArgs*, R4dSplitCfg*);
 int main() {
     RadArgs none{}; R4dGemmCfg c{};
     r4d_cfg_gemm(&none, &c);
@@ -171,6 +172,14 @@ int main() {
     RadArgs a{}; a.p = p; a.n_p = 2;
     r4d_cfg_gemm(&a, &c);
     std::printf("%d %d %d %d %d\n", c.wv, c.sk, c.mb, c.npw, c.nt);
+    R4dSplitCfg sp{};
+    r4d_cfg_split(&none, &sp);
+    std::printf("%d\n", sp.splits);
+    RadParam q[1]; std::memset(q, 0, sizeof q);
+    q[0].kind = RAD_P_INT; q[0].key = "splits"; q[0].ival = 16;
+    RadArgs b{}; b.p = q; b.n_p = 1;
+    r4d_cfg_split(&b, &sp);
+    std::printf("%d\n", sp.splits);
 }
 """
 
@@ -182,7 +191,7 @@ class CfgGemm(unittest.TestCase):
             td = Path(td)
             (td / "t.cpp").write_text(CFG_TEST)
             inc = [f"-I{lr.SRC / 'abi'}", f"-I{lr.SRC / 'libr4d'}", f"-I{lr.SRC / 'kernelcommon'}"]
-            r = subprocess.run(["c++", "-std=c++17", *inc, str(td / "t.cpp"), str(BC / "moe_cfg.cpp"), "-o", str(td / "t")], capture_output=True, text=True)
+            r = subprocess.run(["c++", "-std=c++17", *inc, str(td / "t.cpp"), str(BC / "r4d_cfg.cpp"), "-o", str(td / "t")], capture_output=True, text=True)
             if r.returncode != 0:
                 self.skipTest("host build of the cfg test failed (headers need a HIP toolchain): " + r.stderr[-200:])
             out = subprocess.run([str(td / "t")], capture_output=True, text=True, check=True).stdout.split("\n")
@@ -192,10 +201,16 @@ class CfgGemm(unittest.TestCase):
             deflt = [int(m) for m in re.findall(r'\{\s*"(?:wv|sk|mb|npw|nt)",\s*\w+,\s*NELEM\(\w+\),\s*(-?\d+),', table)]
             self.assertEqual(out[0], " ".join(map(str, deflt)))
             self.assertEqual(out[1], f"{deflt[0]} 8 3 {deflt[3]} {deflt[4]}")
+            split = re.search(r"static const RadTunable tAttnSplit\[\] = \{(.*?)\n\};", src, re.S).group(1)
+            split_default = re.findall(r'\{\s*"splits",\s*\w+,\s*NELEM\(\w+\),\s*(-?\d+),', split)
+            self.assertEqual(split_default, ["0"])
+            self.assertEqual(out[2], split_default[0])
+            self.assertEqual(out[3], "16", "a supplied splits wins")
 
     def test_defaults_in_source_are_the_pinned_ones(self):
-        text = (BC / "moe_cfg.cpp").read_text(encoding="utf-8")
+        text = (BC / "r4d_cfg.cpp").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r'key\("(\w+)", (-?\d+)\)', text), [("wv", "1"), ("sk", "0"), ("mb", "0"), ("npw", "1"), ("nt", "1")])
+        self.assertIn('rad_args_geti(a, "splits", &v) ? v : 0', text)
 
 
 if __name__ == "__main__":

@@ -47,6 +47,16 @@ set(keyed_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/keyed.hip)
 file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#pragma GCC visibility push(default)\n#include \"../r4d-src/r4d_keyed.hip\"\n#pragma GCC visibility pop\n")
 # The routed-experts rows: libr4d's r4d_moe_iqr.hip unchanged, and r4d_moe.hip (which also defines the run-map helpers r4d_moe_iqr.hip calls) with the one
 # block of native/r4d_moe.hip.rw applied by the rewrite step above.
+# The paged attention unit with BC_LIBR3_NATIVE and O_R3NATIVE (shim/bc_attn_native.h, owner rad0051). Fail here, not at run time, if the composed
+# patch headers lack the native implementation: a unit that silently compiled the non-native form would serve the wrong instantiation.
+foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)
+  file(STRINGS ${r4d}/${h} native_impl REGEX "BC_LIBR3_NATIVE")
+  if(NOT native_impl)
+    message(FATAL_ERROR "-bc: libr4d/${h} has no BC_LIBR3_NATIVE form; apply managed patch rad0051_b16_kv_kernels to RADIANCE_SRC")
+  endif()
+endforeach()
+set(attn_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn.hip)
+file(GENERATE OUTPUT ${attn_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa6.hip\"\n")
 set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
 file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_moe.hip\"\n")
 set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
@@ -57,17 +67,17 @@ file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#inclu
 
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_cfg.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${keyed_wrapper}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${attn_wrapper}" "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
-              ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)
+              ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
 # HIP instantiates weak kernel-template symbols with public visibility despite
 # HIP_VISIBILITY_PRESET; a version script enforces the export boundary at link.
 set_target_properties(libr3d-bc PROPERTIES
@@ -75,8 +85,12 @@ set_target_properties(libr3d-bc PROPERTIES
   CXX_VISIBILITY_PRESET hidden HIP_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON)
 target_link_libraries(libr3d-bc PRIVATE ${RAD_HIP_RUNTIME})
+# The paged attention unit (RCS29 S08a) also defines the decode rows, which call decode units this plugin does not build yet (S08b moves them): sections
+# only a decode row reaches are collected at link, so --no-undefined still refuses an undefined symbol that a registered row reaches.
+target_compile_options(libr3d-bc PRIVATE -ffunction-sections -fdata-sections)
 target_link_options(libr3d-bc PRIVATE
   "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map"
-  "LINKER:--no-undefined")
+  "LINKER:--no-undefined"
+  "LINKER:--gc-sections")
 set_property(TARGET libr3d-bc APPEND PROPERTY LINK_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
