@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0100_dflash2_fold_kv_rows"
+order = 100
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM38"]
+requires = []
+conflicts = []
+tags = ["kv-cache"]
