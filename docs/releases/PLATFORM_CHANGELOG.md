@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.1...bc-platform-2.48.2) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** rad0100 DFlash2 fold at head_dim 128 only where a fused row serves the KV dtype ([#2357](https://github.com/audiagentic/bigcherry/issues/2357)) ([ad64213](https://github.com/audiagentic/bigcherry/commit/ad64213bf42b9d5dace3f4a5e5ea0cf67d550781))
+
 ## [2.48.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.0...bc-platform-2.48.1) (2026-12-07)
 
 
