@@ -1,0 +1,147 @@
+"""RCS29: every row libr3d-bc registers is compared with the libr3 row it replaces, in the BUILT plugins (not in extracted text).
+
+Needs both artifacts: BC_LIBR3D_BC_SO (the built libr3d-bc.so) and BC_REFERENCE_SO (the built libr3.so of the same pin). The component-build gate (libr3d-bc's CTest target)
+sets both with BC_REQUIRE_BUILT=1, where a missing artifact is a failure; a source-only run skips with the reason.
+
+A row's twin is the libr3 row of the same name without the `_bc` suffix. For every twin pair the semantic fields must be equal: operation, family, domain, priority, the
+constraints (key, op, value) in order, the tunables (key, default, values), the capability bits, which callbacks are present (launch, scratch, operand shape, layout hooks, init,
+fini, tuning check, fusion hook; the addresses are in different libraries, so presence is what can be compared), and the registry answers concurrent, chain and collective. The prose
+fields (computes, shape, dtypes) are not compared. The rows registered by hand in registry.cpp are the only ones allowed to differ, and only in the listed way; the table is asserted
+exactly in both directions (a deviation that vanishes fails too, so a fix cannot leave a stale entry). Rows without a twin are listed the same way.
+
+The registries also read the environment (RADIANCE_R4D_CHAIN_SKIP, R4D_ATTN_GQ_CHAIN) and libr3 answers more for mailbox twins and gated forms: the compare qualifies the normal admitted
+settings, so those variables must be unset."""
+import ctypes
+import os
+import unittest
+from pathlib import Path
+
+from tools.tests.release.test_libr3d_bc_had_quant_rows import Constraint, Row
+
+SO = os.environ.get("BC_LIBR3D_BC_SO")
+REF = os.environ.get("BC_REFERENCE_SO")
+REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
+
+# (row, field) -> (libr3d-bc value, libr3 value, reason). Nothing else may differ.
+DEVIATIONS = {
+    ("hc_read_e4m3_bc", "constraints"): ("9 constraints", "11 constraints",
+                                         "deliberate: n 2048 / hc 4 / inject gains present, the Qwen4 geometry the gfx1100 register cap was measured for (registry.cpp); other shapes stay on libr3"),
+    ("logits_gemm_i8_bc", "priority"): (50, 60, "upstream libr3d's row (R3D_PRIO_ONLY); the only logits row in this plugin, so the value orders nothing"),
+    ("logits_gemm_i8_bc", "chain"): (0, 2, "libr3d's r3d_logits_gemm_i8 has no chained kernel form, libr3's libr4d row has"),
+    ("logits_gemm_i8_bc", "cb_unrelayout"): (False, True, "OPEN (found by this compare): upstream libr3d's logits row registers no unrelayout hook where the libr4d row libr3 serves has one"),
+    ("had_quant_act_fp8_bc", "concurrent"): (0, 1, "OPEN (RCS29 F2): the owned multi-group launcher; see registry.cpp"),
+}
+# Every row the plugin registers, by name: the "exactly these rows" gate. A row added to or dropped from libr3d-bc is an edit of this list in the same change.
+EXPECTED_ROWS = frozenset({
+    "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_multi_m16_bc", "gemm_i8a8_tiled_bc",
+    "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc", "gemm_i8a8_rb8_tiled_bc", "gemm_i8a8_rb32_tiled_bc", "gemm_fp8a8_nt_m16_bc", "gemm_fp8a8_tiled_bc",
+    "moe_gemm_iqr_bc", "moe_gemm_iqr_mod4_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8i8_mod4_bc", "attn_prefill_h256_gqa6_i8_bc", "attn_prefill_h256_gqa6_fp8kv_bc",
+    "attn_prefill_h256_gqa6_fp8_qk8_bc", "attn_prefill_h256_gqa6_fp8_pv8_bc", "attn_prefill_h256_gqa6_fp8_qk8pv8_bc", "attn_prefill_h256_gqa6_fp8v4_qk8_bc",
+    "attn_prefill_h256_gqa6_fp8v4_pv8_bc", "attn_prefill_h256_gqa6_fp8v4_qk8pv8_bc", "attn_prefill_h256_gqa6_k6v4_qk8_bc", "attn_prefill_h256_gqa6_k6v4_pv8_bc",
+    "attn_prefill_h256_gqa6_k6v4_qk8pv8_bc", "attn_prefill_h256_gqa6_bf16kv_bc", "attn_prefill_h256_gqa8_bs4_bf16kv_bc", "attn_decode_h256_gqa8_bs4_bf16kv_bc",
+    "attn_decode_gq_h256_gqa8_bs4_bf16kv_bc", "attn_decode_ghq_h256_gqa8_bs4_bf16kv_bc", "attn_prefill_h256_gqa8_bs4_i8_bc", "attn_decode_h256_gqa8_bs4_i8_bc",
+    "attn_decode_gq_h256_gqa8_bs4_i8_bc", "attn_decode_ghq_h256_gqa8_bs4_i8_bc", "attn_prefill_h256_gqa8_bs4_i4r_bc", "attn_decode_h256_gqa8_bs4_i4r_bc",
+    "attn_decode_gq_h256_gqa8_bs4_i4r_bc", "attn_decode_ghq_h256_gqa8_bs4_i4r_bc", "attn_prefill_h256_gqa8_bs4_i6r_bc", "attn_decode_h256_gqa8_bs4_i6r_bc",
+    "attn_decode_gq_h256_gqa8_bs4_i6r_bc", "attn_decode_ghq_h256_gqa8_bs4_i6r_bc", "attn_prefill_h256_gqa6_b16f8_bc", "attn_decode_h256_gqa6_b16f8_bc",
+    "attn_prefill_h256_gqa6_b16i8_bc", "attn_decode_h256_gqa6_b16i8_bc", "attn_prefill_h256_gqa6_fp8v4_bc", "attn_decode_h256_gqa6_fp8v4_bc",
+    "attn_prefill_h256_gqa6_k6v4_bc", "attn_decode_h256_gqa6_k6v4_bc", "attn_decode_h128_gqa4_fp8kv_bc", "attn_decode_h256_gqa6_fp8kv_bc", "attn_decode_h256_gqa6_i8_bc",
+    "attn_decode_h256_gqa6_bf16kv_bc", "attn_tree_decode_h256_gqa6_i8_bc", "attn_tree_decode_h256_gqa6_bf16kv_bc", "attn_decode_h128_gqa4_i8_bc",
+    "attn_decode_h128_gqa4_bf16kv_bc", "attn_decode_h256_gqa2_i8_bc", "attn_decode_h256_gqa2_bf16kv_bc", "attn_decode_h128_gqa2w_i8_bc",
+    "attn_decode_h128_gqa2w_bf16kv_bc", "attn_decode_h128_gqa8w_i8_bc", "attn_decode_h128_gqa8w_bf16kv_bc", "attn_qrow_decode_h256_gqa2_i8_bc",
+    "attn_qrow_decode_h256_gqa2_bf16kv_bc", "attn_qrow_tree_decode_h256_gqa2_i8_bc", "attn_qrow_tree_decode_h256_gqa2_bf16kv_bc", "attn_qrow_h128_gqa8_i8_bc",
+    "attn_qrow_h128_gqa8_bf16kv_bc",
+})
+NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
+CALLBACKS = ("tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces")
+
+
+class Tunable(ctypes.Structure):
+    _fields_ = [("key", ctypes.c_char_p), ("values", ctypes.POINTER(ctypes.c_longlong)), ("n_values", ctypes.c_int),
+                ("default_value", ctypes.c_longlong), ("doc", ctypes.c_char_p)]
+
+
+def _load(path):
+    lib = ctypes.CDLL(path)
+    lib.rad_kernel_count.restype = ctypes.c_int
+    lib.rad_kernel_at.restype = ctypes.POINTER(Row)
+    lib.rad_kernel_at.argtypes = [ctypes.c_int]
+    for f in ("rad_kernel_concurrent", "rad_kernel_chain", "rad_kernel_collective"):
+        getattr(lib, f).restype = ctypes.c_int
+        getattr(lib, f).argtypes = [ctypes.c_int]
+    return lib
+
+
+def describe(lib, i):
+    """The semantic fields of row i of lib, as plain values."""
+    r = lib.rad_kernel_at(i)[0]
+    cons = tuple((r.constraints[k].key, r.constraints[k].op, r.constraints[k].ival, r.constraints[k].sval) for k in range(r.n_constraints))
+    tun = ()
+    if r.n_tunables:
+        arr = ctypes.cast(r.tunables, ctypes.POINTER(Tunable))
+        tun = tuple((arr[k].key, arr[k].default_value, tuple(arr[k].values[j] for j in range(arr[k].n_values))) for k in range(r.n_tunables))
+    return {"op": r.op, "family": r.family, "domain": r.domain, "priority": r.priority, "constraints": cons, "tunables": tun,
+            "capabilities": r.capabilities, **{"cb_" + c: bool(getattr(r, c)) for c in CALLBACKS},
+            "concurrent": lib.rad_kernel_concurrent(i), "chain": lib.rad_kernel_chain(i), "collective": lib.rad_kernel_collective(i)}
+
+
+class CtestList(unittest.TestCase):
+    """Offline: libr3d-bc's CTest target runs every release test that reads a built artifact; a new such test must be added to the list in CMakeLists.txt."""
+
+    def test_every_test_that_reads_a_built_artifact_is_in_the_ctest_list(self):
+        here = Path(__file__).parent
+        cm = (here.parents[2] / "engines" / "radiance" / "components" / "libr3d-bc" / "CMakeLists.txt").read_text(encoding="utf-8")
+        listed = set(cm.split("set(bc_built_tests")[1].split(")")[0].split())
+        reading = {p.stem for p in here.glob("test_*.py") if any(v in p.read_text(encoding="utf-8") for v in ("BC_LIBR3D_BC_SO", "BC_LIBR3D_BC_BUILD", "BC_REFERENCE_SO"))}
+        self.assertEqual(sorted(reading - listed), [], "tests that read a built libr3d-bc / libr3 but are not in bc_built_tests (CMakeLists.txt)")
+        self.assertEqual(sorted(n for n in listed if not (here / (n + ".py")).is_file()), [], "listed test modules that do not exist")
+
+
+def _usable(path):
+    return bool(path) and Path(path).is_file()
+
+
+@unittest.skipUnless(REQUIRE or (_usable(SO) and _usable(REF)), "needs BC_LIBR3D_BC_SO and BC_REFERENCE_SO (the built libr3d-bc.so and libr3.so of the same pin)")
+class ReferenceRows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        for var in ("RADIANCE_R4D_CHAIN_SKIP", "R4D_ATTN_GQ_CHAIN"):
+            assert var not in os.environ, f"{var} changes the reference registry's answers; unset it for the qualification run"
+        assert _usable(SO), "BC_LIBR3D_BC_SO is not a built libr3d-bc.so"
+        assert _usable(REF), "BC_REFERENCE_SO is not a built libr3.so"
+        cls.bc, cls.ref = _load(SO), _load(REF)
+        cls.bc_rows = {cls.bc.rad_kernel_at(i)[0].name.decode(): i for i in range(cls.bc.rad_kernel_count())}
+        cls.ref_rows = {cls.ref.rad_kernel_at(i)[0].name.decode(): i for i in range(cls.ref.rad_kernel_count())}
+
+    def test_rows_without_a_twin_are_exactly_the_listed_ones(self):
+        alone = {n for n in self.bc_rows if (n[:-3] if n.endswith("_bc") else n) not in self.ref_rows}
+        self.assertEqual(alone, NO_TWIN)
+
+    def test_every_twin_pair_is_equal_except_the_listed_deviations(self):
+        found = {}
+        for name, i in self.bc_rows.items():
+            twin = name[:-3] if name.endswith("_bc") else name
+            if twin not in self.ref_rows:
+                continue
+            a, b = describe(self.bc, i), describe(self.ref, self.ref_rows[twin])
+            for field in a:
+                if a[field] != b[field]:
+                    found[(name, field)] = (a[field], b[field])
+        listed = set(DEVIATIONS)
+        extra = sorted(set(found) - listed)
+        gone = sorted(listed - set(found))
+        self.assertEqual(extra, [], "rows differ from the libr3 row they replace (values: " + "; ".join(f"{k}: {found[k]}" for k in extra) + ")")
+        self.assertEqual(gone, [], "a listed deviation no longer exists: remove it from DEVIATIONS")
+        for (row, field), (mine, theirs, _why) in DEVIATIONS.items():
+            if field == "constraints":
+                mine, theirs = int(str(mine).split()[0]), int(str(theirs).split()[0])
+                self.assertEqual((len(found[(row, field)][0]), len(found[(row, field)][1])), (mine, theirs), row)
+            else:
+                self.assertEqual(found[(row, field)], (mine, theirs), f"{row}: {field}")
+
+    def test_the_plugin_registers_exactly_the_expected_rows(self):
+        self.assertEqual(len(self.bc_rows), self.bc.rad_kernel_count(), "a row name is registered twice")
+        self.assertEqual(sorted(set(self.bc_rows) - EXPECTED_ROWS), [], "registered but not in EXPECTED_ROWS")
+        self.assertEqual(sorted(EXPECTED_ROWS - set(self.bc_rows)), [], "in EXPECTED_ROWS but not registered")
+
+if __name__ == "__main__":
+    unittest.main()
