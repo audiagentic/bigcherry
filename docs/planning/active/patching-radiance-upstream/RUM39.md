@@ -56,6 +56,8 @@ What the gap was, found card-free from the code objects. Qwen4's decode (inject 
 
 Limits: the row is bound to n 2048, hc 4, inject 1. With the cheaper conversion the fused kernel (n 2560) and `hc_read_a` (inject 0) spill more (116 and 109 dwords), so those shapes stay on libr3; making them gain too needs the conversion in only some kernels, a follow-up if a model needs it.
 
+Engine result (2026-12-07, tp2 XTX pair, ABBA): 13.19 -> 11.16 ms a decode step, 75.5 -> 89.3 tok/s single stream, 228.9 -> 236.5 at 4 streams, text identical; `hc_read` 70.5 -> 52.8 us a call in the profile (R9700: 39). Table and method in `docs/evidence/2026-12-07-gfx1100-hc-read-bc-row/`. Remaining: the 52.8 vs 39 us gap (hc_up_w at 226 VGPRs runs 6 waves a SIMD; M=4 against M=8), and the n 2560 / inject 0 forms, which spill more under the cheap conversion and stay on libr3. Serving: `engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml` lists libr3d-bc first.
+
 ## Code Samples & Guidance
 
 None yet. Keep every knob a manifest field if one is needed; no model-specific constants in the row.
