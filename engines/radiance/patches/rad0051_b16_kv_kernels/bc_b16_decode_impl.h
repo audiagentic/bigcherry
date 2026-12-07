@@ -2,10 +2,17 @@
 #pragma once
 #include "r4d_b16_kv.h"
 
+#ifdef BC_LIBR3_NATIVE
+template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,
+         int WIN = 0, RadKVLayout Layout = RAD_KVQ_NONE, bool R3_CHAINED = false>
+__device__ __forceinline__
+void r4d_attn_decode_body(const R4DArgs& a, int splits)
+#else
 template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,
          int WIN = 0, RadKVLayout Layout = RAD_KVQ_NONE>
 __device__ __forceinline__
 void r4d_attn_decode_body(const R4DArgs& a, int splits)
+#endif
 {
     constexpr int F16   = (OPT & O_F16)   ? 1 : 0;
     constexpr int MSKIP = (OPT & O_MSKIP) ? 1 : 0;
@@ -55,6 +62,15 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
     constexpr int TREE  = (OPT & O_TREE)  ? 1 : 0;
     typedef DT16<F16> D;
     typedef typename D::frag frag16;
+#ifdef BC_LIBR3_NATIVE
+    // Preserve the shim where Form A raised VGPR spills: i8 unchained,
+    // or fp8 NS1 (both chained and unchained). Other variants are unchanged.
+    constexpr bool R3_ACC_ONCE = HEAD_DIM == 256 && GQA == 6 && BS == 16 &&
+                                 TILE == 16 && !KVP && F16 && WIN == 0 &&
+                                 Layout == RAD_KVQ_NONE &&
+                                 ((OPT == 3429947 && NWARPS >= 2) ||
+                                  (OPT == 1177835067 && R3_CHAINED));
+#endif
 
     constexpr int NKS   = HEAD_DIM / 16;
     constexpr int MT    = TILE / 16;
@@ -91,10 +107,28 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
     // The launch is NTHR threads. Stated (k6_v4), so the V4 rounds wholly below NP4 lose their range
     // test: as exec-masked blocks, each round's loads issued only after the previous round's returned.
     // fp8_v4 keeps the tested rounds: batched there, its 4-row steps ran 6 % slower.
+#ifdef BC_LIBR3_NATIVE
+    if constexpr (K6 || KI) __builtin_assume(tid < NTHR);
+    const int c = lane & 15, h = lane >> 4;
+
+    // The shim's zero-C gfx11 product, before its gfx12 accumulator shuffle.
+    // Never pass a running accumulator as WMMA C: that would alter fp32 bits.
+    auto r3_product11 = [&](frag16 a, frag16 b) {
+        const r3_v16h a11 = __builtin_bit_cast(r3_v16h,
+            r3_frag_12_to_11(__builtin_bit_cast(r3_u4, a), lane));
+        const r3_v16h b11 = __builtin_bit_cast(r3_v16h,
+            r3_frag_12_to_11(__builtin_bit_cast(r3_u4, b), lane));
+        const r3_v8f zero = {0,0,0,0,0,0,0,0};
+        return r3_wmma_f16_native(a11, b11, zero);
+    };
+
+    const int sp = blockIdx.x, kvh = blockIdx.y, seq = blockIdx.z;
+#else
     if constexpr (K6 || KI) __builtin_assume(tid < NTHR);
     const int c = lane & 15, h = lane >> 4;
 
     const int sp = blockIdx.x, kvh = blockIdx.y, seq = blockIdx.z;
+#endif
     // kvh is the query group; under KVREP the cache head it reads is kvh / kv_rep
     const int kvc = KVREP ? kvh / a.kv_rep : kvh;
     const int ctx = a.seqused_k[seq];
@@ -521,11 +555,23 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
                         kb[j] = D::mk(make_uint2(w4[0], w4[1]), make_uint2(w4[2], w4[3]));
                     }
                 }
+#ifdef BC_LIBR3_NATIVE
+                if (SGB) sched_barrier();
+                #pragma unroll
+                for (int j = 0; j < PF; ++j) {
+                    if constexpr (R3_ACC_ONCE) s += r3_product11(kb[j], qf[g + j]);
+                    else s = D::wmma(kb[j], qf[g + j], s);
+                }
+            }
+            if constexpr (R3_ACC_ONCE) s = r3_acc_native_to_gfx12(s);
+            float sc[8];
+#else
                 if (SGB) sched_barrier();
                 #pragma unroll
                 for (int j = 0; j < PF; ++j) s = D::wmma(kb[j], qf[g + j], s);
             }
             float sc[8];
+#endif
             #pragma unroll
             for (int e = 0; e < 8; ++e) sc[e] = FOLDQ ? s[e] : s[e] * mul;
 
@@ -608,10 +654,20 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
                                           *(const uint2*)(vp + 8 + 4 * h));
                         }
                     }
+#ifdef BC_LIBR3_NATIVE
+                    if (SGB) sched_barrier();
+                    #pragma unroll
+                    for (int j = 0; j < PF; ++j) {
+                        if constexpr (R3_ACC_ONCE) acc[g + j] += r3_product11(vb[j], p16);
+                        else acc[g + j] = D::wmma(vb[j], p16, acc[g + j]);
+                    }
+                }
+#else
                     if (SGB) sched_barrier();
                     #pragma unroll
                     for (int j = 0; j < PF; ++j) acc[g + j] = D::wmma(vb[j], p16, acc[g + j]);
                 }
+#endif
             }
         }
         if (BTS) {
@@ -620,10 +676,24 @@ void r4d_attn_decode_body(const R4DArgs& a, int splits)
         }
     }
 
+#ifdef BC_LIBR3_NATIVE
+    if (!live) return;
+    // The softmax rescale's alpha is the same for lane ^ 16 (the same key
+    // row's m_ref and rmax), so its per-element f32 multiply commutes with
+    // this permutation; every element preserves its exact operation order.
+    if constexpr (R3_ACC_ONCE) {
+        #pragma unroll
+        for (int dt = 0; dt < NKS; ++dt) acc[dt] = r3_acc_native_to_gfx12(acc[dt]);
+    }
+    // fetch-inactive: the f32 partials read lrow under `if (h == 0)` only (see the prefill kernel's
+    // epilogue).
+    const float lrow = l_i + swap16_fi(l_i);
+#else
     if (!live) return;
     // fetch-inactive: the f32 partials read lrow under `if (h == 0)` only (see the prefill kernel's
     // epilogue).
     const float lrow = l_i + swap16_fi(l_i);
+#endif
     const int tok = qoff + qrow;
     const size_t idx = (size_t)(tok * a.q_heads + qhead) * splits + sp;
     const size_t nrow = (size_t)r4d_q_total(a) * a.q_heads * splits;
@@ -699,9 +769,15 @@ template<int NWARPS, int TILE, int HEAD_DIM, int GQA, int BS, int KVP, int OPT,
 __global__ __launch_bounds__(NWARPS * 32)
 void r4dchain_attn_decode(const R4DArgs a, int splits)
 {
+#ifdef BC_LIBR3_NATIVE
+    r4d_chain_wait_vec();
+    r4d_attn_decode_body<NWARPS, TILE, HEAD_DIM, GQA, BS, KVP, OPT, WIN, Layout, true>(a, splits);
+    r4d_chain_done();
+#else
     r4d_chain_wait_vec();
     r4d_attn_decode_body<NWARPS, TILE, HEAD_DIM, GQA, BS, KVP, OPT, WIN, Layout>(a, splits);
     r4d_chain_done();
+#endif
 }
 
 // End of rad0051-owned decode templates.

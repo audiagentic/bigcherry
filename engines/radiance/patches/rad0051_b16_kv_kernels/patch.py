@@ -234,9 +234,9 @@ def _verified_owned_source(filename: str, digest: str) -> str:
 
 
 _B16_PREFILL_IMPL = _verified_owned_source(
-    "bc_b16_prefill_impl.h", "3f1f764df3d4500fa5264d0e431f348c1f4ca14f078101dced6b5ee31f15372c")
+    "bc_b16_prefill_impl.h", "2607dc9e1693935a0cc1a7abb044214a81a599299c1a131591df375cf483e0b8")
 _B16_DECODE_IMPL = _verified_owned_source(
-    "bc_b16_decode_impl.h", "8f30220d8cea6b931bb2502d8c08077ab11188584b3fa28c0190013e5020675c")
+    "bc_b16_decode_impl.h", "00378f0ef37859c312da36bbacea72f3180435dcc1a9b238f2abd7defdf86c62")
 
 
 def _owned_kernel(path: str, edit_id: str, contents: str) -> FilePatch:
