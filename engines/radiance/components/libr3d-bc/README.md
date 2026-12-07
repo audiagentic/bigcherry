@@ -25,6 +25,10 @@ prefill header it includes) through the standalone shim `bc_gfx11_compat.h` + `b
 byte-identical to libr3's. The same rules still sit in libr3, which keeps serving the shipped configs until the cutover;
 `test_i8a8_unit_in_libr3d_bc.py` keeps the two copies equal.
 
+`gemm_fp8a8_nt_m16_bc` / `gemm_fp8a8_tiled_bc` serve libr4d's `r4d_gemm_fp8a8` unit (`fp8a8_rows.cpp`, `fp8a8.hip` generated in the build)
+with libr4d's text unchanged: no rewrite block, only the shim (`bc_gfx11_fp8.h` widens E4M3 codes to bf16 for the bf16 WMMA). Its device
+code is byte-identical to libr3's build of the same unit.
+
 ## Detail
 
 The native `libr3d/r3dh_gemm_i8a8.hip` is included unchanged by
