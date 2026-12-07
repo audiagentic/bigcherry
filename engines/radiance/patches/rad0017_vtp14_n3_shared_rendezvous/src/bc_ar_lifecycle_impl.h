@@ -307,7 +307,7 @@ const RankCleanupBridge& rank_cleanup_bridge() {
  * enough for a full decode step of a wide model in any dtype, small enough that the pool is
  * kilobytes rather than the largest message it may be asked to carry: at a 4096-token chunk the
  * difference on a 5120-wide residual is 40 MiB a slot. */
-constexpr long long kSlotCapBytes = 4LL << 20;
+constexpr long long kSlotCapBytes_rad0017 = 4LL << 20;
 
 /* Build the world. `max_numel` is the largest message any launch on this instance carries.
  *
@@ -339,8 +339,8 @@ int build(ArInst* in, long long group, int rank, int world, long long max_numel,
      * see. The declared bound is untouched - it is the acceptance bound, checked at every entry - and
      * a whole-message instance gets a slot that holds it, as before. my_stage and locpack scale with
      * the slot, so they shrink with it. */
-    const long long cap_numel = whole || max_numel * in->esize <= kSlotCapBytes
-                                    ? max_numel : kSlotCapBytes / in->esize;
+    const long long cap_numel = whole || max_numel * in->esize <= kSlotCapBytes_rad0017
+                                    ? max_numel : kSlotCapBytes_rad0017 / in->esize;
     in->slot_bytes = align16((long)cap_numel * in->esize);
     /* The window is what the slot was sized for, fixed here: the slot itself may grow below (the
      * two-rank coded form, the weighted two-shot's shard pair), and a window read back from the
