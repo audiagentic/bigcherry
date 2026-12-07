@@ -105,6 +105,13 @@ const RadKernelInfo kLogitsI8Row = {
 
 }  // namespace
 
+// i8a8_rows.cpp: the libr4d int8 GEMM rows (RCS29 S06).
+int bc_i8a8_row_count();
+const RadKernelInfo* bc_i8a8_row_at(int);
+int bc_i8a8_concurrent(const RadKernelInfo*);
+int bc_i8a8_chain(const RadKernelInfo*);
+constexpr int kOwnRows = 4;
+
 // Expose only the plugin ABI; the source-included r3dh_* functions remain
 // internal, including the original native tiled launcher used by kRow.
 #pragma GCC visibility push(default)
@@ -119,9 +126,9 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
 }
 extern "C" int rad_kernel_schema_count(void) { return 0; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
-extern "C" int rad_kernel_count(void) { return 4; }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : nullptr; }
-extern "C" int rad_kernel_concurrent(int) { return 0; }
+extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count(); }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : bc_i8a8_row_at(i - kOwnRows); }
+extern "C" int rad_kernel_concurrent(int i) { return bc_i8a8_concurrent(rad_kernel_at(i)); }
 extern "C" int rad_kernel_collective(int) { return 0; }
-extern "C" int rad_kernel_chain(int) { return 0; }
+extern "C" int rad_kernel_chain(int i) { return bc_i8a8_chain(rad_kernel_at(i)); }
 #pragma GCC visibility pop
