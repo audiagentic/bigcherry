@@ -68,9 +68,9 @@ class Libr3ComponentTests(unittest.TestCase):
     def test_profiles_restate_nothing_and_set_only_production_settings(self):
         self.assertEqual(components.check_environment({"libr3": self.libr3}, {}, production=True), [])
         problems = components.check_environment(
-            {"libr3": self.libr3}, {"R3_ATTN_NATIVE": "1", "R3_GDN_NATIVE": "1", "R3_TYPO": "1"}, production=True)
+            {"libr3": self.libr3}, {"R3_ATTN_NATIVE": "1", "R3_AR_PIPE": "1", "R3_TYPO": "1"}, production=True)
         self.assertIn("R3_ATTN_NATIVE is not a setting any component declares", problems)
-        self.assertIn("R3_GDN_NATIVE is evaluated in libr3; a production profile may not set it", problems)
+        self.assertIn("R3_AR_PIPE is evaluated in libr3; a production profile may not set it", problems)
         self.assertIn("R3_TYPO is not a setting any component declares", problems)
 
     def test_a_profile_environment_is_checked_against_the_components(self):

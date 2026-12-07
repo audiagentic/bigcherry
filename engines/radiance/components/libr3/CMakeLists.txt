@@ -102,8 +102,7 @@ if(NOT device)
   message(FATAL_ERROR "libr3: no unit to build")
 endif()
 
-# libr3 declares the llama.cpp-block (ggml) rows; libr2, which includes the same file, does not set this.
-set(R3_DECLARE_GGML ON)
+# libr3 does not declare the llama.cpp-block (ggml) rows (the DeepSeek units are in exclude.txt); libr2, which includes the same file, sets R3_DECLARE_GGML.
 include(${CMAKE_CURRENT_SOURCE_DIR}/r4d_declaration.cmake)
 # libr4d's registry exports become r4d_up_*; libr3's own (r3_registry.cpp) take their place
 # Keep libr4d's gfx12-only open hook private to the upstream registry.
@@ -116,6 +115,10 @@ rad_add_plugin(libr3 kernels
   GPU_TARGETS ${R3_TARGETS}
   INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(libr3 PRIVATE R3_TARGETS="${R3_TARGETS}")
+if(R3_NATIVE)
+  # The owned all-reduce headers (rad0017) carry libr3's typed wire4 policy and flag sizing under this macro.
+  target_compile_definitions(libr3 PRIVATE BC_LIBR3_NATIVE=1)
+endif()
 if(r4d_have_ggml)
   target_compile_definitions(libr3 PRIVATE R4D_HAVE_GGML=1)
   target_include_directories(libr3 PRIVATE ${RADIANCE_SRC}/libquant)
@@ -216,5 +219,3 @@ if(BUILD_TESTING)
       -P ${CMAKE_CURRENT_SOURCE_DIR}/helper_config_exports_test.cmake)
 endif()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/bc_generic.cmake)
-bc_add_generic(libr3_generic "${R3_TARGETS}")

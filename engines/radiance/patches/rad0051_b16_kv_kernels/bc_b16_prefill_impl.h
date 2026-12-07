@@ -44,6 +44,14 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     constexpr int GPREV = ((OPT & O_GPREV) && !VSTAGE) ? 1 : 0;
     constexpr int LDSB  = (OPT & O_LDSB)  ? 1 : 0;
     constexpr int KWIDE = (OPT & O_KWIDE) ? 1 : 0;
+#ifdef BC_LIBR3_NATIVE
+    constexpr int R3N   = (OPT & O_R3NATIVE) ? 1 : 0;
+    static_assert(!R3N || F16, "gfx11 native attention uses the f16 operand form");
+    static_assert(!R3N || !(OPT & (O_QK8 | O_PV8)), "gfx11 native attention has no e4m3 legs");
+    // O_PSPLIT is allowed: the KV split's partial store expects the gfx12 accumulator layout, and the epilogue
+    // below converts the native accumulator before it (the split rule at the end of this file). The partial's other
+    // two values, m_ref and l_i, are row quantities combined over both half-waves and do not depend on the layout.
+#endif
     // fp8_v4 takes none of the three (KLATE, the assume, the scale pack): they gain at 100k but lose
     // 3-7 % at 25k and 50k.
     constexpr int OLDV4 = V4 && !K6;
@@ -130,6 +138,9 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
 
     frag16 qf[NKS];
     v2i32_r4d qf8[QK8 ? NKS : 1];
+#ifdef BC_LIBR3_NATIVE
+    r3_v16h qn[NKS];
+#endif
     {
         const uint16_t* qp = (const uint16_t*)a.q
                            + ((size_t)(qoff + qrow) * a.q_heads + qhead) * HEAD_DIM;
@@ -156,6 +167,16 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                 qf8[t] = (v2i32_r4d){(int)pk_fp8x4(R4D_QB(l0.x), R4D_QB(l0.y)),
                                      (int)pk_fp8x4(R4D_QB(h0.x), R4D_QB(h0.y))};
                 #undef R4D_QB
+#ifdef BC_LIBR3_NATIVE
+            } else if constexpr (R3N) {
+                r3_u8 qw;
+                #pragma unroll
+                for (int d = 0; d < 8; ++d) {
+                    const uint32_t w = *(const uint32_t*)(qp + 16 * t + 2 * d);
+                    qw[d] = r4d_qcvt<D, FOLDQ, F16>(w, mul);
+                }
+                qn[t] = __builtin_bit_cast(r3_v16h, qw);
+#endif
             } else {
                 qf[t] = D::mk(make_uint2(r4d_qcvt<D, FOLDQ, F16>(l0.x, mul),
                                          r4d_qcvt<D, FOLDQ, F16>(l0.y, mul)),
@@ -364,6 +385,50 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
         }
     };
 
+#ifdef BC_LIBR3_NATIVE
+    auto fetchV = [&](int k0, const int* blks) {
+        if constexpr (R3N) {
+            // hipfire PR #762's useful gfx11 lesson is to keep the WMMA row native. For
+            // Radiance's paged KV, direct contiguous loads plus an LDS scatter are cheaper
+            // than emulating gfx12 global_load_tr_b128 (8 global reads + lane exchanges).
+            constexpr int VE = KVP ? 8 : 16;
+            constexpr int NITEM = TILE * (HEAD_DIM / VE);
+            #pragma unroll
+            for (int r = 0; r < VREGS; ++r) {
+                const int item = tid + r * NTHR;
+                if (item < NITEM) {
+                    const int key = item / (HEAD_DIM / VE);
+                    const int dg  = item - key * (HEAD_DIM / VE);
+                    const int kk  = min(k0 + key, ctx - 1);
+                    const int d0  = dg * VE;
+                    const int blk = BTS ? blks[(kk - k0) / BS] : bt[kk / BS];
+                    const size_t o = (size_t)blk * a.kv_block_stride
+                                   + (size_t)kvh * a.kv_head_stride
+                                   + (size_t)(kk % BS) * ROWB + VBOFF + d0;
+                    vreg[r] = KVP ? *(const uint4*)((const uint16_t*)a.kv + o)
+                                  : *(const uint4*)((const uint8_t*)a.kv + o);
+                }
+            }
+        } else {
+            for (int r = 0; r < VREGS; ++r) {
+                const int idx = warp + r * NWARPS;
+                if (NTR % NWARPS == 0 || idx < NTR) {
+                    constexpr int DG = HEAD_DIM / (KVP ? 32 : 64);
+                    const int kg = idx / DG, dg = idx - kg * DG;
+                    const int kk = min(k0 + kg * 8 + vj, ctx - 1);
+                    const int d0 = dg * (KVP ? 32 : 64) + vg * (KVP ? 8 : 16);
+                    const int blk = BTS ? blks[(kk - k0) / BS] : bt[kk / BS];
+                    const size_t o = (size_t)blk * a.kv_block_stride
+                                   + (size_t)kvh * a.kv_head_stride
+                                   + (size_t)(kk % BS) * ROWB + VBOFF + d0;
+                    const void* p = KVP ? (const void*)((const uint16_t*)a.kv + o)
+                                        : (const void*)((const uint8_t*)a.kv + o);
+                    vreg[r] = __builtin_bit_cast(uint4, load_tr_b128(p));
+                }
+            }
+        }
+    };
+#else
     auto fetchV = [&](int k0, const int* blks) {
         #pragma unroll
         for (int r = 0; r < VREGS; ++r) {
@@ -383,6 +448,7 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
             }
         }
     };
+#endif
 
     auto storeK = [&]() {
         #pragma unroll
@@ -433,10 +499,45 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
         }
     };
 
+#ifdef BC_LIBR3_NATIVE
+    auto storeV = [&]() {
+        if constexpr (R3N) {
+            constexpr int VE = KVP ? 8 : 16;
+            constexpr int NITEM = TILE * (HEAD_DIM / VE);
+            #pragma unroll
+            for (int r = 0; r < VREGS; ++r) {
+                const int item = tid + r * NTHR;
+                if (item < NITEM) {
+                    const int key = item / (HEAD_DIM / VE);
+                    const int dg  = item - key * (HEAD_DIM / VE);
+                    const int d0  = dg * VE;
+                    const r3_u4 raw = __builtin_bit_cast(r3_u4, vreg[r]);
+                    uint32_t hw[8];
+                    if constexpr (KVP) {
+                        #pragma unroll
+                        for (int d = 0; d < 4; ++d) hw[d] = D::from_bf16w(raw[d]);
+                    } else {
+                        fp8x8_to_16x4w<D>(make_uint2(raw[0], raw[1]), hw);
+                        fp8x8_to_16x4w<D>(make_uint2(raw[2], raw[3]), hw + 4);
+                    }
+                    #pragma unroll
+                    for (int d = 0; d < VE / 2; ++d) {
+                        sV16[(d0 + 2 * d)     * VSTR + key] = (uint16_t)hw[d];
+                        sV16[(d0 + 2 * d + 1) * VSTR + key] = (uint16_t)(hw[d] >> 16);
+                    }
+                }
+            }
+            return;
+        }
+        #pragma unroll
+        for (int r = 0; r < VREGS; ++r) {
+            const int idx = warp + r * NWARPS;
+#else
     auto storeV = [&]() {
         #pragma unroll
         for (int r = 0; r < VREGS; ++r) {
             const int idx = warp + r * NWARPS;
+#endif
             if (NTR % NWARPS == 0 || idx < NTR) {
                 constexpr int DG = HEAD_DIM / (KVP ? 32 : 64);
                 const int kg = idx / DG, dg = idx - kg * DG;
@@ -523,6 +624,21 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     for (int j = 0; j < PF; ++j)
                         s = __builtin_amdgcn_wmma_f32_16x16x16_fp8_fp8_w32_gfx12(kb8[j], qf8[g + j], s);
                 }
+#ifdef BC_LIBR3_NATIVE
+            } else if constexpr (R3N) {
+                const uint16_t* krow = &sK[(mt * 16 + c) * KSTR];
+                #pragma unroll
+                for (int g = 0; g < NKS; g += PF) {
+                    r3_v16h kb[PF];
+                    #pragma unroll
+                    for (int j = 0; j < PF; ++j)
+                        kb[j] = r3_ld16_f16(krow + 16 * (g + j));
+                    if (SGB) sched_barrier();
+                    #pragma unroll
+                    for (int j = 0; j < PF; ++j)
+                        s = r3_wmma_f16_native(kb[j], qn[g + j], s);
+                }
+#endif
             } else {
                 const uint16_t* krow = &sK[(mt * 16 + c) * KSTR] + (CTG ? 8 * h : 0);
                 // Load PF fragments before issuing their WMMAs, so each WMMA waits on
@@ -551,6 +667,18 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
             #pragma unroll
             for (int e = 0; e < 8; ++e) sc[e] = FOLDQ ? s[e] : s[e] * mul;
 
+#ifdef BC_LIBR3_NATIVE
+            const int kbase = k0 + mt * 16 + (R3N ? h : 8 * h);
+            // Native keeps the accumulator layout: lane (c,h) holds keys kbase + 2e, so the lowest
+            // key a lane scores is kbase (the WIN test) and the highest is kbase + 14.
+            if (!MSKIP || wave_any(kbase + (R3N ? 14 : 7) > klimit) || (WIN && wave_any(kbase < wlo))) {
+                #pragma unroll
+                for (int e = 0; e < 8; ++e) {
+                    const int key = kbase + (R3N ? 2 * e : e);
+                    sc[e] = ((key <= klimit) && (!WIN || key >= wlo)) ? sc[e] : -INFINITY;
+                }
+            }
+#else
             const int kbase = k0 + mt * 16 + 8 * h;
             // Mask keys past klimit and, with WIN, before wlo. MSKIP skips tiles straddling neither.
             if (!MSKIP || wave_any(kbase + 7 > klimit) || (WIN && wave_any(kbase < wlo))) {
@@ -558,6 +686,7 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                 for (int e = 0; e < 8; ++e) sc[e] = ((kbase + e <= klimit) && (!WIN || kbase + e >= wlo))
                                                     ? sc[e] : -INFINITY;
             }
+#endif
 
             float smax = sc[0];
             #pragma unroll
@@ -613,6 +742,55 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     for (int e = 0; e < 4; ++e)
                         l_i = __builtin_amdgcn_fdot2(__builtin_bit_cast(v2hf, pw[e]), one, l_i, false);
                 }
+#ifdef BC_LIBR3_NATIVE
+                const uint2 lo  = make_uint2(pw[0], pw[1]);
+                const uint2 hi2 = make_uint2(pw[2], pw[3]);
+                if constexpr (R3N) {
+                    const r3_u4 po = {pw[0], pw[1], pw[2], pw[3]};
+                    const r3_v16h p16n = r3_pair8_f16_native(po, lane);
+                    const uint16_t* vbase = &sV16[c * VSTR + mt * 16];
+                    #pragma unroll
+                    for (int g = 0; g < NKS; g += PF) {
+                        r3_v16h vb[PF];
+                        #pragma unroll
+                        for (int j = 0; j < PF; ++j)
+                            vb[j] = r3_ld16_f16(vbase + (g + j) * 16 * VSTR);
+                        if (SGB) sched_barrier();
+                        #pragma unroll
+                        for (int j = 0; j < PF; ++j)
+                            acc[g + j] = r3_wmma_f16_native(vb[j], p16n, acc[g + j]);
+                    }
+                } else {
+                    // QK leaves lane (c,h) holding keys 8h+e. Under CONTIG that IS the B
+                    // fragment, so the cross-half exchange the two-runs-of-four map needed is absent.
+                    frag16 p16;
+                    if (CTG) {
+                        p16 = D::mk(lo, hi2);
+                    } else {
+                        const uint2 y = swap16_u2p((h == 0) ? hi2 : lo);
+                        p16 = (h == 0) ? D::mk(lo, y) : D::mk(y, hi2);
+                    }
+                    const uint16_t* vbase = &sV16[c * VSTR + mt * 16] + (CTG ? 8 * h : 0);
+                    #pragma unroll
+                    for (int g = 0; g < NKS; g += PF) {
+                        frag16 vb[PF];
+                        #pragma unroll
+                        for (int j = 0; j < PF; ++j) {
+                            const uint16_t* vp = vbase + (g + j) * 16 * VSTR;
+                            if (CTG) {
+                                const uint4 u = *(const uint4*)vp;
+                                vb[j] = D::mk(make_uint2(u.x, u.y), make_uint2(u.z, u.w));
+                            } else {
+                                vb[j] = D::mk(*(const uint2*)(vp + 4 * h),
+                                              *(const uint2*)(vp + 8 + 4 * h));
+                            }
+                        }
+                        if (SGB) sched_barrier();
+                        #pragma unroll
+                        for (int j = 0; j < PF; ++j) acc[g + j] = D::wmma(vb[j], p16, acc[g + j]);
+                    }
+                }
+#else
                 const uint2 lo  = make_uint2(pw[0], pw[1]);
                 const uint2 hi2 = make_uint2(pw[2], pw[3]);
                 // QK leaves lane (c,h) holding keys 8h+e. Under CONTIG that is already the B
@@ -643,6 +821,7 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                     #pragma unroll
                     for (int j = 0; j < PF; ++j) acc[g + j] = D::wmma(vb[j], p16, acc[g + j]);
                 }
+#endif
             }
         }
         if (BTS) {
@@ -657,6 +836,12 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
     l_i += swap16_fi(l_i);
     if constexpr (SPLIT) {
         // Unnormalised: the merge weighs segments by 2^(m - max m) and applies v_descale itself.
+#ifdef BC_LIBR3_NATIVE
+        if constexpr (R3N) {
+            #pragma unroll
+            for (int dt = 0; dt < NKS; ++dt) acc[dt] = r3_acc_native_to_gfx12(acc[dt]);
+        }
+#endif
         r4d_prefill_store_partial<NKS, HEAD_DIM>(a, qoff + qpos, qhead, sp, acc, m_ref, l_i, h);
         return;
     }
@@ -685,6 +870,18 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
         }
         return;
     }
+#ifdef BC_LIBR3_NATIVE
+    #pragma unroll
+    for (int dt = 0; dt < NKS; ++dt) {
+        const v8f ao = R3N ? r3_acc_native_to_gfx12(acc[dt]) : acc[dt];
+        uint32_t tw[4];
+        #pragma unroll
+        for (int e = 0; e < 8; e += 2)
+            tw[e >> 1] = (uint32_t)f32_to_bf16(ao[e] * inv)
+                       | ((uint32_t)f32_to_bf16(ao[e + 1] * inv) << 16);
+        *(uint4*)(op + dt * 16 + 8 * h) = make_uint4(tw[0], tw[1], tw[2], tw[3]);
+    }
+#else
     #pragma unroll
     for (int dt = 0; dt < NKS; ++dt) {
         uint32_t tw[4];
@@ -694,4 +891,5 @@ void r4d_attn_prefill_kernel(const R4DArgs a)
                        | ((uint32_t)f32_to_bf16(acc[dt][e + 1] * inv) << 16);
         *(uint4*)(op + dt * 16 + 8 * h) = make_uint4(tw[0], tw[1], tw[2], tw[3]);
     }
+#endif
 }

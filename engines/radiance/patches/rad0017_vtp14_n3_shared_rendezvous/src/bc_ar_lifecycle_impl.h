@@ -27,6 +27,9 @@ struct ArInst {
      * each card reaches over its own link (see build). */
     int  host       = 0;
     long gate_ctr   = 0;      /* the blocks that have seen their peer's bytes land (r4d_ar_seq.h) */
+#ifdef BC_LIBR3_NATIVE
+    int  wire4      = 0;
+#endif
     /* The eight-rank two-shot's per-rank shard weights (r4d_ar_shards.h), fixed at build so the
      * scratch was sized for them and a recorded launch keeps its table. */
     int  shard_weighted = 0;
@@ -330,6 +333,16 @@ int build(ArInst* in, long long group, int rank, int world, long long max_numel,
     in->rank = rank;
     in->world = world;
     in->host = host;
+#ifdef BC_LIBR3_NATIVE
+    // RSC11: typed engine-only policy is declared here in the native replacement.
+    in->wire4 = host && bc_engine_settings_snapshot().all_reduce_wire4 != 0;
+    if (in->wire4) {
+        static std::once_flag r3_wire4_once;
+        std::call_once(r3_wire4_once, [] {
+            std::fprintf(stderr, "libr3: R3_AR_WIRE4 active for M>=512\n");
+        });
+    }
+#endif
     in->dtype = dtype_code;
     in->esize = r4d_ar_esize(dtype_code);
     in->max_numel = (long)max_numel;
@@ -409,7 +422,12 @@ int build(ArInst* in, long long group, int rank, int world, long long max_numel,
      * Sequence counters: a handshake and a parity word per block of capacity (r4d_ar_seq.h),
      * device-resident so a captured graph replays. */
     const int  nslots     = (world == 2) ? 2 : 2 * world;
+#ifdef BC_LIBR3_NATIVE
+    /* Eight slice flags follow the legacy block flags only for the pinned-host two-rank mailbox. */
+    const long flag_words = (long)maxb * ((world == 2) ? (host ? 9 : 1) : world);
+#else
     const long flag_words = (long)maxb * ((world == 2) ? 1 : world);
+#endif
 
     char handle[R4D_AR_HANDLE_BYTES];
     int  hlen = 0;
