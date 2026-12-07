@@ -1,0 +1,2505 @@
+{
+ "configs_checked": [
+  "qwen4-tp2-xtx-iq4r",
+  "qwen27b-tp3-q8",
+  "flashnext-tp2xtx"
+ ],
+ "groups": {
+  "S08e": {
+   "class": "-",
+   "reason": "planned: attention gqa12, vit_h72, quant_act, model_bf16, kv_store, qk_norm_rope rows a graphed config selects"
+  },
+  "S09": {
+   "class": "-",
+   "reason": "planned: dense bf16 GEMMs, gdn, qsa_score, prefetch rows a graphed config selects"
+  },
+  "S10": {
+   "class": "-",
+   "reason": "planned: fused_quant rows a graphed config selects"
+  },
+  "S11": {
+   "class": "-",
+   "reason": "planned: moe rows a graphed config selects"
+  },
+  "S12": {
+   "class": "-",
+   "reason": "planned: hc family rows a graphed config selects (decision pending: one TU with the register cap, or two)"
+  },
+  "attn-paged-unselected": {
+   "class": "likely-reuse",
+   "reason": "paged attention decode/prefill rows for head dims, GQA factors, KV forms or tree/ahead/sink/anchor/rel variants that no graph of Qwen4, 27B or Flash-Next selects"
+  },
+  "attn-split-variants": {
+   "class": "likely-reuse",
+   "reason": "split-KV partial/merge/combine and prefix-self attention rows; no graphed config selects them"
+  },
+  "collective-reached": {
+   "class": "-",
+   "reason": "host collective row a graphed config selects; moves with the collectives slice"
+  },
+  "collective-unreached": {
+   "class": "likely-reuse",
+   "reason": "collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects"
+  },
+  "deepseek-rows": {
+   "class": "likely-reuse",
+   "reason": "DeepSeek-4.1 rows (mHC, DSA, HCA, VHA, index, sparse sink, vit/pack); same condition as the MLA rows (RUM22)"
+  },
+  "gdn-tree-variants": {
+   "class": "likely-reuse",
+   "reason": "gated delta-net tree-speculation variants; no graphed config selects them"
+  },
+  "kv-rope-variants": {
+   "class": "likely-reuse",
+   "reason": "KV store, qk-norm/rope/gate store and round-trip variants for KV forms or geometries no graphed config selects"
+  },
+  "mla-attention": {
+   "class": "likely-reuse",
+   "reason": "MLA attention rows; DeepSeek attention returns with graph/recon when its config exists (RUM22, S13 list)"
+  },
+  "model-format-other": {
+   "class": "useless",
+   "reason": "ggml-format GEMM, logits, embed-lookup and LoRA rows of other containers; Qwen logits are the hand row logits_gemm_i8_bc"
+  },
+  "moe-variants": {
+   "class": "likely-reuse",
+   "reason": "MoE inverse scatter/gather and scored router variants no graphed config selects"
+  },
+  "moved": {
+   "class": "-",
+   "reason": "moved into libr3d-bc (its twin is a libr3d-bc row)"
+  },
+  "other-model-media": {
+   "class": "useless",
+   "reason": "conv, SAM/VSA attention, loop-control, plane-copy and similar rows of image/audio/video models no shipped config serves"
+  },
+  "weight-format-variants": {
+   "class": "likely-reuse",
+   "reason": "MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats no shipped container uses"
+  }
+ },
+ "restore_tag": "rcs29-libr3-restore",
+ "rows": {
+  "ar_gather_2rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_2rank_host": [
+   "host-pending",
+   "collective-reached"
+  ],
+  "ar_gather_3rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_3rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_4rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_4rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_8rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_8rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_hc_write": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_hc_write_4rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_hc_write_4rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_gather_hc_write_host": [
+   "host-pending",
+   "collective-reached"
+  ],
+  "ar_hc_write": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_hc_write_4rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_hc_write_4rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_hc_write_host": [
+   "host-pending",
+   "collective-reached"
+  ],
+  "ar_ln_had_quant_i8": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_ln_had_quant_i8_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_3rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_3rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_4rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_4rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_4rank_ti8": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_4rank_ti8_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_collapse_rmsnorm_3rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_collapse_rmsnorm_3rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_collapse_rmsnorm_4rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_collapse_rmsnorm_4rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_collapse_rmsnorm_4rank_ti8": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_mhc_post_collapse_rmsnorm_4rank_ti8_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_2rank_exact": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_2rank_exact_host": [
+   "host-pending",
+   "collective-reached"
+  ],
+  "ar_oneshot_2rank_exact_lane": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_2rank_exact_lane_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_2rank_wht6": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_2rank_wht6_host": [
+   "host-pending",
+   "collective-reached"
+  ],
+  "ar_oneshot_2rank_wht6_lane": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_2rank_wht6_lane_host": [
+   "host-pending",
+   "collective-reached"
+  ],
+  "ar_oneshot_3rank_exact": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_3rank_exact_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_4rank_exact": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_4rank_exact_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_8rank_exact": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_oneshot_8rank_exact_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_bf16": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_bf16_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_had_quant_i8g": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_had_quant_i8g_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_had_quant_iq8r": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_had_quant_iq8r_host": [
+   "host-pending",
+   "collective-reached"
+  ],
+  "ar_rmsnorm_quant_fp8": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_quant_fp8_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_quant_i8": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_quant_i8_4rank": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_quant_i8_4rank_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_quant_i8_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_quant_i8g": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_rmsnorm_quant_i8g_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_3rank_exact": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_3rank_exact_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_3rank_ti8": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_3rank_ti8_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_exact": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_exact_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_exact_lane": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_exact_lane_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_ti8": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_ti8_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_ti8_lane": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_4rank_ti8_lane_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_8rank_exact": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "ar_twoshot_8rank_exact_host": [
+   "dropped",
+   "collective-unreached"
+  ],
+  "attn_ahead_h256_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_ahead_h256_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_ahead_h256_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_ahead_h256_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_ahead_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_ahead_h256_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_ahead_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_ahead_h256_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h128_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h128_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h128_gqa3_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h128_gqa3_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h256_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_anchor_window_h512_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_combine_h256_f32": [
+   "dropped",
+   "attn-split-variants"
+  ],
+  "attn_cross_h128_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_cross_h64_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_decode_ghq_h256_gqa12_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_fp8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa12_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa4_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa4_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa4_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa4_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_fp8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa6_bs4_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_ghq_h256_gqa8_bs4_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_ghq_h256_gqa8_bs4_i4r": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_ghq_h256_gqa8_bs4_i6r": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_ghq_h256_gqa8_bs4_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_ghq_h256_gqa8_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_fp8kv": [
+   "planned",
+   "S08e"
+  ],
+  "attn_decode_gq_h256_gqa12_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa12_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa4_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa4_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa4_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa4_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_fp8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa6_bs4_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_gq_h256_gqa8_bs4_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_gq_h256_gqa8_bs4_i4r": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_gq_h256_gqa8_bs4_i6r": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_gq_h256_gqa8_bs4_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_gq_h256_gqa8_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa16_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa16_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa1_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa2_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa2w_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h128_gqa2w_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h128_gqa4_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h128_gqa4_fp8kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h128_gqa4_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h128_gqa7_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa7_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa8_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h128_gqa8w_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h128_gqa8w_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa12_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa12_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa12_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa12_fp8kv": [
+   "planned",
+   "S08e"
+  ],
+  "attn_decode_h256_gqa12_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa12_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa12_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa12_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa12_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa2_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa2_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa4_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa4_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa4_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa4_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_b16f8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa6_b16i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa6_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa6_bs4_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_fp8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_bs4_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa6_fp8kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa6_fp8v4": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa6_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa6_k6v4": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_decode_h256_gqa8_bs4_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa8_bs4_i4r": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa8_bs4_i6r": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa8_bs4_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_decode_h256_gqa8_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_dense_h1024_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h1152_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h128_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h256_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h256_gqa2_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h256_gqa4_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h256_gqa8_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h384_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h512_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h512_gqa2_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h512_gqa4_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h512_gqa8_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h640_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h64_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h768_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h80_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_h96_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_dense_ref_h128_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_partial_h256_gqa1_bf16": [
+   "dropped",
+   "attn-split-variants"
+  ],
+  "attn_partial_merge_h256_f32": [
+   "dropped",
+   "attn-split-variants"
+  ],
+  "attn_prefill_h128_gqa16_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa16_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa1_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa2_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa2w_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa2w_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa7_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa7_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa8_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa8w_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h128_gqa8w_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_fp8kv": [
+   "planned",
+   "S08e"
+  ],
+  "attn_prefill_h256_gqa12_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa12_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa2_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa4_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa4_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa4_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa4_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_b16f8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_b16i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_bs4_b16f8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_b16i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_fp8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_fp8v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_i4r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_i6r": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_bs4_k6v4": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa6_fp8_pv8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_fp8_qk8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_fp8_qk8pv8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_fp8kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_fp8v4": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_fp8v4_pv8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_fp8v4_qk8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_fp8v4_qk8pv8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_k6v4": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_k6v4_pv8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_k6v4_qk8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa6_k6v4_qk8pv8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h256_gqa8_bs4_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa8_bs4_i4r": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa8_bs4_i6r": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa8_bs4_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_prefill_h256_gqa8_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h64_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefill_h64_gqa4_i8": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_prefix_self_h128_bf16": [
+   "dropped",
+   "attn-split-variants"
+  ],
+  "attn_qrow_ahead_h256_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_ahead_h256_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_ahead_h256_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_ahead_h256_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_ahead_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_ahead_h256_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_ahead_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_ahead_h256_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_decode_h256_gqa2_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_qrow_decode_h256_gqa2_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_qrow_h128_gqa16_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h128_gqa16_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h128_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h128_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h128_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h128_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h128_gqa8_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_qrow_h128_gqa8_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_qrow_h256_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h256_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h256_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h256_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h256_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h256_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa16_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa16_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_h512_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_decode_h256_gqa2_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_qrow_tree_decode_h256_gqa2_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_qrow_tree_h256_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h256_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h256_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h256_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h256_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h256_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_qrow_tree_h512_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa3_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa3_bf16kv_short": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa3_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa3_i8kv_short": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_rel_h128_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_res_mix3_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "attn_res_mix4_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "attn_tree_decode_h256_gqa6_bf16kv": [
+   "moved",
+   "moved"
+  ],
+  "attn_tree_decode_h256_gqa6_i8": [
+   "moved",
+   "moved"
+  ],
+  "attn_umt5_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_vit_h72_bf16": [
+   "planned",
+   "S08e"
+  ],
+  "attn_vsa_h128_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "attn_window_h128_gqa16_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h128_gqa16_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h128_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h128_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h128_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h128_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h256_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa16_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa16_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa1_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa1_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa2_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa2_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa4_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa4_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_h512_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_sink_h128_gqa16_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_sink_h128_gqa16_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_sink_h128_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_sink_h128_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_sink_h64_gqa8_bf16kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "attn_window_sink_h64_gqa8_i8kv": [
+   "dropped",
+   "attn-paged-unselected"
+  ],
+  "conv1d_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "conv2d_nhwc_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "conv3d_ndhwc_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "conv_t1d_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "ds41_attn_sparse_sink_d512_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "ds41_index_candidates": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "ds41_index_score_d128_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "ds41_index_topk": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "ds41_pack3x3_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "ds41_rope_rows_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "ds41_span_rows_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "ds41_vit_rope2d_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "dsa_index_store_fp8": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "dsa_score_fp8": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "dsa_token_score_fp8": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "dsa_token_select_i32": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "dspark_walk_step_f32": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "embed_attn_h128_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "embed_attn_h64_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "embed_lookup_ggml_qk256": [
+   "dropped",
+   "model-format-other"
+  ],
+  "embed_lookup_ggml_qk32": [
+   "dropped",
+   "model-format-other"
+  ],
+  "embed_lookup_planes_bf16": [
+   "dropped",
+   "model-format-other"
+  ],
+  "entry_store_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "gate_had_quant_i8g": [
+   "planned",
+   "S10"
+  ],
+  "gate_had_quant_iq8r": [
+   "planned",
+   "S10"
+  ],
+  "gate_quant_fp8": [
+   "planned",
+   "S10"
+  ],
+  "gated_had_quant_fp8": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gated_had_quant_i8g": [
+   "planned",
+   "S10"
+  ],
+  "gated_had_quant_iq8r": [
+   "planned",
+   "S10"
+  ],
+  "gated_quant_fp8": [
+   "planned",
+   "S10"
+  ],
+  "gdn_chunk_scan_k128_v128_c64_bf16": [
+   "planned",
+   "S09"
+  ],
+  "gdn_conv_recurrent_update_had_k128_v128_bf16": [
+   "planned",
+   "S09"
+  ],
+  "gdn_conv_recurrent_update_had_tree_k128_v128_bf16": [
+   "dropped",
+   "gdn-tree-variants"
+  ],
+  "gdn_conv_recurrent_update_k128_v128_bf16": [
+   "planned",
+   "S09"
+  ],
+  "gdn_conv_recurrent_update_tree_k128_v128_bf16": [
+   "dropped",
+   "gdn-tree-variants"
+  ],
+  "gdn_kkt_solve_k128_c64_bf16": [
+   "planned",
+   "S09"
+  ],
+  "gdn_recurrent_update_k128_v128_bf16_fp32state": [
+   "planned",
+   "S09"
+  ],
+  "gemm_bf16_nt_bias_tiled": [
+   "planned",
+   "S09"
+  ],
+  "gemm_bf16_nt_m16": [
+   "planned",
+   "S09"
+  ],
+  "gemm_bf16_nt_m64": [
+   "planned",
+   "S09"
+  ],
+  "gemm_bf16_nt_multi": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_bf16_nt_tiled": [
+   "planned",
+   "S09"
+  ],
+  "gemm_bf16x12_nt_m16": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_bf16x12_nt_m64": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_bf16x12_nt_tiled": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_fp8a8_nt_m16": [
+   "moved",
+   "moved"
+  ],
+  "gemm_fp8a8_tiled": [
+   "moved",
+   "moved"
+  ],
+  "gemm_i8a8_multi_m16": [
+   "moved",
+   "moved"
+  ],
+  "gemm_i8a8_nt_m16": [
+   "moved",
+   "moved"
+  ],
+  "gemm_i8a8_rb32_tiled": [
+   "moved",
+   "moved"
+  ],
+  "gemm_i8a8_rb8_tiled": [
+   "moved",
+   "moved"
+  ],
+  "gemm_i8a8_row": [
+   "moved",
+   "moved"
+  ],
+  "gemm_i8a8_tiled": [
+   "moved",
+   "moved"
+  ],
+  "gemm_iq8r_nt_m16": [
+   "moved",
+   "moved"
+  ],
+  "gemm_iq8r_tiled": [
+   "moved",
+   "moved"
+  ],
+  "gemm_mxfp4a8_decode": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_mxfp4a8_decode_shortk": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_mxfp4a8_gemv": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_mxfp4a8_gemv_wide": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_mxfp4a8_nt_m64": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_mxfp4a8_tiled": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_nt_ggml_qk256_gemv": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_nt_ggml_qk256_tiled": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_nt_ggml_qk32_gemv": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_nt_ggml_qk32_tiled": [
+   "dropped",
+   "model-format-other"
+  ],
+  "gemm_w2a8_nt": [
+   "planned",
+   "S09"
+  ],
+  "gemm_w4a16_asym_nt_m64": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w4a16_nt_m64": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w4a8_nt_m64": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w4a8_prefill": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w4a8_tiled": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w4a8i8_tiled": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w5a16_nt_m64": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w5a8i8_tiled": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w8a16_nt_m64": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w8a8_nt_m64": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gemm_w8a8_tiled": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "gram_accum_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "had_quant_act_fp8": [
+   "moved",
+   "moved"
+  ],
+  "had_quant_act_i8g": [
+   "planned",
+   "S08e"
+  ],
+  "had_quant_act_iq8r": [
+   "planned",
+   "S08e"
+  ],
+  "hc_enter_bf16": [
+   "planned",
+   "S12"
+  ],
+  "hc_project_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "hc_read_bf16": [
+   "planned",
+   "S12"
+  ],
+  "hc_read_e4m3": [
+   "moved",
+   "moved"
+  ],
+  "hc_write_bf16": [
+   "planned",
+   "S12"
+  ],
+  "hc_write_read_e4m3": [
+   "planned",
+   "S12"
+  ],
+  "hca_attn_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "hca_compress_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "kv_clip_norm_store_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "kv_clip_norm_store_i8": [
+   "dropped",
+   "other-model-media"
+  ],
+  "kv_store_b16f8": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_b16i8": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_fp8": [
+   "planned",
+   "S08e"
+  ],
+  "kv_store_fp8v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_i4r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_i6r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_k6v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_page16_b16f8": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_page16_b16i8": [
+   "planned",
+   "S08e"
+  ],
+  "kv_store_page16_fp8v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_page16_k6v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_streamed_fp8": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_streamed_i4r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "kv_store_streamed_i6r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "logits_gemm_bf16": [
+   "dropped",
+   "model-format-other"
+  ],
+  "logits_gemm_bf16_cols": [
+   "dropped",
+   "model-format-other"
+  ],
+  "logits_gemm_bf16_wmma": [
+   "dropped",
+   "model-format-other"
+  ],
+  "logits_gemm_ggml_qk256_gemv": [
+   "dropped",
+   "model-format-other"
+  ],
+  "logits_gemm_ggml_qk256_tiled": [
+   "dropped",
+   "model-format-other"
+  ],
+  "logits_gemm_ggml_qk32_gemv": [
+   "dropped",
+   "model-format-other"
+  ],
+  "logits_gemm_ggml_qk32_tiled": [
+   "dropped",
+   "model-format-other"
+  ],
+  "logits_gemm_i8": [
+   "moved",
+   "moved"
+  ],
+  "logits_gemm_iqr": [
+   "dropped",
+   "model-format-other"
+  ],
+  "loop_ctl_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "loop_ctl_blend_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "lora_expand_mm_wmma": [
+   "dropped",
+   "model-format-other"
+  ],
+  "lora_expand_scalar": [
+   "dropped",
+   "model-format-other"
+  ],
+  "lora_expand_tiled": [
+   "dropped",
+   "model-format-other"
+  ],
+  "lora_shrink_scalar": [
+   "dropped",
+   "model-format-other"
+  ],
+  "lora_shrink_wmma": [
+   "dropped",
+   "model-format-other"
+  ],
+  "lora_shrink_wmma_q": [
+   "dropped",
+   "model-format-other"
+  ],
+  "mhc_collapse_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "mhc_collapse_rmsnorm_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "mhc_mix_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "mhc_post_collapse_rmsnorm_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "mla_attn_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_fp8kv": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_matrix_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_matrix_fp8kv": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_paged_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_paged_tile_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_rows_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_rows_fp8kv": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_sparse_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_attn_sparse_i8": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_expand_paged_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_expand_rows_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_gate_slice_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_project_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "mla_q_pack_bf16": [
+   "dropped",
+   "mla-attention"
+  ],
+  "moe_gather_bf16": [
+   "planned",
+   "S11"
+  ],
+  "moe_gather_inv_bf16": [
+   "dropped",
+   "moe-variants"
+  ],
+  "moe_gemm_bf16": [
+   "planned",
+   "S11"
+  ],
+  "moe_gemm_fp8a8": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_ggml_qk256_gemv": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_ggml_qk256_tiled": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_ggml_qk32_gemv": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_ggml_qk32_tiled": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_i8a8": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_i8a8_mod4": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_iqr": [
+   "moved",
+   "moved"
+  ],
+  "moe_gemm_iqr_mod4": [
+   "moved",
+   "moved"
+  ],
+  "moe_gemm_mxfp4a8": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_w4a8": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_w4a8_mod4": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "moe_gemm_w4a8i8": [
+   "moved",
+   "moved"
+  ],
+  "moe_gemm_w4a8i8_mod4": [
+   "moved",
+   "moved"
+  ],
+  "moe_scatter_i32": [
+   "planned",
+   "S11"
+  ],
+  "moe_scatter_inv_i32": [
+   "dropped",
+   "moe-variants"
+  ],
+  "mtp_enter_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "mtp_enter_e4m3": [
+   "planned",
+   "S12"
+  ],
+  "plane_copy_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "prefetch": [
+   "planned",
+   "S09"
+  ],
+  "qk_norm_rope_gate_kv_store_b16f8": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_b16i8": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_fp8v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_i4r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_i6r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_k6v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_page16_b16f8": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_page16_b16i8": [
+   "planned",
+   "S08e"
+  ],
+  "qk_norm_rope_gate_kv_store_page16_fp8v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_page16_k6v4": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_streamed_i4r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qk_norm_rope_gate_kv_store_streamed_i6r": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "qr_l2_clip_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "qsa_score_bf16": [
+   "planned",
+   "S09"
+  ],
+  "quant_act_fp8": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "quant_act_fp8_g32": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "quant_act_i8g": [
+   "planned",
+   "S08e"
+  ],
+  "quant_cols_fp8_bf16": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "quant_roundtrip_fp4_bf16": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "quant_roundtrip_fp8_bf16": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "rmsnorm_had_quant_i8g": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "rmsnorm_had_quant_iq8r": [
+   "planned",
+   "S10"
+  ],
+  "rmsnorm_quant_fp8": [
+   "dropped",
+   "weight-format-variants"
+  ],
+  "rmsnorm_rope_roundtrip_fp4_bf16": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "rmsnorm_rope_roundtrip_fp8_bf16": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "rope_rows_roundtrip_fp4_bf16": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "rope_rows_roundtrip_fp8_bf16": [
+   "dropped",
+   "kv-rope-variants"
+  ],
+  "router_gemm_topk_scatter_bf16": [
+   "planned",
+   "S11"
+  ],
+  "router_scored_topk_f32": [
+   "dropped",
+   "moe-variants"
+  ],
+  "router_scored_topk_vl_f32": [
+   "dropped",
+   "moe-variants"
+  ],
+  "sam_attn_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "scale_rows_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "softmax_pool_bf16": [
+   "dropped",
+   "other-model-media"
+  ],
+  "stream_gate_add_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "token_map_i32": [
+   "dropped",
+   "other-model-media"
+  ],
+  "vha_postmix_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "vha_postmix_finish_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "vha_postmix_partial_bf16": [
+   "dropped",
+   "deepseek-rows"
+  ],
+  "vsa_select_h128_bf16": [
+   "dropped",
+   "other-model-media"
+  ]
+ },
+ "schema": 1
+}
