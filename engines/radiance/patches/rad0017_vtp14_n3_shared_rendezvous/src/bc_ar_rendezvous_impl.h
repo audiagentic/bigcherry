@@ -7,6 +7,10 @@
 #include <dlfcn.h> /* BC_VTP14_N3_INCLUDE: the engine's shared-slot service */
 #include <new>
 
+#ifdef BC_LIBR3_NATIVE
+#include <algorithm>
+#include "bc_engine_settings.h"
+#endif
 #include <atomic>
 #include <condition_variable>
 #include <cstdio>

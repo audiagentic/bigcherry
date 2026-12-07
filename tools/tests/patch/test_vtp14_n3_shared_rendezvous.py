@@ -6,6 +6,7 @@ source still matches. The shared slot itself is tested in C++ by tests/bc_shared
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import shutil
@@ -38,6 +39,22 @@ LIBR3 = REPO / "engines/radiance/components/libr3"
 def load(package: Path):
     return load_patch_files(package.name)
 
+
+
+def _evaluate(text: str, native: bool) -> str:
+    """The header with `#ifdef BC_LIBR3_NATIVE` / `#else` / `#endif` resolved (no nesting in these headers)."""
+    out, state = [], "plain"
+    for line in text.splitlines(keepends=True):
+        tag = line.strip()
+        if tag == "#ifdef BC_LIBR3_NATIVE":
+            state = "on"
+        elif tag == "#else" and state == "on":
+            state = "off"
+        elif tag == "#endif" and state in ("on", "off"):
+            state = "plain"
+        elif state == "plain" or (state == "on") == native:
+            out.append(line)
+    return "".join(out)
 
 class SharedRendezvousTests(unittest.TestCase):
     def test_metadata_and_recipe(self):
@@ -85,22 +102,21 @@ class SharedRendezvousTests(unittest.TestCase):
             # The native <condition_variable>/<cstdio> pair is in the owned
             # rendezvous header; its gfx11 rewrite must migrate with it.
             self.assertIn("#include <condition_variable>\n#include <cstdio>\n", rv)
-            # This fixture only composes through rad0017. Check its two owned
-            # native units; full-tree rewrite coverage remains the production
-            # composition gate after all patches and renamed units are reconciled.
-            native = root / "native-rules"
-            native.mkdir()
-            for name in ("bc_ar_rendezvous_impl.h", "bc_ar_lifecycle_impl.h"):
-                self.assertTrue((root / "libr4d" / name).is_file())
-                rule = LIBR3 / "native" / (name + ".rw")
-                shutil.copyfile(rule, native / rule.name)
-            rules = root / "focal-rewrites.txt"
-            rules.write_text("")
-            r = subprocess.run([sys.executable, str(LIBR3 / "r3_rewrite.py"), "--source", str(root / "libr4d"),
-                                "--rules", str(rules), "--native", str(native),
-                                "--check"], capture_output=True, text=True, check=False)
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertNotRegex(r.stdout, r'"failures": \{\s*"')
+            # libr3's gfx11 text lives in the owned headers under BC_LIBR3_NATIVE (RCS29 seam). With the macro
+            # off, the headers are byte-identical to what they were before the fold, so libr4d (gfx12) is
+            # unchanged; with it on, the typed wire4 policy and the nine-word host mailbox sizing are present.
+            for name, before in (("bc_ar_rendezvous_impl.h", "154d3b33222b6be90db9ab4d30ba7c12d5f87d07ee152f62571ce2963e571f8d"),
+                                 ("bc_ar_lifecycle_impl.h", "4636eefb6349e67902a6616398ccdb30d569bfb327e21fd41215b8af66c96af0")):
+                text = (root / "libr4d" / name).read_text()
+                self.assertEqual(hashlib.sha256(_evaluate(text, False).encode()).hexdigest(), before, name)
+            on = _evaluate(life, True)
+            self.assertIn("in->wire4 = host && bc_engine_settings_snapshot().all_reduce_wire4 != 0;", on)
+            self.assertIn("(world == 2) ? (host ? 9 : 1) : world", on)
+            self.assertIn("    int  wire4      = 0;\n", on)
+            self.assertIn('#include "bc_engine_settings.h"', _evaluate(rv, True))
+            self.assertNotIn("bc_engine_settings", _evaluate(rv, False))
+            self.assertFalse((LIBR3 / "native" / "bc_ar_lifecycle_impl.h.rw").exists())
+            self.assertFalse((LIBR3 / "native" / "bc_ar_rendezvous_impl.h.rw").exists())
 
 
     def test_rank_buffer_allocation_and_owner_retirement(self):
