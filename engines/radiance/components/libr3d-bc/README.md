@@ -89,3 +89,5 @@ For `had_quant_act_fp8_bc`, compare E4M3 code bytes and scale bytes with the
 rad0046 row at representative model widths, and verify the engine and
 remote-MoE helper select the -bc row with ordered plugin loading.
 Until then this row must not be reported as engine-qualified.
+
+The sixteen `attn_*_h256_gqa8_bs4_*_bc` rows (`attn_gqa8_bs4_rows.cpp`: Qwen4's prefill, split-KV decode and the gated decode forms for the bf16, int8, rotated int4 and rotated int6 caches) are libr4d's unit `r4d_attn_paged_h256_gqa8_bs4` built in `units/attn8.hip` through the same shim headers, with no rewrite block (libr3 has none for it). `fuse.cpp` includes libr4d's `r4d_fuse.cpp` unchanged for the gated rows' replace plans; `tAttnSplit` is libr4d's one tunable, owned here and compared field by field. Concurrent 1 for all, chain 2 for the four plain decode rows (libr4d's `kChained`).

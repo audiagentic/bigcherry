@@ -382,3 +382,23 @@ def cpp_stubbed(tmp, body, include_dirs, defines=(), source=None):
         (stubs / m.group(1)).parent.mkdir(parents=True, exist_ok=True)
         (stubs / m.group(1)).write_text("", encoding="utf-8")
     raise AssertionError("too many missing headers")
+
+
+def pp_tunables(text, array="tAttnSplit"):
+    """The tunable table `array` of preprocessed (or owned) text, element by element, with each values array it names read out:
+    [{"key", "values": [ints], "n_values", "default", "doc"}]. n_values is the declared count, normalised like pp_rows' constraint count."""
+    m = re.search(r"const RadTunable " + re.escape(array) + r"\[\]\s*=\s*\{", text)
+    assert m, array
+    body, _ = _balanced(text, m.end() - 1)
+    out = []
+    for el in split_top(body):
+        assert el.startswith("{"), el
+        key, values, n, default, doc = [_norm(x) for x in split_top(el[1:-1])]
+        vm = re.search(r"const int64_t " + re.escape(values.strip("()")) + r"\[\]\s*=\s*\{(.*?)\}\s*;", text, re.S)
+        assert vm, values
+        vals = [int(x) for x in re.findall(r"-?\d+", vm.group(1))]
+        decl = re.sub(r"[\s()]", "", n)
+        nm = re.fullmatch(r"(?:int)?sizeof(\w+)/sizeof(\w+)\[0\]", decl)
+        declared = len(vals) if nm and nm.group(1) == nm.group(2) == values.strip("()") else decl
+        out.append({"key": key, "values": vals, "n_values": str(declared), "count_matches": declared == len(vals), "default": default, "doc": doc})
+    return out
