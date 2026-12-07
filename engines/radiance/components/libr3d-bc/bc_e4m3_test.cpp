@@ -1,10 +1,10 @@
-// Host check: bc_e4m3_to_f32 equals libr3's reference conversion on every code but the NaN codes.
+// Host check: bc_e4m3_to_f32 equals the compat header's reference conversion on every code but the NaN codes.
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include "bc_e4m3.h"
 
-static float ref(uint32_t b) {   // r3_compat.h r3_e4m3_to_f32, verbatim
+static float ref(uint32_t b) {   // bc_gfx11_compat.h bcg_e4m3_to_f32, verbatim
     const uint32_t s = (b & 0x80u) << 24, e = (b >> 3) & 0xfu;
     uint32_t m = b & 0x7u, u;
     if (e == 0u) {
