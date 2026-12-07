@@ -1,0 +1,64 @@
+---
+id: RUM43
+order: 0
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-07T23:00:12.685094+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-2
+work: M
+priority: P1
+---
+
+# Named start must replay its last good plan: the replay room VRAM check refuses on clean cards (27B tp3 q8, rank 1)
+
+## Description
+
+Owner rule: a named start reuses the last good plan; cheap identity; admission is the safety net. On the 27B tp3 q8 config every reuse start after the first (clean idle cards, no other process) logs "stored plan not replayable (live admission refused: replay.live.vram: rank 1 has less claimable VRAM than measured); sealing its measurement again", so the byte-for-byte replay path never applies there; the carried path works and nothing is measured twice, but every start re-seals. Evidence: docs/evidence/2026-12-08-plan-key-native-options (starts s2, s4, s5, probe p2). Facts: the check is stored_manifest.cpp check_replay_live_room: refuse when live vram_available_mib*MiB < the plan's measured per-rank free (exact, no slack). Stored free is 24340 MiB for ranks 0,1; an idle card shows 24534 MiB available, so the check passes by 194 MiB at idle. A 1 Hz sysfs poll shows all cards at 26/26/57 MiB used for 5 s before the refused start, so it is not post-stop release lag and not another process; stored cards[].free are identical across the measured and re-sealed manifests and the engine gpu order matches the cards, so rank mapping is excluded. The compared live value is therefore not what sysfs shows at that moment: facts snapshot timing, or s8_replay.cpp claimable_bytes = min(stored, live), are the suspects.
+
+
+## Steps
+
+- [ ] 1. Message with numbers (PR #2413): rank, bdf, live available/total/used, stored free. No behaviour change.
+- [ ] 2. One probe on a card window with the new message to name the cause (live figure, when its snapshot is taken).
+- [ ] 3. Fix what the numbers show: compare against the same quantity the measurement used, or take the facts snapshot at admission; any tolerance derived from measured quantities (no hand-picked slack). Regression through plan_engine_only with a fake host whose VRAM used changes between two plans.
+- [ ] 4. Card check: two consecutive starts of the 27B q8 config, the second a byte replay (no "sealing its measurement again").
+
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Step 3 regression test; step 4: the second start of a config on clean cards logs "stored plan reused", not "not replayable", and starts without measuring.
+
+
+## Effort & Risk
+
+Medium. The admission check is the safety net, so the fix must keep refusing a plan that no longer fits; the risk is loosening it.
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A named start on clean cards replays its last good plan (reused, not re-sealed) on the 27B tp3 q8 config and on Qwen4; a plan that does not fit the live cards is still refused with the numbers in the message.
+
+
+## Notes
+
+## Change Log
+
+- 2026-12-07T23:00:12.685094+00:00 (created-by): Created by bigcherry-2
