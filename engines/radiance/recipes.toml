@@ -52,6 +52,7 @@ patches = [
   "rad0082_kv_cache_method",
   "rad0083_prefix_early_publish",
   "rad0098_explicit_rank_arch",
+  "rad0100_dflash2_fold_kv_rows",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -239,7 +240,7 @@ patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch", "r
 
 [experiment.dflash2-fold-kv-rows]
 description = "RUM38 DFlash2 fold at head_dim 128 only where a fused row serves the cache; experimental until promoted."
-patches = ["rad0100_dflash2_fold_kv_rows"]
+patches = []
 
 [experiment.f1c-iq8r-host]
 description = "RUM19 F1C first cell: experimental native IQ8R quantised routed host test."

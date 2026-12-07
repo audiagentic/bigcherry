@@ -1,6 +1,6 @@
 # rad0100_dflash2_fold_kv_rows
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RUM38
 
 ## Summary
