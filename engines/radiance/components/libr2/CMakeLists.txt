@@ -157,5 +157,5 @@ if(BUILD_TESTING)
   endforeach()
 endif()
 
-include(${LIBR3}/bc_generic.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libgeneric-gfx11/bc_generic.cmake)
 bc_add_generic(libr2_generic "${R2_TARGETS}")
