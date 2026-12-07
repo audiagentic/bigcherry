@@ -2700,7 +2700,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
         return object.contains(key) && object.at(key).is_number_integer();
     };
     if (!exact_keys(doc, {"protocol", "snapshot", "engine"}) || !string_field(doc, "protocol") ||
-        doc.at("protocol") != "bigcherry.native-fleet-inspect/v3" ||
+        doc.at("protocol") != "bigcherry.native-fleet-inspect/v4" ||
         !exact_keys(doc.value("snapshot", Json::object()), {"sha256", "resolution_root"}) ||
         !string_field(doc.at("snapshot"), "sha256") || doc.at("snapshot").at("sha256") != snapshot.sha256() ||
         !string_field(doc.at("snapshot"), "resolution_root") ||
@@ -2711,7 +2711,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     const Json& listener = engine_report.value("listener", Json::object());
     if (!exact_keys(engine_report, {"abi_version", "model", "radiance_home", "kernels",
                                     "listener", "tp", "tp_wire", "cards", "rank_devices",
-                                    "max_context", "max_sequences", "tuning", "x_bigcherry", "power_profiles", "scheduler", "settings"}, "step_phase_trace") ||
+                                    "max_context", "max_sequences", "options", "tuning", "x_bigcherry", "power_profiles", "scheduler", "settings"}, "step_phase_trace") ||
         !integer_field(engine_report, "abi_version") || !string_field(engine_report, "model") ||
         !string_field(engine_report, "radiance_home") ||
         !engine_report.contains("kernels") || !engine_report.at("kernels").is_array() ||
@@ -2769,6 +2769,13 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     out.tp = static_cast<int>(tp);
     if (!nullable_string_field(engine_report, "tp_wire"))
         throw PlanFailed("native config inspector: ill-typed tp_wire");
+    if (!engine_report.at("options").is_object())
+        throw PlanFailed("native config inspector: ill-typed options");
+    for (const auto& [flag, value] : engine_report.at("options").items()) {
+        if (!value.is_string())
+            throw PlanFailed("native config inspector: ill-typed option " + flag);
+        out.settings.options.emplace(flag, value.get<std::string>());
+    }
     if (!engine_report.at("tp_wire").is_null()) out.tp_wire = engine_report.at("tp_wire").get<std::string>();
     try {
         out.x_bigcherry = decode_x_bigcherry(engine_report.at("x_bigcherry"));
@@ -3454,6 +3461,7 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeCo
     const std::string model_path = values.at("engine").at("model").get<std::string>();
     static_inputs.model_digest = model_stat_identity(model_path);
     static_inputs.power_profile = power_selection_inputs(inspected);
+    static_inputs.native_options = plan_native_options(inspected.settings.options);
 
     static_inputs.ordered_devices = Json::array();
     for (const char* group : {"engine_cards", "helper_cards"}) {

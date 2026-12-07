@@ -85,6 +85,9 @@ struct NativeEngineSettings {
     // the resolver validates the manifest field types and ranges.
     std::map<std::string, nlohmann::json> tuning;
     std::string kv_cache_method;   // the host KV tier's cache method as authored; empty: not stated
+    // Every option the YAML states, flag -> the engine's text of its value (inspector report engine.options). The stored plan
+    // is keyed on these but for native_plan_neutral.h.
+    std::map<std::string, std::string> options;
 };
 // One serving config as its native YAML states it, read by the engine's own parser through the device-free inspector
 // (session.h inspect_config_file): the config name is the file stem. This replaces the RSC12 TOML catalogue as the

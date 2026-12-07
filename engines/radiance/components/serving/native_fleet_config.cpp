@@ -2,6 +2,7 @@
 #include "native_fleet_config.h"
 #include "bc_serving_managed.h"
 
+#include "diag/diag.h"
 #include "fleet/fleet.h"
 #include "v2/document_bytes.h"
 
@@ -212,8 +213,14 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
             return cfg.given.contains(key) ? nlohmann::json(value) : nlohmann::json(nullptr);
         };
 
+        // Every option the authored YAML states, as the engine's own option table shows it (the one list of option names
+        // and the one text of their values): the stored plan is keyed on these (stored_manifest_cache.cpp).
+        nlohmann::json options = nlohmann::json::object();
+        for (const auto& row : rad::diag::config_rows(cfg))
+            if (row.source == "command line") options[row.flag] = row.value;
+
         nlohmann::json report = {
-            {"protocol", "bigcherry.native-fleet-inspect/v3"},
+            {"protocol", "bigcherry.native-fleet-inspect/v4"},
             {"snapshot", {{"sha256", managed.snapshot().sha256()},
                            {"resolution_root", managed.snapshot().resolution_root()}}},
             {"engine", {{"abi_version", RAD_ABI_VERSION},
@@ -228,6 +235,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                          {"rank_devices", cfg.rank_devices},
                          {"max_context", cfg.max_ctx},
                          {"max_sequences", cfg.max_seqs},
+                         {"options", std::move(options)},
                          {"x_bigcherry", x_bigcherry_subtree(managed.snapshot().yaml_utf8())},
                          {"power_profiles", power_profiles},
                          // The tuning options the authored YAML states, as values the strict reader parsed (null: absent).

@@ -231,7 +231,7 @@ int main(int argc, char** argv) {
         }
         if (const char* configured = std::getenv("TEST_NATIVE_INSPECT_POWER_PROFILES"))
             power_profiles = json::parse(configured);
-        json report = {{"protocol", "bigcherry.native-fleet-inspect/v3"},
+        json report = {{"protocol", "bigcherry.native-fleet-inspect/v4"},
                        {"snapshot", {{"sha256", reported_digest},
                                      {"resolution_root", cwd}}},
                        {"engine", {{"abi_version", RAD_ABI_VERSION},
@@ -252,6 +252,8 @@ int main(int argc, char** argv) {
                                     {"max_context", configured_integer("TEST_NATIVE_INSPECT_MAX_CONTEXT", 4096)},
                                     {"max_sequences", configured_integer("TEST_NATIVE_INSPECT_MAX_SEQUENCES", 1)},
                                     {"scheduler", scheduler},
+                                    {"options", std::getenv("TEST_NATIVE_INSPECT_OPTIONS")
+                                                    ? json::parse(std::getenv("TEST_NATIVE_INSPECT_OPTIONS")) : json::object()},
                                     {"settings", native_settings}}}};
         if (const char* trace = std::getenv("TEST_NATIVE_INSPECT_PHASE_TRACE")) {
             if (std::strcmp(trace, "missing") == 0) report["engine"].erase("step_phase_trace");

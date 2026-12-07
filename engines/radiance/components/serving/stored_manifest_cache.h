@@ -20,9 +20,13 @@ struct StaticResolutionInputs {
     nlohmann::json ordered_devices;         // BDF, architecture, ordinal, total VRAM; no free/claimable room
     std::string model_digest; // model_stat_identity(): path, size and mtime
     std::string power_profile;
+    nlohmann::json native_options = nlohmann::json::object(); // native YAML: stated option -> value text, plan-neutral ones removed
     nlohmann::json defaults = nlohmann::json::object(); // schema_defaults(): members at these do not count as inputs
     std::map<std::string, std::string> file_digests; // role -> content identity (never a path): config, site, calibration, heat, lab evidence
 };
+
+// The options a native YAML states that decide the plan: every stated option but the plan-neutral ones (native_plan_neutral.h).
+nlohmann::json plan_native_options(const std::map<std::string, std::string>& stated);
 
 // A model is identified by its canonical path, size and mtime. The bytes are never read, so starting
 // costs nothing however large it is; a model replaced in place with the same size and mtime is not noticed

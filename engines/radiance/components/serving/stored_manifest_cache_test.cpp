@@ -190,6 +190,34 @@ int main() {
             s.effective_values[section] = {{"x", 1}};
             changed(section);
         }
+        // A native YAML's own stated options: the vision tower and anything else the resolver does not project. The plan
+        // sequence of one config: tower on (measure), unchanged (reuse), tower off (re-measure), unchanged, on again.
+        {
+            const auto key_for = [&](std::map<std::string, std::string> stated) {
+                auto k = base_with_model();
+                k.native_options = ss::plan_native_options(stated);
+                return ss::static_resolution_key(k);
+            };
+            const std::map<std::string, std::string> enabled = {{"--max-model-len", "65536"}, {"--temp", "0.7"}};
+            auto disabled = enabled;
+            disabled["--mm-max-patches"] = "0";
+            const std::string on = key_for(enabled), off = key_for(disabled);
+            expect(on != off, "stating mm-max-patches 0 changes the key");
+            expect(key_for(enabled) == on && key_for(disabled) == off, "start 2 and 4: an unchanged config reuses");
+            expect(key_for(enabled) == on, "start 5: re-enabling finds the first plan again");
+            auto sampled = disabled;
+            sampled["--temp"] = "0.2";
+            sampled["--top-p"] = "0.9";
+            sampled["--port"] = "9";
+            sampled["--model"] = "/elsewhere/model.rad";
+            expect(key_for(sampled) == off, "sampling, listener and model path are plan-neutral");
+            auto vision = enabled;
+            vision["--vision-tower-placement"] = "host";
+            expect(key_for(vision) != on, "the tower placement is keyed");
+            auto unknown = enabled;
+            unknown["--some-future-option"] = "1";
+            expect(key_for(unknown) != on, "an unclassified option is keyed (fail-safe)");
+        }
         s.effective_values["memory"]["helper_budgets_mib"] = {14000};
         changed("helper budgets");
         s.effective_values["memory"]["host_pool_mib"] = 16384;

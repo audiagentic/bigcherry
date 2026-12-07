@@ -267,7 +267,7 @@ int main() {
     ::close(sealed_fd);
     check(result && *result == 0, "sealed native config inspection failed");
     const Json report = Json::parse(output.str());
-    check(report.at("protocol") == "bigcherry.native-fleet-inspect/v3" &&
+    check(report.at("protocol") == "bigcherry.native-fleet-inspect/v4" &&
               report.at("snapshot").at("sha256") == inspected_field.at("sha256") &&
               report.at("snapshot").at("resolution_root") == execution_root.string() &&
               report.at("engine").at("step_phase_trace").is_boolean() &&
@@ -281,6 +281,9 @@ int main() {
               report.at("engine").at("tuning").at("busy_prefill_chunk") == "512" &&
               report.at("engine").at("tuning").at("state_cache_dtype") == "f16" &&
               report.at("engine").at("tuning").at("tp_wire_min_kb") == 256 &&
+              // the options the YAML states, as the engine shows them: a stated one is there, an unstated one is not
+              report.at("engine").at("options").is_object() && report.at("engine").at("options").contains("--attn-prefill-fp8") &&
+              !report.at("engine").at("options").contains("--tune-pin") &&
               report.at("engine").at("scheduler") == Json({
                   {"interleave_authored", false}, {"interleave_steps", 0}, {"interleave_share", nullptr},
                   {"mixed_step_target_ms", 17}, {"mixed_step_target_authored", true},
