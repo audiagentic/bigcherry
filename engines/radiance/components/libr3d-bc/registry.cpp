@@ -110,7 +110,17 @@ int bc_i8a8_row_count();
 const RadKernelInfo* bc_i8a8_row_at(int);
 int bc_i8a8_chain(const RadKernelInfo*);
 int bc_i8a8_concurrent(const RadKernelInfo*);
+// fp8a8_rows.cpp: the libr4d block-scaled E4M3 GEMM rows (RCS29 S06).
+int bc_fp8a8_row_count();
+const RadKernelInfo* bc_fp8a8_row_at(int);
+int bc_fp8a8_concurrent(const RadKernelInfo*);
+int bc_fp8a8_chain(const RadKernelInfo*);
 constexpr int kOwnRows = 4;
+// The rows moved from libr4d, after the four own rows: the int8 GEMM rows, then the E4M3 GEMM rows.
+const RadKernelInfo* moved_row_at(int j) {
+    const int n8 = bc_i8a8_row_count();
+    return j < n8 ? bc_i8a8_row_at(j) : bc_fp8a8_row_at(j - n8);
+}
 
 // Expose only the plugin ABI; the source-included r3dh_* functions remain
 // internal, including the original native tiled launcher used by kRow.
@@ -126,17 +136,20 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
 }
 extern "C" int rad_kernel_schema_count(void) { return 0; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
-extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count(); }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : bc_i8a8_row_at(i - kOwnRows); }
+extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count(); }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
 // operands and its scratch): the logits head and the int8 GEMM rows. The older rows (the IQ8R halo tile, the E4M3 quantiser, hc_read) answer
 // 0 as before, since they are served in production already and a change needs its own measurement (S13 checklist: compare every row's
 // concurrent and chain answer with the libr3 row it replaces). Chain: only the rows whose libr4d launch emits chained kernel forms
-// (i8a8_rows.cpp); upstream's logits head has none, so it answers 0 where libr3's libr4d row answered 2.
+// (i8a8_rows.cpp, fp8a8_rows.cpp); upstream's logits head has none, so it answers 0 where libr3's libr4d row answered 2.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return k && (k == &kLogitsI8Row || bc_i8a8_concurrent(k)) ? 1 : 0;
+    return k && (k == &kLogitsI8Row || bc_i8a8_concurrent(k) || bc_fp8a8_concurrent(k)) ? 1 : 0;
 }
 extern "C" int rad_kernel_collective(int) { return 0; }
-extern "C" int rad_kernel_chain(int i) { return bc_i8a8_chain(rad_kernel_at(i)); }
+extern "C" int rad_kernel_chain(int i) {
+    const RadKernelInfo* k = rad_kernel_at(i);
+    return bc_i8a8_chain(k) ? 2 : bc_fp8a8_chain(k);
+}
 #pragma GCC visibility pop
