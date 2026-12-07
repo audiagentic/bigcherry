@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
 from argparse import Namespace
 
 from ..core import paths
@@ -22,6 +23,28 @@ def _run(
 ) -> subprocess.CompletedProcess[str]:
     """Run one source CLI subprocess, preserving the legacy contract."""
     return subprocess.run(args, cwd=cwd, text=True, check=check)
+
+
+# A remote git operation that fails (a gateway error, a dropped connection) is retried a few times with a growing wait:
+# the hosted upstream mirror answers 5xx now and then, which must not fail a whole pull or a CI job. Local failures and
+# the last attempt's failure still raise.
+NETWORK_ATTEMPTS = 4
+NETWORK_BACKOFF_SECONDS = 5
+
+
+def _run_network(args: list[str], cwd=None) -> subprocess.CompletedProcess[str]:
+    """`_run` for a git command that talks to the remote: retried on failure, the final failure raised."""
+    for attempt in range(1, NETWORK_ATTEMPTS + 1):
+        try:
+            return _run(args, cwd=cwd)
+        except subprocess.CalledProcessError as exc:
+            if attempt == NETWORK_ATTEMPTS:
+                raise
+            wait = NETWORK_BACKOFF_SECONDS * attempt
+            print(f"git {args[1] if len(args) > 1 else ''} failed (exit {exc.returncode}); retry {attempt}/{NETWORK_ATTEMPTS - 1} in {wait}s",
+                  file=sys.stderr)
+            time.sleep(wait)
+    raise AssertionError("unreachable")
 
 
 def cmd_audit(args: Namespace) -> int:
@@ -134,7 +157,7 @@ def cmd_pull(args: Namespace) -> int:
         root.parent.mkdir(parents=True, exist_ok=True)
         print(f"cloning {context.upstream_url} -> {root}")
         depth = [] if args.full else ["--depth", "1"]
-        _run(["git", "clone", *depth, context.upstream_url, str(root)])
+        _run_network(["git", "clone", *depth, context.upstream_url, str(root)])
         # Upstream is LF throughout. Letting git rewrite line endings in the
         # working tree would make every generated diff unreviewable.
         _run(["git", "-C", str(root), "config", "core.autocrlf", "false"])
@@ -157,7 +180,7 @@ def cmd_pull(args: Namespace) -> int:
         if not args.full:
             fetch += ["--depth", "1"]
         fetch += ["origin", ref or "HEAD"]
-        _run(fetch)
+        _run_network(fetch)
 
     checkout_target = ref
     if ref:
