@@ -72,10 +72,10 @@ enum MoeStatus : int {
 namespace r3::moe_backend {
 
 constexpr uint32_t kW4Group = 64;
-// IQR-V4 (the container's `tcq` quantiser): per matrix [rows, cols], five planes -- u4 codes (rows*cols/2), an f32 scale a row, the trellis table
-// (1 << tcq bytes, tcq = MoeWeightDesc::layout_id, 16 in every shipped container), the 8-byte `trellis.mad` word, and one byte a 32 columns of row-group
-// side data. Measured against Qwen4-35B-A3B's container: gate+up [1024, 2048] 1,118,280 bytes, down [2048, 512] 598,040.
-constexpr uint32_t kIqrColumnGroup = 32;
+// IQR-V4 (the container's `tcq` quantiser): per matrix [rows, cols], five planes -- `codes` u4 (rows*cols/2), `scale` f32 a row, `trellis` (a table of
+// 1 << tcq bytes, tcq = MoeWeightDesc::layout_id, 16 in every shipped container), `trellis.mad` (two u32 words) and `scale.col` (an f32 a 128 columns).
+// Measured against Qwen4-35B-A3B's container: gate+up [1024, 2048] 1,118,280 bytes, down [2048, 512] 598,040.
+constexpr uint32_t kIqrColumnGroup = 128;
 constexpr uint32_t kIqrMadBytes = 8;
 constexpr uint32_t kIqrTableBitsMin = 8, kIqrTableBitsMax = 24;
 
@@ -128,9 +128,9 @@ inline int64_t matrix_bytes(const MoeWeightDesc& w, uint64_t rows, uint64_t cols
             codes = n / 2;
             uint64_t side = 0;
             if (!mul_ok(rows, 4, &scales)) return MOE_OVERFLOW;
-            // table + mad + side data, charged with the scales: they are not per-element planes
+            // the table, `trellis.mad` and `scale.col` are charged with the scales: they are not per-element planes
             if (!add_ok(scales, 1ull << w.layout_id, &scales) || !add_ok(scales, kIqrMadBytes, &scales)) return MOE_OVERFLOW;
-            side = cols / kIqrColumnGroup;
+            side = 4ull * (cols / kIqrColumnGroup);
             if (!add_ok(scales, side, &scales)) return MOE_OVERFLOW;
             break;
         }
