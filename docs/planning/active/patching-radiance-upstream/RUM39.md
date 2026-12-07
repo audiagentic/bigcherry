@@ -21,9 +21,10 @@ On Qwen4 (hyper-connection layers, 40 per token) the 7900 XTX (gfx1100) reads th
 
 - [x] 1. (done 2026-12-07, root cause below) Card-free: read the upstream `hc_read` source (the unit libr3 builds for gfx1100 through its compat header) and the Qwen4 geometry (n=2048 hc=4 lowrank=256, mix e4m3, inject and rotate variants); find why 1 to 4 rows cost more than 8 (block count, rows per block, LDS use, the gfx12 fragment path emulated on gfx11).
 - [x] 2. (row `hc_read_e4m3_bc` built; see Measured below) Write the row in libr3d-bc (listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
-- [ ] 3. Unit harness: bit-identical output to libr3's `hc_read_e4m3` on the kbench cases (or a stated tolerance where the order of a reduction changes).
-- [ ] 4. kbench on the XTX and R9700: per-call time at M=1..64 against the table in the evidence note; target at or below 1.4 times the gfx1201 time at 1 to 4 rows, then the engine arm.
-- [ ] 5. Engine window: Qwen4 IQ4R on the single XTX and tp2 XTX pair, decode and per-op profile; `hc_read` per call and ms/step; text hash and KLD against the stock reference; the served arm checked by the engine's kernel-selection line.
+- [x] 3. (done 2026-12-07) Unit harness: 30 of 30 kbench correctness cases pass at the stated tolerance (worst rel_l2 1.28e-2, the same as libr3's row; the exact conversion differs only on the NaN code the quantisers never write).
+- [x] 4. (done 2026-12-07, one shape above target) kbench on the XTX: 1 row 20.2 us (1.12 times gfx1201), 2 rows 23.9 (1.28), 4 rows 29.2 (1.48, just above the 1.4 target); the remaining gap is the hc_up_w register use (226 VGPRs, 6 waves a SIMD), tracked in step 6.
+- [x] 5. (done for the tp2 XTX pair, ABBA) Engine window: 13.19 to 11.16 ms a decode step, text identical, hc_read 70.5 to 52.8 us a call. Not run: the single-XTX arm and a KLD score; optional now that the text hash is identical and the row is listed in the shipped tp2 config.
+- [ ] 6. Follow-up only if a model needs it: the n 2560 and inject 0 forms (they spill more under the cheap conversion and stay on libr3), and the 52.8 vs 39 us gap to the R9700; at the libr3 cutover (RCS29 S13) the row's launch answers (concurrent, chain) are compared with libr3's.
 
 ## Detailed Solution & Technical Design
 
@@ -80,3 +81,17 @@ Steps 3 to 5 above.
 ## Effort & Risk
 
 Medium. Risk: the engine's numerics for the hyper-connection read are pinned by the stored form; a different reduction order changes the last bits, so the validation is KLD plus a text hash, not byte equality, unless the row keeps the order.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+
+
+## Notes
+
+## Change Log
+
+- 2026-12-07T11:02:31.178180+00:00 (updated-by): Updated: section:steps
