@@ -45,7 +45,7 @@ The twelve `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: int8, E4
 (`BC_LIBR3_NATIVE`, `O_R3NATIVE`, both defined in `shim/bc_attn_native.h`, owner rad0051; the r3_-named helpers those headers call are
 `shim/bc_gfx11_attn.h`), plus the launch-site blocks of `native/r4d_attn_paged_h256_gqa6.hip.rw`: the native or the original instantiation is chosen
 per launch from the `attn_native` serving setting (`bc_engine_settings_snapshot()`, the plugin's one accessor call). No owned launcher replaces them:
-the choice is inside the static `prefill_launch` template, which also owns the geometry, the split count, `CHK()` and `prefill_combine()`. The E4M3 cache is read through `shim/bc_attn_fp8_f16.h`: a dispatcher over libr4d's unchanged `r4d_dt16.h` (the upstream template renamed while the header is included), direct E4M3-to-f16 for `DT16<1>` through `bcg_e4m3_f16.h` (our copy of libr3's conversion until libr3 goes). Device code of all 123 kernels of the unit (prefill and decode) and the host code of every entry point match libr3's build of the same unit. `r4d_cfg_split` is `r4d_cfg.cpp`. Exit: RUM42 steps 2 and 3.
+the choice is inside the static `prefill_launch` template, which also owns the geometry, the split count, `CHK()` and `prefill_combine()`. The E4M3 cache is read through `shim/bc_attn_fp8_f16.h`: libr4d's unchanged `r4d_dt16.h` plus an explicit specialisation of `fp8x8_to_16x4w<DT16<1>>`, the direct E4M3-to-f16 conversion of `bcg_e4m3_f16.h` (our copy of libr3's conversion until libr3 goes). Device code of all 123 kernels of the unit (prefill and decode) and the host code of every entry point match libr3's build of the same unit. `r4d_cfg_split` is `r4d_cfg.cpp`. Exit: RUM42 steps 2 and 3.
 
 
 ## Detail

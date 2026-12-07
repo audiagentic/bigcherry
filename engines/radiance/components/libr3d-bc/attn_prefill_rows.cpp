@@ -1,7 +1,7 @@
 // The paged-prefill attention rows for every cache layout of libr4d's unit r4d_attn_paged_h256_gqa6 (built in units/attn.hip: libr4d's text through the shim, with the
 // transitional launch-site block of native/r4d_attn_paged_h256_gqa6.hip.rw), served from here instead of libr3 (RCS29 S08a). Priority, constraints,
 // launchers, scratch hooks and operand shape are libr4d's, row for row; concurrent 1 is libr4d's answer (these rows are not in its chain list).
-// The E4M3 rows read the cache through the DT16<1> conversion, which libr3 rewrites; here shim/bc_attn_fp8_f16.h supplies the same conversion as a dispatcher
+// The E4M3 rows read the cache through the DT16<1> conversion, which libr3 rewrites; here shim/bc_attn_fp8_f16.h supplies the same conversion as an explicit specialisation
 // over the unchanged upstream header (no rewrite), and the compiled kernels are byte-identical to libr3's (RCS29 S08b).
 // tools/tests/release/test_attn_prefill_in_libr3d_bc.py compares this table with libr4d's descriptors after macro expansion, field by field.
 #include "rad_abi.h"
