@@ -99,6 +99,29 @@ jobs:
           PYTHONPATH: tools
         run: python -m unittest tools.tests.cli.test_slice_lab -v
 
+      # The upstream host answers 5xx or not at all now and then. The release build already caches a bare clone of it
+      # per run; restore the newest and seed the vendor checkout from it when it holds the pin, so the pull below
+      # needs the network only for a pin the cache has not seen.
+      - name: Restore the cached upstream Radiance clone
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/bigcherry/work/upstream
+          key: radiance-upstream-${{ github.run_id }}
+          restore-keys: |
+            radiance-upstream-
+
+      - name: Seed the vendor checkout from the cached clone
+        shell: bash
+        run: |
+          mirror="$HOME/bigcherry/work/upstream/radiance.git"
+          pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1)
+          if [ -d "$mirror" ] && git -C "$mirror" cat-file -e "$pin^{commit}" 2>/dev/null; then
+            git clone --quiet "$mirror" vendor/radiance
+            echo "seeded vendor/radiance from the cached clone at $pin"
+          else
+            echo "no cached clone holds $pin; the pull below clones from the upstream host"
+          fi
+
       - name: Prepare pinned Radiance source
         env:
           PYTHONPATH: tools
