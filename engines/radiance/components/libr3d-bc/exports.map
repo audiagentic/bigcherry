@@ -10,6 +10,7 @@ LIBR3D_BC_1 {
         rad_kernel_concurrent;
         rad_kernel_collective;
         rad_kernel_chain;
+        rad_plugin_freed;
     local:
         *;
 };

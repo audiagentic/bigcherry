@@ -18,11 +18,11 @@ architectures.
 
 - `origins.toml` names each owned unit's upstream path, the commit it was taken from and the last commit integrated;
   `pin-triage` reports a drift of that path as `candidate` (changed upstream) or `blocked` (path or commit missing).
-- Rows reuse the base's layout, relayout and shape hooks through the loaded base library (libr4d.so, else libr3.so), so the stored
+- Rows use libr4d's own layout, relayout and shape host code compiled into this plugin (no lookup in another library; the 8-bit GEMM's split-K helpers are `bc_8a8_host.cpp`, S03b), so the stored
   bytes are unchanged and a layout the base refuses is refused here (the row cannot shadow another weight form).
 - A launch the owned kernel declines is handed back to the base's own launch function.
 - Second unit (S3b): the vocabulary-weighted head, `bc_iqr_vocab.hip` (row `bc_logits_gemm_vocab_iqr`): libr3's nine rewrite blocks
-  are inlined under `#if defined(__gfx1100__)` with the origin's text in the `#else`, and libr3's `r3_compat.h` is included for the gfx1100
+  are inlined under `#if defined(__gfx1100__)` with the origin's text in the `#else`, and `engines/radiance/shim/bc_gfx11_i8.h` is included for the gfx1100
   device pass. The scratch hook is the unit's own (it lived in the unit libr3 no longer builds). A tile block none of whose
   rows has an id in the rank's share (the id -1 padding of a head cut for uneven shares) returns before decoding
   (docs/evidence/2026-11-29-iqr-vocab-padding-skip).

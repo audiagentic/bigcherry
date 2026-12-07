@@ -6,8 +6,8 @@
 // declines is declined by the base too (the same forms, the same source), so nothing is handed back.
 //
 // One plugin, both architectures: the device code is built for gfx1100 and gfx1201 and the runtime picks the code object of
-// the card the launch runs on. Still read from the base library of the card (libr4d.so for RDNA4, libr3.so for RDNA3): the 8-bit
-// GEMM's split-K counter and narrow-tile geometry helpers (r4d_8a8_*), until the i8a8 unit moves (RCS29 S06).
+// the card the launch runs on. The 8-bit GEMM's split-K counter and narrow-tile geometry helpers are compiled here too (bc_8a8_host.cpp):
+// nothing is looked up in another library.
 //
 // embed_lookup_iqr (bc_iqr_embed.hip): the embedding gather over an IQR table.
 // logits_gemm_vocab_iqr (bc_iqr_vocab.hip): the vocabulary-weighted IQR head.
@@ -18,13 +18,10 @@
 
 #include <hip/hip_runtime_api.h>
 
-#include <dlfcn.h>
-#include <link.h>
 #include <cstdio>
 #include <cstring>
 #include <map>
 #include <mutex>
-#include <string>
 
 extern "C" int bc_rad_embed_lookup_iqr(const RadArgs* a, RadStream s);   // bc_iqr_embed.hip
 extern "C" int bc_rad_logits_gemm_vocab(const RadArgs* a, RadStream s);   // bc_iqr_vocab.hip
@@ -42,103 +39,15 @@ __attribute__((visibility("hidden"))) const void** r4d_dispatch_log = nullptr;
 __attribute__((visibility("hidden"))) int           r4d_dispatch_cap = 0;
 __attribute__((visibility("hidden"))) int           r4d_dispatch_n   = 0;
 
-/* What the owned GEMM source asks of the base's fp8a8 unit (bc_iqr_gemm.hip declares them): the split-K counter block, and the narrow
- * tile's geometry rule (host functions, the same text in libr3 and libr4d; the base of the card the call runs on answers). */
+/* What the owned GEMM source asks of the host (bc_iqr_gemm.hip declares them; bc_8a8_host.cpp defines the 8-bit GEMM's split-K counter and
+ * narrow-tile geometry): and the card family, from the device the call runs on. */
 bool bc_card_is_gfx11();
-unsigned int* bc_8a8_split_ctr(RadStream s, const void* out);
-uint32_t bc_8a8_narrow_mw(uint32_t n, uint32_t m);
-uint32_t bc_8a8_narrow_ksplit(uint32_t N, uint32_t K, uint32_t M, uint32_t* ck, uint32_t target);
-namespace {
-unsigned int* bc_8a8_split_ctr_impl(RadStream s, const void* out);
-uint32_t narrow_mw_impl(uint32_t n, uint32_t m);
-uint32_t narrow_ksplit_impl(uint32_t N, uint32_t K, uint32_t M, uint32_t* ck, uint32_t target);
-}
 namespace {
 int card_family();
 }
 bool bc_card_is_gfx11() { return card_family() == 11; }
-unsigned int* bc_8a8_split_ctr(RadStream s, const void* out) { return bc_8a8_split_ctr_impl(s, out); }
-uint32_t bc_8a8_narrow_mw(uint32_t n, uint32_t m) { return narrow_mw_impl(n, m); }
-uint32_t bc_8a8_narrow_ksplit(uint32_t N, uint32_t K, uint32_t M, uint32_t* ck, uint32_t target) { return narrow_ksplit_impl(N, K, M, ck, target); }
 
 namespace {
-
-/* One base library's exported entry points. */
-struct Lib {
-    unsigned int* (*split_ctr)(void*, const void*) = nullptr;   // r4d_8a8_split_ctr, C++ linkage
-    uint32_t (*narrow_mw)(uint32_t, uint32_t) = nullptr;        // r4d_8a8_narrow_mw
-    uint32_t (*narrow_ksplit)(uint32_t, uint32_t, uint32_t, uint32_t*, uint32_t) = nullptr;   // r4d_8a8_narrow_ksplit
-};
-
-struct Found {
-    std::string r4d, r3;
-};
-
-int find_loaded(struct dl_phdr_info* info, size_t, void* out) {
-    const char* n = info->dlpi_name;
-    if (!n || !*n) return 0;
-    const char* b = std::strrchr(n, '/');
-    const char* base = b ? b + 1 : n;
-    Found* f = static_cast<Found*>(out);
-    if (!std::strcmp(base, "libr4d.so")) f->r4d = n;
-    else if (!std::strcmp(base, "libr3.so")) f->r3 = n;
-    return 0;
-}
-
-/* The entry points of the copy of `file` the engine already loaded (`loaded` is its path, from the loaded objects), else of the
- * one beside this plugin. Empty (all null) when there is none. */
-Lib open_lib(const std::string& loaded, const char* file) {
-    Lib x;
-    std::string path = loaded;
-    if (path.empty()) {
-        Dl_info di{};
-        if (dladdr((const void*)&find_loaded, &di) && di.dli_fname) {
-            path = di.dli_fname;
-            const size_t s = path.rfind('/');
-            path = s == std::string::npos ? std::string() : path.substr(0, s + 1);
-        }
-        path += file;
-    }
-    void* h = dlopen(path.c_str(), RTLD_NOW | RTLD_NOLOAD);
-    if (!h && loaded.empty()) h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);   // not loaded by the engine: only a test setup gets here
-    if (!h) return x;
-    x.split_ctr = (unsigned int* (*)(void*, const void*))dlsym(h, "_Z17r4d_8a8_split_ctrPvPKv");
-    x.narrow_mw = (uint32_t (*)(uint32_t, uint32_t))dlsym(h, "_Z17r4d_8a8_narrow_mwjj");
-    x.narrow_ksplit = (uint32_t (*)(uint32_t, uint32_t, uint32_t, uint32_t*, uint32_t))dlsym(h, "_Z21r4d_8a8_narrow_ksplitjjjPjj");
-    return x;
-}
-
-struct Bases {
-    Lib r4d, r3;
-    bool ok = false;
-};
-
-/* The base libraries. A failed resolution is not kept: the next call tries again (the hooks are called only after every plugin
- * is loaded, so it normally succeeds the first time). */
-const Bases& bases() {
-    static std::mutex m;
-    static Bases cached;
-    std::lock_guard<std::mutex> lock(m);
-    if (cached.ok) return cached;
-    Found f;
-    dl_iterate_phdr(find_loaded, &f);
-    Bases b;
-    b.r4d = open_lib(f.r4d, "libr4d.so");
-    b.r3 = open_lib(f.r3, "libr3.so");
-    b.ok = b.r4d.split_ctr || b.r3.split_ctr;
-    if (!b.ok) {
-        static bool told = false;
-        if (!told) {
-            told = true;
-            std::fprintf(stderr, "libbciqr: no base kernel library (libr4d.so or libr3.so) with the 8-bit GEMM helpers is loaded\n");
-        }
-        static Bases failed;
-        failed = b;
-        return failed;
-    }
-    cached = b;
-    return cached;
-}
 
 /* The architecture of the card this call runs on: "gfx12*" is RDNA4, "gfx11*" RDNA3; cached per device. */
 int card_family() {
@@ -156,52 +65,7 @@ int card_family() {
     return it->second;
 }
 
-/* The base of the card the call runs on: libr4d for RDNA4, libr3 for RDNA3 (the other library's device code would not run there);
- * null for any other card. */
-const Lib* base_for_card() {
-    const int f = card_family();
-    const Bases& b = bases();
-    return f == 12 ? &b.r4d : f == 11 ? &b.r3 : nullptr;
-}
-
-/* The split-K counter block of the base on this card: the base keys it on the output buffer's lifetime, so the overlay asks for the
- * same one instead of keeping a second pool. Called by the owned GEMM source (bc_8a8_split_ctr). */
-unsigned int* bc_8a8_split_ctr_impl(RadStream s, const void* out) {
-    const Lib* l = base_for_card();
-    return l->split_ctr(s, out);
-}
-
-uint32_t narrow_mw_impl(uint32_t n, uint32_t m) {
-    const Lib* l = base_for_card();
-    return l->narrow_mw(n, m);   // gemm_helpers() was true before the launch
-}
-uint32_t narrow_ksplit_impl(uint32_t N, uint32_t K, uint32_t M, uint32_t* ck, uint32_t target) {
-    const Lib* l = base_for_card();
-    return l->narrow_ksplit(N, K, M, ck, target);
-}
-
-/* The helpers the owned GEMM source asks of the base's fp8a8 unit (split-K counters, the narrow tile's geometry) must exist for the card
- * before a launch is accepted: without them the launch declines (no GPU work done), it never guesses a geometry. */
-bool gemm_helpers() {
-    const Lib* l = base_for_card();
-    return l && l->split_ctr && l->narrow_mw && l->narrow_ksplit;
-}
-/* No handing back to the base: the owned source is the base's own code, so a form it declines the base declines too (libr3 does not
- * build the unit at all). */
-template <int (*Owned)(const RadArgs*, RadStream)>
-int gemm_launch(const RadArgs* a, RadStream s) {
-    return gemm_helpers() ? Owned(a, s) : RAD_E_UNSUPPORTED;
-}
-template <int64_t (*Owned)(const RadArgs*)>
-int64_t gemm_scratch(const RadArgs* a) {
-    return gemm_helpers() ? Owned(a) : -1;   // the scratch size asks the helpers too
-}
-int layout_gemm(const RadParam* p, int n_p, int op, const RadEncoding* e, const int* sel, const RadTensor* pl, int n_pl,
-                RadLayout* out) {
-    const Bases& b = bases();
-    const bool helpers = (b.r4d.split_ctr && b.r4d.narrow_mw && b.r4d.narrow_ksplit) || (b.r3.split_ctr && b.r3.narrow_mw && b.r3.narrow_ksplit);
-    return helpers ? r4d_rad_layout_iqr(p, n_p, op, e, sel, pl, n_pl, out) : RAD_E_DTYPE;   // refuse, never accept, without the base's split-K helpers
-}
+/* The layout hooks are libr4d's own host code (r4d_iqr_layout.cpp), compiled here. */
 int relayout_gemm(const RadParam* p, int n_p, int op, const RadEncoding* e, const int* sel, const RadTensor* pl, int n_pl,
                   void* dst, int64_t dst_bytes) {
     return r4d_rad_relayout_iqr(p, n_p, op, e, sel, pl, n_pl, dst, dst_bytes);
@@ -284,7 +148,7 @@ const RadKernelInfo kRows[] = {
       "M <= 64; K a multiple of 256; N a multiple of 16, and of a trellis's run; otherwise as libr4d's gemm_iqr_nt_m64",
       "as libr4d's gemm_iqr_nt_m64, bit for bit",
       RAD_DOMAIN_DEVICE, 90, kGemmM64, (int)(sizeof(kGemmM64) / sizeof(kGemmM64[0])), nullptr, 0, nullptr,
-      nullptr, nullptr, gemm_launch<bc_rad_gemm_iqr_m64>, gemm_scratch<bc_rad_gemm_iqr_m64_scratch>, layout_gemm, relayout_gemm,
+      nullptr, nullptr, bc_rad_gemm_iqr_m64, bc_rad_gemm_iqr_m64_scratch, r4d_rad_layout_iqr, relayout_gemm,
       nullptr, unrelayout_gemm, nullptr },
     { "bc_gemm_iqr_gated", "gemm_nt_q_gated", "gemm",
       "gemm_iqr_nt_m64's GEMV and 16-token tile over a gate_up weight with the gated rotate-and-quantise pass in the epilogue "
@@ -292,14 +156,14 @@ const RadKernelInfo kRows[] = {
       "M <= 16; K a multiple of 256; N a multiple of 256; act silu; otherwise as libr4d's gemm_iqr_gated",
       "as libr4d's gemm_iqr_gated, byte-identical to gemm_iqr_nt_m64 followed by gated_had_quant_i8g",
       RAD_DOMAIN_DEVICE, 80, kGemmGated, (int)(sizeof(kGemmGated) / sizeof(kGemmGated[0])), nullptr, 0, nullptr,
-      nullptr, nullptr, gemm_launch<bc_rad_gemm_iqr_gated>, gemm_scratch<bc_rad_gemm_iqr_gated_scratch>, layout_gemm,
+      nullptr, nullptr, bc_rad_gemm_iqr_gated, bc_rad_gemm_iqr_gated_scratch, r4d_rad_layout_iqr,
       relayout_gemm, nullptr, unrelayout_gemm, fuse_gated },
     { "bc_gemm_iqr_tiled", "gemm_nt_q", "gemm",
       "the prefill GEMM over an IQR weight (RCS23 S3c): the single-band fused tile up to 128 rows, the decoded-plane route above",
       "any M; K a multiple of 256 and N of 128; otherwise as libr4d's gemm_iqr_tiled",
       "as libr4d's gemm_iqr_tiled, through the int8 prefill tile's arithmetic and output bytes",
       RAD_DOMAIN_DEVICE, 70, kGemmTiled, (int)(sizeof(kGemmTiled) / sizeof(kGemmTiled[0])), nullptr, 0, nullptr,
-      nullptr, nullptr, gemm_launch<bc_rad_gemm_iqr_tiled>, gemm_scratch<bc_rad_gemm_iqr_tiled_scratch>, layout_gemm,
+      nullptr, nullptr, bc_rad_gemm_iqr_tiled, bc_rad_gemm_iqr_tiled_scratch, r4d_rad_layout_iqr,
       relayout_gemm, nullptr, unrelayout_gemm, nullptr },
 };
 

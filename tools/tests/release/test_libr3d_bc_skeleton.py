@@ -16,7 +16,7 @@ SO = Path(os.environ.get("RUM32_LIBR3D_BC_SO",
 ABI_EXPORTS = {
     "rad_plugin_abi_version", "rad_plugin_abi_layout", "rad_plugin_info",
     "rad_kernel_schema_count", "rad_kernel_schema_at", "rad_kernel_count",
-    "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_collective",
+    "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_collective", "rad_plugin_freed",
     "rad_kernel_chain",
 }
 

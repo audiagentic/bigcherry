@@ -4,6 +4,7 @@ import unittest
 from bigcherry.core import paths
 
 COMP = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
+SHIM = paths.REPO_ROOT / "engines" / "radiance" / "shim"
 
 
 class Libr3dBcStandalone(unittest.TestCase):
@@ -13,10 +14,10 @@ class Libr3dBcStandalone(unittest.TestCase):
             self.assertNotIn("../libr3/", text, name)
             self.assertNotIn("../libr3\"", text, name)
             self.assertNotIn("r3_compat.h\"", text, name)
-        self.assertTrue((COMP / "bc_gfx11_compat.h").is_file())
+        self.assertTrue((SHIM / "bc_gfx11_compat.h").is_file())
 
     def test_shim_stays_small_and_owned(self):
-        lines = (COMP / "bc_gfx11_compat.h").read_text(encoding="utf-8").splitlines()
+        lines = (SHIM / "bc_gfx11_compat.h").read_text(encoding="utf-8").splitlines()
         self.assertLess(len(lines), 300)
         self.assertFalse([l for l in lines if "r3_" in l or "R3_" in l])
 

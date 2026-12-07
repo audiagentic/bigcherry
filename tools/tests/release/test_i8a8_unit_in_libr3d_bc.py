@@ -61,7 +61,8 @@ class I8A8InBc(unittest.TestCase):
         self.assertIn("../../rewrite/r3_rewrite.py", cmake)
         self.assertNotIn("../libr3", cmake)
         self.assertIn("bc_gfx11_i8.h", cmake)
-        self.assertLess(len((BC / "bc_gfx11_i8.h").read_text(encoding="utf-8").splitlines()), 300)
+        self.assertIn("visibility push(default)", cmake)   # rad_plugin_freed of r4d_keyed.hip must be exported
+        self.assertLess(len((COMPS.parent / "shim" / "bc_gfx11_i8.h").read_text(encoding="utf-8").splitlines()), 300)
 
 
 if __name__ == "__main__":

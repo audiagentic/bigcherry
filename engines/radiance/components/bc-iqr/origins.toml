@@ -51,3 +51,17 @@ strategy = "extracted-family"
 base-rows = []
 overlay-rows = []
 architectures = ["gfx1100", "gfx1201"]
+
+# The host rules the owned GEMM asks of the int8 unit (the narrow tile's wave count, its split-K rule, the finisher's counters): extracted
+# from r4d_gemm_i8a8.hip so nothing is read from another library (RCS29 S03b). Not owned whole: the unit itself is built by libr3d-bc.
+# The R4D_F8_MWLOG log and the selftest's split-waves pin are left out. Reviewed structurally at a bump.
+[[unit]]
+name = "r4d_8a8_host_helpers"
+upstream-path = "libr4d/r4d_gemm_i8a8.hip"
+owned-source = "bc_8a8_host.cpp"
+base-commit = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
+last-integrated = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
+strategy = "extracted-family"
+base-rows = []
+overlay-rows = []
+architectures = ["gfx1100", "gfx1201"]
