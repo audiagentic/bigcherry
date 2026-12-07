@@ -8,6 +8,7 @@ import difflib
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -221,8 +222,13 @@ MUTATIONS = {
 
 
 
+def host_cxx():
+    """The host C++ compiler: BC_HOST_CXX (the component test sets it to CMake's compiler), else the first of c++, g++, clang++ on PATH."""
+    return os.environ.get("BC_HOST_CXX") or next((c for c in ("c++", "g++", "clang++") if shutil.which(c)), "c++")
+
+
 def preprocess(path, include_dirs):
-    cmd = ["c++", "-E", "-P", "-std=c++17", "-D__HIP_PLATFORM_AMD__", *[f"-I{d}" for d in include_dirs], str(path)]
+    cmd = [host_cxx(), "-E", "-P", "-std=c++17", "-D__HIP_PLATFORM_AMD__", *[f"-I{d}" for d in include_dirs], str(path)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-400:]
     return r.stdout
@@ -388,7 +394,7 @@ def cpp_stubbed(tmp, body, include_dirs, defines=(), source=None):
     stubs = Path(tmp) / "stubs"
     stubs.mkdir(exist_ok=True)
     for _ in range(40):
-        r = subprocess.run(["c++", "-E", "-P", "-x", "c++", "-std=c++17", *[f"-D{d}" for d in defines], "-I", str(stubs), *[f for d in include_dirs for f in ("-I", str(d))], str(src)],
+        r = subprocess.run([host_cxx(), "-E", "-P", "-x", "c++", "-std=c++17", *[f"-D{d}" for d in defines], "-I", str(stubs), *[f for d in include_dirs for f in ("-I", str(d))], str(src)],
                            capture_output=True, text=True)
         if r.returncode == 0:
             return r.stdout

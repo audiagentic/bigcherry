@@ -7,6 +7,7 @@ from pathlib import Path
 
 from bigcherry.core import paths
 
+from tools.tests.release.test_attn_prefill_built_so import _skip_unless
 from tools.tests.release.test_libr3d_bc_had_quant_rows import Row
 
 BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
@@ -21,7 +22,7 @@ class HcReadChain(unittest.TestCase):
         self.assertNotIn("kHadRow", chain)
         self.assertNotIn("kLogitsI8Row", chain)
 
-    @unittest.skipUnless(SO and Path(SO).is_file(), "no built plugin: set BC_LIBR3D_BC_SO to the built libr3d-bc.so")
+    @_skip_unless(SO, "no built plugin: set BC_LIBR3D_BC_SO to the built libr3d-bc.so")
     def test_built_plugin_chains_hc_read_and_no_other_hand_registered_row(self):
         lib = ctypes.CDLL(SO)
         lib.rad_kernel_count.restype = ctypes.c_int

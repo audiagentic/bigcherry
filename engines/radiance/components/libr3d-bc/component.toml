@@ -9,6 +9,9 @@ outputs = ["kernels/libr3d-bc.so"]
 [build]
 configure = { RADIANCE_SRC = "{engine_source}" }
 
+[test]
+targets = ["libr3d_bc_built_plugin_tests"]
+
 [coupling]
 upstream-headers = ["rad_abi.h", "rad_builder.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_hc_bf16.hip", "r4d_shapes.cpp", "r4d_fp8_layout.cpp"]
 upstream-files = [

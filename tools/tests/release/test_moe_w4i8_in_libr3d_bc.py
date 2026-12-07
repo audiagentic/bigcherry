@@ -185,13 +185,13 @@ int main() {
 
 
 class CfgGemm(unittest.TestCase):
-    @unittest.skipUnless(HAVE_SRC and shutil.which("c++"), "libr4d headers or a host compiler not at hand")
+    @unittest.skipUnless(HAVE_SRC and shutil.which(lr.host_cxx()), "libr4d headers or a host compiler not at hand")
     def test_supplied_params_win_and_defaults_are_libr4ds(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:  # /tmp may be noexec
             td = Path(td)
             (td / "t.cpp").write_text(CFG_TEST)
             inc = [f"-I{lr.SRC / 'abi'}", f"-I{lr.SRC / 'libr4d'}", f"-I{lr.SRC / 'kernelcommon'}"]
-            r = subprocess.run(["c++", "-std=c++17", *inc, str(td / "t.cpp"), str(BC / "r4d_cfg.cpp"), "-o", str(td / "t")], capture_output=True, text=True)
+            r = subprocess.run([lr.host_cxx(), "-std=c++17", *inc, str(td / "t.cpp"), str(BC / "r4d_cfg.cpp"), "-o", str(td / "t")], capture_output=True, text=True)
             if r.returncode != 0:
                 self.skipTest("host build of the cfg test failed (headers need a HIP toolchain): " + r.stderr[-200:])
             out = subprocess.run([str(td / "t")], capture_output=True, text=True, check=True).stdout.split("\n")
