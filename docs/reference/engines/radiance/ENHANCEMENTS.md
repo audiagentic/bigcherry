@@ -75,6 +75,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0093_f2s_device_routed_test](../../../../engines/radiance/patches/rad0093_f2s_device_routed_test/SUMMARY.md) | `untested` | Preserves the RUM19 F2s native BF16 external-route device spike as an experimental managed test. No production arithmetic or gather fix is included. |
 | [rad0094_f1c_iq8r_host_test](../../../../engines/radiance/patches/rad0094_f1c_iq8r_host_test/SUMMARY.md) | `untested` | Experimental first F1C cell: native external-route IQ8R quantised host execution on libavx, with independent scalar checks and a derived bound covering scaled-f32 accumulation, grouped BF16-code accumulation and final BF16 rounding. |
 | [rad0095_stream_keepalive](../../../../engines/radiance/patches/rad0095_stream_keepalive/SUMMARY.md) | `untested` | Starts admitted Anthropic messages before queued/prefill work on an Open model, then sends ping events at the existing scheduler.keepalive interval until content begins. OpenAI streams send SSE keepalive comments. |
+| [rad0098_explicit_rank_arch](../../../../engines/radiance/patches/rad0098_explicit_rank_arch/SUMMARY.md) | `untested` | A model that names its ranks (`--rank-devices`, rad0016) is exempt from Radiance 2.6.0's one-architecture tensor-parallel rule at the fleet's four sites; models without an explicit rank list keep it. Mixed XTX/R9700 worlds start again. |
 
 ## Components (9)
 
