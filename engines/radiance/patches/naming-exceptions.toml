@@ -299,17 +299,7 @@ reason = "predates the naming rule"
 
 [[exception]]
 layer = "rewrite:libr3"
-name = "R3N"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
 name = "R3X"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "R3_ACC_ONCE"
 reason = "predates the naming rule"
 
 [[exception]]
