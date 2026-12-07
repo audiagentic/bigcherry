@@ -32,6 +32,9 @@ Rule: Radiance extensions and plugins first; the helper runs the engine's blocks
 - [x] 10. Keep RUM15/RUM24 optional until a demonstrated need; optional features do not block completion.
 Alongside: RUM17/RUM22 serve all four models (three serve on 2050.6.0; DeepSeek is blocked); RUM28 owns performance recovery (same-session bisect: document prefill level, cold TTFT about 2% higher from 2050.2.0, unattributed). RUM33 supplies the qualification harness; RUM34 cost selection and RUM35 host-tier proposal do not replace the native-first delivery order.
 
+
+- [ ] 11. RUM42 (2026-12-08): upstream or engine seams that retire the residues libr3d-bc carries from libr3 (MoE activation allocation extent, settings-driven attention instantiation, duplicated r4d_cfg defaults, r3_-named helpers). Runs inside the programme order of step 6 and the lead's order: after RUM41 in the small closures it is the exit for every RCS29 residue, so it is scheduled with the RCS29 cutover (S13/S14), not after RUM16's closing criteria.
+
 ## Detailed Solution & Technical Design
 
 RV4895 and docs/evidence/2026-11-30-rel02-patch-reduction/README.md are the implementation-level audit, including native code references, counterexamples, exact KV bytes, patch closure, consumer trace, ordering and validation per slice. RUM19 owns migration of expert execution to shared native kernel providers and removal of helper-specific compute. Other native patch contraction remains scoped to actual upstream hook reduction, not merging package IDs.
@@ -199,3 +202,4 @@ Adapter C contraction gate: real Flash-Next helper dimensions and layer0 ownersh
 - 2026-12-07T11:15:32.076552+00:00 (updated-by): Updated: section:steps
 - 2026-12-07T11:38:23.333966+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T11:38:57.255064+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T14:29:43.125232+00:00 (updated-by): Updated: section:steps
