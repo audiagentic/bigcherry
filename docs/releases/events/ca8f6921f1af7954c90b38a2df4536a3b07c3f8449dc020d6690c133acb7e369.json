@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261029_080817_radiance-updated-to-1130-th_5672",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components/libr3/native/r4d_gemm_mxfp4a8_gemv.hip.rw",
+    "tools/lab/radiance/rad32-r3-selftest.sh",
+    "tools/lab/radiance/pwr01-baseline.sh",
+    "docs/reference/engines/radiance/models/qwen3.8-27b.md",
+    "docs/reference/engines/radiance/models/qwen3.8-flash-next.md",
+    "docs/reference/engines/radiance/models/qwen3.6-35b-a3b.md",
+    "docs/planning/active/patching-radiance-rdna3/RAD36.md"
+  ],
+  "plan-item-ids": [
+    "RAD36"
+  ],
+  "status": "unreleased",
+  "technical-summary": "PR #451 (feat/rad32-radiance-bump): radiance pinned to v1.13.0 (6645337) with libr3 ported (rad0002 re-anchored, 7 patches clean). libr3 GEMV (r4d_gemm_mxfp4a8_gemv rewrite) now stages the bf16 activation in K slabs (multiple of KW*128, sum order unchanged), pads staged rows by 32 B and takes two column tiles a block at 2-16 rows: --perfmxd 1-row K=25600 207 -> 417-553 GB/s, 8 rows plain 188-204 -> 198-242, gated 185-220 -> 242-288, bit-identical. Gates (v1.13.0 vs recorded v1.9.0): 27B prefill 2,580-2,792 vs 2,155-2,287 tok/s, decode 46.1-46.2 vs 42.6-42.7; Flash-Next decode 92.5-93.5 vs 88.3-89.8, prefill 3,345-3,353 vs 3,265-3,345, KLD 0.0552 vs 0.0614 (top-1 89.75% vs 89.09%); libr3 full selftest 0 failures (rerun on the final head in progress). Lab: rad32 selftest timeout 7200 s (SELFTEST_TIMEOUT); pwr01 baseline runs without RAPL. 27B dflash2 drafter ~80 tok/s vs radiance 1.3.0's 103-109: tracked in RAD36. GPT review req_main_7ee5e132f3b2: conditional approval, no defect.",
+  "timestamp-utc": "2026-10-29T08:08:17.360939Z",
+  "user-summary-candidate": "Radiance updated to 1.13.0: the 27B prefills about 20% faster and decodes about 8% faster on two RX 7900 XTX, and Flash-Next decodes about 4% faster with slightly better output quality. Speculative decoding on the 27B is faster than before the fix but still below its earlier best; a follow-up is planned."
+}
