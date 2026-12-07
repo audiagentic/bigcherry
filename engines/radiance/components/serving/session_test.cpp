@@ -1794,6 +1794,48 @@ std::string plan_refusal(const bc::test::NativeSessionPlan& native, const fs::pa
     return {};
 }
 
+// The stored plan follows the options the native YAML states (the inspector report's engine.options): one config, planned
+// again and again over one work root, counting the measuring engines that really start. Enabled measures; unchanged reuses;
+// the vision tower disabled measures again; unchanged reuses; re-enabled measures again; a plan-neutral edit (a sampling
+// default) reuses; the host KV tier left "auto" never causes a measurement of its own.
+void stored_plan_follows_the_stated_options() {
+    const fs::path scratch = g_root / "plan-key-options";
+    const int port = bc::test::free_port();
+    const auto plan = [&](const Json& options, const std::string& label) {
+        auto native = bc::test::native_session_inputs(g_host, scratch / "native", port);
+        native.inputs.native_admission->runtime_overrides["TEST_NATIVE_INSPECT_OPTIONS"] = options.dump();
+        int measured = 0;
+        ss::Hooks hooks = bc::test::standalone_plan_hooks();
+        hooks.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
+            if (kind == ss::ChildKind::measuring_engine) ++measured;
+        };
+        const fs::path run = scratch / ("run-" + label);
+        fs::create_directories(run);
+        const ss::EngineStart start = ss::plan_engine_only(native.inputs, run, hooks);
+        return std::make_pair(measured, start.plan_reuse.value("outcome", std::string("?")));
+    };
+    // a stored plan used again: replayed as it was, or its measurement carried and sealed for this start; never measured
+    const auto reused = [](const std::string& outcome) { return outcome == "hit" || outcome == "carried"; };
+    const Json tower = {{"--max-model-len", Json::array({"65536"})}, {"--temp", Json::array({"0.7"})}};
+    Json notower = tower;
+    notower["--mm-max-patches"] = Json::array({"0"});
+    Json sampled = tower;
+    sampled["--temp"] = Json::array({"0.2"});
+    sampled["--top-p"] = Json::array({"0.9"});
+    const auto first = plan(tower, "1");
+    assert(first.first == 1 && first.second == "absent");
+    const auto again = plan(tower, "2");
+    assert(again.first == 0 && reused(again.second));
+    const auto off = plan(notower, "3");
+    assert(off.first == 1 && off.second == "absent");   // another key: the first start measures, no stale plan is replayed
+    const auto off_again = plan(notower, "4");
+    assert(off_again.first == 0 && reused(off_again.second));
+    const auto back = plan(tower, "5");
+    assert(back.first == 0 && reused(back.second));    // each key keeps its own entry: re-enabling finds the first plan
+    const auto edited = plan(sampled, "6");
+    assert(edited.first == 0 && reused(edited.second)); // sampling defaults are plan-neutral
+}
+
 void native_only_planning_refusals() {
     const fs::path scratch = g_root / "native-only-planning";
     {
@@ -2312,7 +2354,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {native_only_planning_refusals, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {native_only_planning_refusals, stored_plan_follows_the_stated_options, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

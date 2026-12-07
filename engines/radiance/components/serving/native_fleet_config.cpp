@@ -2,7 +2,6 @@
 #include "native_fleet_config.h"
 #include "bc_serving_managed.h"
 
-#include "diag/diag.h"
 #include "fleet/fleet.h"
 #include "v2/document_bytes.h"
 
@@ -213,11 +212,32 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
             return cfg.given.contains(key) ? nlohmann::json(value) : nlohmann::json(nullptr);
         };
 
-        // Every option the authored YAML states, as the engine's own option table shows it (the one list of option names
-        // and the one text of their values): the stored plan is keyed on these (stored_manifest_cache.cpp).
+        // Every option the authored YAML states, as the flag list the engine's own YAML reader built for this model
+        // (fleet ModelEntry::args: each scalar keeps its source text, keys in a fixed order, so no display formatter
+        // sits between the file and the stored-plan key). A repeatable flag keeps every occurrence in order.
         nlohmann::json options = nlohmann::json::object();
-        for (const auto& row : rad::diag::config_rows(cfg))
-            if (row.source == "command line") options[row.flag] = row.value;
+        {
+            size_t n_flags = 0;
+            const rad::ConfigFlag* flags = rad::config_flags(&n_flags);
+            const auto takes_value = [&](const std::string& flag) {
+                for (size_t i = 0; i < n_flags; ++i)
+                    if (flag == flags[i].name) return flags[i].arg != nullptr;
+                throw std::runtime_error("inspector: the engine's own YAML reader produced the unknown flag " + flag);
+            };
+            const auto& args = fleet.models.front().args;
+            for (size_t i = 0; i < args.size(); ++i) {
+                const std::string& flag = args[i];
+                std::string value;
+                if (takes_value(flag)) {
+                    if (i + 1 >= args.size())
+                        throw std::runtime_error("inspector: flag " + flag + " has no value in the parsed flag list");
+                    value = args[++i];
+                }
+                auto& slot = options[flag];
+                if (slot.is_null()) slot = nlohmann::json::array();
+                slot.push_back(value);
+            }
+        }
 
         nlohmann::json report = {
             {"protocol", "bigcherry.native-fleet-inspect/v4"},

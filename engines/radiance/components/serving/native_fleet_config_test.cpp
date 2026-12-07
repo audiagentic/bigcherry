@@ -1,5 +1,7 @@
 #define _GNU_SOURCE 1
 #include "native_fleet_config.h"
+#include "native_plan_neutral.h"
+#include "rad_core.h"
 #include "xbigcherry.h"
 #include "jcs.h"
 #include "sha256.h"
@@ -11,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -108,8 +111,26 @@ void test_x_bigcherry_subtree() {
 
 void test_native_variant_contract();
 
+// The plan-neutral list names options of THIS engine, once each, each with a reason: an entry the engine no longer knows
+// would silently key nothing. Every other option the YAML states is part of the stored-plan key.
+void test_plan_neutral_options_are_the_engines() {
+    size_t n = 0;
+    const rad::ConfigFlag* flags = rad::config_flags(&n);
+    std::set<std::string> seen;
+    check(std::size(bc::serving::kPlanNeutralOptions) > 40, "the plan-neutral list is empty");
+    for (const auto& option : bc::serving::kPlanNeutralOptions) {
+        const std::string flag(option.flag);
+        bool known = false;
+        for (size_t i = 0; i < n; ++i) known = known || flag == flags[i].name;
+        check(known, ("plan-neutral entry the engine does not know: " + flag).c_str());
+        check(seen.insert(flag).second, ("duplicate plan-neutral entry: " + flag).c_str());
+        check(!option.reason.empty(), ("plan-neutral entry without a reason: " + flag).c_str());
+    }
+}
+
 int main() {
     test_x_bigcherry_subtree();
+    test_plan_neutral_options_are_the_engines();
     const std::string original = "# café\r\ncards: [0]\r\nmodels:\r\n  tiny:\r\n"
                                  "    model: tiny.rad\r\n    mixed-step-target-ms: 17\r\n"
                                  "    prefill-interleave: 0\r\n";
@@ -282,7 +303,12 @@ int main() {
               report.at("engine").at("tuning").at("state_cache_dtype") == "f16" &&
               report.at("engine").at("tuning").at("tp_wire_min_kb") == 256 &&
               // the options the YAML states, as the engine shows them: a stated one is there, an unstated one is not
-              report.at("engine").at("options").is_object() && report.at("engine").at("options").contains("--attn-prefill-fp8") &&
+              // the YAML's own scalars, one list entry per occurrence (no display formatting: a scalar with units or
+              // digits stays as written; a key the file does not state is absent)
+              report.at("engine").at("options").is_object() &&
+              report.at("engine").at("options").at("--attn-prefill-fp8") == Json::array({"qk"}) &&
+              report.at("engine").at("options").at("--busy-prefill-chunk") == Json::array({"512"}) &&
+              report.at("engine").at("options").at("--tp-wire-min-kb") == Json::array({"256"}) &&
               !report.at("engine").at("options").contains("--tune-pin") &&
               report.at("engine").at("scheduler") == Json({
                   {"interleave_authored", false}, {"interleave_steps", 0}, {"interleave_share", nullptr},

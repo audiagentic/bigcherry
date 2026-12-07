@@ -26,7 +26,7 @@ struct StaticResolutionInputs {
 };
 
 // The options a native YAML states that decide the plan: every stated option but the plan-neutral ones (native_plan_neutral.h).
-nlohmann::json plan_native_options(const std::map<std::string, std::string>& stated);
+nlohmann::json plan_native_options(const std::map<std::string, std::vector<std::string>>& stated);
 
 // A model is identified by its canonical path, size and mtime. The bytes are never read, so starting
 // costs nothing however large it is; a model replaced in place with the same size and mtime is not noticed

@@ -2699,8 +2699,11 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     const auto integer_field = [](const Json& object, const char* key) {
         return object.contains(key) && object.at(key).is_number_integer();
     };
+    if (exact_keys(doc, {"protocol", "snapshot", "engine"}) && string_field(doc, "protocol") &&
+        doc.at("protocol") != "bigcherry.native-fleet-inspect/v4")
+        throw PlanFailed("native config inspector: the engine reports protocol " + doc.at("protocol").get<std::string>() +
+                         ", this bc-serve reads bigcherry.native-fleet-inspect/v4; use the engine of the matched build");
     if (!exact_keys(doc, {"protocol", "snapshot", "engine"}) || !string_field(doc, "protocol") ||
-        doc.at("protocol") != "bigcherry.native-fleet-inspect/v4" ||
         !exact_keys(doc.value("snapshot", Json::object()), {"sha256", "resolution_root"}) ||
         !string_field(doc.at("snapshot"), "sha256") || doc.at("snapshot").at("sha256") != snapshot.sha256() ||
         !string_field(doc.at("snapshot"), "resolution_root") ||
@@ -2771,10 +2774,15 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
         throw PlanFailed("native config inspector: ill-typed tp_wire");
     if (!engine_report.at("options").is_object())
         throw PlanFailed("native config inspector: ill-typed options");
-    for (const auto& [flag, value] : engine_report.at("options").items()) {
-        if (!value.is_string())
+    for (const auto& [flag, values] : engine_report.at("options").items()) {
+        // a flag as the engine writes it: two dashes, then lower-case words; the reader's own list is the only allowlist
+        const bool well_formed = flag.size() > 2 && flag.compare(0, 2, "--") == 0 &&
+            std::all_of(flag.begin() + 2, flag.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'; }) &&
+            flag.back() != '-' && flag[2] != '-';
+        if (!well_formed || !values.is_array() || values.empty() ||
+            !std::all_of(values.begin(), values.end(), [](const Json& v) { return v.is_string(); }))
             throw PlanFailed("native config inspector: ill-typed option " + flag);
-        out.settings.options.emplace(flag, value.get<std::string>());
+        out.settings.options.emplace(flag, values.get<std::vector<std::string>>());
     }
     if (!engine_report.at("tp_wire").is_null()) out.tp_wire = engine_report.at("tp_wire").get<std::string>();
     try {

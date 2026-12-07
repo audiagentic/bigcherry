@@ -13,18 +13,18 @@ inline constexpr PlanNeutralOption kPlanNeutralOptions[] = {
     // sampling defaults and request shaping: applied per request after the plan
     {"--temp", "sampling default"}, {"--top-k", "sampling default"}, {"--top-p", "sampling default"},
     {"--min-p", "sampling default"}, {"--typical-p", "sampling default"}, {"--xtc-probability", "sampling default"},
-    {"--xtc-threshold", "sampling default"}, {"--repeat-last-n", "sampling default"},
+    {"--xtc-threshold", "sampling default"}, {"--repeat-last-n", "sampling default: a window over the existing token row (sample/sampler.cpp), no buffer sized by it"},
     {"--repetition-penalty", "sampling default"}, {"--presence-penalty", "sampling default"},
     {"--frequency-penalty", "sampling default"}, {"--dry-multiplier", "sampling default"},
     {"--dry-base", "sampling default"}, {"--dry-allowed-length", "sampling default"},
-    {"--dry-penalty-last-n", "sampling default"}, {"--dry-sequence-breakers", "sampling default"},
-    {"--default-max-tokens", "request default"}, {"--max-tokens-cap", "request cap"}, {"--max-n", "request cap"},
+    {"--dry-penalty-last-n", "sampling default: the tail of the existing row (sample/sampler.cpp), no buffer sized by it"}, {"--dry-sequence-breakers", "sampling default"},
+    {"--default-max-tokens", "request default"}, {"--max-tokens-cap", "request cap"}, {"--max-n", "request cap, checked against the queue at admission (config.cpp), no allocation"},
     {"--max-stop-bytes", "request cap"}, {"--max-stop-strings", "request cap"},
-    {"--max-queued-requests", "admission queue length, host side"},
+    {"--max-queued-requests", "host admission queue depth (engine.cpp o.queue_depth; no device allocation)"},
     {"--thinking-token-budget", "chat policy"}, {"--reasoning-effort", "chat policy"},
     {"--reasoning-effort-map", "chat policy"}, {"--reasoning-format", "chat policy"},
     {"--override-chat-template", "chat text"}, {"--chat-template-kwargs", "chat text"},
-    {"--generation-config", "sampling defaults file"},
+    {"--generation-config", "sampling defaults file, read per request default"},
     // scheduling timing and priority: change when work runs, not what is resident
     {"--priority", "request priority"}, {"--ttl", "request lifetime"}, {"--sched-policy", "queue order"},
     {"--sched-max-wait-ms", "queue timing"}, {"--preempt-wait-ms", "queue timing"},
@@ -32,7 +32,7 @@ inline constexpr PlanNeutralOption kPlanNeutralOptions[] = {
     {"--prefill-room-gate", "step timing"},
     // where and what by name: the listener is not memory, and the model is keyed by its file identity (model_artifact),
     // never by a path that differs between hosts and installs
-    {"--port", "listener"}, {"--host", "listener"}, {"--model", "keyed by file identity"},
+    {"--served-model-name", "the name requests use"}, {"--port", "listener"}, {"--host", "listener"}, {"--model", "keyed by file identity"},
     {"--radiance-home", "which build runs the plan is provenance"},
     // names
     {"--aliases", "served model names"},

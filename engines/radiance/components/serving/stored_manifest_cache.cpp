@@ -284,7 +284,7 @@ Json measurement_key_inputs(const StaticResolutionInputs& in) {
 }
 } // namespace
 
-Json plan_native_options(const std::map<std::string, std::string>& stated) {
+Json plan_native_options(const std::map<std::string, std::vector<std::string>>& stated) {
     Json out = Json::object();
     for (const auto& [flag, value] : stated) {
         bool neutral = false;
