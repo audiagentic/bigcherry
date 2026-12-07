@@ -336,7 +336,8 @@ def bc_chained_names():
     if key not in _BC_CHAIN_CACHE:
         text = preprocess(R4D, r4d_include_dirs(SRC))
         m = re.search(r"kBcChained\[\]\s*=\s*\{(.*?)\}\s*;", text, re.S)
-        _BC_CHAIN_CACHE[key] = set(re.findall(r'"([A-Za-z0-9_]+)"', m.group(1))) if m else set()
+        # a macro-built entry is several adjacent literals ("attn_decode_" "h256_gqa12" "_fp8kv"), which C joins: join them per comma-separated entry
+        _BC_CHAIN_CACHE[key] = {"".join(re.findall(r'"([A-Za-z0-9_]*)"', entry)) for entry in m.group(1).split(",")} - {""} if m else set()
     return _BC_CHAIN_CACHE[key]
 
 
