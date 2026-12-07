@@ -20,6 +20,12 @@ class ParseBcChain(unittest.TestCase):
             with self.assertRaises(AssertionError, msg=entry):
                 lr.parse_bc_chain("kBcChained[] = { %s };" % entry)
 
+    def test_only_a_trailing_comma_may_leave_an_empty_entry(self):
+        self.assertEqual(lr.parse_bc_chain('kBcChained[] = { "a", "b", };'), {"a", "b"})
+        for body in ('"a", , "b"', ', "a"', '"a",, '):
+            with self.assertRaises(AssertionError, msg=body):
+                lr.parse_bc_chain("kBcChained[] = { %s };" % body)
+
     def test_absent_array_is_an_error_when_the_patch_is_expected(self):
         with self.assertRaises(AssertionError):
             lr.parse_bc_chain("nothing here", expected=True)

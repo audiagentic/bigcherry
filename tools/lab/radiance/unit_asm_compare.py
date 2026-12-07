@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Compare the device assembly two plugin builds produce for the same libr4d unit (RCS29: a unit libr3d-bc builds through the shim must match the one libr3 builds).
 
-usage: unit_asm_compare.py --baseline-build DIR --baseline-source STEM --new-build DIR --new-source STEM --out DIR [--clang PATH]
+usage: unit_asm_compare.py --baseline-build DIR --baseline-source STEM --new-build DIR --new-source STEM --out DIR
 
 Each build dir is a configured ninja build (libr3's and libr3d-bc's component builds of the SAME radiance pin). The compile command of the named hip source is taken from
 `ninja -t commands`, turned into `-S --cuda-device-only` with the output under --out, and run; the two device .s files are compared after the per-translation-unit
-`__hip_cuid_*` symbol (and its section name) is normalised. Exit 0 if equal, 1 if they differ (the first differences are printed), 2 on a setup error.
+`__hip_cuid_*` symbol (and its section name) is normalised (the symbol, the `.bss` section name carrying it, and the `.file` and `.ident` lines are the ONLY differences ignored). Exit 0 if equal, 1 if they differ (the first differences are printed), 2 on a setup error.
 This is a lab qualification at one pin, not a CI guarantee: a pin change that touches the unit, the shim headers or the compiler needs the compare re-run.
 """
 import argparse

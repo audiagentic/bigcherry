@@ -360,9 +360,11 @@ def parse_bc_chain(text, expected=True):
             cur += c
         i += 1
     entries.append(cur)
-    for entry in entries:
+    for at, entry in enumerate(entries):
         if not entry.strip():
-            continue   # a trailing comma
+            if at == len(entries) - 1:
+                continue   # a trailing comma
+            raise AssertionError("kBcChained has an empty entry before its end (a doubled or leading comma)")
         if not re.fullmatch(r'\s*(?:"[A-Za-z0-9_]*"\s*)+', entry):
             raise AssertionError("kBcChained entry is not adjacent string literals: " + repr(entry.strip()[:120]))
         names.add("".join(re.findall(r'"([A-Za-z0-9_]*)"', entry)))
