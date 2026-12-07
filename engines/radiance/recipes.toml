@@ -236,6 +236,10 @@ patches = ["rad0092_selected_load"]
 description = "RUM38 mixed-architecture TP worlds: an explicit rank list is exempt from 2.6.0's one-architecture rule (Gate E qwen27b-tp3-q8); promote to serving-core after the on-card Gate E."
 patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch"]
 
+[experiment.allow-mixed-arch]
+description = "RUM38 --allow-mixed-arch: the planner may build a tensor-parallel group across GPU architectures; experimental until promoted."
+patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch", "rad0099_allow_mixed_arch"]
+
 [experiment.f1c-iq8r-host]
 description = "RUM19 F1C first cell: experimental native IQ8R quantised routed host test."
 patches = ["rad0094_f1c_iq8r_host_test"]

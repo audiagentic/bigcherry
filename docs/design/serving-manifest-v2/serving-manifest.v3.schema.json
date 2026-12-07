@@ -1078,6 +1078,12 @@
                         "$ref": "#/$defs/bdf"
                       },
                       "minItems": 2
+                    },
+                    "allow_mixed_arch": {
+                      "description": "Present means the planner may build one engine's tensor-parallel group across GPU architectures when the model names neither `cards` nor `rank_devices` (`--allow-mixed-arch`, BigCherry rad0099; default off, upstream's one-architecture rule). Each rank then loads its own architecture's code through the explicit rank path.",
+                      "enum": [
+                        "on"
+                      ]
                     }
                   }
                 },

@@ -734,6 +734,14 @@ source = "radiance CLI option; runtime default when omitted"
 lifecycle = "startup-only"
 
 [[setting]]
+key = "engine.--allow-mixed-arch"
+type = "bool"
+class = "policy"
+owner = "radiance/core/config.cpp"
+source = "radiance CLI option; runtime default when omitted"
+lifecycle = "startup-only"
+
+[[setting]]
 key = "engine.--no-cors"
 type = "bool"
 class = "policy"

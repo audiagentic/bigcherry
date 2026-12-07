@@ -1551,6 +1551,17 @@ min_items = 2
 doc = "Engine GPU addresses in rank order, given to the engine when its world holds more than one card type, so each rank loads its own architecture's kernel code (`--rank-devices`, BigCherry rad0016; amendment 18). Derived from the layout's engine groups; absent for a uniform world."
 
 [[field]]
+path = "/spec/processes/engine/device/allow_mixed_arch"
+optional = true
+radiance_option = "--allow-mixed-arch"
+radiance_config = "Config.allow_mixed_arch"
+radiance_switch = true
+kind = "enum"
+values = ["on"]
+cpp_type = "AllowMixedArch"
+doc = "Present means the planner may build one engine's tensor-parallel group across GPU architectures when the model names neither `cards` nor `rank_devices` (`--allow-mixed-arch`, BigCherry rad0099; default off, upstream's one-architecture rule). Each rank then loads its own architecture's code through the explicit rank path."
+
+[[field]]
 path = "/spec/processes/engine/runtime"
 kind = "object"
 cpp = "EngineRuntime"
