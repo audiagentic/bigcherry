@@ -36,7 +36,7 @@ set(LIBR3 ${CMAKE_CURRENT_SOURCE_DIR}/../libr3)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(r4d ${CMAKE_CURRENT_BINARY_DIR}/r4d-src)
 execute_process(
-  COMMAND ${Python3_EXECUTABLE} ${LIBR3}/r3_rewrite.py --source ${RADIANCE_SRC}/libr4d --out ${r4d}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py --source ${RADIANCE_SRC}/libr4d --out ${r4d}
           --rules ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt --native ${CMAKE_CURRENT_SOURCE_DIR}/native
   RESULT_VARIABLE rewrite_rc OUTPUT_VARIABLE rewrite_out ERROR_VARIABLE rewrite_err)
 message(STATUS "libr2: ${rewrite_out}")
@@ -48,7 +48,7 @@ file(GLOB native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw
 file(GLOB r4d_inputs CONFIGURE_DEPENDS ${RADIANCE_SRC}/libr4d/*.hip ${RADIANCE_SRC}/libr4d/*.h ${RADIANCE_SRC}/libr4d/*.cpp
      ${RADIANCE_SRC}/libr4d/*.inc ${RADIANCE_SRC}/libr4d/CMakeLists.txt)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-  ${LIBR3}/r3_rewrite.py ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt ${CMAKE_CURRENT_SOURCE_DIR}/units.txt
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt ${CMAKE_CURRENT_SOURCE_DIR}/units.txt
   ${native_rules} ${r4d_inputs})
 
 # The unit list and each unit's flags are libr4d's own, read from its build file: `"unit|flags"`. libr2 builds the units in units.txt.

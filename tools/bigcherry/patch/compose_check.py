@@ -180,14 +180,16 @@ def gate1(engine: str, tree: Path) -> dict[str, list[str]]:
 
     failures: dict[str, list[str]] = {}
     for component in components.load_all(paths.REPO_ROOT, engine).values():
-        if (component.root / radiance_bump.REWRITE_SCRIPT).is_file() or component.name == "libr2":
+        if radiance_bump.is_rewriter(component):
             failures.update(radiance_bump.rewrite_drift(component, tree))
     return failures
 
 
 def _rewritten_copy(engine: str, tree: Path, into: Path) -> Path:
+    from ..engine_adapters import radiance_bump
+
     component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
-    argv = [sys.executable, str(component.root / "r3_rewrite.py"), "--source", str(tree / SOURCE_DIR),
+    argv = [sys.executable, str(radiance_bump.rewrite_script()), "--source", str(tree / SOURCE_DIR),
             "--rules", str(component.root / "rewrites.txt"), "--out", str(into)]
     if (component.root / "native").is_dir():
         argv += ["--native", str(component.root / "native")]

@@ -16,7 +16,7 @@ from bigcherry.engine_adapters import BumpCheckError, DriftCheck, adapter, radia
 from bigcherry.release import pin_bump
 
 LIBR3 = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3"
-REWRITE = LIBR3 / "r3_rewrite.py"
+REWRITE = LIBR3.parent.parent / "rewrite" / "r3_rewrite.py"
 
 KERNEL = "line one\nlaunch(a);\nline three\n"
 OTHER = "int x = 1;\nint y = 2;\nint y = 2;\n"
@@ -144,7 +144,8 @@ class AdapterTests(unittest.TestCase):
 
     def test_radiance_declares_libr3s_native_rewrite_check(self):
         context = ProjectContext.resolve(engine="radiance")
-        coupling, check, blocked, changed = adapter("radiance").source_drift_checks(context, Path("/src"))
+        coupling, *rewrites, blocked, changed = adapter("radiance").source_drift_checks(context, Path("/src"))
+        check = next(c for c in rewrites if c.id == "libr3-native-rewrite")
         self.assertEqual(coupling.id, "component-coupling")
         self.assertEqual([(blocked.id, blocked.failure_code), (changed.id, changed.failure_code)],
                          [("owned-origins-blocked", "OWNED_ORIGIN_BLOCKED"), ("owned-origins-changed", "OWNED_ORIGIN_CHANGED")])
@@ -163,7 +164,8 @@ class AdapterTests(unittest.TestCase):
         source = _tmp(self)
         (source / "libr4d").mkdir()
         (source / "libr4d" / "r4d_moe.hip").write_text("not the real kernel\n", encoding="utf-8")
-        coupling, check, *_ = adapter("radiance").source_drift_checks(context, source)
+        checks = adapter("radiance").source_drift_checks(context, source)
+        check = next(c for c in checks if c.id == "libr3-native-rewrite")
         failures = check.run()
         self.assertIn("libr3/native/r4d_moe.hip.rw", failures)
         self.assertIn("libr3/rewrites.txt", failures)

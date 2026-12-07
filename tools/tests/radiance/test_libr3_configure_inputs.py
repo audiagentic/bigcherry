@@ -9,7 +9,7 @@ COMPONENT = Path(__file__).resolve().parents[3] / "engines/radiance/components/l
 
 
 def _rewriter_suffixes() -> set[str]:
-    tree = ast.parse((COMPONENT / "r3_rewrite.py").read_text(encoding="utf-8"))
+    tree = ast.parse((COMPONENT.parent.parent / "rewrite" / "r3_rewrite.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Compare) and any(isinstance(op, ast.NotIn) for op in node.ops):
             comp = node.comparators[0]

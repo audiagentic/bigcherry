@@ -73,7 +73,7 @@ def _rewriters(engine: str) -> dict[str, components.Component]:
     return {
         name: component
         for name, component in components.load_all(paths.REPO_ROOT, engine).items()
-        if (component.root / radiance_bump.REWRITE_SCRIPT).is_file()
+        if radiance_bump.is_rewriter(component)
     }
 
 
@@ -86,7 +86,7 @@ def _rewrite_anchors(engine: str, changed: list[str], mirror: Path, before: str,
     declared = _rewriters(engine)
     anchored: dict[str, set[str]] = defaultdict(set)
     for name, component in sorted(declared.items()):
-        if not (component.root / radiance_bump.REWRITE_SCRIPT).is_file():
+        if not radiance_bump.is_rewriter(component):
             continue
         source = radiance_bump.REWRITE_SOURCE + "/"
         native = component.root / radiance_bump.REWRITE_NATIVE

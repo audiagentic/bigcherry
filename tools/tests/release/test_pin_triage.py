@@ -17,7 +17,7 @@ from bigcherry.cli import engine_scope, main
 from bigcherry.core import components, paths
 from bigcherry.release import pin_triage
 
-REWRITE = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3" / "r3_rewrite.py"
+REWRITE = paths.REPO_ROOT / "engines" / "radiance" / "rewrite" / "r3_rewrite.py"
 
 
 def git(root: Path, *args: str) -> str:
