@@ -22,8 +22,8 @@ layers = ["patch:rad0051_b16_kv_kernels", "patch:rad0053_v4_kv_layouts"]
 reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
 
 [unit.r4d_moe]
-layers = ["patch:rad0045_expert_route_replay", "patch:rad0046_retained_moe_rows", "rewrite:libr3"]
-reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
+layers = ["patch:rad0045_expert_route_replay", "patch:rad0046_retained_moe_rows", "rewrite:libr3", "rewrite:libr3d-bc"]
+reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates. RCS29 S07c transitional: libr3d-bc carries one block of libr3's rewrite (the activation tile's allocation extent, measured +1.8 to 2.5 percent on gate_up); the libr3 copy goes with libr3 at the cutover (S14), the exit is the RUM42 allocation-extent seam, and the guard test keeps the block equal to libr3's"
 
 [unit.r4d_qk_norm_rope_gate]
 layers = ["patch:rad0049_qwen4exp_e4m3_kv", "patch:rad0051_b16_kv_kernels", "patch:rad0053_v4_kv_layouts"]

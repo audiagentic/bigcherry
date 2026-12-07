@@ -1,24 +1,147 @@
 {
- "constraints": "GE(\"M\",1),DIV(\"N\",16),DIV(\"K\",128),GE(\"n_expert\",1),LE(\"n_expert\",512),GE(\"top_k\",1),EQ(\"group\",128),IN(\"dtype\",\"i8a8h\"),IN(\"a_group\",\"128256\"),",
  "rows": {
-  "moe_gemm_iqr": [
-   "R4D_PRIO_ONLY",
-   "cMoeGemmIqr",
-   "r4d_rad_moe_gemm_iqr",
-   "r4d_rad_moe_gemm_iqr_scratch",
-   "r4d_rad_layout_moe_iqr",
-   "r4d_rad_relayout_moe_iqr",
-   "r4d_rad_unrelayout_moe_iqr"
-  ],
-  "moe_gemm_iqr_mod4": [
-   "R4D_PRIO_ONLY",
-   "cMoeGemmIqr",
-   "r4d_rad_moe_gemm_iqr_mod4",
-   "r4d_rad_moe_gemm_iqr_scratch",
-   "r4d_rad_layout_moe_iqr_mod4",
-   "r4d_rad_relayout_moe_iqr_mod4",
-   "r4d_rad_unrelayout_moe_iqr_mod4"
-  ]
+  "moe_gemm_iqr": {
+   "name": "moe_gemm_iqr",
+   "op": "moe_gemm_q",
+   "family": "moe",
+   "computes": "moe_gemm_q over experts stored as IQR weights, each at its codes' width in VRAM: a block serves one run of up to sixteen sorted rows against a group of the expert's 16-row tiles, a wave decoding each 128-K unit of its tile into int8 fragments through its own LDS just before the unit's WMMA steps against the run's activation rows; the (tile, run) grid inside the decode band, the run map in the op's scratch above it",
+   "shape": "N a multiple of 16 a part and of the trellis's run, K a multiple of 128, group 128, at most 512 experts; a computed trellis (tcq_code=mad) of two to six bits under one f32 scale a row",
+   "dtypes": "i8 activation with an f32 scale per (row, 128 or 256 of K), each expert an IQR weight (codes, the code's constants) and its scales (f32 a row, f32 a 128-K block), /fwht128 against had_quant_act_i8g's activation; bf16 out, the product within f32 rounding",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "GE",
+     "M",
+     "1"
+    ],
+    [
+     "DIV",
+     "N",
+     "16"
+    ],
+    [
+     "DIV",
+     "K",
+     "128"
+    ],
+    [
+     "GE",
+     "n_expert",
+     "1"
+    ],
+    [
+     "LE",
+     "n_expert",
+     "512"
+    ],
+    [
+     "GE",
+     "top_k",
+     "1"
+    ],
+    [
+     "EQ",
+     "group",
+     "128"
+    ],
+    [
+     "IN",
+     "dtype",
+     "i8a8h"
+    ],
+    [
+     "IN",
+     "a_group",
+     "128 256"
+    ]
+   ],
+   "n_constraints": 9,
+   "tunables": "nullptr",
+   "n_tunables": "0",
+   "tune_valid": "nullptr",
+   "init": "nullptr",
+   "fini": "nullptr",
+   "launch": "r4d_rad_moe_gemm_iqr",
+   "scratch": "r4d_rad_moe_gemm_iqr_scratch",
+   "layout": "r4d_rad_layout_moe_iqr",
+   "relayout": "r4d_rad_relayout_moe_iqr",
+   "opd_shape": "nullptr",
+   "unrelayout": "r4d_rad_unrelayout_moe_iqr",
+   "replaces": "nullptr",
+   "capabilities": "0"
+  },
+  "moe_gemm_iqr_mod4": {
+   "name": "moe_gemm_iqr_mod4",
+   "op": "moe_gemm_q_mod4",
+   "family": "moe",
+   "computes": "moe_gemm_iqr over four classes of experts by number mod 4: the same kernel, each run reading its class's table",
+   "shape": "as moe_gemm_iqr, every class",
+   "dtypes": "as moe_gemm_iqr",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "GE",
+     "M",
+     "1"
+    ],
+    [
+     "DIV",
+     "N",
+     "16"
+    ],
+    [
+     "DIV",
+     "K",
+     "128"
+    ],
+    [
+     "GE",
+     "n_expert",
+     "1"
+    ],
+    [
+     "LE",
+     "n_expert",
+     "512"
+    ],
+    [
+     "GE",
+     "top_k",
+     "1"
+    ],
+    [
+     "EQ",
+     "group",
+     "128"
+    ],
+    [
+     "IN",
+     "dtype",
+     "i8a8h"
+    ],
+    [
+     "IN",
+     "a_group",
+     "128 256"
+    ]
+   ],
+   "n_constraints": 9,
+   "tunables": "nullptr",
+   "n_tunables": "0",
+   "tune_valid": "nullptr",
+   "init": "nullptr",
+   "fini": "nullptr",
+   "launch": "r4d_rad_moe_gemm_iqr_mod4",
+   "scratch": "r4d_rad_moe_gemm_iqr_scratch",
+   "layout": "r4d_rad_layout_moe_iqr_mod4",
+   "relayout": "r4d_rad_relayout_moe_iqr_mod4",
+   "opd_shape": "nullptr",
+   "unrelayout": "r4d_rad_unrelayout_moe_iqr_mod4",
+   "replaces": "nullptr",
+   "capabilities": "0"
+  }
  },
  "stateful_prefixes": [
   "hc_",
@@ -27,7 +150,13 @@
   "gemm_w4a8_tiled",
   "gemm_w8a8_tiled",
   "lora_",
-  "kv_resolve"
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
  ],
  "chained": [
   "moe_gemm_iqr",

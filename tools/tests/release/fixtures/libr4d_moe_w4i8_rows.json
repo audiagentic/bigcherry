@@ -1,0 +1,165 @@
+{
+ "rows": {
+  "moe_gemm_w4a8i8": {
+   "name": "moe_gemm_w4a8i8",
+   "op": "moe_gemm_q",
+   "family": "moe",
+   "computes": "moe_gemm_w4a8 against an INT8 activation: the same stored planes, the nibbles expanded to int8 levels for the iu8 WMMA and each scale group's int32 sum folded to f32",
+   "shape": "as moe_gemm_w4a8",
+   "dtypes": "i8 activation with an f32 scale per (row, 128 of K), bf16 out. dtype w4a8i8: symmetric int4 (codes -8..7) with a bf16 scale per (row, 128 of K); w4a8i8h the same plane rotated by a 128-wide Hadamard along K, against had_quant_act_i8g; w4nl64a8i8h and w4nl32a8i8h the rotated plane with codes indexing libquant's w4nl levels and an E4M3 scale per (row, 64 or 32 of K) under a fixed 2^-13, each level read as the nearest of one int8 set (r4d_args.h, kW4nlI8)",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "GE",
+     "M",
+     "1"
+    ],
+    [
+     "DIV",
+     "N",
+     "64"
+    ],
+    [
+     "DIV",
+     "K",
+     "128"
+    ],
+    [
+     "GE",
+     "n_expert",
+     "1"
+    ],
+    [
+     "LE",
+     "n_expert",
+     "65536"
+    ],
+    [
+     "GE",
+     "top_k",
+     "1"
+    ],
+    [
+     "EQ",
+     "group",
+     "128"
+    ],
+    [
+     "IN",
+     "dtype",
+     "w4a8i8 w4a8i8h w4nl64a8i8h w4nl32a8i8h"
+    ],
+    [
+     "IN",
+     "a_group",
+     "128 256"
+    ]
+   ],
+   "n_constraints": 9,
+   "tunables": "nullptr",
+   "n_tunables": "0",
+   "tune_valid": "nullptr",
+   "init": "nullptr",
+   "fini": "nullptr",
+   "launch": "r4d_rad_moe_gemm_w4a8i8",
+   "scratch": "r4d_rad_moe_gemm_w4a8_scratch",
+   "layout": "r4d_rad_layout_moe_w4",
+   "relayout": "r4d_rad_relayout_moe_w4",
+   "opd_shape": "nullptr",
+   "unrelayout": "r4d_rad_unrelayout_moe_w4",
+   "replaces": "nullptr",
+   "capabilities": "0"
+  },
+  "moe_gemm_w4a8i8_mod4": {
+   "name": "moe_gemm_w4a8i8_mod4",
+   "op": "moe_gemm_q_mod4",
+   "family": "moe",
+   "computes": "moe_gemm_w4a8i8 over four classes of experts by number mod 4: the same kernel, each run reading its class's table",
+   "shape": "as moe_gemm_w4a8i8, every class",
+   "dtypes": "as moe_gemm_w4a8i8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "GE",
+     "M",
+     "1"
+    ],
+    [
+     "DIV",
+     "N",
+     "64"
+    ],
+    [
+     "DIV",
+     "K",
+     "128"
+    ],
+    [
+     "GE",
+     "n_expert",
+     "1"
+    ],
+    [
+     "LE",
+     "n_expert",
+     "65536"
+    ],
+    [
+     "GE",
+     "top_k",
+     "1"
+    ],
+    [
+     "EQ",
+     "group",
+     "128"
+    ],
+    [
+     "IN",
+     "dtype",
+     "w4a8i8 w4a8i8h w4nl64a8i8h w4nl32a8i8h"
+    ],
+    [
+     "IN",
+     "a_group",
+     "128 256"
+    ]
+   ],
+   "n_constraints": 9,
+   "tunables": "nullptr",
+   "n_tunables": "0",
+   "tune_valid": "nullptr",
+   "init": "nullptr",
+   "fini": "nullptr",
+   "launch": "r4d_rad_moe_gemm_w4a8i8_mod4",
+   "scratch": "r4d_rad_moe_gemm_w4a8_scratch",
+   "layout": "r4d_rad_layout_moe_w4_mod4",
+   "relayout": "r4d_rad_relayout_moe_w4_mod4",
+   "opd_shape": "nullptr",
+   "unrelayout": "r4d_rad_unrelayout_moe_w4_mod4",
+   "replaces": "nullptr",
+   "capabilities": "0"
+  }
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "moe_gemm_w4a8i8",
+  "moe_gemm_w4a8i8_mod4"
+ ]
+}
