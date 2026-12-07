@@ -2338,6 +2338,69 @@ void recorder_owner_death_stays_incomplete() {
     ::kill(engine, SIGKILL);
 }
 
+// `stop` is answered only after the engine's cards gave their VRAM back (RUM43): the cards hold VRAM when the stop is
+// asked; the wait hook (run in the owner) lets it fall over several reads; the reply comes after the last of them, the
+// next start reads the cards at their baseline, and a start made at once afterwards is admitted. A card that never
+// releases fails the stop with the numbers; cards that release at once cost one read.
+void stop_waits_for_the_engines_cards() {
+    const fs::path devices = g_host / "sys/bus/pci/devices";
+    std::vector<fs::path> used;
+    for (const auto& d : fs::directory_iterator(devices))
+        if (fs::exists(d.path() / "mem_info_vram_used")) used.push_back(d.path() / "mem_info_vram_used");
+    assert(used.size() == 4);
+    const uint64_t mib = uint64_t{1024} * 1024;
+    const auto set_all = [&](uint64_t bytes) {
+        for (const auto& u : used) std::ofstream(u, std::ios::trunc) << bytes << "\n";
+    };
+    const auto read_first = [&] {
+        std::ifstream in(used.front());
+        uint64_t v = 0;
+        in >> v;
+        return v;
+    };
+    for (const std::string mode : {"decays", "never", "instant"}) {
+        set_all(128 * mib);                                  // the baseline every card idles at
+        Case c("cards-" + mode);
+        c.capture_owner_log = true;
+        c.session.card_sys_root = g_host;
+        const fs::path waits = c.run / "waits";
+        c.session.card_release.wait = [&, mode, waits](std::chrono::milliseconds) {
+            int n = 0;
+            {
+                std::ifstream in(waits);
+                in >> n;
+            }
+            std::ofstream(waits, std::ios::trunc) << ++n << "\n";
+            if (mode == "decays" && n >= 3)
+                for (const auto& u : used) std::ofstream(u, std::ios::trunc) << 128 * mib << "\n";
+            return true;
+        };
+        const pid_t owner = c.owner();
+        c.wait_state({"running"});
+        if (mode != "instant")
+            set_all(2048 * mib);                            // the engine's VRAM, still held when the stop comes
+        const auto started = std::chrono::steady_clock::now();
+        const auto stopped = ss::control(c.run, "stop", 10s);
+        const auto took = std::chrono::steady_clock::now() - started;
+        assert(stopped);
+        const int code = exit_code(owner);
+        if (mode == "never") {
+            assert(!stopped->value("ok", true) && code != 0);
+            assert(any_error_contains(c.record(), "the engine's cards did not release their VRAM"));
+            assert(any_error_contains(c.record(), "ceiling="));
+            assert(took >= c.session.timing.stop_grace);     // the bound is the stop's own
+        } else {
+            assert(stopped->value("ok", false) && code == 0);
+            assert(read_first() == 128 * mib);               // the reply came after the cards were back
+            int n = 0;
+            std::ifstream in(waits);
+            in >> n;
+            assert(mode == "decays" ? n >= 3 : n == 0);      // instant release: read once, never waited
+        }
+    }
+    set_all(128 * mib);
+}
+
 int test_main(int argc, char** argv) {
     if (argc == 6 && std::string(argv[1]) == "--owner") {
         // owner mode for start_detached_runs_and_stops: `bc-serve start` re-runs `serve`, which plans in the owner
@@ -2382,7 +2445,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, stop_waits_for_the_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

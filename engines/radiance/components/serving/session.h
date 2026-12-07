@@ -285,6 +285,12 @@ struct Session {
     bool step_phase_trace = false;
     Timing timing;
     Canary canary;
+    // Cards released before `stop` answers: the owner reads every card's VRAM counter under this root before any child
+    // starts (the baseline) and, once the engine's children are verified gone, waits until the engine's cards are back
+    // to it (vram::await_release: the baseline plus the idle noise observed then; bounded by timing.stop_grace). Empty:
+    // no wait (owner-only fakes). `card_release` is the counter/wait seam the tests drive.
+    std::filesystem::path card_sys_root;
+    vram::Hardware card_release;
     // Optional post-canary runtime guard (MTP replay, live heat and policy).
     // The real CLI binds this; owner-only fakes can omit it.
     Callback<v2::Status(const EngineStart&, const std::filesystem::path& engine_log)> runtime_guard;

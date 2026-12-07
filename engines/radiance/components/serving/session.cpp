@@ -1309,6 +1309,7 @@ class Owner {
                 require_callback(s_.power_hook.apply.invoke("session.power.apply"), "power_hook.apply");
                 event("power_applied");
             }
+            snapshot_cards();
             event("planning");
             Hooks hooks;
             hooks.helper_stop_timeout = s_.timing.stop_grace;
@@ -1604,6 +1605,8 @@ class Owner {
         // Helpers use a cryptographically generated, per-run POSIX segment identity. On verified
         // exit (including a killed creator) the owner can retire it; it must never unlink a shared
         // name while any child or descendant may still map it.
+        if (exited)
+            await_engine_cards(failures);
         if (exited && !handoff_shm_.empty()) {
             if (::shm_unlink(handoff_shm_.c_str()) != 0 && errno != ENOENT)
                 failures.push_back("cannot retire this session's shared segment " + handoff_shm_ + ": " +
@@ -1704,6 +1707,7 @@ class Owner {
     std::vector<int> stop_clients_;
     std::vector<Child> children_;
     EngineStart plan_;
+    vram::Baseline cards_baseline_;   // see snapshot_cards()
     // The quality engine verifies the parent's retained sealed admission after exec.
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
@@ -1946,6 +1950,44 @@ class Owner {
         } else {
             write_all(fd, Json({{"ok", false}, {"error", "unknown command (status, stop)"}}).dump() + "\n");
             ::close(fd);
+        }
+    }
+
+    // Every card's VRAM counter before this start's first child: what "released" means for this start. A previous
+    // session's release still in flight makes the baseline high and the wait shorter, never longer; each start
+    // (a measure-again restart is another owner) takes its own.
+    void snapshot_cards() {
+        if (s_.card_sys_root.empty())
+            return;
+        std::vector<std::string> bdfs;
+        const Json facts = detect(s_.card_sys_root);   // kept alive for the loop
+        for (const auto& gpu : facts.at("gpus"))
+            bdfs.push_back(gpu.at("bdf").get<std::string>());
+        cards_baseline_ = vram::snapshot(bdfs, s_.card_sys_root, s_.card_release);
+    }
+
+    // After every child is verified gone: `stop` is answered only once the engine's cards gave their VRAM back, so the
+    // next start reads them free. The bound is the stop's own (timing.stop_grace); a card that does not come back is a
+    // failure of this stop, with the numbers, and never a reason to keep power changed or the record open.
+    void await_engine_cards(std::vector<std::string>& failures) {
+        if (s_.card_sys_root.empty() || cards_baseline_.empty())
+            return;
+        const auto manifest = plan_.admitted_manifest();
+        if (!manifest)
+            return; // no plan reached the engine: only measuring helpers ran, each released its own cards
+        vram::Baseline engine_cards;
+        for (const auto& bdf : manifest.value().spec.processes.engine.device.gpus) {
+            const auto it = cards_baseline_.find(bdf);
+            if (it != cards_baseline_.end())
+                engine_cards.emplace(*it);
+        }
+        if (engine_cards.empty())
+            return;
+        try {
+            vram::await_release(engine_cards, s_.card_sys_root, s_.timing.stop_grace, s_.card_release, "engine");
+            event("cards_released");
+        } catch (const vram::Refused& e) {
+            failures.push_back(std::string("the engine's cards did not release their VRAM: ") + e.what());
         }
     }
 
