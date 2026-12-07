@@ -1,0 +1,27 @@
+cards: [0, 1]
+server:
+  host: 127.0.0.1
+  port: 36080
+  # libr3d-bc first: its hc_read row (n 2048, hc 4, inject gains) removes the register spills libr3's build has; -2.0 ms a decode step.
+  kernels: libr3d-bc,libbciqr,libr3,libr3moe,libref
+models:
+  qwen4:
+    model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad
+    tp: 2
+    tp-wire: exact
+    max-model-len: 65536
+    max-num-seqs: 4
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    num-speculative-tokens: 3
+    ngram-placement: ram
+    prefix-resume: nearest
+    rope-scaling: none
+    reasoning-effort-map: high=xhigh,max=xhigh
+    p2p: "off"
+x-bigcherry:
+  schema: 1
+  description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Single stream 89 tok/s, 4 streams 236 tok/s"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+  memory: {host-pool-mib: 45056, host-kv-mib: 0}
