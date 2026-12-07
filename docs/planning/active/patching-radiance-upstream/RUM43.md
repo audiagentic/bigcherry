@@ -60,8 +60,13 @@ Direction (GPT source reading, 2026-12-08): stored_manifest.cpp:222-233 compares
 
 Cause named by the #2413 numbers (probe q1,q2,q3, 2026-12-08 AEDT, lane build of #2413, 3 consecutive starts over one work root, 1 Hz sysfs poll): q2 refused rank 1 with 'live 11624 MiB (total 24560, used 12936) against stored 24340'; q3 refused rank 0 'live 23688 (used 872)'. The poll shows every card at 26 MiB used from 1 s after the previous start's stop, so the replay check read the cards in the middle of the previous engine's VRAM release (used falling 24055 -> 26 within the second after 'stop'), a different rank each time. It is a race with the previous stop, not rounding and not a stale threshold. Both the exact compare (stored free) and GPT's proposed required-per-rank threshold would refuse a mid-release snapshot (11.6 GB live is below the plan's ~24 GB need); the threshold change is still correct but does not remove this race. Fix options: (a) stop returns only when the engine's cards have released (bounded wait on sysfs vram_used reaching a stable value), (b) the start's admission re-reads the facts after a bounded settle when the failing rank's used VRAM is falling, no constant slack: the stop itself is the owner of the release.
 
+
+
+Correction: GPT's source reading (rounding / historical free vs required) was incomplete: the probe shows a race with the previous stop's VRAM release, which a required-allocation threshold would also refuse. Slice 2 = the stop owns the release (owner choice (a)); the threshold change (slice 3) stays optional. Existing mechanism to reuse: serving/helper_vram.{h,cpp} snapshot() (pre-start used bytes plus observed idle noise per BDF) and await_release() (timeout = hooks.helper_stop_timeout = timing.stop_grace, default 60 s), today used only for measuring helpers (session.cpp release_measuring_helpers); the main engine teardown (session.cpp ~1610-1680, reply_stop_clients) does not wait for the cards.
+
 ## Change Log
 
 - 2026-12-07T23:00:12.685094+00:00 (created-by): Created by bigcherry-2
 - 2026-12-07T23:10:45.178970+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T23:30:00.856721+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T23:30:48.788394+00:00 (updated-by): Updated: section:notes
