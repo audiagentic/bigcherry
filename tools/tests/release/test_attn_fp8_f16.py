@@ -181,7 +181,7 @@ class ConversionHeader(unittest.TestCase):
     def test_exhaustive_host_test_passes(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             exe = Path(td) / "t"
-            r = subprocess.run(["c++", "-std=c++17", "-O1", "-I", str(BC), str(BC / "bcg_e4m3_f16_test.cpp"), "-o", str(exe)], capture_output=True, text=True)
+            r = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", "-I", str(BC), str(BC / "bcg_e4m3_f16_test.cpp"), "-o", str(exe)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr[-800:])
             r = subprocess.run([str(exe)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-400:])

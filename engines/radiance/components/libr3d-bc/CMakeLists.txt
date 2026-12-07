@@ -134,7 +134,7 @@ if(BUILD_TESTING)
   get_filename_component(bc_components_dir "${CMAKE_BINARY_DIR}" DIRECTORY)
   set(bc_reference_so "${bc_components_dir}/libr3/radiance_home/kernels/libr3.so")
   set(bc_built_tests
-    test_attn_prefill_built_so test_libr3d_bc_reference_rows
+    test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
     test_attn_decode_rows_in_libr3d_bc test_attn_gqa8_bs4_in_libr3d_bc test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
     test_i8a8_unit_in_libr3d_bc test_fp8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_kernel_list_order)
   list(TRANSFORM bc_built_tests PREPEND "tools.tests.release.")
@@ -143,5 +143,5 @@ if(BUILD_TESTING)
     COMMAND ${Python3_EXECUTABLE} -m unittest ${bc_built_tests}
     WORKING_DIRECTORY ${bc_repo_root})
   set_tests_properties(libr3d_bc_built_plugin_tests PROPERTIES ENVIRONMENT
-    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR3D_BC_SO=$<TARGET_FILE:libr3d-bc>;BC_LIBR3D_BC_BUILD=${CMAKE_BINARY_DIR};BC_REFERENCE_SO=${bc_reference_so};BC_RADIANCE_SRC=${RADIANCE_SRC}")
+    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR3D_BC_SO=$<TARGET_FILE:libr3d-bc>;BC_LIBR3D_BC_BUILD=${CMAKE_BINARY_DIR};BC_REFERENCE_SO=${bc_reference_so};BC_RADIANCE_SRC=${RADIANCE_SRC};BC_HOST_CXX=${CMAKE_CXX_COMPILER}")
 endif()
