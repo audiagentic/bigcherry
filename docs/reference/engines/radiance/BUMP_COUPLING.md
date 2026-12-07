@@ -57,7 +57,7 @@ inventory snapshot or a semantic acceptance certificate. Read
    registration site: new geometry needs a matching kernel capability,
    not copied row blocks or arbitrary local-head pins.
 4. **Compiled contract and bundle:** run the `pin-bump` coupling drift
-   gate, `libr3/r3_rewrite.py --check`, component builds and CTests,
+   gate, `rewrite/r3_rewrite.py --check`, component builds and CTests,
    `component-plugin-abi`, `bc_contract_check`, lane build, CPU
    smoke and exact-source patch tests. All six component builds must
    match the candidate `built-against`, plugin ABI **and layout**.

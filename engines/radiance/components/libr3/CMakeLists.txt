@@ -38,7 +38,7 @@ if(R3_NATIVE)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${native_rules})
 endif()
 execute_process(
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/r3_rewrite.py --source ${RADIANCE_SRC}/libr4d --out ${r4d}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py --source ${RADIANCE_SRC}/libr4d --out ${r4d}
           --rules ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt ${native_arg}
   RESULT_VARIABLE rewrite_rc OUTPUT_VARIABLE rewrite_out ERROR_VARIABLE rewrite_err)
 message(STATUS "libr3: ${rewrite_out}")
@@ -46,7 +46,7 @@ if(NOT rewrite_rc EQUAL 0)
   message(FATAL_ERROR "libr3: r3_rewrite.py failed: ${rewrite_err}")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/r3_rewrite.py ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt
   ${CMAKE_CURRENT_SOURCE_DIR}/exclude.txt)
 # The copy above is made from the (patched) upstream sources, so a change to any of them must regenerate it: without
 # these dependencies an existing build directory would keep the copy made from the old text.
@@ -198,7 +198,7 @@ if(BUILD_TESTING)
     add_custom_target(r3_groups_test)
   endif()
   add_test(NAME r3_rewrite_check
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/r3_rewrite.py
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py
       --source ${RADIANCE_SRC}/libr4d --rules ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt
       ${native_arg} --check)
   # component-tests builds each declared test by target name: script tests get a target of the same name.

@@ -279,7 +279,8 @@ def compile_checks(
 
 # ---------------------------------------------------------------------------------------------------------- drift
 
-#: a component that turns the engine's own sources into another form carries this script (libr3: libr4d -> gfx11 forms)
+#: the one rewrite script, shared by every component that turns the engine's own sources into another form (libr3, libr2, libr3d-bc: libr4d -> gfx11 forms);
+#: a component is a rewriter when it carries a rules file
 REWRITE_SCRIPT = "r3_rewrite.py"
 REWRITE_RULES = "rewrites.txt"
 REWRITE_NATIVE = "native"
@@ -290,6 +291,15 @@ ORIGIN_CHANGED = "OWNED_ORIGIN_CHANGED"
 RewriteRunner = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
 
 
+def rewrite_script() -> Path:
+    """The shared rewrite script (engines/radiance/rewrite/)."""
+    return paths.REPO_ROOT / "engines" / "radiance" / "rewrite" / REWRITE_SCRIPT
+
+
+def is_rewriter(component: components.Component) -> bool:
+    return (component.root / REWRITE_RULES).is_file()
+
+
 def _run_rewrite(argv: list[str]) -> "subprocess.CompletedProcess[str]":
     return subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
 
@@ -297,9 +307,7 @@ def _run_rewrite(argv: list[str]) -> "subprocess.CompletedProcess[str]":
 def rewrite_drift(component: components.Component, source_dir: Path, runner: RewriteRunner = _run_rewrite) -> dict[str, list[str]]:
     """The component's rewrite script in its no-write mode against ``source_dir``: failing rules and blocks by file name,
     prefixed with the component. BumpCheckError when the script cannot run or does not answer with the JSON document."""
-    script = component.root / REWRITE_SCRIPT
-    if component.name == "libr2":
-        script = component.root.parent / "libr3" / REWRITE_SCRIPT
+    script = rewrite_script()
     argv = [sys.executable, str(script), "--check", "--source", str(source_dir / REWRITE_SOURCE),
             "--rules", str(component.root / REWRITE_RULES)]
     if (component.root / REWRITE_NATIVE).is_dir():
@@ -356,7 +364,7 @@ def split_patch_created(
 
 
 def source_drift_checks(context: ProjectContext, source_dir: Path, runner: RewriteRunner = _run_rewrite) -> tuple[DriftCheck, ...]:
-    """One drift check per declared component that rewrites the engine's sources (it carries r3_rewrite.py)."""
+    """One drift check per declared component that rewrites the engine's sources (it carries a rewrites.txt)."""
     declared = components.load_all(paths.REPO_ROOT, context.engine)
 
     def coupling_run() -> dict[str, list[str]]:
@@ -396,7 +404,7 @@ def source_drift_checks(context: ProjectContext, source_dir: Path, runner: Rewri
         coupling_run,
     )]
     for name, component in sorted(declared.items()):
-        if not (component.root / REWRITE_SCRIPT).is_file():
+        if not is_rewriter(component):
             continue
 
         def run(component: components.Component = component) -> dict[str, list[str]]:
@@ -405,7 +413,7 @@ def source_drift_checks(context: ProjectContext, source_dir: Path, runner: Rewri
         checks.append(DriftCheck(
             f"{name}-native-rewrite", NATIVE_REWRITE_DRIFT,
             f"re-port the failing blocks in engines/{context.engine}/components/{name} (rewrites.txt, native/*.rw) to the bumped "
-            f"{REWRITE_SOURCE} sources, or run `python {component.root / REWRITE_SCRIPT} --check ...` to list them again", run))
+            f"{REWRITE_SOURCE} sources, or run `python {rewrite_script()} --check ...` to list them again", run))
     checks.extend((DriftCheck(
         "owned-origins-blocked", ORIGIN_BLOCKED,
         "an owned unit's origin cannot be checked or has gone (missing commit, wrong path, rename or removal, target not a descendant): "

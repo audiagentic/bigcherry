@@ -143,7 +143,7 @@ class RetainedKVTests(unittest.TestCase):
             self.assertNotIn("prefill_fp8", constraints("cBcDecodeFp8"))
 
     def check_libr3_rewrites(self, root):
-        command = [sys.executable, str(LIBR3 / "r3_rewrite.py"),
+        command = [sys.executable, str(LIBR3.parent.parent / "rewrite" / "r3_rewrite.py"),
                    "--source", str(root / "libr4d"), "--rules", str(LIBR3 / "rewrites.txt")]
         native = ["--native", str(LIBR3 / "native")]
         for options in ([], native):
