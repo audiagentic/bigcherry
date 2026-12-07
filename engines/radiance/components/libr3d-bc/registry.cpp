@@ -4,6 +4,7 @@
 #include "rad_abi_layout.h"
 #include "r3d_i8_gemm_rows.h"
 #include "r3d_plugin.h"  // upstream quantiser priority and operand shape
+#include "r4d_plugin.h"  // upstream hc_read launchers, scratch size, layout and shape hooks
 
 #include <array>
 #include <iterator>
@@ -62,6 +63,31 @@ const RadKernelInfo kHadRow = {
     r3d_shape_had_quant_act_fp8, nullptr, nullptr, 0,
 };
 
+// hc_read over E4M3 mixing matrices, the row Qwen4's decode graph selects (n 2048, hc 4, lowrank 256, mix e4m3). The launcher, scratch,
+// layout and shape hooks are upstream's, unchanged; the row differs from upstream's hc_read_e4m3 in the register cap of
+// its kernels (hc_read.hip) and in a gfx1100 geometry bound, n 2048 with hc 4 (Qwen4), where the decode form is the G pair of kernels (hc_read_g_down, hc_up_w): the E4M3 conversion
+// below removes hc_up_w's spills there, while the fused kernel the n 2560 shapes use spills more with it, so those stay on libr3, as does inject 0, which takes hc_read_a and spills with it.
+const RadConstraint kHcConstraints[] = {
+    RAD_CGE("M", 1), RAD_CEQ("n", 2048), RAD_CEQ("hc", 4),
+    RAD_CDIV("lowrank", 64), RAD_CLE("lowrank", 512), RAD_CLE("group", 128), RAD_CEQ("inject", 1),
+    RAD_CIN("dtype", "bf16"), RAD_CIN("mix", "e4m3"),
+};
+
+constexpr RadKernelInfo hc_row(const char* name, const char* op, RadLaunchFn launch, RadShapeFn shape) {
+    return {
+        name, op, "norm",
+        "hc_read with E4M3 mixing matrices (libr4d's unit, register cap set for gfx11)",
+        "any M; n 2048; hc 4; inject gains present; lowrank a multiple of 64 up to 512; group 0 or 128",
+        "bf16 stream, E4M3 mixing matrices with f32 scales in each row, f32 gain, bf16 out, E4M3 + f32 scale for the twin",
+        RAD_DOMAIN_DEVICE, R3D_PRIO_ONLY,
+        kHcConstraints, (int)(sizeof(kHcConstraints) / sizeof(kHcConstraints[0])),
+        nullptr, 0, nullptr,
+        nullptr, nullptr, launch, r4d_rad_hc_read_scratch, r4d_rad_layout_hc_e4m3, r4d_rad_relayout_hc_e4m3,
+        shape, r4d_rad_unrelayout_hc_e4m3, nullptr, 0,
+    };
+}
+const RadKernelInfo kHcReadRow = hc_row("hc_read_e4m3_bc", "hc_read", r4d_rad_hc_read, r4d_shape_hc_read);
+
 }  // namespace
 
 // Expose only the plugin ABI; the source-included r3dh_* functions remain
@@ -78,8 +104,8 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
 }
 extern "C" int rad_kernel_schema_count(void) { return 0; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
-extern "C" int rad_kernel_count(void) { return 2; }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : nullptr; }
+extern "C" int rad_kernel_count(void) { return 3; }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : nullptr; }
 extern "C" int rad_kernel_concurrent(int) { return 0; }
 extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int) { return 0; }

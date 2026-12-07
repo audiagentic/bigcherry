@@ -20,7 +20,7 @@ On Qwen4 (hyper-connection layers, 40 per token) the 7900 XTX (gfx1100) reads th
 ## Steps
 
 - [x] 1. (done 2026-12-07, root cause below) Card-free: read the upstream `hc_read` source (the unit libr3 builds for gfx1100 through its compat header) and the Qwen4 geometry (n=2048 hc=4 lowrank=256, mix e4m3, inject and rotate variants); find why 1 to 4 rows cost more than 8 (block count, rows per block, LDS use, the gfx12 fragment path emulated on gfx11).
-- [ ] 2. Write the row in our own library for gfx1100 (a `-bc` library listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
+- [x] 2. (row `hc_read_e4m3_bc` built; see Measured below) Write the row in libr3d-bc (listed ahead of libr3; upstream source included by reference, never copied, no patching of native libraries), keeping the stored forms and numerics the upstream row defines.
 - [ ] 3. Unit harness: bit-identical output to libr3's `hc_read_e4m3` on the kbench cases (or a stated tolerance where the order of a reduction changes).
 - [ ] 4. kbench on the XTX and R9700: per-call time at M=1..64 against the table in the evidence note; target at or below 1.4 times the gfx1201 time at 1 to 4 rows, then the engine arm.
 - [ ] 5. Engine window: Qwen4 IQ4R on the single XTX and tp2 XTX pair, decode and per-op profile; `hc_read` per call and ms/step; text hash and KLD against the stock reference; the served arm checked by the engine's kernel-selection line.
@@ -33,7 +33,30 @@ Evidence: the kbench table (gfx1100 libr3 against gfx1201 libr4d, same container
 
 `hc_read_fused_kernel` (the decode form at hc 4, n 2048 or 2560, 1 to 8 rows) carries `__attribute__((amdgpu_waves_per_eu(9, 9)))`, which caps it at 168 VGPRs for nine waves a SIMD. On gfx1201 (libr4d) the kernel needs 127 to 137 VGPRs and spills nothing. In libr3's gfx1100 build, the fp8 and WMMA compat paths need more than 168: every `hc_read_fused_kernel` instance reports vgpr 168, 119 to 137 spilled dwords and 384 to 404 bytes of scratch per lane; `hc_read_a_kernel` (F8) spills 119 to 132 and `hc_up_w_kernel` (256 VGPR) 61 to 66. Scratch traffic in a latency-bound kernel explains the cost at 1 to 4 rows (one block's critical path) and why 8 rows, which takes other forms (G/S, tiled) at gfx1100's selection, is cheaper. Measured by reading `.vgpr_spill_count` of the libr3.so and libr4d.so gfx code objects (scratch `qwen4-iq4r/isa`).
 
-Fix to try first: the same bodies compiled for gfx1100 with the cap lifted (`amdgpu_waves_per_eu(1, 9)` or removed, nothing else changed), in our -bc library; compare spills (expect 0) and kbench us at M=1..8.
+Target (owner direction 2026-12-07): the row lives in libr3d-bc (libr3 is being retired for the -bc libraries, RUM32/RUM21), listed ahead of libr3 in the kernel order. `hc_read.hip` there includes `r3_compat.h` (read from the libr3 component, not copied; it moves with the compat layer when libr3 retires), sets the cap through a preprocessor wrapper (`#define amdgpu_waves_per_eu(lo, hi) amdgpu_waves_per_eu(1, hi)`) and includes upstream's `r4d_hc_bf16.hip` unchanged; the registry adds `hc_read_e4m3_bc` (hc_write_read, which Qwen4 does not select, stays on libr3) with upstream's launcher, scratch, layout and shape hooks and Qwen4's geometry (hc 4, n 2048..2560). Card-free measured: fused and A kernels 0 spills at 243-245 VGPRs (6 waves a SIMD) against 119-137 spilled dwords under the upstream cap.
+
+Rejected: two textual rules in libr3's `rewrites.txt` (the RAD47 mechanism). It works and anchors on the current pin and v2.6.0, but it adds coupling to a component that is being retired. Recorded here so it is not re-proposed.
+
+### Measured (kbench, one 7900 XTX, Qwen4 IQ4R container, device us per call, cold weights, 2026-12-07)
+
+The engine's decode graph asks for inject=1 (160 calls a step); inject=0 (2 calls) stays on libr3.
+
+| rows | libr3 | libr3d-bc row | gfx1201 libr4d |
+|---|---|---|---|
+| 1 | 48.2 | 20.2 | 18.0 |
+| 2 | 52.5 | 23.9 | 18.7 |
+| 4 | 60.8 | 29.2 | 19.7 |
+| 8 | 43.2 | 38.7 | 31.3 |
+| 16 | 47.5 | 40.8 | 32.8 |
+| 32 | 53.6 | 50.2 | 37.3 |
+
+30 of 30 correctness cases pass (worst rel_l2 1.28e-2, as libr3).
+
+What the gap was, found card-free from the code objects. Qwen4's decode (inject gains, n 2048) does not run the fused kernel: it runs the G pair, `hc_read_g_down_kernel` and `hc_up_w_kernel`. On gfx1201 `hc_up_w` needs 100 VGPRs; through the compat layer on gfx1100 it needed 256 and spilled 66 dwords, because its E4M3 dot converts 160 codes a lane through `r3_e4m3_to_f32`, a branchy software routine (disassembly: 6256 lines against 1075, 731 `v_cndmask` and 562 `v_cmp`). The row points the unit's `__builtin_amdgcn_cvt_pk_f32_fp8` at a branch-free exact conversion (`bc_e4m3.h`: the code's low seven bits as an f16, converted, times 256; equal to the reference on every code except the NaN code S1111111, which reads +-480 instead of NaN and which the quantisers never write; checked on the host by `bc_e4m3_test.cpp`). Result: `hc_up_w` 226 VGPRs, 0 spills. The first version of the row (register cap only, 0 spills in the fused and A kernels but no change to `hc_up_w`) gained only 17 to 22% at 1 to 2 rows, because those kernels are not on Qwen4's path.
+
+Limits: the row is bound to n 2048, hc 4, inject 1. With the cheaper conversion the fused kernel (n 2560) and `hc_read_a` (inject 0) spill more (116 and 109 dwords), so those shapes stay on libr3; making them gain too needs the conversion in only some kernels, a follow-up if a model needs it.
+
+Engine result (2026-12-07, tp2 XTX pair, ABBA): 13.19 -> 11.16 ms a decode step, 75.5 -> 89.3 tok/s single stream, 228.9 -> 236.5 at 4 streams, text identical; `hc_read` 70.5 -> 52.8 us a call in the profile (R9700: 39). Table and method in `docs/evidence/2026-12-07-gfx1100-hc-read-bc-row/`. Remaining: the 52.8 vs 39 us gap (hc_up_w at 226 VGPRs runs 6 waves a SIMD; M=4 against M=8), and the n 2560 / inject 0 forms, which spill more under the cheap conversion and stay on libr3. Serving: `engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml` lists libr3d-bc first.
 
 ## Code Samples & Guidance
 
