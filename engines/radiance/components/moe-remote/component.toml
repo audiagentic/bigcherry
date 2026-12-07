@@ -61,7 +61,7 @@ manifest = "/spec/processes/helpers/[]/plugins"
 [setting.R3_MOE_WORKER_FORMATS]
 default = ""
 status = "experimental"
-summary = "the expert weight formats this helper's card runs, comma separated (w4nl64, iq8r, iq2_xxs); required. Set from engines/radiance/archs.yaml by the launcher and the harness; a container whose format is not listed is refused before any expert is touched (RAD23)"
+summary = "the expert weight formats this helper's card runs, comma separated (w4nl64, iq8r, iq2_xxs, iqr); required. Set from engines/radiance/archs.yaml by the launcher and the harness; a container whose format is not listed is refused before any expert is touched (RAD23)"
 manifest = "/spec/processes/helpers/[]/formats"
 
 [setting.R3_MOE_WORKER_MIBS]
