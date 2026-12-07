@@ -8,6 +8,7 @@ import difflib
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 
 from bigcherry.core import paths
@@ -209,4 +210,138 @@ MUTATIONS = {
     "string inner whitespace": ("128 256", "128256"),
     "launch callback": ("r4d_rad_moe_gemm_", "r4d_rad_moe_gemx_"),
     "trailing capabilities": ("nullptr, 0},", "nullptr, 1},"),
+}
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------------
+# The preprocessed form: a row table written with libr4d's macro DSL (ROW_DEV_NOTUNE, ROW(), NOTUNE, C_EQ, D_0 ...) or brace initialisers, and the
+# owned table, are both run through the host preprocessor, so every macro is expanded identically on both sides and each row is a plain 23-field
+# initialiser. Strings keep their inner whitespace; the constraint array of a row is read element by element.
+
+
+
+
+def preprocess(path, include_dirs):
+    cmd = ["c++", "-E", "-P", "-std=c++17", "-D__HIP_PLATFORM_AMD__", *[f"-I{d}" for d in include_dirs], str(path)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-400:]
+    return r.stdout
+
+
+def _norm(tok):
+    tok = tok.strip()
+    while tok.startswith("(") and tok.endswith(")") and _balanced(tok, 0)[1] == len(tok):
+        tok = tok[1:-1].strip()
+    if tok.startswith('"'):
+        return "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', tok))
+    tok = re.sub(r"\(long long\)\s*", "", tok)
+    tok = re.sub(r"\s+", " ", tok)
+    while tok.startswith("(") and tok.endswith(")") and _balanced(tok, 0)[1] == len(tok):
+        tok = tok[1:-1].strip()
+    return "0" if tok == "nullptr" else tok
+
+
+def _pp_constraints(text, name):
+    m = re.search(r"const RadConstraint " + re.escape(name) + r"\[\]\s*=\s*\{", text)
+    assert m, name
+    body, _ = _balanced(text, m.end() - 1)
+    out = []
+    for el in split_top(body):
+        assert el.startswith("{"), el
+        out.append([_norm(x) for x in split_top(el[1:-1])])
+    return out
+
+
+def pp_rows(text, array, only=None):
+    """{row name: descriptor} of `RadKernelInfo <array>[]` in preprocessed text. A descriptor has the 23 fields of FIELDS, with the constraint array
+    read out and n_constraints its length; `only` restricts to a set of names."""
+    m = re.search(r"const RadKernelInfo " + re.escape(array) + r"\[\]\s*=\s*\{", text)
+    assert m, array
+    body, _ = _balanced(text, m.end() - 1)
+    out = {}
+    for el in split_top(body):
+        if not el.startswith("{"):
+            continue
+        a = [_norm(x) for x in split_top(el[1:-1])]
+        a += ["0"] * (23 - len(a))
+        assert len(a) == 23, (a[0], len(a))
+        d = dict(zip(FIELDS, a))
+        if only is not None and d["name"] not in only:
+            continue
+        d["constraints"] = _pp_constraints(text, d["constraints"])
+        d["n_constraints"] = str(len(d["constraints"]))
+        out[d["name"]] = d
+    return out
+
+
+def r4d_include_dirs(src_root):
+    return [src_root / "abi", src_root / "libr4d", src_root / "kernelcommon", src_root]
+
+
+def pp_extract_r4d(src_root, names):
+    rows = pp_rows(preprocess(Path(src_root) / "libr4d" / "r4d_rows.cpp", r4d_include_dirs(Path(src_root))), "kKernels", set(names))
+    assert set(rows) == set(names), set(names) - set(rows)
+    return {n: rows[n] for n in names}
+
+
+def pp_compare(case, owned_rows, want, row_map):
+    """owned_rows: pp_rows of the owned table; want: {libr4d name: descriptor}; row_map: owned name -> libr4d name."""
+    case.assertEqual(sorted(owned_rows), sorted(row_map))
+    for bc, r4d in row_map.items():
+        got, exp = dict(owned_rows[bc]), dict(want[r4d])
+        case.assertEqual(got.pop("name"), bc)
+        exp.pop("name")
+        for f in FIELDS[1:]:
+            case.assertEqual(got[f], exp[f], f"{bc}: field {f}")
+
+
+def lists(src, rows):
+    """libr4d's concurrent rule (stateful name prefixes) and which of `rows` its chain list names, from r4d_rows.cpp text."""
+    text = _strip_comments(src)
+    stateful = re.search(r"kStateful\[\] = \{(.*?)\};", text, re.S).group(1)
+    chained = re.search(r"kChained\[\] = \{(.*?)\};", text, re.S).group(1)
+    return {"stateful_prefixes": re.findall(r'"([a-z0-9_]+)"', stateful), "chained": [n for n in rows if f'"{n}"' in chained]}
+
+
+_RAD_C = {"EQ": "RAD_C_EQ", "LE": "RAD_C_LE", "GE": "RAD_C_GE", "DIV": "RAD_C_DIV"}
+
+
+def expand_rad_macros(text):
+    """The five constraint macros of abi/rad_types.h (RAD_CEQ ... RAD_CIN), expanded as that header defines them, so an owned table can be read
+    without the ABI headers (tests/release checks the definitions against the header when the source is at hand)."""
+    def one(m):
+        kind, args = m.group(1), split_top(m.group(2))
+        if kind == "IN":
+            return "{ (%s), RAD_C_IN, 0, (%s) }" % (args[0], args[1])
+        return "{ (%s), %s, (long long)(%s), 0 }" % (args[0], _RAD_C[kind], args[1])
+    out, i = [], 0
+    for m in re.finditer(r"RAD_C(EQ|LE|GE|DIV|IN)\(", text):
+        if m.start() < i:
+            continue
+        body, end = _balanced(text, m.end() - 1)
+        out.append(text[i:m.start()])
+        out.append(one(re.match(r"RAD_C(EQ|LE|GE|DIV|IN)", text[m.start():]) and type("M", (), {"group": lambda self, n, k=m.group(1), b=body: k if n == 1 else b})()))
+        i = end
+    out.append(text[i:])
+    return "".join(out)
+
+
+# Capability flags an owned table names, as abi/rad_abi.h defines them (checked against the header when the source is at hand).
+CAP_VALUES = {"RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT": "(1ull << 0)"}
+
+
+def owned_rows(path, array="kRows"):
+    """pp_rows of an owned table file, read without a preprocessor."""
+    text = expand_rad_macros(_strip_comments(Path(path).read_text(encoding="utf-8")))
+    for name, value in CAP_VALUES.items():
+        text = text.replace(name, value)
+    return pp_rows(text, array)
+
+
+ABI_MACRO_LINES = {
+    "RAD_CEQ": "#define RAD_CEQ(k, v)   { (k), RAD_C_EQ,  (long long)(v), 0 }",
+    "RAD_CLE": "#define RAD_CLE(k, v)   { (k), RAD_C_LE,  (long long)(v), 0 }",
+    "RAD_CGE": "#define RAD_CGE(k, v)   { (k), RAD_C_GE,  (long long)(v), 0 }",
+    "RAD_CDIV": "#define RAD_CDIV(k, v)  { (k), RAD_C_DIV, (long long)(v), 0 }",
+    "RAD_CIN": "#define RAD_CIN(k, s)   { (k), RAD_C_IN,  0, (s) }",
 }

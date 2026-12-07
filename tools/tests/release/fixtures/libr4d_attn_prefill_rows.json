@@ -1,0 +1,156 @@
+{
+ "rows": {
+  "attn_prefill_h256_gqa6_i8": {
+   "name": "attn_prefill_h256_gqa6_i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention, query-tiled (prefill / chunked prefill)",
+   "shape": "head_dim 256, 6 queries per kv head, paged block 16, varlen",
+   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_PREFILL",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_prefill_h256_i8",
+   "scratch": "r4d_rad_attn_prefill_h256_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "1ull << 0"
+  },
+  "attn_prefill_h256_gqa6_bf16kv": {
+   "name": "attn_prefill_h256_gqa6_bf16kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention, query-tiled (prefill / chunked prefill)",
+   "shape": "head_dim 256, 6 queries per kv head, paged block 16, varlen",
+   "dtypes": "bf16 query, bf16 kv cache, bf16 out",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_PREFILL",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_prefill_h256_bf16",
+   "scratch": "r4d_rad_attn_prefill_h256_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "1ull << 0"
+  }
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": []
+}
