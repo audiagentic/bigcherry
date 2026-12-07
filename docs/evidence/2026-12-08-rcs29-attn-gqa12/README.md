@@ -14,5 +14,4 @@ Evidence (card-free, pin source slice b28e32b5):
 - Helper fix found on the way: libr4d's chain list builds `attn_decode_h256_gqa12_fp8kv` from adjacent string literals; the fixture reader now joins them
   (it had read them as separate names, so the chain answer for macro-built names was not checked).
 
-Not measured here: a served run (the rows are second in the plugin order behind libr3's, so they take effect only where libr3 stops listing them; the S13 rehearsal
-covers the served Flash-Next configs).
+Not measured here: a served run. Shipped configs list libr3d-bc's kernels before libr3's; the S13 rehearsal covers the served Flash-Next configs.
