@@ -54,11 +54,14 @@ A named start on clean cards replays its last good plan (reused, not re-sealed) 
 
 ## Notes
 
-
-
 Direction (GPT source reading, 2026-12-08): stored_manifest.cpp:222-233 compares live available (integer MiB, rounded down, sysfs total-used) against the stored plan's HISTORICAL measured free (bytes), so an unchanged machine can be refused by rounding or a few MiB of driver variation. The right threshold is the stored plan's REQUIRED per-rank allocation, not the historical free: reuse the existing admission calculation (v2/s10_inputs.cpp live claimable bytes and required vs claimable, per rank; the limiting rank can change), no second allocation formula, no tolerance constants. The carried path (s8_replay.cpp:194-204) already limits claimable to current availability, so both paths should share admission semantics. Confirm first with the #2413 numbers (live vs stored, e.g. 24339 vs 24340.x MiB). Regression: fake host, available room between required and historical free admits; below required refuses.
+
+
+
+Cause named by the #2413 numbers (probe q1,q2,q3, 2026-12-08 AEDT, lane build of #2413, 3 consecutive starts over one work root, 1 Hz sysfs poll): q2 refused rank 1 with 'live 11624 MiB (total 24560, used 12936) against stored 24340'; q3 refused rank 0 'live 23688 (used 872)'. The poll shows every card at 26 MiB used from 1 s after the previous start's stop, so the replay check read the cards in the middle of the previous engine's VRAM release (used falling 24055 -> 26 within the second after 'stop'), a different rank each time. It is a race with the previous stop, not rounding and not a stale threshold. Both the exact compare (stored free) and GPT's proposed required-per-rank threshold would refuse a mid-release snapshot (11.6 GB live is below the plan's ~24 GB need); the threshold change is still correct but does not remove this race. Fix options: (a) stop returns only when the engine's cards have released (bounded wait on sysfs vram_used reaching a stable value), (b) the start's admission re-reads the facts after a bounded settle when the failing rank's used VRAM is falling, no constant slack: the stop itself is the owner of the release.
 
 ## Change Log
 
 - 2026-12-07T23:00:12.685094+00:00 (created-by): Created by bigcherry-2
 - 2026-12-07T23:10:45.178970+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T23:30:00.856721+00:00 (updated-by): Updated: section:notes
