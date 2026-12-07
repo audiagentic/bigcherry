@@ -50,7 +50,9 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
                          ["libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
-                          "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp"])
+                          "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
+                          "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp",
+                          "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp"])
         self.assertIn("libr3d/r3d_i8_gemm_rows.h", spec["coupling"]["upstream-files"])
         self.assertIn("#include <r3dh_gemm_i8a8.hip>", (COMP / "launcher.hip").read_text())
         self.assertIn("#include <r3dh_i8_layout.cpp>", (COMP / "layout.cpp").read_text())
@@ -84,8 +86,8 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
-        self.assertIn("rad_kernel_count(void) { return 2; }", registry)
-        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : nullptr", registry)
+        self.assertIn("rad_kernel_count(void) { return 3; }", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : nullptr", registry)
 
     def test_wide_row_keeps_upstream_stored_form_and_config_order(self):
         """One weight has one stored form in every band (RUM32, found in the 27B libr3d A/B).
@@ -101,6 +103,9 @@ class DeclarationTests(unittest.TestCase):
             match = re.search(r"^\s*kernels:\s*(\S+)", path.read_text(), re.M)
             if not match or "libr3d-bc" not in match.group(1).split(","):
                 continue
+            model = re.search(r"^\s*model:\s*(\S+)", path.read_text(), re.M)
+            if not (model and re.search(r"iq8r", model.group(1))):
+                continue   # the stored-form rule is the wide IQ8R row's; an IQ4R layout (hc_read row only) has none
             order = match.group(1).split(",")
             self.assertIn("libr3d", order, path.name)
             self.assertIn("libr3", order, path.name)

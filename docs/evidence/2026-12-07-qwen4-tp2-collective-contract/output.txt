@@ -1,0 +1,8 @@
+Q4TP2 rank 0  trunk verify T=4   issues 770  collective-class 81  ar_hc_write=40 ar_gather_hc_write=40 all_reduce=1 
+Q4TP2 rank 0  draft context      issues 29  collective-class 0  
+Q4TP2 rank 0  draft query        issues 136  collective-class 12  all_reduce=11 all_gather=1 
+Q4TP2 rank 0  step total collective-class 93
+Q4TP2 rank 1  trunk verify T=4   issues 770  collective-class 81  ar_hc_write=40 ar_gather_hc_write=40 all_reduce=1 
+Q4TP2 rank 1  draft context      issues 29  collective-class 0  
+Q4TP2 rank 1  draft query        issues 136  collective-class 12  all_reduce=11 all_gather=1 
+Q4TP2 rank 1  step total collective-class 93

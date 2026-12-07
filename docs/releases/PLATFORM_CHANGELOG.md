@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.47.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.46.0...bc-platform-2.47.0) (2026-12-07)
+
+
+### New and changed
+
+* **radiance:** hc_read row for gfx1100 in libr3d-bc, no register spills ([#2334](https://github.com/audiagentic/bigcherry/issues/2334)) ([c05fc41](https://github.com/audiagentic/bigcherry/commit/c05fc412812bbd89b1604a13ef77ffc70a78f40c))
+
 ## [2.46.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.45.0...bc-platform-2.46.0) (2026-12-06)
 
 
