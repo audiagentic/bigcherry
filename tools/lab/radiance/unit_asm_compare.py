@@ -51,7 +51,7 @@ def main():
     ap.add_argument("--new-source", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    out = Path(a.out)
+    out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     asm = {}
     for tag, build, stem in (("baseline", a.baseline_build, a.baseline_source), ("new", a.new_build, a.new_source)):
