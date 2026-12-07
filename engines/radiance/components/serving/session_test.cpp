@@ -1836,6 +1836,34 @@ void stored_plan_follows_the_stated_options() {
     assert(edited.first == 0 && reused(edited.second)); // sampling defaults are plan-neutral
 }
 
+// An automatic host KV tier (host-kv-mib auto) is derived by the owner and never stated: planning the same config again
+// finds its stored plan and measures nothing, and the derived tier does not enter the options the plan is keyed on.
+void automatic_host_kv_never_causes_a_second_measurement() {
+    const fs::path scratch = g_root / "plan-key-host-kv-auto";
+    const int port = bc::test::free_port();
+    const auto plan = [&](const std::string& label) {
+        auto native = bc::test::native_session_inputs(g_host, scratch / "native", port);
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
+        described["memory"]["host-kv-mib"] = "auto";
+        env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
+        env["TEST_NATIVE_INSPECT_OPTIONS"] = Json{{"--max-model-len", Json::array({"65536"})}}.dump();
+        int measured = 0;
+        ss::Hooks hooks = bc::test::standalone_plan_hooks();
+        hooks.started = [&](ss::ChildKind kind, const std::string&, pid_t, const fs::path&) {
+            if (kind == ss::ChildKind::measuring_engine) ++measured;
+        };
+        const fs::path run = scratch / ("run-" + label);
+        fs::create_directories(run);
+        const ss::EngineStart start = ss::plan_engine_only(native.inputs, run, hooks);
+        assert(start.admitted && start.admitted->spec.resources.host.kv_mib > 0);   // the tier was derived
+        return measured;
+    };
+    assert(plan("1") == 1);
+    assert(plan("2") == 0);
+    assert(plan("3") == 0);
+}
+
 void native_only_planning_refusals() {
     const fs::path scratch = g_root / "native-only-planning";
     {
@@ -2354,7 +2382,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {native_only_planning_refusals, stored_plan_follows_the_stated_options, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
