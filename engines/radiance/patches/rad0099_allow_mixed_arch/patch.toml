@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0099_allow_mixed_arch"
+order = 99
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM38"]
+requires = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch"]
+conflicts = []
+tags = ["tensor-parallel"]

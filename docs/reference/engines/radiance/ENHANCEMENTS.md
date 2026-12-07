@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (63)
+## Engine patches (64)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -76,6 +76,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0094_f1c_iq8r_host_test](../../../../engines/radiance/patches/rad0094_f1c_iq8r_host_test/SUMMARY.md) | `untested` | Experimental first F1C cell: native external-route IQ8R quantised host execution on libavx, with independent scalar checks and a derived bound covering scaled-f32 accumulation, grouped BF16-code accumulation and final BF16 rounding. |
 | [rad0095_stream_keepalive](../../../../engines/radiance/patches/rad0095_stream_keepalive/SUMMARY.md) | `untested` | Starts admitted Anthropic messages before queued/prefill work on an Open model, then sends ping events at the existing scheduler.keepalive interval until content begins. OpenAI streams send SSE keepalive comments. |
 | [rad0098_explicit_rank_arch](../../../../engines/radiance/patches/rad0098_explicit_rank_arch/SUMMARY.md) | `validated` | Radiance 2.6.0's fleet requires every tensor-parallel group to share one GPU architecture, at four sites: the choice of cards, the card count a parked model may return to, reload validation and startup validation. A model whose own config names its cards (`models.NAME.cards`, used in the listed order) or its ranks (`--rank-devices`, admitted by rad0016) is exempt, as before 2.6.0. Only a model that names neither, so the planner must choose, keeps the one-architecture rule. |
+| [rad0099_allow_mixed_arch](../../../../engines/radiance/patches/rad0099_allow_mixed_arch/SUMMARY.md) | `untested` | A documented option, `--allow-mixed-arch` (native model key `allow-mixed-arch`), default off. With it on, the fleet's planner may build one engine's tensor-parallel group across GPU architectures when the model's config names neither `cards:` nor `--rank-devices` (rad0098 already admits those two). Off, the planner keeps upstream's one-architecture rule. |
 
 ## Components (9)
 
