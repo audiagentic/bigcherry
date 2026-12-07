@@ -27,11 +27,6 @@ configure = { RADIANCE_SRC = "{engine_source}", R3_TARGETS = "{targets}", R3_NAT
 #   status = tuning        a kernel geometry knob for the lab's sweeps
 # Evidence: docs/archive/radiance/LAB_HISTORY.md (dated lab record), sections per setting.
 
-[setting.R3_GDN_NATIVE]
-default = "0"
-status = "evaluated"
-summary = "native delta-net chunk scan; wrong in serving (KLD 5.52) after three fixes, shelved; source kept in native-shelved/ and not built"
-
 [setting.R3_AR_WIRE4]
 default = "0"
 status = "experimental"
@@ -42,12 +37,7 @@ manifest = "/spec/processes/engine/kernels/all_reduce_wire4"
 [setting.R3_AR_PIPE]
 default = "0"
 status = "evaluated"
-summary = "sliced all-reduce in one kernel; byte-identical but 6% slower, shelved (its native form is kept in native-shelved/)"
-
-[setting.R3_GDN_COMPARE]
-default = "0"
-status = "diagnostic"
-summary = "run compatibility and native delta-net scan side by side and report the first mismatch"
+summary = "sliced all-reduce in one kernel; byte-identical but 6% slower, shelved (its native form was removed; git history keeps it)"
 
 [setting.R3_MOE_NATIVE]
 default = "1"
