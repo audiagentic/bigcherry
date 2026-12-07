@@ -1764,14 +1764,6 @@
    "dropped",
    "other-model-media"
   ],
-  "embed_lookup_ggml_qk256": [
-   "dropped",
-   "model-format-other"
-  ],
-  "embed_lookup_ggml_qk32": [
-   "dropped",
-   "model-format-other"
-  ],
   "embed_lookup_planes_bf16": [
    "dropped",
    "model-format-other"
@@ -1931,22 +1923,6 @@
   "gemm_mxfp4a8_tiled": [
    "dropped",
    "weight-format-variants"
-  ],
-  "gemm_nt_ggml_qk256_gemv": [
-   "dropped",
-   "model-format-other"
-  ],
-  "gemm_nt_ggml_qk256_tiled": [
-   "dropped",
-   "model-format-other"
-  ],
-  "gemm_nt_ggml_qk32_gemv": [
-   "dropped",
-   "model-format-other"
-  ],
-  "gemm_nt_ggml_qk32_tiled": [
-   "dropped",
-   "model-format-other"
   ],
   "gemm_w2a8_nt": [
    "planned",
@@ -2120,22 +2096,6 @@
    "dropped",
    "model-format-other"
   ],
-  "logits_gemm_ggml_qk256_gemv": [
-   "dropped",
-   "model-format-other"
-  ],
-  "logits_gemm_ggml_qk256_tiled": [
-   "dropped",
-   "model-format-other"
-  ],
-  "logits_gemm_ggml_qk32_gemv": [
-   "dropped",
-   "model-format-other"
-  ],
-  "logits_gemm_ggml_qk32_tiled": [
-   "dropped",
-   "model-format-other"
-  ],
   "logits_gemm_i8": [
    "moved",
    "moved"
@@ -2265,22 +2225,6 @@
    "S11"
   ],
   "moe_gemm_fp8a8": [
-   "dropped",
-   "weight-format-variants"
-  ],
-  "moe_gemm_ggml_qk256_gemv": [
-   "dropped",
-   "weight-format-variants"
-  ],
-  "moe_gemm_ggml_qk256_tiled": [
-   "dropped",
-   "weight-format-variants"
-  ],
-  "moe_gemm_ggml_qk32_gemv": [
-   "dropped",
-   "weight-format-variants"
-  ],
-  "moe_gemm_ggml_qk32_tiled": [
    "dropped",
    "weight-format-variants"
   ],

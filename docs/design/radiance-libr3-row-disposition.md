@@ -4,8 +4,8 @@ Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
 `python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
 row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
 
-libr3 registers 605 rows. Every one is exactly one of: moved (73), planned (38),
-host-pending (7) or dropped (487).
+libr3 registers 591 rows. Every one is exactly one of: moved (73), planned (38),
+host-pending (7) or dropped (473).
 
 - **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.
 - **planned**: a graphed configuration selects it; the named slice moves it. The three graphs are `qwen4-tp2-xtx-iq4r`, `qwen27b-tp3-q8`, `flashnext-tp2xtx`.
@@ -108,9 +108,9 @@ MLA attention rows; DeepSeek attention returns with graph/recon when its config 
 
 ## dropped: model-format-other (useless)
 
-ggml-format GEMM, logits, embed-lookup and LoRA rows of other containers; Qwen logits are the hand row logits_gemm_i8_bc. 25 rows. Configs checked so far: `qwen4-tp2-xtx-iq4r`, `qwen27b-tp3-q8`, `flashnext-tp2xtx` (S13 widens this to every shipped config).
+ggml-format GEMM, logits, embed-lookup and LoRA rows of other containers; Qwen logits are the hand row logits_gemm_i8_bc. 15 rows. Configs checked so far: `qwen4-tp2-xtx-iq4r`, `qwen27b-tp3-q8`, `flashnext-tp2xtx` (S13 widens this to every shipped config).
 
-`embed_lookup_ggml_qk256`, `embed_lookup_ggml_qk32`, `embed_lookup_planes_bf16`, `gemm_bf16_nt_multi`, `gemm_bf16x12_nt_m16`, `gemm_bf16x12_nt_m64`, `gemm_bf16x12_nt_tiled`, `gemm_nt_ggml_qk256_gemv`, `gemm_nt_ggml_qk256_tiled`, `gemm_nt_ggml_qk32_gemv`, `gemm_nt_ggml_qk32_tiled`, `logits_gemm_bf16`, `logits_gemm_bf16_cols`, `logits_gemm_bf16_wmma`, `logits_gemm_ggml_qk256_gemv`, `logits_gemm_ggml_qk256_tiled`, `logits_gemm_ggml_qk32_gemv`, `logits_gemm_ggml_qk32_tiled`, `logits_gemm_iqr`, `lora_expand_mm_wmma`, `lora_expand_scalar`, `lora_expand_tiled`, `lora_shrink_scalar`, `lora_shrink_wmma`, `lora_shrink_wmma_q`
+`embed_lookup_planes_bf16`, `gemm_bf16_nt_multi`, `gemm_bf16x12_nt_m16`, `gemm_bf16x12_nt_m64`, `gemm_bf16x12_nt_tiled`, `logits_gemm_bf16`, `logits_gemm_bf16_cols`, `logits_gemm_bf16_wmma`, `logits_gemm_iqr`, `lora_expand_mm_wmma`, `lora_expand_scalar`, `lora_expand_tiled`, `lora_shrink_scalar`, `lora_shrink_wmma`, `lora_shrink_wmma_q`
 
 ## dropped: moe-variants (likely-reuse)
 
@@ -126,6 +126,6 @@ conv, SAM/VSA attention, loop-control, plane-copy and similar rows of image/audi
 
 ## dropped: weight-format-variants (likely-reuse)
 
-MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats no shipped container uses. 33 rows. Configs checked so far: `qwen4-tp2-xtx-iq4r`, `qwen27b-tp3-q8`, `flashnext-tp2xtx` (S13 widens this to every shipped config).
+MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats no shipped container uses. 29 rows. Configs checked so far: `qwen4-tp2-xtx-iq4r`, `qwen27b-tp3-q8`, `flashnext-tp2xtx` (S13 widens this to every shipped config).
 
-`gated_had_quant_fp8`, `gemm_mxfp4a8_decode`, `gemm_mxfp4a8_decode_shortk`, `gemm_mxfp4a8_gemv`, `gemm_mxfp4a8_gemv_wide`, `gemm_mxfp4a8_nt_m64`, `gemm_mxfp4a8_tiled`, `gemm_w4a16_asym_nt_m64`, `gemm_w4a16_nt_m64`, `gemm_w4a8_nt_m64`, `gemm_w4a8_prefill`, `gemm_w4a8_tiled`, `gemm_w4a8i8_tiled`, `gemm_w5a16_nt_m64`, `gemm_w5a8i8_tiled`, `gemm_w8a16_nt_m64`, `gemm_w8a8_nt_m64`, `gemm_w8a8_tiled`, `moe_gemm_fp8a8`, `moe_gemm_ggml_qk256_gemv`, `moe_gemm_ggml_qk256_tiled`, `moe_gemm_ggml_qk32_gemv`, `moe_gemm_ggml_qk32_tiled`, `moe_gemm_i8a8`, `moe_gemm_i8a8_mod4`, `moe_gemm_mxfp4a8`, `moe_gemm_w4a8`, `moe_gemm_w4a8_mod4`, `quant_act_fp8`, `quant_act_fp8_g32`, `quant_cols_fp8_bf16`, `rmsnorm_had_quant_i8g`, `rmsnorm_quant_fp8`
+`gated_had_quant_fp8`, `gemm_mxfp4a8_decode`, `gemm_mxfp4a8_decode_shortk`, `gemm_mxfp4a8_gemv`, `gemm_mxfp4a8_gemv_wide`, `gemm_mxfp4a8_nt_m64`, `gemm_mxfp4a8_tiled`, `gemm_w4a16_asym_nt_m64`, `gemm_w4a16_nt_m64`, `gemm_w4a8_nt_m64`, `gemm_w4a8_prefill`, `gemm_w4a8_tiled`, `gemm_w4a8i8_tiled`, `gemm_w5a16_nt_m64`, `gemm_w5a8i8_tiled`, `gemm_w8a16_nt_m64`, `gemm_w8a8_nt_m64`, `gemm_w8a8_tiled`, `moe_gemm_fp8a8`, `moe_gemm_i8a8`, `moe_gemm_i8a8_mod4`, `moe_gemm_mxfp4a8`, `moe_gemm_w4a8`, `moe_gemm_w4a8_mod4`, `quant_act_fp8`, `quant_act_fp8_g32`, `quant_cols_fp8_bf16`, `rmsnorm_had_quant_i8g`, `rmsnorm_quant_fp8`
