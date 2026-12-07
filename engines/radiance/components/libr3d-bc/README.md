@@ -38,7 +38,7 @@ activation tile in shared memory, sized for halves (`bcg_moe_act_extent_row`) in
 are the same; the larger extent moves the later shared arrays and the kernel's register allocation, and removing it makes Flash-Next's gate_up
 projections 1.8 to 2.5 percent slower (`docs/evidence/2026-12-07-rcs29-moe-w4i8-ab`). With the block, every int8 kernel of the unit is asm-identical to
 libr3's. `r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `moe_cfg.cpp`. Exit: a plugin-overridable activation allocation extent in
-the unit (RUM40), after which the block goes.
+the unit (RUM42), after which the block goes.
 
 ## Detail
 
