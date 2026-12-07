@@ -92,6 +92,7 @@ set(attn12_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn12.hip)
 file(GENERATE OUTPUT ${attn12_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa12.hip\"\n")
 # The vision tower's dense attention unit and libr4d's activation quantiser unit (RCS29 S08e part 2): libr4d's r4d_attn_vit_h72_bf16.hip and r4d_quant_act_fp8.hip, no rewrite of either,
 # through the same shim headers as the attention units.
+set(quant_vit_wrappers)
 foreach(u vit:r4d_attn_vit_h72_bf16 quant_act:r4d_quant_act_fp8)
   string(REPLACE ":" ";" parts ${u})
   list(GET parts 0 wname)

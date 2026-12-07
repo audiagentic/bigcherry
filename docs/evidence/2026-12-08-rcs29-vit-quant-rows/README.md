@@ -5,7 +5,7 @@ Four rows move from libr3 to libr3d-bc: `attn_vit_h72_bf16` (unit `r4d_attn_vit_
 R4D_PRIO_ONLY; none has a scratch hook, tunable, layout hook or operand shape. The other rows of the quant unit (`quant_act_fp8`, `quant_act_fp8_g32`, the fp8 rotated form) and of the vision
 family are in other disposition states (docs/design/radiance-libr3-row-disposition.md).
 
-Reach (graph-selection survey): `attn_vit_h72_bf16` is selected by the 27B, Flash-Next and Qwen4 vision graphs; `had_quant_act_i8g` by 27B and Qwen4; `quant_act_i8g` by Flash-Next; `had_quant_act_iq8r` by 27B.
+Reach (graph-selection survey, fact for the shipped Qwen4 config: `attn_vit_h72_bf16` and `had_quant_act_i8g` are selected on Qwen4; `quant_act_i8g` and `had_quant_act_iq8r` are not): `attn_vit_h72_bf16` is selected by the 27B, Flash-Next and Qwen4 vision graphs; `had_quant_act_i8g` by 27B and Qwen4; `quant_act_i8g` by Flash-Next; `had_quant_act_iq8r` by 27B.
 The only shipped config listing libr3d-bc is `qwen4-tp2-xtx-iq4r`, which lists it AHEAD of libr3, so on Qwen4 this PR changes the served code of two rows today: `attn_vit_h72_bf16` (vision tower) and `had_quant_act_i8g`.
 The other two rows are live in no shipped config until one gains libr3d-bc (S13).
 
