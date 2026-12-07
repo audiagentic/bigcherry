@@ -29,6 +29,10 @@ byte-identical to libr3's. The same rules still sit in libr3, which keeps servin
 with libr4d's text unchanged: no rewrite block, only the shim (`bc_gfx11_fp8.h` widens E4M3 codes to bf16 for the bf16 WMMA). Its device
 code is byte-identical to libr3's build of the same unit.
 
+`moe_gemm_iqr_bc` / `moe_gemm_iqr_mod4_bc` serve libr4d's `r4d_moe_iqr` unit unchanged (`moe_iqr_rows.cpp`, `moe_iqr.hip`). The unit calls
+four run-map helpers that libr4d defines inside its MoE unit; `moe_helpers.hip` includes upstream libr3d's `r3dh_moe_gemm_q.hip` and gives
+libr4d's names to its `r3dh_moe_blockmap_*` (same kernel body and band: the asm of `moe_blockmap_kernel` matches libr4d's up to labels).
+
 ## Detail
 
 The native `libr3d/r3dh_gemm_i8a8.hip` is included unchanged by

@@ -21,7 +21,7 @@ upstream-files = [
   "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
   "libr3d/r3d_logits_gemm_i8.hip", "libr3d/r3dh_fp8_wmma.h",
   "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
-  "libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h",
+  "libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_moe_iqr.hip", "libr4d/r4d_iqr_layout.cpp", "libr3d/r3dh_moe_gemm_q.hip", "libr3d/r3dh_moe_gemv.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h",
   "libr3d/r3d.h", "libr3d/r3d_args.h", "libr3d/r3d_common.h",
   "libr3d/r3d_launch.h", "libr3d/r3d_fwht.h", "libr3d/r3d_codecs.h",
 ]
