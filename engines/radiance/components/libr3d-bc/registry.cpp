@@ -170,7 +170,8 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i
 // operands and its scratch): the logits head and the int8 GEMM rows. The older rows (the IQ8R halo tile, the E4M3 quantiser, hc_read) answer
 // 0 as before, since they are served in production already and a change needs its own measurement (S13 checklist: compare every row's
 // concurrent and chain answer with the libr3 row it replaces). Chain: only the rows whose libr4d launch emits chained kernel forms
-// (i8a8_rows.cpp, fp8a8_rows.cpp); upstream's logits head has none, so it answers 0 where libr3's libr4d row answered 2.
+// (i8a8_rows.cpp, fp8a8_rows.cpp, hc_read_e4m3_bc: Qwen4 decode 253.0 -> 263.8 tok/s with chain 2, text identical,
+// docs/evidence/2026-12-08-rcs29-hc-read-chain); upstream's logits head has none, so it answers 0 where libr3's libr4d row answered 2.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
     return k && (k == &kLogitsI8Row || bc_i8a8_concurrent(k) || bc_fp8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_gqa8_owns(k) || bc_attn_decode_owns(k)) ? 1 : 0;
@@ -178,6 +179,6 @@ extern "C" int rad_kernel_concurrent(int i) {
 extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_decode_chain(k) ? 2 : bc_fp8a8_chain(k);
+    return k == &kHcReadRow ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_decode_chain(k) ? 2 : bc_fp8a8_chain(k);
 }
 #pragma GCC visibility pop
