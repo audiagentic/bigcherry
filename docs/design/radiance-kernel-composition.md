@@ -173,7 +173,6 @@ RCS15 to RCS18 decide the gfx11 provider; RCS19 to RCS23 make whichever provider
 - `engines/radiance/components/libr3/README.md`: component description; its terms follow section 0.
 - `docs/reference/build/PIN_BUMP.md` and the bump-radiance skill: the pin-bump flow; the planned drift check for owned kernel overlays (RCS23) is noted there and is not implemented yet.
 - `engines/radiance/components/libr3/exclude.txt`: units our gfx11 build leaves out; currently none.
-- `engines/radiance/components/libr3/native-shelved/`: rewrite files kept as source but not built (each reason is in `component.toml`).
 
 ## 9. Sequencing and ownership
 
