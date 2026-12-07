@@ -1,0 +1,2114 @@
+{
+ "rows": {
+  "attn_prefill_h256_gqa6_b16f8": {
+   "name": "attn_prefill_h256_gqa6_b16f8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV prefill attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "bf16_fp8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_PREFILL",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16_fp8"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_prefill_h256_gqa6_page16_b16f8",
+   "scratch": "r4d_rad_attn_prefill_h256_gqa6_page16_b16f8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "1ull << 0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa6_b16f8": {
+   "name": "attn_decode_h256_gqa6_b16f8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV decode attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "bf16_fp8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16_fp8"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "10",
+     "0"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_gqa6_page16_b16f8",
+   "scratch": "r4d_rad_attn_decode_h256_gqa6_page16_b16f8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_prefill_h256_gqa6_b16i8": {
+   "name": "attn_prefill_h256_gqa6_b16i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV prefill attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "bf16_i8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_PREFILL",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16_i8"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_prefill_h256_gqa6_page16_b16i8",
+   "scratch": "r4d_rad_attn_prefill_h256_gqa6_page16_b16i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "1ull << 0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa6_b16i8": {
+   "name": "attn_decode_h256_gqa6_b16i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV decode attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "bf16_i8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16_i8"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "10",
+     "0"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_gqa6_page16_b16i8",
+   "scratch": "r4d_rad_attn_decode_h256_gqa6_page16_b16i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_prefill_h256_gqa6_fp8v4": {
+   "name": "attn_prefill_h256_gqa6_fp8v4",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV prefill attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "fp8_v4",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_PREFILL",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_v4"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_prefill_h256_gqa6_page16_fp8v4",
+   "scratch": "r4d_rad_attn_prefill_h256_gqa6_page16_fp8v4_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "1ull << 0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa6_fp8v4": {
+   "name": "attn_decode_h256_gqa6_fp8v4",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV decode attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "fp8_v4",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_v4"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "10",
+     "0"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_gqa6_page16_fp8v4",
+   "scratch": "r4d_rad_attn_decode_h256_gqa6_page16_fp8v4_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_prefill_h256_gqa6_k6v4": {
+   "name": "attn_prefill_h256_gqa6_k6v4",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV prefill attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "k6_v4",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_PREFILL",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "k6_v4"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_prefill_h256_gqa6_page16_k6v4",
+   "scratch": "r4d_rad_attn_prefill_h256_gqa6_page16_k6v4_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "1ull << 0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa6_k6v4": {
+   "name": "attn_decode_h256_gqa6_k6v4",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Resident packed KV decode attention",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "k6_v4",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "k6_v4"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "10",
+     "0"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_gqa6_page16_k6v4",
+   "scratch": "r4d_rad_attn_decode_h256_gqa6_page16_k6v4_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h128_gqa4_fp8kv": {
+   "name": "attn_decode_h128_gqa4_fp8kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Native E4M3 windowed split-KV for the Qwen35 DFlash2 drafter",
+   "shape": "H128/GQA4/page16, query length <= 16, window optional",
+   "dtypes": "bf16 query, E4M3 K and V",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "4",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_e4m3"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h128_gqa4_fp8",
+   "scratch": "r4d_rad_attn_decode_h128_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa6_fp8kv": {
+   "name": "attn_decode_h256_gqa6_fp8kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "Native E4M3 paged decode",
+   "shape": "H256/GQA6/page16",
+   "dtypes": "BF16 Q, native E4M3 K and V",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_e4m3"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "10",
+     "0"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_fp8",
+   "scratch": "r4d_rad_attn_decode_h256_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa6_i8": {
+   "name": "attn_decode_h256_gqa6_i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention, split-KV (decode / speculative verify)",
+   "shape": "head_dim 256, 6 queries per kv head, paged block 16, q_len*gqa <= 64",
+   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "10",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_i8",
+   "scratch": "r4d_rad_attn_decode_h256_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa6_bf16kv": {
+   "name": "attn_decode_h256_gqa6_bf16kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention, split-KV (decode / speculative verify)",
+   "shape": "head_dim 256, 6 queries per kv head, paged block 16, q_len*gqa <= 64",
+   "dtypes": "bf16 query, bf16 kv cache, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "10",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_bf16",
+   "scratch": "r4d_rad_attn_decode_h256_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_tree_decode_h256_gqa6_i8": {
+   "name": "attn_tree_decode_h256_gqa6_i8",
+   "op": "attn_paged_tree",
+   "family": "attn",
+   "computes": "paged causal attention over a tree verify, split-KV",
+   "shape": "head_dim 256, 6 queries per kv head, paged block 16, q_len <= 16",
+   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), i32 parents, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_tree_decode_h256_i8",
+   "scratch": "r4d_rad_attn_decode_h256_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_tree_decode_h256_gqa6_bf16kv": {
+   "name": "attn_tree_decode_h256_gqa6_bf16kv",
+   "op": "attn_paged_tree",
+   "family": "attn",
+   "computes": "paged causal attention over a tree verify, split-KV",
+   "shape": "head_dim 256, 6 queries per kv head, paged block 16, q_len <= 16",
+   "dtypes": "bf16 query, bf16 kv cache, i32 parents, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "6",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_tree_decode_h256_bf16",
+   "scratch": "r4d_rad_attn_decode_h256_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h128_gqa4_i8": {
+   "name": "attn_decode_h128_gqa4_i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / draft block)",
+   "shape": "head_dim 128, 4 queries per kv head, paged block 16, q_len*gqa <= 64, window taken from the launch argument (0 = full attention)",
+   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "4",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h128_i8",
+   "scratch": "r4d_rad_attn_decode_h128_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h128_gqa4_bf16kv": {
+   "name": "attn_decode_h128_gqa4_bf16kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / draft block)",
+   "shape": "head_dim 128, 4 queries per kv head, paged block 16, q_len*gqa <= 64, window taken from the launch argument (0 = full attention)",
+   "dtypes": "bf16 query, bf16 kv cache, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "4",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h128_bf16",
+   "scratch": "r4d_rad_attn_decode_h128_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa2_i8": {
+   "name": "attn_decode_h256_gqa2_i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 256, 2 queries per kv head, paged block 16, q_len*gqa <= 64, window taken from the launch argument (0 = full attention)",
+   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_gqa2_i8",
+   "scratch": "r4d_rad_attn_decode_h256_gqa2_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h256_gqa2_bf16kv": {
+   "name": "attn_decode_h256_gqa2_bf16kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 256, 2 queries per kv head, paged block 16, q_len*gqa <= 64, window taken from the launch argument (0 = full attention)",
+   "dtypes": "bf16 query, bf16 kv cache, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h256_gqa2_bf16",
+   "scratch": "r4d_rad_attn_decode_h256_gqa2_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h128_gqa2w_i8": {
+   "name": "attn_decode_h128_gqa2w_i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 128, 2 queries per kv head, paged block 16, q_len*gqa <= 64, window >= 1 from the launch argument",
+   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h128_gqa2w_i8",
+   "scratch": "r4d_rad_attn_decode_h128_gqa2w_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h128_gqa2w_bf16kv": {
+   "name": "attn_decode_h128_gqa2w_bf16kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 128, 2 queries per kv head, paged block 16, q_len*gqa <= 64, window >= 1 from the launch argument",
+   "dtypes": "bf16 query, bf16 kv cache, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h128_gqa2w_bf16",
+   "scratch": "r4d_rad_attn_decode_h128_gqa2w_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h128_gqa8w_i8": {
+   "name": "attn_decode_h128_gqa8w_i8",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, window >= 1 from the launch argument",
+   "dtypes": "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "8",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "8",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h128_gqa8w_i8",
+   "scratch": "r4d_rad_attn_decode_h128_gqa8w_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_decode_h128_gqa8w_bf16kv": {
+   "name": "attn_decode_h128_gqa8w_bf16kv",
+   "op": "attn_paged",
+   "family": "attn",
+   "computes": "paged causal attention with a sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 128, 8 queries per kv head, paged block 16, q_len*gqa <= 64, window >= 1 from the launch argument",
+   "dtypes": "bf16 query, bf16 kv cache, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "8",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "8",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_decode_h128_gqa8w_bf16",
+   "scratch": "r4d_rad_attn_decode_h128_gqa8w_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_attn_paged",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_qrow_decode_h256_gqa2_i8": {
+   "name": "attn_qrow_decode_h256_gqa2_i8",
+   "op": "attn_paged_qrow",
+   "family": "attn",
+   "computes": "paged attention reading q at its own row pitch, sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 256, 2 queries per kv head, paged block 16, q_len*gqa <= 64, window taken from the launch argument (0 = full attention)",
+   "dtypes": "bf16 query (any row pitch, a multiple of 4), i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_qrow_decode_h256_gqa2_i8",
+   "scratch": "r4d_rad_attn_qrow_decode_h256_gqa2_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_qrow_decode_h256_gqa2_bf16kv": {
+   "name": "attn_qrow_decode_h256_gqa2_bf16kv",
+   "op": "attn_paged_qrow",
+   "family": "attn",
+   "computes": "paged attention reading q at its own row pitch, sliding window, split-KV (decode / verify)",
+   "shape": "head_dim 256, 2 queries per kv head, paged block 16, q_len*gqa <= 64, window taken from the launch argument (0 = full attention)",
+   "dtypes": "bf16 query (any row pitch, a multiple of 4), bf16 kv cache, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_qrow_decode_h256_gqa2_bf16",
+   "scratch": "r4d_rad_attn_qrow_decode_h256_gqa2_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_qrow_tree_decode_h256_gqa2_i8": {
+   "name": "attn_qrow_tree_decode_h256_gqa2_i8",
+   "op": "attn_paged_qrow_tree",
+   "family": "attn",
+   "computes": "paged attention over a tree verify, q at its own row pitch, sliding window, split-KV",
+   "shape": "head_dim 256, 2 queries per kv head, paged block 16, q_len*gqa <= 64, causal",
+   "dtypes": "bf16 query (any row pitch, a multiple of 4), i8 kv cache (int8 K and V, one f16 scale each per token and head), i32 parents, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_qrow_tree_decode_h256_gqa2_i8",
+   "scratch": "r4d_rad_attn_qrow_decode_h256_gqa2_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_qrow_tree_decode_h256_gqa2_bf16kv": {
+   "name": "attn_qrow_tree_decode_h256_gqa2_bf16kv",
+   "op": "attn_paged_qrow_tree",
+   "family": "attn",
+   "computes": "paged attention over a tree verify, q at its own row pitch, sliding window, split-KV",
+   "shape": "head_dim 256, 2 queries per kv head, paged block 16, q_len*gqa <= 64, causal",
+   "dtypes": "bf16 query (any row pitch, a multiple of 4), bf16 kv cache, i32 parents, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "2",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_qrow_tree_decode_h256_gqa2_bf16",
+   "scratch": "r4d_rad_attn_qrow_decode_h256_gqa2_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_qrow_h128_gqa8_i8": {
+   "name": "attn_qrow_h128_gqa8_i8",
+   "op": "attn_paged_qrow",
+   "family": "attn",
+   "computes": "paged attention, any window, causal or not, split-KV (draft block); q at any row pitch",
+   "shape": "head_dim 128, 8 queries per kv head as two groups of 4 a kv head, paged block 16, q_len <= 16",
+   "dtypes": "bf16 query (any row pitch, a multiple of 4), i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "8",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "i8"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_qrow_h128_gqa8_i8",
+   "scratch": "r4d_rad_attn_qrow_h128_gqa8_i8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "attn_qrow_h128_gqa8_bf16kv": {
+   "name": "attn_qrow_h128_gqa8_bf16kv",
+   "op": "attn_paged_qrow",
+   "family": "attn",
+   "computes": "paged attention, any window, causal or not, split-KV (draft block); q at any row pitch",
+   "shape": "head_dim 128, 8 queries per kv head as two groups of 4 a kv head, paged block 16, q_len <= 16",
+   "dtypes": "bf16 query (any row pitch, a multiple of 4), bf16 kv cache, bf16 out, f16 partials",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ATTN_DECODE",
+   "constraints": [
+    [
+     "window",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "8",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_GE",
+     "0",
+     "0"
+    ],
+    [
+     "q_len",
+     "RAD_C_LE",
+     "16",
+     "0"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "tAttnSplit",
+   "n_tunables": "(int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_qrow_h128_gqa8_bf16",
+   "scratch": "r4d_rad_attn_qrow_h128_gqa8_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  }
+ },
+ "priority_values": {
+  "R4D_PRIO_ATTN_DECODE": 70,
+  "R4D_PRIO_ATTN_PREFILL": 60
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "attn_decode_h256_gqa6_fp8kv",
+  "attn_decode_h256_gqa6_i8",
+  "attn_decode_h256_gqa6_bf16kv",
+  "attn_tree_decode_h256_gqa6_i8",
+  "attn_tree_decode_h256_gqa6_bf16kv",
+  "attn_decode_h128_gqa4_i8",
+  "attn_decode_h128_gqa4_bf16kv",
+  "attn_decode_h256_gqa2_i8",
+  "attn_decode_h256_gqa2_bf16kv",
+  "attn_qrow_decode_h256_gqa2_i8",
+  "attn_qrow_decode_h256_gqa2_bf16kv",
+  "attn_qrow_tree_decode_h256_gqa2_i8",
+  "attn_qrow_tree_decode_h256_gqa2_bf16kv"
+ ]
+}

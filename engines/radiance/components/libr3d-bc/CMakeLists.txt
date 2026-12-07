@@ -79,6 +79,14 @@ file(GENERATE OUTPUT ${attn_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#i
 # (BC_LIBR3_NATIVE is the same define; the unit's launches pass no native option, as in libr3, which carries no block for it).
 set(attn8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn8.hip)
 file(GENERATE OUTPUT ${attn8_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa8_bs4.hip\"\n")
+# The geometry units the gqa-6 unit's launchers dispatch to (RCS29 S08c): h128 gqa-4, h128 windowed gqa-2 and gqa-8, h256 gqa-2 (decode, tree, query-row kernels and their
+# scratch sizes). libr4d's text through the same shim headers, no rewrite (libr3 carries no block for any of them).
+set(attn_geo_wrappers "")
+foreach(geo h128_gqa4 h128_gqa2w h128_gqa8w h256_gqa2)
+  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/attn_${geo}.hip)
+  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_${geo}.hip\"\n")
+  list(APPEND attn_geo_wrappers ${w})
+endforeach()
 set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
 file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_moe.hip\"\n")
 set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
@@ -89,14 +97,14 @@ file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#inclu
 
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${keyed_wrapper}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" ${attn_geo_wrappers} "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)

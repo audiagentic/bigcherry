@@ -7,13 +7,9 @@
 #include <cstring>
 #include "rad_abi.h"
 #include "r4d_plugin.h"
+#include "attn_tunables.h"
 
 namespace {
-
-const int64_t kSplits[] = { 0, 8, 16, 32, 64 };
-const RadTunable tAttnSplit[] = {
-  { "splits", kSplits, (int)(sizeof(kSplits) / sizeof(kSplits[0])), 0, "split-KV segments per sequence. 0 = libr4d's split law" },
-};
 
 const RadConstraint k_prefill_bf16kv[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 8), RAD_CEQ("block_size", 4), RAD_CEQ("causal", 1),
