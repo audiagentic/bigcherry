@@ -55,8 +55,11 @@ class Gqa8Rows(unittest.TestCase):
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_tunable_table_matches_libr4d(self):
-        got = owned_tunables(self.path)
+        got = owned_tunables(BC / "attn_tunables.h")
         self.assertEqual(got, self.fx["tunables"])
+        for table in ("attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp"):
+            self.assertEqual((BC / table).read_text(encoding="utf-8").count('#include "attn_tunables.h"'), 1, table)
+            self.assertNotIn("kSplits", (BC / table).read_text(encoding="utf-8").replace("attn_tunables.h", ""), table)
         self.assertTrue(all(t["count_matches"] for t in got))
 
     def test_every_field_class_is_checked(self):
@@ -87,7 +90,7 @@ class Gqa8Rows(unittest.TestCase):
                     lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
 
     def test_tunable_mutations_are_caught(self):
-        text = self.path.read_text(encoding="utf-8")
+        text = (BC / "attn_tunables.h").read_text(encoding="utf-8")
         for what, (old, new) in {"value": ("{ 0, 8, 16, 32, 64 }", "{ 0, 8, 16, 32, 128 }"), "default": ("sizeof(kSplits[0])), 0,", "sizeof(kSplits[0])), 8,"),
                                  "key": ('"splits"', '"split"'), "doc": ("split law", "split rule"), "count": ("(int)(sizeof(kSplits) / sizeof(kSplits[0]))", "4")}.items():
             self.assertIn(old, text, what)
@@ -117,7 +120,7 @@ class Gqa8Rows(unittest.TestCase):
         self.assertEqual(sorted(owned), sorted(n for n in ROWS if re.fullmatch(r"attn_decode_h256_gqa8_bs4_\w+", n)))
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_gqa8_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
-        self.assertIn("bc_attn_gqa8_chain(k) ? 2", reg.split("rad_kernel_chain")[1])
+        self.assertIn("bc_attn_gqa8_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_unit_is_built_unchanged_with_libr4ds_fusion_hooks(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")

@@ -21,7 +21,7 @@ REF = os.environ.get("BC_REFERENCE_SO")  # a built libr3.so (or libr4d) of the s
 FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
-TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp"]
+TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp"]
 
 
 def source_null_pattern(path):
@@ -32,7 +32,17 @@ def source_null_pattern(path):
     return out
 
 
-@unittest.skipUnless(SO and Path(SO).is_file(), "no built plugin: set BC_LIBR3D_BC_SO to the built libr3d-bc.so")
+# Where the built artifacts exist (the component-build gate), BC_REQUIRE_BUILT=1 turns every skip below into a failure; plain source-only runs skip with a reason.
+REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
+
+
+def _skip_unless(path, reason):
+    if path and Path(path).is_file():
+        return lambda x: x
+    return (lambda x: x) if REQUIRE else unittest.skip(reason)
+
+
+@_skip_unless(SO, "no built plugin: set BC_LIBR3D_BC_SO to the built libr3d-bc.so")
 class BuiltPlugin(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -57,9 +67,15 @@ class BuiltPlugin(unittest.TestCase):
                 for f, is_null in nulls.items():
                     self.assertEqual(not getattr(r, f), is_null, f"{name}: callback {f} {'present' if getattr(r, f) else 'absent'} in the built plugin, source says {'nullptr' if is_null else 'a function'}")
 
-    def test_no_gqa6_decode_descriptor_is_exposed(self):
-        """The gqa-6 decode rows (and the h128 gqa-8 window row, whose launcher lives in that unit) are S08c; the gqa-8 page-4 decode rows are S08d."""
-        self.assertEqual([n for n in self.rows if "attn_decode" in n and ("gqa6" in n or "gqa8w" in n or "gqa12" in n)], [])
+    def test_exactly_the_owned_attention_rows_are_exposed(self):
+        """Every attention row of the plugin is named by an owned table (a stray row, e.g. from a unit's own registration, fails); the gqa-6 bs4, gqa-4 bs4, gqa-12 and
+        gqa-1 geometries stay with libr3 until S08e."""
+        owned = set()
+        for t in TABLES:
+            owned |= set(source_null_pattern(BC / t))
+        attn = {n for n in self.rows if n.startswith("attn_")}
+        self.assertEqual(attn - owned, set(), "attention rows registered but not in an owned table")
+        self.assertEqual(owned - set(self.rows), set())
 
     def test_row_count_is_the_sum_of_the_tables_and_the_registry_rows(self):
         owned = sum(len(source_null_pattern(BC / t)) for t in TABLES)
@@ -90,7 +106,8 @@ class BuiltPlugin(unittest.TestCase):
 
     def test_registered_priorities_are_the_fixture_numbers(self):
         """The integer priority each row carries in the built plugin (not its identifier) equals the pinned libr4d value."""
-        for fxname, table in (("libr4d_attn_prefill_rows.json", "attn_prefill_rows.cpp"), ("libr4d_attn_gqa8_bs4_rows.json", "attn_gqa8_bs4_rows.cpp")):
+        for fxname, table in (("libr4d_attn_prefill_rows.json", "attn_prefill_rows.cpp"), ("libr4d_attn_gqa8_bs4_rows.json", "attn_gqa8_bs4_rows.cpp"),
+                              ("libr4d_attn_decode_rows.json", "attn_decode_rows.cpp")):
             fx = json.loads((FX_DIR / fxname).read_text(encoding="utf-8"))
             for name in source_null_pattern(BC / table):
                 want = fx["priority_values"][fx["rows"][name[: -len("_bc")]]["priority"]]
@@ -113,8 +130,13 @@ class BuiltPlugin(unittest.TestCase):
         for name in [n for n in attn_gqa8 if "_gq_" in n or "_ghq_" in n]:
             self.assertTrue(self.rows[name][1].replaces, name)
 
-    @unittest.skipUnless(REF and Path(REF).is_file(), "no reference plugin: set BC_REFERENCE_SO to a built libr3.so of the same pin")
+    @_skip_unless(REF, "no reference plugin: set BC_REFERENCE_SO to a built libr3.so of the same pin")
     def test_moved_rows_answer_like_the_reference_registry(self):
+        """The compare qualifies the NORMAL admitted settings: the native registry also reads RADIANCE_R4D_CHAIN_SKIP and R4D_ATTN_GQ_CHAIN, mailbox twins and kGated (libr3d-bc
+        reads no environment and answers chain 0 for the gated forms), so the reference qualification run must have those unset; this test fails if either is set."""
+        for var in ("RADIANCE_R4D_CHAIN_SKIP", "R4D_ATTN_GQ_CHAIN"):
+            self.assertNotIn(var, os.environ, f"{var} changes the reference registry's chain answers; unset it for the qualification run")
+        self.assertTrue(REF and Path(REF).is_file(), "BC_REQUIRE_BUILT is set but BC_REFERENCE_SO is not a built libr3.so")
         ref = ctypes.CDLL(REF)
         ref.rad_kernel_count.restype = ctypes.c_int
         ref.rad_kernel_at.restype = ctypes.POINTER(Row)
@@ -123,14 +145,23 @@ class BuiltPlugin(unittest.TestCase):
             getattr(ref, f).restype = ctypes.c_int
             getattr(ref, f).argtypes = [ctypes.c_int]
         refrows = {ref.rad_kernel_at(i)[0].name.decode(): i for i in range(ref.rad_kernel_count())}
-        moved = [n for t in ("attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp") for n in source_null_pattern(BC / t)]
-        seen = 0
+        moved = [n for t in ("attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp") for n in source_null_pattern(BC / t)]
+        self.assertEqual(len(moved), 56)
+        missing = [n for n in moved if n[: -len("_bc")] not in refrows]
+        self.assertEqual(missing, [], "moved rows the reference registry does not have (wrong library, or a renamed row)")
         for name in moved:
             base = name[: -len("_bc")]
-            if base not in refrows:
-                continue
-            seen += 1
             for f in ("rad_kernel_concurrent", "rad_kernel_chain", "rad_kernel_collective"):
                 self.assertEqual(getattr(self.lib, f)(self.rows[name][0]), getattr(ref, f)(refrows[base]), f"{name}: {f}")
             self.assertEqual(self.rows[name][1].priority, ref.rad_kernel_at(refrows[base])[0].priority, name)
-        self.assertGreater(seen, 0, "the reference registers none of the moved rows: wrong library?")
+
+    def test_launch_answers_of_the_decode_rows_come_from_the_callbacks(self):
+        fx = json.loads((FX_DIR / "libr4d_attn_decode_rows.json").read_text(encoding="utf-8"))
+        names = list(source_null_pattern(BC / "attn_decode_rows.cpp"))
+        self.assertEqual(len(names), 28)
+        for name in names:
+            i, _ = self.rows[name]
+            base = name[: -len("_bc")]
+            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
+            self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
