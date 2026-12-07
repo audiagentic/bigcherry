@@ -1,0 +1,25 @@
+cards: [0]
+server:
+  host: 127.0.0.1
+  port: 18417
+  kernels: libbciqr,libr3,libr4d,libr3moe,libref
+models:
+  qwen4:
+    model: <models-root>/qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad
+    tp: 1
+    max-model-len: 393216
+    max-num-seqs: 4
+    max-num-batched-tokens: 2048
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    num-speculative-tokens: 3
+    ngram-placement: ram
+x-bigcherry:
+  schema: 1
+  description: "scratch: R9700 engine, XTX pair as IQR helpers (RUM38 admission probe)"
+  ranks:
+    - {arch: "gfx1201", count: 1}
+  helpers:
+    - {arch: "gfx1100", count: "all", placement: "head"}
+  memory: {host-pool-mib: 45056}
+  handoff: {heat: "@bundle/heat/flashnext-mixed.hot-first", histogram-period-s: 1}

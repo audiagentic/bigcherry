@@ -251,7 +251,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/helpers/[]/gpu` | `bdf` | yes | derived |  | The helper's GPU address. |
 | `/spec/processes/helpers/[]/vram_budget_mib` | `positive` | yes | derived |  | VRAM the helper may use, MiB. |
 | `/spec/processes/helpers/[]/plugins` | array of string, length ≥ 1 (1–), unique | yes | derived |  | Kernel libraries the helper loads, in selection order (the first with a matching row supplies it); the last is the card's own library. |
-| `/spec/processes/helpers/[]/formats` | array of one of `"w4nl64"`, `"iq8r"`, `"iq2_xxs"` (1–), unique | yes | derived |  | Expert weight formats the helper serves. |
+| `/spec/processes/helpers/[]/formats` | array of one of `"w4nl64"`, `"iq8r"`, `"iq2_xxs"`, `"iqr"` (1–), unique | yes | derived |  | Expert weight formats the helper serves. |
 | `/spec/processes/helpers/[]/tier` | one of `"head"`, `"tail"` | yes | derived |  | `head` or `tail` helper tier. |
 | `/spec/processes/helpers/[]/share` | `uint` | yes | derived |  | Relative share of owned experts. |
 | `/spec/processes/helpers/[]/settings` | `helperPatch` |  | policy |  | This role's partial override of `helper_common`. |

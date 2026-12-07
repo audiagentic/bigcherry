@@ -1782,7 +1782,8 @@
                       "enum": [
                         "w4nl64",
                         "iq8r",
-                        "iq2_xxs"
+                        "iq2_xxs",
+                        "iqr"
                       ]
                     },
                     "minItems": 1,
