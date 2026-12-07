@@ -1,0 +1,84 @@
+[
+ {
+  "step": "start",
+  "rc": 0,
+  "tail": "098151, port 18417, manifest <scratch>/cand-fn-b/run/manifest-native-6d531110-0de2-4539-8eb1-fd061bfd2e22.json\nkv capacity: rank 0 (card 0): 393304 tokens in 3.39 GiB of KV cache\nkv capacity: rank 1 (card 1): 393304 tokens in 3.39 GiB of KV cache\nkv capacity: 393304 tokens in all, 6.00 sessions of --max-model-len 65536; one session is limited to --max-model-len\n",
+  "t": 1796674774.9
+ },
+ {
+  "step": "text",
+  "status": 200,
+  "outs": [
+   {
+    "sha": "1ef0fa12bf01f430",
+    "tokens": 96,
+    "sec": 0.915
+   },
+   {
+    "sha": "51163482dd0a2387",
+    "tokens": 58,
+    "sec": 0.598
+   },
+   {
+    "sha": "9c379a0a3dd05911",
+    "tokens": 34,
+    "sec": 0.35
+   },
+   {
+    "sha": "54ad90b625e042d5",
+    "tokens": 47,
+    "sec": 0.485
+   }
+  ],
+  "sha_all": "9ab9dbafbbd42477",
+  "t": 1796674777.2
+ },
+ {
+  "step": "image",
+  "index": 1,
+  "http": 200,
+  "verdict": "answered",
+  "sec": 0.31,
+  "text": "The circle is red and the square is green.",
+  "t": 1796674777.6
+ },
+ {
+  "step": "text",
+  "status": 200,
+  "outs": [
+   {
+    "sha": "1ef0fa12bf01f430",
+    "tokens": 96,
+    "sec": 0.877
+   },
+   {
+    "sha": "51163482dd0a2387",
+    "tokens": 58,
+    "sec": 0.596
+   },
+   {
+    "sha": "9c379a0a3dd05911",
+    "tokens": 34,
+    "sec": 0.353
+   },
+   {
+    "sha": "54ad90b625e042d5",
+    "tokens": 47,
+    "sec": 0.484
+   }
+  ],
+  "sha_all": "9ab9dbafbbd42477",
+  "t": 1796674779.9
+ },
+ {
+  "step": "status",
+  "out": "476a9ef6a21d4bdf309a65a2541574b750bd6a1b02d7f682d7f7.684f89e7-eeac-428c-b997-3fe80863044d/manifest-native-684f89e7-eeac-428c-b997-3fe80863044d.json\"\n    },\n    \"plan_measurement_attempt\": \"6d531110-0de2-4539-8eb1-fd061bfd2e22\",\n    \"source\": \"<scratch>/cand-fn-b/cfg/flashnext-tp2xtx-r9700.yaml\"\n  },\n  \"started_at\": \"2026-12-07T20:17:43Z\",\n  \"state\": \"running\"\n}\n",
+  "t": 1796674779.9
+ },
+ {
+  "step": "stop",
+  "rc": 0,
+  "tail": "stopped\n",
+  "t": 1796674780.6
+ }
+]
