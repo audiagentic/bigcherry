@@ -242,6 +242,77 @@ class TestRadiancePatchPackages(unittest.TestCase):
             if line.startswith("+") and not line.startswith("+++")
         ]
 
+    def test_rad0002_encoder_pass_skips_the_ticket_setter(self):
+        """RUM37: an encoder pass (b->enc) has no admitted ticket and runs no MoE layer, so Ctx::run_step must not
+        call before_pass for it; every other pass still does, and the edit applies once (a second apply is a no-op)."""
+        temp, root = self._tree()
+        try:
+            patches = _load(RAD0002)
+            self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
+            text = (root / "core/runtime/ctx.cpp").read_text(encoding="utf-8")
+            call = "(b->enc == 0 && bc_moe_remote_before_pass(bc_remote_, rank_, bc_remote_ticket_, stream_) < 0)"
+            self.assertEqual(text.count(call + " ? RAD_E_STATE : run_pass(b);"), 1)
+            self.assertEqual(text.count("bc_moe_remote_before_pass(bc_remote_"), 1)
+            engine = (root / "core/engine.cpp").read_text(encoding="utf-8")
+            self.assertEqual(engine.count("b->enc ? BcMoeRemoteTicket{} : bc_remote_admission_.issued_ticket()"), 1)
+            self.assertNotIn("bc_remote_admission_.generation(), bc_remote_admission_.issued_ticket())", engine)
+            again = apply_all(list(patches), root)
+            self.assertTrue(all(result.ok for result in again))
+            self.assertEqual((root / "core/runtime/ctx.cpp").read_text(encoding="utf-8"), text)
+        finally:
+            temp.cleanup()
+
+    def _encoder_ticket_binary(self, root, ctx_text, engine_text, name):
+        """Compile engines/radiance/tests/encoder_pass_ticket_test.cpp against the generated extension with the two
+        patched lines cut out of the applied tree (the rank-thread issue call, Ctx::run_step's before_pass line)."""
+        import re
+        import subprocess
+
+        compiler = shutil.which("c++")
+        if not compiler:
+            self.skipTest("C++ compiler unavailable")
+        step = re.search(r"^\s*const int rc = .*run_pass\(b\);$", ctx_text, re.M)
+        issue = re.search(r"^\s*r\.ctx\.bc_moe_remote_issue\(.*\);$", engine_text, re.M)
+        self.assertTrue(step and issue)
+        gen = root / "encoder-ticket" / name
+        gen.mkdir(parents=True)
+        (gen / "device").mkdir()
+        (gen / "device" / "device.h").write_text("#pragma once\nenum { RAD_OK=0, RAD_E_STATE=-1, RAD_E_DEVICE=-2 };\n", encoding="utf-8")
+        (gen / "step_line.inc").write_text(step.group(0) + "\n", encoding="utf-8")
+        (gen / "issue_line.inc").write_text(issue.group(0) + "\n", encoding="utf-8")
+        binary = gen / "test"
+        compiled = subprocess.run(
+            [compiler, "-std=c++17", "-I", str(gen), "-I", str(root / "abi"), "-I", str(root / "core/place"),
+             str(REPO / "engines/radiance/tests/encoder_pass_ticket_test.cpp"),
+             str(root / "core/place/bc_moe_remote.cpp"), "-ldl", "-pthread", "-o", str(binary)],
+            capture_output=True, text=True, check=False)
+        self.assertEqual(compiled.returncode, 0, compiled.stderr)
+        return subprocess.run([str(binary)], capture_output=True, text=True, timeout=30, check=False)
+
+    def test_rad0002_encoder_pass_ticket_matrix_and_mutations(self):
+        """RUM37 card-free matrix on the patched lines (exact call counts), and mutations that must FAIL it: bypassing
+        admission for every pass, or for multimodal text prefill (enc == 0, n_mm_rows > 0), or not publishing the empty
+        ticket for an encoder pass."""
+        temp, root = self._tree()
+        try:
+            self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
+            ctx = (root / "core/runtime/ctx.cpp").read_text(encoding="utf-8")
+            engine = (root / "core/engine.cpp").read_text(encoding="utf-8")
+            good = self._encoder_ticket_binary(root, ctx, engine, "good")
+            self.assertEqual(good.returncode, 0, good.stderr)
+            self.assertIn("ok", good.stdout)
+            guard = "(b->enc == 0 && "
+            self.assertEqual(ctx.count(guard), 1)
+            for label, mutant in (("all", "(false && "), ("mm", "(b->enc == 0 && b->n_mm_rows == 0 && ")):
+                bad = self._encoder_ticket_binary(root, ctx.replace(guard, mutant, 1), engine, "mut-" + label)
+                self.assertNotEqual(bad.returncode, 0, f"mutation {label} survived the matrix")
+            stale = engine.replace("b->enc ? BcMoeRemoteTicket{} : ", "", 1)
+            self.assertNotEqual(stale, engine)
+            bad = self._encoder_ticket_binary(root, ctx, stale, "mut-issue")
+            self.assertNotEqual(bad.returncode, 0, "an encoder pass handed the parent's ticket survived the matrix")
+        finally:
+            temp.cleanup()
+
     def test_rad0002_core_edits_are_thin_calls_into_the_extension_point(self):
         """Policy lives in rad0002's own files and the plugin: every added code line in an upstream file calls the
         extension point, including the preplaced filter."""
