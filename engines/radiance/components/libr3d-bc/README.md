@@ -30,8 +30,15 @@ with libr4d's text unchanged: no rewrite block, only the shim (`bc_gfx11_fp8.h` 
 code is byte-identical to libr3's build of the same unit.
 
 `moe_gemm_iqr_bc` / `moe_gemm_iqr_mod4_bc` serve libr4d's `r4d_moe_iqr` unit unchanged (`moe_iqr_rows.cpp`, `moe_iqr.hip`). The unit calls
-four run-map helpers that libr4d defines inside its MoE unit; `moe_helpers.hip` includes upstream libr3d's `r3dh_moe_gemm_q.hip` and gives
-libr4d's names to its `r3dh_moe_blockmap_*` (same kernel body and band: the asm of `moe_blockmap_kernel` matches libr4d's up to labels).
+four run-map helpers that libr4d defines inside its MoE unit `r4d_moe.hip`, which is built here too (`units/moe.hip`).
+
+`moe_gemm_w4a8i8_bc` / `moe_gemm_w4a8i8_mod4_bc` (`moe_w4i8_rows.cpp`) are the int8-activation rows of that unit (dtype `w4nl64a8i8h` is what
+Flash-Next's routed experts use). The unit is libr4d's text plus ONE block of libr3's rewrite (`native/r4d_moe.hip.rw`): the allocation extent of the
+activation tile in shared memory, sized for halves (`bcg_moe_act_extent_row`) in every instantiation. Addressing is not touched, so the tile's contents
+are the same; the larger extent moves the later shared arrays and the kernel's register allocation, and removing it makes Flash-Next's gate_up
+projections 1.8 to 2.5 percent slower (`docs/evidence/2026-12-07-rcs29-moe-w4i8-ab`). With the block, every int8 kernel of the unit is asm-identical to
+libr3's. `r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `moe_cfg.cpp`. Exit: a plugin-overridable activation allocation extent in
+the unit (RUM40), after which the block goes.
 
 ## Detail
 

@@ -1,0 +1,12 @@
+# The one block libr3d-bc keeps of libr3's rewrite of the grouped MoE unit: the activation tile's allocation extent in shared memory, sized for halves
+# (libr3: FM * r3_fp8_f16_pitch) for every instantiation, the int8 route included. Addressing is not touched (stage8_store / frag keep lds_pitch); the
+# larger extent moves the later shared arrays and the kernel's register allocation. Measured value: removing it makes Flash-Next's two gate_up projections
+# 1.8 to 2.5 percent slower per call (docs/evidence/2026-12-07-rcs29-moe-w4i8-ab). The other blocks of libr3's file serve only the E4M3 native form and are
+# not carried. Exit: RUM40 step, a plugin-overridable activation allocation extent in libr4d's unit.
+@@ find 1
+    __shared__ uint8_t s_a[FM * lds_pitch<FK>()];
+    __shared__ uint8_t s_b[FN * lds_pitch<FK>()];
+@@ replace
+    __shared__ uint8_t s_a[FM * bcg_moe_act_extent_row<FK>()];
+    __shared__ uint8_t s_b[FN * lds_pitch<FK>()];
+@@ end
