@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.47.1...bc-platform-2.48.0) (2026-12-07)
+
+
+### New and changed
+
+* **radiance:** bump the pin to Radiance 2.6.0 ([#2335](https://github.com/audiagentic/bigcherry/issues/2335)) ([5e93ab2](https://github.com/audiagentic/bigcherry/commit/5e93ab2df244a89e14c250205ce45884e3f5ce8c))
+
 ## [2.47.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.47.0...bc-platform-2.47.1) (2026-12-07)
 
 
