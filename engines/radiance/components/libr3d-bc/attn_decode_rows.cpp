@@ -2,7 +2,7 @@
 // k6v4 caches), the gqa-6 / gqa-4 / gqa-2 / windowed gqa-2 and gqa-8 split-KV decode, tree-decode and query-row rows. Their launchers are defined by units/attn.hip
 // (libr4d's r4d_attn_paged_h256_gqa6.hip, S08a), so this adds no compile unit and no rewrite. Descriptors are libr4d's, field for field, after macro expansion
 // (strings, constraints, priority, tunable, launch, scratch, operand shape, capabilities); tAttnSplit is the shared table of attn_tunables.h. Concurrent 1 is libr4d's answer
-// (no stateful prefix matches); chain 2 for libr4d's kChained rows, 0 otherwise.
+// (no stateful prefix matches); chain 2 for the rows libr4d's kChained and the KV registry's BC_KV_CHAIN (bc_kv_rows.h) name, 0 otherwise.
 // tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py compares this table and the answers with libr4d's, field by field.
 #include <cstring>
 #include "rad_abi.h"
@@ -323,6 +323,11 @@ const RadKernelInfo kRows[] = {
 };
 
 const char* const kChainedRows[] = {
+    "attn_decode_h256_gqa6_b16f8_bc",
+    "attn_decode_h256_gqa6_b16i8_bc",
+    "attn_decode_h256_gqa6_fp8v4_bc",
+    "attn_decode_h256_gqa6_k6v4_bc",
+    "attn_decode_h128_gqa4_fp8kv_bc",
     "attn_decode_h256_gqa6_fp8kv_bc",
     "attn_decode_h256_gqa6_i8_bc",
     "attn_decode_h256_gqa6_bf16kv_bc",

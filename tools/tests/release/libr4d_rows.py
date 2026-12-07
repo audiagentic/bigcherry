@@ -316,7 +316,22 @@ def lists(src, rows):
     text = _strip_comments(src)
     stateful = re.search(r"kStateful\[\] = \{(.*?)\};", text, re.S).group(1)
     chained = re.search(r"kChained\[\] = \{(.*?)\};", text, re.S).group(1)
-    return {"stateful_prefixes": re.findall(r'"([a-z0-9_]+)"', stateful), "chained": [n for n in rows if f'"{n}"' in chained]}
+    bc = bc_chained_names()
+    return {"stateful_prefixes": re.findall(r'"([a-z0-9_]+)"', stateful), "chained": [n for n in rows if f'"{n}"' in chained or n in bc]}
+
+
+_BC_CHAIN_CACHE = {}
+
+
+def bc_chained_names():
+    """The rows BigCherry's own KV registry (bc_kv_rows.h, BC_KV_CHAIN) adds to libr4d's chain list in the pinned patched source: rad_kernel_chain answers 2 for them before the
+    base list is asked. Read from the preprocessed r4d_rows.cpp, so the macro-generated names are expanded."""
+    key = str(R4D)
+    if key not in _BC_CHAIN_CACHE:
+        text = preprocess(R4D, r4d_include_dirs(SRC))
+        m = re.search(r"kBcChained\[\]\s*=\s*\{(.*?)\}\s*;", text, re.S)
+        _BC_CHAIN_CACHE[key] = set(re.findall(r'"([A-Za-z0-9_]+)"', m.group(1))) if m else set()
+    return _BC_CHAIN_CACHE[key]
 
 
 _RAD_C = {"EQ": "RAD_C_EQ", "LE": "RAD_C_LE", "GE": "RAD_C_GE", "DIV": "RAD_C_DIV"}

@@ -3,7 +3,7 @@
 The 28 rows: gqa-6 page-16 prefill/decode (f8, i8, fp8v4, k6v4 caches), gqa-6/-4/-2 split-KV decode and tree decode, windowed gqa-2 / gqa-8 decode, and the gqa-2 / gqa-8 query-row
 rows. Pinned: the owned table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_decode_rows.json; refresh after a pin bump with
 `PYTHONPATH=tools python tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py --refresh <radiance source tree>`); the shared tunable table; libr4d's concurrent and chain
-answers; and that no compile unit, rewrite block or fusion hook was added for them."""
+answers; and that the only compile units added are the four geometry wrappers, each built once from libr4d's text, with no rewrite block or fusion hook."""
 import json
 import os
 import re
@@ -94,15 +94,21 @@ class DecodeRows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
         self.assertEqual(owned, self.fx["chained"])
-        self.assertEqual(len(owned), 13)
+        self.assertEqual(len(owned), 18)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_decode_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_decode_chain(k)", reg.split("rad_kernel_chain")[1])
 
-    def test_no_unit_rewrite_or_fusion_is_added_for_these_rows(self):
+    def test_only_the_four_geometry_wrappers_are_added_and_none_is_rewritten(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("attn_decode_rows.cpp"), 1)
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa6.hip"), 1)
+        geos = re.search(r"foreach\(geo ([^)]*)\)", cm).group(1).split()
+        self.assertEqual(sorted(geos), ["h128_gqa2w", "h128_gqa4", "h128_gqa8w", "h256_gqa2"])
+        self.assertEqual(cm.count("r4d-src/r4d_attn_paged_${geo}.hip"), 1)  # one template: each geometry unit is compiled exactly once, from libr4d's text
+        self.assertEqual(cm.count("${attn_geo_wrappers}"), 1)
+        for g in geos:
+            self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{g}*")), [], f"{g}: a rewrite block would make it more than the shim")
         for d in self.fx["rows"].values():
             self.assertEqual(d["replaces"], "0")
         self.assertEqual(self.path.read_text(encoding="utf-8").count("r4d_fuse"), 0)
