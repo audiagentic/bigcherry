@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.8](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.7...bc-platform-2.48.8) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** key the stored plan on every native YAML option the engine states ([#2410](https://github.com/audiagentic/bigcherry/issues/2410)) ([d077270](https://github.com/audiagentic/bigcherry/commit/d077270f9e0b400d95441e46794efe2344ad6e73))
+
 ## [2.48.7](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.6...bc-platform-2.48.7) (2026-12-07)
 
 
