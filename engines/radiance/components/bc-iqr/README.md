@@ -10,8 +10,7 @@ serves everything else.
 
 First unit: the embedding gather over an IQR table (`bc_iqr_embed.hip`, row `bc_embed_lookup_iqr`). It is libr4d's
 `r4d_iqr_embed.hip` with libr3's one rewrite block (the wave-shuffle Hadamard on gfx1100, guarded by `__gfx1100__`) part of
-the text, so one source serves both architectures. libr3 no longer builds that unit (its rewrite is archived unchanged in
-`libr3/native-shelved/`). The proof is the unit harness (`unit_harness.py overlay-build` and `overlay-measure`): output
+the text, so one source serves both architectures. libr3 no longer builds that unit (its rewrite was removed with it; git history keeps it). The proof is the unit harness (`unit_harness.py overlay-build` and `overlay-measure`): output
 hashes of the selftest case against the base row, resource records of the unit's kernels, a cold timing, on both
 architectures.
 
