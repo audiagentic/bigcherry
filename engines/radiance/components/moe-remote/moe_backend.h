@@ -19,6 +19,7 @@ enum MoeWeightFormat : uint32_t {
     MOE_FMT_IQ8R = 3,          // signed INT8, BF16 scales per 128 columns, fwht128
     MOE_FMT_W4NL64 = 1,         // 4-bit nonlinear codes, one E4M3 scale per 64 columns (Flash-Next, "w4nl64a8h")
     MOE_FMT_IQ2_XXS = 4,       // native ggml packed blocks; geometry supplied by libquant
+    MOE_FMT_IQR = 5,           // IQR-V4: trellis-coded u4 codes, f32 scale a row, one trellis table a matrix (layout_id = table bits), fwht128
 };
 
 enum MoeActivationFormat : uint32_t {
@@ -71,6 +72,12 @@ enum MoeStatus : int {
 namespace r3::moe_backend {
 
 constexpr uint32_t kW4Group = 64;
+// IQR-V4 (the container's `tcq` quantiser): per matrix [rows, cols], five planes -- u4 codes (rows*cols/2), an f32 scale a row, the trellis table
+// (1 << tcq bytes, tcq = MoeWeightDesc::layout_id, 16 in every shipped container), the 8-byte `trellis.mad` word, and one byte a 32 columns of row-group
+// side data. Measured against Qwen4-35B-A3B's container: gate+up [1024, 2048] 1,118,280 bytes, down [2048, 512] 598,040.
+constexpr uint32_t kIqrColumnGroup = 32;
+constexpr uint32_t kIqrMadBytes = 8;
+constexpr uint32_t kIqrTableBitsMin = 8, kIqrTableBitsMax = 24;
 
 inline bool mul_ok(uint64_t a, uint64_t b, uint64_t* out) {
     if (a && b > UINT64_MAX / a) return false;
@@ -114,6 +121,18 @@ inline int64_t matrix_bytes(const MoeWeightDesc& w, uint64_t rows, uint64_t cols
                 !mul_ok(scales, scale_bytes(w.scale_dtype), &scales)) return MOE_OVERFLOW;
             break;
         }
+        case MOE_FMT_IQR: {
+            if (w.scale_dtype != MOE_SCALE_F32 || w.block_n != 1 || w.layout_id < kIqrTableBitsMin || w.layout_id > kIqrTableBitsMax ||
+                cols % kIqrColumnGroup || !mul_ok(rows, cols, &n) || (n & 1)) return MOE_BAD_GEOMETRY;
+            codes = n / 2;
+            uint64_t side = 0;
+            if (!mul_ok(rows, 4, &scales)) return MOE_OVERFLOW;
+            // table + mad + side data, charged with the scales: they are not per-element planes
+            if (!add_ok(scales, 1ull << w.layout_id, &scales) || !add_ok(scales, kIqrMadBytes, &scales)) return MOE_OVERFLOW;
+            side = cols / kIqrColumnGroup;
+            if (!add_ok(scales, side, &scales)) return MOE_OVERFLOW;
+            break;
+        }
         default:
             return MOE_UNSUPPORTED_FORMAT;
     }
@@ -151,7 +170,7 @@ struct Backend {
 };
 
 inline const char* format_name(uint32_t fmt) {
-    return fmt == MOE_FMT_IQ8R ? "iq8r" : fmt == MOE_FMT_W4NL64 ? "w4nl64" : fmt == MOE_FMT_IQ2_XXS ? "iq2_xxs" : "unrecognised";
+    return fmt == MOE_FMT_IQ8R ? "iq8r" : fmt == MOE_FMT_W4NL64 ? "w4nl64" : fmt == MOE_FMT_IQ2_XXS ? "iq2_xxs" : fmt == MOE_FMT_IQR ? "iqr" : "unrecognised";
 }
 
 // "w4nl64,iq8r" -> a format mask. False (mask untouched) on an empty list, an unknown name or a repeat.
@@ -162,7 +181,7 @@ inline bool parse_formats(const char* text, uint32_t* mask) {
         const char* e = p;
         while (*e && *e != ',') ++e;
         uint32_t bit = 0;
-        static const uint32_t kKnown[] = {MOE_FMT_W4NL64, MOE_FMT_IQ8R, MOE_FMT_IQ2_XXS};
+        static const uint32_t kKnown[] = {MOE_FMT_W4NL64, MOE_FMT_IQ8R, MOE_FMT_IQ2_XXS, MOE_FMT_IQR};
         for (uint32_t f : kKnown) {
             const char* n = format_name(f);
             if ((size_t)(e - p) == std::strlen(n) && std::strncmp(p, n, (size_t)(e - p)) == 0) bit = 1u << f;
