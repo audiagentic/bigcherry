@@ -61,6 +61,8 @@ Native plugin audit: libbciqr is registered via rad_add_plugin, has origin/exclu
 
 RSC35 additional provider consumer: native libhalo gfx1100 i8a8h group128 expert row is an eligible-by-constraints candidate, not proof of actual layout/issue or speed. H256 GQA8 native libhalo rows at reviewed pin require page16, not Qwen4 page4; libr3d IQR specialized 512/top10/K2560 rows do not cover Qwen4. Keep libr3/libr4d as matched baseline; evaluate native halo family only on exact Qwen4 GU/down and shared existing-model cells. For missing GQA8 page4 use narrow public rad_add_plugin/RadKernelInfo overlay with matched source body, exact constraints, opd_shape/layout/relayout/fusion/scratch/concurrency and unique symbols; no private dlsym, duplicate registry or broad provider ordering. If public ABI cannot carry required hooks, retain smallest managed generic seam. Coordinate RCS27 catalogue failure and existing RUM20 ordering; no blanket substitution or new A prerequisite. Record actual issued winners and retired source bytes, preserve current optimized rows and rollback. RSC35 owns model-specific bridge lifecycle.
 
+Owner 2026-12-07: libr3 retires into libr3d-bc (native libs unpatched, our rows ahead, upstream source included not copied). Card-free survey of the 17 libr3 native blocks, rewrites.txt and the shelved set: [docs/evidence/2026-12-07-libr3-retirement-survey](../../../evidence/2026-12-07-libr3-retirement-survey/README.md). No block is a proven (a) (needs replay hashes on a card); `r4d_moe` w4nl64a8h has no libr3d row; MXFP4 trio, DS41 prefetch, the RAD47 rule and the six shelved files are production-unreached (c); four blocks rewrite patch-provided headers and need an include seam before any move. Next: per-config debug-graph reach table, then delete the confirmed (c) set. The 2026-11-30 rule stands: nothing moves without identical output or a measured gain.
+
 ## Change Log
 
 - 2026-11-30T04:22:54.499538+00:00 (created-by): Created by agent
@@ -71,3 +73,4 @@ RSC35 additional provider consumer: native libhalo gfx1100 i8a8h group128 expert
 - 2026-12-02T06:01:22.091441+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T21:38:58.751573+00:00 (updated-by): Updated: section:notes
 - 2026-12-04T12:15:36.557710+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T00:00:00+00:00 (updated-by): Updated: section:notes
