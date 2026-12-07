@@ -17,8 +17,7 @@ reason = "edits are to disjoint regions of the unit; composition is proven by ga
 layers = ["patch:rad0051_b16_kv_kernels", "rewrite:libr3"]
 reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
 
-[unit.r4d_ds41_ggml]
-layers = ["rewrite:libr2", "rewrite:libr3"]
+["rewrite:libr2", "rewrite:libr3"]
 reason = "libr2 and libr3 each rewrite their own copy of the unit for their own cards; the two never apply to one library"
 
 [unit.r4d_model_bf16]
