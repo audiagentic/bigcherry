@@ -40,7 +40,7 @@ def render(table):
         "- **dropped**: no graph of those configurations selects it. The classification is the family's, not the row's:",
         "  `likely-reuse` (a configuration or model that returns would select it) or `useless` (no served or planned model).",
         "",
-        "A dropped row is only dropped for good after the S13 migration audit: every shipped configuration is graphed with libr3d-bc",
+        "The dropped count is PROVISIONAL until the S13 audit covers every shipped configuration. A dropped row is only dropped for good after the S13 migration audit: every shipped configuration is graphed with libr3d-bc",
         "ahead and libr3 present against libr3 alone, and a configuration that selects a dropped row is a blocker (the row moves).",
         "",
         "## Restore point",
