@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.0.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.0...bc-radiance-2060.0.1) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** rad0098 explicit cards or rank list exempt from the 2.6.0 one-architecture TP rule (serving-core) ([#2353](https://github.com/audiagentic/bigcherry/issues/2353)) ([7222d89](https://github.com/audiagentic/bigcherry/commit/7222d8993a41df88cd6757f453a1f03f3209c72d))
+
 ## [2060.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.8.1...bc-radiance-2060.0.0) (2026-12-07)
 
 
