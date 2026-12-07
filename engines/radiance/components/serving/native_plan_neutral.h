@@ -3,8 +3,8 @@
 // policy, scheduling timing, sampling defaults, diagnostics or calibration inputs. Every OTHER option the YAML states is part
 // of the stored-plan key (stored_manifest_cache.cpp, "native_options"), so an option nobody has classified is keyed:
 // the cost of a wrong guess is one extra measurement, never a plan that no longer fits. Add an option here only with a
-// reason a reader can check against the planner; tools/tests/serving/test_native_plan_neutral.py holds this list to the
-// built engine's --help (no stale entry, no duplicate).
+// reason a reader can check against the planner; the engine's own CTest (native_fleet_config_test, built with the engine) holds
+// this list to the engine's option table (no stale entry, no duplicate, a reason on each).
 #include <string_view>
 
 namespace bc::serving {

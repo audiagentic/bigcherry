@@ -1796,7 +1796,7 @@ std::string plan_refusal(const bc::test::NativeSessionPlan& native, const fs::pa
 
 // The stored plan follows the options the native YAML states (the inspector report's engine.options): one config, planned
 // again and again over one work root, counting the measuring engines that really start. Enabled measures; unchanged reuses;
-// the vision tower disabled measures again; unchanged reuses; re-enabled measures again; a plan-neutral edit (a sampling
+// the vision tower disabled measures again; unchanged reuses; re-enabled finds its own first plan (each key keeps an entry); a plan-neutral edit (a sampling
 // default) reuses; the host KV tier left "auto" never causes a measurement of its own.
 void stored_plan_follows_the_stated_options() {
     const fs::path scratch = g_root / "plan-key-options";
