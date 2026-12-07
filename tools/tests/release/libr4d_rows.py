@@ -363,16 +363,17 @@ ABI_MACRO_LINES = {
 }
 
 
-def cpp_stubbed(tmp, body, include_dirs):
+def cpp_stubbed(tmp, body, include_dirs, defines=(), source=None):
     """Preprocess `body` with the host compiler; headers that do not exist on the host (hip, libquant ...) are created empty on demand, so only the
     conditional structure and macros of the files at hand are evaluated. Bounded: at most 40 stubs."""
     import subprocess
-    src = Path(tmp) / "t.cpp"
-    src.write_text(body, encoding="utf-8")
+    src = Path(source) if source else Path(tmp) / "t.cpp"
+    if not source:
+        src.write_text(body, encoding="utf-8")
     stubs = Path(tmp) / "stubs"
     stubs.mkdir(exist_ok=True)
     for _ in range(40):
-        r = subprocess.run(["c++", "-E", "-P", "-x", "c++", "-std=c++17", "-I", str(stubs), *[f for d in include_dirs for f in ("-I", str(d))], str(src)],
+        r = subprocess.run(["c++", "-E", "-P", "-x", "c++", "-std=c++17", *[f"-D{d}" for d in defines], "-I", str(stubs), *[f for d in include_dirs for f in ("-I", str(d))], str(src)],
                            capture_output=True, text=True)
         if r.returncode == 0:
             return r.stdout
