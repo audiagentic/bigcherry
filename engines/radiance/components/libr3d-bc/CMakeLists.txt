@@ -55,8 +55,26 @@ foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)
     message(FATAL_ERROR "-bc: libr4d/${h} has no BC_LIBR3_NATIVE form; apply managed patch rad0051_b16_kv_kernels to RADIANCE_SRC")
   endif()
 endforeach()
+# The E4M3 conversion dispatcher (shim/bc_attn_fp8_f16.h) replaces fp8x8_to_16x4w of r4d_dt16.h without editing it: fail here if the units stop including that
+# header, or it stops defining the template, or the impl headers stop calling it (the dispatcher would then be dead or collide).
+foreach(u r4d_attn_prefill_h256_gqa6.hip r4d_attn_decode_h256_gqa6.hip)
+  file(STRINGS ${r4d}/${u} dt16_inc REGEX "#include \"r4d_dt16.h\"")
+  if(NOT dt16_inc)
+    message(FATAL_ERROR "-bc: libr4d/${u} no longer includes r4d_dt16.h; the fp8x8_to_16x4w dispatcher (shim/bc_attn_fp8_f16.h) needs rework")
+  endif()
+endforeach()
+file(STRINGS ${r4d}/r4d_dt16.h dt16_def REGEX "^__device__ __forceinline__ void fp8x8_to_16x4w\\(uint2 raw, uint32_t\\* w4\\)")
+if(NOT dt16_def)
+  message(FATAL_ERROR "-bc: libr4d/r4d_dt16.h no longer defines template fp8x8_to_16x4w(uint2, uint32_t*); rework shim/bc_attn_fp8_f16.h")
+endif()
+foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)
+  file(STRINGS ${r4d}/${h} fp8_calls REGEX "fp8x8_to_16x4w<")
+  if(NOT fp8_calls)
+    message(FATAL_ERROR "-bc: libr4d/${h} no longer calls fp8x8_to_16x4w<D>; the dispatcher in shim/bc_attn_fp8_f16.h has nothing to select")
+  endif()
+endforeach()
 set(attn_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn.hip)
-file(GENERATE OUTPUT ${attn_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa6.hip\"\n")
+file(GENERATE OUTPUT ${attn_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa6.hip\"\n")
 set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
 file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_moe.hip\"\n")
 set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
@@ -76,7 +94,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${attn_wrapper}" "${keyed_wrapper}"
   GPU_TARGETS gfx1100
-  INCLUDES    ${r3d} ${r4d} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
+  INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
 # HIP instantiates weak kernel-template symbols with public visibility despite
 # HIP_VISIBILITY_PRESET; a version script enforces the export boundary at link.

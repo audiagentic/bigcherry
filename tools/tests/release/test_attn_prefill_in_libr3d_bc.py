@@ -29,7 +29,7 @@ SHIM = ENGINE / "shim"
 REWRITE = ENGINE / "rewrite" / "r3_rewrite.py"
 PATCH = ENGINE / "patches" / "rad0051_b16_kv_kernels"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
-ROWS = ["attn_prefill_h256_gqa6_i8", "attn_prefill_h256_gqa6_bf16kv"]
+ROWS = [f"attn_prefill_h256_gqa6_{s}" for s in "i8 fp8kv fp8_qk8 fp8_pv8 fp8_qk8pv8 fp8v4_qk8 fp8v4_pv8 fp8v4_qk8pv8 k6v4_qk8 k6v4_pv8 k6v4_qk8pv8 bf16kv".split()]
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 UNIT = lr.SRC / "libr4d" / "r4d_attn_paged_h256_gqa6.hip"
@@ -229,8 +229,8 @@ class NativeDefines(unittest.TestCase):
 
     def test_unit_is_compiled_once(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        self.assertEqual(cm.count("r4d_attn_paged_h256_gqa6.hip"), 1)
-        self.assertNotIn("r4d_attn_prefill_h256_gqa6.hip", cm)
+        self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa6.hip"), 1)
+        self.assertNotIn("r4d-src/r4d_attn_prefill_h256_gqa6.hip", cm)
         self.assertFalse((BC / "native" / "r4d_attn_prefill_h256_gqa6.hip.rw").exists(), "the prefill unit's single define is the shim header, not a rewrite")
 
 
