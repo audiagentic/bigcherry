@@ -123,7 +123,8 @@ inline int64_t matrix_bytes(const MoeWeightDesc& w, uint64_t rows, uint64_t cols
         }
         case MOE_FMT_IQR: {
             if (w.scale_dtype != MOE_SCALE_F32 || w.block_n != 1 || w.layout_id < kIqrTableBitsMin || w.layout_id > kIqrTableBitsMax ||
-                cols % kIqrColumnGroup || !mul_ok(rows, cols, &n) || (n & 1)) return MOE_BAD_GEOMETRY;
+                cols % kIqrColumnGroup) return MOE_BAD_GEOMETRY;
+            if (!mul_ok(rows, cols, &n)) return MOE_OVERFLOW;
             codes = n / 2;
             uint64_t side = 0;
             if (!mul_ok(rows, 4, &scales)) return MOE_OVERFLOW;
