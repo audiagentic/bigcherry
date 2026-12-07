@@ -1,5 +1,13 @@
 # Changelog
 
+## [2060.0.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.5...bc-radiance-2060.0.6) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** key the stored plan on every native YAML option the engine states ([#2410](https://github.com/audiagentic/bigcherry/issues/2410)) ([d077270](https://github.com/audiagentic/bigcherry/commit/d077270f9e0b400d95441e46794efe2344ad6e73))
+* **radiance:** the replay room VRAM refusal names the rank, card and both figures ([#2413](https://github.com/audiagentic/bigcherry/issues/2413)) ([f27e5ed](https://github.com/audiagentic/bigcherry/commit/f27e5ed3710f4971f9f59cf10e5a0be2c92b8592))
+
 ## [2060.0.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.4...bc-radiance-2060.0.5) (2026-12-07)
 
 
