@@ -19,14 +19,14 @@ upstream-files = [
   "libr3d/r3dh_fp8_args.h", "libr3d/r3dh_wmma.h", "libr3d/r3dh_gdn_wmma.h",
   "libr3d/r3dh_args.h", "libr3d/r3dh_fp8_frag.h", "libr3d/r3dh_enc.h",
   "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
-  "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
+  "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
   "libr3d/r3d.h", "libr3d/r3d_args.h", "libr3d/r3d_common.h",
   "libr3d/r3d_launch.h", "libr3d/r3d_fwht.h", "libr3d/r3d_codecs.h",
 ]
 upstream-source-globs = [
   "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
   "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
-  "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
+  "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
 ]
 patch-provided-files = []
 protocol-flags = []
