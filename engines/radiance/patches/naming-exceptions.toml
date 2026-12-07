@@ -304,22 +304,12 @@ reason = "predates the naming rule"
 
 [[exception]]
 layer = "rewrite:libr3"
-name = "b11"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
 name = "kDropAhead"
 reason = "predates the naming rule"
 
 [[exception]]
 layer = "rewrite:libr3"
 name = "kLiveRegs"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "kNativeAcc"
 reason = "predates the naming rule"
 
 [[exception]]

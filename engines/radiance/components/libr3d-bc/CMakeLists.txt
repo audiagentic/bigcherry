@@ -31,6 +31,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
+              "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon

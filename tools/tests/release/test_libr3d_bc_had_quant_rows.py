@@ -80,8 +80,8 @@ class DeclarationTests(unittest.TestCase):
             self.assertIn(constraint, registry)
         self.assertIn("R3D_PRIO_ONLY", registry)
         self.assertIn("r3d_shape_had_quant_act_fp8", registry)
-        self.assertIn("rad_kernel_count(void) { return 3; }", registry)
-        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : nullptr", registry)
+        self.assertIn("rad_kernel_count(void) { return 4; }", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : nullptr", registry)
 
 
 @unittest.skipUnless(SO.is_file(), "build libr3d-bc to inspect its row table")

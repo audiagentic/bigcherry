@@ -49,7 +49,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["outputs"], ["kernels/libr3d-bc.so"])
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
-                         ["libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
+                         ["libr3d/r3d_logits_gemm_i8.hip", "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
                           "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
                           "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp",
                           "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp"])
@@ -86,8 +86,8 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
-        self.assertIn("rad_kernel_count(void) { return 3; }", registry)
-        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : nullptr", registry)
+        self.assertIn("rad_kernel_count(void) { return 4; }", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : nullptr", registry)
 
     def test_wide_row_keeps_upstream_stored_form_and_config_order(self):
         """One weight has one stored form in every band (RUM32, found in the 27B libr3d A/B).
