@@ -56,7 +56,14 @@ Qwen4 serves an image request on the production helper layout without stopping t
 
 Found 2026-12-07 while checking the Qwen4 vision tower for the libr3d handoff (docs/evidence/2026-12-07-libr3d-handoff-slice1): the control build fails the probe the same way, so it is a pre-existing limit, not caused by the kernel library order. The vision tower's attention row (attn_vit_h72_bf16) is stateless in both libr3 and libr3d and adds no phase requirement.
 
+
+
+Step 1 trace (2026-12-08, card-free, pin 63965a4e patched): Engine::encode (core/engine_mm.cpp ~l.130-200) builds an encoder batch (sched_.build_encoder, b->enc != 0), sets issue_what_=kIssueModel and releases the rank barrier. It does NOT go through BcMoeRemoteAdmission::step, so no ticket is admitted for it. The rank thread (core/engine.cpp ~l.1315) still calls r.ctx.bc_moe_remote_issue(generation, issued_ticket()); issued_ is empty (first request) or the last parent's already-retired ticket. rad0002's ctx.cpp edit calls bc_moe_remote_before_pass(bc_remote_, rank_, bc_remote_ticket_, stream_) before EVERY run_pass; moe-remote before_pass (moe_remote_hook.cpp ~l.268) with remote_possible=true and ticket_id 0 (or a retired one) fails ledger.valid() -> RAD_E_STATE -> 'called in the wrong phase' -> 'encoder pass failed ... the engine cannot continue'. Missing: an admission ticket for the encoder pass. The vision encoder pass has no MoE layers, so it publishes nothing to the mailbox and needs no ticket semantically.
+
+Options: (A) plugin-side: not possible, before_pass sees only rank/ticket/stream and cannot tell an encoder pass. (B) seam in rad0002's own ctx.cpp edit: skip before_pass when the batch is an encoder pass (b->enc != 0): run_pass(b) directly; rank_done already returns 0 for ticket_id 0. Smallest, inside an existing managed patch, no upstream change; needs the guard/anchor updated plus a patch test, and a card repro (step 2) to confirm no other ticket consumer on that path. (C) admit a real ticket for every encoder pass (ledger round, completion events, seal): heavier, adds ledger traffic for a pass that touches no mailbox; reject unless step 2 shows the pass does touch the mailbox. Recommendation: (B).
+
 ## Change Log
 
 - 2026-12-06T18:55:57.747752+00:00 (created-by): Created by agent
 - 2026-12-06T18:56:11.351436+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-07T18:43:10.816995+00:00 (updated-by): Updated: section:notes
