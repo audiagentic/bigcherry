@@ -73,6 +73,7 @@ CTX_CPP = FilePatch(path="core/runtime/ctx.cpp", language="none",
     phase_tracing_ = bc_serving_step_phase_dir() != nullptr;
 """, "BC_RUM09_PHASE_INIT"),
     rep("phase-bind", """    if (!profiling_) return RAD_OK;
+    aql::set_profiling_enabled(true);
 
     RAD_WARN("per-op timing is on; it adds synchronisations that change the mover's slot supply, "
              "so this run is not comparable with an unprofiled one (spec §16)");
@@ -81,6 +82,7 @@ CTX_CPP = FilePatch(path="core/runtime/ctx.cpp", language="none",
     // Native per-op profiling still disables recorded passes; phase tracing does not.
     if (!profiling_ && !phase_tracing_) return RAD_OK;
     if (profiling_) {
+        aql::set_profiling_enabled(true);
         RAD_WARN("per-op timing is on; it adds synchronisations that change the mover's slot supply, "
                  "so this run is not comparable with an unprofiled one (spec §16)");
     } else {
@@ -95,9 +97,15 @@ CTX_CPP = FilePatch(path="core/runtime/ctx.cpp", language="none",
 """, "BC_RUM09_PHASE_CLOSE"),
     rep("phase-tape-segment",
         """        case kTapePlay:
-            rc = tape_play(t.dev, st.a, st.b);
-            if (rc < 0) step_fail_ = fmt("a recorded pass could not be submitted: %s",
-                                         rad_dev_last_error());
+            if (play_a < 0) {
+                play_a = st.a;
+                play_b = st.b;
+            } else if (st.a == play_b) {
+                play_b = st.b;
+            } else {
+                rc = flush_play();
+                if (rc >= 0) { play_a = st.a; play_b = st.b; }
+            }
             break;
 """,
         """        case kTapePlay: {
@@ -119,8 +127,21 @@ CTX_CPP = FilePatch(path="core/runtime/ctx.cpp", language="none",
                 lane_ = saved_lane;
             };
             if (!phase_tracing_) {
-                rc = tape_play(t.dev, st.a, st.b);   /* untraced: exactly the upstream call */
-            } else if (t.trace_ops.empty()) {
+                /* untraced: exactly the upstream accumulation of contiguous plays */
+                if (play_a < 0) {
+                    play_a = st.a;
+                    play_b = st.b;
+                } else if (st.a == play_b) {
+                    play_b = st.b;
+                } else {
+                    rc = flush_play();
+                    if (rc >= 0) { play_a = st.a; play_b = st.b; }
+                }
+                break;
+            }
+            rc = flush_play();
+            if (rc < 0) break;
+            if (t.trace_ops.empty()) {
                 traced_play(st.a, st.b, -3, 0);
             } else {
                 int pos = st.a;

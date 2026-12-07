@@ -14,6 +14,8 @@ struct ArInst {
     long slot_bytes = 0;      /* per-slot capacity, 16-byte aligned                  */
     long slot16     = 0;      /* the same in 16-byte words                           */
     long max_numel  = 0;      /* the declared bound the sizing was computed from     */
+    long window     = 0;      /* elements an entry carries per launch (ar_window_elems) */
+    int  whole      = 1;      /* its slot holds a whole message; 0: one window (ar_gates) */
     int  esize      = 2;
     int  dtype      = 0;      /* libr4d code: 0 bf16, 1 fp16, 2 fp32                 */
     int  max_blocks = 0;      /* what the flag array was sized for; a hard bound      */
@@ -301,6 +303,12 @@ const RankCleanupBridge& rank_cleanup_bridge() {
     return bridge;
 }
 
+/* The most a windowed instance's slot holds - ar_gates says which instances are windowed. Big
+ * enough for a full decode step of a wide model in any dtype, small enough that the pool is
+ * kilobytes rather than the largest message it may be asked to carry: at a 4096-token chunk the
+ * difference on a 5120-wide residual is 40 MiB a slot. */
+constexpr long long kSlotCapBytes_rad0017 = 4LL << 20;
+
 /* Build the world. `max_numel` is the largest message any launch on this instance carries.
  *
  * One sizing rule for the whole family: a slot holds a full message. The one-shots need exactly
@@ -313,7 +321,7 @@ const RankCleanupBridge& rank_cleanup_bridge() {
  * Cost: at a 4096-token chunk on a 5120-wide residual, 40 MiB a slot and 80 MiB for the pair. One
  * set serves every op with the same (rank, world, dtype, bound); see the cache below. */
 int build(ArInst* in, long long group, int rank, int world, long long max_numel, int dtype_code,
-          int host) {
+          int host, int whole, int row_window, int model_window) {
     if (world < 2 || world > R4D_MAX_RANKS) return RAD_E_SHAPE;
     if (rank < 0 || rank >= world) return RAD_E_INVAL;
     if (max_numel <= 0) return RAD_E_INVAL;
@@ -325,7 +333,19 @@ int build(ArInst* in, long long group, int rank, int world, long long max_numel,
     in->dtype = dtype_code;
     in->esize = r4d_ar_esize(dtype_code);
     in->max_numel = (long)max_numel;
-    in->slot_bytes = align16((long)max_numel * in->esize);
+    in->whole = whole;
+    /* A windowed instance (both gates of ar_gates above) pays for one window instead of for the
+     * largest message its pool may ever carry: that is the standing VRAM the engine's budget cannot
+     * see. The declared bound is untouched - it is the acceptance bound, checked at every entry - and
+     * a whole-message instance gets a slot that holds it, as before. my_stage and locpack scale with
+     * the slot, so they shrink with it. */
+    const long long cap_numel = whole || max_numel * in->esize <= kSlotCapBytes_rad0017
+                                    ? max_numel : kSlotCapBytes_rad0017 / in->esize;
+    in->slot_bytes = align16((long)cap_numel * in->esize);
+    /* The window is what the slot was sized for, fixed here: the slot itself may grow below (the
+     * two-rank coded form, the weighted two-shot's shard pair), and a window read back from the
+     * grown slot would carry a shard pair wider than the slot it grew to. */
+    in->window = (long)cap_numel;
     /* A two-rank bf16 slot over P2P also holds the coded form of its largest message (the fused
      * writes' coded push, r4d_ar_oneshot_2rank_exact.hip): 16.125 bytes a 16-byte word, 1/128
      * more than the message. */
@@ -343,7 +363,7 @@ int build(ArInst* in, long long group, int rank, int world, long long max_numel,
     }
     if (in->shard_weighted) {
         const long need16 =
-            2 * r4d_ar_shard_max_bound((long)max_numel * in->esize / 16, world, in->shard_w);
+            2 * r4d_ar_shard_max_bound((long)cap_numel * in->esize / 16, world, in->shard_w);
         /* Sized only if some message this instance carries is weighted. */
         if (max_numel >= in->weights_min && need16 > in->slot16) {
             in->slot16 = need16;
@@ -441,6 +461,20 @@ int build(ArInst* in, long long group, int rank, int world, long long max_numel,
                                   handle, &hlen));
     }
 
+    /* One census line per built instance: the full declared bound, the slot it pays for, and
+     * everything this card allocated for it. The pool is invisible to the engine's VRAM budget;
+     * this is the only place its full cost is visible at once. `row` and `model` are the two gates
+     * behind `whole` (see ar_init). */
+    std::fprintf(stderr,
+                 "[r4d] ar instance: world=%d dtype=%d host=%d bound_elems=%lld slot_MiB=%.2f "
+                 "device_MiB=%.2f whole=%d row=%d model=%d\n",
+                 world, dtype_code, host, max_numel, in->slot_bytes / 1048576.0,
+                 ((host ? 0L : (long)nslots * in->slot_bytes + (flag_words + 2L * maxb) * 4L +
+                                    kWakeBytes) +
+                  kSeqWords(maxb) * 4L +
+                  (in->dtype != 2 ? in->slot_bytes / 2 + in->slot_bytes / 16 + 4096 : 0L) +
+                  (in->my_stage ? (long)nslots * in->slot_bytes : 0L)) /
+                     1048576.0, whole, row_window, model_window);
     in->gate_ctr   = in->my_seq + 2L * maxb * 4;   /* the word after the sequence counters (r4d_ar_seq.h) */
 
     Rendezvous& rv = rv_for(group);
@@ -506,14 +540,19 @@ int build(ArInst* in, long long group, int rank, int world, long long max_numel,
  *
  * The rendezvous stays symmetric because every rank declares the same graph in the same order:
  * the Nth all-reduce misses the cache on every rank or on none. */
+/* `whole` is part of what an instance is, not a sizing detail: a row that carries a message in one
+ * slot cannot use a slot bounded below that message, and a row that windows one through it needs no
+ * more than a window. A row is `whole` unless its init says otherwise, so a row that knows nothing
+ * of this is sized for its bound, exactly as it has always been. */
 struct CacheKey {
     long long group;          /* the tensor-parallel group: another engine's ranks never share */
     int       rank, world, dtype;
     long long numel;
     int       host;
+    int       whole;
     bool operator==(const CacheKey& o) const {
         return group == o.group && rank == o.rank && world == o.world && dtype == o.dtype &&
-               numel == o.numel && host == o.host;
+               numel == o.numel && host == o.host && whole == o.whole;
     }
 };
 
@@ -526,7 +565,11 @@ struct CacheSlot {
 std::mutex             g_cache_mu;
 std::vector<CacheSlot> g_cache;
 
-int acquire(const CacheKey& k, ArInst** out) {
+/* `row_window` and `model_window` are the two gates the caller resolved (see ar_init). They are not
+ * part of the key: what an instance is made of follows from `whole` alone, and splitting the cache by
+ * how it came to be would hand two models that agree on `whole` two copies of one buffer. They are
+ * carried to build() so the census line can say which gate kept a whole-message slot. */
+int acquire(const CacheKey& k, ArInst** out, int row_window = 0, int model_window = 0) {
     {
         std::lock_guard<std::mutex> lk(g_cache_mu);
         for (CacheSlot& s : g_cache)
@@ -538,7 +581,8 @@ int acquire(const CacheKey& k, ArInst** out) {
     ArInst* in = new (std::nothrow) ArInst();
     if (!in) return RAD_E_NOMEM;
     // BC_VTP14_N3_FAILED_RANK: once published, failed instances stay live until the owner retires them.
-    int rc = build(in, k.group, k.rank, k.world, k.numel, k.dtype, k.host);
+    int rc = build(in, k.group, k.rank, k.world, k.numel, k.dtype, k.host, k.whole, row_window,
+                   model_window);
     if (rc == RAD_OK) {
         try {
             std::lock_guard<std::mutex> lk(g_cache_mu);
@@ -566,19 +610,20 @@ int acquire(const CacheKey& k, ArInst** out) {
     return RAD_OK;
 }
 
-int acquire_at_least(const CacheKey& k, ArInst** out) {
+int acquire_at_least(const CacheKey& k, ArInst** out, int row_window = 0, int model_window = 0) {
     {
         std::lock_guard<std::mutex> lk(g_cache_mu);
         for (CacheSlot& s : g_cache)
             if (s.key.group == k.group && s.key.rank == k.rank &&
                 s.key.world == k.world && s.key.dtype == k.dtype &&
-                s.key.host == k.host && s.key.numel >= k.numel && s.in) {
+                s.key.host == k.host && s.key.whole == k.whole &&
+                s.key.numel >= k.numel && s.in) {
                 ++s.refs;
                 *out = s.in;
                 return RAD_OK;
             }
     }
-    return acquire(k, out);
+    return acquire(k, out, row_window, model_window);
 }
 
 void release(ArInst* in) {

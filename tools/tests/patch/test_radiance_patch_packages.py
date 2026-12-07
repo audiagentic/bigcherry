@@ -332,7 +332,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
             self.assertIn(placeholder, bringup)
             self.assertLess(
                 bringup.index(placeholder),
-                bringup.index("if ((w.tier == Tier::Mapped || w.tier == Tier::SSD) && (!direct || !e)) {"),
+                bringup.index("if ((w.tier == Tier::Mapped && (!direct || !e)) ||"),
             )
 
             abi = (root / "abi/bc_moe_remote.h").read_text(encoding="utf-8")

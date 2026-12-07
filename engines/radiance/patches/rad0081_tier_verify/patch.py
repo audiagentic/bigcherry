@@ -21,8 +21,8 @@ def _edit(id: str, before: str, after: str, guard: str) -> Edit:
 # three BC_RSC26_TIER_VERIFY_* markers. Inserted between --prefix-cache-ttl and --lora.
 CORE_CONFIG_CPP = FilePatch(path='core/config.cpp', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-config-1',
-          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n\n        opt_custom("--lora", "ADAPTER",\n',
-          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n\n'
+          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n        opt_str("--prefix-cache-save", "FILE",\n',
+          '                &Config::prefix_cache_ttl, 0, INT32_MAX, "0 (never)"),\n'
           '        opt_custom("--kv-tier-verify", "MODE",\n'
           '                "off (default), sample or all: sum each host-tier entry when its\\n"\n'
           '                "                                    copy lands and check it before a restore; a changed entry is\\n"\n'
@@ -41,8 +41,7 @@ CORE_CONFIG_CPP = FilePatch(path='core/config.cpp', language="none", description
           '                [](const Config& c) {   /* BC_RSC26_TIER_VERIFY_EXPLAIN */\n'
           '                    return std::string(c.kv_tier_verify == 0 ? "off" : c.kv_tier_verify == 1 ? "all" : "sample");\n'
           '                }),\n'
-          '\n'
-          '        opt_custom("--lora", "ADAPTER",\n',
+          '        opt_str("--prefix-cache-save", "FILE",\n',
           'BC_RSC26_TIER_VERIFY_HELP'),
 ))
 
@@ -66,8 +65,8 @@ CORE_MEM_KVTIER_H = FilePatch(path='core/mem/kvtier.h', language="none", descrip
 
 CORE_RAD_CORE_H = FilePatch(path='core/rad_core.h', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-rad-core-1',
-          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n\n    /* The cache always lends; there is no flag. It keeps the blocks in use plus a derived buffer\n     * and lends the rest to the expert plane at addresses it already owns (core/mem/kv.h). The\n',
-          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n    /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */\n    int32_t kv_tier_verify = 0;\n\n    /* The cache always lends; there is no flag. It keeps the blocks in use plus a derived buffer\n     * and lends the rest to the expert plane at addresses it already owns (core/mem/kv.h). The\n',
+          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n    /* A file the host tier and the snapshot store are written to at a graceful stop and read back\n',
+          '    /* Seconds an unused conversation is kept in any tier (VRAM, host memory, its snapshots). 0\n     * keeps everything until the memory is needed. */\n    int64_t prefix_cache_ttl = 3600;\n    /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */\n    int32_t kv_tier_verify = 0;\n    /* A file the host tier and the snapshot store are written to at a graceful stop and read back\n',
           'BC_RSC26_TIER_VERIFY_CONFIG'),
 ))
 
@@ -89,8 +88,8 @@ CORE_RUNTIME_TIEREXEC_CPP = FilePatch(path='core/runtime/tierexec.cpp', language
           '    if (q > 0 && verify_) {\n        for (const VerifyNote& v : verify_pending_) {\n            if (v.host_slot < 0) continue;\n            verify_note(v.key, v.host_slot);   /* BC_RSC26_TIER_VERIFY_NOTE: every rank, its own part */\n            if (!leader_ && verify_rep_ && vrep_ && v.ord >= 0)\n                rep_sum_[v.key] = tier_fnv(vrep_ + v.ord * rep_bytes_, rep_bytes_);\n        }\n    }\n',
           'BC_RSC26_TIER_VERIFY_NOTE'),
     _edit('tier-verify-tierexec-5',
-          '\n    order_.clear();\n    for (size_t i = 0; i < m; ++i) order_.push_back(&jobs[i]);\n    for (size_t i = 0; i < m; ++i)\n        verify_check(jobs[i].key, (const char*)tiers_->arena().at(jobs[i].host_slot));\n\n    /* From here a failure leaves blocks partly overwritten. Mark jobs started first, so report()\n     * drops a failed started job instead of trusting its host copy. The compute stream waits on\n',
-          '\n    order_.clear();\n    for (size_t i = 0; i < m; ++i) order_.push_back(&jobs[i]);\n    /* BC_RSC26_TIER_VERIFY_CHECK: before anything reads the slots. A failed entry still moves with\n     * its chain (the blocks are reserved and the followers go by them) and is failed below. */\n    std::vector<char> bad(m, 0);\n    for (size_t i = 0; i < m; ++i) bad[i] = !verify_check(jobs[i].key, jobs[i].host_slot);\n\n    /* From here a failure leaves blocks partly overwritten. Mark jobs started first, so report()\n     * drops a failed started job instead of trusting its host copy. The compute stream waits on\n',
+          '\n    order_.clear();\n    for (size_t i = 0; i < m; ++i) order_.push_back(&jobs[i]);\n    if (!from && !p2p_in && arena)\n        for (size_t i = 0; i < m; ++i)\n            verify_check(jobs[i].key, (const char*)arena->at(jobs[i].host_slot));\n\n    /* From here a failure leaves blocks partly overwritten. Mark jobs started first, so report()\n     * drops a failed started job instead of trusting its host copy. The compute stream waits on\n',
+          '\n    order_.clear();\n    for (size_t i = 0; i < m; ++i) order_.push_back(&jobs[i]);\n    /* BC_RSC26_TIER_VERIFY_CHECK: before anything reads the slots. A failed entry still moves with\n     * its chain (the blocks are reserved and the followers go by them) and is failed below. */\n    std::vector<char> bad(m, 0);\n    if (!from && !p2p_in && arena)\n        for (size_t i = 0; i < m; ++i) bad[i] = !verify_check(jobs[i].key, jobs[i].host_slot);\n\n    /* From here a failure leaves blocks partly overwritten. Mark jobs started first, so report()\n     * drops a failed started job instead of trusting its host copy. The compute stream waits on\n',
           'BC_RSC26_TIER_VERIFY_CHECK'),
     _edit('tier-verify-tierexec-6',
           '        if (st == RAD_OK) done = s + (size_t)c;\n    }\n    if (st != RAD_OK) warn_once("the restore into the pool", st);\n    for (size_t i = 0; i < done; ++i) (*ok)[i] = 1;\n    st_.bytes_in += (int64_t)done * entry_bytes_;\n\n    /* The reading step waits on the device; if the event cannot be enqueued, fall back to a host\n     * wait. */\n',
@@ -151,8 +150,8 @@ SPEC_MD = FilePatch(path='spec.md', language="none", description="--kv-tier-veri
 
 TESTS_CONFIG_TEST_CPP = FilePatch(path='tests/config_test.cpp', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-config-test-1',
-          '        { "--prefill-span-min", { "4096", "--prefill-span", "2" } },\n        { "--checkpoint-slots", { "4" } }, { "--checkpoint-policy", { "tip-only" } },\n        { "--prefix-resume", { "nearest" } },\n        { "--num-speculative-tokens", { "2" } }, { "--spec-ngram", { "4" } },\n        { "--spec-ngram-min", { "1" } }, { "--spec-ngram-max", { "6" } },\n        { "--draft-window", { "fixed" } }, { "--draft-short-from", { "4" } },\n',
-          '        { "--prefill-span-min", { "4096", "--prefill-span", "2" } },\n        { "--checkpoint-slots", { "4" } }, { "--checkpoint-policy", { "tip-only" } },\n        { "--prefix-resume", { "nearest" } },\n        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n        { "--num-speculative-tokens", { "2" } }, { "--spec-ngram", { "4" } },\n        { "--spec-ngram-min", { "1" } }, { "--spec-ngram-max", { "6" } },\n        { "--draft-window", { "fixed" } }, { "--draft-short-from", { "4" } },\n',
+          '        { "--checkpoint-dtype", { "bf16" } },\n        { "--prefix-resume", { "nearest" } },\n        { "--num-speculative-tokens", { "2" } }, { "--spec-ngram", { "4" } },\n',
+          '        { "--checkpoint-dtype", { "bf16" } },\n        { "--prefix-resume", { "nearest" } },\n        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n        { "--num-speculative-tokens", { "2" } }, { "--spec-ngram", { "4" } },\n',
           'BC_RSC26_TIER_VERIFY_CONFIG_TEST'),
 ))
 

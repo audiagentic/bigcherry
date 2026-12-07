@@ -69,7 +69,7 @@ inline bool packed_kv_group_supported(const RadKVGroupDecl& d) {
  * or overflowing declarations cannot produce a usable pool plan. */
 inline int64_t packed_kv_block_bytes(const RadKVGroupDecl& d, int64_t page, int64_t layers) {
     if (!packed_kv_group_supported(d) || (page != 4 && page != 16) || layers <= 0) return 0;
-    const int64_t per_head = page * rad_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);
+    const int64_t per_head = page * bc_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);
     if (per_head <= 0 || d.n_head_kv > INT64_MAX / per_head) return 0;
     const int64_t per_layer = per_head * d.n_head_kv;
     return layers <= INT64_MAX / per_layer ? per_layer * layers : 0;
@@ -127,7 +127,7 @@ _LAYER_BYTES_PACKED = _LAYER_BYTES + '''
 
 _PLAN_BYTES = '''                gi.bytes_per_block =
                     rad_dtype_bytes(d.dtype, gi.block_size * elem_n_head *
-                                             rad_kv_row_elems(d.dtype, d.head_dim)) * n_bound;'''
+                                             rad_kv_group_row_elems(&d)) * n_bound;'''
 _PLAN_BYTES_PACKED = '''                if (d.kv_layout != RAD_KVQ_NONE) {
                     gi.bytes_per_block = packed_kv_block_bytes(d, gi.block_size, n_bound);
                     if (gi.bytes_per_block == 0)
@@ -140,7 +140,7 @@ _PLAN_BYTES_PACKED = '''                if (d.kv_layout != RAD_KVQ_NONE) {
 
 _FALLBACK = '''            p.bytes_per_block = g.bytes_per_block > 0
                 ? g.bytes_per_block
-                : p.block_size * g.decl.n_head_kv * rad_kv_row_elems(g.decl.dtype, g.decl.head_dim) *
+                : p.block_size * g.decl.n_head_kv * rad_kv_group_row_elems(&g.decl) *
                   elt * p.n_layers;'''
 _FALLBACK_PACKED = '''            if (g.decl.kv_layout != RAD_KVQ_NONE) {
                 p.bytes_per_block = packed_kv_block_bytes(g.decl, p.block_size, p.n_layers);
@@ -336,9 +336,9 @@ PATCHES = (
         _replace("b16-config-helper", '#include "rad_core.h"\n',
                  '#include "rad_core.h"\n#include "mem/packed_kv.h"\n'),
         _replace("b16-config-help",
-                 '''                "DeepSeek-V4.1's compressed latent and index keys, exact",
+                 '''                "latent and index keys, exact (the bf16 cache's bits)",
                 parse_kv_cache_dtype,''',
-                 '''                "DeepSeek-V4.1's compressed latent and index keys, exact. bf16_fp8,\\n"
+                 '''                "latent and index keys, exact (the bf16 cache's bits). bf16_fp8,\\n"
                 "bf16_i8: bf16 K, packed; packed caches require model support\\n"
                 "and stay resident",
                 parse_kv_cache_dtype,''', "packed caches require model support"),
@@ -352,8 +352,31 @@ PATCHES = (
     )),
     FilePatch(path="tests/config_test.cpp", language="none", edits=(
         _replace("b16-config-refusal-text",
-                 'CHECK(err.find("bf16, i8, i6r, i4r or fp8") != std::string::npos);',
-                 'CHECK(err.find("bf16, i8, i6r, i4r, fp8") != std::string::npos);'),
+                 """    CHECK_EQ(c.kv_cache_dtype, std::string("i6r"));
+    for (const char* bad : { "i4", "i6", "i5r" }) {
+        int rc = RAD_OK;
+        const std::string err = stderr_of([&] { rc = parse({ "--kv-cache-dtype", bad }, &c); });
+        CHECK_EQ(rc, RAD_E_INVAL);
+        CHECK(err.find("bf16, i8, i6r, i4r or fp8") != std::string::npos);""",
+                 """    CHECK_EQ(c.kv_cache_dtype, std::string("i6r"));
+    for (const char* bad : { "i4", "i6", "i5r" }) {
+        int rc = RAD_OK;
+        const std::string err = stderr_of([&] { rc = parse({ "--kv-cache-dtype", bad }, &c); });
+        CHECK_EQ(rc, RAD_E_INVAL);
+        CHECK(err.find("bf16, i8, i6r, i4r, fp8") != std::string::npos);"""),
+        _replace("b16-config-refusal-text-2",
+                 """    CHECK_EQ(parse({ "--kv-cache-dtype", "fp16" }, &c), RAD_E_INVAL);
+    for (const char* bad : { "i4", "i6", "i5r" }) {
+        int rc = RAD_OK;
+        const std::string err = stderr_of([&] { rc = parse({ "--kv-cache-dtype", bad }, &c); });
+        CHECK_EQ(rc, RAD_E_INVAL);
+        CHECK(err.find("bf16, i8, i6r, i4r or fp8") != std::string::npos);""",
+                 """    CHECK_EQ(parse({ "--kv-cache-dtype", "fp16" }, &c), RAD_E_INVAL);
+    for (const char* bad : { "i4", "i6", "i5r" }) {
+        int rc = RAD_OK;
+        const std::string err = stderr_of([&] { rc = parse({ "--kv-cache-dtype", bad }, &c); });
+        CHECK_EQ(rc, RAD_E_INVAL);
+        CHECK(err.find("bf16, i8, i6r, i4r, fp8") != std::string::npos);"""),
     )),
     FilePatch(path="core/engine_bringup.cpp", language="none", edits=(
         # guarded on its own line: rad0011 inserts its includes after vram_budget.h too
@@ -382,8 +405,8 @@ PATCHES = (
         _replace("b16-allocation-fallback", _FALLBACK, _FALLBACK_PACKED, "re:packed_kv_block_bytes\\(g\\.decl, p\\.block_size, p\\.n_layers\\)"),
     )),
     FilePatch(path="core/runtime/kvbind.cpp", language="none", edits=(
-        _replace("b16-bind-row", '            b.shape[3] = rad_kv_row_elems(d.dtype, d.head_dim);',
-                 '            b.shape[3] = rad_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);'),
+        _replace("b16-bind-row", '            b.shape[3] = rad_kv_group_row_elems(&d);',
+                 '            b.shape[3] = bc_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);'),
     )),
     FilePatch(path="core/kvstream/bringup.cpp", language="none", edits=(
         _replace("b16-stream-refusal", _STREAM, _STREAM_GUARD + _STREAM),

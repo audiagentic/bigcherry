@@ -63,11 +63,13 @@ ONESHOT = FilePatch(path=F, language="none", description="VTP31 one-shot all-red
         "artl-kparam",
         "    unsigned int* __restrict__ seq_ctrs, int n16, int slot_stride16, int rank,\n"
         "    int drain, int acq, int pub, long long* gate, unsigned int* gate_ctr) {\n"
+        "  if (CH::on) r4d_chain_wait();\n"
         "  constexpr int NPEERS = WS - 1;\n"
         "  // The reduce holds WS source words live per output word, so the 2x unroll spills at ws=8.\n",
         "    unsigned int* __restrict__ seq_ctrs, int n16, int slot_stride16, int rank,\n"
         "    int drain, int acq, int pub, long long* gate, unsigned int* gate_ctr,\n"
         "    long long* tlring /* BC_VTP31_ARTL_KPARAM: null unless R4D_AR_TIMELINE */) {\n"
+        "  if (CH::on) r4d_chain_wait();\n"
         "  constexpr int NPEERS = WS - 1;\n"
         "  // The reduce holds WS source words live per output word, so the 2x unroll spills at ws=8.\n",
         guard="BC_VTP31_ARTL_KPARAM",
@@ -102,6 +104,7 @@ ONESHOT = FilePatch(path=F, language="none", description="VTP31 one-shot all-red
         "artl-kend",
         "    for (; k < end; k += nt) out4[k] = ar_vsum<T, LANES, WS>(src, k);\n"
         "  }\n"
+        "  if (CH::on) r4d_chain_done();\n"
         "}\n",
         "    for (; k < end; k += nt) out4[k] = ar_vsum<T, LANES, WS>(src, k);\n"
         "  }\n"
@@ -109,9 +112,10 @@ ONESHOT = FilePatch(path=F, language="none", description="VTP31 one-shot all-red
         "    __syncthreads();\n"
         "    if (tid == 0) tl[3] = (long long)wall_clock64();\n"
         "  }\n"
+        "  if (CH::on) r4d_chain_done();\n"
         "}\n",
         guard="BC_VTP31_ARTL_KEND",
-        max_span=4,
+        max_span=6,
     ),
     _edit(
         "artl-host",
@@ -174,17 +178,35 @@ ONESHOT = FilePatch(path=F, language="none", description="VTP31 one-shot all-red
         "artl-launch",
         "  hipStream_t st = (hipStream_t)stream_i;\n"
         "#define R4D_AR_WIDE_LAUNCH(T, LN)                                                     \\\n"
-        "  r4d_ar_oneshot_wide_exact_kernel<T, LN, WS><<<nb, nt, 0, st>>>(                     \\\n"
-        "      (const int4*)inp, peers, (const int4*)my_scratch, (unsigned int*)my_flags,      \\\n"
-        "      (int4*)out, (unsigned int*)seq_ctrs, n16, (int)slot_stride16, (int)rank,        \\\n"
-        "      (int)drain, (int)acq, (int)pub, (long long*)gate, (unsigned int*)gate_ctr)\n",
+        "  do {                                                                                 \\\n"
+        "    if (chain)                                                                         \\\n"
+        "      r4d_ar_oneshot_wide_exact_kernel<T, LN, WS, r4dchain><<<nb, nt, 0, st>>>(        \\\n"
+        "          (const int4*)inp, peers, (const int4*)my_scratch, (unsigned int*)my_flags,   \\\n"
+        "          (int4*)out, (unsigned int*)seq_ctrs, n16, (int)slot_stride16, (int)rank,     \\\n"
+        "          (int)drain, (int)acq, (int)pub, (long long*)gate, (unsigned int*)gate_ctr);  \\\n"
+        "    else                                                                               \\\n"
+        "      r4d_ar_oneshot_wide_exact_kernel<T, LN, WS, R4dUnchained><<<nb, nt, 0, st>>>(    \\\n"
+        "          (const int4*)inp, peers, (const int4*)my_scratch, (unsigned int*)my_flags,   \\\n"
+        "          (int4*)out, (unsigned int*)seq_ctrs, n16, (int)slot_stride16, (int)rank,     \\\n"
+        "          (int)drain, (int)acq, (int)pub, (long long*)gate, (unsigned int*)gate_ctr);  \\\n"
+        "  } while (0)\n",
         "  hipStream_t st = (hipStream_t)stream_i;\n"
         "  long long* const tlring = artl_ring(seq_ctrs, (int)rank, WS);  /* BC_VTP31_ARTL_LAUNCH */\n"
         "#define R4D_AR_WIDE_LAUNCH(T, LN)                                                     \\\n"
-        "  r4d_ar_oneshot_wide_exact_kernel<T, LN, WS><<<nb, nt, 0, st>>>(                     \\\n"
-        "      (const int4*)inp, peers, (const int4*)my_scratch, (unsigned int*)my_flags,      \\\n"
-        "      (int4*)out, (unsigned int*)seq_ctrs, n16, (int)slot_stride16, (int)rank,        \\\n"
-        "      (int)drain, (int)acq, (int)pub, (long long*)gate, (unsigned int*)gate_ctr, tlring)\n",
+        "  do {                                                                                 \\\n"
+        "    if (chain)                                                                         \\\n"
+        "      r4d_ar_oneshot_wide_exact_kernel<T, LN, WS, r4dchain><<<nb, nt, 0, st>>>(        \\\n"
+        "          (const int4*)inp, peers, (const int4*)my_scratch, (unsigned int*)my_flags,   \\\n"
+        "          (int4*)out, (unsigned int*)seq_ctrs, n16, (int)slot_stride16, (int)rank,     \\\n"
+        "          (int)drain, (int)acq, (int)pub, (long long*)gate, (unsigned int*)gate_ctr,   \\\n"
+        "          tlring);                                                                     \\\n"
+        "    else                                                                               \\\n"
+        "      r4d_ar_oneshot_wide_exact_kernel<T, LN, WS, R4dUnchained><<<nb, nt, 0, st>>>(    \\\n"
+        "          (const int4*)inp, peers, (const int4*)my_scratch, (unsigned int*)my_flags,   \\\n"
+        "          (int4*)out, (unsigned int*)seq_ctrs, n16, (int)slot_stride16, (int)rank,     \\\n"
+        "          (int)drain, (int)acq, (int)pub, (long long*)gate, (unsigned int*)gate_ctr,   \\\n"
+        "          tlring);                                                                     \\\n"
+        "  } while (0)\n",
         guard="BC_VTP31_ARTL_LAUNCH",
     ),
 ))

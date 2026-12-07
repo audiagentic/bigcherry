@@ -710,16 +710,28 @@ BC_B16_QSA_ROWS(K6V4, k6v4, "int6 K, int4 V with FP16 scales")
      * cache that serves in their place. */
     CHECK_EQ(parse({ "--kv-cache-dtype", "auto" }, &c), RAD_E_INVAL);
     CHECK_EQ(parse({ "--kv-cache-dtype", "fp16" }, &c), RAD_E_INVAL);
+    for (const char* bad : { "i4", "i6", "i5r" }) {
+        int rc = RAD_OK;
+        const std::string err = stderr_of([&] { rc = parse({ "--kv-cache-dtype", bad }, &c); });
+        CHECK_EQ(rc, RAD_E_INVAL);
+        CHECK(err.find("bf16, i8, i6r, i4r, fp8") != std::string::npos);
+    }
     for (const char* gone : { "fp8_v4", "k6_v4" }) {
         int rc = RAD_OK;
         const std::string err = stderr_of([&] { rc = parse({ "--kv-cache-dtype", gone }, &c); });
         CHECK_EQ(rc, RAD_E_INVAL);
         CHECK(err.find("i8 is the 8-bit cache") != std::string::npos);
     }
-    CHECK_EQ(c.kv_cache_dtype, std::string("i8"));
+    CHECK_EQ(c.kv_cache_dtype, std::string("i4r"));
 """,
               """    CHECK_EQ(parse({ "--kv-cache-dtype", "auto" }, &c), RAD_E_INVAL);
     CHECK_EQ(parse({ "--kv-cache-dtype", "fp16" }, &c), RAD_E_INVAL);
+    for (const char* bad : { "i4", "i6", "i5r" }) {
+        int rc = RAD_OK;
+        const std::string err = stderr_of([&] { rc = parse({ "--kv-cache-dtype", bad }, &c); });
+        CHECK_EQ(rc, RAD_E_INVAL);
+        CHECK(err.find("bf16, i8, i6r, i4r, fp8") != std::string::npos);
+    }
     for (const char* packed : { "fp8_v4", "k6_v4", "bf16_fp8", "bf16_i8" }) {
         CHECK_EQ(parse({ "--kv-cache-dtype", packed }, &c), RAD_OK);
         CHECK_EQ(c.kv_cache_dtype, std::string(packed));
@@ -744,9 +756,9 @@ BC_B16_QSA_ROWS(K6V4, k6v4, "int6 K, int4 V with FP16 scales")
         const auto* row = rad_kvq_desc(layout);""",
         ),
         _edit('packed-gqa12-extent',
-              """        CHECK_EQ(rad_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim),
+              """        CHECK_EQ(bc_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim),
                  layout == RAD_KVQ_B16F8 ? 768 : 784);""",
-              '        CHECK_EQ(rad_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim), 16 * row->row16);',
+              '        CHECK_EQ(bc_kv_group_row_elems(cache.kv_layout, cache.dtype, cache.head_dim), 16 * row->row16);',
         ),
     )),
 )

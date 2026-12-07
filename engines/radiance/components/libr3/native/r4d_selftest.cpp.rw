@@ -473,7 +473,8 @@ static void ar_two_rank(const Plugin& pl, const std::vector<int>& devs, const ch
 @@ end
 
 @@ find 1
-    skip_pair("ar_rmsnorm_quant_fp8", "two-rank fusion: needs a peer rank");
+    for (const char* base : { "ar_rmsnorm_quant_fp8", "ar_rmsnorm_had_quant_i8g",
+                              "ar_rmsnorm_had_quant_iq8r" }) {
 @@ replace
     if (sel("ar_rmsnorm_quant_fp8_host")) {
         r3_ar_pipe_case(pl, devs, "ar_rmsnorm_quant_fp8_host");
@@ -481,6 +482,8 @@ static void ar_two_rank(const Plugin& pl, const std::vector<int>& devs, const ch
     }
     if (sel("ar_rmsnorm_quant_fp8"))
         skip("ar_rmsnorm_quant_fp8", "R3_AR_PIPE targets the no-P2P host row");
+    for (const char* base : { "ar_rmsnorm_had_quant_i8g",
+                              "ar_rmsnorm_had_quant_iq8r" }) {
 @@ end
 
 # The served 27B TP2 call is fp32 state, 24/8 value/key heads per rank, h0==ht, and a long
