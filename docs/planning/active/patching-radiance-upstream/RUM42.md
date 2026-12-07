@@ -20,8 +20,9 @@ RCS29 moves libr3's kernels into libr3d-bc as libr4d's own units plus as little 
 ## Steps
 
 - [ ] 1. Allocation extent: propose to upstream a plugin-overridable activation allocation extent for the grouped MoE GEMM (default: the current extent, addressing unchanged: stage8_store and frag keep lds_pitch). libr3d-bc then supplies the half-staging extent (bcg_moe_act_extent_row) and native/r4d_moe.hip.rw is deleted. Evidence: docs/evidence/2026-12-07-rcs29-moe-w4i8-ab and 2026-12-08-rcs29-moe-w4i8-rows. Note: it is an allocation extent (later shared arrays, register allocation, occupancy), not a pitch, and no bank-conflict claim is made.
-- [ ] 2. Settings: replace the owned attention launcher's accessor call with an engine-passed setting (a RadArgs field or plan fact), or manifest-driven row registration once the plugin load order is verified (when the engine's bc_serving_engine_settings is populated relative to rad_kernel_at). Then libr3d-bc no longer includes bc_engine_settings.h.
-- [ ] 3. moe_cfg.cpp (RCS29 S07c) duplicates libr4d's five untuned defaults of r4d_cfg_gemm (wv 1, sk 0, mb 0, npw 1, nt 1) because libr4d defines r4d_cfg_gemm only in the whole row table; ask upstream to move it to a header or a small unit the plugin can build, then delete moe_cfg.cpp and its pin test.
+- [ ] 2. Attention instantiation and its setting (RCS29 S08a, PR #2389). Two parts, both needed: (a) EXIT OF THE LAUNCH-SITE REWRITE: a plugin-chosen instantiation-option hook upstream, so the plugin supplies the option bits of the prefill (and decode) launch instead of libr3d-bc rewriting the six launch-site blocks of native/r4d_attn_paged_h256_gqa6.hip.rw (the choice lives inside the static prefill_launch template, which also owns geometry, splits, CHK() and prefill_combine(); a launcher in the plugin would duplicate all of it); (b) EXIT OF THE ACCESSOR: a registration-time setting, i.e. the engine's attn_native manifest value delivered to the plugin when it registers (the managed engine installs settings before plugin load) or as a RadArgs field, replacing bc_engine_settings_snapshot() in the launch sites. Value audit of the residue: kept because the choice lives inside a static template that owns geometry, splits and combine, not for a measured gain; drop it at the engine level if attn_native=0 and attn_native=1 are equal on the served graph. Then libr3d-bc no longer includes bc_engine_settings.h and the block file is deleted.
+- [ ] 3. r4d_cfg.cpp (RCS29 S07c, renamed from moe_cfg.cpp in S08a) duplicates libr4d's untuned defaults: r4d_cfg_gemm (wv 1, sk 0, mb 0, npw 1, nt 1) because libr4d defines it only inside the whole row table, and r4d_cfg_split (default 0, supplied splits win, pinned against tAttnSplit). Ask upstream to move both to a header or a small unit the plugin can build, then delete r4d_cfg.cpp and its pin tests.
+- [ ] 4. r3_-named helpers (RCS29 S08a): rad0051's owned headers (bc_b16_prefill_impl.h, bc_b16_decode_impl.h) call r3_-named helpers; libr3d-bc supplies them in shim/bc_gfx11_attn.h over the bcg_ primitives. Migrate rad0051's consumers off the r3_ names to engine-neutral names, consolidate the duplicated fragment bodies (r3_ld16_f16 and r3_pair8_f16_native have real bodies in the shim and in libr3's r3_compat.h), and delete the r3_ forwarding names after libr3 retires; no permanent alias. Two copies of the E4M3-to-f16 header (bcg_e4m3_f16.h and libr3's r3_e4m3_f16.h, byte-equal by test) also collapse to one at S14.
 
 ## Detailed Solution & Technical Design
 
@@ -49,7 +50,7 @@ Medium. Upstream may not want an extent override; fallback is to keep the one-bl
 
 ## Acceptance Criteria
 
-native/r4d_moe.hip.rw, the attention launcher's accessor call and moe_cfg.cpp are gone from libr3d-bc, each replaced by the upstream or engine seam, with asm identical to before.
+native/r4d_moe.hip.rw, native/r4d_attn_paged_h256_gqa6.hip.rw, the attention accessor call (bc_engine_settings.h), r4d_cfg.cpp and the r3_-named helper layer (shim/bc_gfx11_attn.h forwarding names) are gone from libr3d-bc, each replaced by the upstream or engine seam, with asm identical to before.
 
 ## Notes
 
@@ -59,3 +60,5 @@ native/r4d_moe.hip.rw, the attention launcher's accessor call and moe_cfg.cpp ar
 
 - 2026-12-07T13:05:38.872511+00:00 (created-by): Created by bigcherry-2
 - 2026-12-07T13:05:52.896064+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-07T14:29:58.148231+00:00 (updated-by): Updated: section:steps
+- 2026-12-07T14:30:06.223086+00:00 (updated-by): Updated: section:acceptance_criteria
