@@ -2,7 +2,7 @@
 
 Upstream pin: `63965a4e2c146b131a54d2e28e8e4b3ab8fabc86`.
 
-49 composed patches; **822 anchor edits** (790 upstream, 32 on patch-created files; 839 expected match sites); 851 total edits, 29 in created files; 101 upstream files.
+50 composed patches; **828 anchor edits** (796 upstream, 32 on patch-created files; 845 expected match sites); 857 total edits, 29 in created files; 101 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -48,6 +48,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0031_ts_timeline` | 1 | 0 | 6 | 6 | 6 | 1982 | 5023 |
 | `rad0030_int8_pipelined_prefill` | 3 | 0 | 6 | 6 | 6 | 959 | 1418 |
 | `rad0076_tier_kernels_per_rank` | 4 | 0 | 6 | 5 | 6 | 911 | 2232 |
+| `rad0098_explicit_rank_arch` | 1 | 0 | 6 | 6 | 6 | 688 | 1652 |
 | `rad0078_sessions_fresh` | 3 | 0 | 5 | 5 | 5 | 415 | 1875 |
 | `rad0029_rank_own_split` | 3 | 0 | 4 | 4 | 4 | 691 | 4350 |
 | `rad0022_tune_pin` | 4 | 0 | 4 | 4 | 4 | 246 | 2197 |
@@ -108,6 +109,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `libr4d/r4d_args.h` | 3 | 4 | 165 | `rad0012_helper_kernel_config`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `tests/sched_fakes.h` | 3 | 4 | 791 | `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_qk_norm_rope_gate.hip` | 2 | 17 | 1060 | `rad0051_b16_kv_kernels`, `rad0053_v4_kv_layouts` |
+| `core/fleet/fleet.cpp` | 2 | 14 | 1002 | `rad0070_managed_native_entry`, `rad0098_explicit_rank_arch` |
 | `core/runtime/tierexec.cpp` | 2 | 8 | 4062 | `rad0076_tier_kernels_per_rank`, `rad0081_tier_verify` |
 | `core/server/metrics.cpp` | 2 | 6 | 1923 | `rad0036_prefill_governor`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_model_bf16.hip` | 2 | 5 | 224 | `rad0051_b16_kv_kernels`, `rad0053_v4_kv_layouts` |
@@ -120,7 +122,6 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `tests/arch_fakes.h` | 2 | 2 | 112 | `rad0002_moe_remote_handoff`, `rad0045_expert_route_replay` |
 | `libr4d/r4d_selftest.cpp` | 1 | 23 | 2955 | `rad0042_kv_b16_selftest` |
 | `core/mem/kvtier.cpp` | 1 | 10 | 9565 | `rad0082_kv_cache_method` |
-| `core/fleet/fleet.cpp` | 1 | 8 | 314 | `rad0070_managed_native_entry` |
 | `core/plugin/select.cpp` | 1 | 8 | 1534 | `rad0016_vtp14_rank_code_selection` |
 | `tests/abi_layout_table.h` | 1 | 8 | 347 | `rad0048_abi44_kv_contract` |
 | `libr4d/r4d_ar_oneshot_Nrank_exact.hip` | 1 | 7 | 2784 | `rad0023_ar_timeline` |
@@ -170,8 +171,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 41 |
-| `radiance-diag` | 44 |
+| `radiance` | 42 |
+| `radiance-diag` | 45 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 42 |
-| `radiance-vtp44-evidence` | 45 |
+| `radiance-routing-evidence` | 43 |
+| `radiance-vtp44-evidence` | 46 |
