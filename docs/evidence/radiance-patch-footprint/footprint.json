@@ -203,7 +203,7 @@
     "created_target_anchors": 32,
     "anchor_sites": 846,
     "anchor_bytes": 151593,
-    "inserted_bytes": 786356,
+    "inserted_bytes": 798873,
     "created_edits": 29,
     "upstream_files": 101
   },
@@ -379,7 +379,7 @@
       "created_target_anchors": 3,
       "anchor_sites": 53,
       "anchor_bytes": 3966,
-      "inserted_bytes": 97256,
+      "inserted_bytes": 109773,
       "created_edits": 3
     },
     {
