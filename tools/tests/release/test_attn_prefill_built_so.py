@@ -17,6 +17,8 @@ from tools.tests.release.test_libr3d_bc_had_quant_rows import Row
 
 BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
 SO = os.environ.get("BC_LIBR3D_BC_SO")
+REF = os.environ.get("BC_REFERENCE_SO")  # a built libr3.so (or libr4d) of the same pin: the moved rows are asked of it too
+FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
 TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp"]
@@ -85,3 +87,50 @@ class BuiltPlugin(unittest.TestCase):
             self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
         self.assertEqual(sorted(n for n in names if self.lib.rad_kernel_chain(self.rows[n][0])), sorted(n + "_bc" for n in fx["chained"]))
+
+    def test_registered_priorities_are_the_fixture_numbers(self):
+        """The integer priority each row carries in the built plugin (not its identifier) equals the pinned libr4d value."""
+        for fxname, table in (("libr4d_attn_prefill_rows.json", "attn_prefill_rows.cpp"), ("libr4d_attn_gqa8_bs4_rows.json", "attn_gqa8_bs4_rows.cpp")):
+            fx = json.loads((FX_DIR / fxname).read_text(encoding="utf-8"))
+            for name in source_null_pattern(BC / table):
+                want = fx["priority_values"][fx["rows"][name[: -len("_bc")]]["priority"]]
+                self.assertEqual(self.rows[name][1].priority, want, name)
+
+    def test_fuse_include_adds_no_row_outside_the_slice(self):
+        """fuse.cpp (libr4d's r4d_fuse.cpp) is reachable only through the gated rows' replaces; it must register nothing and export nothing."""
+        names = set()
+        for t in TABLES:
+            names |= set(source_null_pattern(BC / t))
+        names |= {n for n in self.rows if n not in names and n.startswith("attn_")}
+        attn_gqa8 = set(source_null_pattern(BC / "attn_gqa8_bs4_rows.cpp"))
+        extra = {n for n in self.rows if "gqa8_bs4" in n} - attn_gqa8
+        self.assertEqual(extra, set())
+        import subprocess
+        out = subprocess.run(["nm", "-D", "--defined-only", SO], capture_output=True, text=True, check=True).stdout.split()
+        exported = sorted(x for x in out if x.startswith("rad_"))
+        self.assertEqual(len(exported), 11, exported)
+        self.assertFalse([x for x in out if x.startswith("r4d_fuse")], "fusion hooks must stay hidden")
+        for name in [n for n in attn_gqa8 if "_gq_" in n or "_ghq_" in n]:
+            self.assertTrue(self.rows[name][1].replaces, name)
+
+    @unittest.skipUnless(REF and Path(REF).is_file(), "no reference plugin: set BC_REFERENCE_SO to a built libr3.so of the same pin")
+    def test_moved_rows_answer_like_the_reference_registry(self):
+        ref = ctypes.CDLL(REF)
+        ref.rad_kernel_count.restype = ctypes.c_int
+        ref.rad_kernel_at.restype = ctypes.POINTER(Row)
+        ref.rad_kernel_at.argtypes = [ctypes.c_int]
+        for f in ("rad_kernel_concurrent", "rad_kernel_chain", "rad_kernel_collective"):
+            getattr(ref, f).restype = ctypes.c_int
+            getattr(ref, f).argtypes = [ctypes.c_int]
+        refrows = {ref.rad_kernel_at(i)[0].name.decode(): i for i in range(ref.rad_kernel_count())}
+        moved = [n for t in ("attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp") for n in source_null_pattern(BC / t)]
+        seen = 0
+        for name in moved:
+            base = name[: -len("_bc")]
+            if base not in refrows:
+                continue
+            seen += 1
+            for f in ("rad_kernel_concurrent", "rad_kernel_chain", "rad_kernel_collective"):
+                self.assertEqual(getattr(self.lib, f)(self.rows[name][0]), getattr(ref, f)(refrows[base]), f"{name}: {f}")
+            self.assertEqual(self.rows[name][1].priority, ref.rad_kernel_at(refrows[base])[0].priority, name)
+        self.assertGreater(seen, 0, "the reference registers none of the moved rows: wrong library?")

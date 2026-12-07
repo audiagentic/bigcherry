@@ -24,4 +24,6 @@ Order A1 B1 B2 A2, one start each (20 s to healthy). Capture: decode_logprobs.py
 
 A1 vs B1, A1 vs A2, B1 vs B2: KL mean/max 0, no divergence on any prompt, top-1 agreement 100 percent. Decode of the long prompts (24 tokens after 2.8k and 9.7k tokens) 205/208 and 203/204 tok/s in every arm. The chain flag of the plain decode row is the one libr3's row carried (S06's chain-flag regression, -5.5 percent when chain was 0, is covered: decode tok/s is level at 253.0 against 253.1).
 
+Coverage of the served window: the graph selected three of the sixteen rows (i8 prefill, i8 decode, i8 ghq decode). The other 13 (bf16kv, i4r and i6r rows, and the decode_gq fusion row) were not selected in any served graph and rest on the asm identity, the descriptor-field and tunable tests, and the built-plugin test (callbacks present, concurrent/chain/collective answers and numeric priorities read from the .so, and the same answers read from libr3's own registry).
+
 No attn_native flip: these rows read no setting (the gqa-8 launches carry no launch-site block).
