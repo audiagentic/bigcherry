@@ -527,3 +527,59 @@
         p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
         return p;
     }
+    if (name == "qwen4-r9700-iq4r-ram") {
+        Preset p;
+        p.name = "qwen4-r9700-iq4r-ram";
+        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 393,216 tokens";
+        p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
+        p.ranks.push_back({"gfx1201", 1});
+        p.memory["host-pool-mib"] = 45056;
+        p.memory["host-kv-mib"] = 0;
+        p.sets.push_back("service.max_context=393216");
+        p.sets.push_back("service.max_sessions=4");
+        p.sets.push_back("engine.placement=\"expert_tiered\"");
+        p.sets.push_back("engine.num_speculative_tokens=3");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
+        p.sets.push_back("engine.ngram_placement=\"ram\"");
+        p.sets.push_back("engine.prefix_resume=\"nearest\"");
+        p.sets.push_back("engine.rope_scaling=\"none\"");
+        return p;
+    }
+    if (name == "qwen4-r9700-iq4r") {
+        Preset p;
+        p.name = "qwen4-r9700-iq4r";
+        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, experts tiered to host memory, n-gram table on disk; 4 sessions of up to 393,216 tokens";
+        p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
+        p.ranks.push_back({"gfx1201", 1});
+        p.memory["host-pool-mib"] = 24576;
+        p.memory["host-kv-mib"] = 0;
+        p.sets.push_back("service.max_context=393216");
+        p.sets.push_back("service.max_sessions=4");
+        p.sets.push_back("engine.placement=\"expert_tiered\"");
+        p.sets.push_back("engine.num_speculative_tokens=3");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
+        p.sets.push_back("engine.ngram_placement=\"disk\"");
+        p.sets.push_back("engine.prefix_resume=\"nearest\"");
+        p.sets.push_back("engine.rope_scaling=\"none\"");
+        return p;
+    }
+    if (name == "qwen4-tp2-xtx-iq4r") {
+        Preset p;
+        p.name = "qwen4-tp2-xtx-iq4r";
+        p.description = "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 65,536 tokens. Single stream 89 tok/s, 4 streams 236 tok/s";
+        p.model = "qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad";
+        p.tp_wire = "exact";
+        p.ranks.push_back({"gfx1100", 2});
+        p.memory["host-pool-mib"] = 45056;
+        p.memory["host-kv-mib"] = 0;
+        p.sets.push_back("service.max_context=65536");
+        p.sets.push_back("service.max_sessions=4");
+        p.sets.push_back("engine.placement=\"expert_tiered\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"i8\"");
+        p.sets.push_back("engine.num_speculative_tokens=3");
+        p.sets.push_back("engine.ngram_placement=\"ram\"");
+        p.sets.push_back("engine.prefix_resume=\"nearest\"");
+        p.sets.push_back("engine.rope_scaling=\"none\"");
+        p.sets.push_back("tuning.p2p=\"off\"");
+        return p;
+    }

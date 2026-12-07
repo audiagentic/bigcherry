@@ -20,7 +20,7 @@ models:
 x-bigcherry:
   schema: 1
   variant-of: qwen4-r9700-iq4r
-  differs: ["models.qwen4.ngram-placement", "x-bigcherry.memory"]
+  differs: ["models.qwen4.ngram-placement", "x-bigcherry.memory.host-pool-mib"]
   description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 on the R9700 alone: no helpers, experts tiered to host memory, n-gram table in host RAM; 4 sessions of up to 393,216 tokens"
   ranks:
     - {arch: "gfx1201", count: 1}

@@ -97,6 +97,9 @@ NATIVE_RELEASE_PROFILES = (
     "qwen27b-tp3-q6bc.yaml",
     "qwen27b-tp3-q8-capacity.yaml",
     "qwen27b-tp3-q8.yaml",
+    "qwen4-r9700-iq4r-ram.yaml",
+    "qwen4-r9700-iq4r.yaml",
+    "qwen4-tp2-xtx-iq4r.yaml",
 )
 OPTIONAL_NATIVE_PROFILES = NATIVE_RELEASE_PROFILES
 NATIVE_PROFILE_MEMBERS = frozenset(f"configs/{name}" for name in OPTIONAL_NATIVE_PROFILES)
