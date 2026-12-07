@@ -1,6 +1,6 @@
 # rad0098_explicit_rank_arch
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RUM38
 
 ## Summary

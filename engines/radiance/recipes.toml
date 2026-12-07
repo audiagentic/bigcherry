@@ -51,6 +51,7 @@ patches = [
   "rad0081_tier_verify",
   "rad0082_kv_cache_method",
   "rad0083_prefix_early_publish",
+  "rad0098_explicit_rank_arch",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -234,7 +235,7 @@ patches = ["rad0092_selected_load"]
 
 [experiment.explicit-rank-arch]
 description = "RUM38 mixed-architecture TP worlds: an explicit rank list is exempt from 2.6.0's one-architecture rule (Gate E qwen27b-tp3-q8); promote to serving-core after the on-card Gate E."
-patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch"]
+patches = ["rad0016_vtp14_rank_code_selection"]
 
 [experiment.f1c-iq8r-host]
 description = "RUM19 F1C first cell: experimental native IQ8R quantised routed host test."
