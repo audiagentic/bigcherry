@@ -24,7 +24,9 @@ REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 
 # (row, field) -> (libr3d-bc value, libr3 value, reason). Nothing else may differ.
 DEVIATIONS = {
-    ("hc_read_e4m3_bc", "constraints"): ("9 constraints", "11 constraints",
+    ("hc_read_e4m3_bc", "constraints"): (  # (key, op, int value, string value): only in libr3d-bc's row; only in libr3's row (the shared ones are equal and in the same order)
+        [(b"n", 0, 2048, None), (b"hc", 0, 4, None), (b"inject", 0, 1, None)],
+        [(b"n", 3, 512, None), (b"n", 1, 7552, None), (b"hc", 2, 2, None), (b"hc", 1, 4, None), (b"inject", 1, 1, None)],
                                          "deliberate: n 2048 / hc 4 / inject gains present, the Qwen4 geometry the gfx1100 register cap was measured for (registry.cpp); other shapes stay on libr3"),
     ("logits_gemm_i8_bc", "priority"): (50, 60, "upstream libr3d's row (R3D_PRIO_ONLY); the only logits row in this plugin, so the value orders nothing"),
     ("logits_gemm_i8_bc", "chain"): (0, 2, "libr3d's r3d_logits_gemm_i8 has no chained kernel form, libr3's libr4d row has"),
@@ -94,6 +96,25 @@ class CtestList(unittest.TestCase):
         self.assertEqual(sorted(reading - listed), [], "tests that read a built libr3d-bc / libr3 but are not in bc_built_tests (CMakeLists.txt)")
         self.assertEqual(sorted(n for n in listed if not (here / (n + ".py")).is_file()), [], "listed test modules that do not exist")
 
+    def test_the_path_filter_lists_exactly_the_files_the_ctest_run_reads(self):
+        """The lane runs on the radiance path filter: every module in the CTest list, the runner, the shared helper and
+        the fixtures must be filter entries, spelled out (no glob), so editing one triggers the gate."""
+        here = Path(__file__).parent
+        root = here.parents[2]
+        cm = (root / "engines" / "radiance" / "components" / "libr3d-bc" / "CMakeLists.txt").read_text(encoding="utf-8")
+        listed = cm.split("set(bc_built_tests")[1].split(")")[0].split()
+        want = {f"tools/tests/release/{n}.py" for n in listed}
+        want |= {"tools/tests/release/libr4d_rows.py", "tools/tests/release/run_libr3d_bc_built_plugin_tests.py"}
+        want |= {f"tools/tests/release/fixtures/{p.name}" for p in (here / "fixtures").glob("libr4d_*.json")}
+        for name in (".github/workflows/pr-ci.yml", ".github/workflows/radiance-build.yml"):
+            text = (root / name).read_text(encoding="utf-8")
+            if name.endswith("pr-ci.yml"):   # only the radiance check's block, not the other areas' filters
+                text = text.split("- id: radiance", 1)[1].split("<<'PATTERNS'\n", 1)[1].split("PATTERNS\n", 1)[0]
+            entries = {line.strip().lstrip("- ").strip("'") for line in text.splitlines()}
+            self.assertEqual(sorted(want - entries), [], f"{name}: filter entries missing for the libr3d-bc built-plugin tests")
+            ours = {e for e in entries if e.startswith("tools/tests/release/")}
+            self.assertEqual(sorted(ours - want), [], f"{name}: filter lists release test files the libr3d-bc CTest run does not read")
+
 
 def _usable(path):
     return bool(path) and Path(path).is_file()
@@ -132,8 +153,11 @@ class ReferenceRows(unittest.TestCase):
         self.assertEqual(gone, [], "a listed deviation no longer exists: remove it from DEVIATIONS")
         for (row, field), (mine, theirs, _why) in DEVIATIONS.items():
             if field == "constraints":
-                mine, theirs = int(str(mine).split()[0]), int(str(theirs).split()[0])
-                self.assertEqual((len(found[(row, field)][0]), len(found[(row, field)][1])), (mine, theirs), row)
+                got_mine, got_theirs = found[(row, field)]
+                self.assertEqual(([c for c in got_mine if c not in got_theirs], [c for c in got_theirs if c not in got_mine]),
+                                 (mine, theirs), f"{row}: the constraints that differ")
+                self.assertEqual([c for c in got_mine if c in got_theirs], [c for c in got_theirs if c in got_mine],
+                                 f"{row}: the shared constraints keep their order")
             else:
                 self.assertEqual(found[(row, field)], (mine, theirs), f"{row}: {field}")
 
