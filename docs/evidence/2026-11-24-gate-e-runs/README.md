@@ -93,6 +93,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2050.6.0 | 4290116f | 204 s | 23 s | PASS. Ordered helper plugin libraries; libr3d-bc gfx1100 Hadamard FP8 row |
 | 2050.7.0 | 48ae6fb1 | 195 s | 24 s | PASS. Release carries upstream libr3d, built unchanged |
 | 2050.8.0 | f8439ed5 | 193 s | 22 s | PASS. Release carries the gfx1100 hc_read row in libr3d-bc |
+| 2060.0.2 | 2dd6a398 | 188 s | 24 s | PASS. Radiance 2.6.0; explicit-rank mixed architectures (rad0098) and the DFlash2 head_dim-128 fp8 chain (rad0100) carried. 2060.0.0 and 2060.0.1 failed on those two and were not installed for serving |
 
 ## How to read this, and when Gate E need not be run again
 
