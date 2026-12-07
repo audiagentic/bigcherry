@@ -90,6 +90,16 @@ endforeach()
 # Flash-Next's gqa-12, 4-token-page attention unit (RCS29 S08e): libr4d's r4d_attn_paged_h256_gqa12.hip, no rewrite of it, through the same shim headers as the gqa-8 unit.
 set(attn12_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/attn12.hip)
 file(GENERATE OUTPUT ${attn12_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"bc_attn_native.h\"\n#include \"bc_attn_fp8_f16.h\"\n#include \"../r4d-src/r4d_attn_paged_h256_gqa12.hip\"\n")
+# The vision tower's dense attention unit and libr4d's activation quantiser unit (RCS29 S08e part 2): libr4d's r4d_attn_vit_h72_bf16.hip and r4d_quant_act_fp8.hip, no rewrite of either,
+# through the same shim headers as the attention units.
+foreach(u vit:r4d_attn_vit_h72_bf16 quant_act:r4d_quant_act_fp8)
+  string(REPLACE ":" ";" parts ${u})
+  list(GET parts 0 wname)
+  list(GET parts 1 src)
+  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${wname}.hip)
+  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_gfx11_attn.h\"\n#include \"../r4d-src/${src}.hip\"\n")
+  list(APPEND quant_vit_wrappers ${w})
+endforeach()
 set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
 file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_moe.hip\"\n")
 set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
@@ -100,14 +110,14 @@ file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#inclu
 
 rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa12_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa12_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
