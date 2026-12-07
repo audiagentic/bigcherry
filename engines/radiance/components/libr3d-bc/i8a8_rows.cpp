@@ -89,5 +89,5 @@ static_assert(sizeof(kChained) / sizeof(kChained[0]) == sizeof(kRows) / sizeof(k
 
 int bc_i8a8_row_count() { return (int)(sizeof(kRows) / sizeof(kRows[0])); }
 const RadKernelInfo* bc_i8a8_row_at(int i) { return i >= 0 && i < bc_i8a8_row_count() ? &kRows[i] : nullptr; }
-int bc_i8a8_chain(const RadKernelInfo* k) { return k >= kRows && k < kRows + bc_i8a8_row_count() && kChained[k - kRows] ? 2 : 0; }
-int bc_i8a8_concurrent(const RadKernelInfo* k) { return k >= kRows && k < kRows + bc_i8a8_row_count() ? 1 : 0; }
+int bc_i8a8_chain(const RadKernelInfo* k) { for (int i = 0; i < bc_i8a8_row_count(); ++i) if (&kRows[i] == k) return kChained[i] ? 2 : 0; return 0; }
+int bc_i8a8_concurrent(const RadKernelInfo* k) { for (const RadKernelInfo& r : kRows) if (&r == k) return 1; return 0; }
