@@ -1,0 +1,36 @@
+{
+ "constraints": "GE(\"M\",1),DIV(\"N\",16),DIV(\"K\",128),GE(\"n_expert\",1),LE(\"n_expert\",512),GE(\"top_k\",1),EQ(\"group\",128),IN(\"dtype\",\"i8a8h\"),IN(\"a_group\",\"128256\"),",
+ "rows": {
+  "moe_gemm_iqr": [
+   "R4D_PRIO_ONLY",
+   "cMoeGemmIqr",
+   "r4d_rad_moe_gemm_iqr",
+   "r4d_rad_moe_gemm_iqr_scratch",
+   "r4d_rad_layout_moe_iqr",
+   "r4d_rad_relayout_moe_iqr",
+   "r4d_rad_unrelayout_moe_iqr"
+  ],
+  "moe_gemm_iqr_mod4": [
+   "R4D_PRIO_ONLY",
+   "cMoeGemmIqr",
+   "r4d_rad_moe_gemm_iqr_mod4",
+   "r4d_rad_moe_gemm_iqr_scratch",
+   "r4d_rad_layout_moe_iqr_mod4",
+   "r4d_rad_relayout_moe_iqr_mod4",
+   "r4d_rad_unrelayout_moe_iqr_mod4"
+  ]
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve"
+ ],
+ "chained": [
+  "moe_gemm_iqr",
+  "moe_gemm_iqr_mod4"
+ ]
+}
