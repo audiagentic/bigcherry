@@ -31,7 +31,7 @@ ROWS = {"moe_gemm_iqr_bc": "moe_gemm_iqr", "moe_gemm_iqr_mod4_bc": "moe_gemm_iqr
 
 
 def extract():
-    return lr.extract(lr.R4D.read_text(encoding="utf-8"), "cMoeGemmIqr", ROWS.values())
+    return lr.extract(lr.R4D.read_text(encoding="utf-8"), ROWS.values())
 
 
 class MoeIqrRows(unittest.TestCase):
@@ -41,13 +41,19 @@ class MoeIqrRows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
     def test_row_table_matches_libr4d_descriptors(self):
-        lr.table_matches(self, self.rows, self.fx, "kMoeIqr", "cMoeGemmIqr", ROWS)
+        lr.compare(self, self.rows, self.fx, ROWS)
 
-    def test_changed_constraint_is_caught(self):
-        broken = self.rows.replace('RAD_CDIV("N", 16)', 'RAD_CDIV("N", 32)')
-        self.assertNotEqual(broken, self.rows)
-        with self.assertRaises(AssertionError):
-            lr.table_matches(self, broken, self.fx, "kMoeIqr", "cMoeGemmIqr", ROWS)
+    def test_every_field_class_is_checked(self):
+        for what, (old, new) in lr.MUTATIONS.items():
+            if old not in self.rows:
+                continue
+            broken = self.rows.replace(old, new, 1)
+            with self.assertRaises(AssertionError, msg=what):
+                lr.compare(self, broken, self.fx, ROWS)
+
+    def test_mutation_set_reaches_every_class(self):
+        reached = {w for w, (old, _) in lr.MUTATIONS.items() if old in self.rows}
+        self.assertEqual(reached, set(lr.MUTATIONS), "every field class has a negative case that applies to this table")
 
     @unittest.skipUnless(lr.R4D.is_file(), "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):

@@ -1,5 +1,9 @@
-"""Shared helpers of the tests that pin a libr3d-bc row table to libr4d's own row descriptors (r4d_rows.cpp): extraction from the pinned libr4d
-source into a JSON fixture, comparison of the owned table with the fixture, and the fixture-versus-source drift report."""
+"""Shared helpers of the tests that pin a libr3d-bc row table to libr4d's own row descriptors (r4d_rows.cpp).
+
+A row is compared as a whole: every field of RadKernelInfo (the 22 initialiser positions the ABI defines, with the tunables, hooks and trailing
+fields), the constraint list element by element with its count, and every string with its inner whitespace intact. libr4d's rows are written with
+the ROW_DEV_NOTUNE macro (kernelcommon/rad_row_macros.h), expanded here by position; the owned rows are plain brace initialisers.
+"""
 import difflib
 import json
 import os
@@ -11,62 +15,198 @@ from bigcherry.core import paths
 SRC = Path(os.environ.get("BC_RADIANCE_SRC") or str(paths.REPO_ROOT / "vendor" / "radiance"))
 R4D = SRC / "libr4d" / "r4d_rows.cpp"
 
+FIELDS = ["name", "op", "family", "computes", "shape", "dtypes", "domain", "priority", "constraints", "n_constraints", "tunables", "n_tunables",
+          "tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces", "capabilities"]
 
-def squash(text):
-    return re.sub(r"\s+", "", text)
+
+def _strip_comments(text):
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            i = text.index("\n", i)
+        elif text.startswith("/*", i):
+            i = text.index("*/", i) + 2
+            out.append(" ")
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
-def r4d_constraints(src, array):
-    """The constraint list of libr4d's `static const RadConstraint <array>[] = { ... };`, macro names unprefixed."""
-    m = re.search(r"static const RadConstraint " + array + r"\[\] = \{(.*?)\n\};", src, re.S)
+def split_top(text):
+    """Split `text` at its top-level commas (outside strings, parentheses, braces)."""
+    parts, depth, cur, i, n = [], 0, [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            cur.append(text[i:j + 1])
+            i = j + 1
+            continue
+        if c in "({[":
+            depth += 1
+        elif c in ")}]":
+            depth -= 1
+        if c == "," and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    tail = "".join(cur)
+    if tail.strip():
+        parts.append(tail)
+    return [p.strip() for p in parts]
+
+
+def _balanced(text, start):
+    """The text between the bracket at text[start] and its match, and the index after the match."""
+    open_c = text[start]
+    close_c = {"(": ")", "{": "}"}[open_c]
+    depth, i = 0, start
+    while True:
+        c = text[i]
+        if c == '"':
+            i += 1
+            while text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+        elif c == open_c:
+            depth += 1
+        elif c == close_c:
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:i], i + 1
+        i += 1
+
+
+def _literal(tok, consts):
+    """A C string expression (adjacent literals, or a named constant) as its text; any other token as itself, whitespace squeezed to one space."""
+    tok = tok.strip()
+    if tok in consts:
+        return consts[tok]
+    if tok.startswith('"'):
+        pieces = re.findall(r'"((?:[^"\\]|\\.)*)"', tok)
+        assert re.fullmatch(r'(?:\s*"(?:[^"\\]|\\.)*")+\s*', tok), tok
+        return "".join(pieces)
+    return re.sub(r"\s+", " ", tok)
+
+
+def _consts(src):
+    return {m.group(1): _literal(m.group(2), {}) for m in re.finditer(r"constexpr const char\* (\w+) =\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)+);", src)}
+
+
+def _constraints(src, array, macro_prefix, strip):
+    m = re.search(r"const RadConstraint " + array + r"\[\]\s*=\s*\{", src)
     assert m, array
-    return squash(m.group(1)).replace("C_", "")
+    body, _ = _balanced(src, m.end() - 1)
+    out = []
+    for el in split_top(body):
+        mm = re.match(r"(?:" + re.escape(macro_prefix) + r")(\w+)\((.*)\)\Z", el.strip(), re.S)
+        assert mm, el
+        kind, args = mm.group(1), split_top(mm.group(2))
+        out.append([kind] + [_literal(a, {}) for a in args])
+    return out
 
 
-def bc_constraints(src, array):
-    m = re.search(r"const RadConstraint " + array + r"\[\] = \{(.*?)\n\};", src, re.S)
-    assert m, array
-    return squash(m.group(1)).replace("RAD_C", "")
+def _desc(fields, src, array_prefix, strip):
+    """fields: the 23 initialiser values in FIELDS order (constraints still the array name)."""
+    d = dict(zip(FIELDS, fields))
+    d["constraints"] = _constraints(src, d["constraints"], *array_prefix)
+    d["n_constraints"] = len(d["constraints"])
+    return d
 
 
-def r4d_row_tail(src, name):
-    """(prio, constraints array, launch, scratch, layout, relayout, unrelayout) of libr4d's row `name`."""
-    m = re.search(r'ROW_DEV_NOTUNE\("' + name + r'",.*?(R4D_PRIO_\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*nullptr,\s*(\w+)\)', src, re.S)
-    assert m, name
-    return m.groups()
+def extract_r4d(src, rows):
+    """{row name: descriptor} of libr4d's ROW_DEV_NOTUNE rows, read from r4d_rows.cpp text."""
+    text = _strip_comments(src)
+    consts = _consts(text)
+    out = {}
+    for name in rows:
+        body = None
+        for m in re.finditer(r"ROW_DEV_NOTUNE\(", text):
+            cand, _ = _balanced(text, m.end() - 1)
+            if split_top(cand)[0] == '"' + name + '"':
+                body = cand
+                break
+        assert body is not None, name
+        a = split_top(body)
+        assert len(a) == 14, (name, len(a))
+        nm, op, fam, comp, shp, dt, prio, cons = a[:8]
+        launch, scratch, layout, relayout, opd, unrelayout = a[8:]
+        v = [_literal(x, consts) for x in (nm, op, fam, comp, shp, dt)] + ["RAD_DOMAIN_DEVICE", prio, cons, None, "nullptr", "0", "nullptr", "nullptr", "nullptr",
+                                                                         launch, scratch, layout, relayout, opd, unrelayout, "nullptr", "0"]
+        out[name] = _desc(v, text, ("C_", True), True)
+    return out
 
 
-def bc_row_tail(src, name):
-    m = re.search(r'\{"' + name + r'",.*?(R4D_PRIO_\w+),\s*(\w+),\s*\(int\).*?nullptr,\s*0,\s*nullptr,\s*nullptr,\s*nullptr,\s*(\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*nullptr,\s*(\w+),', src, re.S)
-    assert m, name
-    prio, arr, launch, scratch, layout, relayout, unrelayout = m.groups()
-    return prio, arr, launch, scratch, layout, relayout, unrelayout
+def extract_owned(src, table="kRows"):
+    """[descriptor] of the owned `const RadKernelInfo <table>[] = { {...}, ... };`."""
+    text = _strip_comments(src)
+    consts = _consts(text)
+    m = re.search(r"const RadKernelInfo " + table + r"\[\]\s*=\s*\{", text)
+    assert m, table
+    body, _ = _balanced(text, m.end() - 1)
+    rows = []
+    for el in split_top(body):
+        assert el.startswith("{") and el.endswith("}"), el[:40]
+        a = split_top(el[1:-1])
+        assert len(a) == 23, len(a)
+        v = [_literal(x, consts) for x in a[:6]] + [_literal(x, {}) for x in a[6:]]
+        n_expr = v[9]
+        assert re.fullmatch(r"\(int\)\(sizeof\((\w+)\) / sizeof\(\1\[0\]\)\)", n_expr), n_expr
+        rows.append(_desc(v, text, ("RAD_C", False), False))
+    return rows
 
 
-def extract(src, array, rows):
-    """What an owned table must reproduce, read from libr4d's r4d_rows.cpp text. `rows`: the libr4d row names."""
-    stateful = re.search(r"kStateful\[\] = \{(.*?)\};", src, re.S).group(1)
-    chained = re.search(r"kChained\[\] = \{(.*?)\};", src, re.S).group(1)
+def extract(src, rows):
+    """What an owned table must reproduce: the descriptors, libr4d's stateful prefixes and chained names."""
+    text = _strip_comments(src)
+    stateful = re.search(r"kStateful\[\] = \{(.*?)\};", text, re.S).group(1)
+    chained = re.search(r"kChained\[\] = \{(.*?)\};", text, re.S).group(1)
     return {
-        "constraints": r4d_constraints(src, array),
-        "rows": {n: list(r4d_row_tail(src, n)) for n in rows},
-        "stateful_prefixes": re.findall(r'"([a-z0-9_]+)"', re.sub(r"//.*|/\*.*?\*/", "", stateful, flags=re.S)),
+        "rows": extract_r4d(src, rows),
+        "stateful_prefixes": re.findall(r'"([a-z0-9_]+)"', stateful),
         "chained": [n for n in rows if f'"{n}"' in chained],
     }
 
 
-def table_matches(case, rows_src, fx, bc_array, r4d_array, row_map):
-    """Assert (on unittest case `case`) that the owned table `rows_src` reproduces the fixture `fx`; row_map: owned name -> libr4d name."""
-    case.assertEqual(bc_constraints(rows_src, bc_array), fx["constraints"])
-    for bc_name, r4d_name in row_map.items():
-        prio, arr, launch, scratch, layout, relayout, unrelayout = bc_row_tail(rows_src, bc_name)
-        r_prio, r_arr, r_launch, r_scratch, r_layout, r_relayout, r_unrelayout = fx["rows"][r4d_name]
-        case.assertEqual((prio, launch, scratch, layout, relayout, unrelayout),
-                         (r_prio, r_launch, r_scratch, r_layout, r_relayout, r_unrelayout), bc_name)
-        case.assertEqual((r_arr, arr), (r4d_array, bc_array))
+def compare(case, owned_src, fx, row_map):
+    """Assert on unittest case `case` that the owned rows equal the fixture's descriptors in every field; row_map: owned name -> libr4d name.
+    The owned name is libr4d's name with the `_bc` suffix and nothing else differs."""
+    owned = {d["name"]: d for d in extract_owned(owned_src)}
+    case.assertEqual(sorted(owned), sorted(row_map))
+    for bc, r4d in row_map.items():
+        want = dict(fx["rows"][r4d])
+        got = dict(owned[bc])
+        case.assertEqual(got.pop("name"), bc)
+        case.assertEqual(want.pop("name"), r4d)
+        case.assertEqual(bc, r4d + "_bc")
+        for f in FIELDS[1:]:
+            case.assertEqual(got[f], want[f], f"{bc}: field {f}")
 
 
 def drift_failure(want, have, refresh_cmd):
     diff = "\n".join(difflib.unified_diff(json.dumps(want, indent=1).splitlines(), json.dumps(have, indent=1).splitlines(),
                                          "fixture", "pinned libr4d", lineterm=""))
-    return (f"libr4d's row descriptors changed: refresh the fixture from the new pin ({refresh_cmd}) and update the owned table to match.\n{diff}")
+    return f"libr4d's row descriptors changed: refresh the fixture from the new pin ({refresh_cmd}) and update the owned table to match.\n{diff}"
+
+
+MUTATIONS = {
+    "operation name": ('"moe_gemm_q", "moe",', '"moe_gemm_x", "moe",'),
+    "priority": ("R4D_PRIO_ONLY, kMoe", "R4D_PRIO_NORMAL, kMoe"),
+    "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
+    "constraint count": ("RAD_CGE(\"top_k\", 1), ", ""),
+    "constraint value": ("RAD_CGE(\"top_k\", 1)", "RAD_CGE(\"top_k\", 2)"),
+    "string inner whitespace": ("128 256", "128256"),
+    "launch callback": ("r4d_rad_moe_gemm_", "r4d_rad_moe_gemx_"),
+    "trailing capabilities": ("nullptr, 0},", "nullptr, 1},"),
+}

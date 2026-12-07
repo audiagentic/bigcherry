@@ -20,14 +20,15 @@ constexpr const char* kDtypes = "i8 activation with an f32 scale per (row, 128 o
 const RadKernelInfo kRows[] = {
     {"moe_gemm_iqr_bc", "moe_gemm_q", "moe",
      "moe_gemm_q over experts stored as IQR weights, each at its codes' width in VRAM: a block serves one run of up to sixteen sorted rows against a "
-     "group of the expert's 16-row tiles, a wave decoding each 128-K unit of its tile into int8 fragments just before the unit's WMMA",
+     "group of the expert's 16-row tiles, a wave decoding each 128-K unit of its tile into int8 fragments through its own LDS just before the unit's "
+     "WMMA steps against the run's activation rows; the (tile, run) grid inside the decode band, the run map in the op's scratch above it",
      kCompat, kDtypes, RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeIqr, (int)(sizeof(kMoeIqr) / sizeof(kMoeIqr[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_moe_gemm_iqr, r4d_rad_moe_gemm_iqr_scratch, r4d_rad_layout_moe_iqr, r4d_rad_relayout_moe_iqr, nullptr, r4d_rad_unrelayout_moe_iqr,
      nullptr, 0},
     {"moe_gemm_iqr_mod4_bc", "moe_gemm_q_mod4", "moe",
      "moe_gemm_iqr over four classes of experts by number mod 4: the same kernel, each run reading its class's table",
-     kCompat, kDtypes, RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeIqr, (int)(sizeof(kMoeIqr) / sizeof(kMoeIqr[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_moe_gemm_iqr_mod4, r4d_rad_moe_gemm_iqr_scratch, r4d_rad_layout_moe_iqr_mod4, r4d_rad_relayout_moe_iqr_mod4, nullptr,
+     "as moe_gemm_iqr, every class", "as moe_gemm_iqr", RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeIqr, (int)(sizeof(kMoeIqr) / sizeof(kMoeIqr[0])), nullptr, 0,
+     nullptr, nullptr, nullptr, r4d_rad_moe_gemm_iqr_mod4, r4d_rad_moe_gemm_iqr_scratch, r4d_rad_layout_moe_iqr_mod4, r4d_rad_relayout_moe_iqr_mod4, nullptr,
      r4d_rad_unrelayout_moe_iqr_mod4, nullptr, 0},
 };
 

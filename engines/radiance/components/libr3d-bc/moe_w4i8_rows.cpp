@@ -27,7 +27,7 @@ const RadKernelInfo kRows[] = {
      r4d_rad_unrelayout_moe_w4, nullptr, 0},
     {"moe_gemm_w4a8i8_mod4_bc", "moe_gemm_q_mod4", "moe",
      "moe_gemm_w4a8i8 over four classes of experts by number mod 4: the same kernel, each run reading its class's table",
-     "as moe_gemm_w4a8i8, every class", kDtypes, RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeW4I8, (int)(sizeof(kMoeW4I8) / sizeof(kMoeW4I8[0])), nullptr,
+     "as moe_gemm_w4a8i8, every class", "as moe_gemm_w4a8i8", RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeW4I8, (int)(sizeof(kMoeW4I8) / sizeof(kMoeW4I8[0])), nullptr,
      0, nullptr, nullptr, nullptr, r4d_rad_moe_gemm_w4a8i8_mod4, r4d_rad_moe_gemm_w4a8_scratch, r4d_rad_layout_moe_w4_mod4,
      r4d_rad_relayout_moe_w4_mod4, nullptr, r4d_rad_unrelayout_moe_w4_mod4, nullptr, 0},
 };
