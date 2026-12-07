@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.4...bc-platform-2.48.5) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** hc_read_e4m3_bc chains like the libr3 row it replaces (Qwen4 decode +4.3%) ([#2394](https://github.com/audiagentic/bigcherry/issues/2394)) ([f4de6c6](https://github.com/audiagentic/bigcherry/commit/f4de6c68d74524a2d1f9070430f6b4589674344d))
+
 ## [2.48.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.3...bc-platform-2.48.4) (2026-12-07)
 
 
