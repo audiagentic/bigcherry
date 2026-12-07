@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.7](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.6...bc-platform-2.48.7) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** an encoder pass needs no remote-MoE admission ticket ([#2400](https://github.com/audiagentic/bigcherry/issues/2400)) ([451ef46](https://github.com/audiagentic/bigcherry/commit/451ef46389148a6572b0ac53ae2c5e3d42e958b1))
+
 ## [2.48.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.5...bc-platform-2.48.6) (2026-12-07)
 
 
