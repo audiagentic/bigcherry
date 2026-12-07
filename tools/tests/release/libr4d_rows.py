@@ -268,8 +268,22 @@ def pp_rows(text, array, only=None):
         d = dict(zip(FIELDS, a))
         if only is not None and d["name"] not in only:
             continue
-        d["constraints"] = _pp_constraints(text, d["constraints"])
-        d["n_constraints"] = str(len(d["constraints"]))
+        arr = d["constraints"]
+        d["constraints"] = _pp_constraints(text, arr)
+        # The declared count is kept apart from the array length: a sizeof(array)/sizeof(array[0]) form is the length by construction, a literal is
+        # whatever it says, and anything else is left as text so a comparison fails. d["count_matches_array"] records declared == actual.
+        decl = re.sub(r"[\s()]", "", d["n_constraints"])
+        name = re.sub(r"[\s()]", "", arr)
+        m1 = re.fullmatch(r"intsizeof(\w+)/sizeof(\w+)\[0\]", decl)
+        m2 = re.fullmatch(r"(?:int)?(\d+)", decl)
+        if m1 and m1.group(1) == name and m1.group(2) == name:
+            declared = len(d["constraints"])
+        elif m2:
+            declared = int(m2.group(1))
+        else:
+            declared = decl
+        d["count_matches_array"] = declared == len(d["constraints"])
+        d["n_constraints"] = str(declared)
         out[d["name"]] = d
     return out
 
@@ -291,6 +305,8 @@ def pp_compare(case, owned_rows, want, row_map):
         got, exp = dict(owned_rows[bc]), dict(want[r4d])
         case.assertEqual(got.pop("name"), bc)
         exp.pop("name")
+        case.assertTrue(got.get("count_matches_array"), f"{bc}: the declared constraint count differs from its array's length")
+        case.assertTrue(exp.get("count_matches_array", True), f"{r4d}: the declared constraint count differs from its array's length")
         for f in FIELDS[1:]:
             case.assertEqual(got[f], exp[f], f"{bc}: field {f}")
 
@@ -345,3 +361,23 @@ ABI_MACRO_LINES = {
     "RAD_CDIV": "#define RAD_CDIV(k, v)  { (k), RAD_C_DIV, (long long)(v), 0 }",
     "RAD_CIN": "#define RAD_CIN(k, s)   { (k), RAD_C_IN,  0, (s) }",
 }
+
+
+def cpp_stubbed(tmp, body, include_dirs):
+    """Preprocess `body` with the host compiler; headers that do not exist on the host (hip, libquant ...) are created empty on demand, so only the
+    conditional structure and macros of the files at hand are evaluated. Bounded: at most 40 stubs."""
+    import subprocess
+    src = Path(tmp) / "t.cpp"
+    src.write_text(body, encoding="utf-8")
+    stubs = Path(tmp) / "stubs"
+    stubs.mkdir(exist_ok=True)
+    for _ in range(40):
+        r = subprocess.run(["c++", "-E", "-P", "-x", "c++", "-std=c++17", "-I", str(stubs), *[f for d in include_dirs for f in ("-I", str(d))], str(src)],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            return r.stdout
+        m = re.search(r"fatal error: ([^:]+): No such file", r.stderr)
+        assert m, r.stderr[-400:]
+        (stubs / m.group(1)).parent.mkdir(parents=True, exist_ok=True)
+        (stubs / m.group(1)).write_text("", encoding="utf-8")
+    raise AssertionError("too many missing headers")

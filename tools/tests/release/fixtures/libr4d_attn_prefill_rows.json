@@ -66,7 +66,8 @@
    "opd_shape": "0",
    "unrelayout": "0",
    "replaces": "0",
-   "capabilities": "1ull << 0"
+   "capabilities": "1ull << 0",
+   "count_matches_array": true
   },
   "attn_prefill_h256_gqa6_bf16kv": {
    "name": "attn_prefill_h256_gqa6_bf16kv",
@@ -134,8 +135,12 @@
    "opd_shape": "r4d_shape_attn_paged",
    "unrelayout": "0",
    "replaces": "0",
-   "capabilities": "1ull << 0"
+   "capabilities": "1ull << 0",
+   "count_matches_array": true
   }
+ },
+ "priority_values": {
+  "R4D_PRIO_ATTN_PREFILL": 60
  },
  "stateful_prefixes": [
   "hc_",

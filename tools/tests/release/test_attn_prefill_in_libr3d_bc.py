@@ -38,14 +38,17 @@ RULE = BC / "native" / "r4d_attn_paged_h256_gqa6.hip.rw"
 
 def extract():
     src = lr.R4D.read_text(encoding="utf-8")
-    return {"rows": lr.pp_extract_r4d(lr.SRC, ROWS), **lr.lists(src, ROWS)}
+    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
+    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
+    return {"rows": rows, "priority_values": prio, **lr.lists(src, ROWS)}
 
 
 def blocks(path):
     out, cur, find, repl = [], None, None, None
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("@@ find"):
-            cur = find = []
+            cur = find = [line]  # the directive stays in the text: `find 1` and `find 1 or 0` are different rules
         elif line.startswith("@@ replace"):
             cur = repl = []
         elif line.startswith("@@ end"):
@@ -69,6 +72,12 @@ class AttnPrefillRows(unittest.TestCase):
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         lr.pp_compare(self, lr.owned_rows(self.rows_path), self.fx["rows"], ROW_MAP)
 
+    def test_priority_identifiers_carry_the_fixture_values(self):
+        """The rows name their priority by identifier; the fixture holds each identifier's value in the pinned r4d_plugin.h, so a re-valued enumerator
+        is a fixture drift (test_fixture_matches_pinned_source), not an unnoticed change of selection order."""
+        owned = {d["priority"] for d in lr.owned_rows(self.rows_path).values()}
+        self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
+
     def test_every_field_class_is_checked(self):
         text = self.rows_path.read_text(encoding="utf-8")
         mutations = {
@@ -76,6 +85,8 @@ class AttnPrefillRows(unittest.TestCase):
             "priority": ("R4D_PRIO_ATTN_PREFILL,", "R4D_PRIO_ATTN_DECODE,"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
             "constraint count": ('RAD_CEQ("window", 0), ', ""),
+            "declared count": ("(int)(sizeof(kPrefillI8) / sizeof(kPrefillI8[0]))", "6"),
+            "declared count form": ("(int)(sizeof(kPrefillI8) / sizeof(kPrefillI8[0]))", "(int)(sizeof(kPrefillBf16) / sizeof(kPrefillBf16[0]))"),
             "constraint dtype": ('RAD_CIN("kv_dtype", "i8")', 'RAD_CIN("kv_dtype", "i4")'),
             "constraint value": ('RAD_CEQ("gqa", 6)', 'RAD_CEQ("gqa", 7)'),
             "string inner whitespace": ("paged block 16", "paged  block 16"),
@@ -199,6 +210,18 @@ class NativeDefines(unittest.TestCase):
                         seen.setdefault(int(num), name)
         self.assertNotIn(value, seen, f"O_R3NATIVE collides with {seen.get(value)}")
         self.assertTrue(not HAVE_SRC or len(seen) > 8, "the option bits were found")
+
+    def test_native_branch_is_enabled_in_the_preprocessed_impl_headers(self):
+        """With only bc_attn_native.h's defines, the patch headers' native-only code (r3_acc_native_to_gfx12 in the prefill header, the r3_product11 lambda in the decode one) survives preprocessing; without them it does not.
+        The configure guard greps for the macro's name; this checks the branch it selects."""
+        for n, marker in (("bc_b16_prefill_impl.h", "r3_acc_native_to_gfx12"), ("bc_b16_decode_impl.h", "r3_product11")):
+            with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+                td = Path(td)
+                run = lambda body: lr.cpp_stubbed(td, body, [PATCH, SHIM])
+                on = run(f'#include "bc_attn_native.h"\n#include "{PATCH / n}"\n')
+                off = run(f'#include "{PATCH / n}"\n')
+                self.assertIn(marker, on, n)
+                self.assertNotIn(marker, off, n)
 
     def test_patch_headers_carry_the_native_implementation(self):
         for n, count in (("bc_b16_prefill_impl.h", 10), ("bc_b16_decode_impl.h", 7)):
