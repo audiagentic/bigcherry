@@ -10,3 +10,6 @@ gfx1201 = ["gfx12"]
 
 [rewrite.libr3]
 suffixes = ["_gfx11_r3"]
+
+[rewrite.libr3d-bc]
+suffixes = ["_gfx11_bc"]

@@ -21,6 +21,9 @@ ABI_EXPORTS = {
 }
 
 # ABI47 RadConstraint and the RadKernelInfo prefix, from rad_types.h/rad_abi.h.
+I8A8_UPSTREAM = ["libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h"]
+
+
 class Constraint(ctypes.Structure):
     _fields_ = [("key", ctypes.c_char_p), ("op", ctypes.c_int),
                 ("ival", ctypes.c_longlong), ("sval", ctypes.c_char_p)]
@@ -52,7 +55,8 @@ class DeclarationTests(unittest.TestCase):
                          ["libr3d/r3d_logits_gemm_i8.hip", "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
                           "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
                           "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp",
-                          "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp"])
+                          "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
+                          *I8A8_UPSTREAM])
         self.assertIn("libr3d/r3d_i8_gemm_rows.h", spec["coupling"]["upstream-files"])
         self.assertIn("#include <r3dh_gemm_i8a8.hip>", (COMP / "launcher.hip").read_text())
         self.assertIn("#include <r3dh_i8_layout.cpp>", (COMP / "layout.cpp").read_text())
@@ -86,8 +90,8 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
-        self.assertIn("rad_kernel_count(void) { return 4; }", registry)
-        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : nullptr", registry)
+        self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count(); }", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : bc_i8a8_row_at(i - kOwnRows)", registry)
 
     def test_wide_row_keeps_upstream_stored_form_and_config_order(self):
         """One weight has one stored form in every band (RUM32, found in the 27B libr3d A/B).

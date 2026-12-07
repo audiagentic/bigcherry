@@ -1,0 +1,1 @@
+# libr3d-bc builds libr4d units unchanged unless a unit has a block file in native/; this file carries no textual rules.

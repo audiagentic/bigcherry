@@ -5,7 +5,7 @@
 BigCherry's RDNA3 (gfx1100) IQ8R tiled and Hadamard FP8 activation override library. To preserve
 decode performance, configure `server.kernels` in the order
 `libr3d-bc`, `libr3`, then `libr3d` (if included). Upstream source
-is compiled unchanged, never copied or patched into this component.
+is compiled unchanged, except libr4d's int8 GEMM unit (below), which is built from a rewritten copy.
 
 ## Outcome
 
@@ -16,6 +16,14 @@ single-group Hadamard kernel once per contiguous 128-element group, without
 changing its arithmetic or introducing a DPP loop. **Registered does not
 mean engine-qualified**: byte equality against rad0046 at model widths and
 engine/helper resolution still need a gfx1100 card.
+
+Also registered (RCS29): `hc_read_e4m3_bc`, `logits_gemm_i8_bc` (upstream's int8 head row), and eight
+`gemm_i8a8_*_bc` / `gemm_iq8r_*_bc` rows over libr4d's `r4d_gemm_i8a8` unit with libr4d's own layout hooks
+(`i8a8_rows.cpp`, `i8a8.hip` generated in the build). That unit is built from a copy of libr4d made by
+`engines/radiance/rewrite/r3_rewrite.py` with the block rules in `native/` (12 statement-level blocks in the unit, 2 in the
+prefill header it includes) through the standalone shim `bc_gfx11_compat.h` + `bc_gfx11_i8.h`; its device code is
+byte-identical to libr3's. The same rules still sit in libr3, which keeps serving the shipped configs until the cutover;
+`test_i8a8_unit_in_libr3d_bc.py` keeps the two copies equal.
 
 ## Detail
 
