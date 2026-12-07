@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.5...bc-platform-2.48.6) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** enforce libr3d-bc registry parity in component CI ([#2397](https://github.com/audiagentic/bigcherry/issues/2397)) ([4847759](https://github.com/audiagentic/bigcherry/commit/48477599b45b571709067d617678fae51c602d6a))
+
 ## [2.48.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.4...bc-platform-2.48.5) (2026-12-07)
 
 
