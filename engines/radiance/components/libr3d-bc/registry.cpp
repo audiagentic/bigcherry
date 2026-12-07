@@ -88,6 +88,21 @@ constexpr RadKernelInfo hc_row(const char* name, const char* op, RadLaunchFn lau
 }
 const RadKernelInfo kHcReadRow = hc_row("hc_read_e4m3_bc", "hc_read", r4d_rad_hc_read, r4d_shape_hc_read);
 
+// The lm_head projection over an int8 head, upstream's libr3d row: r3d_logits_gemm_i8.hip compiled unchanged (logits_i8.hip) with its own
+// stored-form hooks, listed ahead of libr3 so the head is served from here (RCS29 S08; the libr4d form libr3 built is retired).
+const RadConstraint kLogitsI8Constraints[] = { RAD_CDIV("n_embd", 128), RAD_CIN("dtype", "bf16") };
+const RadKernelInfo kLogitsI8Row = {
+    "logits_gemm_i8_bc", "logits_gemm", "vocab",
+    "the lm_head projection over an int8 head: C[M, n_vocab] f32 = x[M, n_embd] @ dequant(W)^T, i8 codes and each row's own bf16 scale per 128 columns in the row's tail",
+    "any M, n_embd a multiple of 128 (the group the scales are taken over); the stored row is padded to 16 bytes so the uint4 load stays aligned",
+    "bf16 x, i8 head with a bf16 scale per row per 128 columns stored in the row's tail, F32 LOGITS OUT, fp32 accumulate; upstream libr3d's row and stored form",
+    RAD_DOMAIN_DEVICE, R3D_PRIO_ONLY,
+    kLogitsI8Constraints, (int)(sizeof(kLogitsI8Constraints) / sizeof(kLogitsI8Constraints[0])),
+    nullptr, 0, nullptr,
+    nullptr, nullptr, r3d_rad_logits_gemm_i8, nullptr, r3d_layout_i8_logits, r3d_relayout_i8_logits,
+    nullptr, nullptr, nullptr, 0,
+};
+
 }  // namespace
 
 // Expose only the plugin ABI; the source-included r3dh_* functions remain
@@ -104,8 +119,8 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
 }
 extern "C" int rad_kernel_schema_count(void) { return 0; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
-extern "C" int rad_kernel_count(void) { return 3; }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : nullptr; }
+extern "C" int rad_kernel_count(void) { return 4; }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : nullptr; }
 extern "C" int rad_kernel_concurrent(int) { return 0; }
 extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int) { return 0; }
