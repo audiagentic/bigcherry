@@ -58,6 +58,12 @@ Limits: the row is bound to n 2048, hc 4, inject 1. With the cheaper conversion 
 
 Engine result (2026-12-07, tp2 XTX pair, ABBA): 13.19 -> 11.16 ms a decode step (the result: -2.03 ms), 75.5 -> 89.3 tok/s single stream, 228.9 -> 236.5 at 4 streams (this pair's own tok/s: acceptance was about 1.0 outputs a step here against about 2.3 in the earlier 174.7 tok/s table, so these tok/s do not compare with that table), text identical; `hc_read` 70.5 -> 52.8 us a call in the profile (R9700: 39). Table and method in `docs/evidence/2026-12-07-gfx1100-hc-read-bc-row/`. Remaining: the 52.8 vs 39 us gap (hc_up_w at 226 VGPRs runs 6 waves a SIMD; M=4 against M=8), and the n 2560 / inject 0 forms, which spill more under the cheap conversion and stay on libr3. Serving: `engines/radiance/configs/qwen4-tp2-xtx-iq4r.yaml` lists libr3d-bc first.
 
+### Status after the collective pricing (2026-12-07)
+
+tp2 on the two XTX stays a supported layout at 11.16 ms a step with the `hc_read` row. The fewer-collectives candidates were priced from the declared graph
+(93 collective-class issues a step) and the profile tables: replicated mixer (A) nets -0.5 to +0.25 ms real, the drafter owner (B) and embedding trims
+about 0.3 ms; none clearly beats the single R9700 (10.98 ms), so no further tp2 collective work is planned (`docs/evidence/2026-12-07-qwen4-tp2-collective-contract`).
+
 ## Code Samples & Guidance
 
 None yet. Keep every knob a manifest field if one is needed; no model-specific constants in the row.
