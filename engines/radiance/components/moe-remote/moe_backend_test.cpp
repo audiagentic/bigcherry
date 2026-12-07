@@ -68,6 +68,29 @@ int main() {
     auto wrong_scale = iq8r; wrong_scale.scale_dtype = MOE_SCALE_E4M3;
     check(matrix_bytes(wrong_scale, 1024, 2048) == MOE_BAD_GEOMETRY, "IQ8R preserves BF16 weight scales");
     check(matrix_bytes(iq8r, UINT64_MAX / 2, 2048) == MOE_OVERFLOW, "IQ8R sizing checks overflow");
+
+    // IQR-V4 (Qwen4-35B-A3B IQ4R): the plane sizes read from the container's directory, entry blk.3.ffn_{gate_up,down}_exps.0
+    const MoeWeightDesc iqr{MOE_FMT_IQR, MOE_ACT_I8_GROUP, MOE_SCALE_F32, 1, 128, 16};
+    check(matrix_bytes(iqr, 1024, 2048) == 1048576 + 4096 + 65536 + 8 + 64, "IQR gate+up planes: codes, row scales, trellis table, mad, column scales");
+    check(matrix_bytes(iqr, 1024, 2048) == 1118280, "IQR gate+up is 1,118,280 bytes in the container");
+    check(matrix_bytes(iqr, 2048, 512) == 598040, "IQR down is 598,040 bytes in the container");
+    check(expert_bytes(expert_for(qwen4, iqr)) == 1118280 + 598040, "IQR expert bytes follow the container");
+    check(expert_bytes(expert_for(qwen4, iqr)) * 10240ull == 17575116800ull && 17575116800ull / (1ull << 20) == 16760, "10,240 experts are 16,760 MiB");
+    const Backend iqr_card = backend("iqr-card", "w4nl64,iqr");
+    check(probe(iqr_card, qwen4, iqr) == MOE_OK, "an IQR backend admits the IQR expert");
+    check(probe(native, qwen4, iqr) == MOE_UNSUPPORTED_FORMAT && probe(w4_only, qwen4, iqr) == MOE_UNSUPPORTED_FORMAT,
+          "no implicit IQR admission");
+    check(parse_formats("iqr", &mask) && mask == (1u << MOE_FMT_IQR) && std::strcmp(format_name(MOE_FMT_IQR), "iqr") == 0, "iqr is a format name");
+    check(parse_formats("w4nl64,iq8r,iq2_xxs,iqr", &mask) && !parse_formats("iqr,iqr", &mask), "iqr joins the list once");
+    auto bad_scale = iqr; bad_scale.scale_dtype = MOE_SCALE_BF16;
+    auto bad_bits = iqr; bad_bits.layout_id = 4;
+    auto big_bits = iqr; big_bits.layout_id = 40;
+    auto bad_block = iqr; bad_block.block_n = 2;
+    check(matrix_bytes(bad_scale, 1024, 2048) == MOE_BAD_GEOMETRY && matrix_bytes(bad_bits, 1024, 2048) == MOE_BAD_GEOMETRY &&
+          matrix_bytes(big_bits, 1024, 2048) == MOE_BAD_GEOMETRY && matrix_bytes(bad_block, 1024, 2048) == MOE_BAD_GEOMETRY,
+          "IQR needs f32 row scales, a table of 2^8..2^24 bytes and one scale a row");
+    check(matrix_bytes(iqr, 1024, 2080) == MOE_BAD_GEOMETRY, "IQR needs the column count to be a multiple of 128");
+    check(matrix_bytes(iqr, UINT64_MAX / 2, 2048) == MOE_OVERFLOW, "IQR sizing checks overflow");
     std::puts("r3_moe_backend_test: ok");
     return 0;
 }

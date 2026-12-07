@@ -1,5 +1,12 @@
 # Changelog
 
+## [2050.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.8.0...bc-radiance-2050.8.1) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** release config list, kernel order and row-count tests ([#2340](https://github.com/audiagentic/bigcherry/issues/2340)) ([250e888](https://github.com/audiagentic/bigcherry/commit/250e8888d013475c64e185581eb8ff0fedce8c89))
+
 ## [2050.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2050.7.0...bc-radiance-2050.8.0) (2026-12-07)
 
 
