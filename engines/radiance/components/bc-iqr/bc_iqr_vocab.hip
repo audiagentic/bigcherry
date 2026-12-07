@@ -35,7 +35,7 @@
 // thousand rows).
 
 #if defined(__gfx1100__)
-#include "r3_compat.h"   // libr3's stand-ins for the gfx12-only instructions (the gfx11 text below uses them)
+#include "bc_gfx11_i8.h"   // the gfx12-only instructions as gfx11 forms (engines/radiance/shim; the gfx11 text below uses them)
 #endif
 #include "r4d.h"
 #include "r4d_args.h"
@@ -231,7 +231,7 @@ __device__ __forceinline__ void vocab_tile(const Head& h, const Cls& cl, uint32_
 
 #if defined(__gfx1100__)
     f8v raw[NT], acc[NT];
-    r3_i8 raw11[NT];   /* the block's sums, gfx11 layout */
+    bcg_i8 raw11[NT];   /* the block's sums, gfx11 layout */
 #pragma unroll
     for (uint32_t j = 0; j < NT; ++j) { raw[j] = acc_zero(); acc[j] = acc_zero(); }
 #else
@@ -315,7 +315,7 @@ __device__ __forceinline__ void vocab_tile(const Head& h, const Cls& cl, uint32_
             Stage8 a8[2];
             frag(w, tr, lane, a8);
 #pragma unroll
-            for (uint32_t j = 0; j < NT; ++j) raw11[j] = r3_i8{0, 0, 0, 0, 0, 0, 0, 0};
+            for (uint32_t j = 0; j < NT; ++j) raw11[j] = bcg_i8{0, 0, 0, 0, 0, 0, 0, 0};
             /* hi: 128 times its sum, exactly, in the accumulator; then lo on top */
 #else
             Stage8 a8[2];
@@ -326,12 +326,12 @@ __device__ __forceinline__ void vocab_tile(const Head& h, const Cls& cl, uint32_
             for (uint32_t kk = 0; kk < kBlock / kK; ++kk) {
                 const uint32_t ks = p * kBlock + kk * kK;
 #if defined(__gfx1100__)
-                const r3_i4 a11 = r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, frag_of(a8[kk / 4u], kk % 4u)), lane);
+                const bcg_i4 a11 = bcg_bytes_12_to_11(__builtin_bit_cast(bcg_i2, frag_of(a8[kk / 4u], kk % 4u)), lane);
 #pragma unroll
                 for (uint32_t j = 0; j < NT; ++j)
                     raw11[j] = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(
                         true, a11,
-                        true, r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, frag<FK>(s_bh, j * 16, ks, lane)), lane),
+                        true, bcg_bytes_12_to_11(__builtin_bit_cast(bcg_i2, frag<FK>(s_bh, j * 16, ks, lane)), lane),
                         raw11[j], false);
 #else
                 const i2v af = frag_of(a8[kk / 4u], kk % 4u);
@@ -353,12 +353,12 @@ __device__ __forceinline__ void vocab_tile(const Head& h, const Cls& cl, uint32_
             for (uint32_t kk = 0; kk < kBlock / kK; ++kk) {
                 const uint32_t ks = p * kBlock + kk * kK;
 #if defined(__gfx1100__)
-                const r3_i4 a11 = r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, frag_of(a8[kk / 4u], kk % 4u)), lane);
+                const bcg_i4 a11 = bcg_bytes_12_to_11(__builtin_bit_cast(bcg_i2, frag_of(a8[kk / 4u], kk % 4u)), lane);
 #pragma unroll
                 for (uint32_t j = 0; j < NT; ++j)
                     raw11[j] = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(
                         true, a11,
-                        true, r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, frag<FK>(s_bl, j * 16, ks, lane)), lane),
+                        true, bcg_bytes_12_to_11(__builtin_bit_cast(bcg_i2, frag<FK>(s_bl, j * 16, ks, lane)), lane),
                         raw11[j], false);
 #else
                 const i2v af = frag_of(a8[kk / 4u], kk % 4u);
@@ -369,7 +369,7 @@ __device__ __forceinline__ void vocab_tile(const Head& h, const Cls& cl, uint32_
 #if defined(__gfx1100__)
 #pragma unroll
             for (uint32_t j = 0; j < NT; ++j)
-                raw[j] = __builtin_bit_cast(f8v, r3_acc_i32_11_to_12(raw11[j], lane));
+                raw[j] = __builtin_bit_cast(f8v, bcg_acc_i32_11_to_12(raw11[j], lane));
             /* the block's factor (shared by every row) times each token's activation scale */
             const float f = alive ? fold_f32<F>(c, wrow0, kb) : 0.0f;
 #else

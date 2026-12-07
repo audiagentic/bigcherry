@@ -208,7 +208,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
         for (uint32_t ks = 0; ks < kPFK / kK; ++ks) {
 #if defined(__gfx1100__)  // bc-gfx11
                 // libr3 native: gfx11 rows for both operands, the accumulator in the gfx11 layout
-                r3_i4 b11[kPTA];
+                bcg_i4 b11[kPTA];
 #else  // bc-gfx11
             i2v bf[kPTA];
 #endif  // bc-gfx11
@@ -217,7 +217,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
                 for (uint32_t j = 0; j < kPTA; ++j) {
                     const uint8_t* const rowp = s_a[half % 2u] + (size_t)(arow + j * 16u + (lane & 15u)) * P + ks * kK;
                     const uint2 v0 = *(const uint2*)rowp, v1 = *(const uint2*)(rowp + 8);
-                    b11[j] = r3_i4{ (int)v0.x, (int)v1.x, (int)v0.y, (int)v1.y };
+                    b11[j] = bcg_i4{ (int)v0.x, (int)v1.x, (int)v0.y, (int)v1.y };
                 }
 #else  // bc-gfx11
             for (uint32_t j = 0; j < kPTA; ++j) bf[j] = frag<kPFK>(s_a[half % 2u], arow + j * 16u, ks * kK, lane);
@@ -226,7 +226,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
 #if defined(__gfx1100__)  // bc-gfx11
                 for (uint32_t i = 0; i < kPTW; ++i) {
                     const i2v af = frag_of(cur[i], ks);
-                    const r3_i4 a11 = r3_bytes_12_to_11(r3_i2{ af[0], af[1] }, lane);
+                    const bcg_i4 a11 = bcg_bytes_12_to_11(bcg_i2{ af[0], af[1] }, lane);
 #else  // bc-gfx11
             for (uint32_t i = 0; i < kPTW; ++i) {
                 const i2v af = frag_of(cur[i], ks);
@@ -236,7 +236,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
                     for (uint32_t j = 0; j < kPTA; ++j)
                         raw[i][j] = __builtin_bit_cast(f8v, __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(
                             true, a11, true, b11[j],
-                            __builtin_bit_cast(r3_i8, (half == 0u && ks == 0u) ? rb_first<RB>() : raw[i][j]),
+                            __builtin_bit_cast(bcg_i8, (half == 0u && ks == 0u) ? rb_first<RB>() : raw[i][j]),
                             false));
 #else  // bc-gfx11
                 for (uint32_t j = 0; j < kPTA; ++j)
@@ -284,7 +284,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
             for (uint32_t i = 0; i < kPTW; ++i)
 #pragma unroll
                 for (uint32_t j = 0; j < kPTA; ++j)
-                    raw[i][j] = __builtin_bit_cast(f8v, r3_acc_i32_11_to_12(__builtin_bit_cast(r3_i8, raw[i][j]), lane));
+                    raw[i][j] = __builtin_bit_cast(f8v, bcg_acc_i32_11_to_12(__builtin_bit_cast(bcg_i8, raw[i][j]), lane));
 #endif  // bc-gfx11
         if constexpr (RB != 0) {
             if (kb % kRbFlush == 0u && kb) {   // the last kRbFlush blocks' bias, before this fold

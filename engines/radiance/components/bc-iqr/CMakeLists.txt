@@ -21,13 +21,14 @@ rad_simd_level_objects(r4d_hsimd "${RADIANCE_SRC}/libr4d/r4d_hsimd_kernels.cpp" 
   DEFINE R4D_HSIMD_LEVEL INCLUDES "${RADIANCE_SRC}/libr4d")
 rad_add_plugin(libbciqr kernels
   SOURCES     ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_plugin.cpp
-              ${RADIANCE_SRC}/libr4d/r4d_iqr_layout.cpp ${RADIANCE_SRC}/libr4d/r4d_shapes.cpp ${RADIANCE_SRC}/libr4d/r4d_fuse.cpp
+              ${CMAKE_CURRENT_SOURCE_DIR}/bc_8a8_host.cpp ${RADIANCE_SRC}/libr4d/r4d_iqr_layout.cpp ${RADIANCE_SRC}/libr4d/r4d_shapes.cpp ${RADIANCE_SRC}/libr4d/r4d_fuse.cpp
               ${RADIANCE_SRC}/libr4d/r4d_hsimd.cpp ${r4d_simd_objects}
   HIP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_embed.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_vocab.hip
                 ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p1.hip
                 ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p2.hip ${CMAKE_CURRENT_SOURCE_DIR}/bc_iqr_gemm_p3.hip
+                ${RADIANCE_SRC}/libr4d/r4d_keyed.hip
   GPU_TARGETS gfx1100 gfx1201
-  INCLUDES    ${CMAKE_CURRENT_SOURCE_DIR} ${RADIANCE_SRC}/libr4d ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${CMAKE_CURRENT_SOURCE_DIR}/../libr3)   # libr3: r3_compat.h for the gfx1100 pass
+  INCLUDES    ${CMAKE_CURRENT_SOURCE_DIR} ${RADIANCE_SRC}/libr4d ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)   # the gfx11 instruction stand-ins (bc_gfx11_i8.h)
 target_include_directories(libbciqr PRIVATE ${RADIANCE_SRC}/abi)
 # libr4d builds its device code at C++17: the owned copies of its units do the same (contraction is off for every plugin: rad_add_plugin).
 set_target_properties(libbciqr PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)

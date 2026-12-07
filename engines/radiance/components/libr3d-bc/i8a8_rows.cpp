@@ -81,13 +81,13 @@ const RadKernelInfo kRows[] = {
 
 }  // namespace
 
-// libr4d's launch promises for these rows (r4d_rows.cpp: rad_kernel_concurrent answers 1 for every row not stateful, rad_kernel_chain 2
-// for the three below, whose launches emit chained kernel forms). A plugin that answers 0 for them serves the same kernels
+// libr4d's chain promise for these rows (r4d_rows.cpp: rad_kernel_chain 2 for the three below, whose launches emit chained kernel forms;
+// registry.cpp answers rad_kernel_concurrent). A plugin that answers 0 for them serves the same kernels
 // but orders every launch behind the one before it and keeps the packet processor's acquire: measured -5.5 % decode on the 27B.
 constexpr bool kChained[] = {true, true, false, false, true, false, false, false};  // order of kRows
 static_assert(sizeof(kChained) / sizeof(kChained[0]) == sizeof(kRows) / sizeof(kRows[0]), "one chain flag a row");
 
 int bc_i8a8_row_count() { return (int)(sizeof(kRows) / sizeof(kRows[0])); }
 const RadKernelInfo* bc_i8a8_row_at(int i) { return i >= 0 && i < bc_i8a8_row_count() ? &kRows[i] : nullptr; }
-int bc_i8a8_concurrent(const RadKernelInfo* k) { return k >= kRows && k < kRows + bc_i8a8_row_count() ? 1 : 0; }
 int bc_i8a8_chain(const RadKernelInfo* k) { return k >= kRows && k < kRows + bc_i8a8_row_count() && kChained[k - kRows] ? 2 : 0; }
+int bc_i8a8_concurrent(const RadKernelInfo* k) { return k >= kRows && k < kRows + bc_i8a8_row_count() ? 1 : 0; }

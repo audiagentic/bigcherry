@@ -24,7 +24,7 @@
 // the 16-token tile sum per wave and then across waves: the product within f32 rounding.
 
 #if defined(__gfx1100__)
-#include "r3_compat.h"   // libr3's stand-ins for the gfx12-only instructions (the gfx11 text uses them)
+#include "bc_gfx11_i8.h"   // the gfx12-only instructions as gfx11 forms (engines/radiance/shim; the gfx11 text uses them)
 #endif
 #include "r4d.h"
 #include "r4d_args.h"
@@ -426,7 +426,7 @@ void iqr_m16_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restric
     }
     uint32_t nflush = 0;
 #if defined(__gfx1100__)  // bc-gfx11
-    auto bload = [&](uint32_t j, uint32_t kb, r3_i4 (&b)[8], bool live) {
+    auto bload = [&](uint32_t j, uint32_t kb, bcg_i4 (&b)[8], bool live) {
 #else  // bc-gfx11
     auto bload = [&](uint32_t j, uint32_t kb, i2v (&b)[8], bool live) {
 #endif  // bc-gfx11
@@ -436,12 +436,12 @@ void iqr_m16_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restric
             if constexpr (kNative) {
                 const uint4 v = live ? *(const uint4*)(xrow[j] + kb * kBlock + ks * kK)
                                      : make_uint4(0u, 0u, 0u, 0u);
-                b[ks] = r3_i4{(int)v.x, (int)v.y, (int)v.z, (int)v.w};
+                b[ks] = bcg_i4{(int)v.x, (int)v.y, (int)v.z, (int)v.w};
             } else {
                 // the compatibility form: this half-wave's eight bytes, as before
                 const uint2 v = live ? *(const uint2*)(xrow[j] + kb * kBlock + ks * kK + frag_k0(lane))
                                      : make_uint2(0u, 0u);
-                b[ks] = r3_i4{(int)v.x, (int)v.y, 0, 0};
+                b[ks] = bcg_i4{(int)v.x, (int)v.y, 0, 0};
             }
 #else  // bc-gfx11
             const uint2 v = live ? *(const uint2*)(xrow[j] + kb * kBlock + ks * kK)
@@ -455,7 +455,7 @@ void iqr_m16_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restric
      * further tile's fragments a tile ahead (gemm_i8_kpar_kernel's order). */
     typename D::Raw cur = D::fetch(c, rt, wave, lane, wave < c.nkb), nxt;
 #if defined(__gfx1100__)  // bc-gfx11
-    r3_i4 bc[8], bn[8], bq[(kNative && NT > 2u) ? 1u : 2u][8];
+    bcg_i4 bc[8], bn[8], bq[(kNative && NT > 2u) ? 1u : 2u][8];
     if constexpr (!kNative) bload(0u, wave, bc, wave < c.nkb);
 #else  // bc-gfx11
     i2v bc[8], bn[8], bq[2][8];
@@ -476,14 +476,14 @@ void iqr_m16_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restric
         Stage8 a8[2];
         frag(w, tr, lane, a8);
 #if defined(__gfx1100__)  // bc-gfx11
-        r3_i4 a11[8];
+        bcg_i4 a11[8];
         if constexpr (kNative && NT <= 2u) {
             // the unit's tile rows in natural K order: this lane's row, 16 bytes a step
             const uint8_t* arow = tr + (lane & 15u) * kTrPitch;
 #pragma unroll
             for (uint32_t ks = 0; ks < 8; ++ks) {
                 const uint2 g0 = *(const uint2*)(arow + ks * 16u), g1 = *(const uint2*)(arow + ks * 16u + 8u);
-                a11[ks] = r3_i4{(int)g0.x, (int)g0.y, (int)g1.x, (int)g1.y};
+                a11[ks] = bcg_i4{(int)g0.x, (int)g0.y, (int)g1.x, (int)g1.y};
             }
             __builtin_amdgcn_fence(__ATOMIC_RELEASE, "wavefront", "local");
             __builtin_amdgcn_wave_barrier();
@@ -536,32 +536,32 @@ void iqr_m16_kernel(Ctx c0, const int8_t* __restrict__ X, const float* __restric
 #if defined(__gfx1100__)  // bc-gfx11
             f8v raw;
             if constexpr (kNative) {
-                r3_i8 raw11 = __builtin_bit_cast(r3_i8, rb_first<BIAS ? 32 : 0>());
+                bcg_i8 raw11 = __builtin_bit_cast(bcg_i8, rb_first<BIAS ? 32 : 0>());
 #else  // bc-gfx11
             f8v raw = rb_first<BIAS ? 32 : 0>();
 #endif  // bc-gfx11
 #pragma unroll
 #if defined(__gfx1100__)  // bc-gfx11
                 for (uint32_t ks = 0; ks < kBlock / kK; ++ks) {
-                    r3_i4 ar;
+                    bcg_i4 ar;
                     if constexpr (NT > 2u) {
                         const uint8_t* arow = tr + (lane & 15u) * kTrPitch;
                         const uint2 g0 = *(const uint2*)(arow + ks * 16u);
                         const uint2 g1 = *(const uint2*)(arow + ks * 16u + 8u);
-                        ar = r3_i4{(int)g0.x, (int)g0.y, (int)g1.x, (int)g1.y};
+                        ar = bcg_i4{(int)g0.x, (int)g0.y, (int)g1.x, (int)g1.y};
                     } else {
                         ar = a11[ks];
                     }
                     raw11 = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(
                         true, ar, true, bq[(NT > 2u) ? 0u : (j & 1u)][ks], raw11, false);
                 }
-                raw = __builtin_bit_cast(f8v, r3_acc_i32_11_to_12(raw11, lane));
+                raw = __builtin_bit_cast(f8v, bcg_acc_i32_11_to_12(raw11, lane));
             } else {
                 raw = rb_first<BIAS ? 32 : 0>();
 #pragma unroll
                 for (uint32_t ks = 0; ks < kBlock / kK; ++ks) {
                     // the gfx12 half-fragment of the lane's half-wave from the natural 16 bytes
-                    const r3_i4 nb = bq[j & 1u][ks];
+                    const bcg_i4 nb = bq[j & 1u][ks];
                     i2v bh;
                     bh[0] = nb.x;
                     bh[1] = nb.y;
@@ -705,12 +705,12 @@ __device__ __forceinline__ void iqr_m64_body(R4D_IQR_M64_PARAMS) {
 
     f8v raw[NT], out[NT];
 #if defined(__gfx1100__)  // bc-gfx11
-    r3_i8 raw11[NT];
+    bcg_i8 raw11[NT];
 #endif  // bc-gfx11
 #pragma unroll
 #if defined(__gfx1100__)  // bc-gfx11
     for (uint32_t j = 0; j < NT; ++j) {
-        raw11[j] = r3_i8{0, 0, 0, 0, 0, 0, 0, 0};
+        raw11[j] = bcg_i8{0, 0, 0, 0, 0, 0, 0, 0};
         out[j] = acc_zero();
     }
 #else  // bc-gfx11
@@ -779,20 +779,20 @@ __device__ __forceinline__ void iqr_m64_body(R4D_IQR_M64_PARAMS) {
 #pragma unroll
                 for (uint32_t j = 0; j < NT; ++j) bf[j] = frag<FK>(s_b, j * 16, ks, lane);
 #if defined(__gfx1100__)  // bc-gfx11
-                const r3_i4 af11 = r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, af), lane);
+                const bcg_i4 af11 = bcg_bytes_12_to_11(__builtin_bit_cast(bcg_i2, af), lane);
 #endif  // bc-gfx11
 #pragma unroll
 #if defined(__gfx1100__)  // bc-gfx11
                 for (uint32_t j = 0; j < NT; ++j)
                     raw11[j] = __builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(
                         true, af11,
-                        true, r3_bytes_12_to_11(__builtin_bit_cast(r3_i2, bf[j]), lane),
+                        true, bcg_bytes_12_to_11(__builtin_bit_cast(bcg_i2, bf[j]), lane),
                         raw11[j], false);
             }
 #pragma unroll
             for (uint32_t j = 0; j < NT; ++j) {
-                raw[j] = __builtin_bit_cast(f8v, r3_acc_i32_11_to_12(raw11[j], lane));
-                raw11[j] = r3_i8{0, 0, 0, 0, 0, 0, 0, 0};
+                raw[j] = __builtin_bit_cast(f8v, bcg_acc_i32_11_to_12(raw11[j], lane));
+                raw11[j] = bcg_i8{0, 0, 0, 0, 0, 0, 0, 0};
 #else  // bc-gfx11
                 for (uint32_t j = 0; j < NT; ++j) raw[j] = mma_i8(af, bf[j], raw[j]);
 #endif  // bc-gfx11

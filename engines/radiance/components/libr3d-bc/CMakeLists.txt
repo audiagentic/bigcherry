@@ -18,7 +18,7 @@ foreach(f r4d_hc_bf16.hip r4d_shapes.cpp r4d_fp8_layout.cpp r4d_hc_fp8.h r4d_hsi
     message(FATAL_ERROR "libr3d-bc: -DRADIANCE_SRC lacks libr4d/${f}")
   endif()
 endforeach()
-# bc_gfx11_compat.h (this directory) supplies the gfx12 instructions the HC unit uses on gfx11.
+# bc_gfx11_compat.h (engines/radiance/shim/, shared with bc-iqr) supplies the gfx12 instructions the HC unit uses on gfx11.
 # The E4M3 relayout's hot loop, once per CPU level, picked at run time (the same objects libr4d and libr3 link).
 include("${RADIANCE_SRC}/cmake/RadSimdLevels.cmake")
 rad_simd_level_objects(r4d_hsimd "${r4d}/r4d_hsimd_kernels.cpp" r4d_simd_objects
@@ -41,8 +41,10 @@ file(GLOB r4d_inputs CONFIGURE_DEPENDS ${r4d}/*.hip ${r4d}/*.h ${r4d}/*.cpp ${r4
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules} ${r4d_inputs}
   ${CMAKE_CURRENT_SOURCE_DIR}/../../rewrite/r3_rewrite.py ${CMAKE_CURRENT_SOURCE_DIR}/rewrites.txt)
 set(i8a8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/i8a8.hip)
+# r4d_keyed.hip defines rad_plugin_freed (frees the split counters with their output); the preset below hides it unless the include is
+# wrapped in default visibility.
 set(keyed_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/keyed.hip)
-file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"../r4d-src/r4d_keyed.hip\"\n")
+file(GENERATE OUTPUT ${keyed_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#pragma GCC visibility push(default)\n#include \"../r4d-src/r4d_keyed.hip\"\n#pragma GCC visibility pop\n")
 file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n")
 
 rad_add_plugin(libr3d-bc kernels
@@ -56,7 +58,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${i8a8_wrapper}" "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
-              ${CMAKE_CURRENT_SOURCE_DIR})
+              ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)
 # HIP instantiates weak kernel-template symbols with public visibility despite
 # HIP_VISIBILITY_PRESET; a version script enforces the export boundary at link.
 set_target_properties(libr3d-bc PROPERTIES
