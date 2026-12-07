@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.4](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.3...bc-platform-2.48.4) (2026-12-07)
+
+
+### Fixes
+
+* **build:** retry a failed remote git clone or fetch of the upstream source ([#2369](https://github.com/audiagentic/bigcherry/issues/2369)) ([99a1164](https://github.com/audiagentic/bigcherry/commit/99a116423cdc7cf5bff5bf5e9e34c22387bb6798))
+
 ## [2.48.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.2...bc-platform-2.48.3) (2026-12-07)
 
 
