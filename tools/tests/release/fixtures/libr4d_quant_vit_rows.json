@@ -1,0 +1,212 @@
+{
+ "rows": {
+  "attn_vit_h72_bf16": {
+   "name": "attn_vit_h72_bf16",
+   "op": "attn_dense",
+   "family": "attn",
+   "computes": "dense non-causal vision-encoder attention, varlen over images / windows",
+   "shape": "head_dim 72 native (no padding to 128), multi-head (no GQA), contiguous q/k/v/o, one cu_seqlens segment per image",
+   "dtypes": "bf16 query / key / value / out, f16 operands, fp32 accumulate",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "72",
+     "0"
+    ],
+    [
+     "gqa",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "causal",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "4",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_attn_vit",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "quant_act_i8g": {
+   "name": "quant_act_i8g",
+   "op": "quant_act_i8g",
+   "family": "quant",
+   "computes": "per-(row, 128-column) symmetric int8 quantisation of a bf16 activation",
+   "shape": "quant_act_fp8's: n a multiple of 4, group 128, a ragged last group written zero-padded",
+   "dtypes": "bf16 in, int8 out in PLAIN ROW-MAJOR order with an f32 scale of amax/127 per (row, 128 columns)",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "4",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_quant_act_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "had_quant_act_i8g": {
+   "name": "had_quant_act_i8g",
+   "op": "had_quant_act_i8g",
+   "family": "quant",
+   "computes": "a 128-wide Hadamard along K, then per-(row, 128-column) symmetric int8 quantisation",
+   "shape": "had_quant_act_fp8's: n a multiple of 128 and group 128",
+   "dtypes": "bf16 in, int8 out in PLAIN ROW-MAJOR order with an f32 scale of amax/127 per (row, 128 columns); the factor of 128 of the unnormalised transform is left to the weight's stored scale (dtype i8a8h)",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_had_quant_act_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "had_quant_act_iq8r": {
+   "name": "had_quant_act_iq8r",
+   "op": "had_quant_act_i8g",
+   "family": "quant",
+   "computes": "had_quant_act_i8g at IQ8R's group: each 128-wide half of a 256-column group rotated on its own, one int8 scale for the pair",
+   "shape": "n a multiple of 256 and group 256",
+   "dtypes": "bf16 in, int8 out in PLAIN ROW-MAJOR order with an f32 scale of amax/127 per (row, 256 columns); the factor of 128 is left to the weight's stored scale",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_had_quant_act_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  }
+ },
+ "priority_values": {
+  "R4D_PRIO_ONLY": 50
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "quant_act_i8g",
+  "had_quant_act_iq8r"
+ ]
+}
