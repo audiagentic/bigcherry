@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.0.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.2...bc-radiance-2060.0.3) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** hc_read_e4m3_bc chains like the libr3 row it replaces (Qwen4 decode +4.3%) ([#2394](https://github.com/audiagentic/bigcherry/issues/2394)) ([f4de6c6](https://github.com/audiagentic/bigcherry/commit/f4de6c68d74524a2d1f9070430f6b4589674344d))
+
 ## [2060.0.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.1...bc-radiance-2060.0.2) (2026-12-07)
 
 
