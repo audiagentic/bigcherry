@@ -9,6 +9,12 @@ r4d_gemm_iqr_p1
 r4d_gemm_iqr_p2
 r4d_gemm_iqr_p3
 r4d_logits_vocab
+
+# DeepSeek-V4.1 native-block (ggml) GEMMs: no shipped config serves a DeepSeek container (RCS29 reach table), so libr3 neither builds them nor
+# declares their rows (R3_DECLARE_GGML is not set; the rows compile out with R4D_HAVE_GGML). libr2 keeps its own copy for RDNA2.
+r4d_ds41_ggml
+r4d_ds41_ggml_mr
+r4d_ggml_wmma
 #
 # The unit list is read from the pinned upstream build file; every unit it names builds for gfx1100 at the pinned
 # revision. A unit goes on this list only when it fails to build for gfx1100 through r3_compat.h, with the reason.

@@ -102,8 +102,7 @@ if(NOT device)
   message(FATAL_ERROR "libr3: no unit to build")
 endif()
 
-# libr3 declares the llama.cpp-block (ggml) rows; libr2, which includes the same file, does not set this.
-set(R3_DECLARE_GGML ON)
+# libr3 does not declare the llama.cpp-block (ggml) rows (the DeepSeek units are in exclude.txt); libr2, which includes the same file, sets R3_DECLARE_GGML.
 include(${CMAKE_CURRENT_SOURCE_DIR}/r4d_declaration.cmake)
 # libr4d's registry exports become r4d_up_*; libr3's own (r3_registry.cpp) take their place
 # Keep libr4d's gfx12-only open hook private to the upstream registry.
