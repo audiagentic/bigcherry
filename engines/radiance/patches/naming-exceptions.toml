@@ -323,3 +323,13 @@ name = "kVgprFilePerSimd"
 reason = "predates the naming rule"
 
 
+
+[[exception]]
+layer = "rewrite:libr3d-bc"
+name = "R3KL"
+reason = "carried unchanged from rewrite:libr3 (RCS29 S08a transitional launch-site block, equal to libr3's by test); goes with the block at the RUM42 exit"
+
+[[exception]]
+layer = "rewrite:libr3d-bc"
+name = "R3X"
+reason = "carried unchanged from rewrite:libr3 (RCS29 S08a transitional launch-site block, equal to libr3's by test); goes with the block at the RUM42 exit"
