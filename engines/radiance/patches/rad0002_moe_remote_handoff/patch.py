@@ -1253,12 +1253,14 @@ PATCHES = (
                 anchor=r"^        const int rc = run_pass\(b\);\n        if \(rc < 0 && step_status_ >= 0\) step_status_ = rc;$",
                 mode="replace",
                 text="""        /* The rank thread installed this parent's immutable admission
-         * ticket before releasing this pass. Never derive it from b->step. */
-        const int rc = bc_moe_remote_before_pass(bc_remote_, rank_, bc_remote_ticket_, stream_) < 0 ? RAD_E_STATE : run_pass(b);
+         * ticket before releasing this pass. Never derive it from b->step.
+         * An encoder pass (b->enc, the vision/audio tower) is no step of the token stream: the engine admits no
+         * ticket for it and it runs no MoE layer, so it publishes nothing to the helper and needs no ticket. */
+        const int rc = (b->enc == 0 && bc_moe_remote_before_pass(bc_remote_, rank_, bc_remote_ticket_, stream_) < 0) ? RAD_E_STATE : run_pass(b);
         if (rc < 0 && step_status_ >= 0) step_status_ = rc;""",
-                guard=r"const int rc = bc_moe_remote_before_pass\(bc_remote_, rank_, bc_remote_ticket_, stream_\) < 0 \? RAD_E_STATE : run_pass\(b\);",
+                guard=r"const int rc = \(b->enc == 0 && bc_moe_remote_before_pass\(bc_remote_, rank_, bc_remote_ticket_, stream_\) < 0\) \? RAD_E_STATE : run_pass\(b\);",
                 expect_matches=1,
-                rationale="Only this call enters capture/replay; the setter goes on lane 0 before every pass, even the first live recording.",
+                rationale="Only this call enters capture/replay; the setter goes on lane 0 before every token-stream pass, even the first live recording; an encoder pass (b->enc) has no admitted ticket and no MoE layer, so it skips the setter (RUM37).",
             ),
         ),
     ),
@@ -1305,10 +1307,10 @@ PATCHES = (
                 id="bc-remote-rank-ticket",
                 anchor=r"^            int s = what == kIssueSampler \? RAD_OK : r\.ctx\.run_step\(b\);$",
                 mode="insert_before",
-                text="            r.ctx.bc_moe_remote_issue(bc_remote_admission_.generation(), bc_remote_admission_.issued_ticket());\n",
-                guard=r"r\.ctx\.bc_moe_remote_issue\(bc_remote_admission_\.generation\(\), bc_remote_admission_\.issued_ticket\(\)\);",
+                text="            r.ctx.bc_moe_remote_issue(bc_remote_admission_.generation(), b->enc ? BcMoeRemoteTicket{} : bc_remote_admission_.issued_ticket());\n",
+                guard=r"r\.ctx\.bc_moe_remote_issue\(bc_remote_admission_\.generation\(\), b->enc \? BcMoeRemoteTicket\{\} : bc_remote_admission_\.issued_ticket\(\)\);",
                 expect_matches=1,
-                rationale="Explicit immutable transfer of the engine's generation and the parent's ticket into the rank's Ctx before every rank model/draft release; no thread-local owner.",
+                rationale="Explicit immutable transfer of the engine's generation and the parent's ticket into the rank's Ctx before every rank model/draft release; no thread-local owner. An encoder pass (b->enc) belongs to no parent: it gets the empty ticket, never the last parent's (RUM37).",
             ),
             Edit(
                 id="bc-remote-ahead-try-admit",

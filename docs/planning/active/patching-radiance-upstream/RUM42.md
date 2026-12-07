@@ -56,9 +56,12 @@ native/r4d_moe.hip.rw, native/r4d_attn_paged_h256_gqa6.hip.rw, the attention acc
 
 
 
+RUM37 exit (2026-12-08): rad0002 now skips the remote-MoE ticket setter for an encoder pass by reading b->enc in its own ctx.cpp/engine.cpp edits (the bridge infers 'outside a scheduler parent' from the batch). Permanent form: the engine declares the execution scope of every pass to the extension (scheduler parent / encoder pass outside a parent / child pass of a parent), the engine classifies, the helper plugin owns the policy; a core-side 'encoder pass needs no admission' marker, so the bridge needs no inference from b->enc. Also the permanent exit for the libr3 row-subset idea: an upstream row-subset mechanism.
+
 ## Change Log
 
 - 2026-12-07T13:05:38.872511+00:00 (created-by): Created by bigcherry-2
 - 2026-12-07T13:05:52.896064+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-07T14:29:58.148231+00:00 (updated-by): Updated: section:steps
 - 2026-12-07T14:30:06.223086+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-07T18:56:43.039837+00:00 (updated-by): Updated: section:notes

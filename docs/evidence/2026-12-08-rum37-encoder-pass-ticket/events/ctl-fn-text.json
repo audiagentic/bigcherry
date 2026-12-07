@@ -1,0 +1,75 @@
+[
+ {
+  "step": "start",
+  "rc": 0,
+  "tail": "3244, port 18417, manifest <scratch>/ctl-fn-text/run/manifest-native-b79dd84a-c537-44e6-8d01-ae8df5c6345f.json\nkv capacity: rank 0 (card 0): 393304 tokens in 3.39 GiB of KV cache\nkv capacity: rank 1 (card 1): 393304 tokens in 3.39 GiB of KV cache\nkv capacity: 393304 tokens in all, 6.00 sessions of --max-model-len 65536; one session is limited to --max-model-len\n",
+  "t": 1796674890.8
+ },
+ {
+  "step": "text",
+  "status": 200,
+  "outs": [
+   {
+    "sha": "1ef0fa12bf01f430",
+    "tokens": 96,
+    "sec": 0.918
+   },
+   {
+    "sha": "51163482dd0a2387",
+    "tokens": 58,
+    "sec": 0.6
+   },
+   {
+    "sha": "9c379a0a3dd05911",
+    "tokens": 34,
+    "sec": 0.352
+   },
+   {
+    "sha": "54ad90b625e042d5",
+    "tokens": 47,
+    "sec": 0.486
+   }
+  ],
+  "sha_all": "9ab9dbafbbd42477",
+  "t": 1796674893.1
+ },
+ {
+  "step": "text",
+  "status": 200,
+  "outs": [
+   {
+    "sha": "1ef0fa12bf01f430",
+    "tokens": 96,
+    "sec": 0.879
+   },
+   {
+    "sha": "51163482dd0a2387",
+    "tokens": 58,
+    "sec": 0.598
+   },
+   {
+    "sha": "9c379a0a3dd05911",
+    "tokens": 34,
+    "sec": 0.352
+   },
+   {
+    "sha": "54ad90b625e042d5",
+    "tokens": 47,
+    "sec": 0.486
+   }
+  ],
+  "sha_all": "9ab9dbafbbd42477",
+  "t": 1796674895.5
+ },
+ {
+  "step": "status",
+  "out": "6a9ef6a21d4bdf309a65a2541574b750bd6a1b02d7f682d7f7.6d531110-0de2-4539-8eb1-fd061bfd2e22/manifest-native-6d531110-0de2-4539-8eb1-fd061bfd2e22.json\"\n    },\n    \"plan_measurement_attempt\": \"b79dd84a-c537-44e6-8d01-ae8df5c6345f\",\n    \"source\": \"<scratch>/ctl-fn-text/cfg/flashnext-tp2xtx-r9700.yaml\"\n  },\n  \"started_at\": \"2026-12-07T20:19:40Z\",\n  \"state\": \"running\"\n}\n",
+  "t": 1796674895.5
+ },
+ {
+  "step": "stop",
+  "rc": 0,
+  "tail": "stopped\n",
+  "t": 1796674896.2
+ }
+]
