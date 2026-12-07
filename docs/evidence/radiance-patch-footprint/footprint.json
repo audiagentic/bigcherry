@@ -47,7 +47,8 @@
       "rad0081_tier_verify",
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
-      "rad0098_explicit_rank_arch"
+      "rad0098_explicit_rank_arch",
+      "rad0100_dflash2_fold_kv_rows"
     ],
     "radiance-diag": [
       "rad0008_hc_upmix_rt_sweep",
@@ -94,7 +95,8 @@
       "rad0081_tier_verify",
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
-      "rad0098_explicit_rank_arch"
+      "rad0098_explicit_rank_arch",
+      "rad0100_dflash2_fold_kv_rows"
     ],
     "radiance-native": [],
     "radiance-routing-evidence": [
@@ -140,7 +142,8 @@
       "rad0081_tier_verify",
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
-      "rad0098_explicit_rank_arch"
+      "rad0098_explicit_rank_arch",
+      "rad0100_dflash2_fold_kv_rows"
     ],
     "radiance-vtp44-evidence": [
       "rad0008_hc_upmix_rt_sweep",
@@ -188,18 +191,19 @@
       "rad0081_tier_verify",
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
-      "rad0098_explicit_rank_arch"
+      "rad0098_explicit_rank_arch",
+      "rad0100_dflash2_fold_kv_rows"
     ]
   },
   "totals": {
-    "composed_patches": 50,
-    "edits": 857,
-    "anchors": 828,
-    "upstream_anchors": 796,
+    "composed_patches": 51,
+    "edits": 858,
+    "anchors": 829,
+    "upstream_anchors": 797,
     "created_target_anchors": 32,
-    "anchor_sites": 845,
-    "anchor_bytes": 151257,
-    "inserted_bytes": 784950,
+    "anchor_sites": 846,
+    "anchor_bytes": 151593,
+    "inserted_bytes": 785606,
     "created_edits": 29,
     "upstream_files": 101
   },
@@ -1889,6 +1893,30 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0100_dflash2_fold_kv_rows",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "arch/common/rad_block_dflash2.h"
+      ],
+      "upstream_files": [
+        "arch/common/rad_block_dflash2.h"
+      ],
+      "created_files": [],
+      "edits": 1,
+      "anchors": 1,
+      "upstream_anchors": 1,
+      "created_target_anchors": 0,
+      "anchor_sites": 1,
+      "anchor_bytes": 336,
+      "inserted_bytes": 656,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0073_growth_error_status",
       "sources": [
         "radiance",
@@ -2161,6 +2189,22 @@
       "patch_count": 6
     },
     {
+      "path": "arch/common/rad_block_dflash2.h",
+      "patch_ids": [
+        "rad0019_vtp14_n2_tp_ownership_fp8",
+        "rad0028_rank_consistent_block_drafts",
+        "rad0052_b16_kv_geometries",
+        "rad0053_v4_kv_layouts",
+        "rad0054_attn_prefill_fp8",
+        "rad0100_dflash2_fold_kv_rows"
+      ],
+      "anchors": 15,
+      "anchor_sites": 15,
+      "anchor_bytes": 1823,
+      "inserted_bytes": 5744,
+      "patch_count": 6
+    },
+    {
       "path": "tests/mem_test.cpp",
       "patch_ids": [
         "rad0076_tier_kernels_per_rank",
@@ -2205,21 +2249,6 @@
       "anchor_sites": 22,
       "anchor_bytes": 4301,
       "inserted_bytes": 11421,
-      "patch_count": 5
-    },
-    {
-      "path": "arch/common/rad_block_dflash2.h",
-      "patch_ids": [
-        "rad0019_vtp14_n2_tp_ownership_fp8",
-        "rad0028_rank_consistent_block_drafts",
-        "rad0052_b16_kv_geometries",
-        "rad0053_v4_kv_layouts",
-        "rad0054_attn_prefill_fp8"
-      ],
-      "anchors": 14,
-      "anchor_sites": 14,
-      "anchor_bytes": 1487,
-      "inserted_bytes": 5088,
       "patch_count": 5
     },
     {

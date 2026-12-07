@@ -2,7 +2,7 @@
 
 Upstream pin: `63965a4e2c146b131a54d2e28e8e4b3ab8fabc86`.
 
-50 composed patches; **828 anchor edits** (796 upstream, 32 on patch-created files; 845 expected match sites); 857 total edits, 29 in created files; 101 upstream files.
+51 composed patches; **829 anchor edits** (797 upstream, 32 on patch-created files; 846 expected match sites); 858 total edits, 29 in created files; 101 upstream files.
 
 Counts are lexical, not a measure of independent semantics, net code savings, or successful application. Regex anchor bytes and full replacement text bytes are counted as authored, not as actual upstream match or net diff bytes.
 
@@ -57,6 +57,7 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `rad0012_helper_kernel_config` | 2 | 1 | 3 | 3 | 4 | 95 | 1943 |
 | `rad0064_owned_weighted_head` | 1 | 0 | 1 | 1 | 1 | 591 | 878 |
 | `rad0008_hc_upmix_rt_sweep` | 1 | 0 | 1 | 1 | 1 | 360 | 1249 |
+| `rad0100_dflash2_fold_kv_rows` | 1 | 0 | 1 | 1 | 1 | 336 | 656 |
 | `rad0073_growth_error_status` | 1 | 0 | 1 | 1 | 1 | 107 | 691 |
 | `rad0074_session_beyond_pool` | 1 | 0 | 1 | 1 | 1 | 77 | 1724 |
 | `rad0043_expert_stats_protected` | 1 | 0 | 1 | 1 | 1 | 76 | 1910 |
@@ -75,10 +76,10 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 | `tests/arch_test.cpp` | 7 | 16 | 1438 | `rad0027_mixed_one_pipelined_prefill`, `rad0028_rank_consistent_block_drafts`, `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
 | `arch/common/rad_block_attn_gated_q.h` | 7 | 14 | 3816 | `rad0018_vtp14_n2_tp_ownership`, `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0025_multiseq_pipelined_prefill`, `rad0026_mixed_pipelined_prefill`, `rad0027_mixed_one_pipelined_prefill`, `rad0051_b16_kv_kernels`, `rad0054_attn_prefill_fp8` |
 | `libr4d/r4d_rows.cpp` | 6 | 17 | 1259 | `rad0012_helper_kernel_config`, `rad0032_ts3_duplex`, `rad0033_ts3_once`, `rad0046_retained_moe_rows`, `rad0049_qwen4exp_e4m3_kv`, `rad0054_attn_prefill_fp8` |
+| `arch/common/rad_block_dflash2.h` | 6 | 15 | 1823 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0028_rank_consistent_block_drafts`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8`, `rad0100_dflash2_fold_kv_rows` |
 | `tests/mem_test.cpp` | 6 | 14 | 4360 | `rad0076_tier_kernels_per_rank`, `rad0079_tier_rebind_lost`, `rad0080_tier_host_tokens`, `rad0081_tier_verify`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
 | `libr4d/r4d_plugin.h` | 6 | 6 | 282 | `rad0046_retained_moe_rows`, `rad0049_qwen4exp_e4m3_kv`, `rad0051_b16_kv_kernels`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
 | `core/sched/scheduler.cpp` | 5 | 22 | 4301 | `rad0036_prefill_governor`, `rad0073_growth_error_status`, `rad0080_tier_host_tokens`, `rad0082_kv_cache_method`, `rad0083_prefix_early_publish` |
-| `arch/common/rad_block_dflash2.h` | 5 | 14 | 1487 | `rad0019_vtp14_n2_tp_ownership_fp8`, `rad0028_rank_consistent_block_drafts`, `rad0052_b16_kv_geometries`, `rad0053_v4_kv_layouts`, `rad0054_attn_prefill_fp8` |
 | `kernelcommon/rad_ar_entry.h` | 5 | 11 | 2583 | `rad0017_vtp14_n3_shared_rendezvous`, `rad0021_vtp14_weighted_twoshot_3rank`, `rad0024_ts3_decode`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
 | `tests/CMakeLists.txt` | 5 | 5 | 154 | `rad0042_kv_b16_selftest`, `rad0048_abi44_kv_contract`, `rad0050_b16_kv_runtime_contract`, `rad0070_managed_native_entry`, `rad0082_kv_cache_method` |
 | `libr4d/r4d_ar_twoshot_Nrank_exact.hip` | 4 | 26 | 5336 | `rad0021_vtp14_weighted_twoshot_3rank`, `rad0031_ts_timeline`, `rad0032_ts3_duplex`, `rad0033_ts3_once` |
@@ -171,8 +172,8 @@ Counts are lexical, not a measure of independent semantics, net code savings, or
 
 | Source | Patch count |
 | --- | ---: |
-| `radiance` | 42 |
-| `radiance-diag` | 45 |
+| `radiance` | 43 |
+| `radiance-diag` | 46 |
 | `radiance-native` | 0 |
-| `radiance-routing-evidence` | 43 |
-| `radiance-vtp44-evidence` | 46 |
+| `radiance-routing-evidence` | 44 |
+| `radiance-vtp44-evidence` | 47 |
