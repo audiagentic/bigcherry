@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.47.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.47.0...bc-platform-2.47.1) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** release config list, kernel order and row-count tests ([#2340](https://github.com/audiagentic/bigcherry/issues/2340)) ([250e888](https://github.com/audiagentic/bigcherry/commit/250e8888d013475c64e185581eb8ff0fedce8c89))
+
 ## [2.47.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.46.0...bc-platform-2.47.0) (2026-12-07)
 
 
