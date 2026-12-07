@@ -10,6 +10,12 @@ YAML: engine ranks run the model; optional helpers run selected MoE experts.
 | [Flash-Next, four GPUs](../../../../engines/radiance/configs/flashnext-4gpu.yaml) | One R9700 | RX 7900 XTX pair for hot experts and an RX 6900 XT for the tail |
 | [27B, three GPUs](../../../../engines/radiance/configs/qwen27b-tp3-long-q8.yaml) | Two RX 7900 XTX cards and one R9700 | None; this is a dense model |
 
+For mixed-architecture tensor parallelism on Radiance 2.6.0, select the
+ranks explicitly. Automatic rank selection groups cards by architecture.
+Start with the [shipped 27B Q8 config](../../../../engines/radiance/configs/qwen27b-tp3-q8.yaml)
+if your cards match, then run `bc-serve explain qwen27b-tp3-q8 --model-root DIR`
+to check the rank assignments before starting.
+
 GPU addresses come from host discovery, not from a config. Layouts name
 card architectures and roles; actual memory budgets depend on the matched
 model and measured plan. Use `bc-serve explain` to inspect a layout without

@@ -40,7 +40,13 @@ Use `bc-serve` **from the current verified installation prefix**. The binary aut
 
 For a foreground process supervised by the caller, use `bc-serve serve CONFIG` with the same config/site/model/run-dir arguments. For a developer build outside an installed release, pass explicit `--configs`, `--engine-binary`, site, model root and run directory; that is not equivalent to a tagged release.
 
-Obtain the exclusive `gpu` lease **before** a hardware start, measure, calibration, or benchmarking operation, and keep it through verified child exit and power restoration. Native start performs helper ordering, measured-plan admission, SDK checks, health/canary, power ownership and stop. Failure is a typed refusal, never a fallback to an old launcher. Full dense/helper hardware parity remains blocked on [S15](RSC02_S15_ACCEPTANCE.md).
+Obtain the exclusive `gpu` lease **before** a hardware start, measure, calibration, or benchmarking operation, and keep it through verified child exit and power restoration. Native start performs helper ordering, measured-plan admission, SDK checks, health/canary, power ownership and stop. Failure is a typed refusal, never a fallback to an old launcher.
+
+The [release smoke tests](../../../evidence/2026-11-24-gate-e-runs/README.md)
+record which published bundles were installed, verified, started, tested with
+a short request and stopped on the 27B and Flash-Next layouts. This is not a
+parity or performance test. [S15](RSC02_S15_ACCEPTANCE.md) is the archived
+comparison with the retired Bash launcher.
 
 ## A config for a new host
 
