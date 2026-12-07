@@ -3,8 +3,11 @@
 The owned row table (moe_iqr_rows.cpp) mirrors libr4d's two ROW_DEV_NOTUNE rows. The descriptors of those rows (priority, constraints, launch,
 scratch and layout callbacks, and libr4d's concurrent / chain rules) are kept in fixtures/libr4d_moe_iqr_rows.json, extracted from the pinned
 libr4d source; the table is compared with the fixture on every run, and the fixture with the source whenever the source is at hand
-(BC_RADIANCE_SRC, or vendor/radiance), so neither side can drift alone.
+(BC_RADIANCE_SRC, or vendor/radiance), so neither side can drift alone. After a pin bump that fails the fixture check, refresh the fixture
+from the new pin and review the diff against moe_iqr_rows.cpp:
+    PYTHONPATH=tools python tools/tests/release/test_moe_iqr_in_libr3d_bc.py --refresh <radiance source tree>
 """
+import difflib
 import json
 import os
 import re
@@ -90,7 +93,12 @@ class MoeIqrRows(unittest.TestCase):
 
     @unittest.skipUnless(R4D.is_file(), "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
-        self.assertEqual(self.extract(R4D.read_text(encoding="utf-8")), json.loads(FIXTURE.read_text(encoding="utf-8")))
+        want, have = json.loads(FIXTURE.read_text(encoding="utf-8")), self.extract(R4D.read_text(encoding="utf-8"))
+        if want != have:
+            diff = "\n".join(difflib.unified_diff(json.dumps(want, indent=1).splitlines(), json.dumps(have, indent=1).splitlines(),
+                                                 "fixture", "pinned libr4d", lineterm=""))
+            self.fail("libr4d's moe_iqr row descriptors changed: refresh the fixture from the new pin (PYTHONPATH=tools python "
+                      f"tools/tests/release/test_moe_iqr_in_libr3d_bc.py --refresh <radiance source tree>) and update moe_iqr_rows.cpp to match.\n{diff}")
 
     def test_concurrent_and_chain_answers_follow_libr4d(self):
         fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -123,4 +131,11 @@ class MoeIqrRows(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    import sys
+
+    if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
+        src = __import__("pathlib").Path(sys.argv[2]) / "libr4d" / "r4d_rows.cpp"
+        FIXTURE.write_text(json.dumps(MoeIqrRows.extract(src.read_text(encoding="utf-8")), indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {FIXTURE}")
+    else:
+        unittest.main()
