@@ -116,6 +116,10 @@ rad_add_plugin(libr3 kernels
   GPU_TARGETS ${R3_TARGETS}
   INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(libr3 PRIVATE R3_TARGETS="${R3_TARGETS}")
+if(R3_NATIVE)
+  # The owned all-reduce headers (rad0017) carry libr3's typed wire4 policy and flag sizing under this macro.
+  target_compile_definitions(libr3 PRIVATE BC_LIBR3_NATIVE=1)
+endif()
 if(r4d_have_ggml)
   target_compile_definitions(libr3 PRIVATE R4D_HAVE_GGML=1)
   target_include_directories(libr3 PRIVATE ${RADIANCE_SRC}/libquant)

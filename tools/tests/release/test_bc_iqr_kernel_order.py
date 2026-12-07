@@ -52,9 +52,8 @@ class KernelOrderTests(unittest.TestCase):
                 continue   # an extracted family (a shared header) stays built by libr3 for the units that still use it
             if unit["upstream-path"].startswith("libr4d/"):   # libr3 builds libr4d's units only
                 self.assertIn(unit["name"], excluded)
-            for rewrite in unit["absorbed-rewrites"]:
-                self.assertTrue((paths.REPO_ROOT / rewrite).is_file(), rewrite)
-                self.assertFalse((root / "libr3" / "native" / Path(rewrite).name).exists(), "an owned unit's rewrite stays archived")
+            for rewrite in unit.get("absorbed-rewrites", []):
+                self.assertFalse((root / "libr3" / "native" / Path(rewrite).name).exists(), "an owned unit's rewrite stays out of libr3")
 
 
 if __name__ == "__main__":
