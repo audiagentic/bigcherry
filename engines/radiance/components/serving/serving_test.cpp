@@ -1664,7 +1664,7 @@ void session_engine_plan(Fixture& t) {
                 std::string refusal;
                 try {
                     const ss::EngineStart plan = ss::plan_engine_only(pre, pre_run, hooks);
-                    assert(plan.native_preflight_receipt.at("protocol") == "bigcherry.native-fleet-inspect/v3");
+                    assert(plan.native_preflight_receipt.at("protocol") == "bigcherry.native-fleet-inspect/v4");
                     assert(plan.argv.empty() && plan.helpers.empty());   // nothing was prepared to start
                 } catch (const ss::PlanFailed& error) {
                     refusal = error.what();

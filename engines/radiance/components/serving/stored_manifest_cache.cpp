@@ -1,6 +1,7 @@
 #include "stored_manifest_cache.h"
 
 #include "jcs.h"
+#include "native_plan_neutral.h"
 #include "sha256.h"
 #include "v2/strict_json.h"
 
@@ -267,7 +268,7 @@ Json measurement_key_inputs(const StaticResolutionInputs& in) {
     for (const Json& card : in.ordered_devices)
         cards.push_back({{"role_group", card.at("role_group")}, {"arch", card.at("arch")},
                          {"vram_total_mib", card.at("vram_total_mib")}});
-    Json key = {{"version", 5}, {"model_artifact", in.model_digest}, {"cards", std::move(cards)},
+    Json key = {{"version", 6}, {"model_artifact", in.model_digest}, {"cards", std::move(cards)},
                 {"engine", pick("engine", kEngine)}, {"tuning", pick("tuning", kTuning)}};
     // The host pool as CONFIGURED: a carried plan brings the pool it was measured with (which the writer may have
     // derived from this one), so a changed configured value must never find it.
@@ -276,9 +277,22 @@ Json measurement_key_inputs(const StaticResolutionInputs& in) {
             if (values.at("memory").contains(name)) key[name] = values.at("memory").at(name);
     for (const char* section : {"limits", "lora", "vision"})
         if (authored.contains(section)) key[section] = authored.at(section);
+    // A native YAML states more than the resolver projects into values (vision tower, LoRA, limits, scratch and resident
+    // tiers...): every stated option that is not plan-neutral decides the plan.
+    if (!in.native_options.empty()) key["native_options"] = in.native_options;
     return key;
 }
 } // namespace
+
+Json plan_native_options(const std::map<std::string, std::vector<std::string>>& stated) {
+    Json out = Json::object();
+    for (const auto& [flag, value] : stated) {
+        bool neutral = false;
+        for (const auto& option : kPlanNeutralOptions) neutral = neutral || option.flag == flag;
+        if (!neutral) out[flag] = value;
+    }
+    return out;
+}
 
 std::string static_resolution_key(const StaticResolutionInputs& in) {
     std::string canonical, error;
