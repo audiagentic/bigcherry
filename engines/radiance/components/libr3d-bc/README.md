@@ -40,14 +40,12 @@ projections 1.8 to 2.5 percent slower (`docs/evidence/2026-12-07-rcs29-moe-w4i8-
 libr3's. `r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `r4d_cfg.cpp`. Exit: a plugin-overridable activation allocation extent in
 the unit (RUM42), after which the block goes.
 
-`attn_prefill_h256_gqa6_i8_bc` / `attn_prefill_h256_gqa6_bf16kv_bc` (`attn_prefill_rows.cpp`) are the paged-prefill attention rows of libr4d's unit
-`r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`), the int8 and bf16 caches. The unit is libr4d's text with rad0051's gfx11 native implementation
+The twelve `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: int8, E4M3, the opt-in qk8/pv8 forms, k6/v4 layouts, bf16) are the paged-prefill attention rows of libr4d's unit
+`r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`), every cache layout. The unit is libr4d's text with rad0051's gfx11 native implementation
 (`BC_LIBR3_NATIVE`, `O_R3NATIVE`, both defined in `shim/bc_attn_native.h`, owner rad0051; the r3_-named helpers those headers call are
 `shim/bc_gfx11_attn.h`), plus the launch-site blocks of `native/r4d_attn_paged_h256_gqa6.hip.rw`: the native or the original instantiation is chosen
 per launch from the `attn_native` serving setting (`bc_engine_settings_snapshot()`, the plugin's one accessor call). No owned launcher replaces them:
-the choice is inside the static `prefill_launch` template, which also owns the geometry, the split count, `CHK()` and `prefill_combine()`. Device code
-of every int8 and bf16 kernel and the host code of every entry point match libr3's build of the same unit. The E4M3-cache rows stay in libr3: its
-native form reads E4M3 through `r4d_dt16.h.rw`, which this component does not carry yet. `r4d_cfg_split` is `r4d_cfg.cpp`. Exit: RUM42 steps 2 and 3.
+the choice is inside the static `prefill_launch` template, which also owns the geometry, the split count, `CHK()` and `prefill_combine()`. The E4M3 cache is read through `shim/bc_attn_fp8_f16.h`: libr4d's unchanged `r4d_dt16.h` plus an explicit specialisation of `fp8x8_to_16x4w<DT16<1>>`, the direct E4M3-to-f16 conversion of `bcg_e4m3_f16.h` (our copy of libr3's conversion until libr3 goes). Device code of all 123 kernels of the unit (prefill and decode) and the host code of every entry point match libr3's build of the same unit. `r4d_cfg_split` is `r4d_cfg.cpp`. Exit: RUM42 steps 2 and 3.
 
 
 ## Detail
