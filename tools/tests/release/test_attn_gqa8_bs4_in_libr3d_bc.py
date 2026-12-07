@@ -1,0 +1,138 @@
+"""RCS29 S08d: Qwen4's gqa-8, 4-token-page attention rows are served by libr3d-bc from libr4d's unit r4d_attn_paged_h256_gqa8_bs4.
+
+Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_gqa8_bs4_rows.json, extracted from
+the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_gqa8_bs4_in_libr3d_bc.py --refresh <radiance
+source tree>`); the one tunable table and its values; libr4d's concurrent and chain answers (chain only for the four plain decode rows; the gated forms
+are outside the chain list and outside its opt-in list); and that the unit is built unchanged (no rewrite block, one wrapper, libr4d's fusion hooks)."""
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from bigcherry.core import paths
+
+try:
+    from . import libr4d_rows as lr
+except ImportError:  # run as a script (--refresh)
+    sys.path.insert(0, str(Path(__file__).parent))
+    import libr4d_rows as lr
+
+ENGINE = paths.REPO_ROOT / "engines" / "radiance"
+BC = ENGINE / "components" / "libr3d-bc"
+FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_gqa8_bs4_rows.json"
+KINDS = "bf16kv i8 i4r i6r".split()
+ROWS = [f"attn_{op}_h256_gqa8_bs4_{k}" for k in KINDS for op in ("prefill", "decode", "decode_gq", "decode_ghq")]
+ROW_MAP = {n + "_bc": n for n in ROWS}
+HAVE_SRC = lr.R4D.is_file()
+
+
+def extract():
+    src = lr.R4D.read_text(encoding="utf-8")
+    text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
+    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
+    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
+    gated = re.search(r"kGated\[\] = \{(.*?)\};", lr._strip_comments(src), re.S).group(1)
+    return {"rows": rows, "priority_values": prio, "tunables": lr.pp_tunables(text), "gated": [n for n in ROWS if f'"{n}"' in gated], **lr.lists(src, ROWS)}
+
+
+def owned_tunables(path):
+    return lr.pp_tunables(lr._strip_comments(Path(path).read_text(encoding="utf-8")))
+
+
+class Gqa8Rows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        cls.path = BC / "attn_gqa8_bs4_rows.cpp"
+
+    def test_row_table_matches_libr4d_descriptors_in_every_field(self):
+        owned = lr.owned_rows(self.path)
+        self.assertEqual(len(owned), 16)
+        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+
+    def test_tunable_table_matches_libr4d(self):
+        got = owned_tunables(self.path)
+        self.assertEqual(got, self.fx["tunables"])
+        self.assertTrue(all(t["count_matches"] for t in got))
+
+    def test_every_field_class_is_checked(self):
+        text = self.path.read_text(encoding="utf-8")
+        mutations = {
+            "operation name": ('"attn_paged", "attn"', '"attn_paged_x", "attn"'),
+            "priority": ("R4D_PRIO_ATTN_DECODE,", "R4D_PRIO_ATTN_PREFILL,"),
+            "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
+            "constraint count": ('RAD_CEQ("window", 0), ', ""),
+            "constraint value": ('RAD_CEQ("gqa", 8)', 'RAD_CEQ("gqa", 7)'),
+            "constraint dtype": ('RAD_CIN("kv_dtype", "i8")', 'RAD_CIN("kv_dtype", "i4")'),
+            "declared count": ("(int)(sizeof(k_decode_i8) / sizeof(k_decode_i8[0]))", "6"),
+            "declared count form": ("(int)(sizeof(k_decode_i8) / sizeof(k_decode_i8[0]))", "(int)(sizeof(k_decode_i4r) / sizeof(k_decode_i4r[0]))"),
+            "string inner whitespace": ("paged split-KV decode", "paged split-KV  decode"),
+            "launch callback": ("r4d_rad_attn_decode_h256_gqa8_bs4_i8,", "r4d_rad_attn_decode_h256_gqa8_bs4_i4r,"),
+            "scratch callback": ("r4d_rad_attn_prefill_h256_gqa8_bs4_i8_scratch", "r4d_rad_attn_prefill_h256_gqa8_bs4_scratch"),
+            "operand shape": ("r4d_shape_attn_paged_gate_quant,", "r4d_shape_attn_paged,"),
+            "fusion hook": ("r4d_fuse_attn_paged_gate_quant", "r4d_fuse_attn_paged_gate_had_quant"),
+            "capabilities": ("RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT", "0"),
+            "tunable table": ("tAttnSplit, (int)(sizeof(tAttnSplit)", "nullptr, (int)(sizeof(tAttnSplit)"),
+        }
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+            for what, (old, new) in mutations.items():
+                self.assertIn(old, text, what)
+                p = Path(td) / "m.cpp"
+                p.write_text(text.replace(old, new, 1), encoding="utf-8")
+                with self.assertRaises(AssertionError, msg=what):
+                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+
+    def test_tunable_mutations_are_caught(self):
+        text = self.path.read_text(encoding="utf-8")
+        for what, (old, new) in {"value": ("{ 0, 8, 16, 32, 64 }", "{ 0, 8, 16, 32, 128 }"), "default": ("sizeof(kSplits[0])), 0,", "sizeof(kSplits[0])), 8,"),
+                                 "key": ('"splits"', '"split"'), "doc": ("split law", "split rule"), "count": ("(int)(sizeof(kSplits) / sizeof(kSplits[0]))", "4")}.items():
+            self.assertIn(old, text, what)
+            with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+                p = Path(td) / "m.cpp"
+                p.write_text(text.replace(old, new, 1), encoding="utf-8")
+                got = owned_tunables(p)
+                self.assertFalse(got == self.fx["tunables"] and all(t["count_matches"] for t in got), what)
+
+    def test_priority_identifiers_carry_the_fixture_values(self):
+        owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
+        self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
+
+    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
+    def test_fixture_matches_pinned_source(self):
+        want, have = self.fx, extract()
+        if want != have:
+            self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_attn_gqa8_bs4_in_libr3d_bc.py --refresh <radiance source tree>"))
+
+    def test_concurrent_and_chain_answers_follow_libr4d(self):
+        for n in ROWS:
+            self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 0 for {n}")
+        self.assertEqual(self.fx["gated"], [], "the opt-in chain list of libr4d names none of these rows")
+        text = self.path.read_text(encoding="utf-8")
+        owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
+        self.assertEqual(owned, self.fx["chained"])
+        self.assertEqual(sorted(owned), sorted(n for n in ROWS if re.fullmatch(r"attn_decode_h256_gqa8_bs4_\w+", n)))
+        reg = (BC / "registry.cpp").read_text(encoding="utf-8")
+        self.assertIn("bc_attn_gqa8_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
+        self.assertIn("bc_attn_gqa8_chain(k) ? 2", reg.split("rad_kernel_chain")[1])
+
+    def test_unit_is_built_unchanged_with_libr4ds_fusion_hooks(self):
+        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa8_bs4.hip"), 1)
+        self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa8*")), [])
+        self.assertEqual((BC / "fuse.cpp").read_text(encoding="utf-8").count("#include <r4d_fuse.cpp>"), 1)
+        sharing = (ENGINE / "patches" / "unit-sharing.toml").read_text(encoding="utf-8")
+        self.assertNotIn("rewrite:libr3d-bc", sharing.split("[unit.r4d_attn_paged_gqa8]")[1].split("[unit.")[0])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
+        lr.SRC = Path(sys.argv[2])
+        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {FIXTURE}")
+    else:
+        unittest.main()

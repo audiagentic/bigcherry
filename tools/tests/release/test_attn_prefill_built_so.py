@@ -19,7 +19,7 @@ BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
-TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp"]
+TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp"]
 
 
 def source_null_pattern(path):
@@ -55,8 +55,9 @@ class BuiltPlugin(unittest.TestCase):
                 for f, is_null in nulls.items():
                     self.assertEqual(not getattr(r, f), is_null, f"{name}: callback {f} {'present' if getattr(r, f) else 'absent'} in the built plugin, source says {'nullptr' if is_null else 'a function'}")
 
-    def test_no_decode_descriptor_is_exposed(self):
-        self.assertEqual([n for n in self.rows if "decode" in n and "attn" in n], [])
+    def test_no_gqa6_decode_descriptor_is_exposed(self):
+        """The gqa-6 decode rows (and the h128 gqa-8 window row, whose launcher lives in that unit) are S08c; the gqa-8 page-4 decode rows are S08d."""
+        self.assertEqual([n for n in self.rows if "attn_decode" in n and ("gqa6" in n or "gqa8w" in n or "gqa12" in n)], [])
 
     def test_row_count_is_the_sum_of_the_tables_and_the_registry_rows(self):
         owned = sum(len(source_null_pattern(BC / t)) for t in TABLES)
@@ -72,3 +73,15 @@ class BuiltPlugin(unittest.TestCase):
             self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if stateful else 1, name)
             self.assertEqual(self.lib.rad_kernel_chain(i), 1 if base in fx["chained"] else 0, name)
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
+
+    def test_launch_answers_of_the_gqa8_rows_come_from_the_callbacks(self):
+        fx = json.loads((paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_gqa8_bs4_rows.json").read_text(encoding="utf-8"))
+        names = list(source_null_pattern(BC / "attn_gqa8_bs4_rows.cpp"))
+        self.assertEqual(len(names), 16)
+        for name in names:
+            i, _ = self.rows[name]
+            base = name[: -len("_bc")]
+            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
+            self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
+        self.assertEqual(sorted(n for n in names if self.lib.rad_kernel_chain(self.rows[n][0])), sorted(n + "_bc" for n in fx["chained"]))
