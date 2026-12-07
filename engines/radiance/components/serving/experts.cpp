@@ -28,7 +28,7 @@ int64_t canonical_expert_bytes(const Container& f, uint32_t l, uint32_t e) {
 }
 
 /* What the container says an expert is (RCS09/RAD11): its weight format, scale type and tile, read from the encoding, never assumed.
- * W4NL64 = 4-bit codes through a lookup table with scales per 64 columns; IQ8R = int8 codes with a bf16 scale per 128 columns.
+ * W4NL64 = 4-bit codes through a lookup table with scales per 64 columns; IQ8R = int8 codes with a bf16 scale per 128 columns; IQR = u4 trellis codes, f32 row scales, a trellis table a matrix.
  * Anything else is MOE_FMT_NONE and is refused by name before any expert is laid out. */
 bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* out) {
     const RadFileEntry* gu = f.weight(l, e, 0);
@@ -50,10 +50,22 @@ bool describe_expert(const Container& f, uint32_t l, uint32_t e, MoeExpertDesc* 
     const int table = rad_enc_find(enc, "table");
     const int scale0 = rad_enc_find_level(enc, "scale", 0);
     const int scale1 = rad_enc_find_level(enc, "scale", 1);
+    const int trellis = rad_enc_find(enc, "trellis");
+    const int trellis_mad = rad_enc_find(enc, "trellis.mad");
+    const int scale_col = rad_enc_find(enc, "scale.col");
     if (codes >= 0 && scale0 >= 0) {
         const RadEncPlane& cp = enc->plane[codes];
         const RadEncPlane& sp = enc->plane[scale0];
-        if (rad_dtype_bits(cp.dtype) == 4 && table >= 0) {
+        if (rad_dtype_bits(cp.dtype) == 4 && table < 0 && trellis >= 0 && trellis_mad >= 0 && scale_col >= 0 &&
+            enc->n_planes == 5 && sp.dtype == RAD_F32 && sp.block[0] == 1 && cp.block[0] == 1 && cp.block[1] == 1 &&
+            std::strcmp(enc->transform, "fwht128") == 0) {
+            /* IQR-V4: the trellis table's rows (a power of two) say how many bits index it; moe_backend.h sizes the five planes from it */
+            const int64_t table_rows = enc->plane[trellis].extent[0];
+            uint32_t bits = 0;
+            while (bits < 40 && (int64_t(1) << bits) < table_rows) ++bits;
+            if (table_rows > 0 && (int64_t(1) << bits) == table_rows && enc->plane[trellis].extent[1] == 1)
+                d.weight = MoeWeightDesc{MOE_FMT_IQR, MOE_ACT_I8_GROUP, MOE_SCALE_F32, 1, 128, bits};
+        } else if (rad_dtype_bits(cp.dtype) == 4 && table >= 0) {
             /* the two scale levels relayout to one E4M3 byte per 64 columns (the helper checks this geometry at upload) */
             (void)scale1;
             d.weight = MoeWeightDesc{MOE_FMT_W4NL64, MOE_ACT_FP8_E4M3_GROUP, MOE_SCALE_E4M3, 0, (uint32_t)sp.block[1], 0};
@@ -95,7 +107,7 @@ bool helper_backend(const char* arch, const char* formats, r3::moe_backend::Back
     uint32_t mask = 0;
     const char* env = formats;
     if (!r3::moe_backend::parse_formats(env, &mask)) {
-        std::fprintf(stderr, "r3_moe_worker: the helper formats must list the weight formats this card runs (w4nl64, iq8r, iq2_xxs), got '%s'; "
+        std::fprintf(stderr, "r3_moe_worker: the helper formats must list the weight formats this card runs (w4nl64, iq8r, iq2_xxs, iqr), got '%s'; "
                              "the card types are engines/radiance/archs.yaml\n", env ? env : "");
         return false;
     }

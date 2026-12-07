@@ -79,6 +79,38 @@ int main(int argc, char** argv) {
         bad.expert[1 * bad.experts + 3][0] = nullptr;
         assert(bc::experts::backend_accepts(bad, "gfx1100", "w4nl64", false, nullptr));
     }
+    // RUM38: an IQR-V4 container (u4 trellis codes, f32 row scales, a 2^16-byte trellis table a matrix) is described, sized and admitted
+    // by a backend that lists "iqr", and refused by one that does not. The plane roles and dtypes are those of the Qwen4-35B-A3B IQ4R container.
+    {
+        bc::experts::Container q;
+        assert(q.open(model.c_str()));
+        RadEncoding iqr;
+        rad_enc_clear(&iqr);
+        rad_enc_copy_str(iqr.scheme, "tcq");
+        rad_enc_copy_str(iqr.transform, "fwht128");
+        rad_enc_add_plane(&iqr, "codes", RAD_U4, 1, 1);
+        rad_enc_add_plane(&iqr, "scale", RAD_F32, 1, 0);
+        rad_enc_add_table(&iqr, "trellis", RAD_U8, 65536, 1);
+        rad_enc_add_table(&iqr, "trellis.mad", RAD_U32, 2, 1);
+        rad_enc_add_plane(&iqr, "scale.col", RAD_F32, 0, 128);
+        assert(rad_enc_valid(&iqr));
+        q.enc_store[0] = iqr;
+        q.encs = q.enc_store.data();
+        for (uint32_t l = 0; l < q.layers; ++l)
+            for (uint32_t e = 0; e < q.experts; ++e)
+                for (int slot = 0; slot < 2; ++slot) const_cast<RadFileEntry*>(q.weight(l, e, slot))->n_planes = 5;
+        MoeExpertDesc d{};
+        assert(bc::experts::describe_expert(q, 0, 0, &d) && d.weight.format == MOE_FMT_IQR && d.weight.layout_id == 16 &&
+               d.weight.scale_dtype == MOE_SCALE_F32 && d.weight.activation == MOE_ACT_I8_GROUP);
+        // gate+up [256, 128]: 16384 + 1024 + 65536 + 8 + 4; down [128, 128]: 8192 + 512 + 65536 + 8 + 4
+        assert(bc::experts::laid_out_bytes(q, true, 0, 0) == (16384 + 1024 + 65536 + 8 + 4) + (8192 + 512 + 65536 + 8 + 4));
+        assert(bc::experts::backend_accepts(q, "gfx1100", "w4nl64,iqr", false, nullptr));
+        assert(bc::experts::backend_accepts(q, "gfx1201", "iq8r,iqr", false, nullptr));
+        assert(!bc::experts::backend_accepts(q, "gfx1100", "w4nl64,iq2_xxs", false, nullptr));
+        assert(!bc::experts::backend_accepts(q, "gfx1030", "w4nl64,iq8r", false, nullptr));
+        q.enc_store[0].plane[2].extent[0] = 60000;   // a trellis table that is not a power of two is no IQR
+        assert(!bc::experts::backend_accepts(q, "gfx1100", "w4nl64,iqr", false, nullptr));
+    }
     // A heat ranking: uint32[128 layers][16 experts], a different order in every layer.
     std::vector<uint32_t> heat(128 * 16, 0);
     for (uint32_t l = 0; l < 4; ++l)
