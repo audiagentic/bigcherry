@@ -59,6 +59,9 @@ constexpr std::array<std::string_view, 21> kNativeProfiles = {
     "qwen27b-tp3-q6bc",
     "qwen27b-tp3-q8-capacity",
     "qwen27b-tp3-q8",
+    "qwen4-r9700-iq4r-ram",
+    "qwen4-r9700-iq4r",
+    "qwen4-tp2-xtx-iq4r",
 };
 // The data files bc-serve reads at run time (card types, ...): data/NAME.yaml, exactly this set
 // (tools/bigcherry/release/runtime_assets.py SHIPPED_DATA).

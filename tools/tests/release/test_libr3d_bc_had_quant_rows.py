@@ -80,8 +80,8 @@ class DeclarationTests(unittest.TestCase):
             self.assertIn(constraint, registry)
         self.assertIn("R3D_PRIO_ONLY", registry)
         self.assertIn("r3d_shape_had_quant_act_fp8", registry)
-        self.assertIn("rad_kernel_count(void) { return 2; }", registry)
-        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : nullptr", registry)
+        self.assertIn("rad_kernel_count(void) { return 3; }", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : nullptr", registry)
 
 
 @unittest.skipUnless(SO.is_file(), "build libr3d-bc to inspect its row table")
@@ -92,10 +92,10 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 2)
+        self.assertEqual(lib.rad_kernel_count(), 3)
         self.assertEqual(lib.rad_kernel_schema_count(), 0)
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(2))
+        self.assertFalse(lib.rad_kernel_at(3))
         iq8r = lib.rad_kernel_at(0).contents
         self.assertEqual(iq8r.name, b"gemm_nt_q_iq8r_halo_tiled_bc")
         had = lib.rad_kernel_at(1).contents
