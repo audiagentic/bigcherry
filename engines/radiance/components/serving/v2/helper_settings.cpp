@@ -59,7 +59,8 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
                  u32(h.transport.gemv_large_rows),
                  u32(h.telemetry.period_s),
                  u32(h.kernels.moe_down_tile),
-                 h.transport.skip_owned};
+                 h.transport.skip_owned,
+                 u32(h.placement.engine_resident_units.value_or(0))};
     s.plugins = join_plugins(v.process.plugins);
     s.formats = join_formats(v.process.formats);
     s.budget_mib = static_cast<uint64_t>(v.process.vram_budget_mib);
@@ -144,7 +145,7 @@ Json helper_settings_to_json(const HelperSettings& s) {
                     {"placement", s.handoff.placement}, {"max_rows", s.handoff.max_rows},
                     {"small_rows", s.handoff.small_rows}, {"gemv_large_rows", s.handoff.gemv_large_rows},
                     {"histogram_period_s", s.handoff.histogram_period_s}, {"moe_down_tile", s.handoff.moe_down_tile},
-                    {"skip_owned", s.handoff.skip_owned}};
+                    {"skip_owned", s.handoff.skip_owned}, {"engine_units", s.handoff.engine_units}};
     o["role"] = s.role;
     o["model"] = s.model;
     o["radiance_home"] = s.radiance_home;
@@ -221,6 +222,7 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
             s.handoff.histogram_period_s = h.u32("histogram_period_s");
             s.handoff.moe_down_tile = h.u32("moe_down_tile");
             s.handoff.skip_owned = h.boolean("skip_owned");
+            s.handoff.engine_units = h.u32("engine_units");
             h.done();
         }
         s.role = w.text("role");

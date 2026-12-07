@@ -1260,6 +1260,13 @@ kind = "string"
 min_length = 1
 doc = "Expert heat file the owner map is planned from."
 
+[[field]]
+path = "/spec/handoff/placement/engine_resident_units"
+kind = "ref"
+ref = "uint"
+optional = true
+doc = "Routed experts the engine ranks keep resident, the hottest first; helpers own only the rest (0 = helpers rank every expert). Derived from the measured expert plane, never set by an operator."
+
 
 [[field]]
 path = "/spec/handoff/placement/live_policy_state"

@@ -179,8 +179,12 @@ bool select_owned(const Container& f, const OwnerPolicy& policy, const std::stri
     /* A container converted without calibration has no profile: take experts expert-major (unsorted)
      * so the budget spreads over all layers. */
     std::vector<RadFileProfile> flat;
-    /* R3_MOE_WORKER_HEAT: route counts a profiling run wrote (R3_MOE_WORKER_HISTOGRAM). Coldest first, so the
-     * engine keeps the experts most tokens route to and a decode step hands off as little as possible. */
+    /* R3_MOE_WORKER_HEAT: a uint32[kMaxLayers][experts] ownership key, read as "smaller value = owned first". The
+     * shipped seeds are written in the max-count form (max - route count, by tools/lab/radiance/heat-placement/
+     * heat-invert.py), so the hottest experts carry the smallest keys and a helper takes the HOTTEST experts first.
+     * That is what a slow tail wants taken last and a head helper wants first; a file of raw route counts (what a
+     * profiling run writes with R3_MOE_WORKER_HISTOGRAM) read here makes a helper own the COLDEST first. Convert a
+     * raw histogram with heat-invert.py before it is used as a seed. */
     if (const char* hp = policy.heat.c_str(); hp && *hp) {
         std::vector<uint32_t> heat((size_t)kMaxLayers * f.experts, 0);
         FILE* hf = std::fopen(hp, "rb");
@@ -198,7 +202,7 @@ bool select_owned(const Container& f, const OwnerPolicy& policy, const std::stri
         std::stable_sort(flat.begin(), flat.end(), [](const RadFileProfile& a, const RadFileProfile& b) {
             return a.share < b.share;
         });
-        std::fprintf(stderr, "r3_moe_worker: owning the coldest experts of %s first\n", hp);
+        std::fprintf(stderr, "r3_moe_worker: owning the smallest keys of %s first (max-count form: the hottest experts first)\n", hp);
         for (const RadFileProfile& p : flat) order.push_back(&p);
     } else if (!f.profile || !f.h->prof_count) {
         std::fprintf(stderr, "r3_moe_worker: container has no expert profile; owning experts evenly across layers\n");
@@ -220,6 +224,22 @@ bool select_owned(const Container& f, const OwnerPolicy& policy, const std::stri
         if (a->layer != b->layer) return a->layer < b->layer;
         return a->expert < b->expert;
     });
+    /* RUM36 engine-first reservation: `order` is ranked smaller key first (the hottest units under the max-count form), so
+     * its first engine_units distinct units are the ones the engine's own VRAM keeps; the helpers rank only the rest. The
+     * reserved units belong to no helper and so fall to the engine's own placement. */
+    if (policy.engine_units) {
+        std::vector<uint8_t> reserved((size_t)f.layers * f.experts, 0);
+        uint64_t taken = 0;
+        for (const RadFileProfile* p : order) {
+            uint8_t& r = reserved[(size_t)p->layer * f.experts + (uint32_t)p->expert];
+            if (!r && taken < policy.engine_units) { r = 1; ++taken; }
+        }
+        order.erase(std::remove_if(order.begin(), order.end(),
+                                   [&](const RadFileProfile* p) {
+                                       return reserved[(size_t)p->layer * f.experts + (uint32_t)p->expert] != 0;
+                                   }),
+                    order.end());
+    }
     /* R3_MOE_WORKER_BALANCE (RAD06, needs R3_MOE_WORKER_HEAT and two helpers): the same jointly owned set the
      * alternation below would pick, split per layer by predicted cost instead. A layer finishes when both helpers
      * have, so each layer wants max(helper0, helper1) small; alternating down one global ranking balances the number

@@ -79,6 +79,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/handoff/placement` | object `HandoffPlacement` | yes | derived |  | Expert placement policy. |
 | `/spec/handoff/placement/strategy` | one of `"tail"`, `"roundrobin"` | yes | derived |  | Owner assignment: `tail` (the tail helper takes the cold end) or `roundrobin`. |
 | `/spec/handoff/placement/heat_file` | string, length ≥ 1 | yes | derived |  | Expert heat file the owner map is planned from. |
+| `/spec/handoff/placement/engine_resident_units` | `uint` |  | derived |  | Routed experts the engine ranks keep resident, the hottest first; helpers own only the rest (0 = helpers rank every expert). Derived from the measured expert plane, never set by an operator. |
 | `/spec/handoff/placement/live_policy_state` | object `LivePolicyStartup` | yes | derived |  | Immutable RHP18 policy startup decision; runtime degradation belongs to receipts. |
 | `/spec/handoff/placement/live_policy_state/requested` | one of `"on"`, `"off"`, `"not_applicable"`, `"calibrating"` | yes | derived |  | Policy requested on, off, not applicable, or calibrating: no calibration record exists for this layout, so the helper measures the live heat and derives the policy in session. |
 | `/spec/handoff/placement/live_policy_state/configured` | boolean | yes | derived |  | Whether requested policy was configured at startup. |

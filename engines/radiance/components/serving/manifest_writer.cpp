@@ -262,7 +262,7 @@ Json resources_of(const ManifestInputs& in, const Json& calibration) {
     return host;
 }
 
-Json handoff_of(const Json& v, const Json& live_policy) {
+Json handoff_of(const Json& v, const Json& live_policy, uint64_t engine_resident_units) {
     const Json& h = v.at("handoff");
     Json out = {{"transport",
              {{"shm", h.at("shm")}, {"max_rows", h.at("max_rows")}, {"small_rows", h.at("small_rows")},
@@ -272,6 +272,7 @@ Json handoff_of(const Json& v, const Json& live_policy) {
              {{"histogram_file", h.at("histogram").get<std::string>().empty() ? Json(nullptr) : h.at("histogram")},
               {"period_s", h.at("histogram_period_s")}}},
             {"kernels", {{"moe_down_tile", h.at("moe_down_tile").get<bool>() ? 1 : 0}}}};
+    if (engine_resident_units) out["placement"]["engine_resident_units"] = engine_resident_units;
     if (!live_policy.is_null()) out["placement"]["live_policy"] = live_policy;
     return out;
 }
@@ -523,7 +524,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
         spec["plan"]["resource_inputs"] = in.s10.p1_record.at("resource_inputs");
     }
     if (!engine_only) {
-        spec["handoff"] = handoff_of(values, live_policy);
+        spec["handoff"] = handoff_of(values, live_policy, in.engine_resident_units);
         // S10 decides the live policy at startup (live_policy_state); the draft carries a placeholder decision.
         spec["handoff"]["placement"]["live_policy_state"] = {
             {"requested", "off"}, {"configured", false}, {"reason_code", "draft"}, {"reason_detail", "draft"},

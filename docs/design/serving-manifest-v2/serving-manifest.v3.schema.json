@@ -780,6 +780,10 @@
                   "type": "string",
                   "minLength": 1
                 },
+                "engine_resident_units": {
+                  "description": "Routed experts the engine ranks keep resident, the hottest first; helpers own only the rest (0 = helpers rank every expert). Derived from the measured expert plane, never set by an operator.",
+                  "$ref": "#/$defs/uint"
+                },
                 "live_policy_state": {
                   "description": "Immutable RHP18 policy startup decision; runtime degradation belongs to receipts.",
                   "type": "object",
