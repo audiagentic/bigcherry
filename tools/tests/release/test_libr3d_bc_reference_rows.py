@@ -28,8 +28,7 @@ DEVIATIONS = {
                                          "deliberate: n 2048 / hc 4 / inject gains present, the Qwen4 geometry the gfx1100 register cap was measured for (registry.cpp); other shapes stay on libr3"),
     ("logits_gemm_i8_bc", "priority"): (50, 60, "upstream libr3d's row (R3D_PRIO_ONLY); the only logits row in this plugin, so the value orders nothing"),
     ("logits_gemm_i8_bc", "chain"): (0, 2, "libr3d's r3d_logits_gemm_i8 has no chained kernel form, libr3's libr4d row has"),
-    ("logits_gemm_i8_bc", "cb_unrelayout"): (False, True, "OPEN (found by this compare): upstream libr3d's logits row registers no unrelayout hook where the libr4d row libr3 serves has one"),
-    ("had_quant_act_fp8_bc", "concurrent"): (0, 1, "OPEN (RCS29 F2): the owned multi-group launcher; see registry.cpp"),
+    ("logits_gemm_i8_bc", "cb_unrelayout"): (False, True, "tool-only hook (rad_abi.h RadUnrelayoutFn: lets a tool check a kernel against a dense oracle); nothing in serving calls it, and upstream libr3d's logits row registers none; the tools report such a row by name"),
 }
 # Every row the plugin registers, by name: the "exactly these rows" gate. A row added to or dropped from libr3d-bc is an edit of this list in the same change.
 EXPECTED_ROWS = frozenset({
