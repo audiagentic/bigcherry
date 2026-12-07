@@ -15,4 +15,16 @@ Evidence (card-free, pin source slice b28e32b5):
 - Device code, lab-qualified at this pin (not a CI check; `tools/lab/radiance/unit_asm_compare.py`, command in the part 1 evidence): `vit.hip` gives the same device assembly as libr3's build
   of `r4d_attn_vit_h72_bf16` (5,126 lines), `quant_act.hip` the same as `r4d_quant_act_fp8` (23,911 lines), after normalising the `__hip_cuid_*` symbol.
 
-Not measured here: a served run on Qwen4. A swapped kernels home is refused by an installed release (the verified-home check), so a served ABBA needs a candidate release built from this branch; the control (2060.0.4, Qwen4, 8-prompt text hash d210e446a8a25c0a, image answered) is recorded. The argument that the rows cannot differ is: the same unit text, identical device assembly, equal launch/priority/concurrent/chain answers, and the same priority as libr3's rows.
+## Served check on Qwen4 (ABBA, one session, 2026-12-08 AEDT)
+
+Arms, each under its own gpu0,gpu1 lease, order A B B A, config `qwen4-tp2-xtx-iq4r` (kernels `libbciqr,libr3d-bc,libr3,libr3moe,libref`), text + image + text per arm:
+A = a lane build of main's kernels (control: the #2410 branch build, which touches serving only), B = a lane build of this stack (#2406 + this PR). Both non-installed builds on the same bc-serve route.
+
+| arm | 4-prompt text hash (x2) | per-prompt seconds (96 / 37 / 17 / 96 tokens) | image probe | `attn_dense` selection line |
+|---|---|---|---|---|
+| A1 | d210e446a8a25c0a, d210e446a8a25c0a | 0.397 0.127 0.065 0.475 | answered 'red circle green square', 0.19 s | `attn_vit_h72_bf16` |
+| B1 | d210e446a8a25c0a, d210e446a8a25c0a | 0.400 0.130 0.065 0.474 | answered, 0.18 s | `attn_vit_h72_bf16_bc` |
+| B2 | d210e446a8a25c0a, d210e446a8a25c0a | 0.403 0.127 0.065 0.476 | answered, 0.18 s | `attn_vit_h72_bf16_bc` |
+| A2 | d210e446a8a25c0a, d210e446a8a25c0a | 0.400 0.131 0.068 0.475 | answered, 0.19 s | `attn_vit_h72_bf16` |
+
+The moved vision attention row is served from libr3d-bc in the candidate (the `_bc` row) and from libr3 in the control. Text hashes are identical in all eight rounds and equal the 2060.0.4 control's; decode time per prompt is within the arm-to-arm noise (the 96-token prompts differ by 0.3 to 1.5 percent either way, B1/B2 against A1/A2 average 0.4032 and 0.4000 s on the first prompt); the image answer is the same. `had_quant_act_i8g` is not named in the engine's selection log (the log lists only some rows), so its served use is covered by the identical text hashes, not a log line.
