@@ -43,7 +43,7 @@ class ExplicitRankArchTests(unittest.TestCase):
         root = self.fixture()
         first = apply_all(mod.PATCHES, root)
         self.assertTrue(all(r.ok for r in first), first)
-        self.assertEqual([e.status for r in first for e in r.results], ['applied'] * 5)
+        self.assertEqual([e.status for r in first for e in r.results], ['applied'] * 6)
         before = (root / FLEET).read_bytes()
         second = apply_all(mod.PATCHES, root)
         self.assertTrue(all(e.status == 'already-applied' for r in second for e in r.results))
@@ -79,9 +79,9 @@ class ExplicitRankArchTests(unittest.TestCase):
         root = self.fixture()
         apply_all(mod.PATCHES, root)
         text = (root / FLEET).read_text()
-        self.assertEqual(len(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\)), ', text)), 4)
+        self.assertEqual(len(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\)), (?:m\.entry|e)\)', text)), 4)
         self.assertEqual(len(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\))\)', text)), 0)
-        self.assertIn('if (cfg.rank_devices.empty()) return group_by_arch(cards);', text)
+        self.assertIn('if (e.cards.empty() && e.cfg.rank_devices.empty()) return group_by_arch(cards);', text)
 
     def test_needs_rank_selection_and_declares_it(self):
         meta = tomllib.loads((PACKAGE / 'patch.toml').read_text())
@@ -89,6 +89,84 @@ class ExplicitRankArchTests(unittest.TestCase):
         root = self.fixture(with_rank=False)
         self.assertTrue(all(r.ok for r in apply_all(mod.PATCHES, root)))   # applies, but the field is missing:
         self.assertNotIn('rank_devices', (root / 'core/rad_core.h').read_text())
+
+    def test_every_one_architecture_rule_in_the_pinned_core_is_accounted_for(self):
+        """The bump guard: a mixed-architecture world (gfx1100 x2 + gfx1201, explicit ranks: qwen27b-tp3-q8, the production
+        and the Qwen4 tp2 XTX+R9700 layouts) must stay admitted. Fleet admission needs cards, so this enumerates the sites
+        of the rule in the pinned core instead. A new upstream refusal, or a new group_by_arch caller, fails the bump here
+        rather than Gate E: add its anchor to rad0098 (or to rad0016's explicit-list admission) and to the table below."""
+        core = pinned_checkout('radiance') / 'core'
+        calls, refusals = {}, {}
+        for path in sorted(core.rglob('*')):
+            if path.suffix not in ('.cpp', '.h') or not path.is_file():
+                continue
+            rel = path.relative_to(core.parent).as_posix()
+            text = path.read_text(errors='replace')
+            hits = [m.group() for m in re.finditer(r'group_by_arch\([^)]*\)\)?', text)]
+            if hits:
+                calls[rel] = hits
+            n = len(re.findall(r'of one architecture', text))
+            if n:
+                refusals[rel] = n
+        # The definition plus the four callers, all in the fleet; each one has an edit in rad0098.
+        self.assertEqual(list(calls), [FLEET], calls)
+        self.assertEqual(sorted(calls[FLEET]), sorted([
+            'group_by_arch(const std::vector<int>& cards)', 'group_by_arch(may)', 'group_by_arch(cards_of(m))',
+            'group_by_arch(avail))', 'group_by_arch(avail))']), calls[FLEET])
+        # Mentions: four in the fleet (the choose, reload and startup refusals and one comment; the restore site has none) and the engine's own
+        # device check, which rad0016's explicit rank list replaces before it runs (engine_bringup.cpp, rank-devices).
+        self.assertEqual(refusals, {FLEET: 4, 'core/engine_bringup.cpp': 1}, refusals)
+        root = self.fixture()
+        apply_all(mod.PATCHES, root)
+        patched = (root / FLEET).read_text()
+        self.assertEqual(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\))\)', patched), [])
+        bringup = (root / 'core/engine_bringup.cpp').read_text()
+        self.assertLess(bringup.index('cfg_.rank_devices.empty()'), bringup.index('devices of one architecture'))
+
+    @unittest.skipUnless(shutil.which('g++-14') or shutil.which('g++'), 'no C++ compiler')
+    def test_admitted_config_combinations(self):
+        """Run the patch's own overload on the three config shapes. A TP group of 3 over cards 0,1 (gfx1100) and 2 (gfx1201):
+        - neither cards: nor rank-devices given (the planner chooses): the stock one-architecture partition, so tp 3 is refused;
+        - models.NAME.cards given: one group in the listed order, admitted;
+        - rank-devices given: one group, admitted. Nothing here names a model, an architecture or a card type."""
+        overload = mod.OVERLOAD
+        harness = r'''
+#include <cstdio>
+#include <map>
+#include <string>
+#include <vector>
+struct Cfg { std::vector<std::string> rank_devices; };
+struct ModelEntry { std::vector<int> cards; Cfg cfg; };
+struct Fleet {
+    std::map<int, std::string> arch{{0, "a"}, {1, "a"}, {2, "b"}, {3, "b"}};
+    std::vector<std::vector<int>> group_by_arch(const std::vector<int>& cards) const {
+        std::vector<std::string> order; std::map<std::string, std::vector<int>> by;
+        for (int c : cards) { const std::string a = arch.at(c); if (!by.count(a)) order.push_back(a); by[a].push_back(c); }
+        std::vector<std::vector<int>> g; for (auto& a : order) g.push_back(by[a]); return g;
+    }
+''' + overload + r'''
+};
+static size_t widest(const std::vector<std::vector<int>>& g) { size_t m = 0; for (auto& x : g) m = x.size() > m ? x.size() : m; return m; }
+int main() {
+    Fleet f; const std::vector<int> cards{2, 0, 1};
+    ModelEntry implicit_; ModelEntry listed; listed.cards = cards; ModelEntry ranked; ranked.cfg.rank_devices = {"x", "y", "z"};
+    auto first = [&](const ModelEntry& e) { auto g = f.group_by_arch(cards, e); return g.empty() ? std::vector<int>{} : g.front(); };
+    std::printf("%zu %zu %zu %zu\n", widest(f.group_by_arch(cards, implicit_)), widest(f.group_by_arch(cards, listed)),
+                widest(f.group_by_arch(cards, ranked)), f.group_by_arch(std::vector<int>{}, listed).size());
+    for (int c : first(listed)) std::printf("%d", c);
+    std::printf("\n");
+}
+'''
+        temp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+        self.addCleanup(temp.cleanup)
+        src = Path(temp.name) / 'h.cpp'
+        src.write_text(harness)
+        cxx = shutil.which('g++-14') or shutil.which('g++')
+        built = subprocess.run([cxx, '-std=gnu++20', str(src), '-o', str(Path(temp.name) / 'h')], capture_output=True, text=True)
+        self.assertEqual(built.returncode, 0, built.stderr[-1500:])
+        out = subprocess.run([str(Path(temp.name) / 'h')], capture_output=True, text=True).stdout.split('\n')
+        self.assertEqual(out[0], '2 3 3 0')   # implicit: widest arch group 2 (< tp 3, refused); cards: and rank-devices: 3
+        self.assertEqual(out[1], '201')       # the listed order is kept
 
     @unittest.skipUnless(shutil.which('g++-14') or shutil.which('g++'), 'no C++ compiler')
     def test_composed_fleet_source_compiles(self):
