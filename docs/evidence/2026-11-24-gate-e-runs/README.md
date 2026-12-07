@@ -95,6 +95,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2050.8.0 | f8439ed5 | 193 s | 22 s | PASS. Release carries the gfx1100 hc_read row in libr3d-bc |
 | 2060.0.2 | 2dd6a398 | 188 s | 24 s | PASS. Radiance 2.6.0; explicit-rank mixed architectures (rad0098) and the DFlash2 head_dim-128 fp8 chain (rad0100) carried. 2060.0.0 and 2060.0.1 failed on those two and were not installed for serving |
 | 2060.0.3 | 7634723a | 229 s | 26 s | PASS. Carries the libr3d-bc attention, MoE and logits row moves and the hc_read_e4m3_bc chain answer. |
+| 2060.0.4 | 86b901c3 | 198 s | 24 s | PASS. Adds the mandatory libr3d-bc built-plugin and all-rows reference tests to the build lane and the had_quant_act_fp8_bc concurrent answer. |
 
 ## How to read this, and when Gate E need not be run again
 
