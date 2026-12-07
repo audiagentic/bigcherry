@@ -62,8 +62,13 @@ Step 1 trace (2026-12-08, card-free, pin 63965a4e patched): Engine::encode (core
 
 Options: (A) plugin-side: not possible, before_pass sees only rank/ticket/stream and cannot tell an encoder pass. (B) seam in rad0002's own ctx.cpp edit: skip before_pass when the batch is an encoder pass (b->enc != 0): run_pass(b) directly; rank_done already returns 0 for ticket_id 0. Smallest, inside an existing managed patch, no upstream change; needs the guard/anchor updated plus a patch test, and a card repro (step 2) to confirm no other ticket consumer on that path. (C) admit a real ticket for every encoder pass (ledger round, completion events, seal): heavier, adds ledger traffic for a pass that touches no mailbox; reject unless step 2 shows the pass does touch the mailbox. Recommendation: (B).
 
+
+
+Vision tower in the 27B tp3 long plans (2060.0.4, docs/evidence/2026-12-08-vision-tower-plan-prints): all three long configs (q8, q6bc, q4bc) fit max-model-len 262144 with the 879.19 MiB-a-rank tower resident; mm-max-patches 0 adds about 42 k KV tokens (about 4.5%, 3.59 -> 3.75 sessions on q8). No layout needs placement ram or mm-max-patches 0 to fit. Finding: flipping mm-max-patches does not invalidate a stored plan; the first start fails closed with BC_CFG_PLAN_MISMATCH (statics) and the next measures.
+
 ## Change Log
 
 - 2026-12-06T18:55:57.747752+00:00 (created-by): Created by agent
 - 2026-12-06T18:56:11.351436+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-07T18:43:10.816995+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T20:34:01.954102+00:00 (updated-by): Updated: section:notes
