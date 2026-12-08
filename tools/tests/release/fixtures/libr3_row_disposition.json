@@ -1761,8 +1761,8 @@
    "moved"
   ],
   "gated_had_quant_fp8": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "gated_had_quant_i8g": [
    "moved",
@@ -2225,8 +2225,8 @@
    "weight-format-variants"
   ],
   "moe_gemm_w4a8": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "moe_gemm_w4a8_mod4": [
    "dropped",

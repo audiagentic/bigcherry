@@ -243,15 +243,5 @@ __device__ __forceinline__ bcg_v8s bcg_global_load_tr_b128_v8i16(uint64_t addres
 // The callers pass a global (address_space(1)) pointer, which only a C-style cast turns into an integer.
 // The callers pass a global (address_space(1)) pointer, which only a C-style cast turns into an integer.
 #define __builtin_amdgcn_global_load_tr_b128_v8i16(p) bcg_global_load_tr_b128_v8i16((uint64_t)(p))
-// RCS29 S07c: the allocation extent in bytes of libr4d's grouped MoE GEMM activation tile in shared memory, FM rows of FK values (sized for halves). Only the extent: stage8_store / frag still address the tile with libr4d's own lds_pitch, so the tile's contents
-// and every access are unchanged; what moves is where the later shared arrays start and, with it, the register allocation and occupancy of the kernel.
-// The size is the historical half-staging layout, kept as documentation: a half row is 2 bytes x FK, a whole bank cycle (32 banks x 4 bytes = 128 bytes)
-// for every FK the kernel uses, plus one lane's fragment read (8 words of 4 bytes) of padding.
-template <unsigned FK>
-__device__ __forceinline__ constexpr unsigned bcg_moe_act_extent_row() {
-    constexpr unsigned kHalfBytes = 2u, kBankWords = 32u, kWordBytes = 4u, kLaneReadWords = 8u;
-    static_assert((kHalfBytes * FK) % (kBankWords * kWordBytes) == 0, "the unpadded half row must be a whole bank cycle");
-    return kHalfBytes * FK + kLaneReadWords * kWordBytes;
-}
 
 #endif
