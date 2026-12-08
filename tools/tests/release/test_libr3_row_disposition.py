@@ -10,11 +10,11 @@ import unittest
 try:
     from . import libr3_row_disposition as disp
     from .test_attn_prefill_built_so import REF, _skip_unless
-    from .test_libr3d_bc_reference_rows import EXPECTED_ROWS, NO_TWIN, _load
+    from .test_libr3d_bc_reference_rows import EXPECTED_ROWS, NO_TWIN, TWIN_OF, _load
 except ImportError:  # run from tools/tests/release
     import libr3_row_disposition as disp
     from test_attn_prefill_built_so import REF, _skip_unless
-    from test_libr3d_bc_reference_rows import EXPECTED_ROWS, NO_TWIN, _load
+    from test_libr3d_bc_reference_rows import EXPECTED_ROWS, NO_TWIN, TWIN_OF, _load
 
 PLANNED = {"S08e", "S09", "S10", "S11", "S12"}
 
@@ -55,7 +55,7 @@ class Disposition(unittest.TestCase):
                 self.assertIn(self.groups[group]["class"], ("likely-reuse", "useless"), name)
 
     def test_moved_is_exactly_the_rows_with_a_libr3d_bc_twin(self):
-        twins = {twin(n) for n in EXPECTED_ROWS if n not in NO_TWIN}
+        twins = {TWIN_OF.get(n) or twin(n) for n in EXPECTED_ROWS if n not in NO_TWIN}
         moved = {n for n, (state, _) in self.rows.items() if state == "moved"}
         self.assertEqual(sorted(twins - set(self.rows)), [], "a libr3d-bc row whose libr3 twin the table does not list")
         self.assertEqual(sorted(moved ^ twins), [], "moved rows and libr3d-bc twins differ: move the row's entry with the row")

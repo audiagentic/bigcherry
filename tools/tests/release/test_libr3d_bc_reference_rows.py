@@ -58,7 +58,14 @@ EXPECTED_ROWS = frozenset({
     "hc_enter_bf16_bc", "hc_write_bf16_bc", "mtp_enter_e4m3_bc", "hc_read_bf16_bc", "hc_write_read_e4m3_bc", "hc_read_e4m3_general_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_scatter_i32_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
 })
-NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc", "hc_read_e4m3_general_bc"}
+NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
+# A row whose libr3 twin has another name: compared with that row, field for field, like every other twin pair (no deviation is listed for it: the general row is libr3's descriptor
+# and launcher; the tuned hc_read_e4m3_bc keeps its deliberate constraint narrowing, above).
+TWIN_OF = {"hc_read_e4m3_general_bc": "hc_read_e4m3"}
+
+
+def twin_name(name):
+    return TWIN_OF.get(name) or (name[:-3] if name.endswith("_bc") else name)
 CALLBACKS = ("tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces")
 
 
@@ -140,13 +147,13 @@ class ReferenceRows(unittest.TestCase):
         cls.ref_rows = {cls.ref.rad_kernel_at(i)[0].name.decode(): i for i in range(cls.ref.rad_kernel_count())}
 
     def test_rows_without_a_twin_are_exactly_the_listed_ones(self):
-        alone = {n for n in self.bc_rows if (n[:-3] if n.endswith("_bc") else n) not in self.ref_rows}
+        alone = {n for n in self.bc_rows if twin_name(n) not in self.ref_rows}
         self.assertEqual(alone, NO_TWIN)
 
     def test_every_twin_pair_is_equal_except_the_listed_deviations(self):
         found = {}
         for name, i in self.bc_rows.items():
-            twin = name[:-3] if name.endswith("_bc") else name
+            twin = twin_name(name)
             if twin not in self.ref_rows:
                 continue
             a, b = describe(self.bc, i), describe(self.ref, self.ref_rows[twin])
