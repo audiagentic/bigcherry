@@ -3914,7 +3914,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         draft_request.manifest_name = draft.filename().string();
         if (!handoff.empty()) {
             draft_request.options.sets.insert(draft_request.options.sets.end(), {"handoff.shm=" + handoff});
-            if (!round_values.at("handoff").value("histogram", std::string{}).empty()) {
+            const auto requested_histogram = round_values.at("handoff").value("histogram", std::string{});
+            if (!requested_histogram.empty() && requested_histogram != "off") {
                 const fs::path histogram = fs::absolute(run_dir) / ("histogram-measuring-" + attempt_id);
                 draft_request.options.sets.push_back("handoff.histogram=" + Json(histogram.string()).dump());
             }

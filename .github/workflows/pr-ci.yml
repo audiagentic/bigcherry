@@ -206,6 +206,9 @@ jobs:
           tools/tests/release/libr4d_rows.py
           tools/tests/release/libr3_row_disposition.py
           tools/tests/release/test_libr3_row_disposition.py
+          tools/tests/release/test_libr3_selection_coverage.py
+          tools/tests/release/shipped_graph_selections.py
+          tools/tests/release/fixtures/shipped_graph_selections.json
           tools/tests/release/fixtures/libr3_row_disposition.json
           docs/design/radiance-libr3-row-disposition.md
           tools/tests/release/run_libr3d_bc_built_plugin_tests.py
@@ -221,6 +224,8 @@ jobs:
           tools/tests/release/test_kv_store_rows_in_libr3d_bc.py
           tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py
           tools/tests/release/test_collective_rows_in_libr3d_bc.py
+          tools/tests/release/test_hc_rows_in_libr3d_bc.py
+          tools/tests/release/test_hc_rows_built.py
           tools/tests/release/test_moe_bf16_rows_in_libr3d_bc.py
           tools/tests/release/test_libr4d_rows_chain_names.py
           tools/tests/release/test_attn_prefill_in_libr3d_bc.py
@@ -238,6 +243,7 @@ jobs:
           tools/tests/release/fixtures/libr4d_kv_store_rows.json
           tools/tests/release/fixtures/libr4d_fused_quant_rows.json
           tools/tests/release/fixtures/libr4d_collective_rows.json
+          tools/tests/release/fixtures/libr4d_hc_rows.json
           tools/tests/release/fixtures/libr4d_moe_bf16_rows.json
           tools/tests/release/fixtures/libr4d_attn_prefill_rows.json
           tools/tests/release/fixtures/libr4d_moe_iqr_rows.json

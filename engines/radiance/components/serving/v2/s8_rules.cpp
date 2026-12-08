@@ -415,10 +415,13 @@ Result<S8Resolution> resolve_s8(const S8Measured &m,
     if (telemetry_on)
       calibrated("/spec/handoff/telemetry/period_s",
                  "handoff.histogram_period_s", Lifecycle::kLive);
-    else
-      derived("/spec/handoff/telemetry/period_s",
-              "histogram disabled by explicit input",
-              {"/spec/handoff/telemetry/histogram_file"});
+    else {
+      constexpr const char* path = "/spec/handoff/telemetry/period_s";
+      out.provenance_by_path.emplace(
+          path, ProvenanceRecord{Origin::kDerived, "histogram disabled by explicit input",
+                                 class_of(path), Lifecycle::kLive, Confidence::kExact,
+                                 {"/spec/handoff/telemetry/histogram_file"}});
+    }
     if (m.live_policy_requested)
       calibrated("/spec/handoff/placement/live_policy_state/cadence_ns",
                  "handoff.live_cadence_ns", Lifecycle::kStartupOnly);

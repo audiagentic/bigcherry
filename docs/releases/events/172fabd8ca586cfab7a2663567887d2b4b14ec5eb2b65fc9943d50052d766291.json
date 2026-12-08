@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261207_111436_normalize-histogram-off-in-wri_3700",
+  "files": [
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.cpp",
+    "engines/radiance/components/serving/v2/s8_rules_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Normalize histogram off in writer and measurement, preserve live policy provenance.",
+  "timestamp-utc": "2026-12-07T11:14:36.282540Z",
+  "user-summary-candidate": "Normalize histogram off in writer and measurement, preserve live policy provenance."
+}

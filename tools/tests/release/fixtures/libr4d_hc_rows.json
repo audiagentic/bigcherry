@@ -1,0 +1,483 @@
+{
+ "rows": {
+  "hc_enter_bf16": {
+   "name": "hc_enter_bf16",
+   "op": "hc_enter",
+   "family": "norm",
+   "computes": "hc identical copies of x into the wide residual stream",
+   "shape": "any M, any n, hc 2..8",
+   "dtypes": "bf16 in and out",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_GE",
+     "2",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_LE",
+     "8",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "5",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_hc_enter",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_hc_enter",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "hc_write_bf16": {
+   "name": "hc_write_bf16",
+   "op": "hc_write",
+   "family": "norm",
+   "computes": "h[s] += inj[s] * y, in place on the unnormed stream",
+   "shape": "any M, any n, hc 2..8",
+   "dtypes": "bf16 throughout",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_GE",
+     "2",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_LE",
+     "8",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "5",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_hc_write",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_hc_write",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "mtp_enter_e4m3": {
+   "name": "mtp_enter_e4m3",
+   "op": "mtp_enter",
+   "family": "norm",
+   "computes": "the MTP head's entry with fc_hidden and fc_embedding stored as E4M3 rows: half the bytes of the two square matrices every draft round reads",
+   "shape": "any M, n a multiple of 128 up to 5734, hc 2..4",
+   "dtypes": "bf16 activations, E4M3 fc rows with f32 128-column group scales in each row's tail, f32 gains",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_DIV",
+     "128",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_LE",
+     "5734",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_GE",
+     "2",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_LE",
+     "4",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "fc",
+     "RAD_C_IN",
+     "0",
+     "e4m3"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_mtp_enter",
+   "scratch": "r4d_rad_mtp_enter_scratch",
+   "layout": "r4d_rad_layout_mtp_e4m3",
+   "relayout": "r4d_rad_relayout_mtp_e4m3",
+   "opd_shape": "r4d_shape_mtp_enter",
+   "unrelayout": "r4d_rad_unrelayout_mtp_e4m3",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "hc_read_bf16": {
+   "name": "hc_read_bf16",
+   "op": "hc_read",
+   "family": "norm",
+   "computes": "grouped rmsnorm, the low-rank read gate, the stream mean, the per-branch write gains and the fp8 twin of the block input -- in two launches",
+   "shape": "any M; n a multiple of 128 and at most 7552; hc 2..4; any lowrank; group 0 or 128",
+   "dtypes": "bf16 stream and mixing matrices, f32 gain, bf16 out, E4M3 + f32 scale for the optional twin",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_DIV",
+     "128",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_LE",
+     "7552",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_GE",
+     "2",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_LE",
+     "4",
+     "0"
+    ],
+    [
+     "lowrank",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_LE",
+     "128",
+     "0"
+    ],
+    [
+     "inject",
+     "RAD_C_LE",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "mix",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "10",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_hc_read",
+   "scratch": "r4d_rad_hc_read_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_hc_read",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "hc_write_read_e4m3": {
+   "name": "hc_write_read_e4m3",
+   "op": "hc_write_read",
+   "family": "norm",
+   "computes": "the previous connection's hc_write folded into hc_read_e4m3's first launch: one launch fewer a connection at decode",
+   "shape": "any M; n a multiple of 512 and at most 7552; hc 2..4; lowrank a multiple of 64 up to 512; group 0 or 128",
+   "dtypes": "as hc_read_e4m3, plus bf16 inj_prev",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_DIV",
+     "512",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_LE",
+     "7552",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_GE",
+     "2",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_LE",
+     "4",
+     "0"
+    ],
+    [
+     "lowrank",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "lowrank",
+     "RAD_C_LE",
+     "512",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_LE",
+     "128",
+     "0"
+    ],
+    [
+     "inject",
+     "RAD_C_LE",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "mix",
+     "RAD_C_IN",
+     "0",
+     "e4m3"
+    ]
+   ],
+   "n_constraints": "11",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_hc_write_read",
+   "scratch": "r4d_rad_hc_read_scratch",
+   "layout": "r4d_rad_layout_hc_e4m3",
+   "relayout": "r4d_rad_relayout_hc_e4m3",
+   "opd_shape": "r4d_shape_hc_write_read",
+   "unrelayout": "r4d_rad_unrelayout_hc_e4m3",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "hc_read_e4m3": {
+   "name": "hc_read_e4m3",
+   "op": "hc_read",
+   "family": "norm",
+   "computes": "hc_read with the two mixing matrices stored as E4M3 rows -- half their bytes, the largest weight stream a decode step reads after the experts -- in the same two launches",
+   "shape": "any M; n a multiple of 512 and at most 7552; hc 2..4; lowrank a multiple of 64 up to 512; group 0 or 128",
+   "dtypes": "bf16 stream, E4M3 mixing matrices with f32 scales in each row (128-column groups for mix_down, a quarter row for mix_up), f32 gain, bf16 out, E4M3 + f32 scale for the twin",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_DIV",
+     "512",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_LE",
+     "7552",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_GE",
+     "2",
+     "0"
+    ],
+    [
+     "hc",
+     "RAD_C_LE",
+     "4",
+     "0"
+    ],
+    [
+     "lowrank",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "lowrank",
+     "RAD_C_LE",
+     "512",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_LE",
+     "128",
+     "0"
+    ],
+    [
+     "inject",
+     "RAD_C_LE",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ],
+    [
+     "mix",
+     "RAD_C_IN",
+     "0",
+     "e4m3"
+    ]
+   ],
+   "n_constraints": "11",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_hc_read",
+   "scratch": "r4d_rad_hc_read_scratch",
+   "layout": "r4d_rad_layout_hc_e4m3",
+   "relayout": "r4d_rad_relayout_hc_e4m3",
+   "opd_shape": "r4d_shape_hc_read",
+   "unrelayout": "r4d_rad_unrelayout_hc_e4m3",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  }
+ },
+ "priority_values": {
+  "R4D_PRIO_ONLY": 50
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "hc_enter_bf16",
+  "mtp_enter_e4m3",
+  "hc_read_e4m3"
+ ]
+}

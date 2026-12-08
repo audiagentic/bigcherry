@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.0.9](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.8...bc-radiance-2060.0.9) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** admit configured helper small-lane classes ([#2441](https://github.com/audiagentic/bigcherry/issues/2441)) ([bc0eae5](https://github.com/audiagentic/bigcherry/commit/bc0eae576a190d180677e849e8dae2d8f09aeadf))
+
 ## [2060.0.8](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.7...bc-radiance-2060.0.8) (2026-12-08)
 
 
