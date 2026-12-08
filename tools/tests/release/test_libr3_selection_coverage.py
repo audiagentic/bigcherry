@@ -20,6 +20,7 @@ SO = os.environ.get("BC_LIBR3D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 RAD_C_EQ, RAD_C_LE, RAD_C_GE, RAD_C_DIV, RAD_C_IN = range(5)
 DOMAIN_DEVICE = 0
+HELPERS = Path(__file__).parent / "fixtures" / "shipped_helper_selections.json"
 
 
 class Constraint(ctypes.Structure):
@@ -49,12 +50,23 @@ def geometry_params(text):
     return dict(p.split("=", 1) for p in text.split() if "=" in p)
 
 
+def span_ends(band, constraints):
+    """The two ends of a band's span to check. An element count only takes values the shape allows, so the ends of a `numel` band are the first and last multiple of the
+    row's divisor inside it ('numel <= 8192' starts at 64 for a row that needs numel % 64 == 0, not at 1); a band with no such multiple keeps its ends and fails."""
+    lo, hi = band["lo"], band["hi"]
+    if band["var"] == "numel":
+        for key, op, ival, _ in constraints:
+            if key == "numel" and op == RAD_C_DIV and ival and -(-lo // ival) * ival <= hi:
+                lo, hi = -(-lo // ival) * ival, hi // ival * ival
+    return {lo, hi}
+
+
 def covering_rows(rows, band):
     out = []
     for name, op, constraints in rows:
         if op != band["op"]:
             continue
-        for m in {band["lo"], band["hi"]}:
+        for m in span_ends(band, constraints):
             params = dict(geometry_params(band["geometry"]), **{band["var"]: str(m)})
             if not all(holds(c, params) for c in constraints):
                 break
@@ -99,6 +111,20 @@ class SelectionCoverage(unittest.TestCase):
                 self.assertIn(b["kernel"], self.table, f"{config}: libr3 selects {b['kernel']}, which the disposition table does not list")
                 self.assertNotEqual(self.table[b["kernel"]][0], "dropped", f"{config}: {b['kernel']} is selected ({b['op']} {b['span']}) but dropped")
 
+    def test_helper_selections_are_never_dropped(self):
+        helpers = json.loads(HELPERS.read_text(encoding="utf-8"))
+        self.assertTrue(helpers)
+        for config, names in helpers.items():
+            self.assertTrue(names, config)
+            for n in names:
+                self.assertEqual(self.table[n][0], "moved", f"{config}: the helper asks libr3 for {n}")
+
+    def test_numel_band_ends_follow_the_divisor(self):
+        band = {"var": "numel", "lo": 1, "hi": 8192}
+        self.assertEqual(span_ends(band, [("numel", RAD_C_DIV, 64, "")]), {64, 8192})
+        self.assertEqual(span_ends(dict(band, hi=32), [("numel", RAD_C_DIV, 64, "")]), {1, 32})
+        self.assertEqual(span_ends(dict(band, var="M"), [("M", RAD_C_DIV, 64, "")]), {1, 8192})
+
     def test_span_parser(self):
         self.assertEqual(sel.span_bounds("M <= 8"), ("M", 1, 8))
         self.assertEqual(sel.span_bounds("q_len in (8, 12]"), ("q_len", 9, 12))
@@ -138,6 +164,12 @@ class BuiltCoverage(unittest.TestCase):
                 if state not in ("planned", "host-pending"):
                     bad.append(f"{config}: {b['op']} {b['geometry']} {b['span']} -> libr3's {b['kernel']} (table: {state}) has no covering libr3d-bc row")
         self.assertEqual(bad, [], "\n".join(bad))
+
+    def test_every_helper_selection_is_registered(self):
+        names = {r[0] for r in self.rows}
+        for config, wanted in json.loads(HELPERS.read_text(encoding="utf-8")).items():
+            for n in wanted:
+                self.assertTrue(n in names or f"{n}_bc" in names, f"{config}: the helper asks for {n}")
 
     def test_a_moved_row_is_covered_wherever_a_graph_selects_it(self):
         """The reverse reading of the same data: `moved` is only true if no selected band of that row is left uncovered."""
