@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.8.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.1...bc-radiance-2060.8.2) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** prune remote MoE operators from local-only layers; restore Qwen4's int8 MoE rows ([#2511](https://github.com/audiagentic/bigcherry/issues/2511)) ([8ea046e](https://github.com/audiagentic/bigcherry/commit/8ea046e104978d11e62a9fd38bb10dd8450570b4))
+
 ## [2060.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.0...bc-radiance-2060.8.1) (2026-12-08)
 
 
