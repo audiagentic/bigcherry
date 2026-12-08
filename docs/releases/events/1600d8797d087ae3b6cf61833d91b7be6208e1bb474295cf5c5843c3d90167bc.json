@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261207_111437_offline-placement-proxy-and-ro_9568",
+  "files": [
+    "tools/lab/radiance/qwen4-multigpu/layer_placement.py",
+    "tools/lab/radiance/qwen4-multigpu/route_capped_placement.py",
+    "tools/tests/lab/test_qwen4_layer_placement.py",
+    "tools/tests/lab/test_qwen4_route_capped_placement.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Offline placement proxy and route-capped screen with deterministic tests; no serving dependency.",
+  "timestamp-utc": "2026-12-07T11:14:37.394197Z",
+  "user-summary-candidate": "Offline placement proxy and route-capped screen with deterministic tests; no serving dependency."
+}
