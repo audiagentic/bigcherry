@@ -1,0 +1,29 @@
+# RCS29 collectives: the seven host-mailbox collective rows move into libr3d-bc
+
+Rows (libr4d derives each `_host` row from its peer-to-peer row at load, `host_twins()` in `r4d_rows.cpp`; this host has no peer-to-peer link, so these are the collective rows every served multi-card layout selects):
+`ar_gather_2rank_host`, `ar_oneshot_2rank_exact_host`, `ar_oneshot_2rank_wht6_host`, `ar_oneshot_2rank_wht6_lane_host`, `ar_rmsnorm_had_quant_iq8r_host`, `ar_hc_write_host`, `ar_gather_hc_write_host`
+(libr3d-bc names: the same with `_bc`). The 65 collective rows of other wire forms and rank counts stay dropped (`collective-unreached`).
+
+## Class A: device assembly identical
+
+Per kernel symbol (`tools/lab/radiance/unit_asm_compare.py`, libr3's build of the unit against this plugin's build, gfx1100), the six units:
+
+| unit | result |
+|---|---|
+| `r4d_ar_entry` | identical (whole unit) |
+| `r4d_ar_gather_2rank` | 1 of 1 kernel symbols identical |
+| `r4d_ar_oneshot_2rank_exact` | 28 of 28 identical |
+| `r4d_ar_oneshot_2rank_wht6` | identical (whole unit) |
+| `r4d_ar_ln_had_quant_i8` | identical (whole unit) |
+| `r4d_ar_oneshot_Nrank_exact` (only `r4d_ar_wide_dims` is used; its rows stay unregistered) | identical (whole unit) |
+
+The two units that differ at whole-unit level differ only in the section directives of the functions (this plugin compiles with `-ffunction-sections`) and in the trailing `gpr_maximums` metadata, not in any kernel body.
+Two things made the compare possible: the `s_wait_storecnt` -> `s_waitcnt_vscnt` rule that libr3 carries (one textual rule in this plugin's `rewrites.txt`, replacing the one-line block of the fused quantiser unit that held the same rule), and `BC_LIBR3_NATIVE`, which libr3 defines target-wide and the rendezvous code reads (`bc_engine_settings.h`). `unit_asm_compare.py`'s per-symbol reader accepted only `.globl` lines with a trailing comment; it now also accepts the plain form (a pattern that matched nothing was reported, not hidden).
+
+## What is pinned
+
+`tools/tests/release/test_collective_rows_in_libr3d_bc.py`: the owned table against libr4d's derived twins field by field (mutation-checked for each field class), the derivation rule's own text in the pinned source, the init map, both tunable tables (`tAr`, `tArLane`), concurrent / chain / collective answers (also in the built plugin), the unit list, the rewrite rule, and the single-form `s_wait_storecnt` guard on the units and headers. The libr3 reference compare lists no deviation for any of the seven rows (libr3 selection, constraints, priority, chain, concurrent and collective answers equal).
+
+## Not covered by this slice
+
+The served check (a tp2 Qwen4 start through the plugin, then the S13 rehearsals of the 27B and Flash-Next layouts) runs with the S13 candidate build. The 3-, 4- and 8-rank rows are not moved: no shipped config selects them today, except that the 27B tp3 configs may (the S13 audit decides; see RCS29.md).

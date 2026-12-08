@@ -4,8 +4,8 @@ Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
 `python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
 row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
 
-libr3 registers 591 rows. Every one is exactly one of: moved (106), planned (5),
-host-pending (7) or dropped (473).
+libr3 registers 591 rows. Every one is exactly one of: moved (113), planned (5),
+host-pending (0) or dropped (473).
 
 - **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.
 - **planned**: a graphed configuration selects it; the named slice moves it. The three graphs are `qwen4-tp2-xtx-iq4r`, `qwen27b-tp3-q8`, `flashnext-tp2xtx`.
@@ -24,15 +24,9 @@ component (`engines/radiance/components/libr3`), find the row by name in the lib
 into libr3d-bc the way the moved rows were moved (class A: the shim and prelude carry it, no source fork; class B only
 for a statement rewrite). Add the row to `EXPECTED_ROWS` and to this table as moved in the same change.
 
-## host-pending: collective-reached
-
-host collective row a graphed config selects; moves with the collectives slice. 7 rows.
-
-`ar_gather_2rank_host`, `ar_gather_hc_write_host`, `ar_hc_write_host`, `ar_oneshot_2rank_exact_host`, `ar_oneshot_2rank_wht6_host`, `ar_oneshot_2rank_wht6_lane_host`, `ar_rmsnorm_had_quant_iq8r_host`
-
 ## moved: moved
 
-moved into libr3d-bc (its twin is a libr3d-bc row). 106 rows.
+moved into libr3d-bc (its twin is a libr3d-bc row). 113 rows.
 
 ## planned: S12
 
