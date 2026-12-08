@@ -23,10 +23,6 @@ def twin(name):
     return name[:-3] if name.endswith("_bc") else name
 
 
-# libr3 rows that have a libr3d-bc twin but whose twin does not cover a graphed band (hc_read_e4m3_bc needs inject 1; Qwen4's last hc_read has inject 0): planned, S12.
-TWIN_LEAVES_BAND_UNCOVERED = {"hc_read_e4m3"}
-
-
 class Disposition(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -61,8 +57,6 @@ class Disposition(unittest.TestCase):
     def test_moved_is_exactly_the_rows_with_a_libr3d_bc_twin(self):
         twins = {TWIN_OF.get(n) or twin(n) for n in EXPECTED_ROWS if n not in NO_TWIN}
         moved = {n for n, (state, _) in self.rows.items() if state == "moved"}
-        # a twin whose constraints leave out a band a graph selects from libr3 is not that row moved (test_libr3_selection_coverage): it stays planned
-        moved |= TWIN_LEAVES_BAND_UNCOVERED
         self.assertEqual(sorted(twins - set(self.rows)), [], "a libr3d-bc row whose libr3 twin the table does not list")
         self.assertEqual(sorted(moved ^ twins), [], "moved rows and libr3d-bc twins differ: move the row's entry with the row")
 
