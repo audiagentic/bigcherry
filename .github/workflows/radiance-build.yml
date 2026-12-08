@@ -88,6 +88,7 @@ on:
       - 'tools/tests/release/test_dense_gdn_built_hooks.py'
       - 'tools/tests/release/test_kv_store_rows_in_libr3d_bc.py'
       - 'tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py'
+      - 'tools/tests/release/test_helper_config_exports_in_libr3d_bc.py'
       - 'tools/tests/release/test_collective_rows_in_libr3d_bc.py'
       - 'tools/tests/release/test_hc_rows_in_libr3d_bc.py'
       - 'tools/tests/release/test_hc_rows_built.py'
