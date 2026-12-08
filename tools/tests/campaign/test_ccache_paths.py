@@ -211,6 +211,37 @@ class StableSlotTests(unittest.TestCase):
 
 
 class LauncherTokenTests(unittest.TestCase):
+    def test_the_declared_cap_is_applied_to_a_cache_the_driver_places_and_never_to_one_the_environment_names(self) -> None:
+        if not shutil.which("ccache"):
+            self.skipTest("ccache is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "work"
+            (work / "src").mkdir(parents=True)
+            (work / "bld").mkdir()
+            saved = os.environ.pop("CCACHE_DIR", None)
+            try:
+                with ccache_paths.stable_paths(work, work / "src", work / "bld", max_size="7G"):
+                    self.assertEqual(os.environ["CCACHE_DIR"], str(work / ".ccache"))
+                conf = (work / ".ccache" / "ccache.conf").read_text()
+                self.assertIn("max_size = 7G", conf)
+                named = Path(tmp) / "named"
+                os.environ["CCACHE_DIR"] = str(named)
+                with ccache_paths.stable_paths(work, work / "src", work / "bld", max_size="9G"):
+                    pass
+                self.assertFalse((named / "ccache.conf").exists())
+            finally:
+                os.environ.pop("CCACHE_DIR", None)
+                if saved is not None:
+                    os.environ["CCACHE_DIR"] = saved
+
+    def test_the_engine_declares_a_valid_cap(self) -> None:
+        from bigcherry.core import engines, paths
+        self.assertEqual(engines.load(paths.REPO_ROOT, engines.RADIANCE).ccache_max_size, "20G")
+        self.assertEqual(engines._ccache_size("", "x"), "")
+        for bad in ("20", "0G", "G", "20 G", 20):
+            with self.assertRaises(engines.EngineError):
+                engines._ccache_size(bad, "x")
+
     def test_the_token_resolves_to_the_script_and_other_values_are_unchanged(self) -> None:
         resolved = campaign_build.resolve_launcher(campaign_build.CCACHE_LAUNCHER_TOKEN)
         self.assertEqual(Path(resolved), LAUNCHER)
