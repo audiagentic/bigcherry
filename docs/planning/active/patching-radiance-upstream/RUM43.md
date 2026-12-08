@@ -64,9 +64,14 @@ Cause named by the #2413 numbers (probe q1,q2,q3, 2026-12-08 AEDT, lane build of
 
 Correction: GPT's source reading (rounding / historical free vs required) was incomplete: the probe shows a race with the previous stop's VRAM release, which a required-allocation threshold would also refuse. Slice 2 = the stop owns the release (owner choice (a)); the threshold change (slice 3) stays optional. Existing mechanism to reuse: serving/helper_vram.{h,cpp} snapshot() (pre-start used bytes plus observed idle noise per BDF) and await_release() (timeout = hooks.helper_stop_timeout = timing.stop_grace, default 60 s), today used only for measuring helpers (session.cpp release_measuring_helpers); the main engine teardown (session.cpp ~1610-1680, reply_stop_clients) does not wait for the cards.
 
+
+
+Slice 2 = PR #2417 (stop owns the release). Probe: 27B tp3 q8, 3 consecutive starts: old refused starts 2 and 3 (rank 1 live 792 and 13266 MiB vs stored 24340), new reused both; stop latency +1-2 s. Launchers: tools/lab/radiance/lab-window.sh and fn-profile.sh end a session with `bc-serve stop` (covered: they get the wait); recall2.py and archive scripts not checked individually; nothing found that kills the engine directly (no pkill, no by-name signals in the two live lab drivers). Slice 3 (threshold vs the plan's required allocation) stays optional.
+
 ## Change Log
 
 - 2026-12-07T23:00:12.685094+00:00 (created-by): Created by bigcherry-2
 - 2026-12-07T23:10:45.178970+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T23:30:00.856721+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T23:30:48.788394+00:00 (updated-by): Updated: section:notes
+- 2026-12-08T00:15:51.836281+00:00 (updated-by): Updated: section:notes
