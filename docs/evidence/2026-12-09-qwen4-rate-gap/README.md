@@ -261,14 +261,9 @@ these candidates and helper wait time is supported without a
 matched per-op step trace. The single-DSO canary regression must
 be fixed before timing the pruning-ON path.
 
-## Outcome
-
-The owner-map graph pruning tried here gave a wrong canary answer with only libr3moe swapped, so its code was removed. The libr3d-bc int8 MoE rows stay.
-
-
 ## Corrected follow-up, 9 December 2026: measured cause and parity-safe graph-pruning fix
 
-This section supersedes the preceding Outcome (the earlier incomplete pruning attempt was reverted because it corrupted the startup canary). In code commit aac42379a, the native prequeue plus opt-in owner-map graph pruning was restored and the missing per-layer HyperConn reducing-write contract fixed. The full managed experimental build passed, plan f267a8a3a01aed5fd3e2726c2c2258fd. The shipped managed kernels use libr3d-bc exclusively for the formerly retired libr3 rows; there is no retired libr3 in the managed runs.
+The earlier incomplete pruning attempt was reverted because it corrupted the startup canary. In code commit aac42379a, the native prequeue plus opt-in owner-map graph pruning was restored and the missing per-layer HyperConn reducing-write contract fixed. The full managed experimental build passed, plan f267a8a3a01aed5fd3e2726c2c2258fd. The shipped managed kernels use libr3d-bc exclusively for the formerly retired libr3 rows; there is no retired libr3 in the managed runs.
 
 ### Measured root cause
 
@@ -305,3 +300,7 @@ Order: M1 (unpruned managed), F1 (fully rebuilt pruned managed), F2 (same fully 
 The patch regression test compiles and executes the actual composed C++ HyperConn and remote policy predicates at both fused and unfused token counts, guarding the local-only reducing write that the earlier port dropped. Eight rad0002 patch tests, the compiled r3_layer_map_wait_test, two combined Qwen4 experiment tests, three environment-settings tests and repository patch-lint all passed (existing unrelated anchor warnings). Exact structured per-run measurements without host paths are in measurements-gap-fix.json.
 
 Retain owner-map graph pruning as an explicitly opt-in, default-OFF experimental managed recipe. The measured performance gap has been closed with exact output parity; this does not itself imply production promotion.
+
+## Outcome
+
+Graph pruning with the per-layer HyperConn flag closes the gap: 200.16 tok/s against 177.39 unpruned (two runs each), identical output. It stays opt-in, default off.
