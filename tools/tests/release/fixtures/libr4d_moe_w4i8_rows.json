@@ -141,6 +141,148 @@
    "unrelayout": "r4d_rad_unrelayout_moe_w4_mod4",
    "replaces": "nullptr",
    "capabilities": "0"
+  },
+  "moe_gemm_i8a8": {
+   "name": "moe_gemm_i8a8",
+   "op": "moe_gemm_q",
+   "family": "moe",
+   "computes": "the grouped routed-expert GEMM at int8 codes on both sides, with the iu8 WMMA: a 128-K block's int32 sums folded to f32 at its end under the weight's scale per row",
+   "shape": "N a multiple of 64, K a multiple of 128, group 128; the down projection's 256-column tile where every class is whole ones",
+   "dtypes": "i8 activation with an f32 scale per (row, 128 of K), i8 weight row-major with a bf16 scale per (row, 128 of K), bf16 out. dtype i8a8h: the weight rotated by a 128-wide Hadamard along K, the 1/128 in its scale, against had_quant_act_i8g's activation",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "GE",
+     "M",
+     "1"
+    ],
+    [
+     "DIV",
+     "N",
+     "64"
+    ],
+    [
+     "DIV",
+     "K",
+     "128"
+    ],
+    [
+     "GE",
+     "n_expert",
+     "1"
+    ],
+    [
+     "LE",
+     "n_expert",
+     "65536"
+    ],
+    [
+     "GE",
+     "top_k",
+     "1"
+    ],
+    [
+     "EQ",
+     "group",
+     "128"
+    ],
+    [
+     "IN",
+     "dtype",
+     "i8a8 i8a8h"
+    ],
+    [
+     "IN",
+     "a_group",
+     "128 256"
+    ]
+   ],
+   "n_constraints": 9,
+   "tunables": "nullptr",
+   "n_tunables": "0",
+   "tune_valid": "nullptr",
+   "init": "nullptr",
+   "fini": "nullptr",
+   "launch": "r4d_rad_moe_gemm_i8a8",
+   "scratch": "r4d_rad_moe_gemm_q_scratch",
+   "layout": "r4d_rad_layout_moe_i8",
+   "relayout": "nullptr",
+   "opd_shape": "r4d_shape_moe_gemm_i8",
+   "unrelayout": "nullptr",
+   "replaces": "nullptr",
+   "capabilities": "0"
+  },
+  "moe_gemm_i8a8_mod4": {
+   "name": "moe_gemm_i8a8_mod4",
+   "op": "moe_gemm_q_mod4",
+   "family": "moe",
+   "computes": "moe_gemm_i8a8 over four classes of experts by number mod 4: the same kernel, each run reading its class's table",
+   "shape": "as moe_gemm_i8a8, every class",
+   "dtypes": "as moe_gemm_i8a8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "GE",
+     "M",
+     "1"
+    ],
+    [
+     "DIV",
+     "N",
+     "64"
+    ],
+    [
+     "DIV",
+     "K",
+     "128"
+    ],
+    [
+     "GE",
+     "n_expert",
+     "1"
+    ],
+    [
+     "LE",
+     "n_expert",
+     "65536"
+    ],
+    [
+     "GE",
+     "top_k",
+     "1"
+    ],
+    [
+     "EQ",
+     "group",
+     "128"
+    ],
+    [
+     "IN",
+     "dtype",
+     "i8a8 i8a8h"
+    ],
+    [
+     "IN",
+     "a_group",
+     "128 256"
+    ]
+   ],
+   "n_constraints": 9,
+   "tunables": "nullptr",
+   "n_tunables": "0",
+   "tune_valid": "nullptr",
+   "init": "nullptr",
+   "fini": "nullptr",
+   "launch": "r4d_rad_moe_gemm_i8a8_mod4",
+   "scratch": "r4d_rad_moe_gemm_q_scratch",
+   "layout": "r4d_rad_layout_moe_i8_mod4",
+   "relayout": "nullptr",
+   "opd_shape": "r4d_shape_moe_gemm_i8_mod4",
+   "unrelayout": "nullptr",
+   "replaces": "nullptr",
+   "capabilities": "0"
   }
  },
  "stateful_prefixes": [
@@ -160,6 +302,8 @@
  ],
  "chained": [
   "moe_gemm_w4a8i8",
-  "moe_gemm_w4a8i8_mod4"
+  "moe_gemm_w4a8i8_mod4",
+  "moe_gemm_i8a8",
+  "moe_gemm_i8a8_mod4"
  ]
 }

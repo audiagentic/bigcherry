@@ -1,0 +1,55 @@
+{
+  "build_succeeded": true,
+  "candidate_runs": [
+    {
+      "composition": "scratch hybrid with prior managed helper and kernels",
+      "result": "engine exited during health gate; no throughput"
+    },
+    {
+      "composition": "complete managed candidate build",
+      "result": "missing baseline libr3; 80 reference-only ops refused during startup"
+    },
+    {
+      "composition": "scratch complete candidate plus prior libr3 library",
+      "result": "failed Paris start canary; incorrect repeated output; no throughput"
+    }
+  ],
+  "decode_gap_ms_step": 1.6715,
+  "experiment": "qwen4-native-prequeue-graph-prune",
+  "per_op_profile_available": false,
+  "qualified_ab": false,
+  "rcs29_migration": {
+    "abba_qualified": false,
+    "card_free_upstream_row_tests_passed": 9,
+    "historical_retired_row": "moe_gemm_i8a8",
+    "kernel_order": "libbciqr,libr3d-bc,libr3moe,libref",
+    "kernel_row_commit": "747e71038",
+    "merged_main": "4059f253d",
+    "new_rows": [
+      "moe_gemm_i8a8_bc",
+      "moe_gemm_i8a8_mod4_bc"
+    ],
+    "prune_off_build_plan": "2dae7b6d4c97ea13c84a73e8a7371629",
+    "prune_off_decode_ms_per_step": 14.8785,
+    "prune_off_decode_tps": 177.604,
+    "prune_off_graph_nodes": 2231,
+    "prune_off_ids_identical": true,
+    "prune_off_missing_bands": 0,
+    "prune_off_prefill_ms": 129.568,
+    "prune_off_selected_migrated_i8a8_bands": 80,
+    "prune_off_top20_ids_and_logprobs_identical": true,
+    "prune_on_build_plan": "76fb12e6a7493065e11b3ea62ba81ea2",
+    "prune_on_declared_graph_nodes": 2091,
+    "prune_on_qualifies_for_timing": false,
+    "prune_on_remote_graph_layers": 5,
+    "prune_on_single_plugin_same_base_canary": "failed: repeated Explains instead of Paris",
+    "prune_on_start_canary": "failed: repeated Explains instead of Paris",
+    "qualifies_for_timing": false,
+    "qwen4_arm_generator_tests_passed": 2,
+    "remaining_gap_ms_step_without_pruning": 1.6809,
+    "retired_libr3_selected_bands": 80,
+    "single_plugin_only_diff_verified_by_graph": true
+  },
+  "schema": 1,
+  "static_layer_gate": "5 of 40 remote layers; 20 mailbox graph selections"
+}

@@ -141,7 +141,11 @@ def extract_r4d(src, rows):
                 break
         assert body is not None, name
         a = split_top(body)
-        assert len(a) == 14, (name, len(a))
+        # ROW_DEV_NOTUNE may omit the final unrelayout member: the ABI
+        # aggregate zero-initializes it (e.g. moe_gemm_i8a8).
+        assert len(a) in (13, 14), (name, len(a))
+        if len(a) == 13:
+            a.append("nullptr")
         nm, op, fam, comp, shp, dt, prio, cons = a[:8]
         launch, scratch, layout, relayout, opd, unrelayout = a[8:]
         v = [_literal(x, consts) for x in (nm, op, fam, comp, shp, dt)] + ["RAD_DOMAIN_DEVICE", prio, cons, None, "nullptr", "0", "nullptr", "nullptr", "nullptr",

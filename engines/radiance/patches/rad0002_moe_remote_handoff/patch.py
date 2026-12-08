@@ -105,6 +105,8 @@ typedef struct BcMoeRemotePlugin {
     /* The generation's never-reused serial: the engine puts it in every mailbox op it declares, and the op's init binds
      * to exactly this generation (not merely to a numeric group). */
     uint64_t owner;
+    /* Immutable per-layer graph admission: NULL means retain every layer. */
+    int (*layer_needed)(void* self, int layer);
 } BcMoeRemotePlugin;
 typedef int (*BcMoeRemoteOpenFn)(const BcMoeRemoteOpenArgs* args, BcMoeRemotePlugin* out);
 #define BC_MOE_REMOTE_OPEN_SYMBOL "bc_moe_remote_plugin_open"
@@ -131,6 +133,8 @@ BcMoeRemoteGeneration* bc_moe_remote_of_build(struct RadBuilder* b);
 /* Runtime step gate: remote transport's typed manifest max_rows (min is zero), captured when the generation opened. */
 int bc_moe_remote_wanted(const BcMoeRemoteGeneration* g, int64_t step_rows);
 int bc_moe_remote_wanted_upto(const BcMoeRemoteGeneration* g, int64_t max_step_rows);
+/* Graph-build only; unknown state conservatively preserves all mailbox ops. */
+int bc_moe_remote_layer_needed(const BcMoeRemoteGeneration* g, int layer);
 /* Diagnostics: always 0 unless the engine is built with BC_MOE_REMOTE_DIAG (patch rad0004). A production build
  * that finds R3_MOE_WORKER_SHADOW or R3_MOE_WORKER_MASK_ONLY set opens no generation and says so. */
 int bc_moe_remote_shadow(const BcMoeRemoteGeneration* g);
@@ -328,6 +332,10 @@ extern "C" int bc_moe_remote_wanted(const BcMoeRemoteGeneration* g, int64_t step
 
 extern "C" int bc_moe_remote_wanted_upto(const BcMoeRemoteGeneration* g, int64_t max_step_rows) {
     return g && g->open() && max_step_rows >= 0;
+}
+
+extern "C" int bc_moe_remote_layer_needed(const BcMoeRemoteGeneration* g, int layer) {
+    return g && g->open() && (!g->vt.layer_needed || g->vt.layer_needed(g->vt.self, layer));
 }
 
 extern "C" int bc_moe_remote_shadow(const BcMoeRemoteGeneration* g) {
@@ -719,8 +727,8 @@ inline bool bc_moe_remote_fuses(const Geom& g, int64_t T, int64_t gather_rows, i
 }
 /* HyperConn::takes_ar: the connection fed by a MoE gather source (top_k > 0) leaves the reduction to the block on a
  * handed-off step that does not fuse; attention and delta-net connections keep their fused writes. */
-inline bool bc_moe_remote_hc_open(int64_t moe_top_k, const Geom& g, int64_t T, int64_t gather_rows, int64_t gather_rows6) {
-    return moe_top_k > 0 && bc_moe_remote_wanted(g.bc_remote, T) && !bc_moe_remote_shadow(g.bc_remote) &&
+inline bool bc_moe_remote_hc_open(int64_t moe_top_k, bool bc_remote_layer, const Geom& g, int64_t T, int64_t gather_rows, int64_t gather_rows6) {
+    return moe_top_k > 0 && bc_remote_layer && bc_moe_remote_wanted(g.bc_remote, T) && !bc_moe_remote_shadow(g.bc_remote) &&
            !bc_moe_remote_fuses(g, T, gather_rows, gather_rows6);
 }
 
@@ -764,7 +772,7 @@ struct BcMoeRemote {
         const auto& g = m.g;
         const auto& w = m.w;
         gen = g.bc_remote;
-        if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
+        if (!bc_moe_remote_wanted_upto(gen, g.max_tok) || !bc_moe_remote_layer_needed(gen, layer)) return RAD_OK;
         const bool native_i8 = c.expert_i8 && c.expert_rot;
         aq = native_i8 ? m.gin_q : (c.expert_rot ? w.hr.q : w.h.q);
         as = native_i8 ? m.gin_s : (c.expert_rot ? w.hr.s : w.h.s);
@@ -827,7 +835,7 @@ struct BcMoeRemote {
         if (bc_moe_remote_layer_map(gen, g.rank, layer, (int)all, (int)c.expert_base, (int)ne, slot.data(), &expert) < 0)
             return RAD_E_UNSUPPORTED;
 
-        if (!bc_moe_remote_wanted_upto(gen, g.max_tok)) return RAD_OK;
+        if (!bc_moe_remote_wanted_upto(gen, g.max_tok) || !bc_moe_remote_layer_needed(gen, layer)) return RAD_OK;
         if (!publish && declare_publish(b, m, layer) < 0) return RAD_E_INVAL;
         add = RAD_OP(b, "moe_mailbox_add",
                      RAD_PARAMS(RAD_INT("owner", bc_moe_remote_owner(gen)), RAD_RANGE("M", 1, c.rows), RAD_INT("n", g.n_embd), RAD_INT("top_k", c.top_k),
@@ -1085,13 +1093,49 @@ PATCHES = (
                 rationale="The fp8 include is the unique architecture dependency line in this header.",
             ),
             Edit(
+                id="bc-remote-source-layer",
+                anchor=r"^        int64_t rows = 0;[^\n]*$",
+                text="\n        bool bc_remote_layer = true; /* false when the MoE block declares no remote mailbox */",
+                guard=r"bool bc_remote_layer = true;",
+                expect_matches=1,
+                rationale="The gather source must tell HyperConn whether this particular MoE layer declared a remote mailbox, or a locally served layer loses its reducing write when the global handoff is enabled.",
+            ),
+            Edit(
                 id="bc-remote-takes-ar",
                 anchor=r"^[ \t]*bool takes_ar\(int64_t T\) const \{ return ar_write\(T\) != 0; \}$",
                 mode="replace",
-                text="    bool takes_ar(int64_t T) const { return ar_write(T) != 0 && !bc_moe_remote_hc_open(gsrc.top_k, g, T, gather_rows, gather_rows6); }",
-                guard=r"!bc_moe_remote_hc_open\(gsrc\.top_k, g, T, gather_rows, gather_rows6\)",
+                text="    bool takes_ar(int64_t T) const { return ar_write(T) != 0 && !bc_moe_remote_hc_open(gsrc.top_k, gsrc.bc_remote_layer, g, T, gather_rows, gather_rows6); }",
+                guard=r"!bc_moe_remote_hc_open\(gsrc\.top_k, gsrc\.bc_remote_layer, g, T, gather_rows, gather_rows6\)",
                 expect_matches=1,
                 rationale="write() reaches the gather form through takes_gather() = takes_ar() && ..., and the reducing write through takes_ar(), so this one predicate closes both for a MoE-fed connection.",
+            ),
+        ),
+    ),
+    FilePatch(
+        path="arch/common/rad_block_mtp_hc.h",
+        description="Carry MTP source-layer mailbox declaration to HyperConn so a local layer keeps its reduction.",
+        edits=(
+            Edit(
+                id="bc-remote-mtp-layer",
+                anchor=r"^        gs\.rows   = mlp\.c\.rows;$",
+                text="\n        gs.bc_remote_layer = mlp.bc_remote.publish != 0;",
+                guard=r"gs\.bc_remote_layer = mlp\.bc_remote\.publish != 0;",
+                expect_matches=1,
+                rationale="The MTP block's declared remote path determines whether its HyperConn write can omit the reducing gather.",
+            ),
+        ),
+    ),
+    FilePatch(
+        path="arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
+        description="Carry trunk source-layer mailbox declaration to HyperConn so a local layer keeps its reduction.",
+        edits=(
+            Edit(
+                id="bc-remote-qwen4-layer",
+                anchor=r"^            gs\.rows   = lay\.mlp\.c\.rows;$",
+                text="\n            gs.bc_remote_layer = lay.mlp.bc_remote.publish != 0;",
+                guard=r"gs\.bc_remote_layer = lay\.mlp\.bc_remote\.publish != 0;",
+                expect_matches=1,
+                rationale="A graph-pruned local layer must retain HyperConn's fused gather/reduce instead of silently skipping its all-reduce.",
             ),
         ),
     ),
@@ -1476,6 +1520,7 @@ extern "C" BcMoeRemoteGeneration* bc_moe_remote_lookup(int) { return nullptr; }
 extern "C" BcMoeRemoteGeneration* bc_moe_remote_of_build(RadBuilder*) { return nullptr; }
 extern "C" int bc_moe_remote_wanted(const BcMoeRemoteGeneration*, int64_t) { return 0; }
 extern "C" int bc_moe_remote_wanted_upto(const BcMoeRemoteGeneration*, int64_t) { return 0; }
+extern "C" int bc_moe_remote_layer_needed(const BcMoeRemoteGeneration*, int) { return 0; }
 extern "C" uint64_t bc_moe_remote_owner(const BcMoeRemoteGeneration*) { return 0; }
 extern "C" int bc_moe_remote_shadow(const BcMoeRemoteGeneration*) { return 0; }
 extern "C" int bc_moe_remote_mask_only(const BcMoeRemoteGeneration*) { return 0; }
