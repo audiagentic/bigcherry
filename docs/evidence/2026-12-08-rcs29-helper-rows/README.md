@@ -34,5 +34,5 @@ it, and no shipped config runs those on gfx1100, so libr3d-bc gets no `_generic`
   - the int8-activation rows libr3d-bc served before this change issue the same kernel, grid, block, shared memory, mode word and scratch as the previous build
     (2304 cases recorded from it, `fixtures/libr4d_moe_launch_receipts.json`);
   - the text taken from libr3 is pinned by `fixtures/libr4d_moe_native_text.json`, which keeps guarding after libr3 is removed.
-- Release suite with the built plugin: SUITE.
+- Release suite with the built plugin: 713 OK (7 skipped).
 - Not done here: a served start with libr3d-bc as the helper library. That needs the `archs.yaml` switch, which ships in S14; the S13 rehearsal covers it.

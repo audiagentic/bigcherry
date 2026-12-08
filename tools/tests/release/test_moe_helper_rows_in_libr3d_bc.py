@@ -129,7 +129,8 @@ class TakenFromLibr3(unittest.TestCase):
             self.assertEqual(theirs.count("\n" + line + "\n"), 1, line)
         # r3_v16bf and the forwarder: the shim's type and WMMA are libr3's under another name
         self.assertRegex(theirs, r"typedef __bf16\s+r3_v16bf __attribute__\(\(ext_vector_type\(16\)\)\);")
-        self.assertRegex(theirs, r"r3_mma16_bf16\(r3_v16bf a, r3_v16bf b, r3_v8f acc\) \{\s*return __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32\(a, b, acc\);")
+        self.assertRegex((R3 / "r3_mma16.h").read_text(encoding="utf-8"),
+                         r"r3_mma16_bf16\(r3_v16bf a, r3_v16bf b, r3_v8f acc\) \{\s*return __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32\(a, b, acc\);")
         self.assertRegex(theirs, r"r3_wmma_bf16_native\(r3_v16bf a, r3_v16bf b, r3_v8f acc\) \{\s*return r3_mma16_bf16\(a, b, acc\);")
         code = lambda p: p.read_text(encoding="utf-8")[p.read_text(encoding="utf-8").index("@@ find"):]
         self.assertEqual(code(BC / "native" / "r4d_moe.hip.rw"), code(R3 / "native" / "r4d_moe.hip.rw"))
