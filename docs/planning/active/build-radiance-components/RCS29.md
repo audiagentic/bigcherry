@@ -144,3 +144,5 @@ S08e part 1 (gqa12 fp8kv rows, docs/evidence/2026-12-08-rcs29-attn-gqa12): reach
 - 2026-12-07T20:58:35.334070+00:00 (updated-by): Updated: section:notes
 
 S08e part 3 (kv_store_fp8, kv_store_page16_b16i8, qk_norm_rope_gate_kv_store_page16_b16i8, docs/evidence/2026-12-08-rcs29-kv-store-rows): class A (identical device assembly for both units, field-for-field row table, all-rows compare); no shipped config reaches them (Qwen4 kv is i8), so no card test. S08e is complete: no planned row remains in the group.
+
+S11 (router_gemm_topk_scatter_bf16, moe_scatter_i32, moe_gemm_bf16, moe_gather_bf16, docs/evidence/2026-12-08-rcs29-moe-bf16-rows): class A at kernel level (per-symbol device assembly identical for every kernel behind the rows, `unit_asm_compare.py --symbol`; libr3's rewrite of r4d_moe touches only the quantised kernels), over the existing `units/moe.hip`; selection verified in the stacked Qwen4 ABBA.
