@@ -38,6 +38,19 @@ add_executable(r3_moe_worker ${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp)
 set_property(TARGET r3_moe_worker PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
 target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} $ENV{ROCM_PATH}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_q8.h, r4d_fwht.h for moe_lane_quant.h
 target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__ RAD_ARCH_HAVE_GGML=1)
+# The native IQ8R prequeue caller is a build-time experiment, not a production default.
+# It requires the managed single-stream device weight-table ownership patch.
+option(R3MOE_NATIVE_PREQUEUE "Enable static-generation IQ8R native prequeue experiment" OFF)
+if(R3MOE_NATIVE_PREQUEUE)
+  file(STRINGS "${RADIANCE_SRC}/core/runtime/ctx.h" _native_claim REGEX "claim_device_weight_tables")
+  if(NOT _native_claim)
+    message(FATAL_ERROR "R3MOE_NATIVE_PREQUEUE requires rad0102_native_device_weight_tables")
+  endif()
+  target_compile_definitions(r3_moe_worker PRIVATE R3MOE_NATIVE_PREQUEUE=1)
+else()
+  target_compile_definitions(r3_moe_worker PRIVATE R3MOE_NATIVE_PREQUEUE=0)
+endif()
+
 target_include_directories(r3_moe_worker PRIVATE ${RADIANCE_SRC}/libquant)
 # The helper's queue warm-up (worker_queue_warm.h) creates its placeholder queues through the HSA runtime.
 if(NOT RAD_HSA_RUNTIME)
@@ -86,6 +99,12 @@ if(BUILD_TESTING)
     set_target_properties(${name} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
     add_test(NAME ${name} COMMAND ${name})
   endforeach()
+  # Host-only lifetime and cancellation contract: no device or model needed.
+  add_executable(r3_native_prequeue_contract_test EXCLUDE_FROM_ALL
+    ${CMAKE_CURRENT_LIST_DIR}/native_prequeue_contract_test.cpp)
+  target_include_directories(r3_native_prequeue_contract_test PRIVATE ${CMAKE_CURRENT_LIST_DIR})
+  set_target_properties(r3_native_prequeue_contract_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+  add_test(NAME r3_native_prequeue_contract_test COMMAND r3_native_prequeue_contract_test)
   # Registry enumerates kernel rows before Engine group/helper binding.
   # Rows remain fixed while runtime eligibility is bound per generation.
   add_executable(r3_moe_mailbox_lifetime_test EXCLUDE_FROM_ALL

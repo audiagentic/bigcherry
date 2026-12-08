@@ -35,6 +35,8 @@ Reconcile private runtime against current pin/main. Verify 2x7900 XTX + R9700, I
 
 Compare output IDs and top logprobs, repeat single/multistream tests, record engine/wall rates and step timing.
 
+Stage-1 card-free: compile+execute native_prequeue_contract_test.cpp under C++17 with -Werror; pytest -q tools/tests/radiance/test_eng11_native_prequeue.py; compile/link both R3MOE_NATIVE_PREQUEUE=ON and OFF against 2.6.0 native core with rad0102 table claim. This verifies compilation and CPU-only contract, not hardware activation. Follow with exclusive-lease integration, quality and repeatability gates from ENG11.
+
 ## Effort & Risk
 
 
@@ -51,7 +53,10 @@ Reproduce 200.229 tok/s within measured repeatability at matched quality or docu
 
 Programme: Qwen4 DFlash2 tree and persistent speculation (ENG11–ENG17; final serving acceptance RSC37). Prerequisites: coordinate RSC35 and RUM36. Unblocks hardware comparisons in ENG12–ENG17 and RSC37. ENG12 declaration work and ENG14 offline prototype may proceed independently.
 
+2026-12-09 first opt-in native IQ8R prequeue caller stage: native registry-backed small lane staging, static-generation device-table ownership, mapped cancel/publish limit with stream drain, default-off CMake build selection. Card-free Claim lifetime/cancellation test, Python default-off gate and HIP ON/OFF compile/link passed. No GPU execution or 200.229 tok/s reproduction. See engines/radiance/components/moe-remote/NATIVE_PREQUEUE.md. Outstanding: managed composition build, live-generation/queue ownership acceptance, GPU cancel/reopen and quality parity, repeated end-to-end performance.
+
 ## Change Log
 
 - 2026-12-08T11:37:39.305808+00:00 (created-by): Created by agent
 - 2026-12-08T11:44:33.732714+00:00 (updated-by): Updated: section:notes
+- 2026-12-08T13:40:33.703530+00:00 (updated-by): Updated: section:notes, section:validation

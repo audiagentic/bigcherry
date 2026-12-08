@@ -18,12 +18,170 @@
 #include <deque>
 #include "rad_abi_layout.h"
 #include "native_helper_executor.h"
+#include "native_prequeue_contract.h"
 
 namespace r3_moe_gpu {
 
 class Runner : public r3::worker_moves::Operations {
 public:
     explicit Runner(const Container& model) : model_(model) {}
+    bool native_prequeue(uint32_t lane) const {
+#if R3MOE_NATIVE_PREQUEUE
+        return lane < native_lanes_.size() && bool(native_lanes_[lane].prequeue);
+#else
+        (void)lane;
+        return false;
+#endif
+    }
+#if R3MOE_NATIVE_PREQUEUE
+    bool prepare_prequeue(void *map, const std::vector<bool> &served) {
+        using namespace r3::moe_shm;
+        PlacementControl c{};
+        if (!placement_snapshot(map, &c) || !r3::worker_tables::valid_generation(c.active_slot) ||
+            !c.active_epoch || c.fault_code)
+            return false;
+        const Expert *inert = nullptr;
+        for (uint32_t l = 0; l < model_.layers && !inert; ++l)
+            for (const auto &v : native_views_[r3::worker_tables::table_index(c.active_slot, l, model_.layers)])
+                if (v.live) {
+                    inert = &v;
+                    break;
+                }
+        if (!inert)
+            return false;
+        size_t bytes = 0;
+        for (uint32_t lane = 0; lane < lane_.size(); ++lane) {
+            if (!served[lane] || !lane_is_small(lane, lane_shape_.slots))
+                continue;
+            auto &n = native_lanes_[lane];
+            auto &w = lane_[lane];
+            if (!n.executor || !w.cap_rows)
+                return false;
+            const auto in = n.executor->pair_inputs();
+            if (!in.ids || !in.weights || !in.codes || !in.scales)
+                return false;
+            if (n.executor->rebind([&](const rad::WeightInfo &, int, bool down, bool scale) -> void * {
+                    const auto &v = down ? inert->dn : inert->gu;
+                    return scale ? v.scale : v.code;
+                }) != RAD_OK)
+                return false;
+            const uint32_t rows = w.cap_rows;
+            if (!hip_ok(hipMemsetAsync(in.ids, 0xff, rows * shape_.top_k * sizeof(int32_t), w.stream),
+                        "warm ids") ||
+                !hip_ok(hipMemsetAsync(in.weights, 0, rows * shape_.top_k * sizeof(float), w.stream),
+                        "warm weights") ||
+                !hip_ok(hipMemsetAsync(in.codes, 0, rows * shape_.hidden, w.stream), "warm codes") ||
+                !hip_ok(hipMemsetAsync(in.scales, 0, rows * (shape_.hidden / shape_.act_group) * sizeof(float),
+                                       w.stream),
+                        "warm scales") ||
+                n.executor->issue_prepared(rows, 1) != RAD_OK || !sync_lane(lane))
+                return false;
+            std::vector<rad::Ctx::DeviceWeightTable> tables;
+            if (n.executor->claim_device_weight_tables(tables) != RAD_OK)
+                return false;
+            auto q = std::make_unique<Prequeue>();
+            q->bank = c.active_slot;
+            q->epoch = c.active_epoch;
+            if (!q->claim.arm(q->bank, q->epoch, true, r3::worker_tables::valid_generation(q->bank)))
+                return false;
+            std::vector<void **> dst;
+            std::vector<std::pair<uint32_t, uint32_t>> indices;
+            for (const auto &tab : tables)
+                for (int64_t i = 0; i < tab.n; ++i) {
+                    uint32_t e = 0, p = 0;
+                    if (!n.executor->expert_plane(tab.first + i, e, p))
+                        return false;
+                    dst.push_back(tab.dst + i);
+                    indices.emplace_back(e, p);
+                }
+            std::vector<void *> values;
+            std::vector<uint8_t> live;
+            for (uint32_t l = 0; l < model_.layers; ++l) {
+                const auto &views = native_views_[r3::worker_tables::table_index(q->bank, l, model_.layers)];
+                if (views.size() != experts())
+                    return false;
+                for (const auto &v : views)
+                    live.push_back(v.live);
+                for (auto [e, p] : indices) {
+                    const auto &v = views[e].live ? views[e] : *inert;
+                    void *data = p == 0 ? v.gu.code : p == 1 ? v.gu.scale : p == 2 ? v.dn.code : v.dn.scale;
+                    if (!data)
+                        return false;
+                    values.push_back(data);
+                }
+            }
+            auto upload = [](Buffer &b, const auto &v) {
+                size_t bytes = v.size() * sizeof(v[0]);
+                return b.ensure(bytes) && hip_ok(hipMemcpy(b.p, v.data(), bytes, hipMemcpyHostToDevice),
+                                                 "native prequeue table upload");
+            };
+            if (!upload(q->dst, dst) || !upload(q->src, values) || !upload(q->live, live) ||
+                !q->state.ensure(sizeof(uint32_t)))
+                return false;
+            q->entries = static_cast<uint32_t>(dst.size());
+            // Mapped cancellation word avoids a synchronous device copy while waits are armed.
+            if (!hip_ok(hipHostMalloc(reinterpret_cast<void **>(&q->limit), sizeof(uint32_t), hipHostMallocMapped),
+                        "native cancel word"))
+                return false;
+            *q->limit = UINT32_MAX;
+            if (!hip_ok(hipHostGetDevicePointer(reinterpret_cast<void **>(&q->dev_limit), q->limit, 0),
+                        "map native cancel word"))
+                return false;
+            bytes += q->dst.bytes + q->src.bytes + q->live.bytes + q->state.bytes;
+            n.prequeue = std::move(q);
+            std::fprintf(stderr, "r3_moe_worker: native prequeue lane %u rows %u entries %u epoch %llu\n", lane,
+                         rows, n.prequeue->entries, (unsigned long long)c.active_epoch);
+        }
+        std::fprintf(stderr, "r3_moe_worker: native prequeue static tables %zu device bytes (experimental)\n",
+                     bytes);
+        return bytes != 0;
+    }
+    int enqueue_prequeue(void *host_map, void *device_map, uint32_t lane, uint32_t seq, uint32_t rows) {
+        using namespace r3::moe_shm;
+        auto *h = static_cast<Header *>(host_map);
+        const uint32_t slot = lane % lane_shape_.slots;
+        auto &w = lane_[lane];
+        auto &n = native_lanes_[lane];
+        auto &q = *n.prequeue;
+        if (!q.claim.enqueue(seq))
+            return -EINVAL;
+        const auto in = n.executor->pair_inputs();
+        if (!in.ids || !in.weights || !in.codes || !in.scales)
+            return -EINVAL;
+        auto dev_at = [&](const void *p) {
+            return static_cast<uint8_t *>(device_map) +
+                   (static_cast<const uint8_t *>(p) - static_cast<const uint8_t *>(host_map));
+        };
+        auto *dq = reinterpret_cast<Request *>(dev_at(lane_request(host_map, lane, seq)));
+        auto *out =
+            ptr<uint16_t>(host_map, h->result_offset[result_index(slot, slot_consumer(slot, h->rank_count))]);
+        hipLaunchKernelGGL(
+            native_dynamic_front, dim3(1), dim3(256), 0, w.stream, dq,
+            reinterpret_cast<const uint32_t *>(dev_at(&h->lane[lane].request_sequence)),
+            reinterpret_cast<const Route *>(dev_at(ptr<Route>(host_map, h->route_offset[slot]))),
+            reinterpret_cast<const uint4 *>(
+                dev_at(ptr<uint8_t>(host_map, h->activation_offset[slot] + seg_activation_q_off(h)))),
+            reinterpret_cast<const uint4 *>(
+                dev_at(ptr<float>(host_map, h->activation_offset[slot] + seg_activation_scale_off(h)))),
+            static_cast<uint4 *>(in.codes), reinterpret_cast<uint4 *>(in.scales), in.ids, in.weights,
+            static_cast<void ***>(q.dst.p), static_cast<void **>(q.src.p), static_cast<const uint8_t *>(q.live.p),
+            q.entries, model_.layers, slot, lane, seq, rows, q.bank, q.epoch, h->route_offset[slot],
+            h->activation_offset[slot], lane_shape_, static_cast<uint32_t *>(q.state.p), q.dev_limit,
+            reinterpret_cast<const uint32_t *>(dev_at(&h->burst)),
+            reinterpret_cast<uint32_t *>(dev_at(&h->helper_fault)), static_cast<uint64_t *>(w.d_stats.p));
+        if (!hip_ok(hipGetLastError(), "native prequeue front"))
+            return -EIO;
+        if (n.executor->issue_prepared(rows, seq) != RAD_OK)
+            return -EIO;
+        hipLaunchKernelGGL(native_dynamic_finish, dim3(1), dim3(256), 0, w.stream, dq,
+                           reinterpret_cast<uint32_t *>(dev_at(&h->lane[lane].done_sequence)),
+                           static_cast<const uint32_t *>(q.state.p), n.executor->queued_result(),
+                           reinterpret_cast<uint4 *>(dev_at(out)), seq, shape_.hidden);
+        return hip_ok(hipGetLastError(), "native prequeue done") ? 0 : -EIO;
+    }
+
+#endif
+
     using GemvChoice = gemv_geometry::Choice;
     using GemvVariant = gemv_geometry::Variant;
     using GemvSelection = gemv_geometry::Gemv;
@@ -184,7 +342,17 @@ public:
         return n <= 1024 ? n : 0u;
     }
     ~Runner() {
-        for (auto& n : native_lanes_) if (n.executor) (void)rad_stream_sync(n.executor->stream());
+        for (auto& n : native_lanes_) if (n.executor) {
+            const int rc = rad_stream_sync(n.executor->stream());
+#if R3MOE_NATIVE_PREQUEUE
+            if (n.prequeue && rc == RAD_OK) {
+                n.prequeue->claim.stream_drained();
+                (void)n.prequeue->claim.release();
+            }
+#else
+            (void)rc;
+#endif
+        }
         native_lanes_.clear();   /* the native programs borrow the lane streams destroyed below */
         if (copy_event_) (void)hipEventDestroy(copy_event_);
         if (copy_stream_) {
@@ -681,6 +849,9 @@ public:
         if (!host_map || !device_map || lane >= lane_.size() || sequence == 0 || rows == 0 ||
             rows > lane_[lane].cap_rows)
             return -EINVAL;
+#if R3MOE_NATIVE_PREQUEUE
+        if (native_prequeue(lane)) return enqueue_prequeue(host_map, device_map, lane, sequence, rows);
+#endif
         if (native_format()) return enqueue_native(host_map, device_map, lane, sequence, rows, sample);
         const uint32_t rank = lane % lane_shape_.slots;
         LaneWork& w = lane_[lane];
@@ -1131,8 +1302,12 @@ public:
     }
 
     bool sync_lane(uint32_t lane) {
-        return lane < lane_.size() &&
-               hip_ok(hipStreamSynchronize(lane_[lane].stream), "lane stream sync");
+        if (lane >= lane_.size() ||
+            !hip_ok(hipStreamSynchronize(lane_[lane].stream), "lane stream sync")) return false;
+#if R3MOE_NATIVE_PREQUEUE
+        if (native_prequeue(lane)) native_lanes_[lane].prequeue->claim.stream_drained();
+#endif
+        return true;
     }
 
     /* RAD20: a sample recorded on a pre-queued wait released at burst end timed no request; forget it. */
@@ -1145,6 +1320,16 @@ public:
     /* R3_MOE_WORKER_COMBINE (RAD42): this helper's index; its large lane then publishes Header::chunks.seq[k]. */
     void set_chunk_helper(uint32_t k) { chunk_helper_ = k; }
     bool set_publish_limit(uint32_t lane, uint32_t limit) {
+#if R3MOE_NATIVE_PREQUEUE
+        if (native_prequeue(lane)) {
+            auto& q = *native_lanes_[lane].prequeue;
+            if (limit == UINT32_MAX) {
+                if (!q.claim.resume()) return false;
+            } else if (!q.claim.cancel(limit)) return false;
+            __atomic_store_n(q.limit, limit, __ATOMIC_RELEASE);
+            return true;
+        }
+#endif
         return lane < lane_.size() && lane_[lane].d_publish_limit.p &&
                hip_ok(hipMemcpy(lane_[lane].d_publish_limit.p, &limit, sizeof(limit), hipMemcpyHostToDevice),
                       "lane publish limit");
@@ -1152,7 +1337,7 @@ public:
 
     bool lane_stats(uint32_t lane, uint64_t out[3]) {
         if (lane >= lane_.size() || !out) return false;
-        if (native_format()) {
+        if (native_format() && !native_prequeue(lane)) {
             if (lane >= native_lanes_.size()) return false;
             std::copy_n(native_lanes_[lane].stats, 3, out);
             return true;
@@ -1206,7 +1391,8 @@ private:
                 return RAD_OK;
             });
         for (const auto& error : n.executor->errors()) std::fprintf(stderr, "r3_moe_worker: native declare: %s\n", error.c_str());
-        return rc == RAD_OK && n.executor->prepare(reinterpret_cast<RadStream>(w.stream), 0) == RAD_OK;
+        return rc == RAD_OK && n.executor->prepare(reinterpret_cast<RadStream>(w.stream), 0,
+                lane_is_small(lane, lane_shape_.slots)) == RAD_OK;
     }
 
     int enqueue_native(void* host_map, void* device_map, uint32_t lane, uint32_t sequence,
@@ -1297,7 +1483,21 @@ private:
             dq, done, sequence, static_cast<const uint32_t*>(w.d_publish_limit.p));
         return hip_ok(hipGetLastError(), "native completion") ? 0 : -EIO;
     }
+#if R3MOE_NATIVE_PREQUEUE
+    struct Prequeue {
+        Buffer dst, src, live, state;
+        r3::native_prequeue::Claim claim;
+        uint32_t entries = 0, bank = 0;
+        uint64_t epoch = 0;
+        uint32_t* limit = nullptr;
+        uint32_t* dev_limit = nullptr;
+        ~Prequeue() { if (limit) (void)hipHostFree(limit); }
+    };
+#endif
     struct NativeLane {
+#if R3MOE_NATIVE_PREQUEUE
+        std::unique_ptr<Prequeue> prequeue;
+#endif
         std::unique_ptr<r3::NativeHelperExecutor> executor;
         std::vector<int32_t> ids;
         std::vector<float> weights;

@@ -131,7 +131,7 @@ private:
     /* A lane thread's entry: nothing escapes it; any failure stops the helper. */
     void run(uint32_t lane) noexcept {
         try {
-            (!gpu_.native_format() && r3::moe_shm::lane_is_small(lane, h_->slot_count)) ? run_small(lane) : run_large(lane);
+            ((!gpu_.native_format() || gpu_.native_prequeue(lane)) && r3::moe_shm::lane_is_small(lane, h_->slot_count)) ? run_small(lane) : run_large(lane);
         } catch (const std::exception& e) {
             std::fprintf(stderr, "r3_moe_worker: lane %u: %s\n", lane, e.what());
             request_stop();
@@ -285,6 +285,7 @@ private:
             }
             /* Serve the burst: collect each completion, keep kQueueDepth requests queued. */
             while (!stopping()) {
+                if (load(&h_->helper_fault)) { request_stop(); break; }
                 const uint32_t done = load(&h_->lane[lane].done_sequence);
                 if (!seq_after(done, done_seen)) {
                     if (!(load(&h_->burst) & 1u)) break;   /* the burst ended */
@@ -305,6 +306,8 @@ private:
         }
         collect(lane, load(&h_->lane[lane].done_sequence));
         /* Stopping: release the pre-queued waits so the stream drains. */
+        if (gpu_.native_prequeue(lane) &&
+            !gpu_.set_publish_limit(lane, load(&h_->lane[lane].done_sequence))) request_stop();
         store(&h_->lane[lane].request_sequence, next - 1u);
         finish(lane);
     }
