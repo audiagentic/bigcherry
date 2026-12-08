@@ -148,3 +148,5 @@ S08e part 3 (kv_store_fp8, kv_store_page16_b16i8, qk_norm_rope_gate_kv_store_pag
 
 S10 (gate_quant_fp8, gated_quant_fp8, gate_had_quant_{i8g,iq8r}, gated_had_quant_{i8g,iq8r}, rmsnorm_had_quant_iq8r, docs/evidence/2026-12-08-rcs29-fused-quant-rows): class A (identical device assembly for r4d_fused_quant) with one rewrite block, the store-counter wait libr3 also rewrites (RUM42 exit); selection verified in the stacked Qwen4 ABBA.
 S11 (router_gemm_topk_scatter_bf16, moe_scatter_i32, moe_gemm_bf16, moe_gather_bf16, docs/evidence/2026-12-08-rcs29-moe-bf16-rows): class A at kernel level (per-symbol device assembly identical for every kernel behind the rows, `unit_asm_compare.py --symbol`; libr3's rewrite of r4d_moe touches only the quantised kernels), over the existing `units/moe.hip`; selection verified in the stacked Qwen4 ABBA.
+
+gdn_chunk_scan_k128_v128_c64_bf16 (docs/evidence/2026-12-08-rcs29-gdn-chunk-scan): moved as a twelfth S09 row; its assembly differs from libr3's, so it is gated on a byte-for-byte output compare (140 of 140 cases, max deviation 0); the r4d_gdn_dims stub in r4d_cfg.cpp is removed (the unit defines it).
