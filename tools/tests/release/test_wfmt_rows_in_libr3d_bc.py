@@ -205,6 +205,18 @@ extern "C" int hipLaunchKernel(const void* f, Dim3 g, Dim3 b, void**, size_t shm
     return 0;
 }
 extern "C" int hipGetLastError() { return 0; }
+// `<<<>>>` launches only if the runtime accepts the call configuration, which it refuses on a host with no card; the decode row also allocates its split counter.
+static Dim3 g_grid, g_block;
+static size_t g_shm;
+static void* g_stream;
+extern "C" int __hipPushCallConfiguration(Dim3 g, Dim3 b, size_t shm, void* stream) { g_grid = g; g_block = b; g_shm = shm; g_stream = stream; return 0; }
+extern "C" int __hipPopCallConfiguration(Dim3* g, Dim3* b, size_t* shm, void** stream) { *g = g_grid; *b = g_block; *shm = g_shm; *stream = g_stream; return 0; }
+alignas(256) static char heap[1 << 16];
+extern "C" int hipMalloc(void** p, size_t) { *p = heap; return 0; }
+extern "C" int hipMemset(void*, int, size_t) { return 0; }
+extern "C" int hipGetDevice(int* d) { *d = 0; return 0; }
+extern "C" int hipDeviceSynchronize() { return 0; }
+extern "C" int hipFree(void*) { return 0; }
 
 alignas(256) static char storage[1 << 16];
 static RadTensor tensor(uint32_t dtype, std::vector<long long> shape) {
@@ -269,7 +281,7 @@ class LaunchReceipts(unittest.TestCase):
             self.assertEqual(build.returncode, 0, build.stderr[-2000:])
             out = {}
             for so, suffix in ((SO, "_bc"), (REF, "")):
-                r = subprocess.run([str(exe), so], input="".join(f"{row}{suffix} {m} {n} {k}\n" for row, m, n, k in cases), capture_output=True, text=True)
+                r = subprocess.run([str(exe), so], env={**os.environ, "HIP_VISIBLE_DEVICES": "-1", "ROCR_VISIBLE_DEVICES": "-1"}, input="".join(f"{row}{suffix} {m} {n} {k}\n" for row, m, n, k in cases), capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stderr[-800:])
                 out[suffix] = r.stdout.splitlines()
         self.assertEqual(len(out["_bc"]), len(cases))
