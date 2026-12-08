@@ -39,13 +39,15 @@ def extract():
 
 
 def function_text(src, name):
-    """The function `name` of C++ text without comments, `static`, or whitespace differences: the callback's logic, to compare as text."""
+    """The tokens of the function `name` (comments and `static` aside): identifiers, numbers, string literals (exact, inner whitespace included) and punctuation, so a changed
+    string or constant differs while layout does not."""
     src = lr._strip_comments(src)
     m = re.search(r"(?:static\s+)?int\s+" + re.escape(name) + r"\s*\(", src)
     assert m, name
     start = src.index("{", m.end())
     body, _ = lr._balanced(src, start)
-    return re.sub(r"\s+", " ", src[m.start():start].replace("static ", "") + "{" + body + "}").strip()
+    text = src[m.start():start].replace("static ", "") + "{" + body + "}"
+    return re.findall(r'"(?:\\.|[^"\\])*"|[A-Za-z_]\w*|\d+|\S', text)
 
 
 def tune_valid(src):
@@ -110,7 +112,7 @@ class DenseGdnRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 self.assertNotEqual([owned_tunables(p, a) for a in TUNABLES], [self.fx["tunables"][a] for a in TUNABLES], what)
-        for what, (old, new) in {"limit": ("wv * sk * 32 > 1024", "wv * sk * 32 > 2048"), "unit": ("? 16\n", "? 32\n"), "default": ("!dt ? 128", "!dt ? 64")}.items():
+        for what, (old, new) in {"string": ("\"bf16x12\"", "\"bf16x13\""), "limit": ("wv * sk * 32 > 1024", "wv * sk * 32 > 2048"), "unit": ("? 16\n", "? 32\n"), "default": ("!dt ? 128", "!dt ? 64")}.items():
             self.assertIn(old, text, what)
             self.assertNotEqual(function_text(text.replace(old, new, 1), "r4d_tune_valid_gemm"), self.fx["tune_valid"], what)
 
@@ -123,6 +125,7 @@ class DenseGdnRows(unittest.TestCase):
     def test_gdn_geometry_hook_matches_the_chunk_scan_units_constants(self):
         unit = (lr.SRC / "libr4d" / "r4d_gdn_chunk_scan_k128_v128_c64_bf16.hip")
         if not unit.is_file():
+            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source is not at hand")
             self.skipTest("libr4d source not at hand")
         src = unit.read_text(encoding="utf-8")
         consts = {k: int(re.search(rf"#define\s+{k}\s+(\d+)", src).group(1)) for k in ("KD", "VD", "BT")}
