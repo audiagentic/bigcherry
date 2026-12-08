@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261208_131237_eng12-qwen4-diagnostic-host-ar_7023",
+  "files": [
+    "engines/radiance/patches/rad0104_qwen4_tree_attention/patch.py",
+    "tools/tests/patch/test_rad0104_qwen4_tree_attention.py",
+    "docs/planning/active/tuning-radiance-engine/ENG12.md"
+  ],
+  "plan-item-ids": [
+    "ENG12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG12 rad0104 diagnostic host compilation found and corrected invalid ctx->kv_layout / RAD_KVQ_NONE symbols, replacing them with supported g.kv_dtype BF16/I8 gate. Fresh pinned Radiance source composed rad0103 and rad0104; cmake -DRAD_WITH_HIP=OFF -DRAD_WITH_FFMPEG=OFF -DRAD_BUILD_TESTS=ON configured (exit 0), arch_test target compiled (exit 0), and qwen4exp_eng12_tree_attention_declaration_and_store passed 313 recording checks in one case, exit 0. Final card-free suite including test_recipes.py and patch packages: 40 passed, 28 skipped, 2 subtests, exit 0. No GPU, independent real-model prefix oracle, page4 device tree row, or production tree verification; removed toy oracle not counted.",
+  "timestamp-utc": "2026-12-08T13:12:37.461112Z",
+  "user-summary-candidate": "ENG12 Qwen4 diagnostic host arch_test passes 313 recording checks after ABI fix; tree verification remains off."
+}

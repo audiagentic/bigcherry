@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0103_qwen4_tree_admission"
+order = 103
+state = "diagnostic"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["ENG12"]
+requires = []
+conflicts = []
+tags = []

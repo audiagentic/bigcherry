@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.4.0...bc-radiance-2060.5.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** opt-in Qwen4 tree admission guard and tree-attention declaration (ENG12) ([#2482](https://github.com/audiagentic/bigcherry/issues/2482)) ([7f5616f](https://github.com/audiagentic/bigcherry/commit/7f5616fd68afa7c7204a082f0c0c78429a6d0197))
+
 ## [2060.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.3.2...bc-radiance-2060.4.0) (2026-12-08)
 
 

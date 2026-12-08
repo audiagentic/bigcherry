@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_130426_eng12-opt-in-qwen4-tree-attent_9642",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG12.md",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0103_qwen4_tree_admission/README.md",
+    "engines/radiance/patches/rad0104_qwen4_tree_attention/patch.toml",
+    "engines/radiance/patches/rad0104_qwen4_tree_attention/patch.py",
+    "engines/radiance/patches/rad0104_qwen4_tree_attention/README.md",
+    "tools/tests/patch/test_eng12_linear_prefix_oracle.py",
+    "tools/tests/patch/test_rad0104_qwen4_tree_attention.py"
+  ],
+  "plan-item-ids": [
+    "ENG12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG12 adds diagnostic-only rad0104 Qwen4 dense tree-attention declaration and pre-trunk runtime refusal to an explicitly selected experiment alongside rad0103. Pinned-source apply/replay, atomic missing anchor, recipe isolation and exact extracted C++ refusal compile/run are covered by new card-free tests. Combined rad0103/rad0104 pytest: 6 passed, 2 subtests, exit 0, no GPU. Recording-builder test source was injected but not yet compiled/executed in full arch_test. Deleted toy oracle contained no production Qwen4 reference. Native page4 kernel, real-model per-node/accepted-state oracle and GPU qualification remain pending.",
+  "timestamp-utc": "2026-12-08T13:04:26.682697Z",
+  "user-summary-candidate": "ENG12 opt-in Qwen4 tree-attention declaration and fail-closed host tests; no tree verification enabled."
+}

@@ -107,6 +107,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.2.1 | 75d7c7c0 | 196 s | 25 s | PASS. libr3d-bc had_quant row uses the libr4d launcher. |
 | 2060.3.0 | c99106c0 | 190 s | 25 s | PASS. libr3d-bc declares the op schemas itself. |
 | 2060.3.2 | dadf9610 | 230 s | 29 s | PASS. libr3d-bc mixed-card collectives and generic-library request. |
+| 2060.4.0 | ea5942d2 | 192 s | 27 s | PASS. Staged Qwen4 managed-baseline inputs (opt-in). |
 
 ## How to read this, and when Gate E need not be run again
 
