@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.0.7](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.6...bc-radiance-2060.0.7) (2026-12-08)
+
+
+### Fixes
+
+* **build:** the build plan id covers the shim headers and r3_rewrite.py the components compile with ([#2419](https://github.com/audiagentic/bigcherry/issues/2419)) ([21de9c1](https://github.com/audiagentic/bigcherry/commit/21de9c10fa257a63893fec823ca54d70818681ae))
+
 ## [2060.0.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.5...bc-radiance-2060.0.6) (2026-12-07)
 
 
