@@ -4,7 +4,7 @@ Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
 `python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
 row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
 
-libr3 registers 591 rows. Every one is exactly one of: moved (83), planned (28),
+libr3 registers 591 rows. Every one is exactly one of: moved (82), planned (29),
 host-pending (7) or dropped (473).
 
 - **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.
@@ -32,7 +32,7 @@ host collective row a graphed config selects; moves with the collectives slice. 
 
 ## moved: moved
 
-moved into libr3d-bc (its twin is a libr3d-bc row). 83 rows.
+moved into libr3d-bc (its twin is a libr3d-bc row). 82 rows.
 
 ## planned: S09
 
@@ -54,9 +54,9 @@ planned: moe rows a graphed config selects. 4 rows.
 
 ## planned: S12
 
-planned: hc family rows a graphed config selects (decision pending: one TU with the register cap, or two). 5 rows.
+planned: hc family rows a graphed config selects (decision pending: one TU with the register cap, or two). 6 rows.
 
-`hc_enter_bf16`, `hc_read_bf16`, `hc_write_bf16`, `hc_write_read_e4m3`, `mtp_enter_e4m3`
+`hc_enter_bf16`, `hc_read_bf16`, `hc_read_e4m3`, `hc_write_bf16`, `hc_write_read_e4m3`, `mtp_enter_e4m3`
 
 ## dropped: attn-paged-unselected (likely-reuse)
 

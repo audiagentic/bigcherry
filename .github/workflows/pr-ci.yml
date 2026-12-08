@@ -199,6 +199,9 @@ jobs:
           tools/tests/release/libr4d_rows.py
           tools/tests/release/libr3_row_disposition.py
           tools/tests/release/test_libr3_row_disposition.py
+          tools/tests/release/test_libr3_selection_coverage.py
+          tools/tests/release/shipped_graph_selections.py
+          tools/tests/release/fixtures/shipped_graph_selections.json
           tools/tests/release/fixtures/libr3_row_disposition.json
           docs/design/radiance-libr3-row-disposition.md
           tools/tests/release/run_libr3d_bc_built_plugin_tests.py
