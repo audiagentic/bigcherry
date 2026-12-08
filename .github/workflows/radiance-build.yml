@@ -81,6 +81,8 @@ on:
       - 'tools/tests/release/test_attn_gqa8_bs4_in_libr3d_bc.py'
       - 'tools/tests/release/test_attn_gqa12_in_libr3d_bc.py'
       - 'tools/tests/release/test_quant_vit_rows_in_libr3d_bc.py'
+      - 'tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py'
+      - 'tools/tests/release/test_dense_gdn_built_hooks.py'
       - 'tools/tests/release/test_kv_store_rows_in_libr3d_bc.py'
       - 'tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py'
       - 'tools/tests/release/test_hc_rows_in_libr3d_bc.py'
@@ -97,6 +99,7 @@ on:
       - 'tools/tests/release/fixtures/libr4d_attn_gqa8_bs4_rows.json'
       - 'tools/tests/release/fixtures/libr4d_attn_gqa12_rows.json'
       - 'tools/tests/release/fixtures/libr4d_quant_vit_rows.json'
+      - 'tools/tests/release/fixtures/libr4d_dense_gdn_rows.json'
       - 'tools/tests/release/fixtures/libr4d_kv_store_rows.json'
       - 'tools/tests/release/fixtures/libr4d_fused_quant_rows.json'
       - 'tools/tests/release/fixtures/libr4d_hc_rows.json'
@@ -143,6 +146,27 @@ env:
 jobs:
   image:
     uses: ./.github/workflows/radiance-build-image.yml
+
+  # The component build driver's tests (tools/tests/campaign/test_components_build_in_parallel.py) run here, in the build image, because it carries the ninja
+  # (>= 1.13) the concurrent path needs: the real-ninja tests are skipped where there is none, so this job requires them
+  # (BC_REQUIRE_PARALLEL_BUILD_TESTS=1 turns a skip into a failure: an image that falls back to an older ninja fails here instead of silently losing the coverage).
+  driver-tests:
+    needs: [image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+      - name: Pull the build image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull '${{ needs.image.outputs.image }}'
+      # --init: the tests end process groups and then probe the pids; without an init as PID 1 a killed grandchild stays a zombie of the container and the probe still finds it.
+      - name: Component build driver tests, the concurrent path required
+        run: |
+          docker run --rm --init -e BC_REQUIRE_PARALLEL_BUILD_TESTS=1 -e PYTHONPATH=tools -e TMPDIR=/tmp -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' \
+            python3 -m unittest tools.tests.campaign.test_components_build_in_parallel -v
 
   # A cold build (no compiler cache for this upstream pin: every pin bump) takes about an hour as one job, the engine and
   # then each component in turn. The components need only the configured engine's headers and package files, so a cold
