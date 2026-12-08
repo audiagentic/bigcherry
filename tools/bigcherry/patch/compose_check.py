@@ -217,7 +217,7 @@ def _command(clang: Path, arch: Arch, engine: str, tree: Path, rewritten: Path |
     if arch.rewritten:
         component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
         argv += ["-DR3_TARGETS=\"gfx1100\"", "-DRAD_HAVE_HIP=1", "-I", str(component.root),
-                 "-I", str(component.root.parent / "serving")]
+                 "-I", str(component.root.parent / "serving"), "-I", str(component.root.parent.parent / "shim")]
     argv += flags.split()
     argv += {"host": ["--cuda-host-only"], "device": ["--cuda-device-only"]}[side]
     if mode == "syntax":

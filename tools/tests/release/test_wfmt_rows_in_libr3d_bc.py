@@ -170,9 +170,9 @@ class TakenFromLibr3(unittest.TestCase):
     def test_header_and_rewrites_are_as_pinned(self):
         self.assertEqual(native_text(), json.loads(TEXT.read_text(encoding="utf-8")))
 
-    @unittest.skipUnless((R3 / "r3_compat.h").is_file(), "libr3 removed: the fixture is the source of record")
+    @unittest.skipUnless(R3.is_dir(), "libr3 removed: the fixture is the source of record")
     def test_the_pinned_text_is_libr3s_while_libr3_is_in_the_tree(self):
-        mine, theirs = (RAD / "shim" / "bc_mxfp4_native.h").read_text(encoding="utf-8"), (R3 / "r3_compat.h").read_text(encoding="utf-8")
+        mine, theirs = (RAD / "shim" / "bc_mxfp4_native.h").read_text(encoding="utf-8"), (RAD / "shim" / "r3_compat.h").read_text(encoding="utf-8")
         body = mine[mine.index('#include "bc_moe_native.h"\n\n') + len('#include "bc_moe_native.h"\n\n'):mine.index("\n\n#endif")]
         chunks = [c.strip("\n") for c in re.split(r"\n\n(?=//|template|__device__|constexpr)", body)]
         self.assertGreaterEqual(len(chunks), 9)

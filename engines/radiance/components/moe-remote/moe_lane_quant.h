@@ -7,7 +7,7 @@
 // y absent): one block a routed row, one wave a 128-wide group, four values a lane, the bf16-rounded SiLU product,
 // the in-register Hadamard (ROT), the wave absmax and the packed E4M3 codes, from libr4d's own r4d_q8.h and
 // r4d_fwht.h; a block past the request's route count returns. The E4M3 pack is the instruction on gfx12 and, where
-// it does not exist, libr3's software conversion with the same rounding (libr3/r3_compat.h, r3_f32_to_e4m3).
+// it does not exist, libr3's software conversion with the same rounding (shim/r3_compat.h, r3_f32_to_e4m3).
 #include "moe_lane_common.h"
 
 namespace r3_moe_gpu {
