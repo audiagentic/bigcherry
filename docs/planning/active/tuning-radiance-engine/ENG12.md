@@ -49,6 +49,9 @@ Only accepted path commits; rejected branches never contaminate next step. Match
 
 ## Notes
 
+Programme: ENG11–ENG17 / RSC37. Prerequisites: card-free work independent; ENG11 required for matched hardware comparisons. Unblocks ENG13, ENG14 integration, ENG16 and RSC37. Coordinate QFP43; reuse shared tree implementation.
+
 ## Change Log
 
 - 2026-12-08T11:38:15.960050+00:00 (created-by): Created by agent
+- 2026-12-08T11:44:41.517540+00:00 (updated-by): Updated: section:notes

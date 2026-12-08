@@ -49,6 +49,9 @@ Reproduce 200.229 tok/s within measured repeatability at matched quality or docu
 
 ## Notes
 
+Programme: Qwen4 DFlash2 tree and persistent speculation (ENG11–ENG17; final serving acceptance RSC37). Prerequisites: coordinate RSC35 and RUM36. Unblocks hardware comparisons in ENG12–ENG17 and RSC37. ENG12 declaration work and ENG14 offline prototype may proceed independently.
+
 ## Change Log
 
 - 2026-12-08T11:37:39.305808+00:00 (created-by): Created by agent
+- 2026-12-08T11:44:33.732714+00:00 (updated-by): Updated: section:notes

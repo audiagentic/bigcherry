@@ -49,6 +49,9 @@ Pass required release acceptance and demonstrate a reproducible throughput gain 
 
 ## Notes
 
+Programme acceptance owner for ENG11–ENG17. Required prerequisites: ENG11 managed baseline, ENG12 tree correctness, ENG13 measured geometry; ENG14–ENG17 only when selected changes enter the candidate. Coordinate RSC35 and RUM36. Record each selected or excluded item with evidence, require matched quality and measured gain before serving activation. Proposed targets 220/250/300 tok/s are exploratory, not release claims.
+
 ## Change Log
 
 - 2026-12-08T11:41:55.129206+00:00 (created-by): Created by agent
+- 2026-12-08T11:45:37.597028+00:00 (updated-by): Updated: section:notes

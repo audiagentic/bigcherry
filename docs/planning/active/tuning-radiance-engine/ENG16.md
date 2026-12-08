@@ -49,6 +49,9 @@ Measured net gain at matched quality, no state/rank or memory regression.
 
 ## Notes
 
+Programme: ENG11–ENG17 / RSC37. Prerequisites: ENG11 baseline, ENG12 correctness and ENG13 geometry results; recycling-specific work additionally depends on ENG14 and ENG15. Supplies measured optimisation evidence to RSC37.
+
 ## Change Log
 
 - 2026-12-08T11:38:47.680866+00:00 (created-by): Created by agent
+- 2026-12-08T11:45:21.144817+00:00 (updated-by): Updated: section:notes

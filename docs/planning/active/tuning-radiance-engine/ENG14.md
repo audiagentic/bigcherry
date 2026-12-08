@@ -49,6 +49,9 @@ No illegal state reuse, deterministic bounded memory and target correctness; mea
 
 ## Notes
 
+Programme: ENG11–ENG17 / RSC37. Offline candidate-cache prototype independent; integration requires ENG12 correctness and ENG13 matched-context traces and budget controls. Hardware comparison uses ENG11. Unblocks ENG15 and recycling-specific ENG16; evidence feeds ENG17 and RSC37.
+
 ## Change Log
 
 - 2026-12-08T11:38:31.764497+00:00 (created-by): Created by agent
+- 2026-12-08T11:44:57.043068+00:00 (updated-by): Updated: section:notes

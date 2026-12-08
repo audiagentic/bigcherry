@@ -49,6 +49,9 @@ Useful accepted tokens/ms improves beyond noise at matched quality; no arbitrary
 
 ## Notes
 
+Programme: ENG11–ENG17 / RSC37. Prerequisites: ENG13 measured tree costs and ENG14 candidate cache; offline policy analysis may overlap. Unblocks recycling-specific ENG16 and selected-policy qualification in RSC37. Compare with ENG17 only if applicable.
+
 ## Change Log
 
 - 2026-12-08T11:38:39.702583+00:00 (created-by): Created by agent
+- 2026-12-08T11:45:13.315678+00:00 (updated-by): Updated: section:notes

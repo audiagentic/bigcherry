@@ -49,6 +49,9 @@ Select measured best useful tokens/ms at matched quality, not highest acceptance
 
 ## Notes
 
+Programme: ENG11–ENG17 / RSC37. Prerequisites: ENG12 tree correctness, ENG11 managed baseline. Provides measured tree geometries and matched-context candidate traces to ENG14, ENG15, ENG16, ENG17 and RSC37.
+
 ## Change Log
 
 - 2026-12-08T11:38:23.829545+00:00 (created-by): Created by agent
+- 2026-12-08T11:44:49.438306+00:00 (updated-by): Updated: section:notes
