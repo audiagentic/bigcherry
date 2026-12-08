@@ -1322,6 +1322,7 @@ class Owner {
                     throw PlanFailed("planner started a measuring child before durable power admission");
             };
             hooks.ended = [this](pid_t pid) { untrack(pid); };
+            hooks.engine_cards = [this](const std::vector<std::string>& bdfs) { note_engine_cards(bdfs); };
             if (s_.power_hook.begin_manifest) {
                 hooks.admit_power = [this](const fs::path& manifest, const v2::Manifest& typed, v2::PlanUse use) -> v2::Status {
                     if (power_attempted_)
@@ -1604,6 +1605,8 @@ class Owner {
         // Helpers use a cryptographically generated, per-run POSIX segment identity. On verified
         // exit (including a killed creator) the owner can retire it; it must never unlink a shared
         // name while any child or descendant may still map it.
+        if (exited)
+            await_engine_cards(failures);
         if (exited && !handoff_shm_.empty()) {
             if (::shm_unlink(handoff_shm_.c_str()) != 0 && errno != ENOENT)
                 failures.push_back("cannot retire this session's shared segment " + handoff_shm_ + ": " +
@@ -1704,6 +1707,7 @@ class Owner {
     std::vector<int> stop_clients_;
     std::vector<Child> children_;
     EngineStart plan_;
+    vram::Baseline cards_baseline_;   // see note_engine_cards()
     // The quality engine verifies the parent's retained sealed admission after exec.
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
@@ -1946,6 +1950,42 @@ class Owner {
         } else {
             write_all(fd, Json({{"ok", false}, {"error", "unknown command (status, stop)"}}).dump() + "\n");
             ::close(fd);
+        }
+    }
+
+    // The cards an engine child is about to take, read BEFORE it launches: their VRAM counters are what "released" means
+    // for this session. A card is read once (the earliest reading stays), by the first engine that names it. A counter that
+    // cannot be read refuses the launch, naming the card. A baseline taken while an earlier release was still in flight is
+    // high, which weakens the guarantee (the wait ends at a level that still holds some of that release) as well as
+    // shortening it; a measure-again restart is another owner and starts over.
+    void note_engine_cards(const std::vector<std::string>& bdfs) {
+        if (s_.card_sys_root.empty())
+            return;
+        std::vector<std::string> fresh;
+        for (const auto& bdf : bdfs)
+            if (!cards_baseline_.count(bdf) && std::find(fresh.begin(), fresh.end(), bdf) == fresh.end())
+                fresh.push_back(bdf);
+        if (fresh.empty())
+            return;
+        try {
+            for (auto& entry : vram::snapshot(fresh, s_.card_sys_root, s_.card_release))
+                cards_baseline_.insert(std::move(entry));
+        } catch (const vram::Refused& e) {
+            throw PlanFailed(e.what());
+        }
+    }
+
+    // After every child is verified gone: `stop` is answered only once the engine's cards gave their VRAM back, so the next
+    // start reads them free. A card that does not come back within stop_grace fails this stop with the numbers; power is
+    // restored and the terminal record written all the same (the processes are gone).
+    void await_engine_cards(std::vector<std::string>& failures) {
+        if (s_.card_sys_root.empty() || cards_baseline_.empty())
+            return;
+        try {
+            vram::await_release(cards_baseline_, s_.card_sys_root, s_.timing.stop_grace, s_.card_release, "engine");
+            event("cards_released");
+        } catch (const vram::Refused& e) {
+            failures.push_back(std::string("the engine's cards did not release their VRAM: ") + e.what());
         }
     }
 
@@ -2214,6 +2254,7 @@ class Owner {
                                              "--bc-admission-fd", std::to_string(plan_.admission->descriptor())})
             throw PlanFailed("native serving: launch does not match the admitted native YAML and admission");
         native_launch->root.require_matches(native->identity.resolution_root);
+        note_engine_cards(manifest.value().spec.processes.engine.device.gpus);
         EngineInputs inputs{plan_.config, plan_.admission};
         if (quality) {
             // A KL run: the same engine and YAML, its own admission naming the run's files.
@@ -3943,6 +3984,10 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         std::vector<std::string> measuring_argv = engine_argv(absolute_engine, measuring_inputs);
         measuring_argv.insert(measuring_argv.end(),
                               {"--plan-memory", plan_path.string(), "--plan-memory-ranks", ranks_path.string()});
+        if (hooks.engine_cards)
+            require_callback(hooks.engine_cards.invoke("session.hooks.engine_cards",
+                                                       verified.parsed.spec.processes.engine.device.gpus),
+                             "measuring engine cards");
         const pid_t measuring_pid = spawn(
             measuring_argv,
             launch.environment, measurement_log,

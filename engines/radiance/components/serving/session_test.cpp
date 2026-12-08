@@ -2338,6 +2338,141 @@ void recorder_owner_death_stays_incomplete() {
     ::kill(engine, SIGKILL);
 }
 
+// `stop` is answered only after the engine's cards gave their VRAM back (RUM43). The cards the engine takes hold VRAM when
+// the stop is asked; the wait hook (run in the owner) lets them fall over several reads, one rank later than the other;
+// the reply comes after the last of them. A card the engine does not take, however full, neither delays the stop nor
+// blocks the start; a card that never releases fails the stop with the numbers while power is still restored and a
+// durable `failed` state is written; a counter that cannot be read at launch refuses the start naming the card; cards
+// that release at once cost no wait. (That the next start then replays its stored plan is the card evidence of the PR.)
+void stop_waits_for_the_engines_cards() {
+    const uint64_t mib = uint64_t{1024} * 1024;
+    const auto counter = [](const std::string& bdf) { return g_host / "sys/bus/pci/devices" / bdf / "mem_info_vram_used"; };
+    const auto set_counter = [&](const std::string& bdf, uint64_t bytes) {
+        std::ofstream(counter(bdf), std::ios::trunc) << bytes << "\n";
+    };
+    const auto read_counter = [&](const std::string& bdf) {
+        std::ifstream in(counter(bdf));
+        uint64_t v = 0;
+        in >> v;
+        return v;
+    };
+    std::vector<std::string> all;
+    for (const auto& d : fs::directory_iterator(g_host / "sys/bus/pci/devices")) all.push_back(d.path().filename().string());
+    assert(all.size() == 4);
+    for (const std::string mode : {"decays", "never", "instant", "unused-card-full", "unreadable"}) {
+        for (const auto& bdf : all) set_counter(bdf, 128 * mib);          // the baseline every card idles at
+        Case c("cards-" + mode);
+        c.capture_owner_log = true;
+        c.prepare();
+        const auto manifest = c.prepared.admitted_manifest();
+        assert(manifest);
+        const std::vector<std::string> engine = manifest.value().spec.processes.engine.device.gpus;
+        assert(!engine.empty() && engine.size() < all.size());
+        std::string unused;
+        for (const auto& bdf : all)
+            if (std::find(engine.begin(), engine.end(), bdf) == engine.end()) unused = bdf;
+        assert(!unused.empty());
+        c.session.card_sys_root = g_host;
+        const fs::path waits = c.run / "waits";
+        const fs::path restored = c.run / "power-restored";
+        c.session.power_hook.apply = []() -> bc::serving::v2::Status { return std::nullopt; };
+        c.session.power_hook.restore = [restored]() -> bc::serving::v2::Status {
+            std::ofstream(restored) << "restored\n";
+            return std::nullopt;
+        };
+        const std::string first = engine.front(), last = engine.back();
+        c.session.card_release.wait = [&, mode, waits, last, engine](std::chrono::milliseconds) {
+            int n = 0;
+            {
+                std::ifstream in(waits);
+                in >> n;
+            }
+            std::ofstream(waits, std::ios::trunc) << ++n << "\n";
+            if (mode == "decays") {                                    // the last rank releases two reads after the first
+                for (const auto& bdf : engine)
+                    if (bdf != last && n >= 2) set_counter(bdf, 128 * mib);
+                if (n >= 4) set_counter(last, 128 * mib);
+            }
+            return true;
+        };
+        if (mode == "unreadable") {
+            std::filesystem::remove(counter(first));                   // the selected card's counter cannot be read at launch
+            const pid_t owner = c.owner();
+            assert(exit_code(owner) != 0);
+            assert(any_error_contains(c.record(), first));
+            assert(!fs::exists(waits));
+            continue;
+        }
+        const pid_t owner = c.owner();
+        c.wait_state({"running"});
+        if (mode == "unused-card-full") set_counter(unused, 20000 * mib);   // another actor's job on a card the engine does not take
+        if (mode == "decays" || mode == "never")
+            for (const auto& bdf : engine) set_counter(bdf, 2048 * mib);    // the engine's VRAM, still held when the stop comes
+        const auto started = std::chrono::steady_clock::now();
+        const auto stopped = ss::control(c.run, "stop", 10s);
+        const auto took = std::chrono::steady_clock::now() - started;
+        assert(stopped);
+        const int code = exit_code(owner);
+        const Json record = c.record();
+        int n = 0;
+        {
+            std::ifstream in(waits);
+            in >> n;
+        }
+        if (mode == "never") {
+            assert(!stopped->value("ok", true) && code != 0);
+            assert(record.value("state", "") == "failed");                // a durable terminal record
+            assert(fs::exists(restored));                                  // power restored all the same
+            assert(any_error_contains(record, "the engine's cards did not release their VRAM"));
+            assert(any_error_contains(record, "ceiling="));
+            assert(took >= c.session.timing.stop_grace);                   // the bound is the stop's own
+        } else {
+            assert(stopped->value("ok", false) && code == 0);
+            assert(record.value("state", "") == "stopped");
+            for (const auto& bdf : engine) assert(read_counter(bdf) == 128 * mib);   // the reply came after every rank was back
+            if (mode == "decays") assert(n >= 4);                          // the later rank was waited for
+            else assert(n == 0);                                           // instant, or an unused full card: no wait at all
+            if (mode == "unused-card-full") assert(read_counter(unused) == 20000 * mib);
+        }
+    }
+    for (const auto& bdf : all) set_counter(bdf, 128 * mib);
+}
+
+// A measuring engine that took cards and then failed before any plan was assigned still gets its cards waited for: the
+// owner follows the cards from the moment the engine launch is announced (Hooks::engine_cards), not from a final plan.
+void stop_waits_for_a_failed_measuring_engines_cards() {
+    const uint64_t mib = uint64_t{1024} * 1024;
+    const std::string bdf = "0000:03:00.0";
+    const fs::path counter = g_host / "sys/bus/pci/devices" / bdf / "mem_info_vram_used";
+    const auto set = [&](uint64_t bytes) { std::ofstream(counter, std::ios::trunc) << bytes << "\n"; };
+    set(128 * mib);
+    Case c("cards-measuring-failure");
+    c.session.card_sys_root = g_host;
+    const fs::path waits = c.run / "waits";
+    c.session.plan = [&](const fs::path&, const ss::Hooks& hooks) -> ss::EngineStart {
+        hooks.engine_cards.require("test.engine_cards", std::vector<std::string>{bdf});   // announced before the launch
+        set(3000 * mib);                                                                    // the engine allocated ...
+        throw ss::PlanFailed("measuring engine failed before the plan was assigned");     // ... and failed
+    };
+    c.session.card_release.wait = [&, waits](std::chrono::milliseconds) {
+        int n = 0;
+        {
+            std::ifstream in(waits);
+            in >> n;
+        }
+        std::ofstream(waits, std::ios::trunc) << ++n << "\n";
+        if (n >= 3) set(128 * mib);
+        return true;
+    };
+    const pid_t owner = c.owner();
+    assert(exit_code(owner) == 97);
+    int n = 0;
+    std::ifstream in(waits);
+    in >> n;
+    assert(n >= 3);                                                  // the cards were waited for although no plan existed
+    set(128 * mib);
+}
+
 int test_main(int argc, char** argv) {
     if (argc == 6 && std::string(argv[1]) == "--owner") {
         // owner mode for start_detached_runs_and_stops: `bc-serve start` re-runs `serve`, which plans in the owner
@@ -2382,7 +2517,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {native_only_planning_refusals, stored_plan_follows_the_stated_options, automatic_host_kv_never_causes_a_second_measurement, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

@@ -40,12 +40,13 @@ uint64_t read_used(const fs::path& path, const Hardware& hardware) {
         throw std::runtime_error("invalid unsigned byte counter");
     return value;
 }
-uint64_t sample(const fs::path& root, const std::string& bdf, const Hardware& hardware) {
+uint64_t sample(const fs::path& root, const std::string& bdf, const Hardware& hardware,
+                const std::string& who = "measuring helper") {
     const fs::path path = used_path(root, bdf);
     try {
         return read_used(path, hardware);
     } catch (const std::exception& e) {
-        throw Refused("BC_CFG_ADMISSION_REFUSED (RAD_E_NOMEM): measuring helper " + bdf +
+        throw Refused("BC_CFG_ADMISSION_REFUSED (RAD_E_NOMEM): " + who + " " + bdf +
                       ": cannot read VRAM usage from " + path.string() + ": " + e.what());
     }
 }
@@ -67,12 +68,12 @@ Baseline snapshot(const std::vector<std::string>& bdfs, const fs::path& root, co
     return result;
 }
 void await_release(const Baseline& baseline, const fs::path& root, std::chrono::milliseconds stop_timeout,
-                   const Hardware& hardware) {
+                   const Hardware& hardware, const std::string& who) {
     const auto deadline = Clock::now() + stop_timeout;
     while (true) {
         std::ostringstream outstanding;
         for (const auto& [bdf, observed] : baseline) {
-            const auto used = sample(root, bdf, hardware);
+            const auto used = sample(root, bdf, hardware, who);
             const uint64_t ceiling =
                 observed.baseline_bytes > std::numeric_limits<uint64_t>::max() - observed.tolerance_bytes
                     ? std::numeric_limits<uint64_t>::max()
@@ -87,7 +88,7 @@ void await_release(const Baseline& baseline, const fs::path& root, std::chrono::
             return;
         const auto now = Clock::now();
         if (now >= deadline)
-            throw Refused("BC_CFG_ADMISSION_REFUSED (RAD_E_NOMEM): measuring helper VRAM not "
+            throw Refused("BC_CFG_ADMISSION_REFUSED (RAD_E_NOMEM): " + who + " VRAM not "
                           "released after verified child exit (timeout " +
                           std::to_string(stop_timeout.count()) + " ms):" + outstanding.str());
         const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now);
@@ -95,7 +96,7 @@ void await_release(const Baseline& baseline, const fs::path& root, std::chrono::
         if (hardware.wait) {
             if (!hardware.wait.require("helper_vram.hardware.wait", delay))
                 throw Refused("BC_CFG_ADMISSION_REFUSED (RAD_E_NOMEM): stop requested while "
-                              "waiting for measuring helper VRAM:" +
+                              "waiting for " + who + " VRAM:" +
                               outstanding.str());
         } else {
             std::this_thread::sleep_for(delay);

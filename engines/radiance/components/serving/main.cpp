@@ -554,6 +554,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     };
     session.runtime_watch = [guards] { return guards->poll(); };
     session.run_dir = run_dir;
+    session.card_sys_root = opts.sys_root;
     session.quality = std::move(quality);
     session.lab_run = lab_serve;
     session.publish_feature_states = true;
