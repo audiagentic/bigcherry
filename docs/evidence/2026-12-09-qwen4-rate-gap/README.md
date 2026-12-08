@@ -260,3 +260,7 @@ states. No causal division of the 1.6809 ms/step residual between
 these candidates and helper wait time is supported without a
 matched per-op step trace. The single-DSO canary regression must
 be fixed before timing the pruning-ON path.
+
+## Outcome
+
+The owner-map graph pruning tried here gave a wrong canary answer with only libr3moe swapped, so its code was removed. The libr3d-bc int8 MoE rows stay.
