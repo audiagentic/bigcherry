@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0105_candidate_recall"
+order = 105
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["ENG14", "ENG13", "ENG17"]
+requires = []
+conflicts = []
+tags = []
