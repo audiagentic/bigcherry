@@ -2491,6 +2491,15 @@ cpp_type = "OptWeightsDiskTier"
 doc = "Engine flag `--weights-disk-tier` (amendment 13). Present means the flag is given."
 
 [[field]]
+path = "/spec/processes/engine/tuning/expert_split"
+optional = true
+radiance_option = "--expert-split"
+radiance_config = "Config.expert_split"
+kind = "string"
+min_length = 1
+doc = "Explicit whole routed-expert counts in rank order (native --expert-split). The architecture validates the list and its support against the loaded model."
+
+[[field]]
 path = "/spec/processes/engine/tuning/tp_ownership"
 optional = true
 radiance_option = "--tp-ownership"
