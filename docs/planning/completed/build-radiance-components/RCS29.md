@@ -2,7 +2,7 @@
 id: RCS29
 order: 0
 plan: build-radiance-components
-state: pending
+state: completed
 created-at: '2026-11-30T04:22:54.499538+00:00'
 breadth: ''
 skill: ''
@@ -35,7 +35,11 @@ components/{libr3,bc-iqr}/; upstream libhalo/libr3d; origins.toml; RCS26/27 unit
 
 ## Validation
 
-Same-target A/B/libref, matched byte/layout and quality, actual per-rank selection and chain/collective semantics; U6/U7, group256, fused prefill, weighted vocab, packed KV, mixed TP3 and helper canaries as affected.
+Completion (2026-12-09): the released bundle without libr3 (bc-radiance-2060.8.0, Gate E passed) serves qwen27b-tp3-q8 with the same eleven greedy outputs as 2060.3.2 and equal speed: [release smoke](../../../evidence/2026-12-09-rcs29-release-smoke/README.md). Before the removal: [S13 rehearsal](../../../evidence/2026-12-09-rcs29-s13-rehearsal/README.md) and [S14 removal](../../../evidence/2026-12-09-rcs29-s14-removal/README.md).
+
+Accepted gaps: no KL measurement (greedy text identity and speed only); rows no shipped configuration selected were dropped and are restored from the tag `rcs29-libr3-restore`.
+
+Original check list: same-target A/B/libref, matched byte/layout and quality, actual per-rank selection and chain/collective semantics; U6/U7, group256, fused prefill, weighted vocab, packed KV, mixed TP3 and helper canaries as affected.
 
 ## Effort & Risk
 
@@ -188,3 +192,5 @@ Audit rows (2026-12-08, evidence docs/evidence/2026-12-08-rcs29-wfmt-rows): all 
 Collectives (2026-12-08, evidence docs/evidence/2026-12-08-rcs29-collectives): the ten host-mailbox rows (the three-rank `ar_gather_3rank_host`, `ar_oneshot_3rank_exact_host` and `ar_twoshot_3rank_exact_host` were found selected by the qwen27b-tp3-q8 graph and moved with the seven two-rank ones; `ar_gather_2rank_host`, `ar_oneshot_2rank_exact_host`, `ar_oneshot_2rank_wht6_host`, `ar_oneshot_2rank_wht6_lane_host`, `ar_rmsnorm_had_quant_iq8r_host`, `ar_hc_write_host`, `ar_gather_hc_write_host`) move into libr3d-bc as spelled-out copies of libr4d's derived host twins (collectives_rows.cpp), over six units built unchanged through the shim with libr3's one textual store-counter rule (rewrites.txt; it replaces the fused-quant block) and BC_LIBR3_NATIVE: device assembly identical per kernel symbol. The launch tunables tAr/tArLane (ar_tunables.h) and r4d_cfg_ar with the ts_* readers (r4d_cfg.cpp) are libr4d's. The registry now answers `rad_kernel_collective` for these rows. Open for S13: the remaining dropped collective rows (4-, 8-rank, wire forms) stand only if every shipped config's graph, taken with its own card count, selects none of them.
 
 S14 removal list adds (2026-12-08): rename libgeneric-gfx11's output `libr3_generic.so` to `libgeneric_gfx11.so`, with no alias. No configuration, archs.yaml list or layout names it (the loader brings it in because a listed library imports from a generic one). References to migrate: the component's CMakeLists.txt, component.toml and README.md, tools/tests/release/test_kernel_list_order.py; libr3/rewrites.txt (the selftest's library name) goes with libr3.
+- 2026-12-08T18:57:49.595617+00:00 (updated-by): Updated: section:validation
+- 2026-12-08T18:57:54.920688+00:00 (state-transition): State: pending → completed
