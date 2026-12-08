@@ -39,3 +39,19 @@ from libr3 (37 distinct libr3d-bc rows, the collectives included). The helpers l
 `tools/tests/release/fixtures/libr3d_bc_own_rows.json` derives, from the served graphs and helper recordings, which shipped configurations each row
 with own code can serve; `test_libr3d_bc_own_rows.py` fails when it goes stale. The registry's earlier comment that no shipped graph selected this row
 was wrong.
+
+## The other own rows against libr3
+
+`rad-kbench -m <container>` on one RX 7900 XTX, `--kernels` with and without libr3d-bc, output bytes written to disk by a scratch copy of the tool.
+The scratch copy also seeds each case without its band index (the two arms split bands differently), and cases are paired only when the reference
+returned the same bytes, so a pair had the same inputs. Containers: Qwen3.8-27B IQ8R, Flash-Next, Qwen4 35B IQ4R.
+
+| Own row | against libr3's | cases | result |
+|---|---|---|---|
+| `gemm_nt_q_iq8r_halo_tiled_bc` | `gemm_iq8r_tiled` | 96 | bit-equal |
+| `hc_read_e4m3_bc` | `hc_read_e4m3` | 240 operands | bit-equal |
+| `hc_read_e4m3_general_bc` | `hc_read_e4m3` | 10 | bit-equal |
+| `logits_gemm_i8_bc` | `logits_gemm_i8` | 8 | not bit-equal: relative L2 difference at most 9.8e-8, largest element 2.1e-7 of the peak |
+
+`logits_gemm_i8_bc` is upstream libr3d's head, not libr4d's. Both rows differ from libref by the same amount (1.6e-3 to 1.8e-3), and the served ABBAs
+that selected it returned the control's text. It was not timed: rad-kbench withheld device timings on this host.
