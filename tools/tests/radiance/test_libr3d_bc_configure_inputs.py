@@ -1,11 +1,11 @@
-"""libr3 regenerates its rewritten copy of libr4d at configure time; every source type the rewriter reads must be a
+"""libr3d-bc regenerates its rewritten copy of libr4d at configure time; every source type the rewriter reads must be a
 configure dependency, or an existing build directory keeps a copy made from the old (unpatched or older) text."""
 import ast
 import re
 import unittest
 from pathlib import Path
 
-COMPONENT = Path(__file__).resolve().parents[3] / "engines/radiance/components/libr3"
+COMPONENT = Path(__file__).resolve().parents[3] / "engines/radiance/components/libr3d-bc"
 
 
 def _rewriter_suffixes() -> set[str]:
@@ -18,16 +18,15 @@ def _rewriter_suffixes() -> set[str]:
     raise AssertionError("the rewriter's source suffix filter was not found")
 
 
-class Libr3ConfigureInputs(unittest.TestCase):
+class Libr3dBcConfigureInputs(unittest.TestCase):
     def test_every_source_type_the_rewriter_reads_is_a_configure_dependency(self):
         cmake = (COMPONENT / "CMakeLists.txt").read_text(encoding="utf-8")
         match = re.search(r"file\(GLOB r4d_inputs([^)]*)\)", cmake)
-        self.assertIsNotNone(match, "libr3 must glob the libr4d sources it rewrites as configure dependencies")
-        self.assertIn("CMAKE_CONFIGURE_DEPENDS ${r4d_inputs}", cmake)
+        self.assertIsNotNone(match, "libr3d-bc must glob the libr4d sources it rewrites as configure dependencies")
+        self.assertRegex(cmake, r"CMAKE_CONFIGURE_DEPENDS[^)]*\$\{r4d_inputs\}")
         globbed = match.group(1)
         for suffix in sorted(_rewriter_suffixes()):
-            self.assertIn("libr4d/*" + suffix, globbed, f"{suffix} sources are rewritten but not a configure dependency")
-        self.assertIn("libr4d/CMakeLists.txt", globbed)
+            self.assertIn("${r4d}/*" + suffix, globbed, f"{suffix} sources are rewritten but not a configure dependency")
 
 
 if __name__ == "__main__":

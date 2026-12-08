@@ -69,7 +69,7 @@ def main():
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libbciqr,libr3d-bc,libr3,libr3moe,libref
+  kernels: libbciqr,libr3d-bc,libr3moe,libref
 models:
   qwen4:
     model: {json.dumps(args.model)}
