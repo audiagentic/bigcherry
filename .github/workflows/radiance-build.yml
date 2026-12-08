@@ -120,6 +120,8 @@ on:
       - 'tools/tests/release/fixtures/libr4d_wfmt_rows.json'
       - 'tools/tests/release/fixtures/libr4d_wfmt_native_text.json'
       - 'tools/tests/release/fixtures/shipped_helper_selections.json'
+      - 'tools/tests/release/fixtures/libr4d_moe_launch_receipts.json'
+      - 'tools/tests/release/fixtures/libr4d_moe_native_text.json'
       - '.github/workflows/radiance-build.yml'
       - '.github/scripts/ci_sdk_identity.py'
       - '.github/workflows/radiance-build-image.yml'
