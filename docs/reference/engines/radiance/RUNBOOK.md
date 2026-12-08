@@ -42,6 +42,11 @@ For a foreground process supervised by the caller, use `bc-serve serve CONFIG` w
 
 Obtain the exclusive `gpu` lease **before** a hardware start, measure, calibration, or benchmarking operation, and keep it through verified child exit and power restoration. Native start performs helper ordering, measured-plan admission, SDK checks, health/canary, power ownership and stop. Failure is a typed refusal, never a fallback to an old launcher.
 
+From `bc-radiance-2060.0.8`, a successful `bc-serve stop` also waits for VRAM use
+on the engine cards to fall back to its prelaunch baseline, within the measured
+noise. Keep the GPU lease until `stop` completes. If a card does not release
+its VRAM in time, `stop` fails and identifies the card.
+
 The [release smoke tests](../../../evidence/2026-11-24-gate-e-runs/README.md)
 record which published bundles were installed, verified, started, tested with
 a short request and stopped on the 27B and Flash-Next layouts. This is not a
