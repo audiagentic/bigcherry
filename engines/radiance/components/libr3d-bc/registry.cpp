@@ -2,6 +2,7 @@
 // implementation and its native weight-format layout and relayout hooks.
 #include "rad_abi.h"
 #include "rad_abi_layout.h"
+#include "rad_op_schemas.h"
 #include "r3d_i8_gemm_rows.h"
 #include "r3d_plugin.h"  // upstream quantiser priority and operand shape
 #include "r4d_plugin.h"  // upstream hc_read launchers, scratch size, layout and shape hooks
@@ -9,6 +10,9 @@
 #include <array>
 #include <iterator>
 #include <string_view>
+#include <vector>
+
+#include "bc_schema_ops.inc"  // generated: the ops of libr4d's row table
 
 namespace {
 
@@ -202,8 +206,23 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
     };
     return &info;
 }
-extern "C" int rad_kernel_schema_count(void) { return 0; }
-extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
+// Upstream's schemas for the ops libr4d's row table names (what libr3 declared) and for any op only a row here names, so that this plugin
+// can stand where libr3 stood in a kernel list. Not the whole catalogue: an architecture picks graph forms by whether an op is declared.
+static const RadKernelSchemaSubset& bc_schemas() {
+    static const RadKernelSchemaSubset sub = [] {
+        std::vector<RadKernelInfo> named;
+        for (const char* op : kBcLibr4dOps) {
+            RadKernelInfo row{};
+            row.name = row.op = op;
+            named.push_back(row);
+        }
+        for (int i = 0; i < rad_kernel_count(); ++i) named.push_back(*rad_kernel_at(i));
+        return rad_build_kernel_schema_subset(named.data(), static_cast<int>(named.size()));
+    }();
+    return sub;
+}
+extern "C" int rad_kernel_schema_count(void) { return bc_schemas().count; }
+extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < bc_schemas().count ? bc_schemas().items[i] : nullptr; }
 extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its

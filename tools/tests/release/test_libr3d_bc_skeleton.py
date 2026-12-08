@@ -145,7 +145,6 @@ class SharedObjectTests(unittest.TestCase):
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
         self.assertEqual(lib.rad_kernel_count(), 2)
-        self.assertEqual(lib.rad_kernel_schema_count(), 0)
         self.assertFalse(lib.rad_kernel_at(-1))
         self.assertFalse(lib.rad_kernel_at(2))
         row = lib.rad_kernel_at(0).contents
