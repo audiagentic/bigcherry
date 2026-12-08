@@ -18,4 +18,5 @@ Rows `*_bc` in `wfmt_rows.cpp`; the three MXFP4 units with libr3's native loops 
   quantiser unit 287 of 287 identical.
 - Owned table against libr4d's descriptors (with the one RAD47 bound), the tunable tables and launch-configuration readers against libr4d's and libr3's.
 - Every band the 14 graphs select is covered by a built libr3d-bc row; the helper-asked rows are registered.
+- Release suite with the built plugin: 725 OK (7 skipped).
 - Served checks (text hash, per-prompt time) run in the S13 rehearsal on a q4bc or q6 configuration.
