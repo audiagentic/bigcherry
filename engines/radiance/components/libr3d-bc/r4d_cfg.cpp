@@ -30,11 +30,3 @@ extern "C" int r4d_cfg_prefetch_nb(const RadArgs* a) {
     long long v = 0;
     return (int)(rad_args_geti(a, "nb", &v) ? v : 64);
 }
-
-// RCS29 S09: the compiled gdn geometry (libr4d defines it in the chunk-scan unit, KD / VD / BT = 128 / 128 / 64, which this plugin does not build): r4d_gdn_args.h's
-// r4d_gdn_dims() callers (the kkt-solve and recurrent-update units) read it. Pinned against the unit's constants by tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py.
-extern "C" void r4d_gdn_dims(int* head_k, int* head_v, int* chunk) {
-    if (head_k) *head_k = 128;
-    if (head_v) *head_v = 128;
-    if (chunk)  *chunk  = 64;
-}

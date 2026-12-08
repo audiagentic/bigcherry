@@ -22,7 +22,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_dense_gdn_rows.json"
-ROWS = ["gdn_kkt_solve_k128_c64_bf16", "gdn_recurrent_update_k128_v128_bf16_fp32state", "gdn_conv_recurrent_update_k128_v128_bf16",
+ROWS = ["gdn_kkt_solve_k128_c64_bf16", "gdn_chunk_scan_k128_v128_c64_bf16", "gdn_recurrent_update_k128_v128_bf16_fp32state", "gdn_conv_recurrent_update_k128_v128_bf16",
         "gdn_conv_recurrent_update_had_k128_v128_bf16", "gemm_bf16_nt_bias_tiled", "gemm_bf16_nt_m16", "gemm_bf16_nt_m64", "gemm_bf16_nt_tiled", "gemm_w2a8_nt", "qsa_score_bf16", "prefetch"]
 TUNABLES = ("tGemmSkinny", "tGemmBf16Tiled", "tPrefetch")
 ROW_MAP = {n + "_bc": n for n in ROWS}
@@ -66,7 +66,7 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 11)
+        self.assertEqual(len(owned), 12)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
@@ -122,15 +122,11 @@ class DenseGdnRows(unittest.TestCase):
         default = {t["key"]: t["default"] for t in self.fx["tunables"]["tPrefetch"]}["nb"]
         self.assertIn('rad_args_geti(a, "nb", &v) ? v : ' + default, body)
 
-    def test_gdn_geometry_hook_matches_the_chunk_scan_units_constants(self):
-        unit = (lr.SRC / "libr4d" / "r4d_gdn_chunk_scan_k128_v128_c64_bf16.hip")
-        if not unit.is_file():
-            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source is not at hand")
-            self.skipTest("libr4d source not at hand")
-        src = unit.read_text(encoding="utf-8")
-        consts = {k: int(re.search(rf"#define\s+{k}\s+(\d+)", src).group(1)) for k in ("KD", "VD", "BT")}
-        body = (BC / "r4d_cfg.cpp").read_text(encoding="utf-8").split("r4d_gdn_dims(int* head_k, int* head_v, int* chunk) {")[1].split("}")[0]
-        self.assertEqual([int(x) for x in re.findall(r"= (\d+);", body)], [consts["KD"], consts["VD"], consts["BT"]])
+    def test_gdn_geometry_comes_from_the_chunk_scan_unit_not_a_stub(self):
+        """r4d_gdn_dims is defined by the chunk-scan unit itself (built as s09_gdn_scan); a second definition in r4d_cfg.cpp would clash at link time. The built-hook test
+        (test_dense_gdn_built_hooks) compares the answer with libr3's."""
+        self.assertNotIn("r4d_gdn_dims", (BC / "r4d_cfg.cpp").read_text(encoding="utf-8").replace("r4d_gdn_dims() callers", ""))
+        self.assertIn("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", (BC / "CMakeLists.txt").read_text(encoding="utf-8"))
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
@@ -154,7 +150,7 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_units_are_built_unchanged(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        for wrapper in ("s09_gdn_kkt:r4d_gdn_kkt_solve_k128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "s09_vit_bf16:r4d_vit_bf16",
+        for wrapper in ("s09_gdn_kkt:r4d_gdn_kkt_solve_k128_c64_bf16", "s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "s09_vit_bf16:r4d_vit_bf16",
                         "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_tiled:r4d_gemm_bf16_nt_tiled", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_qsa:r4d_qsa_score_bf16", "s09_prefetch:r4d_prefetch"):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)

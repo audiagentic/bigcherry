@@ -114,7 +114,7 @@ foreach(u model_bf16:r4d_model_bf16 qk_norm:r4d_qk_norm_rope_gate)
 endforeach()
 # libr4d's dense GEMM, gdn, qsa_score and prefetch units (RCS29 S09): unchanged text through the shim headers (libr3 compiles the same text with r3_compat.h only).
 set(dense_gdn_wrappers)
-foreach(u s09_gdn_kkt:r4d_gdn_kkt_solve_k128_c64_bf16 s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state
+foreach(u s09_gdn_kkt:r4d_gdn_kkt_solve_k128_c64_bf16 s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state
           s09_vit_bf16:r4d_vit_bf16 s09_gemm_m16:r4d_gemm_bf16_nt_m16 s09_gemm_m64:r4d_gemm_bf16_nt_m64 s09_gemm_tiled:r4d_gemm_bf16_nt_tiled
           s09_gemm_w2a8:r4d_gemm_w2a8_nt s09_qsa:r4d_qsa_score_bf16 s09_prefetch:r4d_prefetch)
   string(REPLACE ":" ";" parts ${u})
