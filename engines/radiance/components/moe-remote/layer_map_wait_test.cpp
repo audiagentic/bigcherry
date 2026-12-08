@@ -45,6 +45,18 @@ int main() {
     check(wire::init(data, size_t(layout.bytes), kShape, 2, topo, kManifest) == Refusal::None, "init");
     Header* h = static_cast<Header*>(data);
 
+    // The immutable initial owner map permits pruning wholly local layers.
+    using namespace r3::layer_map;
+    check(graph_layers(data, 0) == std::vector<uint8_t>({0, 0}), "initial local layers");
+    generation_map(data, 0)[h->expert_count + h->expert_count - 1] = 0;
+    const auto frozen = graph_layers(data, 0);
+    check(frozen == std::vector<uint8_t>({0, 1}), "remote expert activates layer");
+    generation_map(data, 0)[h->expert_count + h->expert_count - 1] = kOwnerLocal;
+    check(!graph_layer_needed(frozen, 0) && graph_layer_needed(frozen, 1), "frozen mask");
+    check(graph_layer_needed({}, 0) && graph_layer_needed(frozen, -1) &&
+          graph_layer_needed(frozen, 2), "unknown layers retain graph work");
+    check(graph_layers(data, 2).empty(), "invalid slot stays conservative");
+
     // Consumed already: returns at once.
     __atomic_store_n(&h->layer_map_consumed[0], 1u, __ATOMIC_RELEASE);
     check(await_layer_consumed(h, 0, milliseconds(1000)) == MapWait::Consumed, "consumed map ends the wait");
