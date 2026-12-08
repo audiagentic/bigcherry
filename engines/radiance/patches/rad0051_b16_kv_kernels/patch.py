@@ -428,7 +428,7 @@ static RadOpdDesc r4d_kv_storage_operand(const RadParam* p, int n_p, uint32_t na
 #else
     const RadKVLayout layout = rad_kvq_from_name(r4d_pgets(p, n_p, "kv_dtype"));
     if (layout == RAD_KVQ_NONE)
-        return opd(native_dtype, blocks, heads, page,\n                   native_row >= 0 ? native_row : rad_kv_row_elems(native_dtype, hd));
+        /* The store hooks pass 2 * hd for i8 too; an i8 row also holds its two f16 scales (as the readers declare it). */\n        return opd(native_dtype, blocks, heads, page,\n                   native_row >= 0 && native_dtype != (uint32_t)RAD_I8 ? native_row\n                                                                      : rad_kv_row_elems(native_dtype, hd));
     return opd(RAD_U8, blocks, heads, page, bc_kv_group_row_elems(layout, RAD_U8, hd));
 #endif
 }
