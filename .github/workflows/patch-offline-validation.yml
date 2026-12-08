@@ -255,7 +255,14 @@ jobs:
           python-version: '3.12'
 
       - name: Install test dependencies
-        run: python -m pip install --quiet pyyaml==6.0.3
+        run: python -m pip install --quiet pytest numpy jsonschema==4.26.0 pyyaml==6.0.3
+
+      # Radiance builds with g++ 14 (its issue macros take compound-literal addresses, which the image's default g++ 13 refuses).
+      - name: Use the compiler the lane build uses
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          for tool in gcc:gcc-14 g++:g++-14 cc:gcc-14 c++:g++-14; do ln -s "$(command -v "${tool#*:}")" "$RUNNER_TEMP/bin/${tool%:*}"; done
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Restore the cached upstream Radiance clone
         uses: actions/cache/restore@v4
@@ -285,7 +292,7 @@ jobs:
         env:
           PYTHONPATH: tools
           RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
-        run: python -m unittest discover -s tools/tests/patch -t .
+        run: python -m unittest discover -v -s tools/tests/patch -t .
 
       - name: Run tuning and catalog tests
         env:
