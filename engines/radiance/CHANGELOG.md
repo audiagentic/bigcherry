@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.5.0...bc-radiance-2060.6.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** opt-in DFlash2 candidate capture and offline tree-gain estimate (ENG14) ([#2487](https://github.com/audiagentic/bigcherry/issues/2487)) ([3a0d351](https://github.com/audiagentic/bigcherry/commit/3a0d3510cbe6f4a9a87d3d43c8666ca3ed7c0497))
+
 ## [2060.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.4.0...bc-radiance-2060.5.0) (2026-12-08)
 
 
