@@ -1,5 +1,5 @@
 """RCS29 collectives: libr4d's host-mailbox collective rows (ar_gather_2rank_host, ar_oneshot_2rank_exact_host, ar_oneshot_2rank_wht6_host, ar_oneshot_2rank_wht6_lane_host,
-ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host, ar_twoshot_3rank_exact_host) are served by libr3d-bc from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
+ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host, ar_twoshot_3rank_exact_host, and ar_twoshot_8rank_exact_host for its band cut) are served by libr3d-bc from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
 r4d_ar_oneshot_2rank_exact, r4d_ar_oneshot_2rank_wht6 and r4d_ar_ln_had_quant_i8 and the three-rank units r4d_ar_gather_Nrank, r4d_ar_oneshot_Nrank_exact (also r4d_ar_wide_dims) and r4d_ar_twoshot_Nrank_exact.
 
 libr4d does not list these rows: it derives each from the peer-to-peer row at load (r4d_rows.cpp host_twins). derived_rows() applies the same derivation to the pinned
@@ -29,9 +29,10 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_collective_rows.json"
 BASE = ["ar_gather_2rank", "ar_oneshot_2rank_exact", "ar_oneshot_2rank_wht6", "ar_oneshot_2rank_wht6_lane", "ar_rmsnorm_had_quant_iq8r", "ar_hc_write", "ar_gather_hc_write",
-        "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact"]
+        "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact", "ar_twoshot_8rank_exact"]
 ROWS = [n + "_host" for n in BASE]
-ROW_MAP = {n + "_bc": n for n in ROWS}
+# The rows keep libr4d's names (no _bc suffix): ranks of different cards must issue the same collective kernels by name (RankContract below).
+ROW_MAP = {n: n for n in ROWS}
 # libr4d's host_init_for (r4d_rows.cpp): the init of a peer-to-peer row and the init of its host twin.
 HOST_INIT = {"r4d_rad_ar_init": "r4d_rad_ar_host_init", "r4d_rad_ar_ln_init": "r4d_rad_ar_ln_host_init", "r4d_rad_ar_win_init": "r4d_rad_ar_win_host_init",
              "r4d_rad_ar_ln_win_init": "r4d_rad_ar_ln_win_host_init"}
@@ -126,7 +127,43 @@ def extract():
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({m for r in rows.values() for m in re.findall(r"R4D_PRIO_\w+", r["priority"])})}
     text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
     return {"rows": rows, "priority_values": prio, "tunables": {a: lr.pp_tunables(text, a) for a in ("tAr", "tArLane")}, "chained": chained_names(src),
-            "stateful_prefixes": lr.lists(src, ROWS)["stateful_prefixes"], "host_init_map": host_init_map(src)}
+            "stateful_prefixes": lr.lists(src, ROWS)["stateful_prefixes"], "host_init_map": host_init_map(src), "rank_contract": rank_contract()}
+
+
+def _number(expression):
+    """A constraint bound as the preprocessor leaves it: an integer or a sum of integers."""
+    assert re.fullmatch(r"[0-9 +]+", expression), expression
+    return sum(int(x) for x in expression.split("+"))
+
+
+def band_cuts(rows, ops):
+    """{op: {numel or M: cut points}} of the device rows of each op in `ops`. The engine splits an op into size bands at every bound of every row offered to the rank, whether
+    or not that row can ever be selected there, so a bound is `<= c` for `<= c` and for `>= c + 1` alike."""
+    out = {op: {} for op in ops}
+    for r in rows:
+        if r["op"] in out and r["domain"] == "RAD_DOMAIN_DEVICE":
+            for key, kind, value, _ in r["constraints"]:
+                if key in ("numel", "M") and kind in ("RAD_C_GE", "RAD_C_LE"):
+                    out[r["op"]].setdefault(key, set()).add(_number(value) - (kind == "RAD_C_GE"))
+    return {op: {key: sorted(v) for key, v in sorted(keys.items())} for op, keys in sorted(out.items())}
+
+
+def exact_rows_at(rows, world):
+    """The all-reduce and all-gather rows of `rows` a `world`-rank group can select on the exact wire (the only wire --rank-devices admits), over the host mailbox."""
+    def offers(r):
+        c = {(k, kind): v for k, kind, v, _ in r["constraints"]}
+        return (r["op"] in ("all_reduce", "all_gather") and c.get(("device.p2p", "RAD_C_EQ")) == "0" and c.get(("world_size", "RAD_C_EQ")) == str(world)
+                and c.get(("exact", "RAD_C_EQ")) != "0")
+    return sorted(r["name"] for r in rows if offers(r))
+
+
+def rank_contract(src_root=None):
+    """What a rank on libr4d does that a rank on libr3d-bc has to match, from the pinned source."""
+    root = src_root or lr.SRC
+    rows = list(lr.pp_rows(lr.preprocess(root / "libr4d" / "r4d_rows.cpp", lr.r4d_include_dirs(root)), "kKernels").values())
+    twins = [h for h in map(host_twin, rows) if h]
+    ops = {t["op"] for t in derived_rows(root).values()}
+    return {"band_cuts": band_cuts(rows, ops), "exact_rows_at_3_ranks": exact_rows_at(twins, 3)}
 
 
 def host_init_map(src):
@@ -147,14 +184,14 @@ class CollectiveRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_host_twins_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 10)
+        self.assertEqual(len(owned), 11)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
         mutations = {
-            "operation name": ('"ar_gather_2rank_host_bc", "all_gather"', '"ar_gather_2rank_host_bc", "all_reduce"'),
-            "family": ('"ar_hc_write_host_bc", "ar_hc_write", "norm"', '"ar_hc_write_host_bc", "ar_hc_write", "quant"'),
+            "operation name": ('"ar_gather_2rank_host", "all_gather"', '"ar_gather_2rank_host", "all_reduce"'),
+            "family": ('"ar_hc_write_host", "ar_hc_write", "norm"', '"ar_hc_write_host", "ar_hc_write", "quant"'),
             "priority": ("R4D_PRIO_ONLY, k_ar_hc_write_host", "R4D_PRIO_AR_ONESHOT, k_ar_hc_write_host"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
             "p2p constraint": ('RAD_CEQ("device.p2p", 0),\n};\n\nconst RadConstraint k_ar_oneshot_2rank_exact_host', 'RAD_CEQ("device.p2p", 1),\n};\n\nconst RadConstraint k_ar_oneshot_2rank_exact_host'),
@@ -243,7 +280,7 @@ class CollectiveRows(unittest.TestCase):
         for n in ROWS:
             self.assertTrue(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 1 for {n}, so the registry must too")
         text = self.path.read_text(encoding="utf-8")
-        owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
+        owned = re.findall(r'"([a-z0-9_]+)",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
         self.assertEqual(owned, self.fx["chained"])
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertNotIn("bc_collectives_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
@@ -280,6 +317,41 @@ class CollectiveRows(unittest.TestCase):
             self.assertEqual(used, text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), f.name)
             self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [], f.name)
         self.assertGreater(sites, 0)
+
+
+class RankContract(unittest.TestCase):
+    """Ranks of different cards (--rank-devices; two gfx1100 ranks on libr3d-bc, a gfx1201 rank on libr4d) meet at one all-reduce rendezvous by arrival order, and the engine
+    refuses a start unless every rank issues the same collective kernels, by name, band and launch geometry (bc_rank_collectives_agree). So, for every collective op: the same
+    row names, the same band cuts, and the same constraints, priority, tunables, concurrent and chain answers (the tests above) as libr4d's rows."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        cls.owned = list(lr.owned_rows(BC / "collectives_rows.cpp").values())
+
+    def test_every_collective_row_has_libr4ds_name(self):
+        self.assertEqual(sorted(r["name"] for r in self.owned), sorted(self.fx["rows"]))
+
+    def test_every_collective_op_has_libr4ds_band_cuts(self):
+        ops = {r["op"] for r in self.owned}
+        self.assertEqual(ops, set(self.fx["rank_contract"]["band_cuts"]))
+        self.assertEqual(band_cuts(self.owned, ops), self.fx["rank_contract"]["band_cuts"])
+        without = [r for r in self.owned if r["name"] != "ar_twoshot_8rank_exact_host"]
+        self.assertNotEqual(band_cuts(without, ops), self.fx["rank_contract"]["band_cuts"], "the 8-rank row is the only source of the 8192 cut")
+
+    def test_three_ranks_have_exactly_libr4ds_exact_rows(self):
+        self.assertEqual(exact_rows_at(self.owned, 3), self.fx["rank_contract"]["exact_rows_at_3_ranks"])
+        self.assertEqual(len(self.fx["rank_contract"]["exact_rows_at_3_ranks"]), 3)
+
+    def test_no_other_libr3d_bc_table_adds_a_cut_to_a_collective_op(self):
+        """A cut from any row of the plugin moves a band, so the collective ops' rows live in this table alone."""
+        ops = set(self.fx["rank_contract"]["band_cuts"])
+        for path in BC.glob("*.cpp"):
+            if path.name == "collectives_rows.cpp":
+                continue
+            text = lr._strip_comments(path.read_text(encoding="utf-8"))
+            for op in ops:
+                self.assertIsNone(re.search(rf'"[a-z0-9_]+",\s*"{op}",', text), f"{path.name} registers a row for {op}")
 
 
 DRIVER = r'''

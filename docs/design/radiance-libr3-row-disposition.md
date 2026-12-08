@@ -4,8 +4,8 @@ Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
 `python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
 row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
 
-libr3 registers 591 rows. Every one is exactly one of: moved (128), planned (0),
-host-pending (0) or dropped (463).
+libr3 registers 591 rows. Every one is exactly one of: moved (129), planned (0),
+host-pending (0) or dropped (462).
 
 - **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.
 - **planned**: a graphed configuration selects it; the named slice moves it.
@@ -32,7 +32,7 @@ for a statement rewrite). Add the row to `EXPECTED_ROWS` and to this table as mo
 
 ## moved: moved
 
-moved into libr3d-bc (its twin is a libr3d-bc row). 128 rows.
+moved into libr3d-bc (its twin is a libr3d-bc row). 129 rows.
 
 ## dropped: attn-paged-unselected (likely-reuse)
 
@@ -48,9 +48,9 @@ split-KV partial/merge/combine and prefix-self attention rows; no graphed config
 
 ## dropped: collective-unreached (likely-reuse)
 
-collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects. 62 rows.
+collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects. 61 rows.
 
-`ar_gather_2rank`, `ar_gather_3rank`, `ar_gather_4rank`, `ar_gather_4rank_host`, `ar_gather_8rank`, `ar_gather_8rank_host`, `ar_gather_hc_write`, `ar_gather_hc_write_4rank`, `ar_gather_hc_write_4rank_host`, `ar_hc_write`, `ar_hc_write_4rank`, `ar_hc_write_4rank_host`, `ar_ln_had_quant_i8`, `ar_ln_had_quant_i8_host`, `ar_mhc_post_3rank`, `ar_mhc_post_3rank_host`, `ar_mhc_post_4rank`, `ar_mhc_post_4rank_host`, `ar_mhc_post_4rank_ti8`, `ar_mhc_post_4rank_ti8_host`, `ar_mhc_post_collapse_rmsnorm_3rank`, `ar_mhc_post_collapse_rmsnorm_3rank_host`, `ar_mhc_post_collapse_rmsnorm_4rank`, `ar_mhc_post_collapse_rmsnorm_4rank_host`, `ar_mhc_post_collapse_rmsnorm_4rank_ti8`, `ar_mhc_post_collapse_rmsnorm_4rank_ti8_host`, `ar_oneshot_2rank_exact`, `ar_oneshot_2rank_exact_lane`, `ar_oneshot_2rank_exact_lane_host`, `ar_oneshot_2rank_wht6`, `ar_oneshot_2rank_wht6_lane`, `ar_oneshot_3rank_exact`, `ar_oneshot_4rank_exact`, `ar_oneshot_4rank_exact_host`, `ar_oneshot_8rank_exact`, `ar_oneshot_8rank_exact_host`, `ar_rmsnorm_bf16`, `ar_rmsnorm_bf16_host`, `ar_rmsnorm_had_quant_i8g`, `ar_rmsnorm_had_quant_i8g_host`, `ar_rmsnorm_had_quant_iq8r`, `ar_rmsnorm_quant_fp8`, `ar_rmsnorm_quant_fp8_host`, `ar_rmsnorm_quant_i8`, `ar_rmsnorm_quant_i8_4rank`, `ar_rmsnorm_quant_i8_4rank_host`, `ar_rmsnorm_quant_i8_host`, `ar_rmsnorm_quant_i8g`, `ar_rmsnorm_quant_i8g_host`, `ar_twoshot_3rank_exact`, `ar_twoshot_3rank_ti8`, `ar_twoshot_3rank_ti8_host`, `ar_twoshot_4rank_exact`, `ar_twoshot_4rank_exact_host`, `ar_twoshot_4rank_exact_lane`, `ar_twoshot_4rank_exact_lane_host`, `ar_twoshot_4rank_ti8`, `ar_twoshot_4rank_ti8_host`, `ar_twoshot_4rank_ti8_lane`, `ar_twoshot_4rank_ti8_lane_host`, `ar_twoshot_8rank_exact`, `ar_twoshot_8rank_exact_host`
+`ar_gather_2rank`, `ar_gather_3rank`, `ar_gather_4rank`, `ar_gather_4rank_host`, `ar_gather_8rank`, `ar_gather_8rank_host`, `ar_gather_hc_write`, `ar_gather_hc_write_4rank`, `ar_gather_hc_write_4rank_host`, `ar_hc_write`, `ar_hc_write_4rank`, `ar_hc_write_4rank_host`, `ar_ln_had_quant_i8`, `ar_ln_had_quant_i8_host`, `ar_mhc_post_3rank`, `ar_mhc_post_3rank_host`, `ar_mhc_post_4rank`, `ar_mhc_post_4rank_host`, `ar_mhc_post_4rank_ti8`, `ar_mhc_post_4rank_ti8_host`, `ar_mhc_post_collapse_rmsnorm_3rank`, `ar_mhc_post_collapse_rmsnorm_3rank_host`, `ar_mhc_post_collapse_rmsnorm_4rank`, `ar_mhc_post_collapse_rmsnorm_4rank_host`, `ar_mhc_post_collapse_rmsnorm_4rank_ti8`, `ar_mhc_post_collapse_rmsnorm_4rank_ti8_host`, `ar_oneshot_2rank_exact`, `ar_oneshot_2rank_exact_lane`, `ar_oneshot_2rank_exact_lane_host`, `ar_oneshot_2rank_wht6`, `ar_oneshot_2rank_wht6_lane`, `ar_oneshot_3rank_exact`, `ar_oneshot_4rank_exact`, `ar_oneshot_4rank_exact_host`, `ar_oneshot_8rank_exact`, `ar_oneshot_8rank_exact_host`, `ar_rmsnorm_bf16`, `ar_rmsnorm_bf16_host`, `ar_rmsnorm_had_quant_i8g`, `ar_rmsnorm_had_quant_i8g_host`, `ar_rmsnorm_had_quant_iq8r`, `ar_rmsnorm_quant_fp8`, `ar_rmsnorm_quant_fp8_host`, `ar_rmsnorm_quant_i8`, `ar_rmsnorm_quant_i8_4rank`, `ar_rmsnorm_quant_i8_4rank_host`, `ar_rmsnorm_quant_i8_host`, `ar_rmsnorm_quant_i8g`, `ar_rmsnorm_quant_i8g_host`, `ar_twoshot_3rank_exact`, `ar_twoshot_3rank_ti8`, `ar_twoshot_3rank_ti8_host`, `ar_twoshot_4rank_exact`, `ar_twoshot_4rank_exact_host`, `ar_twoshot_4rank_exact_lane`, `ar_twoshot_4rank_exact_lane_host`, `ar_twoshot_4rank_ti8`, `ar_twoshot_4rank_ti8_host`, `ar_twoshot_4rank_ti8_lane`, `ar_twoshot_4rank_ti8_lane_host`, `ar_twoshot_8rank_exact`
 
 ## dropped: deepseek-rows (likely-reuse)
 
