@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.3.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.3.1...bc-radiance-2060.3.2) (2026-12-08)
+
+
+### Fixes
+
+* **libr3d-bc:** a kernel list without libr3 keeps its generic rows (RCS29) ([#2466](https://github.com/audiagentic/bigcherry/issues/2466)) ([a1d55cd](https://github.com/audiagentic/bigcherry/commit/a1d55cdc058bb94cfbaa7497873118c33d1fff43))
+
 ## [2060.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.3.0...bc-radiance-2060.3.1) (2026-12-08)
 
 
