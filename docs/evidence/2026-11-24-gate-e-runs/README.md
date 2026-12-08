@@ -98,6 +98,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.0.4 | 86b901c3 | 198 s | 24 s | PASS. Adds the mandatory libr3d-bc built-plugin and all-rows reference tests to the build lane and the had_quant_act_fp8_bc concurrent answer. |
 | 2060.0.5 | 1ae7f3f1 | 199 s | 27 s | PASS. Carries the encoder-pass fix for remote-MoE admission (rad0002). |
 | 2060.0.6 | aa464b27 | 241 s | 24 s | PASS. Carries the native-option stored-plan key and the vision-tower and quant-act rows from libr3d-bc. |
+| 2060.0.7 | ef2a3680 | 194 s | 22 s | PASS. Build plan id now covers the shim headers and the rewrite script. |
 
 ## How to read this, and when Gate E need not be run again
 
