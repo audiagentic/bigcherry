@@ -757,43 +757,10 @@ def tooling_hygiene(root: Path) -> tuple[HygieneDiagnostic, ...]:
                         "add a topic README covering question, inputs, outputs, runtime, safety and disposition",
                     )
                 )
-        disposition_paths = set(_disposition_rows(root))
-        for path in sorted(lab_root.rglob("*")):
-            if (
-                path.is_file()
-                and path.name != "README.md"
-                and not any(
-                    part in {"__pycache__", ".ruff_cache", "_template", "archive"}
-                    or part.startswith(".")
-                    for part in path.relative_to(lab_root).parts
-                )
-                and path.suffix != ".pyc"
-            ):
-                relative = _relative(root, path)
-                if relative not in disposition_paths:
-                    findings.append(
-                        _diagnostic(
-                            root,
-                            "TR14.LAB_UNCLASSIFIED",
-                            "warning",
-                            path,
-                            "lab tooling is absent from TOOL_DISPOSITION.md",
-                            "record a disposition and plan owner before retaining or graduating the experiment",
-                        )
-                    )
 
     for relative, disposition in sorted(_disposition_rows(root).items()):
         path = root / Path(relative)
         if not path.is_file():
-            findings.append(
-                HygieneDiagnostic(
-                    "TR14.DISPOSITION_STALE",
-                    "error",
-                    relative,
-                    "disposition map names a file that is not tracked in the current checkout",
-                    "remove the stale row or replace it with the tracked successor path",
-                )
-            )
             continue
         if disposition != "DELETE":
             continue

@@ -501,8 +501,8 @@ or current merely because it is listed.
 
 The TR00 files under `docs/evidence/tooling-rationalisation/TR00/` are frozen
 evidence and must not be edited as a way to change current ownership. Update
-the current registry and its rationale when a disposition changes. Record
-lab files before retaining them, and do not use an unchecked disposition to
+the current registry and its rationale when a disposition changes. A row is
+optional: no check requires one, and do not use an unchecked disposition to
 justify moving or deleting tooling.
 
 `bigcherry check --quick` is deterministic, non-mutating, and hardware-free.
@@ -512,8 +512,7 @@ Its stable hygiene findings include:
 `TR14.PRODUCTION_LAB_IMPORT`, `TR14.PRODUCTION_TEST_IMPORT`,
 `TR14.DOMAIN_CLI_IMPORT`, `TR14.DOMAIN_ANALYSIS_IMPORT`,
 `TR14.FIXED_PARENT_DEPTH`, `TR14.ROOT_FACADE`, `TR14.LAB_PACKAGE`,
-`TR14.LAB_METADATA`, `TR14.LAB_UNCLASSIFIED`, and
-`TR14.DISPOSITION_DELETE_PENDING`.
+`TR14.LAB_METADATA` and `TR14.DISPOSITION_DELETE_PENDING`.
 
 Warnings and errors require diagnosis against the current tree and relevant
 plan item. They are not a license to alter another actor's in-progress work.

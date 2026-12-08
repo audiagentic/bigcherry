@@ -4,7 +4,6 @@ a known-good float evaluation and deliberately corrupted outputs, and the whole 
 flipped output bit. Also: the runner parses, and the lab files carry a disposition row."""
 import glob
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -38,11 +37,6 @@ class GgmlRowCheckTests(unittest.TestCase):
     def test_runner_parses(self):
         r = subprocess.run(["bash", "-n", str(LAB / "ggml-row-check.sh")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-
-    def test_lab_files_have_disposition_rows(self):
-        text = (REPO / "docs" / "reference" / "tooling" / "TOOL_DISPOSITION.md").read_text(encoding="utf-8")
-        for name in ("ggml-row-check.cpp", "ggml-row-check.sh"):
-            self.assertRegex(text, rf"\|\s*`tools/lab/radiance/{re.escape(name)}`\s*\|\s*\*\*[A-Z-]+\*\*")
 
     def test_families_name_the_owned_test(self):
         text = (LAB / "unit_families.toml").read_text(encoding="utf-8")

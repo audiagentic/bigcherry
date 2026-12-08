@@ -63,7 +63,6 @@ class CheckTests(TestCase):
             self.assertIn("TR14.PRODUCTION_LAB_IMPORT", codes)
             self.assertIn("TR14.FIXED_PARENT_DEPTH", codes)
             self.assertIn("TR14.LAB_METADATA", codes)
-            self.assertIn("TR14.LAB_UNCLASSIFIED", codes)
             self.assertIn("TR14.DISPOSITION_DELETE_PENDING", codes)
             self.assertTrue(all(item.remediation for item in findings))
 

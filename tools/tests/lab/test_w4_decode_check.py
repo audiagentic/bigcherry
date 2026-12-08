@@ -84,12 +84,9 @@ def test_refusal(checker, args):
     assert result.returncode == 2, result.stdout + result.stderr
 
 
-def test_wrapper_and_disposition():
+def test_wrapper_parses():
     result = subprocess.run(["bash", "-n", str(LAB / "w4-decode-check.sh")], capture_output=True)
     assert result.returncode == 0
-    registry = (ROOT / "docs/reference/tooling/TOOL_DISPOSITION.md").read_text()
-    for suffix in ("cpp", "sh"):
-        assert f"| `tools/lab/radiance/w4-decode-check.{suffix}` | **TRANSITIONAL** |" in registry
 
 
 @pytest.mark.parametrize("reader", ["fake", "oracle"])

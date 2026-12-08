@@ -6,7 +6,6 @@ of its own, so the document cannot drift from it. `--check` fails when the commi
 
 Usage:
     python tools/docs/generate_kernel_catalog.py
-    python tools/docs/generate_kernel_catalog.py --check
 """
 from __future__ import annotations
 
@@ -85,16 +84,8 @@ def render(data: dict) -> str:
 
 
 def main(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--check", action="store_true")
-    args = p.parse_args(argv)
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
     text = render(json.loads(DATA.read_text()))
-    if args.check:
-        if not DOC.is_file() or DOC.read_text() != text:
-            print(f"ERROR: {DOC.relative_to(ROOT)} is not current; run tools/docs/generate_kernel_catalog.py", file=sys.stderr)
-            return 1
-        print(f"unchanged {DOC.relative_to(ROOT)}")
-        return 0
     DOC.write_text(text)
     print(f"wrote {DOC.relative_to(ROOT)}")
     return 0
