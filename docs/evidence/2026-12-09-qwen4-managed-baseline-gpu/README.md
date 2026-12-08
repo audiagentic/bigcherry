@@ -68,3 +68,7 @@ W req refused ... -> 500 internal_server_error: the engine failed this request
 ```
 
 The session was stopped (`stopped`) and the lease released. The matched prequeue-OFF build completed the same prompt non-streaming, so this is **not caused by the streaming/cancel harness**. The smallest actionable next investigation is to trace the `RAD_E_STATE` returned at the first long-prompt scheduler step against the opt-in native prequeue device-table claim/publication and phase handoff. No speculative source fix is made without the failing return site's evidence. **No benchmark was started:** cancellation/reopen qualification failed before timing, and exact chosen-token/top-20 parity was not measured. ENG11 stays experimental/unqualified.
+
+## Subsequent repair and qualification
+
+The helper queue phase error above has been repaired and card-qualified; see [the ENG11 repair and matched ON/OFF measurement](REPAIR.md). The earlier failure records are retained as the original evidence. The matched repaired ON/OFF results pass 512-token output parity; the historical 200.229 tok/s speed is not yet reproduced.
