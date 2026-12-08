@@ -18,10 +18,12 @@ from pathlib import Path
 
 def device_command(build, stem, out):
     cmds = subprocess.run(["ninja", "-C", str(build), "-t", "commands"], capture_output=True, text=True, check=True).stdout.splitlines()
-    hits = [c for c in cmds if re.search(r"(^|[ /])" + re.escape(stem) + r"\.hip\b", c) and " -c " in c and shlex.split(c)[0].endswith("clang++")]
+    hits = [c for c in cmds if re.search(r"(^|[ /])" + re.escape(stem) + r"\.hip\b", c) and " -c " in c and any(t.endswith("clang++") for t in shlex.split(c)[:2])]
     if len(hits) != 1:
         raise SystemExit(f"{build}: expected one compile command for {stem}.hip, found {len(hits)}")
     argv, out_argv, skip = shlex.split(hits[0]), [], 0
+    if not argv[0].endswith("clang++"):
+        argv = argv[1:]          # a compiler launcher (ccache) in front: the device compile is run directly
     for a in argv:
         if skip:
             skip -= 1

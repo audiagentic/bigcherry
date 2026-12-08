@@ -5,10 +5,6 @@
   "flashnext-tp2xtx"
  ],
  "groups": {
-  "S08e": {
-   "class": "-",
-   "reason": "planned: attention gqa12, vit_h72, quant_act, model_bf16, kv_store, qk_norm_rope rows a graphed config selects"
-  },
   "S09": {
    "class": "-",
    "reason": "planned: dense bf16 GEMMs, gdn, qsa_score, prefetch rows a graphed config selects"
@@ -2037,8 +2033,8 @@
    "kv-rope-variants"
   ],
   "kv_store_fp8": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "kv_store_fp8v4": [
    "dropped",
@@ -2061,8 +2057,8 @@
    "kv-rope-variants"
   ],
   "kv_store_page16_b16i8": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "kv_store_page16_fp8v4": [
    "dropped",
@@ -2317,8 +2313,8 @@
    "kv-rope-variants"
   ],
   "qk_norm_rope_gate_kv_store_page16_b16i8": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "qk_norm_rope_gate_kv_store_page16_fp8v4": [
    "dropped",

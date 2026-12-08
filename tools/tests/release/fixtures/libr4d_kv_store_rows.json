@@ -1,0 +1,160 @@
+{
+ "rows": {
+  "kv_store_fp8": {
+   "name": "kv_store_fp8",
+   "op": "kv_store",
+   "family": "attn",
+   "computes": "scatter k and v into a paged E4M3 cache (GLM-5.3's latent attention), one workgroup a token",
+   "shape": "cache exactly [n_blocks, kv_heads, block_size, 2*head_dim]; head_dim a multiple of 4; a negative or out-of-range slot stores nothing",
+   "dtypes": "bf16 k / v, fp8-e4m3 cache, i32 slot mapping, scalar k_scale / v_scale descales",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "block_size",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "fp8_e4m3"
+    ]
+   ],
+   "n_constraints": "2",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_kv_store_fp8",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_kv_store",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "kv_store_page16_b16i8": {
+   "name": "kv_store_page16_b16i8",
+   "op": "kv_store",
+   "family": "attn",
+   "computes": "Resident packed KV store",
+   "shape": "H256/page16",
+   "dtypes": "bf16_i8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16_i8"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_kv_store_b16i8",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_kv_store",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "qk_norm_rope_gate_kv_store_page16_b16i8": {
+   "name": "qk_norm_rope_gate_kv_store_page16_b16i8",
+   "op": "qk_norm_rope_gate_kv_store",
+   "family": "attn",
+   "computes": "Resident packed KV store",
+   "shape": "H256/page16",
+   "dtypes": "bf16_i8",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "head_dim",
+     "RAD_C_EQ",
+     "256",
+     "0"
+    ],
+    [
+     "block_size",
+     "RAD_C_EQ",
+     "16",
+     "0"
+    ],
+    [
+     "kv_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16_i8"
+    ],
+    [
+     "q_dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "4",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_qk_norm_rope_gate_kv_store",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_qk_norm_rope_gate_kv_store",
+   "unrelayout": "0",
+   "replaces": "r4d_fuse_qk_norm_rope_gate_kv_store",
+   "capabilities": "0",
+   "count_matches_array": true
+  }
+ },
+ "priority_values": {
+  "R4D_PRIO_ONLY": 50
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "qk_norm_rope_gate_kv_store_page16_b16i8"
+ ]
+}
