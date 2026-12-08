@@ -1,9 +1,8 @@
-"""RCS29 S07c: the int8-activation routed-experts rows are served by libr3d-bc from libr4d's r4d_moe unit plus ONE block of libr3's rewrite.
+"""RCS29 S07c: the int8-activation routed-experts rows are served by libr3d-bc from libr4d's r4d_moe unit with libr3's rewrite.
 
 What is pinned here: the owned row table against libr4d's descriptors (fixtures/libr4d_moe_w4i8_rows.json, extracted from the pinned libr4d source;
 refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_moe_w4i8_in_libr3d_bc.py --refresh <radiance source tree>`); the
-block itself (exactly one statement-level replacement; the activation tile's allocation extent only, the weight tile and every address untouched; its
-extent equals libr3's for every tile width; the block equals libr3's up to the shim rename); r4d_cfg_gemm (supplied parameters win, defaults are libr4d's).
+rewrite still applying to the unit; r4d_cfg_gemm (supplied parameters win, defaults are libr4d's).
 """
 import json
 import os
@@ -87,7 +86,7 @@ class MoeW4I8Rows(unittest.TestCase):
         self.assertIn("bc_moe_w4i8_owns(k)", reg)
         self.assertIn("bc_moe_w4i8_owns(k) ? 2", reg)
 
-    def test_unit_is_built_with_the_one_rule_file_and_no_libr3(self):
+    def test_unit_is_built_with_its_rule_file_and_no_libr3(self):
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         for f in ("r4d_moe.hip", "moe_w4i8_rows.cpp", "r4d_cfg.cpp", "bc_gfx11_fp8.h"):
             self.assertIn(f, cm)
@@ -97,56 +96,21 @@ class MoeW4I8Rows(unittest.TestCase):
         self.assertEqual([p.name for p in (BC / "native").glob("r4d_moe*")], ["r4d_moe.hip.rw"])
 
 
-class TheOneBlock(unittest.TestCase):
-    def test_exactly_one_block_and_it_changes_only_the_activation_extent(self):
-        b = blocks(BC / "native" / "r4d_moe.hip.rw")
-        self.assertEqual(len(b), 1)
-        find, repl = b[0]
-        self.assertEqual(find.strip().splitlines()[1].strip(), "__shared__ uint8_t s_b[FN * lds_pitch<FK>()];")
-        f, r = find.splitlines(), repl.splitlines()
-        self.assertEqual(f[1], r[1], "the weight tile is not touched")
-        self.assertEqual(r[0], f[0].replace("lds_pitch<FK>()", "bcg_moe_act_extent_row<FK>()"), "only the activation tile's extent changes")
-        self.assertNotIn("stage8", repl, "no addressing code in the block")
-
-    def test_block_equals_libr3s_up_to_the_helper_name(self):
-        mine = blocks(BC / "native" / "r4d_moe.hip.rw")[0]
-        theirs = [bl for bl in blocks(R3 / "native" / "r4d_moe.hip.rw") if "s_a[FM * r3_fp8_f16_pitch" in bl[1]]
-        self.assertEqual(len(theirs), 1)
-        self.assertEqual(mine[0], theirs[0][0])
-        self.assertEqual(mine[1].replace("bcg_moe_act_extent_row", "r3_fp8_f16_pitch"), theirs[0][1].replace("   /* libr3: room for the activation tile as halves (R3_MOE_AHALF) */", ""))
-
-    def test_extent_equals_libr3s_pitch_for_every_tile_width(self):
-        def eval_helper(text, name):
-            m = re.search(name + r"\(\)\s*\{(.*?)\n\}", text, re.S)
-            body = m.group(1)
-            consts = dict(re.findall(r"(k\w+) = (\d+)u", body))
-            expr = re.search(r"return (.*);", body).group(1)
-            return lambda fk: eval(re.sub(r"(\d+)u", r"\1", re.sub(r"\bFK\b", str(fk), expr)), {}, {k: int(v) for k, v in consts.items()})
-        mine = eval_helper((SHIM / "bc_gfx11_compat.h").read_text(encoding="utf-8"), "bcg_moe_act_extent_row")
-        theirs = eval_helper((R3 / "r3_compat.h").read_text(encoding="utf-8"), "r3_fp8_f16_pitch")
-        for fk in (64, 128, 192, 256, 384, 512):
-            self.assertEqual(mine(fk), theirs(fk), fk)
-        self.assertEqual(mine(128), 288)
-        self.assertEqual(mine(256), 544)
+class TheRewrite(unittest.TestCase):
+    """libr3d-bc applies libr3's whole rewrite of the unit (the native E4M3 W4 form the gfx1100 helper serves, and the activation tile's extent); its text is
+    pinned against libr3's by test_moe_helper_rows_in_libr3d_bc.py."""
 
     @unittest.skipUnless(HAVE_SRC and UNIT.is_file(), "libr4d source not at hand")
-    def test_rewrite_changes_one_line_and_fails_closed(self):
+    def test_rewrite_applies_to_the_pinned_unit_and_fails_closed(self):
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
-            out = td / "out"
             rules = td / "rules.txt"
             rules.write_text("# none\n")
             run = lambda native, o: subprocess.run([sys.executable, str(REWRITE), "--source", str(UNIT.parent), "--out", str(o), "--rules", str(rules),
                                                     "--native", str(native)], capture_output=True, text=True)
-            r = run(BC / "native", out)
+            r = run(BC / "native", td / "out")
             self.assertEqual(r.returncode, 0, r.stderr)
-            a = UNIT.read_text(encoding="utf-8").splitlines()
-            b = (out / "r4d_moe.hip").read_text(encoding="utf-8").splitlines()
-            changed = [(x, y) for x, y in zip(a, b) if x != y]
-            self.assertEqual(len(a), len(b))
-            self.assertEqual(len(changed), 1)
-            self.assertIn("s_a[FM * lds_pitch<FK>()]", changed[0][0])
-            self.assertIn("s_a[FM * bcg_moe_act_extent_row<FK>()]", changed[0][1])
+            self.assertIn("s_a[FM * r3_fp8_f16_pitch<FK>()]", (td / "out" / "r4d_moe.hip").read_text(encoding="utf-8"))
             # an anchor that no longer matches (or matches twice) is a hard failure, not a skipped rule
             bad = td / "native"
             bad.mkdir()
