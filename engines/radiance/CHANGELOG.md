@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.8.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.0...bc-radiance-2060.8.1) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** rewind the native prequeue claim after a drained park ([#2503](https://github.com/audiagentic/bigcherry/issues/2503)) ([4415b91](https://github.com/audiagentic/bigcherry/commit/4415b91fdfa12032773da6398f8155db8756321f))
+
 ## [2060.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.7.0...bc-radiance-2060.8.0) (2026-12-08)
 
 
