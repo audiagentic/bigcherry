@@ -105,6 +105,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.1.0 | 35690122 | 210 s | 25 s | PASS. Opt-in Qwen4 whole-expert ownership. |
 | 2060.2.0 | 0db39a9e | 209 s | 29 s | PASS. Quantised 27B rows into libr3d-bc; experimental device-owned weight tables. |
 | 2060.2.1 | 75d7c7c0 | 196 s | 25 s | PASS. libr3d-bc had_quant row uses the libr4d launcher. |
+| 2060.3.0 | c99106c0 | 190 s | 25 s | PASS. libr3d-bc declares the op schemas itself. |
 
 ## How to read this, and when Gate E need not be run again
 
