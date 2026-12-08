@@ -194,15 +194,31 @@ def load_all(repo_root: Path, engine: str) -> dict[str, Component]:
     return declared
 
 
+def with_build_dependencies(declared: dict[str, Component], only: set[str] | tuple[str, ...]) -> dict[str, Component]:
+    """`only` plus every component they declare in `build.after`, transitively (a selected component is never built without
+    what must be built before it)."""
+    wanted, todo = set(), list(only)
+    while todo:
+        n = todo.pop()
+        if n not in wanted:
+            wanted.add(n)
+            todo.extend(declared[n].build_after)
+    return {name: component for name, component in declared.items() if name in wanted}
+
+
 def build_order(declared: dict[str, Component]) -> list[list[str]]:
     """The components in build waves: wave N holds those whose every `after` is in an earlier wave (names sorted, so
-    the result is deterministic). Raises ComponentError on a cycle. A name in `after` that is not in `declared` (a
-    partial selection) is treated as already built."""
+    the result is deterministic). Raises ComponentError on a cycle or an `after` that names a component not in
+    `declared` (a partial selection must carry the dependencies it needs; build_runtime adds them)."""
     waves: list[list[str]] = []
     done: set[str] = set()
     todo = dict(declared)
     while todo:
-        ready = sorted(n for n, c in todo.items() if all(a in done or a not in declared for a in c.build_after))
+        for n, c in todo.items():
+            unknown = [a for a in c.build_after if a not in declared]
+            if unknown:
+                raise ComponentError(f"component {n}: build.after names {', '.join(unknown)}, which is not among the components to build")
+        ready = sorted(n for n, c in todo.items() if all(a in done for a in c.build_after))
         if not ready:
             raise ComponentError("build.after forms a cycle among: " + ", ".join(sorted(todo)))
         waves.append(ready)

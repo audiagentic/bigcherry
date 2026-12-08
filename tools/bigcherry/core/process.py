@@ -22,12 +22,16 @@ not just runtime-smoke) can hit the same class of Windows loader error.
 from __future__ import annotations
 
 import json
+import os
 import re
+import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # The build boundary registers sinks; captured child output stays off console.
@@ -147,17 +151,56 @@ def _receipt(build_dir: Path, record: dict) -> None:
             pass
 
 
-#: Set by a caller that runs several builds at once: every output line of a streamed build starts with it, so the
-#: interleaved log says which component a line is from.
-line_prefix: ContextVar[str] = ContextVar("bigcherry_build_line_prefix", default="")
+@dataclass(frozen=True)
+class BuildJob:
+    """How the streamed `cmake --build` of one concurrent component runs: its output lines start with `prefix`, `env` is
+    added to the child's environment (only to builds, never to a configure or install command), and the child leads its
+    own process group (`group`) so a cancel can end it and every compiler under it."""
+    prefix: str = ""
+    env: dict = field(default_factory=dict)
+    group: bool = False
+
+
+build_job: ContextVar["BuildJob | None"] = ContextVar("bigcherry_build_job", default=None)
+_live: dict[int, subprocess.Popen] = {}
+_live_lock = threading.Lock()
+
+
+def terminate_build_children(grace: float = 10.0) -> int:
+    """End every live build child that leads its own process group: SIGTERM to the group, SIGKILL to what is left after
+    `grace` seconds. Returns how many groups were signalled. Never touches a child that shares the driver's group."""
+    with _live_lock:
+        victims = [(pid, p) for pid, p in _live.items()]
+    for pid, _ in victims:
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            pass
+    deadline = time.monotonic() + grace
+    for pid, p in victims:
+        try:
+            p.wait(timeout=max(0.0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+    return len(victims)
 
 
 def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
     """Run argv, passing its output through unchanged while looking for a compiler signal crash.
     Returns (exit code, signal name or "", the failed unit)."""
     crash, unit, current = "", "", ""
-    prefix = line_prefix.get()
-    process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    job = build_job.get()
+    prefix = job.prefix if job else ""
+    env = {**os.environ, **job.env} if job and job.env else None
+    group = bool(job and job.group)
+    process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+                               start_new_session=group)
+    if group:
+        with _live_lock:
+            _live[process.pid] = process
     assert process.stdout is not None
     try:
         for raw in process.stdout:
@@ -172,11 +215,20 @@ def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
                 crash, unit = _SIGNALS[found.group("a") or found.group("b") or found.group("c")], current
         return process.wait(), crash, unit
     except BaseException:
-        process.kill()  # as subprocess.run does when the parent is interrupted: no orphaned build
+        if group:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)   # the child and every compiler under it, not just the child
+            except (ProcessLookupError, PermissionError):
+                process.kill()
+        else:
+            process.kill()  # as subprocess.run does when the parent is interrupted: no orphaned build
         process.wait()
         raise
     finally:
         process.stdout.close()
+        if group:
+            with _live_lock:
+                _live.pop(process.pid, None)
 
 
 def run_checked(argv: list[str], cwd: Path) -> None:
@@ -197,7 +249,8 @@ def run_checked(argv: list[str], cwd: Path) -> None:
     stamp = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())  # noqa: E731
     base = {"build_dir": str(build_dir), "signal": signal_name, "unit": unit, "host": socket.gethostname()}
     _receipt(build_dir, {**base, "event": "crash", "attempt": 1, "at": stamp()})
-    sys.stdout.write(f"bigcherry: the compiler died from {signal_name} in {unit or 'a unit'} (a random toolchain "
+    job = build_job.get()
+    sys.stdout.write((job.prefix if job else "") + f"bigcherry: the compiler died from {signal_name} in {unit or 'a unit'} (a random toolchain "
                      "crash, not a compile error); retrying cmake --build once (attempt 2 of 2)\n")
     sys.stdout.flush()
     code, again, _unit = _stream(argv, cwd)
