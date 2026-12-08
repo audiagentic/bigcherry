@@ -15,12 +15,13 @@ FIXTURE = Path(__file__).parent / "fixtures" / "shipped_graph_selections.json"
 
 
 def span_bounds(span):
-    """(lo, hi) of an M span: 'M <= 8' is (1, 8), 'M in (8, 12]' is (9, 12); None for any other form ('any shape': the extractor then uses (1, 1), a band with no M)."""
-    m = re.fullmatch(r"M <= (\d+)", span)
+    """(variable, lo, hi) of a band's span over its ranged variable (M, q_len, numel, T ...): 'M <= 8' is ('M', 1, 8), 'q_len in (8, 12]' is ('q_len', 9, 12); None for any other
+    form ('any shape': the extractor then uses ('M', 1, 1), a band with no ranged variable)."""
+    m = re.fullmatch(r"(\w+) <= (\d+)", span)
     if m:
-        return 1, int(m.group(1))
-    m = re.fullmatch(r"M in \((\d+), (\d+)\]", span)
-    return (int(m.group(1)) + 1, int(m.group(2))) if m else None
+        return m.group(1), 1, int(m.group(2))
+    m = re.fullmatch(r"(\w+) in \((\d+), (\d+)\]", span)
+    return (m.group(1), int(m.group(2)) + 1, int(m.group(3))) if m else None
 
 
 def extract(graph):
@@ -33,8 +34,8 @@ def extract(graph):
                 continue
             bounds = span_bounds(band["span"])
             geometry = op["geometry"] if isinstance(op["geometry"], str) else ""
-            seen.add((op["op"], geometry, band["span"], *(bounds or (1, 1)), dev["kernel"]))
-    return [dict(zip(("op", "geometry", "span", "lo", "hi", "kernel"), t)) for t in sorted(seen)]
+            seen.add((op["op"], geometry, band["span"], *(bounds or ("M", 1, 1)), dev["kernel"]))
+    return [dict(zip(("op", "geometry", "span", "var", "lo", "hi", "kernel"), t)) for t in sorted(seen)]
 
 
 def main():
