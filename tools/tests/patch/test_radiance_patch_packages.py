@@ -69,6 +69,7 @@ SOURCE_FILES = (
     "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/common/rad_block_moe_q.h",
     "core/CMakeLists.txt", "core/config.cpp", "core/engine.cpp", "core/engine.h", "core/engine_bringup.cpp",
     "core/fleet/fleet.cpp", "core/main.cpp", "core/place/planner.cpp", "core/runtime/ctx.cpp", "core/runtime/ctx.h",
+    "core/runtime/issue.cpp",
     "tests/CMakeLists.txt", "tests/arch_fakes.h",
 )
 
@@ -96,6 +97,11 @@ RAD0011 = "rad0011_plan_memory"
 
 #: package -> (file, a line that must be unique in it as applied, its replacement that breaks the anchor)
 CASES = {
+    "rad0102_native_device_weight_tables": (
+        "core/runtime/issue.cpp",
+        "int Ctx::table_refresh(rad_op h, int operand, WeightTable& t) {",
+        "int Ctx::table_refresh(rad_op h, int operand, WeightTable& other) {",
+    ),
     RAD0002: (
         "arch/common/rad_block_moe_q.h",
         "rad_op op_ar = 0, op_add = 0;",

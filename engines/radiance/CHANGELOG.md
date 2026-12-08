@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.10...bc-radiance-2060.1.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** prepare opt-in Qwen4 whole-expert ownership ([#2453](https://github.com/audiagentic/bigcherry/issues/2453)) ([4bcb271](https://github.com/audiagentic/bigcherry/commit/4bcb2712cce1cfa1f69e589f148a8c918ec316be))
+
 ## [2060.0.10](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.9...bc-radiance-2060.0.10) (2026-12-08)
 
 

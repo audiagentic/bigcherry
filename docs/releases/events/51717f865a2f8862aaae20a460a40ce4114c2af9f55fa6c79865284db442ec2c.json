@@ -1,0 +1,36 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_074849_prepare-opt-in-qwen4-whole-exp_7269",
+  "files": [
+    "docs/design/serving-manifest-v2/serving-fields.md",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "docs/reference/tooling/TOOL_DISPOSITION.md",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/gen_fixture_presets.py",
+    "engines/radiance/components/serving/manifest_writer_v3_test.cpp",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "engines/radiance/components/serving/native_fleet_config_test.cpp",
+    "engines/radiance/components/serving/native_tuning_fields.h",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache_test.cpp",
+    "engines/radiance/patches/rad0101_qwen4_whole_expert_split/README.md",
+    "engines/radiance/patches/rad0101_qwen4_whole_expert_split/SUMMARY.md",
+    "engines/radiance/patches/rad0101_qwen4_whole_expert_split/patch.py",
+    "engines/radiance/patches/rad0101_qwen4_whole_expert_split/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/lab/radiance/qwen4-multigpu/check_whole_expert.py",
+    "tools/lab/radiance/qwen4-multigpu/prepare_arms.py",
+    "tools/lab/radiance/qwen4-multigpu/whole_expert_contract.cpp",
+    "tools/tests/lab/test_qwen4_whole_expert_arms.py"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Opt-in rad0101 whole-expert source composition and explicit expert_split serving contract, plan-key isolation and reproducible card-free declaration test. 44 clean patches, 23514 checks, 47 Python checks, three serving CTests. No default activation or integrated GPU qualification.",
+  "timestamp-utc": "2026-12-08T07:48:49.878880Z",
+  "user-summary-candidate": "Prepare opt-in Qwen4 whole-expert ownership with isolated memory plans."
+}

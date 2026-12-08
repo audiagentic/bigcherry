@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_081549_prepare-opt-in-native-device-w_6111",
+  "files": [
+    "docs/evidence/2026-12-08-qwen4-device-tables/README.md",
+    "docs/evidence/2026-12-08-qwen4-device-tables/summary.json",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/patches/rad0102_native_device_weight_tables/README.md",
+    "engines/radiance/patches/rad0102_native_device_weight_tables/SUMMARY.md",
+    "engines/radiance/patches/rad0102_native_device_weight_tables/patch.py",
+    "engines/radiance/patches/rad0102_native_device_weight_tables/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_radiance_patch_packages.py"
+  ],
+  "plan-item-ids": [
+    "RSC35"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Register exact tested rad0102 device-table ownership patch as a separate experiment. 44 clean patches, 64 Python tests, 27 native package tests, static-generation R9700 fixture and helper-only serving rebase evidence. No production caller or default activation.",
+  "timestamp-utc": "2026-12-08T08:15:49.959843Z",
+  "user-summary-candidate": "Prepare opt-in native device weight-table ownership for Qwen4 helper experiments."
+}

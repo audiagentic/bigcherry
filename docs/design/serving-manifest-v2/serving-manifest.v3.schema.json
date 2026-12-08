@@ -1654,6 +1654,11 @@
                         "on"
                       ]
                     },
+                    "expert_split": {
+                      "description": "Explicit whole routed-expert counts in rank order (native --expert-split). The architecture validates the list and its support against the loaded model.",
+                      "type": "string",
+                      "minLength": 1
+                    },
                     "tp_ownership": {
                       "description": "Uneven tensor-parallel split, one count a rank in rank order: `kv=..;ffn=..[;q=..][;lk=..;lv=..]` (`--tp-ownership`, BigCherry rad0018; amendment 18). The engine checks it against the loaded model.",
                       "type": "string",

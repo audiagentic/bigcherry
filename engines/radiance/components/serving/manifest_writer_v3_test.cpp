@@ -334,6 +334,11 @@ int main(int argc, char** argv) {
                   "two YAMLs differing only in tune-pin gave the same native plan key");
             check(key_for(with_pin, "pin-c.yaml") == key_for(with_pin, "pin-d.yaml"),
                   "the same YAML bytes gave different native plan keys");
+            const std::string split_a = yaml + "    expert-split: \"128,128\"\r\n";
+            const std::string split_b = yaml + "    expert-split: \"96,160\"\r\n";
+            check(key_for(yaml, "split-off.yaml") != key_for(split_a, "split-a.yaml") &&
+                  key_for(split_a, "split-c.yaml") != key_for(split_b, "split-b.yaml"),
+                  "expert-split enablement / ownership did not alter the native plan key");
             // RSC30: enabling a step probe or changing its bounded copy changes the plan identity.
             const std::string probe_a = yaml + "    step-probe: \"buffers=h;rows=1;bytes=8192;ranks=all;steps=log\"\r\n";
             const std::string probe_b = yaml + "    step-probe: \"buffers=h;rows=2;bytes=8192;ranks=all;steps=log\"\r\n";
