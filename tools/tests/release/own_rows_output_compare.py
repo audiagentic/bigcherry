@@ -182,8 +182,7 @@ def main() -> int:
     reference = not a.reference_free
     arms = {n: libs for n, libs in ARMS.items() if reference or n == "libr3d-bc"}
     if not reference:
-        # libr3d-bc declares no op schemas: a lower plugin must, or the loader refuses the set. libr4d declares all of them (libr3d does not).
-        arms["libr3d-bc"] = arms["libr3d-bc"].replace(":libr3:", ":libr4d:")
+        arms["libr3d-bc"] = arms["libr3d-bc"].replace(":libr3:", ":")
     for tag, c in spec["containers"].items():
         cases, dirs = {}, {}
         for arm, libs in arms.items():
