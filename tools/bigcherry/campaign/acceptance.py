@@ -27,7 +27,10 @@ import contextlib
 import dataclasses
 import json
 import os
+import signal
 import statistics
+import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any, Iterator
@@ -410,16 +413,83 @@ def render(results: list[EntryResult]) -> str:
     return "\n".join("  ".join(cell.ljust(widths[i]) for i, cell in enumerate(line)).rstrip() for line in table)
 
 
+def hardware_check_timeout(repo_root: Path, layout: engines.EngineLayout) -> int:
+    """How long a hardware check may take: the longest wait the engine's acceptance configs allow their servers (health_timeout_s)."""
+    from .benchmark import DEFAULT_HEALTH_TIMEOUT_S
+
+    allowed = []
+    for entry in layout.acceptance:
+        try:
+            allowed.append(int(json.loads((repo_root / entry.config).read_text(encoding="utf-8")).get("health_timeout_s", DEFAULT_HEALTH_TIMEOUT_S)))
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue   # a bad config is reported by prepare(); it must not keep the checks from running
+    return max(allowed, default=DEFAULT_HEALTH_TIMEOUT_S)
+
+
+def _run_bounded(argv: list[str], timeout: float, **kwargs: Any) -> int | None:
+    """The exit code, or None after ``timeout``, when the whole process group the command started is killed."""
+    with subprocess.Popen(argv, start_new_session=True, **kwargs) as process:
+        try:
+            return process.wait(timeout=timeout)
+        except BaseException as exc:
+            if hasattr(os, "killpg"):
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+            if isinstance(exc, subprocess.TimeoutExpired):
+                return None
+            raise
+
+
+def run_hardware_checks(repo_root: Path, layout: engines.EngineLayout, checks: list[engines.HardwareCheck], output: Path,
+                        candidate: CandidateRuntime) -> list[EntryResult]:
+    """Run each [[hardware-check]] on the candidate build; one result per check, also written to ``hardware-checks.json`` at once,
+    so it is on record even when the baseline entries are then refused."""
+    if not checks:
+        return []
+    candidate.verify(layout)
+    results = []
+    timeout = hardware_check_timeout(repo_root, layout)
+    for check in checks:
+        directory = output / check.name
+        directory.mkdir(parents=True, exist_ok=True)
+        script = repo_root / check.script
+        if not script.is_file():
+            raise AcceptanceError(f"hardware check {check.name!r}: script {check.script} does not exist")
+        with (directory / "log.txt").open("w", encoding="utf-8") as log:
+            returncode = _run_bounded(
+                [sys.executable, str(script), "--build", str(candidate.build_dir), "--home", str(candidate.build_dir / layout.runtime_home),
+                 "--out", str(directory), *check.args], timeout, stdout=log, stderr=subprocess.STDOUT, cwd=repo_root)
+        row = Row(check.name, "-", "exit-code", 0.0, None if returncode is None else float(returncode), 0.0, "lower-better", returncode == 0)
+        error = "" if returncode == 0 else (f"timed out after {timeout} s, " if returncode is None else "") + f"see {directory / 'log.txt'}"
+        results.append(EntryResult(check.name, check.script, str(directory), returncode, error, [row], []))
+    (output / "hardware-checks.json").write_text(json.dumps([r.document() for r in results], indent=2) + "\n", encoding="utf-8")
+    return results
+
+
 def accept(
     repo_root: Path, layout: engines.EngineLayout, only: list[str] | None, output: Path,
     *, candidate: CandidateRuntime | None = None,
 ) -> tuple[bool, list[EntryResult], Path]:
     """Run the selected entries; (all passed, their results, the evidence file). Raises AcceptanceError first when a
-    declaration, config or baseline file is bad, before any hardware is used."""
-    prepared = prepare(repo_root, layout, only)
-    validate_qualified_entries(layout, prepared, output)
+    declaration, config or baseline file is bad, before a baseline entry uses the hardware (hardware checks, with a candidate, run first)."""
+    # Hardware checks run first: they need no baseline, and a refused or failing baseline entry must not keep them from running.
+    names = {c.name for c in layout.hardware_checks}
+    checks = [c for c in layout.hardware_checks if not only or c.name in only]
+    entries_only = None if not only else [n for n in only if n not in names]
+    if candidate is not None:
+        output.mkdir(parents=True, exist_ok=True)
+    checked = [] if candidate is None else run_hardware_checks(repo_root, layout, checks, output, candidate)
+    if not all(r.passed for r in checked) or (only and not entries_only and candidate is not None):
+        prepared = []
+    else:
+        prepared = prepare(repo_root, layout, entries_only)
+        validate_qualified_entries(layout, prepared, output)
     if layout.name == engines.RADIANCE and candidate is None:
         raise AcceptanceError("Radiance acceptance requires a verified candidate lane receipt")
+    if checks and candidate is None:
+        raise AcceptanceError("hardware checks need a verified candidate lane receipt")
     binary = candidate.verify(layout) if candidate else None
     if candidate and layout.name == engines.RADIANCE and not (candidate.build_dir / layout.runtime_home).is_dir():
         raise AcceptanceError("candidate runtime home missing")
@@ -432,8 +502,8 @@ def accept(
     saved = {k: os.environ.get(k) for k in bound}
     try:
         os.environ.update(bound)
-        results = [run_entry(entry, config, sets, output, require_admitted=layout.name == engines.RADIANCE)
-                   for entry, config, sets in prepared]
+        results = checked + [run_entry(entry, config, sets, output, require_admitted=layout.name == engines.RADIANCE)
+                             for entry, config, sets in prepared]
     finally:
         for key, value in saved.items():
             if value is None:

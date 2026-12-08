@@ -82,6 +82,9 @@ def schedule_named_arms(rounds: int, arm_names: list[str], seed: int = 0) -> lis
     return result[:rounds]
 
 
+#: how long a comparison waits for an arm's server unless its config says otherwise (health_timeout_s)
+DEFAULT_HEALTH_TIMEOUT_S = 180
+
 _CMAKE_PARITY_KEYS = (
     "CMAKE_BUILD_TYPE",
     "CMAKE_C_COMPILER",
@@ -952,7 +955,7 @@ def run_server_comparison_capture(
         raise ValueError("explicit server-bench throughput (or isolation-probe) metrics required")
     repetitions = config.get("repetitions", 1)
     # Seconds a server may take to load and answer /health (a large model's load can pass the 180 s default).
-    health_timeout_s = config.get("health_timeout_s", 180)
+    health_timeout_s = config.get("health_timeout_s", DEFAULT_HEALTH_TIMEOUT_S)
     if not isinstance(health_timeout_s, int) or isinstance(health_timeout_s, bool) or health_timeout_s < 1:
         raise ValueError("health_timeout_s must be a positive integer")
     if not isinstance(repetitions, int) or isinstance(repetitions, bool) or repetitions < 1:

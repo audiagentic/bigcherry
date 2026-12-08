@@ -192,6 +192,7 @@ session, same power profile:
 
 | Check | How | Pass |
 |---|---|---|
+| libr3d-bc own rows (required) | `bigcherry --engine radiance accept --only libr3d-bc-own-rows --candidate-state-dir <state> --output <dir>` (PIN_BUMP.md) | exit 0; the log names any row that differs |
 | Quality | KLD of the production 27B against the committed reference (`tools/lab/radiance/27b-native-kld.json`) | within the job's thresholds |
 | 27B speed | `decode-1stream`, `decode-6stream`, `prefill-doc-44k`, `cold-27k-ttft` as run records | no regression beyond the old arms' spread |
 | Long-context stress | the production 27B at its largest context under the default power profile, 10 minutes | no fault or stall |
