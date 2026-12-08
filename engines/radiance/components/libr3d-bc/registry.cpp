@@ -41,28 +41,6 @@ constexpr RadKernelInfo kRow = [] {
     return row;
 }();
 
-// gfx11 upstream has a single-group Hadamard row. The owned multi-group
-// launcher below reuses that kernel unchanged for every 128-wide group.
-extern "C" int r3d_bc_had_quant_act_fp8(const RadArgs*, RadStream);
-
-const RadConstraint kHadConstraints[] = {
-    RAD_CDIV("n", R3D_FP8_BLOCK),
-    RAD_CEQ("group", R3D_FP8_BLOCK),
-    RAD_CIN("dtype", "bf16"),
-};
-
-const RadKernelInfo kHadRow = {
-    "had_quant_act_fp8_bc", "had_quant_act_fp8", "quant",
-    "128-wide Hadamard followed by symmetric E4M3 quantisation",
-    "n a multiple of 128, group 128",
-    "bf16 input, row-major E4M3 codes and f32 scales",
-    RAD_DOMAIN_DEVICE, R3D_PRIO_ONLY,
-    kHadConstraints, (int)(sizeof(kHadConstraints) / sizeof(kHadConstraints[0])),
-    nullptr, 0, nullptr,
-    nullptr, nullptr, r3d_bc_had_quant_act_fp8, nullptr, nullptr, nullptr,
-    r3d_shape_had_quant_act_fp8, nullptr, nullptr, 0,
-};
-
 // hc_read over E4M3 mixing matrices, the row Qwen4's decode graph selects (n 2048, hc 4, lowrank 256, mix e4m3). The launcher, scratch,
 // layout and shape hooks are upstream's, unchanged; the row differs from upstream's hc_read_e4m3 in the register cap of
 // its kernels (hc_read.hip) and in a gfx1100 geometry bound, n 2048 with hc 4 (Qwen4), where the decode form is the G pair of kernels (hc_read_g_down, hc_up_w): the E4M3 conversion
@@ -186,9 +164,9 @@ int bc_wfmt_row_count();
 const RadKernelInfo* bc_wfmt_row_at(int);
 int bc_wfmt_owns(const RadKernelInfo*);
 int bc_wfmt_chain(const RadKernelInfo*);
-constexpr int kOwnRows = 4;
+constexpr int kOwnRows = 3;
 extern "C" int rad_kernel_count(void);
-// The rows moved from libr4d, after the four own rows: the int8 GEMM rows, then the E4M3 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the Qwen4 gqa-8 attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
+// The rows moved from libr4d, after the three own rows: the int8 GEMM rows, then the E4M3 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the Qwen4 gqa-8 attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
 const RadKernelInfo* moved_row_at(int j) {
     // The last two tables are the helper's rows and the S13 audit's rows: everything before them is the chain below.
     const int before = rad_kernel_count() - kOwnRows - bc_moe_helper_row_count() - bc_wfmt_row_count();
@@ -227,17 +205,17 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
 extern "C" int rad_kernel_schema_count(void) { return 0; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
 extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count(); }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }
 // Concurrent: 1 for the rows that replace libr3's rows of the same job and carry their answer (the libr4d rule: a row that touches only its
-// operands and its scratch): the logits head, the int8 GEMM rows and the E4M3 quantiser (one launch of upstream's single-group kernel per call, no scratch, no state kept between
-// launches, no allocation: the ABI's promise as written; no shipped graph selects it, so there is nothing to measure). The older rows (the IQ8R halo tile, hc_read) answer
-// 0 as before, since they are served in production already and a change needs its own measurement (S13 checklist: compare every row's
-// concurrent and chain answer with the libr3 row it replaces). Chain: only the rows whose libr4d launch emits chained kernel forms
-// (i8a8_rows.cpp, fp8a8_rows.cpp, hc_read_e4m3_bc: Qwen4 decode 253.0 -> 263.8 tok/s with chain 2, text identical,
-// docs/evidence/2026-12-08-rcs29-hc-read-chain); upstream's logits head has none, so it answers 0 where libr3's libr4d row answered 2.
+// operands and its scratch): the logits head and the moved rows. The own IQ8R halo tile and hc_read answer 0 as before, since they are served in
+// production already and a change needs its own measurement (S13 checklist: compare every row's concurrent and chain answer with the libr3 row it
+// replaces). Chain: only the rows whose libr4d launch emits chained kernel forms (i8a8_rows.cpp, fp8a8_rows.cpp, hc_read_e4m3_bc: Qwen4 decode
+// 253.0 -> 263.8 tok/s with chain 2, text identical, docs/evidence/2026-12-08-rcs29-hc-read-chain); upstream's logits head has none, so it answers 0
+// where libr3's libr4d row answered 2. Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py
+// derives it from the served graphs.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return k && (k == &kLogitsI8Row || k == &kHadRow || bc_i8a8_concurrent(k) || bc_fp8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_gqa8_owns(k) || bc_attn_decode_owns(k) || bc_attn_gqa12_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k)) ? 1 : 0;
+    return k && (k == &kLogitsI8Row || bc_i8a8_concurrent(k) || bc_fp8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_gqa8_owns(k) || bc_attn_decode_owns(k) || bc_attn_gqa12_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k)) ? 1 : 0;
 }
 extern "C" int rad_kernel_collective(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
