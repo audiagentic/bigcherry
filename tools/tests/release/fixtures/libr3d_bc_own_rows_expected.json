@@ -1,9 +1,7 @@
 {
  "boundary_rows": {
   "gemm_iq8r_nt_m16_bc": {
-   "against": "gemm_iq8r_nt_m16",
-   "allow_unpaired": true,
-   "min_pairs": 192,
+   "min_cases": 192,
    "need_M": [
     64
    ]
@@ -41,28 +39,19 @@
  },
  "rows": {
   "gemm_nt_q_iq8r_halo_tiled_bc": {
-   "against": "gemm_iq8r_tiled",
-   "min_pairs": 96,
+   "min_cases": 96,
    "need_M": [
     65
    ]
   },
   "hc_read_e4m3_bc": {
-   "against": "hc_read_e4m3",
-   "min_pairs": 240
+   "min_cases": 240
   },
   "hc_read_e4m3_general_bc": {
-   "against": "hc_read_e4m3",
-   "min_pairs": 10
+   "min_cases": 10
   },
   "logits_gemm_i8_bc": {
-   "against": "logits_gemm_i8",
-   "min_pairs": 8,
-   "tolerance": {
-    "max_over_peak": 5e-07,
-    "rel_l2": 2e-07
-   },
-   "why": "upstream libr3d's head, not libr4d's: float rounding, the same distance from libref; accepted 2026-12-08, follow-up RUM45"
+   "min_cases": 8
   }
  }
 }

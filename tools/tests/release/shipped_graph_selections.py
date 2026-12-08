@@ -1,8 +1,8 @@
-"""The bands a shipped configuration's graph selects from libr3 (RCS29 S13 completeness audit).
+"""The bands each shipped configuration's graph selects from the gfx1100 dense library, which the reach of libr3d-bc's own rows is derived from.
 
-fixtures/shipped_graph_selections.json holds, per configuration, every op band whose selected device row came from libr3 in the graph captured from a build of the
-configuration (the engine's /graph export, `bigcherry`'s serving run): the op, its geometry, the M span and the row. test_libr3_selection_coverage checks that each such band is
-covered by a libr3d-bc row (or its row is planned or host-pending in the disposition table), which is what removing libr3 needs.
+fixtures/shipped_graph_selections.json holds, per configuration, every op band with its geometry, M span and row, captured from a graph the engine exported
+(/graph) while serving it. The checked-in entries were captured from libr3 (before RCS29 removed it), so they name libr3's rows; a refreshed entry names
+libr3d-bc's.
 
   python tools/tests/release/shipped_graph_selections.py --config qwen4-tp2-xtx-iq4r --graph GRAPH.json     # (re)writes that configuration's entry
 """
@@ -25,12 +25,12 @@ def span_bounds(span):
 
 
 def extract(graph):
-    """The libr3-selected device bands of a graph export, de-duplicated and sorted."""
+    """The libr3d-bc-selected device bands of a graph export, de-duplicated and sorted."""
     seen = set()
     for op in graph["ops"]:
         for band in op["bands"]:
             dev = band.get("device") or {}
-            if dev.get("plugin") != "libr3":
+            if dev.get("plugin") != "libr3d-bc":
                 continue
             bounds = span_bounds(band["span"])
             geometry = op["geometry"] if isinstance(op["geometry"], str) else ""
@@ -46,7 +46,7 @@ def main():
     data = json.loads(FIXTURE.read_text(encoding="utf-8")) if FIXTURE.is_file() else {}
     data[a.config] = extract(json.loads(Path(a.graph).read_text(encoding="utf-8")))
     FIXTURE.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"{a.config}: {len(data[a.config])} libr3-selected bands")
+    print(f"{a.config}: {len(data[a.config])} selected bands")
 
 
 if __name__ == "__main__":

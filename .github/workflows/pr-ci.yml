@@ -204,9 +204,7 @@ jobs:
           tools/bigcherry/cli/main.py
           tools/bigcherry/cli/engine_scope.py
           tools/tests/release/libr4d_rows.py
-          tools/tests/release/libr3_row_disposition.py
-          tools/tests/release/test_libr3_row_disposition.py
-          tools/tests/release/test_libr3_selection_coverage.py
+          tools/tests/release/built_rows.py
           tools/tests/release/shipped_graph_selections.py
           tools/tests/release/fixtures/shipped_graph_selections.json
           tools/tests/release/test_libr3d_bc_own_rows.py
@@ -217,8 +215,6 @@ jobs:
           tools/tests/release/fixtures/libr4d_moe_form_receipts.json
           tools/tests/release/fixtures/libr4d_dense_gdn_tune_valid.json
           tools/tests/release/fixtures/libr3d_bc_row_answers.json
-          tools/tests/release/fixtures/libr3_row_disposition.json
-          docs/design/radiance-libr3-row-disposition.md
           tools/tests/release/run_libr3d_bc_built_plugin_tests.py
           tools/tests/release/test_attn_prefill_built_so.py
           tools/tests/release/test_libr3d_bc_reference_rows.py

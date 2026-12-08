@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 from tools.tests.release import libr4d_rows as lr
-from tools.tests.release.test_libr3_selection_coverage import Row, holds, load_rows
+from tools.tests.release.built_rows import Row, holds, load_rows
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
