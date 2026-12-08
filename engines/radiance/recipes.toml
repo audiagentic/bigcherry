@@ -258,3 +258,7 @@ patches = ["rad0093_f2s_device_routed_test"]
 description = "PING01: admitted-stream queue/prefill keepalives; pending campaign qualification and review."
 patches = ["rad0095_stream_keepalive"]
 
+
+[experiment.qwen4-candidate-recall]
+description = "ENG14: opt-in matched-prefix DFlash2 candidate recall; no production use."
+patches = ["rad0105_candidate_recall"]
