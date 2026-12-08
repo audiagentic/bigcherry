@@ -72,9 +72,13 @@ def main() -> int:
                 raise AssertionError(f"lease and maintenance overlapped iteration={iteration}: {results}")
             entered_total += sum(state == "entered" for _, state in results)
             blocked_total += sum(state == "blocked" for _, state in results)
-            # At least one contender must make progress; both may enter serially.
+            # Both may refuse: each publishes before it re-checks the other, so each can see the other's publication. Neither
+            # may leave anything behind then: each side alone is admitted. (Both may also enter, one after the other.)
             if not any(state == "entered" for _, state in results):
-                raise AssertionError(f"no contender admitted iteration={iteration}: {results}")
+                with Lease(work, project, command="race", run_id="after"):
+                    pass
+                with MaintenanceLock(work, project):
+                    pass
             checks += 2
 
     print(json.dumps({

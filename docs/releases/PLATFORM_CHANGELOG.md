@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.50.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.50.0...bc-platform-2.50.1) (2026-12-08)
+
+
+### Fixes
+
+* **libr3d-bc:** had_quant_act_fp8_bc uses libr4d's row, not a launcher that rescales twice ([#2458](https://github.com/audiagentic/bigcherry/issues/2458)) ([d82d93f](https://github.com/audiagentic/bigcherry/commit/d82d93f66431b22239f40c09ac9dd587539944a2))
+
+## [2.50.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.49.0...bc-platform-2.50.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** register experimental device-owned weight tables ([#2454](https://github.com/audiagentic/bigcherry/issues/2454)) ([538023f](https://github.com/audiagentic/bigcherry/commit/538023ffb954e7a96b9e848d4440ad2f14dd8ba7))
+
 ## [2.49.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.13...bc-platform-2.49.0) (2026-12-08)
 
 

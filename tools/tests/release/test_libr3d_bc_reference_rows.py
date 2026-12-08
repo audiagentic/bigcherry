@@ -122,7 +122,8 @@ class CtestList(unittest.TestCase):
         want = {f"tools/tests/release/{n}.py" for n in listed}
         want |= {"tools/tests/release/libr4d_rows.py", "tools/tests/release/run_libr3d_bc_built_plugin_tests.py"}
         want |= {"tools/tests/release/libr3_row_disposition.py", "tools/tests/release/fixtures/libr3_row_disposition.json"}
-        want |= {"tools/tests/release/shipped_graph_selections.py", "tools/tests/release/fixtures/shipped_graph_selections.json", "tools/tests/release/fixtures/shipped_helper_selections.json"}
+        want |= {"tools/tests/release/shipped_graph_selections.py", "tools/tests/release/fixtures/shipped_graph_selections.json", "tools/tests/release/fixtures/shipped_helper_selections.json", "tools/tests/release/fixtures/libr3d_bc_own_rows.json",
+                 "tools/tests/release/own_rows_output_compare.py", "tools/tests/release/fixtures/libr3d_bc_own_rows_expected.json"}
         want |= {f"tools/tests/release/fixtures/{p.name}" for p in (here / "fixtures").glob("libr4d_*.json")}
         for name in (".github/workflows/pr-ci.yml", ".github/workflows/radiance-build.yml"):
             text = (root / name).read_text(encoding="utf-8")

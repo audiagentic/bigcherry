@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.2.0...bc-radiance-2060.2.1) (2026-12-08)
+
+
+### Fixes
+
+* **libr3d-bc:** had_quant_act_fp8_bc uses libr4d's row, not a launcher that rescales twice ([#2458](https://github.com/audiagentic/bigcherry/issues/2458)) ([d82d93f](https://github.com/audiagentic/bigcherry/commit/d82d93f66431b22239f40c09ac9dd587539944a2))
+
 ## [2060.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.1.0...bc-radiance-2060.2.0) (2026-12-08)
 
 
