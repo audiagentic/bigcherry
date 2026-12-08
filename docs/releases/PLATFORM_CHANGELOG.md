@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.48.11](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.10...bc-platform-2.48.11) (2026-12-08)
+
+
+### Fixes
+
+* **ci:** key component_scheduler.py in the radiance build inputs ([#2431](https://github.com/audiagentic/bigcherry/issues/2431)) ([f652116](https://github.com/audiagentic/bigcherry/commit/f652116359402f48059140314cea123920523624))
+
+## [2.48.10](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.9...bc-platform-2.48.10) (2026-12-08)
+
+
+### Fixes
+
+* **build:** the build plan id covers the shim headers and r3_rewrite.py the components compile with ([#2419](https://github.com/audiagentic/bigcherry/issues/2419)) ([21de9c1](https://github.com/audiagentic/bigcherry/commit/21de9c10fa257a63893fec823ca54d70818681ae))
+
 ## [2.48.9](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.8...bc-platform-2.48.9) (2026-12-08)
 
 

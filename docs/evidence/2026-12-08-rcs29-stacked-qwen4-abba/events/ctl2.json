@@ -1,0 +1,96 @@
+[
+ {
+  "step": "start",
+  "rc": 0,
+  "t": 1796699113.9
+ },
+ {
+  "step": "graph",
+  "path": "/graph",
+  "bytes": 10102114,
+  "t": 1796699114.0
+ },
+ {
+  "step": "image",
+  "index": 0,
+  "http": 200,
+  "verdict": "answered",
+  "sec": 0.2,
+  "text": "red circle green square",
+  "t": 1796699114.3
+ },
+ {
+  "step": "text",
+  "status": 200,
+  "outs": [
+   {
+    "sha": "11e61c128cb519be",
+    "tokens": 96,
+    "sec": 0.389
+   },
+   {
+    "sha": "ba8f2bd544b2e760",
+    "tokens": 37,
+    "sec": 0.13
+   },
+   {
+    "sha": "dc86947b7382f2c2",
+    "tokens": 17,
+    "sec": 0.065
+   },
+   {
+    "sha": "87139880581f1d38",
+    "tokens": 96,
+    "sec": 0.476
+   }
+  ],
+  "sha_all": "d210e446a8a25c0a",
+  "t": 1796699115.3
+ },
+ {
+  "step": "image",
+  "index": 2,
+  "http": 200,
+  "verdict": "answered",
+  "sec": 0.18,
+  "text": "red circle green square",
+  "t": 1796699115.6
+ },
+ {
+  "step": "text",
+  "status": 200,
+  "outs": [
+   {
+    "sha": "11e61c128cb519be",
+    "tokens": 96,
+    "sec": 0.391
+   },
+   {
+    "sha": "ba8f2bd544b2e760",
+    "tokens": 37,
+    "sec": 0.128
+   },
+   {
+    "sha": "dc86947b7382f2c2",
+    "tokens": 17,
+    "sec": 0.068
+   },
+   {
+    "sha": "87139880581f1d38",
+    "tokens": 96,
+    "sec": 0.475
+   }
+  ],
+  "sha_all": "d210e446a8a25c0a",
+  "t": 1796699116.7
+ },
+ {
+  "step": "status",
+  "t": 1796699116.7
+ },
+ {
+  "step": "stop",
+  "rc": 0,
+  "t": 1796699117.2
+ }
+]

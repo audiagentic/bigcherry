@@ -22,12 +22,16 @@ not just runtime-smoke) can hit the same class of Windows loader error.
 from __future__ import annotations
 
 import json
+import os
 import re
+import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # The build boundary registers sinks; captured child output stays off console.
@@ -147,16 +151,117 @@ def _receipt(build_dir: Path, record: dict) -> None:
             pass
 
 
+class BuildCancelled(Exception):
+    """A build was asked for after its scheduler cancelled the run: nothing new is started."""
+
+
+class BuildScope:
+    """The build children of ONE scheduler invocation. Registration and the cancel sweep share one lock, so a child is either
+    registered before cancel() returns its groups, or never started."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.cancelled = False
+        self.groups: dict[int, subprocess.Popen] = {}
+        self.names: dict[int, str] = {}
+
+    def cancel(self) -> list[int]:
+        with self.lock:
+            self.cancelled = True
+            return list(self.groups)
+
+    def survivors(self) -> list[str]:
+        """The registered builds whose process group still has a member (a finished build normally leaves none)."""
+        with self.lock:
+            return sorted(self.names.get(pgid, str(pgid)) for pgid in self.groups if _group_alive(pgid))
+
+    def sweep(self, grace: float) -> bool:
+        """End every registered process group and wait until each is EMPTY: SIGTERM to the group, then SIGKILL to what is
+        left once `grace` seconds have passed, whether or not the group's leader has exited. True when every group is
+        empty. Only descendants that stayed in the group are covered (one that left it with setsid is not)."""
+        pgids = self.cancel()
+        for pgid in pgids:
+            _signal_group(pgid, signal.SIGTERM)
+        deadline = time.monotonic() + grace
+        killed = False
+        while True:
+            alive = [pgid for pgid in pgids if _group_alive(pgid)]
+            if not alive:
+                with self.lock:
+                    for pgid in pgids:
+                        self.groups.pop(pgid, None)
+                return True
+            if time.monotonic() >= deadline:
+                if killed:
+                    return False
+                for pgid in alive:
+                    _signal_group(pgid, signal.SIGKILL)
+                killed = True
+                deadline = time.monotonic() + 5.0       # SIGKILL cannot be ignored: it only needs to be reaped
+            time.sleep(0.05)
+            for pgid in pgids:
+                proc = self.groups.get(pgid)
+                if proc is not None:
+                    proc.poll()                         # reap the leader so it is not a zombie holding the group alive
+
+
+def _signal_group(pgid: int, sig: int) -> None:
+    try:
+        os.killpg(pgid, sig)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _group_alive(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+@dataclass(frozen=True)
+class BuildJob:
+    """How the streamed `cmake --build` of one concurrent component runs: its output lines start with `prefix`, `env` is
+    added to the child's environment (only to builds, never to a configure or install command), and the child leads its
+    own process group registered in `scope`, so a cancel can end it and every compiler under it."""
+    scope: BuildScope
+    prefix: str = ""
+    env: dict = field(default_factory=dict)
+
+
+build_job: ContextVar["BuildJob | None"] = ContextVar("bigcherry_build_job", default=None)
+
+
 def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
     """Run argv, passing its output through unchanged while looking for a compiler signal crash.
     Returns (exit code, signal name or "", the failed unit)."""
     crash, unit, current = "", "", ""
-    process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    job = build_job.get()
+    prefix = job.prefix if job else ""
+    env = None
+    if job and job.env:
+        env = {**os.environ, **{k: v for k, v in job.env.items() if v is not None}}
+        for k, v in job.env.items():
+            if v is None:
+                env.pop(k, None)      # a None value removes the variable from this child's environment
+    if job is None:
+        process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    else:
+        with job.scope.lock:
+            if job.scope.cancelled:
+                raise BuildCancelled(" ".join(argv[:3]))
+            process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+                                       start_new_session=True)
+            job.scope.groups[process.pid] = process
+            job.scope.names[process.pid] = prefix.strip() or " ".join(argv[:3])
     assert process.stdout is not None
     try:
         for raw in process.stdout:
             text = raw.decode("utf-8", errors="replace")
-            sys.stdout.write(text)
+            sys.stdout.write(prefix + text)
             sys.stdout.flush()
             failed = _FAILED_UNIT.match(text)
             if failed:
@@ -166,11 +271,17 @@ def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
                 crash, unit = _SIGNALS[found.group("a") or found.group("b") or found.group("c")], current
         return process.wait(), crash, unit
     except BaseException:
-        process.kill()  # as subprocess.run does when the parent is interrupted: no orphaned build
+        if job is not None:
+            _signal_group(process.pid, signal.SIGKILL)   # the child and every compiler under it, not just the child
+        else:
+            process.kill()  # as subprocess.run does when the parent is interrupted: no orphaned build
         process.wait()
         raise
     finally:
         process.stdout.close()
+        if job is not None and not _group_alive(process.pid):
+            with job.scope.lock:
+                job.scope.groups.pop(process.pid, None)
 
 
 def run_checked(argv: list[str], cwd: Path) -> None:
@@ -191,7 +302,8 @@ def run_checked(argv: list[str], cwd: Path) -> None:
     stamp = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())  # noqa: E731
     base = {"build_dir": str(build_dir), "signal": signal_name, "unit": unit, "host": socket.gethostname()}
     _receipt(build_dir, {**base, "event": "crash", "attempt": 1, "at": stamp()})
-    sys.stdout.write(f"bigcherry: the compiler died from {signal_name} in {unit or 'a unit'} (a random toolchain "
+    job = build_job.get()
+    sys.stdout.write((job.prefix if job else "") + f"bigcherry: the compiler died from {signal_name} in {unit or 'a unit'} (a random toolchain "
                      "crash, not a compile error); retrying cmake --build once (attempt 2 of 2)\n")
     sys.stdout.flush()
     code, again, _unit = _stream(argv, cwd)

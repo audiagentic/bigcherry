@@ -28,5 +28,6 @@ using Baseline = std::map<std::string, Observation>;
 Baseline snapshot(const std::vector<std::string>& bdfs, const std::filesystem::path& root,
                   const Hardware& hardware);
 void await_release(const Baseline& baseline, const std::filesystem::path& root,
-                   std::chrono::milliseconds stop_timeout, const Hardware& hardware);
+                   std::chrono::milliseconds stop_timeout, const Hardware& hardware,
+                   const std::string& who = "measuring helper");
 } // namespace bc::serving::session::vram

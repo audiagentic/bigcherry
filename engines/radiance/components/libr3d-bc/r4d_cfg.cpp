@@ -23,3 +23,10 @@ extern "C" void r4d_cfg_split(const RadArgs* a, R4dSplitCfg* out) {
     long long v = 0;
     out->splits = (int)(rad_args_geti(a, "splits", &v) ? v : 0);
 }
+
+// RCS29 S09: the prefetch row's workgroup count (the prefetch unit's launcher, libr4d's r4d_cfg_prefetch_nb: TUNE(a, tPrefetch, "nb")). A supplied "nb" wins; an absent one takes the
+// default of libr4d's tPrefetch (64), pinned against the fixture by tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py.
+extern "C" int r4d_cfg_prefetch_nb(const RadArgs* a) {
+    long long v = 0;
+    return (int)(rad_args_geti(a, "nb", &v) ? v : 64);
+}
