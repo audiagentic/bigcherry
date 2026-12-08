@@ -111,6 +111,12 @@ class BuiltSchemas(unittest.TestCase):
             self.skipTest("no built libr3: set BC_REFERENCE_SO")
         self.assert_matches_fixture(declared(REFERENCE))
 
+    def test_asks_for_the_generic_library_as_libr3_does(self):
+        """Without this the loader leaves libr3_generic out of a list that has no libr3, and rope, cast, the samplers and the like have no
+        device kernel (docs/evidence/2026-12-08-rcs29-standalone-list)."""
+        lib = ctypes.CDLL(str(SO), mode=ctypes.RTLD_LOCAL)
+        self.assertEqual(lib.rad_plugin_uses_generic(), 1)
+
     def test_every_own_row_has_its_schema(self):
         self.assertEqual({op for _, op, _ in cov.load_rows(SO)} - self.ops, set())
 

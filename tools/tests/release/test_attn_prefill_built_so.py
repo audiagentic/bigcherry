@@ -208,7 +208,7 @@ class BuiltPlugin(unittest.TestCase):
         import subprocess
         out = subprocess.run(["nm", "-D", "--defined-only", SO], capture_output=True, text=True, check=True).stdout.split()
         exported = sorted(x for x in out if x.startswith("rad_"))
-        self.assertEqual(len(exported), 11, exported)
+        self.assertEqual(len(exported), 12, exported)  # the plugin ABI, rad_plugin_uses_generic included
         self.assertFalse([x for x in out if x.startswith("r4d_fuse")], "fusion hooks must stay hidden")
         for name in [n for n in attn_gqa8 if "_gq_" in n or "_ghq_" in n]:
             self.assertTrue(self.rows[name][1].replaces, name)
