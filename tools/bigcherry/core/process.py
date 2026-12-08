@@ -163,11 +163,17 @@ class BuildScope:
         self.lock = threading.Lock()
         self.cancelled = False
         self.groups: dict[int, subprocess.Popen] = {}
+        self.names: dict[int, str] = {}
 
     def cancel(self) -> list[int]:
         with self.lock:
             self.cancelled = True
             return list(self.groups)
+
+    def survivors(self) -> list[str]:
+        """The registered builds whose process group still has a member (a finished build normally leaves none)."""
+        with self.lock:
+            return sorted(self.names.get(pgid, str(pgid)) for pgid in self.groups if _group_alive(pgid))
 
     def sweep(self, grace: float) -> bool:
         """End every registered process group and wait until each is EMPTY: SIGTERM to the group, then SIGKILL to what is
@@ -235,7 +241,12 @@ def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
     crash, unit, current = "", "", ""
     job = build_job.get()
     prefix = job.prefix if job else ""
-    env = {**os.environ, **job.env} if job and job.env else None
+    env = None
+    if job and job.env:
+        env = {**os.environ, **{k: v for k, v in job.env.items() if v is not None}}
+        for k, v in job.env.items():
+            if v is None:
+                env.pop(k, None)      # a None value removes the variable from this child's environment
     if job is None:
         process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
     else:
@@ -245,6 +256,7 @@ def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
             process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
                                        start_new_session=True)
             job.scope.groups[process.pid] = process
+            job.scope.names[process.pid] = prefix.strip() or " ".join(argv[:3])
     assert process.stdout is not None
     try:
         for raw in process.stdout:

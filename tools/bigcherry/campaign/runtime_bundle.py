@@ -217,6 +217,7 @@ def build_runtime(
     else:
         install_development_files(build_dir, prefix, runner)
     serving_edition = _cache_value(build_dir, "BC_SERVING_CONTRACT_VERSION") if engine == engines.RADIANCE else None
+    budget = component_scheduler.SERIAL
     trees = {name: (build_dir if engine == engines.RADIANCE and name == "moe-remote"
                     else component_build_dir(build_dir, name, component.root)) for name, component in declared.items()}
 
@@ -265,8 +266,20 @@ def build_runtime(
             shutil.copy2(produced[0], target)
         built[name] = component.content_digest()
 
-    # Phase 1, serial: configure every component (a configure never reads a sibling's build output; the guard below fails a
-    # build tree that names an undeclared sibling's directory). Phase 2: build, concurrently where `build.after` allows.
+    mode = component_scheduler.precheck(declared)
+    if mode is not None:
+        # Concurrency is impossible here (one core, nothing independent, an inherited jobserver, an old ninja): main's sequence, one component
+        # at a time: configure, build, next. No sibling guard, no pre-inspection.
+        budget = mode
+        with component_scheduler.parallel_level_neutral(mode):
+            for wave in components.build_order(declared):
+                for name in wave:
+                    configure_component(name, declared[name])
+                    build_component(name, declared[name])
+        return built
+    # Concurrency is possible: configure every component first (a configure never reads a sibling's build output; the guard fails a
+    # build tree that names an undeclared sibling's directory), then build concurrently where `build.after` allows. If a tree then
+    # disqualifies the shared budget, plan_budget says so and the builds run serially on the configured trees.
     for name, component in sorted(declared.items()):
         configure_component(name, component)
     siblings = {name: tree for name, tree in trees.items() if tree != build_dir}

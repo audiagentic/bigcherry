@@ -157,6 +157,42 @@ def program_version(program: str) -> str | None:
         return None
 
 
+def precheck(declared: dict[str, components.Component], *, cores: int | None = None, environ: dict | None = None,
+             version: Callable[[str], str | None] = program_version,
+             say: Callable[[str], None] = lambda text: print(text, flush=True)) -> Budget | None:
+    """Decide BEFORE any configure whether concurrent component builds are possible at all: None when they might be (the per-tree
+    check in plan_budget then has the last word), else the classic serial Budget to run with (per component: configure, build,
+    next), saying why when concurrency was possible in principle: an inherited jobserver (kept, INHERITED), or a ninja older than 1.13 on the PATH."""
+    environ = os.environ if environ is None else environ
+    available = cores if cores is not None else effective_cores(environ, say=say)
+    width = max((len(wave) for wave in components.build_order(declared)), default=1)
+    if max(1, min(width, available)) == 1:
+        return INHERITED if "jobserver" in (environ.get("MAKEFLAGS", "") + " " + environ.get("MFLAGS", "")) else SERIAL
+    if "jobserver" in (environ.get("MAKEFLAGS", "") + " " + environ.get("MFLAGS", "")):
+        say("bigcherry: jobserver unavailable, building the components serially: this build already runs under a jobserver "
+            "(MAKEFLAGS names one); its budget is kept and no second one is created")
+        return INHERITED
+    found = version("ninja")
+    if not jobserver_supported(found):
+        say(f"bigcherry: jobserver unavailable, building the {len(declared)} components serially: ninja on the PATH is "
+            f"{'ninja ' + found if found else 'unreadable'}, older than 1.13")
+        return SERIAL
+    return None
+
+
+@contextmanager
+def parallel_level_neutral(budget: Budget) -> Iterator[None]:
+    """Under an inherited jobserver, hide CMAKE_BUILD_PARALLEL_LEVEL from the builds: it would make cmake pass -j and override the parent's budget."""
+    saved = os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL")
+    if budget.shared and not budget.env and saved is not None:
+        del os.environ["CMAKE_BUILD_PARALLEL_LEVEL"]
+    try:
+        yield
+    finally:
+        if saved is not None:
+            os.environ["CMAKE_BUILD_PARALLEL_LEVEL"] = saved
+
+
 def plan_budget(declared: dict[str, components.Component], trees: dict[str, Path], *, cores: int | None = None,
                 environ: dict | None = None, version: Callable[[str], str | None] = program_version,
                 say: Callable[[str], None] = lambda text: print(text, flush=True)) -> tuple[Budget, "JobServerSpec | None"]:
@@ -194,20 +230,31 @@ class JobServerSpec:
 
 @contextmanager
 def jobserver(spec: JobServerSpec, budget: Budget, cores: int) -> Iterator[Budget]:
-    """A FIFO jobserver holding `spec.tokens` tokens (each ninja also owns one implicit job, so the total is the core count).
-    Yields the budget whose `env` announces it; the FIFO and its tokens are gone when the body ends, except after a
-    CleanupFailed: a worker may still be using it, so it is left in place."""
+    """A FIFO jobserver holding the `spec.tokens` tokens that fit (each ninja also owns one implicit job, so the total is the core count).
+    Yields the budget whose `env` announces it, neutralising CMAKE_BUILD_PARALLEL_LEVEL for the builds; the FIFO and its tokens are
+    gone when the body ends, except after a CleanupFailed: a worker may still be using it, so it is left in place. The FIFO is filled
+    without ever blocking: if the pipe holds fewer tokens than asked, the budget is that much smaller (never larger)."""
     directory = tempfile.mkdtemp(prefix="bc-jobserver-")
-    fifo = Path(directory) / "jobs"
-    os.mkfifo(fifo)
-    fd = os.open(fifo, os.O_RDWR)   # held open: the FIFO lives, and its tokens with it, until the build is over
-    os.write(fd, b"+" * spec.tokens)
+    fd = -1
     try:
-        yield Budget(budget.workers, {"MAKEFLAGS": f" -j{cores} --jobserver-auth=fifo:{fifo}"}, True)
+        fifo = Path(directory) / "jobs"
+        os.mkfifo(fifo)
+        fd = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)   # held open: the FIFO lives, and its tokens with it, until the build is over
+        written = 0
+        while written < spec.tokens:
+            try:
+                n = os.write(fd, b"+" * min(4096, spec.tokens - written))
+            except BlockingIOError:
+                break                                     # the pipe is full: fewer tokens than asked, not a hang
+            written += n
+        total = written + budget.workers                  # the real job count: tokens plus one implicit job per ninja
+        env = {"MAKEFLAGS": f" -j{total} --jobserver-auth=fifo:{fifo}", "CMAKE_BUILD_PARALLEL_LEVEL": None}
+        yield Budget(budget.workers, env, True)
     except CleanupFailed:
         raise
     except BaseException:
-        os.close(fd)
+        if fd >= 0:
+            os.close(fd)
         shutil.rmtree(directory, ignore_errors=True)
         raise
     else:
@@ -327,7 +374,8 @@ def run_components(declared: dict[str, components.Component], build: Callable[[s
                 deadline = time.monotonic() + 2 * CANCEL_GRACE
                 while active and time.monotonic() < deadline:
                     time.sleep(0.05)
-                clean = scope.sweep(1.0) and clean         # a worker that was between launches has now returned
+                second = scope.sweep(1.0)                  # a worker that was between launches has now returned
+                clean = clean and second
                 with lock:
                     pending = sorted(active)
                 if pending or not clean:
@@ -336,6 +384,12 @@ def run_components(declared: dict[str, components.Component], build: Callable[[s
                         f"{'empty' if clean else 'not empty'}; the jobserver is left in place")
             else:
                 pool.shutdown(wait=True)
+                left = scope.survivors()
+                if left:
+                    # same invariant as a cancel: a finished build leaves no process behind; end them, and never destroy the jobserver under them
+                    emptied = scope.sweep(CANCEL_GRACE)
+                    message = f"component build(s) {', '.join(left)} left running descendants after finishing"
+                    raise (RuntimeError(message) if emptied else CleanupFailed(message + "; they could not be ended; the jobserver is left in place"))
     finally:
         if in_main and previous is not None:
             signal.signal(signal.SIGTERM, previous)

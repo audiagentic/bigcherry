@@ -389,6 +389,75 @@ class UndeclaredDependencyGuardTests(unittest.TestCase):
             self.assertEqual(cs.undeclared_sibling_references("a", trees["a"], trees, d3), [])
 
 
+class PrecheckTests(unittest.TestCase):
+    def test_classic_serial_is_chosen_before_any_configure_with_the_reason(self):
+        d = declared(comp("a"), comp("b"))
+        said = []
+        self.assertEqual(cs.precheck(d, cores=8, environ={}, version=lambda p: "1.11.1", say=said.append), cs.SERIAL)
+        self.assertIn("older than 1.13", said[0])
+        said.clear()
+        self.assertEqual(cs.precheck(d, cores=8, environ={"MAKEFLAGS": "-j4 --jobserver-auth=3,4"}, version=lambda p: "1.13.2", say=said.append), cs.INHERITED)
+        self.assertIn("already runs under a jobserver", said[0])
+        said.clear()
+        self.assertEqual(cs.precheck(d, cores=1, environ={}, version=lambda p: None, say=said.append), cs.SERIAL)
+        self.assertEqual(cs.precheck(declared(comp("a"), comp("b", ("a",))), cores=8, environ={}, version=lambda p: None, say=said.append), cs.SERIAL)
+        self.assertEqual(said, [])                                    # nothing could overlap: no message
+        self.assertIsNone(cs.precheck(d, cores=8, environ={}, version=lambda p: "1.13.2", say=said.append))
+
+    def test_an_inherited_jobserver_hides_the_parallel_level_from_the_builds(self):
+        os.environ["CMAKE_BUILD_PARALLEL_LEVEL"] = "7"
+        try:
+            with cs.parallel_level_neutral(cs.INHERITED):
+                self.assertNotIn("CMAKE_BUILD_PARALLEL_LEVEL", os.environ)
+            self.assertEqual(os.environ["CMAKE_BUILD_PARALLEL_LEVEL"], "7")
+            with cs.parallel_level_neutral(cs.SERIAL):
+                self.assertEqual(os.environ["CMAKE_BUILD_PARALLEL_LEVEL"], "7")
+        finally:
+            del os.environ["CMAKE_BUILD_PARALLEL_LEVEL"]
+
+    def test_the_jobserver_budget_removes_the_parallel_level_from_a_childs_environment(self):
+        os.environ["CMAKE_BUILD_PARALLEL_LEVEL"] = "7"
+        try:
+            with cs.jobserver(cs.JobServerSpec(1), cs.Budget(2, {}), 3) as budget:
+                token = process.build_job.set(process.BuildJob(process.BuildScope(), env=dict(budget.env)))
+                try:
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        process._stream([sys.executable, "-c", "import os;print('LEVEL', os.environ.get('CMAKE_BUILD_PARALLEL_LEVEL'), 'MF', 'jobserver' in os.environ.get('MAKEFLAGS',''))"], Path("."))
+                finally:
+                    process.build_job.reset(token)
+            self.assertIn("LEVEL None MF True", out.getvalue())
+        finally:
+            del os.environ["CMAKE_BUILD_PARALLEL_LEVEL"]
+
+    def test_an_oversized_token_count_fills_what_the_pipe_holds_and_never_hangs(self):
+        started = time.monotonic()
+        with cs.jobserver(cs.JobServerSpec(10_000_000), cs.Budget(2, {}), 10_000_002) as budget:
+            flags = budget.env["MAKEFLAGS"]
+            total = int(flags.split("-j")[1].split()[0])
+            self.assertLess(total, 10_000_002)                    # fewer than asked: smaller, never larger
+            self.assertGreater(total, 2)
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_a_descendant_that_outlives_a_successful_build_is_an_error_and_is_ended(self):
+        pidfile = None
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as tmp:
+            pidfile = Path(tmp) / "pid"
+            child = ("import os,subprocess,sys\n"
+                     f"p=subprocess.Popen([sys.executable,'-c',\"import os,time;open({str(pidfile)!r},'w').write(str(os.getpid()));time.sleep(60)\"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
+                     f"import time\nwhile not os.path.exists({str(pidfile)!r}) or not open({str(pidfile)!r}).read(): time.sleep(0.02)\n")
+
+            def build(name, component):
+                process._stream([sys.executable, "-c", child], Path(tmp))   # leaves a grandchild in the build's group
+
+            with self.assertRaisesRegex(RuntimeError, "left running descendants"):
+                cs.run_components(declared(comp("a"), comp("b")), build, cs.Budget(2, {}))
+            pid = int(pidfile.read_text())
+            time.sleep(0.3)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(pid, 0)
+
+
 class JobServerTests(unittest.TestCase):
     def test_the_fifo_holds_the_tokens_names_the_core_count_and_is_gone_afterwards(self):
         before = os.environ.get("MAKEFLAGS")

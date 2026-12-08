@@ -5,6 +5,8 @@ An engine's components (`engines/<engine>/components/<name>/component.toml`) are
 
 ## Phases
 
+The mode is decided BEFORE any configure. When concurrency is impossible (one effective core, nothing independent, an inherited jobserver, or a ninja on the PATH older than 1.13) the build is main's classic sequence: for each component, configure then build, no sibling guard, no pre-inspection; the loud fallback line says why. Otherwise:
+
 1. **Configure** every selected component, serially, before any build starts (a configure never reads a sibling's build output).
 2. **Build** them: a component starts only after the components it names in `[build] after` have been built; everything
    else may overlap.
@@ -37,7 +39,7 @@ limited by the cgroup CPU quota (cgroup v2 `cpu.max`, v1 `cpu.cfs_quota_us`/`cpu
 
 Requirements, checked per build tree (a readable `CMakeCache.txt` with generator Ninja and a `CMAKE_MAKE_PROGRAM`; anything unreadable, missing or unknown for ANY component is a loud serial fallback naming it) against the ninja it actually runs (its `CMAKE_MAKE_PROGRAM`, including the engine tree
 used by `moe-remote`): **ninja 1.13 or later**. If any tree's ninja is older or unreadable, or the build already runs under a
-jobserver (`MAKEFLAGS`/`MFLAGS` contains `jobserver`, in either the `--jobserver-auth` or older `--jobserver-fds` spelling: the build then stays serial, no `-j` is added, and the parent's budget is preserved), the driver prints a line starting
+jobserver (`MAKEFLAGS`/`MFLAGS` contains `jobserver`; `CMAKE_BUILD_PARALLEL_LEVEL` is then hidden from the builds so it cannot override the parent's budget, in either the `--jobserver-auth` or older `--jobserver-fds` spelling: the build then stays serial, no `-j` is added, and the parent's budget is preserved), the driver prints a line starting
 `bigcherry: jobserver unavailable, building the components serially: ...` naming the reason, and builds one component after another
 on the calling thread exactly as before (no threads, no process groups, no prefixes).
 
@@ -64,3 +66,7 @@ Build artifacts are immutable and keyed by the plan id: publishing different byt
 (`immutable artifact already exists with different bytes`). A rebuild of an unchanged plan id therefore needs the earlier build
 removed first, and non-reproducible outputs cannot be republished under one id. Concurrent publishers of identical bytes are safe
 (write to a temporary file, atomic replace). The existence check is not locked; two publishers of DIFFERENT bytes under one id can both pass it and the later replace wins. Not addressed here.
+
+## Token count and success-path check
+
+The jobserver FIFO is filled without blocking: a pipe that holds fewer tokens than asked gives a smaller budget, never a hang or a larger one. `CMAKE_BUILD_PARALLEL_LEVEL` is removed from the build children's environment. After a successful run every build's process group must be empty; a descendant that outlived its build is ended and raises an error naming the component before the jobserver is destroyed.
