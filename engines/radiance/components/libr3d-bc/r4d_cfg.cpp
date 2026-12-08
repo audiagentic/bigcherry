@@ -8,6 +8,7 @@
 #include <cstring>
 #include "r4d_args.h"
 #include "ar_tunables.h"
+#include "mxfp4_tunables.h"
 
 extern "C" void r4d_cfg_gemm(const RadArgs* a, R4dGemmCfg* out) {
     auto key = [a](const char* k, long long deflt) {
@@ -63,3 +64,23 @@ extern "C" long r4d_cfg_ar_ts_pieces_min(const RadArgs* a) { return (long)ar_tun
 extern "C" int r4d_cfg_ar_ts_fuse(const RadArgs* a) { return (int)ar_tune_i(a, "ts_fuse"); }
 extern "C" int r4d_cfg_ar_ts_duplex(const RadArgs* a) { return (int)ar_tune_i(a, "ts_duplex"); }
 extern "C" int r4d_cfg_ar_ts_once(const RadArgs* a) { return (int)ar_tune_i(a, "ts_once"); }
+
+// RCS29 S13: the MXFP4 GEMM units' launch configuration, libr4d's r4d_cfg_mxfp4_decode / _tiled over the same tables (mxfp4_tunables.h): a supplied parameter wins, an absent
+// one takes the table's default. Removal: RUM42 step 3.
+namespace {
+template <int N>
+int mx_tune_i(const RadTunable (&table)[N], const RadArgs* a, const char* key) {
+    long long v = 0;
+    if (rad_args_geti(a, key, &v)) return (int)v;
+    for (const RadTunable& t : table)
+        if (!std::strcmp(t.key, key)) return (int)t.deflt;
+    return 0;
+}
+}  // namespace
+
+extern "C" void r4d_cfg_mxfp4_decode(const RadArgs* a, R4dMxDecCfg* out) {
+    out->ks = mx_tune_i(tGemmMxfp4Decode, a, "ks");
+    out->bk = mx_tune_i(tGemmMxfp4Decode, a, "bk");
+    out->nt = mx_tune_i(tGemmMxfp4Decode, a, "nt");
+}
+extern "C" void r4d_cfg_mxfp4_tiled(const RadArgs* a, R4dMxTileCfg* out) { out->tn = mx_tune_i(tGemmMxfp4Tiled, a, "tn"); }

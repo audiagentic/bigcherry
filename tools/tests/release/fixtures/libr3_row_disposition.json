@@ -1,8 +1,19 @@
 {
  "configs_checked": [
-  "qwen4-tp2-xtx-iq4r",
+  "flashnext-tp2xtx",
+  "flashnext-tp2xtx-r9700",
+  "qwen27b-2xtx",
+  "qwen27b-tp3-long-q4bc",
+  "qwen27b-tp3-long-q6",
+  "qwen27b-tp3-long-q6bc",
+  "qwen27b-tp3-long-q6bc-fp8",
+  "qwen27b-tp3-long-q8",
+  "qwen27b-tp3-long-q8-bf16",
+  "qwen27b-tp3-long-q8-fp8",
+  "qwen27b-tp3-q6bc",
   "qwen27b-tp3-q8",
-  "flashnext-tp2xtx"
+  "qwen27b-tp3-q8-capacity",
+  "qwen4-tp2-xtx-iq4r"
  ],
  "groups": {
   "attn-paged-unselected": {
@@ -15,7 +26,7 @@
   },
   "collective-unreached": {
    "class": "likely-reuse",
-   "reason": "collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects. PROVISIONAL until the S13 graph audit of every shipped config: a selected one moves before S14"
+   "reason": "collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects"
   },
   "deepseek-rows": {
    "class": "likely-reuse",
@@ -51,7 +62,7 @@
   },
   "weight-format-variants": {
    "class": "likely-reuse",
-   "reason": "MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats no shipped container uses"
+   "reason": "MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats that no graphed configuration or recorded helper start selects"
   }
  },
  "restore_tag": "rcs29-libr3-restore",
@@ -1877,16 +1888,16 @@
    "moved"
   ],
   "gemm_mxfp4a8_decode": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "gemm_mxfp4a8_decode_shortk": [
    "dropped",
    "weight-format-variants"
   ],
   "gemm_mxfp4a8_gemv": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "gemm_mxfp4a8_gemv_wide": [
    "dropped",
@@ -1897,8 +1908,8 @@
    "weight-format-variants"
   ],
   "gemm_mxfp4a8_tiled": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "gemm_w2a8_nt": [
    "moved",
@@ -2321,8 +2332,8 @@
    "moved"
   ],
   "quant_act_fp8": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "quant_act_fp8_g32": [
    "dropped",
@@ -2345,8 +2356,8 @@
    "kv-rope-variants"
   ],
   "rmsnorm_had_quant_i8g": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "rmsnorm_had_quant_iq8r": [
    "moved",

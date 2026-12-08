@@ -1,0 +1,14 @@
+{
+ "flashnext-2xtx": [
+  "gated_had_quant_fp8",
+  "had_quant_act_fp8",
+  "moe_gather_bf16",
+  "moe_gemm_w4a8"
+ ],
+ "flashnext-4gpu": [
+  "gated_had_quant_fp8",
+  "had_quant_act_fp8",
+  "moe_gather_bf16",
+  "moe_gemm_w4a8"
+ ]
+}
