@@ -232,3 +232,31 @@ The card-free `r3_layer_map_wait_test` passed again; it covers the
 owner-mask rules but demonstrably does not prove graph dataflow/output
 correctness. This is a missing integration-contract test, not evidence
 that the canary may be ignored.
+
+### Named winner differences still needing a timed profile
+
+A device/host-band multiset diff of the two captured `/graph` files
+(historical pruning ON versus managed pruning OFF) confirms the retired
+`moe_gemm_i8a8` 80 -> `moe_gemm_i8a8_bc` 80 migration and
+names **additional changes** worth profiling. The managed graph has
+416 reported device selections of
+`libr3d-bc/gemm_i8a8_nt_m16_bc` for `gemm_nt_q` and
+417 host-side `libref/ref_gemm_nt_q` selections not present as
+selected bands in the older graph. For `all_reduce`, 163 reported
+historical `ar_oneshot_2rank_exact_host_bc` selections correspond
+to 245 managed `ar_oneshot_2rank_exact_host` selections plus
+82 new `ref_all_reduce` host bands. The 80 `ar_hc_write`,
+40 `ar_gather_hc_write` and 3 `all_gather` selections use
+unsuffixed names in the managed library rather than the historical
+`_bc` forms. The 493 former `libr3_generic` device selections
+are reported under `libgeneric_gfx11` with the same per-op kernel
+names. Separately, the expected 140 additional mailbox nodes appear
+only in the non-pruned graph.
+
+Counts refer to **selected graph-band descriptors, not executed GPU
+time or necessarily one launch per band**. The historical/managed
+graphs have different reporting/row libraries and different pruning
+states. No causal division of the 1.6809 ms/step residual between
+these candidates and helper wait time is supported without a
+matched per-op step trace. The single-DSO canary regression must
+be fixed before timing the pruning-ON path.
