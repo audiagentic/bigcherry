@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.9](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.8...bc-platform-2.48.9) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** the replay room VRAM refusal names the rank, card and both figures ([#2413](https://github.com/audiagentic/bigcherry/issues/2413)) ([f27e5ed](https://github.com/audiagentic/bigcherry/commit/f27e5ed3710f4971f9f59cf10e5a0be2c92b8592))
+
 ## [2.48.8](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.7...bc-platform-2.48.8) (2026-12-07)
 
 

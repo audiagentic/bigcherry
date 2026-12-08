@@ -32,12 +32,21 @@ repo-paths = { BC_SCHEDULING_CMAKE = "engines/radiance/components/scheduling/CMa
 # Repository files the components read at configure or build time from outside their own directories. A build's identity
 # (build_plan_id) covers each one's bytes, so a change to one is a new build, never "already built": archs.yaml chooses
 # moe-remote's GPU targets (bc-serve reads the same file at run time from the release); layouts are run-time data (layouts/).
-# The kv-cache files are sources the engine itself compiles (rad0082).
+# The kv-cache files are sources the engine itself compiles (rad0082). The shim headers (engines/radiance/shim, the include
+# directory of bc-iqr, libr3d-bc and libr3's units) and the rewrite script (rewrite/r3_rewrite.py, run by libr2, libr3 and
+# libr3d-bc at configure) shape the compiled kernels, so a change to either is a new build.
 # tools/tests/campaign/test_build_identity_inputs.py fails when a component reads another such file undeclared.
 repo-inputs = ["engines/radiance/components/scheduling/CMakeLists.txt",
     "engines/radiance/components/scheduling/bc_prefill_governor.h",
     "engines/radiance/components/scheduling/prefill_scheduler.inc",
     "engines/radiance/archs.yaml",
+    "engines/radiance/rewrite/r3_rewrite.py",
+    "engines/radiance/shim/bc_attn_fp8_f16.h",
+    "engines/radiance/shim/bc_attn_native.h",
+    "engines/radiance/shim/bc_gfx11_attn.h",
+    "engines/radiance/shim/bc_gfx11_compat.h",
+    "engines/radiance/shim/bc_gfx11_fp8.h",
+    "engines/radiance/shim/bc_gfx11_i8.h",
     "engines/radiance/components/kv-cache/CMakeLists.txt",
     "engines/radiance/components/kv-cache/cache_method.h",
     "engines/radiance/components/kv-cache/copy_all.cpp",

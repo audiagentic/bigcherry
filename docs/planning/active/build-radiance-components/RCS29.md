@@ -109,6 +109,16 @@ S08c (planned): the gqa6 decode rows (bc_b16_decode_impl.h) with the S08a/S08b u
 
 
 
+Owner decision 2026-12-08 (dropped rows, no regression): unreached libr3 rows may be dropped if every dropped row is documented and a restore point exists; NO regression is acceptable, so ALL libr3 content a shipped config reaches migrates correctly.
+
+(1) Disposition table: docs/design/radiance-libr3-row-disposition.md, generated from tools/tests/release/fixtures/libr3_row_disposition.json. libr3 (stock lane and shipped release) registers 591 rows (the lab whole-expert experiment build adds 14 ggml qk32/qk256 rows that ship nowhere); each is exactly one of moved (73), planned (38, by slice S08e/S09/S10/S11/S12), host-pending (7 collective rows) or dropped (473, PROVISIONAL until the S13 audit covers ALL shipped configs; grouped by family with a reason and likely-reuse/useless). test_libr3_row_disposition (in the lane's libr3d-bc CTest run) fails when the table and the built libr3's row set differ, when a moved row has no libr3d-bc twin or a twin is not moved, or when the document is stale. The classification so far rests on the three graphed configs (qwen4-tp2-xtx-iq4r, qwen27b-tp3-q8, flashnext-tp2xtx); the S13 audit below widens it to every shipped config. Planned rows become moved slice by slice; at S14 only moved/dropped/host-pending remain.
+
+(2) Restore point: before S14 removal an annotated git tag rcs29-libr3-restore on the last commit that contains libr3; to restore a dropped row, check the tag out in a worktree, build its libr3 component, find the row in the libr4d unit that registers it and move it into libr3d-bc like the moved rows (class A first); no archive copy in the tree.
+
+(3) S13 acceptance criteria (migration completeness audit, gates S14): for EVERY shipped config (all engines/radiance/configs/*.yaml, not only the graphed three) a debug-graph selection with libr3d-bc ahead and libr3 present versus libr3 alone: the selected row set maps one to one (each libr3 selection has a libr3d-bc twin selected, or is on the dropped list with a config that no longer ships it); any config selecting a dropped row is a blocker and the row moves. Then a served rehearsal per config, libr3-first versus libr3d-bc-first, both attn_native settings: decode ms/step, prefill TTFT, text hash and KL; no regression means every metric equal or better within the measured noise; any loss is fixed in the row before proceeding. The 27B attention rows' chaining is first exercised for real here; DeepSeek attention rows come back with graph/recon when its config exists (RUM22).
+
+Updated order: CI slice (#2397) -> S08e -> S09 -> S10 -> S11 -> S12 -> collectives -> S13 (audit + rehearsal) -> S14 (tag, atomic removal). Record of the dropped G1 generator: GPT design review req_main_6a45733678ad judged a generator for the row tables worthwhile only at larger volume; it was not built (checked-in tables with the mutation-tested helper stay); revive it if the volume returns. Lesson: the real chain answer is kChained plus the BigCherry KV registry's kBcChained (bc_kv_rows.h BC_KV_CHAIN), found by the reference compare.
+
 S08e part 1 (gqa12 fp8kv rows, docs/evidence/2026-12-08-rcs29-attn-gqa12): reach finding for S13: the only shipped config listing libr3d-bc is qwen4-tp2-xtx-iq4r (gqa8); every Flash-Next config lists libr4d or libr3 without libr3d-bc, so the moved gqa12 rows are not live anywhere today. When a Flash-Next config gains libr3d-bc (S13 rehearsal/cutover) it must be served with these rows and compared. The device-assembly identity of a moved unit is a lab-qualified claim at one pin (tools/lab/radiance/unit_asm_compare.py), re-run after a pin change that touches the unit, the shim or the compiler; it is not a CI guarantee.
 
 ## Change Log
@@ -130,4 +140,5 @@ S08e part 1 (gqa12 fp8kv rows, docs/evidence/2026-12-08-rcs29-attn-gqa12): reach
 - 2026-12-07T12:24:12.210995+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T13:06:07.265196+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T14:30:24.827183+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T19:31:00.854882+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T20:58:35.334070+00:00 (updated-by): Updated: section:notes
