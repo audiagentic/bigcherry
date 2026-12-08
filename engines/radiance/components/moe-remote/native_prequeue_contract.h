@@ -42,6 +42,9 @@ public:
     void stream_drained() { drained_ = true; }
     bool resume() {
         if (!armed_ || !cancelling_ || !drained_) return false;
+        // Park/drain discarded waits queued above the publication fence.
+        // The worker will queue those same sequence numbers on reopen.
+        last_queued_ = limit_;
         cancelling_ = false;
         limit_ = std::numeric_limits<uint32_t>::max();
         return true;

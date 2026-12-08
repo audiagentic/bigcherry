@@ -47,4 +47,25 @@ int main() {
     check(off.enqueue(1)); // Sequence state resets only after prior drain and release.
     off.stream_drained();
     check(off.release());
+
+    // The small-lane worker queues beyond the last published request and,
+    // after park/drain, reuses those sequence numbers on the next burst.
+    Claim parked;
+    check(parked.arm(0, 1, true, true));
+    for (uint32_t seq = 1; seq <= 7; ++seq) check(parked.enqueue(seq));
+    check(parked.cancel(3));
+    check(!parked.enqueue(8));
+    check(!parked.resume()); // A reused sequence is forbidden until drained.
+    parked.stream_drained();
+    check(parked.resume());
+    check(parked.enqueue(4)); // Previously queued but never published.
+    check(!parked.enqueue(4));
+    for (uint32_t seq = 5; seq <= 8; ++seq) check(parked.enqueue(seq));
+    check(parked.cancel(6));
+    parked.stream_drained();
+    check(parked.resume());
+    check(parked.enqueue(7)); // Repeat the same park/reopen transition.
+    check(parked.cancel(7));
+    parked.stream_drained();
+    check(parked.release());
 }
