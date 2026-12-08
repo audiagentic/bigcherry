@@ -1,0 +1,17 @@
+bands control 166 candidate 165; bands only in one arm: 3
+bands whose selected row differs beyond the plugin (kernel name sans _bc, priority, count): 0
+rows that moved plugin (op, row, from, to, bands):
+  gate_had_quant_i8g                 gate_had_quant_i8g                           libr3 -> libr3d-bc  x1
+  gated_had_quant_i8g                gated_had_quant_i8g                          libr3 -> libr3d-bc  x3
+  gdn_conv_recurrent_update_had      gdn_conv_recurrent_update_had_k128_v128_bf16 libr3 -> libr3d-bc  x1
+  gdn_kkt_solve                      gdn_kkt_solve_k128_c64_bf16                  libr3 -> libr3d-bc  x1
+  gdn_recurrent_update               gdn_recurrent_update_k128_v128_bf16_fp32state libr3 -> libr3d-bc  x1
+  gemm_nt                            gemm_bf16_nt_m16                             libr3 -> libr3d-bc  x6
+  gemm_nt                            gemm_bf16_nt_m64                             libr3 -> libr3d-bc  x6
+  gemm_nt                            gemm_bf16_nt_tiled                           libr3 -> libr3d-bc  x2
+  gemm_nt_bias                       gemm_bf16_nt_bias_tiled                      libr3 -> libr3d-bc  x7
+  moe_gather                         moe_gather_bf16                              libr3 -> libr3d-bc  x1
+  moe_scatter                        moe_scatter_i32                              libr3 -> libr3d-bc  x1
+  prefetch                           prefetch                                     libr3 -> libr3d-bc  x4
+  qsa_score                          qsa_score_bf16                               libr3 -> libr3d-bc  x1
+  router_gemm_topk_scatter           router_gemm_topk_scatter_bf16                libr3 -> libr3d-bc  x1
