@@ -56,8 +56,11 @@ class BuildIdentityInputsTests(unittest.TestCase):
         }
         scheduling = ROOT / "engines/radiance/components/scheduling"
         scheduling_sources = {p.relative_to(ROOT).as_posix() for p in scheduling.iterdir() if p.is_file()}
+        shim = ROOT / "engines/radiance/shim"
+        shim_sources = {p.relative_to(ROOT).as_posix() for p in shim.iterdir() if p.is_file()}
         self.assertEqual(set(RADIANCE.repo_inputs),
-                         {"engines/radiance/archs.yaml"} | sources | recorder_sources | scheduling_sources)
+                         {"engines/radiance/archs.yaml", "engines/radiance/rewrite/r3_rewrite.py"} | shim_sources
+                         | sources | recorder_sources | scheduling_sources)
 
     def test_every_out_of_tree_read_is_a_component_a_declared_input_or_test_only(self) -> None:
         components = {f"engines/radiance/components/{name}" for name in (p.name for p in (ROOT / "engines/radiance/components").iterdir() if p.is_dir())}
@@ -67,9 +70,12 @@ class BuildIdentityInputsTests(unittest.TestCase):
                 continue                                    # another component: its content is in the plan on its own
             if any(target == t or target.startswith(t + "/") for t in TEST_ONLY):
                 continue
+            if target == ".":
+                continue                                    # the repository root: the working directory of a built-plugin test
             pattern = re.sub(r"\$\{[^}]*\}", "*", target)   # e.g. engines/radiance/${bc_data}.toml in a foreach
-            if any(fnmatch.fnmatch(declared, pattern) for declared in RADIANCE.repo_inputs):
-                continue
+            if any(fnmatch.fnmatch(declared, pattern) or declared.startswith(pattern.rstrip("*") + "/")
+                   for declared in RADIANCE.repo_inputs):
+                continue                                    # a declared file, or a declared directory's files (shim/)
             undeclared.append(f"{cmake} reads {target}")
         self.assertEqual(undeclared, [],
                          "a component reads a file outside its directory that engine.toml build.repo-inputs does not declare: "
