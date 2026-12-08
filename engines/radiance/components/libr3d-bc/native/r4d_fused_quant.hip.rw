@@ -1,9 +1,0 @@
-# The one gfx12-only instruction of r4d_fused_quant.hip that gfx11 cannot assemble: the store-counter wait the all-reduce quantiser kernels end a peer store with
-# (drain mode 3). gfx12 splits the wait counters and names the store one s_wait_storecnt; gfx11 waits on the same counter with s_waitcnt_vscnt. This is libr3's
-# rule (rewrites.txt) for the same line. The rows served from here (the gate / gated / rmsnorm quantisers) run none of the all-reduce kernels; the unit needs the
-# line to assemble. Exit: RUM42 (upstream guards the wait by architecture, then this file goes).
-@@ find 1
-    else if (drain == 3) asm volatile("s_wait_storecnt 0x0" ::: "memory");
-@@ replace
-    else if (drain == 3) asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory");
-@@ end

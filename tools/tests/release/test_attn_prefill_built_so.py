@@ -21,7 +21,7 @@ REF = os.environ.get("BC_REFERENCE_SO")  # a built libr3.so (or libr4d) of the s
 FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
-TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp", "hc_rows.cpp"]
+TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp", "hc_rows.cpp", "collectives_rows.cpp"]
 
 
 def source_null_pattern(path):
@@ -159,6 +159,22 @@ class BuiltPlugin(unittest.TestCase):
             self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
             self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
+
+    def test_launch_answers_of_the_collective_rows_come_from_the_callbacks(self):
+        """The ten host-mailbox collective rows: collective 1 (the only rows of the plugin that are), concurrent 0 (libr4d's stateful rule), chain 2 for ar_hc_write_host and
+        ar_gather_hc_write_host (libr4d's kChainedHostTwins) and 0 for the rest; every other row of the plugin answers collective 0."""
+        fx = json.loads((FX_DIR / "libr4d_collective_rows.json").read_text(encoding="utf-8"))
+        names = list(source_null_pattern(BC / "collectives_rows.cpp"))
+        self.assertEqual(len(names), 10)
+        for name in names:
+            i, _ = self.rows[name]
+            base = name[: -len("_bc")]
+            self.assertEqual(self.lib.rad_kernel_collective(i), 1, name)
+            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
+        for name, (i, _) in self.rows.items():
+            if name not in names:
+                self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
 
     def test_launch_answers_of_the_dense_gdn_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_dense_gdn_rows.json").read_text(encoding="utf-8"))
