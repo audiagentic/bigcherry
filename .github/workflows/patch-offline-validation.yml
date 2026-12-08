@@ -14,6 +14,9 @@ on:
       - 'tools/tests/tuning/**'
       - 'tools/tests/overlaid_llama.py'
       - 'tools/tests/build/test_generated_layout.py'
+      - 'tools/tests/analysis/test_patch_footprint.py'
+      - 'tools/bigcherry/analysis/**'
+      - 'docs/evidence/radiance-patch-footprint/**'
       - 'tools/bigcherry/tuning/**'
       - 'engines/llamacpp/overlay/**'
       - 'tools/tests/cli/test_slice_lab.py'
@@ -300,3 +303,4 @@ jobs:
         run: |
           python -m unittest discover -s tools/tests/tuning -t .
           python -m unittest tools.tests.build.test_generated_layout
+          python -m unittest tools.tests.analysis.test_patch_footprint
