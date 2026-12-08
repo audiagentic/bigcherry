@@ -61,6 +61,14 @@ jobs:
           engines/radiance/tests/**
           engines/*/engine.toml
           tools/tests/patch/**
+          tools/tests/tuning/**
+          tools/tests/overlaid_llama.py
+          tools/tests/build/test_generated_layout.py
+          tools/tests/analysis/test_patch_footprint.py
+          tools/bigcherry/analysis/**
+          docs/evidence/radiance-patch-footprint/**
+          tools/bigcherry/tuning/**
+          engines/llamacpp/overlay/**
           tools/tests/cli/test_slice_lab.py
           tools/bigcherry/cli/slice_lab.py
           tools/lab/plan-qualification/**

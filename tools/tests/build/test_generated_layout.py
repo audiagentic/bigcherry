@@ -11,11 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from bigcherry.tuning import catalog as catalog # noqa: E402
 from bigcherry.core import paths # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import overlaid_llama # noqa: E402
 
 
 class GeneratedLayoutTests(unittest.TestCase):
     def test_generated_root_receives_compile_inputs_not_source_tree(self):
-        source = paths.llama_root()
+        source = overlaid_llama.root()
         generated_source = paths.cuda_dir(source) / "hip-autotune-registry.inc"
         before = generated_source.read_bytes() if generated_source.exists() else None
         manifest = catalog.build_manifest(

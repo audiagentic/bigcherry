@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 import tomllib
@@ -61,7 +62,9 @@ class TierKernelRankTests(unittest.TestCase):
         executor = self.text("core/runtime/tierexec.cpp")
         for op in ('"gather_rows",  q', '"scatter_rows", q'):
             self.assertIn(f"reg->resolve({op}, RAD_DOMAIN_DEVICE, nullptr, nullptr, code_rank);", executor)
-        self.assertEqual(executor.count("reg->resolve("), 2)
+        # every device lookup names the rank; upstream's other lookups are host ones, which have no per-card code
+        for call in re.findall(r"reg->resolve\([^;]*;", executor):
+            self.assertTrue("code_rank);" in call if "RAD_DOMAIN_DEVICE" in call else "RAD_DOMAIN_HOST" in call, call)
         engine = self.text("core/engine_bringup.cpp")
         self.assertEqual(engine.count("tierx.configure("), 1)
         call = engine[engine.index("tierx.configure("):]
