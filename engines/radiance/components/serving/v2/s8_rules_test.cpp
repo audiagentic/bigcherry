@@ -321,6 +321,10 @@ int main() {
   solved = s8::resolve_s8(changed, bad_cal, now);
   assert(solved && !solved.value().telemetry->histogram_file &&
          solved.value().telemetry->period_s == 0);
+  const auto& disabled = solved.value().provenance_by_path.at("/spec/handoff/telemetry/period_s");
+  assert(disabled.origin == s8::Origin::kDerived &&
+         disabled.value_class == s8::ValueClass::kPolicy &&
+         disabled.lifecycle == s8::Lifecycle::kLive);
 
   changed = fixture_input;
   changed.live_policy_requested = false; // histogram still on, live policy off

@@ -54,7 +54,7 @@ def functions(lines):
     its register and group-segment counts); the module trailer (the YAML metadata, which lists every kernel of the unit) is not part of any body."""
     out, cur = {}, None
     for l in lines:
-        m = re.match(r"\t\.globl\t(\S+)\s*;", l)
+        m = re.match(r"\t\.globl\t(\S+)\s*(?:;|$)", l)
         if m:
             cur = out.setdefault(m.group(1), [])
         elif cur is not None:

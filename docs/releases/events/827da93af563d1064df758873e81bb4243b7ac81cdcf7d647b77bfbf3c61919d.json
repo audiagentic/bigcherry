@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261207_111309_correct-helper-trace-accountin_1358",
+  "files": [
+    "tools/bigcherry/bench/trace_windows.py",
+    "tools/lab/radiance/heat-placement/trace_report.py",
+    "tools/tests/core/test_harvest.py",
+    "tools/tests/radiance/test_trace_report.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correct trace grouping and attribution, deduplicate lane observations, report single-helper waits and separate stage sample counts.",
+  "timestamp-utc": "2026-12-07T11:13:09.976888Z",
+  "user-summary-candidate": "Correct helper trace accounting for benchmark reports."
+}

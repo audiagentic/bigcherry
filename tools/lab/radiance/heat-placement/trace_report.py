@@ -13,12 +13,7 @@ where, for one layer of one step,
     enter         the wait kernel's entry tick; both helpers' lines of one layer-step carry the same value.
     wall_ns       the helper host's epoch clock when the line was printed; it places a line in a benchmark round.
 
-Lines are grouped by `enter`: one group is one layer of one step. A PAIRED group has both helpers' lines, and its exposed
-wait is the larger wait_us. A SINGLE group has one line: the other helper either had no routes that step (a genuine zero)
-or its line was not printed (a sampling stride above 1 counts each helper by its own sequence). The two are reported
-apart and never mixed; use R3_MOE_WORKER_TRACE=1 so a single group means an idle helper.
-
-  python3 trace_report.py [--small-rows 8] helper0.log helper1.log [...]      (all the logs of one cell)
+Lines are grouped by (layer, enter) because GPU clock ticks are rank-local. Each observed group takes the maximumnwait_us across active helpers, including singleton groups. Use trace_level=1 and logs from one engine session.nNo line does not establish zero wait; the summary covers observed requests, not all layers.nRow bands are not a definitive phase label (small prefill and large decode can share a band).nn  python3 trace_report.py [--small-rows 8] helper0.log helper1.log [...]      (all the logs of one cell)
   python3 trace_report.py --windows pair-001-x/stream-bench.json helper0.log helper1.log
       the same report per stream count: each round of a bigcherry stream-bench record is a window [wall_start_ns,
       wall_end_ns + slack] and a layer-step belongs to the window holding its newest line's wall_ns
@@ -27,6 +22,10 @@ import argparse
 import collections
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from bigcherry.bench.trace_windows import read_steps, window_summary  # noqa: E402
 
 
 def pct(v, p):
@@ -38,37 +37,9 @@ def stats(name, v):
     return '   %-18s p50 %8.1f  p95 %8.1f  mean %8.1f  sum %12.0f  n %d' % (name, pct(v, .5), pct(v, .95), sum(v) / len(v), sum(v), len(v))
 
 
-def read_steps(paths, small_rows):
-    groups = collections.defaultdict(list)
-    for path in paths:
-        for line in open(path, errors='replace'):
-            if not line.startswith('TRACE,'):
-                continue
-            f = line.strip().split(',')
-            d = {f[i]: f[i + 1] for i in range(1, len(f) - 1, 2)}
-            groups[int(d['enter'])].append(d)
-    steps = []
-    for enter, ds in groups.items():
-        rows = int(ds[0]['rows'])
-        steps.append({
-            'large': rows > small_rows,
-            'records': ds,
-            'rows': rows,
-            'paired': len(ds) > 1,
-            'layer': int(ds[0]['layer']),
-            'local_min': min(float(d['local_us']) for d in ds),
-            'local_max': max(float(d['local_us']) for d in ds),
-            'wait': max(float(d['wait_us']) for d in ds),
-            'helper_max': max(float(d['helper_gpu_us']) for d in ds),
-            'helper_min': min(float(d['helper_gpu_us']) for d in ds),
-            'wall_ns': max((int(d['wall_ns']) for d in ds if 'wall_ns' in d), default=None),
-        })
-    return steps
-
-
 def lane_report(steps, small_rows):
     n_pair = sum(1 for s in steps if s['paired'])
-    print('%d layer-steps: %d paired, %d single-helper (idle partner when the stride is 1)' % (len(steps), n_pair, len(steps) - n_pair))
+    print('%d layer-steps: %d paired, %d single-helper (other helpers idle or unobserved)' % (len(steps), n_pair, len(steps) - n_pair))
     for lane, sel_all in (('large lane (prefill)', [s for s in steps if s['large']]),
                           ('small lane (decode)', [s for s in steps if not s['large']])):
         if not sel_all:
@@ -89,10 +60,9 @@ def lane_report(steps, small_rows):
             print('   waits under 10 us: %.1f%%' % (100.0 * sum(1 for x in w if x < 10.0) / len(w)))
         by_layer = collections.defaultdict(list)
         for s in sel_all:
-            if s['paired']:
-                by_layer[s['layer']].append(s['wait'])
+            by_layer[s['layer']].append(s['wait'])
         rank = sorted(by_layer.items(), key=lambda kv: -sum(kv[1]))[:8]
-        print('  layers by TOTAL exposed wait (paired): ' + '; '.join(
+        print('  layers by TOTAL observed exposed wait: ' + '; '.join(
             'L%d sum %.0f us (n %d, p50 %.0f, p95 %.0f)' % (k, sum(v), len(v), pct(v, .5), pct(v, .95)) for k, v in rank))
 
 
@@ -132,32 +102,8 @@ def stage_report(steps):
             len(comb), pct(comb_wait, 0.50), pct(comb_wait, 0.95), pct(comb, 0.50), pct(comb, 0.95)))
 
 
-def window_summary(steps, rounds, slack_ns):
-    """Per stream count: what the helpers saw during that count's rounds. Returns {streams: summary dict}."""
-    out = {}
-    for r in rounds:
-        lo, hi = r['wall_start_ns'], r['wall_end_ns'] + slack_ns
-        mine = [s for s in steps if s['wall_ns'] is not None and lo <= s['wall_ns'] <= hi]
-        acc = out.setdefault(r['streams'], {'steps': [], 'rounds': 0})
-        acc['steps'] += mine
-        acc['rounds'] += 1
-    result = {}
-    for n, acc in sorted(out.items()):
-        st = acc['steps']
-        paired = [s for s in st if s['paired']]
-        small = [s for s in st if not s['large']]
-        result[n] = {
-            'rounds': acc['rounds'], 'layer_steps': len(st),
-            'rows_p50': pct([s['rows'] for s in st], .5), 'rows_p95': pct([s['rows'] for s in st], .95),
-            'rows_max': max((s['rows'] for s in st), default=0),
-            'small_lane_share': (len(small) / len(st)) if st else float('nan'),
-            'exposed_wait_us_p50': pct([s['wait'] for s in paired], .5), 'exposed_wait_us_p95': pct([s['wait'] for s in paired], .95),
-            'exposed_wait_us_sum_per_round': sum(s['wait'] for s in paired) / acc['rounds'],
-            'helper_gpu_us_p50': pct([s['helper_max'] for s in paired], .5),
-            'helper_imbalance_p50': pct([(s['helper_max'] - s['helper_min']) / s['helper_max'] for s in paired if s['helper_max'] > 0], .5),
-            'single_helper_share': (len(st) - len(paired)) / len(st) if st else float('nan'),
-        }
-    return result
+def display(value):
+    return float('nan') if value is None else value
 
 
 def main():
@@ -184,13 +130,13 @@ def main():
             'streams', 'rounds', 'layersteps', 'rows p50', 'rows p95', 'small %', 'wait p50 us', 'wait p95 us', 'wait/round', 'imbal p50'))
         for n, s in summary.items():
             print('%-8d %6d %10d %8.0f %8.0f %8.1f %12.1f %12.1f %12.0f %10.2f' % (
-                n, s['rounds'], s['layer_steps'], s['rows_p50'], s['rows_p95'], 100 * s['small_lane_share'],
-                s['exposed_wait_us_p50'], s['exposed_wait_us_p95'], s['exposed_wait_us_sum_per_round'], s['helper_imbalance_p50']))
-        print("Note: wait/round is the exposed helper wait summed over the round (prefill and decode together); compare it with the round's wall time.")
+                int(n), s['rounds'], s['layer_steps'], display(s['rows_p50']), display(s['rows_p95']), 100 * display(s['small_lane_share']),
+                display(s['exposed_wait_us_p50']), display(s['exposed_wait_us_p95']), s['exposed_wait_us_sum_per_round'], display(s['helper_imbalance_p50'])))
+        print("Note: wait/round sums observed layer waits, not total step time. JSON separates small and large row bands.")
         return
     lane_report(steps, a.small_rows)
     stage_report(steps)
-    print("Note: sum(exposed wait) is time on the critical path, not a share of the run; divide it by the run's wall time for that.")
+    print("Note: sum(exposed wait) is observed per-layer wait, not total step time; absent/sampled events are not zero waits.")
 
 
 if __name__ == '__main__':

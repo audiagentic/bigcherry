@@ -25,5 +25,10 @@ it, and no shipped config runs those on gfx1100, so libr3d-bc gets no `_generic`
 
 ## Checks
 
-See the pull request: per-symbol compare of the unit against libr3's and against the previous libr3d-bc build; the installed settings selecting the
-dispatched form as libr3 does (`test_moe_helper_rows_in_libr3d_bc.py`, device-free).
+- Per-symbol device assembly against libr3's build: the grouped MoE unit 186 of 186 identical, the fused quantiser unit 287 of 287.
+- Against the previous libr3d-bc build of the MoE unit, 15 kernels changed: all are the 4-bit E4M3-activation instantiations (`W4 == 2`, not int8),
+  which no libr3d-bc row dispatched before. The int8, IQR-helper and bf16 kernels that libr3d-bc already served are unchanged, so no served row moves.
+- `test_moe_helper_rows_in_libr3d_bc.py` calls the built row under each installed setting (device-free) and checks the dispatched form word, decode
+  token order and sorted order, against libr3: native off 0, fp16 off 1, fp16 2, fp16 with halves staged 3.
+- Release suite with the built plugin: 711 OK (7 skipped).
+- Not done here: a served start with libr3d-bc as the helper library. That needs the `archs.yaml` switch, which ships in S14; the S13 rehearsal covers it.

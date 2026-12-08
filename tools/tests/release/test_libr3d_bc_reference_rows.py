@@ -54,11 +54,20 @@ EXPECTED_ROWS = frozenset({
     "attn_prefill_h256_gqa12_fp8kv_bc", "attn_decode_h256_gqa12_fp8kv_bc", "attn_decode_gq_h256_gqa12_fp8kv_bc",
     "attn_vit_h72_bf16_bc", "quant_act_i8g_bc", "had_quant_act_i8g_bc", "had_quant_act_iq8r_bc",
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
+    "ar_gather_2rank_host_bc", "ar_oneshot_2rank_exact_host_bc", "ar_oneshot_2rank_wht6_host_bc", "ar_oneshot_2rank_wht6_lane_host_bc", "ar_rmsnorm_had_quant_iq8r_host_bc", "ar_hc_write_host_bc", "ar_gather_hc_write_host_bc", "ar_gather_3rank_host_bc", "ar_oneshot_3rank_exact_host_bc", "ar_twoshot_3rank_exact_host_bc",
     "gate_had_quant_i8g_bc", "gate_had_quant_iq8r_bc", "gate_quant_fp8_bc", "gated_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
+    "hc_enter_bf16_bc", "hc_write_bf16_bc", "mtp_enter_e4m3_bc", "hc_read_bf16_bc", "hc_write_read_e4m3_bc", "hc_read_e4m3_general_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_scatter_i32_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
     "gdn_kkt_solve_k128_c64_bf16_bc", "gdn_chunk_scan_k128_v128_c64_bf16_bc", "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_bias_tiled_bc", "gemm_bf16_nt_m16_bc", "gemm_bf16_nt_m64_bc", "gemm_bf16_nt_tiled_bc", "gemm_w2a8_nt_bc", "qsa_score_bf16_bc", "prefetch_bc",
 })
 NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
+# A row whose libr3 twin has another name: compared with that row, field for field, like every other twin pair (no deviation is listed for it: the general row is libr3's descriptor
+# and launcher; the tuned hc_read_e4m3_bc keeps its deliberate constraint narrowing, above).
+TWIN_OF = {"hc_read_e4m3_general_bc": "hc_read_e4m3"}
+
+
+def twin_name(name):
+    return TWIN_OF.get(name) or (name[:-3] if name.endswith("_bc") else name)
 CALLBACKS = ("tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces")
 
 
@@ -141,13 +150,13 @@ class ReferenceRows(unittest.TestCase):
         cls.ref_rows = {cls.ref.rad_kernel_at(i)[0].name.decode(): i for i in range(cls.ref.rad_kernel_count())}
 
     def test_rows_without_a_twin_are_exactly_the_listed_ones(self):
-        alone = {n for n in self.bc_rows if (n[:-3] if n.endswith("_bc") else n) not in self.ref_rows}
+        alone = {n for n in self.bc_rows if twin_name(n) not in self.ref_rows}
         self.assertEqual(alone, NO_TWIN)
 
     def test_every_twin_pair_is_equal_except_the_listed_deviations(self):
         found = {}
         for name, i in self.bc_rows.items():
-            twin = name[:-3] if name.endswith("_bc") else name
+            twin = twin_name(name)
             if twin not in self.ref_rows:
                 continue
             a, b = describe(self.bc, i), describe(self.ref, self.ref_rows[twin])

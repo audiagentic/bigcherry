@@ -61,6 +61,8 @@ class Harvest(unittest.TestCase):
         self.assertTrue((cell / "server.log").exists(), "harvest must not delete anything")
         windows = json.loads((out / "derived" / "trace-windows.pair-1.json").read_text())
         self.assertEqual(windows["2"]["layer_steps"], 2)
+        self.assertEqual(windows["2"]["exposed_wait_us_sum_per_round"], 40)
+        self.assertEqual(windows["2"]["small_rows"]["layer_steps"], 2)
         m = rm.read_manifest(run)
         self.assertEqual(m["harvest"]["state"], "verified")
         self.assertEqual(m["harvest"]["bundle_id"], doc["bundle_id"])

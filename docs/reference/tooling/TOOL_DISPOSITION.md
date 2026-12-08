@@ -783,6 +783,8 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 
 | `tools/bigcherry/bench/radiance_lab_records.py` | **KEEP** | Platform MRC06 adapter for native C++ calibration receipts, needle/image and leased RSC02 evidence; never imported into the C++ serving runtime. |
 
+| `tools/lab/radiance/qwen4-multigpu/layer_placement.py` | **TRANSITIONAL** | RSC35/RUM36 offline expert placement proxy; lab-only, not a latency or serving authority. |
+| `tools/lab/radiance/qwen4-multigpu/route_capped_placement.py` | **TRANSITIONAL** | RSC35/RUM36 offline route-capped placement proxy; lab-only, not a latency or serving authority. |
 | `tools/lab/radiance/qwen4-native-expert-contract/contract.cpp` | **TRANSITIONAL** | RSC35/RUM19 native host declaration and synthetic RAD selected-load diagnostic; retire or graduate into existing native qualification after real model cells pass. |
 | `tools/lab/radiance/qwen4-native-expert-contract/run.py` | **TRANSITIONAL** | RSC35/RUM19 isolated lab driver reusing matched native F1C host archive and plugin; writes only scratch receipts, no production build or serving authority. |
 | `tools/lab/radiance/route-completeness/README.md` | **TRANSITIONAL** | RUM31 parked route-completeness lab: what the parked check is, why and how to run it; no production imports. Graduate or delete under RUM31. |
