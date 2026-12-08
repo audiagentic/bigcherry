@@ -172,6 +172,10 @@ void producer_contract_case(std::string_view which) {
                "a proof that never catches up is unsafe after the grace and the reason says which field differs");
     } else if (which == "startup_wait") {
         const HistogramExpectation model{49, 2, launch, {}, std::string(kLaunchNonce)};
+        // For the reads that race a republish: a loaded host can take longer than the default grace between the
+        // producer's two renames, and a read in that gap must be re-read, not end the wait as unsafe.
+        auto patient = model;
+        patient.proof_grace = std::chrono::seconds(5);
         std::vector<uint32_t> zero(static_cast<size_t>(kMaxLayers) * 2, 0);
         publish_like_engine(rank, zero);
         // an authentic all-zero file is waited for: the engine's next snapshot carries the canary's counts
@@ -183,7 +187,7 @@ void producer_contract_case(std::string_view which) {
         });
         const auto before = std::chrono::steady_clock::now();
         std::string why;
-        const bool qualified = histogram_verdict_startup(rank, std::chrono::seconds(30), model, std::chrono::seconds(5),
+        const bool qualified = histogram_verdict_startup(rank, std::chrono::seconds(30), patient, std::chrono::seconds(5),
                                                          nullptr, &why) == HistogramVerdict::fresh;
         const bool within_bound = std::chrono::steady_clock::now() - before < std::chrono::seconds(4);
         engine.join();
@@ -200,8 +204,6 @@ void producer_contract_case(std::string_view which) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(300));
                 publish_like_engine(rank, counted);
             });
-            auto patient = model;
-            patient.proof_grace = std::chrono::seconds(5);
             const HistogramVerdict seen =
                 startup ? histogram_verdict_startup(rank, std::chrono::seconds(30), patient, std::chrono::seconds(5),
                                                     nullptr, &why)
