@@ -118,7 +118,7 @@ class NativeRankCodeEligibilityTests(unittest.TestCase):
             files = patch_files()
             target = next(f for f in files if f.path == "core/plugin/loader.cpp")
             path = root / target.path
-            old = original_literal(next(e for e in target.edits if e.id == "n1-loader-ranks"))
+            old = original_literal(next(e for e in target.edits if e.id == "n1-filter-probe"))
             self.assertIn(old, path.read_text())
             path.write_text(path.read_text().replace(old, "upstream changed; no matching anchor"))
             snapshot = path.read_bytes()
@@ -135,19 +135,20 @@ class NativeRankCodeEligibilityTests(unittest.TestCase):
             loader = (root / "core/plugin/loader.cpp").read_text()
             select = (root / "core/plugin/select.cpp").read_text()
             # Inert without the flag: the upstream calls survive on the legacy branch.
-            self.assertIn("rad_tools_registry().set_code_device(devs[0]);", engine)
+            self.assertIn("reg_->set_code_device(devs[0]);", engine)
             self.assertIn("rad_gate_reference_kernels(ranks_[0]->program", engine)
-            self.assertIn("rad::dev_code_runs(s.code_from, s.code_to, set_->code_device, &why) == 0", loader)
+            self.assertIn("runs = probe_plugin_device_(p, code_device_, &why);", loader)
+            self.assertIn("rad::dev_code_runs(p.code_from, p.code_to, device, why) != 0;", loader)
             # The rank bodies live in the owned sources; upstream files carry only the typed calls.
-            self.assertIn("code_mask = rank_code_mask(p.name, s.code_from, s.code_to, n_device, &why);", loader)
-            self.assertNotIn("set_->code_devices[i]", loader)
+            self.assertIn("plugin_rank_mask_[i] = rank_plugin_mask(p, &why);", loader)
+            self.assertNotIn("probe_plugin_device_(p, code_devices_[", loader)
             owned = (root / "core/plugin/bc_rank_engine.cpp").read_text()
-            self.assertIn("rad::dev_code_runs(code_from, code_to, set_->code_devices[i], &why_i)", owned)
+            self.assertIn("if (probe_plugin_device_(p, code_devices_[i], &why_i))", owned)
             self.assertIn("int Registry::set_code_devices(", owned)
             self.assertIn("RAD_TRY(bc_admit_rank_devices(cfg_, &admitted));", engine)
             self.assertIn("bc_report_rank_program(r.program, r.index, r.device)", engine)
             self.assertNotIn("bc_rank_devices_plan(", engine)
-            self.assertIn("if (need && (r->code_ranks & need) != need)", select)
+            self.assertIn("if (need && (reg.row_rank_mask(*r) & need) != need)", select)
             self.assertIn("bc_rank_collectives_agree(colls, &why)", engine)
 
 

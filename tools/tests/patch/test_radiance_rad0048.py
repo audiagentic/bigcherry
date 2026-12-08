@@ -88,7 +88,7 @@ class Abi48ContractTests(unittest.TestCase):
             self.assertTrue(all(x.ok for x in apply_all([focal], root)))
             self.assertEqual(path.read_text(), composed)
 
-    def test_upstream_abi47_prefix_extends_once_and_release_fixture_runs(self):
+    def test_upstream_prefix_extends_once_and_release_fixture_runs(self):
         checkout = radiance_checkout()
         if checkout is None:
             self.skipTest("set RADIANCE_SRC to a checkout with the pinned commit")
@@ -101,7 +101,7 @@ class Abi48ContractTests(unittest.TestCase):
             fingerprint_probe.write_text(FINGERPRINT_PROBE, encoding="utf-8")
             executable = compile_release_probe(cc, root, fingerprint_probe)
             version, previous_hash = subprocess.check_output([executable], text=True).split()
-            self.assertEqual(version, "47")
+            self.assertEqual(version, "48")   # upstream's own number since 2.6.0; the layout hash tells the two apart
 
             patches = load_patch_files(PACKAGE)
             first = apply_all(patches, root)
