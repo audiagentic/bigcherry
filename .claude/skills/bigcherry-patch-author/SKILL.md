@@ -359,7 +359,7 @@ Kernel units and names (radiance, RCS19)
 
 A patch that edits a kernel translation unit (libr4d/<unit>.hip) lists it in patch.toml as units = ["r4d_<unit>"]; the list must equal the units its edits touch (patch-lint fails otherwise).
 
-A unit that another patch or the libr3 rewrite (components/libr3/native/<unit>.hip.rw) also edits must be recorded, with the reason, in engines/radiance/patches/unit-sharing.toml. Whether the regions overlap is gate 1's check: run bigcherry --engine radiance patch-compose-check --patch <id> before shipping.
+A unit that another patch or a component rewrite (components/libr3d-bc/native/<unit>.hip.rw) also edits must be recorded, with the reason, in engines/radiance/patches/unit-sharing.toml. Whether the regions overlap is gate 1's check: run bigcherry --engine radiance patch-compose-check --patch <id> before shipping.
 
 A type, constant, macro or function your edit introduces in libr4d/ carries the suffix pattern of naming-rules.toml (_<arch>_<patch-id>, or _<patch-id> for code that builds for every architecture, for example FusedPre_rad0042); a libr3 rewrite's names end in _gfx11_r3. Names the engine needs from upstream keep their spelling. Do not add to naming-exceptions.toml: it lists names that predate the rule.
 

@@ -7,8 +7,12 @@ ids, at the pinned revision) and runs, on that tree:
 
   gate 1   the components' rewrite check (r3_rewrite.py --check): every rule and native block still finds its text;
   gate 2a  a syntax-only compile (clang -fsyntax-only, host pass and device pass) of every unit the patches touch,
-           for each architecture: libr4d's own source for gfx12, libr3's rewritten copy for gfx11;
+           for each architecture: libr4d's own units for gfx12; for gfx11 every unit of the plugins that serve it, as
+           each composes it (its own configure of the patched tree: rewritten copies, wrapper units, shim headers, flags);
   gate 2b  optionally, the real compile of those units (code generation, no link).
+
+A gfx11 pass must cover what the patches affect: a touched libr4d unit that no gfx11 plugin compiles fails unless
+engines/<engine>/gfx11-not-built.toml lists it with a reason (and a listed unit that is compiled fails as a stale entry).
 
 2a needs seconds per unit; 2b minutes. Without the ROCm compiler the compile gates report SKIPPED, never a pass.
 """
@@ -17,16 +21,20 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..core import components, engines, paths
 
 SOURCE_DIR = "libr4d"
+#: per engine: libr4d units no gfx11 plugin compiles, each with the reason
+NOT_BUILT_FILE = "gfx11-not-built.toml"
 UNIT_LINE = re.compile(r'^\s*"(r4d_[A-Za-z0-9_]+)\|([^"]*)"')
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
@@ -38,11 +46,11 @@ class ComposeError(RuntimeError):
 @dataclass(frozen=True)
 class Arch:
     name: str
-    #: gfx11 units are compiled from libr3's rewritten copy of libr4d; gfx12 units from libr4d itself
-    rewritten: bool
+    #: the components whose compositions compile this architecture's kernels; empty: libr4d's own units
+    composed_by: tuple[str, ...] = ()
 
 
-ARCHES = {"gfx1100": Arch("gfx1100", True), "gfx1201": Arch("gfx1201", False)}
+ARCHES = {"gfx1100": Arch("gfx1100", ("libr3d-bc", "bc-iqr", "libgeneric-gfx11", "libr3d")), "gfx1201": Arch("gfx1201")}
 
 
 @dataclass
@@ -51,6 +59,8 @@ class Report:
     compile_failures: list[str] = field(default_factory=list)
     checked: list[str] = field(default_factory=list)
     skipped: str | None = None
+    #: patch-touched libr4d units a component's composition does not contain (nothing builds them for that architecture)
+    not_composed: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -185,39 +195,15 @@ def gate1(engine: str, tree: Path) -> dict[str, list[str]]:
     return failures
 
 
-def _rewritten_copy(engine: str, tree: Path, into: Path) -> Path:
-    from ..engine_adapters import radiance_bump
-
-    component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
-    argv = [sys.executable, str(radiance_bump.rewrite_script()), "--source", str(tree / SOURCE_DIR),
-            "--rules", str(component.root / "rewrites.txt"), "--out", str(into)]
-    if (component.root / "native").is_dir():
-        argv += ["--native", str(component.root / "native")]
-    done = subprocess.run(argv, capture_output=True, text=True)
-    if done.returncode != 0:
-        raise ComposeError("libr3's rewrite of the composition failed:\n" + (done.stderr or done.stdout)[-1500:])
-    return into
-
-
-def _command(clang: Path, arch: Arch, engine: str, tree: Path, rewritten: Path | None, unit: str, flags: str,
+def _command(clang: Path, arch: Arch, tree: Path, unit: str, flags: str,
              *, mode: str, side: str, scratch: Path) -> list[str]:
-    source_dir = (rewritten if arch.rewritten else tree / SOURCE_DIR)
+    source_dir = tree / SOURCE_DIR
     file = source_dir / (unit + ".hip")
     if not file.is_file():
         file = source_dir / (unit + ".cpp")
-    if arch.rewritten:
-        # libr3 compiles a wrapper that includes the compatibility header first, then the rewritten unit
-        wrapper = source_dir.parent / "units" / (unit + ".hip")
-        wrapper.parent.mkdir(parents=True, exist_ok=True)
-        wrapper.write_text(f'#include "r3_compat.h"\n#include "../{source_dir.name}/{file.name}"\n', encoding="utf-8")
-        file = wrapper
     argv = [str(clang), "-x", "hip", f"--offload-arch={arch.name}", "-std=gnu++17", "-ffp-contract=off",
             "-D__HIP_PLATFORM_AMD__=1", "-D__HIP_ROCclr__=1", "-I", str(source_dir), "-I", str(tree / "abi"),
             "-I", str(tree / "kernelcommon")]
-    if arch.rewritten:
-        component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
-        argv += ["-DR3_TARGETS=\"gfx1100\"", "-DRAD_HAVE_HIP=1", "-I", str(component.root),
-                 "-I", str(component.root.parent / "serving"), "-I", str(component.root.parent.parent / "shim")]
     argv += flags.split()
     argv += {"host": ["--cuda-host-only"], "device": ["--cuda-device-only"]}[side]
     if mode == "syntax":
@@ -227,14 +213,135 @@ def _command(clang: Path, arch: Arch, engine: str, tree: Path, rewritten: Path |
     return argv + [str(file)]
 
 
-def skipped_by_libr3(engine: str) -> set[str]:
-    """Units libr3 leaves to the upstream plugin (exclude.txt): they are not compiled for gfx11."""
-    component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
-    exclude = component.root / "exclude.txt"
-    if not exclude.is_file():
-        return set()
-    return {line.split()[0] for line in exclude.read_text(encoding="utf-8").splitlines()
-            if line.startswith("r4d_")}
+def _package(tree: Path, into: Path, rocm: Path) -> Path:
+    """The part of find_package(radiance) a plugin's configure needs, made from the source tree: no engine build exists yet."""
+    into.mkdir(parents=True)
+    (into / "radianceConfig.cmake").write_text(f"""set(RAD_HIP_FOUND ON)
+set(RAD_GPU_TARGETS gfx1100)
+find_library(RAD_HIP_RUNTIME amdhip64 HINTS ENV ROCM_PATH PATH_SUFFIXES lib lib64)
+set(RADIANCE_HOME "${{CMAKE_BINARY_DIR}}/radiance_home")
+set(RAD_PLUGIN_OUT "${{RADIANCE_HOME}}")
+add_library(radiance::abi INTERFACE IMPORTED)
+set_target_properties(radiance::abi PROPERTIES
+  INTERFACE_COMPILE_DEFINITIONS "RAD_DEFAULT_HOME=\\"/usr/local/share/radiance\\";RAD_HAVE_HIP=1;__HIP_PLATFORM_AMD__=1"
+  INTERFACE_INCLUDE_DIRECTORIES "{tree.as_posix()}/abi;{rocm.as_posix()}/include")
+include("{tree.as_posix()}/cmake/RadAddPlugin.cmake")
+rad_hip_rule_fixes()
+""", encoding="utf-8")
+    return into
+
+
+def _rocm_root(clang: Path) -> Path:
+    """The ROCm install ``clang`` belongs to: the nearest folder above it that holds the HIP headers."""
+    for candidate in clang.parents:
+        if (candidate / "include" / "hip").is_dir():
+            return candidate
+    raise ComposeError(f"no ROCm root above {clang}: expected include/hip")
+
+
+def composed_units(engine: str, name: str, clang: Path, tree: Path, into: Path) -> list[tuple[str, list[str]]]:
+    """Configure component ``name`` against ``tree`` and return (source file, compile argv without output) per unit."""
+    component = components.load_all(paths.REPO_ROOT, engine)[name]
+    build = into / "build"
+    rocm = _rocm_root(clang)
+    env = dict(os.environ, ROCM_PATH=str(rocm))
+    done = subprocess.run(
+        ["cmake", "-S", str(component.root), "-B", str(build), "-G", "Ninja", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+         "-DBUILD_TESTING=OFF", f"-DRADIANCE_SRC={tree.resolve()}", f"-Dradiance_DIR={_package(tree.resolve(), into / 'package', rocm)}",
+         f"-DCMAKE_HIP_COMPILER={clang}", f"-DCMAKE_CXX_COMPILER={clang}", "-DCMAKE_HIP_ARCHITECTURES=gfx1100",
+         f"-DCMAKE_PREFIX_PATH={rocm}"], capture_output=True, text=True, env=env)
+    if done.returncode != 0:
+        raise ComposeError(f"{name} does not configure against this composition:\n" + (done.stderr or done.stdout)[-1500:])
+    units_found = []
+    for entry in json.loads((build / "compile_commands.json").read_text(encoding="utf-8")):
+        argv = shlex.split(entry["command"])
+        at = argv.index("-o")
+        del argv[at:at + 2]
+        argv.remove("-c")
+        argv.remove(entry["file"])
+        units_found.append((entry["file"], argv))
+    return units_found
+
+
+def _dependencies(file: str, argv: list[str], tree: Path, build: Path) -> set[Path]:
+    """The files one unit reads, a file of the component's rewritten copy named as the tree's file it was made from."""
+    host = ["--cuda-host-only"] if "hip" in argv else []
+    done = subprocess.run(argv + host + ["-M", file], capture_output=True, text=True, cwd=build)
+    if done.returncode != 0:
+        raise ComposeError(" | ".join([l for l in done.stderr.splitlines() if "error" in l][:3] or [done.stderr[-300:]]))
+    rewritten = (build / "r4d-src").resolve()
+    found = set()
+    for word in done.stdout.split(":", 1)[1].replace("\\\n", " ").split():
+        path = (build / word).resolve()
+        if path.is_relative_to(rewritten):
+            path = (tree / SOURCE_DIR / path.relative_to(rewritten)).resolve()
+        found.add(path)
+    return found
+
+
+def _compile_composed(engine: str, arch: Arch, clang: Path, tree: Path, touched: list[str], mode: str, scratch: Path,
+                      report: Report) -> None:
+    wanted = {(tree / rel).resolve() for rel in touched}
+    read: set[Path] = set()
+    for name in arch.composed_by:
+        into = scratch / f"{arch.name}-{name}"
+        try:
+            composed = composed_units(engine, name, clang, tree, into)
+        except ComposeError as exc:
+            report.checked.append(f"{arch.name} {name} (configure)")
+            report.compile_failures.append(f"{arch.name} {name} (configure): {exc}")
+            continue
+        _compile_units(arch, name, composed, tree, wanted, mode, into, report, read)
+    _judge_coverage(engine, arch, tree, touched, read, report)
+
+
+def not_built(engine: str) -> dict[str, str]:
+    path = paths.REPO_ROOT / "engines" / engine / NOT_BUILT_FILE
+    if not path.is_file():
+        return {}
+    entries = tomllib.loads(path.read_text(encoding="utf-8"))
+    return {unit: reason for reason, units_of in ((g["reason"], g["units"]) for g in entries["group"]) for unit in units_of}
+
+
+def _judge_coverage(engine: str, arch: Arch, tree: Path, touched: list[str], compiled: set[Path], report: Report) -> None:
+    """``compiled``: the files read by the units this pass compiled. A pass that covers less than the patches affect fails."""
+    listed = not_built(engine)
+    for unit in affected_units(tree, touched):
+        sources = {(tree / SOURCE_DIR / (unit + suffix)).resolve() for suffix in (".hip", ".cpp")}
+        if sources & compiled:
+            if unit in listed:
+                report.compile_failures.append(f"{arch.name} coverage: {unit} is listed in {NOT_BUILT_FILE} but a gfx11 plugin compiles it")
+        elif unit in listed:
+            report.not_composed.append(f"{arch.name} {unit}: {listed[unit]}")
+        else:
+            report.compile_failures.append(f"{arch.name} coverage: the patches affect {unit} and no gfx11 plugin compiled it; "
+                                           f"build it, or list it with the reason in {NOT_BUILT_FILE}")
+
+
+def _compile_units(arch: Arch, name: str, composed: list[tuple[str, list[str]]], tree: Path, wanted: set[Path], mode: str,
+                   into: Path, report: Report, read: set[Path]) -> None:
+    build = into / "build"
+    for file, argv in composed:
+        argv = [a for a in argv if not a.startswith("--offload-arch=") or a == f"--offload-arch={arch.name}"]
+        unit = f"{name}/{Path(file).stem}"
+        try:
+            deps = _dependencies(file, argv, tree.resolve(), build)
+        except ComposeError as exc:
+            report.checked.append(f"{arch.name} {unit} (preprocess)")
+            report.compile_failures.append(f"{arch.name} {unit} (preprocess): {exc}")
+            continue
+        if not deps & wanted:
+            continue
+        read.update(deps)
+        sides = (("host", ["--cuda-host-only"]), ("device", ["--cuda-device-only"])) if "hip" in argv else (("host", []),)
+        for side, flags in sides:
+            output = ["-fsyntax-only"] if mode == "syntax" else ["-c", "-o", str(into / f"{Path(file).stem}-{side}.o")]
+            done = subprocess.run(argv + flags + output + [file], capture_output=True, text=True, cwd=build)
+            label = f"{arch.name} {unit} ({side} pass, {mode})"
+            report.checked.append(label)
+            if done.returncode != 0:
+                errors = [l for l in done.stderr.splitlines() if "error" in l][:3]
+                report.compile_failures.append(f"{label}: " + " | ".join(errors or [done.stderr[-300:]]))
 
 
 def compile_gate(engine: str, tree: Path, touched: list[str], arches: list[str], mode: str, report: Report) -> None:
@@ -243,21 +350,20 @@ def compile_gate(engine: str, tree: Path, touched: list[str], arches: list[str],
         report.skipped = "no ROCm clang++ found (set ROCM_PATH): compile gates skipped"
         return
     selected = affected_units(tree, touched)
-    if not selected:
-        report.skipped = "the patches touch no libr4d unit: compile gates have nothing to check"
+    composed = [a for a in arches if ARCHES[a].composed_by]
+    if composed and shutil.which("cmake") is None:
+        report.skipped = "no cmake on PATH: compile gates skipped"
         return
     all_units = units(tree)
     with tempfile.TemporaryDirectory(prefix="compose-check-") as tmp:
-        rewritten = None
-        if any(ARCHES[a].rewritten for a in arches):
-            rewritten = _rewritten_copy(engine, tree, Path(tmp) / "r4d-src")
         for arch_name in arches:
             arch = ARCHES[arch_name]
+            if arch.composed_by:
+                _compile_composed(engine, arch, clang, tree, touched, mode, Path(tmp), report)
+                continue
             for unit in selected:
-                if arch.rewritten and unit in skipped_by_libr3(engine):
-                    continue
                 for side in ("host", "device"):
-                    argv = _command(clang, arch, engine, tree, rewritten, unit, all_units[unit], mode=mode, side=side,
+                    argv = _command(clang, arch, tree, unit, all_units[unit], mode=mode, side=side,
                                     scratch=Path(tmp))
                     done = subprocess.run(argv, capture_output=True, text=True)
                     label = f"{arch.name} {unit} ({side} pass, {mode})"
@@ -265,13 +371,15 @@ def compile_gate(engine: str, tree: Path, touched: list[str], arches: list[str],
                     if done.returncode != 0:
                         errors = [l for l in done.stderr.splitlines() if "error" in l][:3]
                         report.compile_failures.append(f"{label}: " + " | ".join(errors or [done.stderr[-300:]]))
+    if not report.checked:
+        report.skipped = "the patches touch no unit of these architectures: compile gates have nothing to check"
 
 
 def run(engine: str, *, tree: Path, touched: list[str], arches: list[str], mode: str) -> Report:
     report = Report()
     report.gate1 = gate1(engine, tree)
     if report.gate1:
-        return report                      # the copy the compile gates need cannot be made from a drifted tree
+        return report                      # a drifted tree fails before any compile
     if mode != "none":
         compile_gate(engine, tree, touched, arches, mode, report)
     return report
@@ -284,6 +392,8 @@ def render(report: Report) -> str:
             lines.append(f"NATIVE_REWRITE_DRIFT: {name}: {problem}")
     for failure in report.compile_failures:
         lines.append(f"COMPOSITION_COMPILE_FAILED: {failure}")
+    for unit in report.not_composed:
+        lines.append(f"NOTE: touched but not in that architecture's composition: {unit}")
     if report.skipped:
         lines.append(f"SKIPPED: {report.skipped}")
     if report.checked and report.ok:

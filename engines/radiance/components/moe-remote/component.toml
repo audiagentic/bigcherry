@@ -259,7 +259,7 @@ manifest = "/spec/processes/helper_common/lanes/small_lanes"
 [setting.R3_MOE_WORKER_PLUGIN]
 default = ""
 status = "diagnostic"
-summary = "override the kernel plugin the helper loads through the rad_plugin ABI (default: libr4d.so on gfx1201, libr3.so on gfx1100)"
+summary = "override the kernel plugin the helper loads through the rad_plugin ABI (default: libr4d.so on gfx1201, libr3d-bc.so on gfx1100)"
 manifest = "/spec/experiment/diagnostics/kernels/plugin_override"
 
 [setting.R3_MOE_WORKER_TEST_STOP_AT]

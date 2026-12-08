@@ -6,11 +6,9 @@ fixtures/libr3d_bc_own_rows.json records, per own row, the configurations with a
 constraints cover, and the helper recordings that ask for the row it replaces. This test derives both again from the built plugin and compares.
 Regenerate with: python tools/tests/release/test_libr3d_bc_own_rows.py --refresh <libr3d-bc.so>
 
-"Covers" is the constraint check of test_libr3_selection_coverage (no priority model), so a listed configuration CAN select the row: read the list as
+"Covers" is the constraint check of built_rows (no priority model), so a listed configuration CAN select the row: read the list as
 the configurations whose output a change to the row may move. A configuration that already lists libr3d-bc shows here only if its graph was
 captured without it."""
-import tempfile
-import subprocess
 import json
 import os
 import re
@@ -24,7 +22,7 @@ if __package__ in (None, ""):
 from bigcherry.core import paths
 from tools.tests.release import own_rows_output_compare as compare
 from tools.tests.release import shipped_graph_selections as sel
-from tools.tests.release import test_libr3_selection_coverage as cov
+from tools.tests.release import built_rows as cov
 
 FIXTURE = Path(__file__).parent / "fixtures" / "libr3d_bc_own_rows.json"
 COMP = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
@@ -68,52 +66,72 @@ class OwnRowReach(unittest.TestCase):
         self.assertEqual(derive(SO), json.loads(FIXTURE.read_text(encoding="utf-8")), "a graph fixture or a row's constraints moved: refresh, and read what changed")
 
 
+class SharedRowReading(unittest.TestCase):
+    """built_rows and the graph-band parser, which the reach above and the op-schema check read."""
+
+    def test_numel_band_ends_follow_the_divisor(self):
+        band = {"var": "numel", "lo": 1, "hi": 8192}
+        self.assertEqual(cov.span_ends(band, [("numel", cov.RAD_C_DIV, 64, "")]), {64, 8192})
+        self.assertEqual(cov.span_ends(dict(band, hi=32), [("numel", cov.RAD_C_DIV, 64, "")]), {1, 32})
+        self.assertEqual(cov.span_ends(dict(band, var="M"), [("M", cov.RAD_C_DIV, 64, "")]), {1, 8192})
+
+    def test_span_parser(self):
+        self.assertEqual(sel.span_bounds("M <= 8"), ("M", 1, 8))
+        self.assertEqual(sel.span_bounds("q_len in (8, 12]"), ("q_len", 9, 12))
+        self.assertIsNone(sel.span_bounds("any shape"))
+
+    def test_constraint_forms(self):
+        eq, le, ge, div, in_ = cov.RAD_C_EQ, cov.RAD_C_LE, cov.RAD_C_GE, cov.RAD_C_DIV, cov.RAD_C_IN
+        self.assertTrue(cov.holds(("inject", eq, 1, ""), {"inject": "1"}))
+        self.assertFalse(cov.holds(("inject", eq, 1, ""), {"inject": "0"}))
+        self.assertTrue(cov.holds(("chunk", eq, 64, ""), {}))             # the engine writes an EQ value in
+        self.assertFalse(cov.holds(("K", div, 128, ""), {}))
+        self.assertTrue(cov.holds(("K", div, 128, ""), {"K": "2048"}))
+        self.assertFalse(cov.holds(("K", div, 128, ""), {"K": "2000"}))
+        self.assertTrue(cov.holds(("dtype", in_, 0, "bf16 f16"), {"dtype": "f16"}))
+        self.assertFalse(cov.holds(("dtype", in_, 0, "bf16 f16"), {"dtype": "w2a8"}))
+        self.assertTrue(cov.holds(("M", le, 16, ""), {"M": "16"}))
+        self.assertFalse(cov.holds(("M", ge, 17, ""), {"M": "16"}))
+
+
 class OwnRowOutputExpectations(unittest.TestCase):
     """The card-free half of own_rows_output_compare.py (the compare itself needs a card)."""
 
-    def test_reference_free_still_judges_case_counts_and_m(self):
-        want = {"r": {"against": "x", "min_pairs": 2, "need_M": [65]}}
-        got = {"pairs": 2, "unpaired": 0, "against": set(), "differ": 0, "other_input": 0, "other_shape": 0, "M": {65}, "rel_l2": 0.0, "max_over_peak": 0.0}
-        self.assertEqual(compare.judge(want, {"r": got}, reference=False), [])
-        for change in ({"pairs": 1}, {"M": {64}}):
-            self.assertEqual(len(compare.judge(want, {"r": dict(got, **change)}, reference=False)), 1, change)
-        self.assertEqual(len(compare.judge(want, {}, reference=False)), 1)
-
-    def test_a_missing_libr3_is_an_error_without_the_flag(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            done = subprocess.run([sys.executable, compare.__file__, "--build", tmp, "--home", tmp, "--out", tmp], capture_output=True, text=True, timeout=60)
-        self.assertNotEqual(done.returncode, 0)
-        self.assertIn("--reference-free", done.stderr)
+    def test_judge_holds_case_counts_and_m(self):
+        want = {"r": {"min_cases": 2, "need_M": [65]}}
+        got = {"cases": 2, "M": {65}}
+        self.assertEqual(compare.judge(want, {"r": got}), [])
+        for change in ({"cases": 1}, {"M": {64}}):
+            self.assertEqual(len(compare.judge(want, {"r": dict(got, **change)})), 1, change)
+        self.assertEqual(len(compare.judge(want, {})), 1)
 
     def test_a_run_that_checked_nothing_is_seen(self):
         self.assertEqual(compare.checked_cases("0 checked, 0 passed, 0 failed\nNothing was checked\n"), 0)
         self.assertEqual(compare.checked_cases("12 checked, 12 passed, 0 failed\n"), 12)
         self.assertEqual(compare.checked_cases("crashed before the summary\n"), 0)
 
-    def test_every_own_row_has_an_expected_result_and_a_tolerance_says_why(self):
-        rows = json.loads(compare.EXPECTED.read_text(encoding="utf-8"))["rows"]
-        self.assertEqual(set(rows), set(OWN))
-        self.assertEqual({n for n, r in rows.items() if "tolerance" in r}, {"logits_gemm_i8_bc"}, "a new accepted difference is a decision: change this with it")
-        self.assertTrue(rows["logits_gemm_i8_bc"]["why"])
+    def test_every_own_row_has_an_expected_result(self):
+        self.assertEqual(set(json.loads(compare.EXPECTED.read_text(encoding="utf-8"))["rows"]), set(OWN))
 
-    def test_judge(self):
-        exact = {"r": {"against": "x", "min_pairs": 2}}
-        ok = {"pairs": 2, "unpaired": 0, "against": {"x"}, "differ": 0, "other_input": 0, "other_shape": 0, "M": {65}, "rel_l2": 0.0, "max_over_peak": 0.0}
-        self.assertEqual(compare.judge(exact, {"r": ok}), [])
-        self.assertEqual(len(compare.judge({"r": dict(exact["r"], need_M=[64])}, {"r": ok})), 1)
-        for change in ({"differ": 1}, {"pairs": 1}, {"unpaired": 1}, {"against": {"y"}}, {"other_input": 1}, {"other_shape": 1}):
-            self.assertEqual(len(compare.judge(exact, {"r": {**ok, **change}})), 1, change)
-        self.assertEqual(len(compare.judge(exact, {})), 1)
-        bounded = {"r": dict(exact["r"], tolerance={"rel_l2": 1e-6, "max_over_peak": 1e-6})}
-        self.assertEqual(compare.judge(bounded, {"r": {**ok, "differ": 2, "rel_l2": 5e-7}}), [])
-        self.assertEqual(len(compare.judge(bounded, {"r": {**ok, "differ": 2, "max_over_peak": 2e-6}})), 1)
+    def test_a_change_in_recorded_bytes_inputs_or_cases_fails(self):
+        recorded = {"c": {"r": {"case_M=1 aa": "x", "case_M=2 bb": "y"}}}
+        self.assertEqual(compare.against_record(recorded, recorded), [])
+        for found in ({"c": {"r": {"case_M=1 aa": "x", "case_M=2 bb": "z"}}},      # other output bytes
+                      {"c": {"r": {"case_M=1 aa": "x", "case_M=2 cc": "y"}}},      # other input bytes
+                      {"c": {"r": {"case_M=1 aa": "x"}}},                          # a case gone
+                      {"c": {"r": dict(recorded["c"]["r"]), "s": {"k": "v"}}},     # a row not recorded
+                      {}):
+            self.assertEqual(len(compare.against_record(recorded, found)), 1, found)
 
-    def test_distance_and_case_pairing(self):
-        self.assertEqual(compare.distance([1.0, 2.0], [1.0, 2.0]), (0.0, 0.0))
-        self.assertEqual(compare.distance([1.0, float("inf")], [1.0, 2.0]), (float("inf"), float("inf")))
-        self.assertAlmostEqual(compare.distance([0.0, 2.0], [0.0, 2.5])[1], 0.25)
-        self.assertEqual(compare.values(b"\x80\x3f", "16"), [1.0])
-        log = "DUMP op_M=1_opd4#0 libr3/a 16 abc 11\nnoise\nDUMP op_M=1_opd4#1 libr3/a 16 def 22\n"
+    def test_the_record_covers_every_checked_row_with_enough_cases(self):
+        spec = json.loads(compare.EXPECTED.read_text(encoding="utf-8"))
+        recorded = json.loads(compare.RECORD.read_text(encoding="utf-8"))
+        for row, want in {**spec["rows"], **spec["boundary_rows"]}.items():
+            cases = sum(len(rows.get(row, {})) for rows in recorded.values())
+            self.assertGreaterEqual(cases, 1, row)
+
+    def test_case_parsing(self):
+        log = "DUMP op_M=1_opd4#0 libr3d-bc/a 16 abc 11\nnoise\nDUMP op_M=1_opd4#1 libr3d-bc/a 16 def 22\n"
         self.assertEqual(set(compare.parse(log)), {("op_M=1_opd4", "abc"), ("op_M=1_opd4", "def")})
 
     def test_a_changed_tool_source_is_refused(self):

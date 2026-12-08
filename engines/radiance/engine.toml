@@ -23,7 +23,7 @@ binary = "bin/radiance"
 # quantisers into radiance_home as part of its default target.
 runtime-targets = ["all"]
 runtime-home = "radiance_home"
-# What radiance's CMake (and libr3's, moe-remote's) would search /opt/rocm and $ROCM_PATH for, as paths under the selected
+# What radiance's CMake (and the kernel components', moe-remote's) would search /opt/rocm and $ROCM_PATH for, as paths under the selected
 # ROCm SDK root: the build passes each one explicitly, so a build links and compiles against that SDK and no other.
 # BigCherry source files radiance's CMake includes, as repository-relative paths the build passes as absolute -D values:
 # managed patch rad0011 links the shared serving manifest v1 library (one source list for the serving component and the
@@ -33,8 +33,7 @@ repo-paths = { BC_SCHEDULING_CMAKE = "engines/radiance/components/scheduling/CMa
 # (build_plan_id) covers each one's bytes, so a change to one is a new build, never "already built": archs.yaml chooses
 # moe-remote's GPU targets (bc-serve reads the same file at run time from the release); layouts are run-time data (layouts/).
 # The kv-cache files are sources the engine itself compiles (rad0082). The shim headers (engines/radiance/shim, the include
-# directory of bc-iqr, libr3d-bc and libr3's units) and the rewrite script (rewrite/r3_rewrite.py, run by libr2, libr3 and
-# libr3d-bc at configure) shape the compiled kernels, so a change to either is a new build.
+# directory of bc-iqr and libr3d-bc) and the rewrite script (rewrite/r3_rewrite.py, run by libr2 and libr3d-bc at configure) shape the compiled kernels, so a change to either is a new build.
 # tools/tests/campaign/test_build_identity_inputs.py fails when a component reads another such file undeclared.
 # The size cap of the work root's ccache (<work-root>/.ccache): an owner-approved resource setting, not derived from anything
 # (approved 2026-12-08, the cache had filled at 5 GiB and was evicting units of the lane builds). Applied by the build driver
@@ -110,7 +109,6 @@ accepted = "radiance:draft_accepted_total"
 
 # BigCherry-owned source built against the pinned engine and installed into its runtime (RAD01 PR 5).
 [components]
-libr3 = "engines/radiance/components/libr3"
 libgeneric-gfx11 = "engines/radiance/components/libgeneric-gfx11"
 libr2 = "engines/radiance/components/libr2"
 moe-remote = "engines/radiance/components/moe-remote"
@@ -132,8 +130,8 @@ sha256 = "f6221c8484f74e0942307b6d2035260200d801ff79610fa8c64618aa1bc0c6a7"
 args = []
 
 # Hardware checks (RCS29): `accept` and `pin-bump --accept` run these on the candidate build BEFORE the baseline entries below,
-# on one gfx1100 card (take the gpu lease). Needs BC_MODEL_ROOT. libr3d-bc's own rows must answer as libr3's did, byte for byte
-# unless the row records an accepted difference.
+# on one gfx1100 card (take the gpu lease). Needs BC_MODEL_ROOT. libr3d-bc's own rows are held to their recorded output bytes and to
+# libref (renew the record with --record once a change in bytes is understood).
 [[hardware-check]]
 name = "libr3d-bc-own-rows"
 script = "tools/tests/release/own_rows_output_compare.py"

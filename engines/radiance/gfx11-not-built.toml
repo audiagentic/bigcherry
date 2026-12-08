@@ -1,0 +1,38 @@
+# libr4d units that no gfx11 plugin compiles (RCS29). The gfx1100 composition gate (patch/compose_check.py, and the pin bump) fails when a patch
+# affects a unit that is neither compiled by libr3d-bc, bc-iqr, libgeneric-gfx11 or libr3d nor listed here, and when a listed unit is compiled.
+# The dropped rows: docs/design/radiance-libr3-row-disposition.md.
+
+[[group]]
+reason = "BigCherry's own rows serve these ops on gfx11, from owned sources (bc-iqr kernels; libr3d-bc logits_i8.hip)"
+units = [
+    "r4d_gemm_iqr", "r4d_gemm_iqr_p1", "r4d_gemm_iqr_p2", "r4d_gemm_iqr_p3", "r4d_logits_gemm_i8",
+]
+
+[[group]]
+reason = "paged and general attention geometries no shipped configuration selects on gfx11; libr3's rows were dropped"
+units = [
+    "r4d_attn_dense_bf16", "r4d_attn_gen", "r4d_attn_paged_h128_gqa1", "r4d_attn_paged_h128_gqa16", "r4d_attn_paged_h128_gqa2",
+    "r4d_attn_paged_h128_gqa7", "r4d_attn_paged_h256_gqa1", "r4d_attn_paged_h256_gqa4", "r4d_attn_paged_h256_gqa4_bs4",
+    "r4d_attn_paged_h256_gqa6_bs4", "r4d_attn_paged_window", "r4d_hca",
+]
+
+[[group]]
+reason = "weight formats no shipped configuration uses on gfx11; libr3's rows were dropped"
+units = [
+    "r4d_gemm_bf16x12_nt_m64", "r4d_gemm_mxfp4a8_nt_m64", "r4d_gemm_w4a8_prefill", "r4d_gemm_wa16_nt_m64", "r4d_gemm_wa8_nt_m64",
+    "r4d_gemm_wa8_tiled", "r4d_gemm_wpa8i8_tiled", "r4d_ggml_wmma", "r4d_moe_mxfp4",
+]
+
+[[group]]
+reason = "other models' operations (DeepSeek, MLA, media, adapters) no shipped configuration serves on gfx11; libr3's rows were dropped"
+units = [
+    "r4d_attn_rel", "r4d_audio", "r4d_conv2d_nhwc", "r4d_ds41_elem", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ds41_sparse", "r4d_ds41_walk",
+    "r4d_dsa", "r4d_ernie_dsa", "r4d_gram_accum", "r4d_inkling", "r4d_logits_vocab", "r4d_lora_bf16", "r4d_mla", "r4d_nemotron_bf16",
+    "r4d_rmsnorm_quant_i8", "r4d_sam_attn_bf16", "r4d_upscaler", "r4d_vsa",
+]
+
+[[group]]
+reason = "collective variants no shipped configuration reaches on gfx11; libr3's rows were dropped"
+units = [
+    "r4d_ar_mhc_pcn", "r4d_ar_twoshot_Nrank_ti8",
+]

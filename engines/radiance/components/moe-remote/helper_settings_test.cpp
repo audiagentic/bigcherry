@@ -151,7 +151,7 @@ int main() {
         assert(h0.handoff.placement == "tail" && h0.handoff.heat == "/models/flash-next.heat");
         assert(h0.handoff.histogram == "/models/flash-next.hist" && h0.handoff.histogram_period_s == 60);
         assert(h0.model == "/models/flash-next.rad");
-        assert(h0.plugins == "libr3.so" && h0.formats == "w4nl64,iq2_xxs" && h0.plugin.empty());
+        assert(h0.plugins == "libr3d-bc.so" && h0.formats == "w4nl64,iq2_xxs" && h0.plugin.empty());
         assert((h0.budgets_mib == std::vector<uint64_t>{22528, 22528, 14336}) && h0.budget_mib == 22528);
         assert((h0.shares == std::vector<uint64_t>{1, 1, 0}));
         assert(h0.gemv == 1 && h0.gemv_w4h2);

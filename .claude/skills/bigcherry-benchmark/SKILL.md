@@ -121,7 +121,7 @@ outliers named and excluded with a reason.
 - In a helper bisect, add components **cumulatively**, rather than comparing independent, differently composed variants.
 - Engine `--profile-ops` and host `perf` can distinguish device-kernel time from host scheduling/CPU overhead. Record the same arm's observations.
 
-## Radiance engine and libr3 A/B (served configs)
+## Radiance engine and libr3d-bc A/B (served configs)
 
 - **Ladder first.** Before any end-to-end A/B, state which level of the
   [light harness ladder](../../../tools/lab/radiance/README.md#light-harness-ladder-l0-to-l4)
@@ -134,7 +134,7 @@ outliers named and excluded with a reason.
   available evidence until implemented and checked.
 - **Arms from the stored manifest.** A manifest start (`radiance --manifest M --role engine`) refuses extra flags, so an
   A/B arm is the manifest's engine argv (each serving-v2 contract field's `radiance_option`) with one change merged in.
-  A libr3 change is an arm of `--radiance-home NEW:STOCK` (the new component first, the stock home behind it) on the
+  A libr3d-bc change is an arm of `--radiance-home NEW:STOCK` (the new component first, the stock home behind it) on the
   same engine binary; nothing else differs. Fresh engine start per run, ABBA order, at least two runs per arm; stop
   only the engine PID the script started.
 - **Measure what the change can move, and what it must not.** For prefill work: TTFT at 512, 2k, 8k, 30k, 60k and 100k
@@ -151,7 +151,7 @@ outliers named and excluded with a reason.
   the build just before it: PPL equal to every printed digit and top-1 1.0.
 - **Stress before merge.** Twelve fresh starts, each with 4/8-stream `stream-bench` runs and 4 decoding streams beside a
   60k prompt; count fault lines in the engine log and require every bench `ok`.
-- **Kernel first, engine second.** `r3_selftest --perfpaged` / `--perfw8` (see the libr3 README) on one card finds and
+- **Kernel first, engine second.** `r3_selftest --perfpaged` / `--perfw8` (libr3's selftest, from a build of the tag rcs29-libr3-restore) on one card finds and
   sizes a kernel effect in minutes; an engine A/B then shows how much of it reaches TTFT. Compare kernel arms
   interleaved (S R C C R S), and check register spill per instantiation with
   `-Rpass-analysis=kernel-resource-usage` before guessing at a slow format.

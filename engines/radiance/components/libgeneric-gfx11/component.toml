@@ -1,10 +1,10 @@
-# libgeneric-gfx11: upstream's shared kernels (libgeneric) built for gfx1100, the generic fallback behind libr3 and libr3d-bc.
+# libgeneric-gfx11: upstream's shared kernels (libgeneric) built for gfx1100, the generic fallback behind libr3d-bc.
 schema = 1
 name = "libgeneric-gfx11"
 engine = "radiance"
 targets = ["gfx1100"]
 built-against = "63965a4e2c146b131a54d2e28e8e4b3ab8fabc86"
-outputs = ["kernels/libr3_generic.so"]
+outputs = ["kernels/libgeneric_gfx11.so"]
 
 [build]
 configure = { RADIANCE_SRC = "{engine_source}", R3_TARGETS = "{targets}" }

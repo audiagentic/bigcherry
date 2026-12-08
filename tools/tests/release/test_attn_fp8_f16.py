@@ -20,7 +20,7 @@ except ImportError:
     import libr4d_rows as lr
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
-BC, R3, SHIM = ENGINE / "components" / "libr3d-bc", ENGINE / "components" / "libr3", ENGINE / "shim"
+BC, SHIM = ENGINE / "components" / "libr3d-bc", ENGINE / "shim"
 PRELUDE = SHIM / "bc_attn_fp8_f16.h"
 HAVE_SRC = lr.R4D.is_file()
 
@@ -168,11 +168,6 @@ class ConfigureGuards(unittest.TestCase):
 
 
 class ConversionHeader(unittest.TestCase):
-    def test_copy_equals_libr3s_until_it_goes(self):
-        self.assertEqual((BC / "bcg_e4m3_f16.h").read_bytes(), (R3 / "r3_e4m3_f16.h").read_bytes())
-        mine = (BC / "bcg_e4m3_f16_test.cpp").read_text(encoding="utf-8")
-        theirs = (R3 / "r3_e4m3_f16_test.cpp").read_text(encoding="utf-8")
-        self.assertEqual(mine, theirs.replace('#include "r3_e4m3_f16.h"', '#include "bcg_e4m3_f16.h"'))
 
     def test_nan_code_statement_in_the_header(self):
         head = (BC / "bcg_e4m3_f16.h").read_text(encoding="utf-8")

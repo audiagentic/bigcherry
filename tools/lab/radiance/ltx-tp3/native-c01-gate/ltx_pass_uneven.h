@@ -199,6 +199,7 @@ static int run_full_pass_uneven(const RadFile& model,const std::string& dir,
              "uneven code device selection failed");
         const std::vector<std::string> libraries =
             logical==2 ? std::vector<std::string>{"libr4d","libref"} :
+                         // Restore-tag only (RCS29 S14): the gfx11 arm loads libr3, whose LTX rows were not moved to libr3d-bc. Run it with a libr3 built from the tag rcs29-libr3-restore.
                          std::vector<std::string>{"libr3","libref"};
         need(d.reg->load_dir(dir,libraries)==RAD_OK,
              "uneven native registry load failed");

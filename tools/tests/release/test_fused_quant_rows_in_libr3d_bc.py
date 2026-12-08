@@ -114,7 +114,7 @@ class FusedQuantRows(unittest.TestCase):
 
     def test_the_unit_carries_exactly_the_store_counter_rewrite(self):
         """r4d_fused_quant is built as units/fused_quant.hip with no block of its own: the all-reduce quantiser kernels' gfx12 s_wait_storecnt becomes the gfx11
-        s_waitcnt_vscnt through the one textual rule of rewrites.txt, the same rule as libr3's for the same line (it moved there from a block when the all-reduce units
+        s_waitcnt_vscnt through the one textual rule of rewrites.txt (it moved there from a block when the all-reduce units
         were moved, RCS29 collectives). Nothing else of the unit is edited."""
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("units/fused_quant.hip"), 1)
@@ -123,8 +123,6 @@ class FusedQuantRows(unittest.TestCase):
         rule = 'asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")'
         body = [l for l in (BC / "rewrites.txt").read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]
         self.assertEqual(body, [rule])
-        libr3 = (paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3" / "rewrites.txt").read_text(encoding="utf-8")
-        self.assertIn(rule, libr3)
 
 
 if __name__ == "__main__":

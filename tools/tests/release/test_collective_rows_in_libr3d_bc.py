@@ -294,10 +294,8 @@ class CollectiveRows(unittest.TestCase):
         self.assertIn("collectives_rows.cpp", cm)
         self.assertIn("BC_LIBR3_NATIVE", cm.split("collective_units")[1].split("rad_add_plugin")[0])
         rules = (BC / "rewrites.txt").read_text(encoding="utf-8")
-        libr3 = (paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3" / "rewrites.txt").read_text(encoding="utf-8")
         rule = 'asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")'
         self.assertIn(rule, rules)
-        self.assertIn(rule, libr3)
         self.assertFalse((BC / "native" / "r4d_fused_quant.hip.rw").exists(), "the global rule covers the fused-quantiser unit's one site")
 
     def test_pinned_units_have_only_the_gfx12_wait_the_rule_rewrites(self):
@@ -413,13 +411,13 @@ int main(int argc, char** argv) {
 
 
 class ArLaunchConfig(unittest.TestCase):
-    """The owned r4d_cfg_ar and ts_* readers (r4d_cfg.cpp), compiled for the host, answer exactly what libr3's built ones answer: defaults, each key supplied, all supplied,
+    """The owned r4d_cfg_ar and ts_* readers (r4d_cfg.cpp), compiled for the host, answer exactly what libr4d's built ones answer: defaults, each key supplied, all supplied,
     the world size from the parameter or the launch, and the four-rank fence on both sides of 131072 elements."""
 
-    def test_owned_readers_equal_libr3s(self):
+    def test_owned_readers_equal_the_references(self):
         if not (REF and Path(REF).is_file() and HAVE_SRC):
             self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source or BC_REFERENCE_SO is not at hand")
-            self.skipTest("needs the libr4d source and BC_REFERENCE_SO (a built libr3.so)")
+            self.skipTest("needs the libr4d source and BC_REFERENCE_SO (a built libr4d.so)")
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             drv, exe = Path(td) / "drv.cpp", Path(td) / "drv"
             drv.write_text(DRIVER, encoding="utf-8")

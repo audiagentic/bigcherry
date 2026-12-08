@@ -14,9 +14,6 @@ class LogitsRowMoved(unittest.TestCase):
         unit = (COMPS / "libr3d-bc" / "logits_i8.hip").read_text(encoding="utf-8")
         self.assertIn("#include <r3d_logits_gemm_i8.hip>", unit)
 
-    def test_libr3_rewrite_removed(self):
-        self.assertFalse((COMPS / "libr3" / "native" / "r4d_logits_gemm_i8.hip.rw").exists())
-
 
 if __name__ == "__main__":
     unittest.main()

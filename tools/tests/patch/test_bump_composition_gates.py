@@ -16,13 +16,17 @@ def checks():
         return rb.compile_checks(context, Path("/x"), Path("/y"), platform_name="linux-radiance")
 
 
+def compiled(engine, tree, touched, arches, mode, report):
+    report.checked.extend(f"{arch} r4d_u (host pass, syntax)" for arch in arches)
+
+
 def gates():
     return rb.CompositionGates(mock.Mock(spec=ProjectContext, engine="radiance"), Path("/nonexistent/tree"))
 
 
 class CompositionGateTests(unittest.TestCase):
     def test_a_vanished_anchor_fails_gate_1_with_the_rewrite_drift_code(self):
-        drift = {"libr3/native/r4d_x.hip.rw": ["block 3 expected 1 time(s) occurs 0 time(s): 'template <class T>'"]}
+        drift = {"libr3d-bc/native/r4d_x.hip.rw": ["block 3 expected 1 time(s) occurs 0 time(s): 'template <class T>'"]}
         with mock.patch.object(cc, "gate1", return_value=drift):
             got = gates().anchors()
         self.assertEqual(len(got), 1)
@@ -32,7 +36,8 @@ class CompositionGateTests(unittest.TestCase):
     def test_a_duplicate_type_fails_gate_2a(self):
         def fake_compile_gate(engine, tree, touched, arches, mode, report):
             self.assertEqual((mode, arches), ("syntax", ["gfx1100", "gfx1201"]))
-            report.compile_failures.append("gfx1100 r4d_u (host pass, syntax): error: redefinition of 'T'")
+            compiled(engine, tree, touched, arches, mode, report)
+            report.compile_failures.append("gfx1201 r4d_u (host pass, syntax): error: redefinition of 'T'")
         with mock.patch.object(cc, "compiler", return_value=Path("/clang")), \
                 mock.patch.object(cc, "production_ids", return_value=["rad0001_x"]), \
                 mock.patch.object(cc, "touched_files", return_value=["libr4d/r4d_u.hip"]), \
@@ -45,10 +50,19 @@ class CompositionGateTests(unittest.TestCase):
     def test_a_clean_composition_passes_both(self):
         with mock.patch.object(cc, "gate1", return_value={}), mock.patch.object(cc, "compiler", return_value=Path("/clang")), \
                 mock.patch.object(cc, "production_ids", return_value=[]), mock.patch.object(cc, "touched_files", return_value=[]), \
-                mock.patch.object(cc, "compile_gate"), \
+                mock.patch.object(cc, "compile_gate", side_effect=compiled), \
                 mock.patch.object(rb.engines, "load", return_value=mock.Mock(promotion_source="radiance")):
             self.assertEqual(gates().anchors(), [])
             self.assertEqual(gates().syntax(), [])
+
+    def test_an_architecture_that_compiled_nothing_cannot_pass(self):
+        def only_gfx12(engine, tree, touched, arches, mode, report):
+            compiled(engine, tree, touched, ["gfx1201"], mode, report)
+        with mock.patch.object(cc, "compiler", return_value=Path("/clang")), \
+                mock.patch.object(cc, "production_ids", return_value=[]), mock.patch.object(cc, "touched_files", return_value=[]), \
+                mock.patch.object(cc, "compile_gate", side_effect=only_gfx12), \
+                mock.patch.object(rb.engines, "load", return_value=mock.Mock(promotion_source="radiance")):
+            self.assertEqual(gates().syntax(), ["gfx1100 coverage: the composition gate compiled no unit"])
 
     def test_no_compiler_cannot_pass_the_compile_gate(self):
         with mock.patch.object(cc, "compiler", return_value=None):

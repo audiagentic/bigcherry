@@ -17,7 +17,6 @@ from tools.tests.release.test_libr3d_bc_had_quant_rows import Row
 
 BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
 SO = os.environ.get("BC_LIBR3D_BC_SO")
-REF = os.environ.get("BC_REFERENCE_SO")  # a built libr3.so (or libr4d) of the same pin: the moved rows are asked of it too
 FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
@@ -212,31 +211,6 @@ class BuiltPlugin(unittest.TestCase):
         self.assertFalse([x for x in out if x.startswith("r4d_fuse")], "fusion hooks must stay hidden")
         for name in [n for n in attn_gqa8 if "_gq_" in n or "_ghq_" in n]:
             self.assertTrue(self.rows[name][1].replaces, name)
-
-    @_skip_unless(REF, "no reference plugin: set BC_REFERENCE_SO to a built libr3.so of the same pin")
-    def test_moved_rows_answer_like_the_reference_registry(self):
-        """The compare qualifies the NORMAL admitted settings: the native registry also reads RADIANCE_R4D_CHAIN_SKIP and R4D_ATTN_GQ_CHAIN, mailbox twins and kGated (libr3d-bc
-        reads no environment and answers chain 0 for the gated forms), so the reference qualification run must have those unset; this test fails if either is set."""
-        for var in ("RADIANCE_R4D_CHAIN_SKIP", "R4D_ATTN_GQ_CHAIN"):
-            self.assertNotIn(var, os.environ, f"{var} changes the reference registry's chain answers; unset it for the qualification run")
-        self.assertTrue(REF and Path(REF).is_file(), "BC_REQUIRE_BUILT is set but BC_REFERENCE_SO is not a built libr3.so")
-        ref = ctypes.CDLL(REF)
-        ref.rad_kernel_count.restype = ctypes.c_int
-        ref.rad_kernel_at.restype = ctypes.POINTER(Row)
-        ref.rad_kernel_at.argtypes = [ctypes.c_int]
-        for f in ("rad_kernel_concurrent", "rad_kernel_chain", "rad_kernel_collective"):
-            getattr(ref, f).restype = ctypes.c_int
-            getattr(ref, f).argtypes = [ctypes.c_int]
-        refrows = {ref.rad_kernel_at(i)[0].name.decode(): i for i in range(ref.rad_kernel_count())}
-        moved = [n for t in ("attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp") for n in source_null_pattern(BC / t)]
-        self.assertEqual(len(moved), 89)
-        missing = [n for n in moved if n[: -len("_bc")] not in refrows]
-        self.assertEqual(missing, [], "moved rows the reference registry does not have (wrong library, or a renamed row)")
-        for name in moved:
-            base = name[: -len("_bc")]
-            for f in ("rad_kernel_concurrent", "rad_kernel_chain", "rad_kernel_collective"):
-                self.assertEqual(getattr(self.lib, f)(self.rows[name][0]), getattr(ref, f)(refrows[base]), f"{name}: {f}")
-            self.assertEqual(self.rows[name][1].priority, ref.rad_kernel_at(refrows[base])[0].priority, name)
 
     def test_launch_answers_of_the_decode_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_attn_decode_rows.json").read_text(encoding="utf-8"))

@@ -1,4 +1,4 @@
-"""MEN19: pin-bump's drift phase and radiance's native rewrite drift check (libr3's r3_rewrite.py --check)."""
+"""MEN19: pin-bump's drift phase and radiance's native rewrite drift check (r3_rewrite.py --check)."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from bigcherry.core.context import ProjectContext
 from bigcherry.engine_adapters import BumpCheckError, DriftCheck, adapter, radiance_bump
 from bigcherry.release import pin_bump
 
-LIBR3 = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3"
-REWRITE = LIBR3.parent.parent / "rewrite" / "r3_rewrite.py"
+LIBR3D = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
+REWRITE = LIBR3D.parent.parent / "rewrite" / "r3_rewrite.py"
 
 KERNEL = "line one\nlaunch(a);\nline three\n"
 OTHER = "int x = 1;\nint y = 2;\nint y = 2;\n"
@@ -142,14 +142,14 @@ class AdapterTests(unittest.TestCase):
         context = ProjectContext.resolve(engine="llamacpp")
         self.assertEqual(adapter("llamacpp").source_drift_checks(context, Path("/src")), ())
 
-    def test_radiance_declares_libr3s_native_rewrite_check(self):
+    def test_radiance_declares_libr3d_bcs_native_rewrite_check(self):
         context = ProjectContext.resolve(engine="radiance")
         coupling, *rewrites, blocked, changed = adapter("radiance").source_drift_checks(context, Path("/src"))
-        check = next(c for c in rewrites if c.id == "libr3-native-rewrite")
+        check = next(c for c in rewrites if c.id == "libr3d-bc-native-rewrite")
         self.assertEqual(coupling.id, "component-coupling")
         self.assertEqual([(blocked.id, blocked.failure_code), (changed.id, changed.failure_code)],
                          [("owned-origins-blocked", "OWNED_ORIGIN_BLOCKED"), ("owned-origins-changed", "OWNED_ORIGIN_CHANGED")])
-        self.assertEqual((check.id, check.failure_code), ("libr3-native-rewrite", "NATIVE_REWRITE_DRIFT"))
+        self.assertEqual((check.id, check.failure_code), ("libr3d-bc-native-rewrite", "NATIVE_REWRITE_DRIFT"))
 
     def test_radiance_coupling_is_an_enforced_drift_check(self):
         context = ProjectContext.resolve(engine="radiance")
@@ -159,16 +159,16 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaises(BumpCheckError):
             checks[0].run()  # non-existent target cannot be treated as a clean pin
 
-    def test_radiance_check_runs_libr3s_real_script_against_the_given_source(self):
+    def test_radiance_check_runs_libr3d_bcs_real_script_against_the_given_source(self):
         context = ProjectContext.resolve(engine="radiance")
         source = _tmp(self)
         (source / "libr4d").mkdir()
         (source / "libr4d" / "r4d_moe.hip").write_text("not the real kernel\n", encoding="utf-8")
         checks = adapter("radiance").source_drift_checks(context, source)
-        check = next(c for c in checks if c.id == "libr3-native-rewrite")
+        check = next(c for c in checks if c.id == "libr3d-bc-native-rewrite")
         failures = check.run()
-        self.assertIn("libr3/native/r4d_moe.hip.rw", failures)
-        self.assertIn("libr3/rewrites.txt", failures)
+        self.assertIn("libr3d-bc/native/r4d_moe.hip.rw", failures)
+        self.assertIn("libr3d-bc/rewrites.txt", failures)
 
 
 class DriftPhaseTests(unittest.TestCase):
@@ -182,13 +182,13 @@ class DriftPhaseTests(unittest.TestCase):
             return pin_bump.run_phase_drift(engine="radiance", vendor_root=Path("/vendor"), target_ref="v1.8.0")
 
     def test_rules_for_patch_created_sources_are_not_pristine_drift(self):
-        made = {"libr3/native/bc_made.h.rw": ["libr4d has no source bc_made.h"]}
-        self.assertIsNone(self.phase([DriftCheck("libr3-native-rewrite", "NATIVE_REWRITE_DRIFT", "fix", lambda: made)],
+        made = {"libr3d-bc/native/bc_made.h.rw": ["libr4d has no source bc_made.h"]}
+        self.assertIsNone(self.phase([DriftCheck("libr3d-bc-native-rewrite", "NATIVE_REWRITE_DRIFT", "fix", lambda: made)],
                                      set_aside=made))
-        other = {**made, "libr3/native/a.rw": ["block 1 ..."]}
+        other = {**made, "libr3d-bc/native/a.rw": ["block 1 ..."]}
         with self.assertRaises(pin_bump.PinBumpStop) as ctx:
-            self.phase([DriftCheck("libr3-native-rewrite", "NATIVE_REWRITE_DRIFT", "fix", lambda: other)], set_aside=made)
-        self.assertEqual(ctx.exception.evidence["failures"], {"libr3/native/a.rw": ["block 1 ..."]})
+            self.phase([DriftCheck("libr3d-bc-native-rewrite", "NATIVE_REWRITE_DRIFT", "fix", lambda: other)], set_aside=made)
+        self.assertEqual(ctx.exception.evidence["failures"], {"libr3d-bc/native/a.rw": ["block 1 ..."]})
 
     def test_phase_sits_between_pull_and_audit(self):
         phases = pin_bump.PHASES
@@ -200,12 +200,12 @@ class DriftPhaseTests(unittest.TestCase):
         self.assertIsNone(self.phase([DriftCheck("c", "NATIVE_REWRITE_DRIFT", "fix", lambda: {})]))
 
     def test_drift_stops_with_the_code_and_the_failures_per_file(self):
-        failures = {"libr3/native/a.rw": ["block 1 ..."], "libr3/native/b.rw": ["block 1 ...", "block 2 ..."]}
+        failures = {"libr3d-bc/native/a.rw": ["block 1 ..."], "libr3d-bc/native/b.rw": ["block 1 ...", "block 2 ..."]}
         with self.assertRaises(pin_bump.PinBumpStop) as ctx:
-            self.phase([DriftCheck("libr3-native-rewrite", "NATIVE_REWRITE_DRIFT", "re-port them", lambda: failures)])
+            self.phase([DriftCheck("libr3d-bc-native-rewrite", "NATIVE_REWRITE_DRIFT", "re-port them", lambda: failures)])
         stop = ctx.exception
         self.assertEqual((stop.phase, stop.code), ("drift", "NATIVE_REWRITE_DRIFT"))
-        self.assertEqual(stop.evidence, {"check": "libr3-native-rewrite", "failures": failures})
+        self.assertEqual(stop.evidence, {"check": "libr3d-bc-native-rewrite", "failures": failures})
         self.assertIn("3 failing", stop.summary)
         self.assertIn("re-port them", stop.recommended_actions)
         self.assertTrue(any("--resume" in action for action in stop.recommended_actions))

@@ -77,7 +77,7 @@ class InventoryContractTests(unittest.TestCase):
         self.assertEqual(selection.engine_bdfs, BDFS[:3])
         self.assertEqual(selection.resolved.engine_indices, (8, 4, 2))
         self.assertEqual(selection.resolved.engine_arch, "gfx1100+gfx1201")
-        self.assertEqual(selection.resolved.engine_plugin, "libr3.so,libr4d.so")
+        self.assertEqual(selection.resolved.engine_plugin, "libr3d-bc.so,libr4d.so")
         del doc["values"]["layout"]["rank_devices"]
         with patch.object(ri, "_run", return_value=doc), self.assertRaisesRegex(ri.InventoryError, "rank devices"):
             ri.resolve("qwen27b-tp3-q8")

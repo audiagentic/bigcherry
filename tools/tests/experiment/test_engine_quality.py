@@ -82,17 +82,19 @@ class TokenKldTests(unittest.TestCase):
 
 class ActivationTests(unittest.TestCase):
     def setUp(self):
-        self.libr3 = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr3"]
+        self.component = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr3d-bc"]
 
     def test_declared_markers_are_printed_by_the_source(self):
-        """A marker is a line in the served process's logs, so it may be printed by any component's source (libr3 declares
-        R3_MOE_FP16, which the moe-remote helper reports)."""
+        """A marker is a line in the served process's logs, so it may be printed by any component's source, or by a source a
+        patch adds to the engine (the all-reduce wire4 line is rad0017's)."""
         declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)
         source = chr(10).join(
             p.read_text(encoding="utf-8", errors="replace")
             for component in declared.values()
             for p in component.root.rglob("*") if p.is_file() and p.suffix in {".cpp", ".hip", ".rw", ".h"}
         )
+        source += chr(10).join(p.read_text(encoding="utf-8", errors="replace")
+                               for p in (paths.REPO_ROOT / "engines/radiance/patches").glob("*/src/*") if p.is_file())
         for component in declared.values():
             for setting in component.settings.values():
                 if setting.activation:
@@ -101,16 +103,16 @@ class ActivationTests(unittest.TestCase):
 
     def test_executed_only_when_the_subject_logs_the_marker_and_the_control_does_not(self):
         log = "libr3: R3_AR_WIRE4 active for M>=512\n"
-        self.assertEqual(eq.setting_activation(self.libr3, "R3_AR_WIRE4", control_log="", subject_log=log).status,
+        self.assertEqual(eq.setting_activation(self.component, "R3_AR_WIRE4", control_log="", subject_log=log).status,
                          "executed")
-        self.assertEqual(eq.setting_activation(self.libr3, "R3_AR_WIRE4", control_log=log, subject_log=log).status,
+        self.assertEqual(eq.setting_activation(self.component, "R3_AR_WIRE4", control_log=log, subject_log=log).status,
                          "not_executed")
-        self.assertEqual(eq.setting_activation(self.libr3, "R3_AR_WIRE4", control_log="", subject_log="").status,
+        self.assertEqual(eq.setting_activation(self.component, "R3_AR_WIRE4", control_log="", subject_log="").status,
                          "not_executed")
 
     def test_a_setting_without_a_marker_is_unobservable(self):
         self.assertEqual(
-            eq.setting_activation(self.libr3, "R3_GDN_NATIVE", control_log="", subject_log="").status, "unobservable")
+            eq.setting_activation(self.component, "R3_MOE_NATIVE", control_log="", subject_log="").status, "unobservable")
 
 
 if __name__ == "__main__":

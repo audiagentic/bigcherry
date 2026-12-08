@@ -201,7 +201,7 @@ patches = [
 description = "RSC26: rad0076 plus a host shadow of each launch's kernel arguments, compared when a queue faults (rad0077)."
 patches = ["rad0077_aql_karg_shadow"]
 
-# Profiles list only what they switch; libr3's runtime defaults (R3_ATTN_NATIVE on, every other R3_* off) are the
+# Profiles list only what they switch; libr3d-bc's runtime defaults (attn_native on, every other switch off) are the
 # component's, never restated here.
 [runtime-profile.flashnext-2xtx]
 server-args = [
@@ -227,7 +227,7 @@ min-free-vram-bytes-per-device = 268435456
 
 # dev: radiance's host code needs GCC 14 (C++23); hipcc, the HIP compiler and the ROCm runtime come from the selected ROCm
 # SDK (engine.toml build.rocm-paths; docs/reference/ENVIRONMENT.md, ROCm).
-# RAD_GPU_TARGETS names libr4d's kernel targets (gfx12 only); the gfx1100 kernels come from the libr3 component.
+# RAD_GPU_TARGETS names libr4d's kernel targets (gfx12 only); the gfx1100 kernels come from the libr3d-bc component.
 # ${VAR} values come from the environment or config/environment.local.toml [env].
 # Each recipes file is loaded alone, so the stack the lane names is declared here. sdk is a version in the host's
 # rocm-sdks table (config/environment.example.toml for CI); the CI image's ARG ROCM_VERSION must be that version.

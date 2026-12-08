@@ -25,7 +25,7 @@ except ImportError:  # run as a script (--refresh)
     import libr4d_rows as lr
 
 RAD = paths.REPO_ROOT / "engines" / "radiance"
-BC, R3 = RAD / "components" / "libr3d-bc", RAD / "components" / "libr3"
+BC = RAD / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_wfmt_rows.json"
 ROWS = ["gemm_mxfp4a8_decode", "gemm_mxfp4a8_gemv", "gemm_mxfp4a8_tiled", "quant_act_fp8", "rmsnorm_had_quant_i8g", "had_quant_act_fp8"]
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
@@ -34,6 +34,7 @@ CHAINED = ["quant_act_fp8", "rmsnorm_had_quant_i8g"]
 HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 REF = os.environ.get("BC_REFERENCE_SO")
+RECEIPTS = Path(__file__).parent / "fixtures" / "libr4d_wfmt_launch_receipts.json"
 TABLES = ("tGemmMxfp4Decode", "tGemmMxfp4Tiled")
 
 
@@ -137,12 +138,12 @@ int main(int argc, char** argv) {
 
 
 class LaunchConfig(unittest.TestCase):
-    """The owned r4d_cfg_mxfp4_decode / _tiled (r4d_cfg.cpp), compiled for the host, answer what libr3's built ones answer: defaults, each key supplied, all supplied."""
+    """The owned r4d_cfg_mxfp4_decode / _tiled (r4d_cfg.cpp), compiled for the host, answer what libr4d's built ones answer: defaults, each key supplied, all supplied."""
 
-    def test_owned_readers_equal_libr3s(self):
+    def test_owned_readers_equal_the_references(self):
         if not (REF and Path(REF).is_file() and HAVE_SRC):
             self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source or BC_REFERENCE_SO is not at hand")
-            self.skipTest("needs the libr4d source and BC_REFERENCE_SO (a built libr3.so)")
+            self.skipTest("needs the libr4d source and BC_REFERENCE_SO (a built libr4d.so)")
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             drv, exe = Path(td) / "drv.cpp", Path(td) / "drv"
             drv.write_text(DRIVER, encoding="utf-8")
@@ -169,18 +170,6 @@ class TakenFromLibr3(unittest.TestCase):
 
     def test_header_and_rewrites_are_as_pinned(self):
         self.assertEqual(native_text(), json.loads(TEXT.read_text(encoding="utf-8")))
-
-    @unittest.skipUnless(R3.is_dir(), "libr3 removed: the fixture is the source of record")
-    def test_the_pinned_text_is_libr3s_while_libr3_is_in_the_tree(self):
-        mine, theirs = (RAD / "shim" / "bc_mxfp4_native.h").read_text(encoding="utf-8"), (RAD / "shim" / "r3_compat.h").read_text(encoding="utf-8")
-        body = mine[mine.index('#include "bc_moe_native.h"\n\n') + len('#include "bc_moe_native.h"\n\n'):mine.index("\n\n#endif")]
-        chunks = [c.strip("\n") for c in re.split(r"\n\n(?=//|template|__device__|constexpr)", body)]
-        self.assertGreaterEqual(len(chunks), 9)
-        for c in chunks:
-            self.assertIn(c, theirs, c[:120])
-        for u in UNITS:
-            ours, libr3s = (BC / "native" / f"{u}.hip.rw").read_text(encoding="utf-8"), (R3 / "native" / f"{u}.hip.rw").read_text(encoding="utf-8")
-            self.assertEqual(ours[ours.index("\n") + 1:], libr3s, u)  # one line of header added in front
 
 
 RECEIPT_DRIVER = r'''
@@ -264,30 +253,33 @@ MXFP4_ROWS = ("gemm_mxfp4a8_gemv", "gemm_mxfp4a8_decode", "gemm_mxfp4a8_tiled")
 GEOMETRIES = ((1024, 5120), (13312, 5120), (256, 5120), (5120, 1024), (5120, 25600), (5120, 6656))   # (N, K) of the graphs that select them
 
 
-class LaunchReceipts(unittest.TestCase):
-    """Device-free: each MXFP4 row of the built plugin dispatches what libr3's built row dispatches (scratch bytes, kernel, grid, block, shared memory), across the
-    row bands' edges (M 8/9 and 16/17)."""
+def launch_receipts():
+    """{"row M N K": what the built row dispatches}."""
+    cases = [(row, m, n, k) for row in MXFP4_ROWS for m in (1, 7, 8, 9, 15, 16, 17, 32, 64, 65, 2048) for n, k in GEOMETRIES]
+    with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+        src, exe = Path(td) / "drv.cpp", Path(td) / "drv"
+        src.write_text(RECEIPT_DRIVER, encoding="utf-8")
+        inc = [x for d in lr.r4d_include_dirs(lr.SRC) for x in ("-I", str(d))]
+        build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", "-rdynamic", *inc, str(src), "-ldl", "-o", str(exe)], capture_output=True, text=True)
+        assert build.returncode == 0, build.stderr[-2000:]
+        r = subprocess.run([str(exe), SO], env={**os.environ, "HIP_VISIBLE_DEVICES": "-1", "ROCR_VISIBLE_DEVICES": "-1"}, input="".join(f"{row}_bc {m} {n} {k}\n" for row, m, n, k in cases), capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-800:]
+    got = r.stdout.splitlines()
+    assert len(got) == len(cases), (len(got), len(cases))
+    return {f"{row} {m} {n} {k}": line for (row, m, n, k), line in zip(cases, got)}
 
-    def test_same_dispatches_as_libr3(self):
-        if not (SO and Path(SO).is_file() and REF and Path(REF).is_file() and HAVE_SRC):
-            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but a built plugin, the reference or the libr4d source is missing")
-            self.skipTest("set BC_LIBR3D_BC_SO, BC_REFERENCE_SO (a built libr3.so) and BC_RADIANCE_SRC")
-        cases = [(row, m, n, k) for row in MXFP4_ROWS for m in (1, 7, 8, 9, 15, 16, 17, 32, 64, 65, 2048) for n, k in GEOMETRIES]
-        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
-            src, exe = Path(td) / "drv.cpp", Path(td) / "drv"
-            src.write_text(RECEIPT_DRIVER, encoding="utf-8")
-            inc = [x for d in lr.r4d_include_dirs(lr.SRC) for x in ("-I", str(d))]
-            build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", "-rdynamic", *inc, str(src), "-ldl", "-o", str(exe)], capture_output=True, text=True)
-            self.assertEqual(build.returncode, 0, build.stderr[-2000:])
-            out = {}
-            for so, suffix in ((SO, "_bc"), (REF, "")):
-                r = subprocess.run([str(exe), so], env={**os.environ, "HIP_VISIBLE_DEVICES": "-1", "ROCR_VISIBLE_DEVICES": "-1"}, input="".join(f"{row}{suffix} {m} {n} {k}\n" for row, m, n, k in cases), capture_output=True, text=True)
-                self.assertEqual(r.returncode, 0, r.stderr[-800:])
-                out[suffix] = r.stdout.splitlines()
-        self.assertEqual(len(out["_bc"]), len(cases))
-        for case, mine, theirs in zip(cases, out["_bc"], out[""]):
-            self.assertEqual(mine, theirs, case)
-        issued = {c[0] for c, got in zip(cases, out["_bc"]) if got.startswith("0 ") and "|" in got}
+
+class LaunchReceipts(unittest.TestCase):
+    """Device-free: each MXFP4 row of the built plugin dispatches what libr3's row dispatched (scratch bytes, kernel, grid, block, shared memory), across the row
+    bands' edges (M 8/9 and 16/17), as recorded in fixtures/libr4d_wfmt_launch_receipts.json before libr3 left the tree."""
+
+    def test_same_dispatches_as_recorded(self):
+        if not (SO and Path(SO).is_file() and HAVE_SRC):
+            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the built plugin or the libr4d source is missing")
+            self.skipTest("set BC_LIBR3D_BC_SO and BC_RADIANCE_SRC")
+        got = launch_receipts()
+        self.assertEqual(got, json.loads(RECEIPTS.read_text(encoding="utf-8")))
+        issued = {c.split()[0] for c, line in got.items() if line.startswith("0 ") and "|" in line}
         self.assertEqual(issued, set(MXFP4_ROWS), "a row never dispatched: the cases do not reach it")
 
 

@@ -21,7 +21,7 @@ arch:
     roles: ["engine", "helper"]
   gfx1100:
     description: "RDNA3 (Radeon RX 7900 XTX)"
-    plugins: ["libr3.so"]
+    plugins: ["libr3d-bc.so"]
     formats: ["w4nl64", "iq2_xxs", "iqr"]
     reserve-mib: 1024
     roles: ["engine", "helper"]

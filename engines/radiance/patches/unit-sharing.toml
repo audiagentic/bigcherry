@@ -1,4 +1,4 @@
-# Kernel units edited by more than one layer (a patch or the libr3 rewrite), each with the reason it is allowed.
+# Kernel units edited by more than one layer (a patch or a component rewrite), each with the reason it is allowed.
 # Region overlap inside a shared unit is gate 1's check (bigcherry patch-compose-check); this file records the decision.
 
 [unit.r4d_ar_twoshot_Nrank_exact]
@@ -10,37 +10,17 @@ layers = ["patch:rad0049_qwen4exp_e4m3_kv", "patch:rad0051_b16_kv_kernels", "pat
 reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
 
 [unit.r4d_attn_paged_h256_gqa6]
-layers = ["patch:rad0052_b16_kv_geometries", "patch:rad0053_v4_kv_layouts", "patch:rad0054_attn_prefill_fp8", "rewrite:libr3", "rewrite:libr3d-bc"]
-reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates. RCS29 S08a transitional: libr3d-bc carries libr3's launch-site blocks of this unit unchanged (the instantiation choice lives inside the static prefill_launch template, which also owns geometry, splits and the combine); the libr3 copy goes with libr3 at the cutover (S14), the exit is the RUM42 instantiation-option hook, and the guard test keeps the two block files equal"
-
-[unit.r4d_attn_prefill_h256_gqa6]
-layers = ["patch:rad0051_b16_kv_kernels", "rewrite:libr3"]
-reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
+layers = ["patch:rad0052_b16_kv_geometries", "patch:rad0053_v4_kv_layouts", "patch:rad0054_attn_prefill_fp8", "rewrite:libr3d-bc"]
+reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates. RCS29 S08a: the launch-site blocks came from libr3 unchanged (the instantiation choice lives inside the static prefill_launch template, which also owns geometry, splits and the combine); the exit is the RUM42 instantiation-option hook"
 
 [unit.r4d_model_bf16]
 layers = ["patch:rad0051_b16_kv_kernels", "patch:rad0053_v4_kv_layouts"]
 reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
 
 [unit.r4d_moe]
-layers = ["patch:rad0045_expert_route_replay", "patch:rad0046_retained_moe_rows", "rewrite:libr3", "rewrite:libr3d-bc"]
-reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates. RCS29 S07c transitional: libr3d-bc carries one block of libr3's rewrite (the activation tile's allocation extent, measured +1.8 to 2.5 percent on gate_up); the libr3 copy goes with libr3 at the cutover (S14), the exit is the RUM42 allocation-extent seam, and the guard test keeps the block equal to libr3's"
+layers = ["patch:rad0045_expert_route_replay", "patch:rad0046_retained_moe_rows", "rewrite:libr3d-bc"]
+reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates. RCS29 S07c: one block came from libr3's rewrite (the activation tile's allocation extent, measured +1.8 to 2.5 percent on gate_up); the exit is the RUM42 allocation-extent seam"
 
 [unit.r4d_qk_norm_rope_gate]
 layers = ["patch:rad0049_qwen4exp_e4m3_kv", "patch:rad0051_b16_kv_kernels", "patch:rad0053_v4_kv_layouts"]
 reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
-
-[unit.r4d_gemm_i8a8]
-layers = ["rewrite:libr3", "rewrite:libr3d-bc"]
-reason = "RCS29 S06 transitional: libr3d-bc carries the same native blocks (renamed to its own shim) while libr3 still serves production configs; the libr3 copy goes with libr3 at the cutover (S14), the guard test keeps the two equal up to the shim rename"
-
-[unit.r4d_gemm_mxfp4a8_decode]
-layers = ["rewrite:libr3", "rewrite:libr3d-bc"]
-reason = "RCS29 transitional: libr3d-bc carries libr3's native loop and the helpers it calls while libr3 still serves production configs; the libr3 copy goes with libr3 at the cutover (S14), and test_wfmt_rows_in_libr3d_bc.py keeps the launch receipts equal"
-
-[unit.r4d_gemm_mxfp4a8_gemv]
-layers = ["rewrite:libr3", "rewrite:libr3d-bc"]
-reason = "RCS29 transitional: libr3d-bc carries libr3's native loop and the helpers it calls while libr3 still serves production configs; the libr3 copy goes with libr3 at the cutover (S14), and test_wfmt_rows_in_libr3d_bc.py keeps the launch receipts equal"
-
-[unit.r4d_gemm_mxfp4a8_tiled]
-layers = ["rewrite:libr3", "rewrite:libr3d-bc"]
-reason = "RCS29 transitional: libr3d-bc carries libr3's native loop and the helpers it calls while libr3 still serves production configs; the libr3 copy goes with libr3 at the cutover (S14), and test_wfmt_rows_in_libr3d_bc.py keeps the launch receipts equal"

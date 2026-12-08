@@ -204,18 +204,17 @@ target_link_options(libr3d-bc PRIVATE
 set_property(TARGET libr3d-bc APPEND PROPERTY LINK_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 
-# The built-plugin tests (RCS29): the checks that read the BUILT libr3d-bc.so and compare every row it registers with the libr3.so of the same lane build. They are a declared
-# component test (component.toml [test] targets), so the lane's component-tests step runs them on every build that has libr3d-bc and libr3 in it, with BC_REQUIRE_BUILT=1: a missing
-# artifact or a mismatch fails; nothing here skips. libr3's tree is the sibling components/libr3 of this one (the lane's layout).
+# The built-plugin tests (RCS29): the checks that read the BUILT libr3d-bc.so. They are a declared component test (component.toml [test] targets), so the lane's
+# component-tests step runs them on every build that has libr3d-bc in it, with BC_REQUIRE_BUILT=1: a missing artifact or a mismatch fails; nothing here skips. Rows are held
+# to pinned fixtures; the reference plugin for the launch-config readers and the helper exports is the engine's own libr4d.so, built from the same sources.
 include(CTest)
 if(BUILD_TESTING)
   get_filename_component(bc_repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
-  get_filename_component(bc_components_dir "${CMAKE_BINARY_DIR}" DIRECTORY)
-  set(bc_reference_so "${bc_components_dir}/libr3/radiance_home/kernels/libr3.so")
+  set(bc_reference_so "${RADIANCE_HOME}/kernels/libr4d.so")
   set(bc_built_tests
     test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
     test_attn_decode_rows_in_libr3d_bc test_attn_gqa8_bs4_in_libr3d_bc test_attn_gqa12_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_collective_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
-    test_i8a8_unit_in_libr3d_bc test_fp8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3_row_disposition test_libr3_selection_coverage test_libr3d_bc_own_rows test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
+    test_i8a8_unit_in_libr3d_bc test_fp8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3d_bc_own_rows test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
   add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc)
   add_test(NAME libr3d_bc_built_plugin_tests
     COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr3d_bc_built_plugin_tests ${bc_built_tests}

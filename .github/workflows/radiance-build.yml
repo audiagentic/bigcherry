@@ -1,6 +1,6 @@
 name: Radiance build
 
-# Builds the pinned radiance engine and every BigCherry component (libr3, libr2 for gfx1030, moe-remote, serving, ...) in the
+# Builds the pinned radiance engine and every BigCherry component (libr3d-bc, libr2 for gfx1030, moe-remote, serving, ...) in the
 # prebuilt ROCm 7.2.4 build image (.github/docker/radiance-build) on a hosted runner and runs the card-free component tests. No GPU
 # is needed to compile; acceptance and benchmarks stay on the lab host. Called with `bundle_tag` (by radiance-release-bundle.yml) it
 # also packs and verifies the runtime bundle of a release and hands it on as an artifact; the caller attaches it to the release.
@@ -69,17 +69,17 @@ on:
       - 'tools/bigcherry/cli/main.py'
       - 'tools/bigcherry/cli/engine_scope.py'
       - 'tools/tests/release/libr4d_rows.py'
-      - 'tools/tests/release/libr3_row_disposition.py'
-      - 'tools/tests/release/test_libr3_row_disposition.py'
-      - 'tools/tests/release/test_libr3_selection_coverage.py'
+      - 'tools/tests/release/built_rows.py'
       - 'tools/tests/release/shipped_graph_selections.py'
       - 'tools/tests/release/fixtures/shipped_graph_selections.json'
       - 'tools/tests/release/test_libr3d_bc_own_rows.py'
       - 'tools/tests/release/fixtures/libr3d_bc_own_rows.json'
       - 'tools/tests/release/own_rows_output_compare.py'
       - 'tools/tests/release/fixtures/libr3d_bc_own_rows_expected.json'
-      - 'tools/tests/release/fixtures/libr3_row_disposition.json'
-      - 'docs/design/radiance-libr3-row-disposition.md'
+      - 'tools/tests/release/fixtures/libr4d_wfmt_launch_receipts.json'
+      - 'tools/tests/release/fixtures/libr4d_moe_form_receipts.json'
+      - 'tools/tests/release/fixtures/libr4d_dense_gdn_tune_valid.json'
+      - 'tools/tests/release/fixtures/libr3d_bc_row_answers.json'
       - 'tools/tests/release/run_libr3d_bc_built_plugin_tests.py'
       - 'tools/tests/release/test_attn_prefill_built_so.py'
       - 'tools/tests/release/test_libr3d_bc_reference_rows.py'

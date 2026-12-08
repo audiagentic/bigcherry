@@ -2,13 +2,13 @@
 
 ## Summary
 
-Upstream's shared kernels (libgeneric) built unchanged for gfx1100 as `libr3_generic.so`, the generic fallback listed behind
-`libr3` and `libr3d-bc` for every row no BigCherry library declares.
+Upstream's shared kernels (libgeneric) built unchanged for gfx1100 as `libgeneric_gfx11.so`, the generic fallback listed behind
+`libr3d-bc` for every row no BigCherry library declares.
 
 ## Outcome
 
-Split out of libr3 (RCS29 S02) so the fallback survives libr3's retirement. Plugin name, file name and exported symbols are
-unchanged, so no config, kernels list or bundle entry changes. libr2 reuses `bc_generic.cmake` for its gfx1030 build.
+Split out of libr3 (RCS29 S02) so the fallback survives libr3's retirement. With libr3's removal (S14) the file was renamed from
+`libr3_generic.so`, with no alias; the engine finds it by its exported marker, the MoE helper by name beside `libr3d-bc.so`. libr2 reuses `bc_generic.cmake` for its gfx1030 build.
 
 ## Detail
 
