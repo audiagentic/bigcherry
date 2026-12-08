@@ -15,10 +15,14 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
-from ..core import components, engines, paths
+from ..core import components, engines, paths, process
 from ..core import config as campaign_config
 from ..core.process import run_checked
 from .build import cmake_build_args, resolve_launcher, rocm_configure_options
@@ -165,6 +169,103 @@ def install_development_files(build_dir: Path, prefix: Path, runner: Runner = ru
     runner(["cmake", f"-DCMAKE_INSTALL_PREFIX={prefix}", "-P", str(script)], build_dir)
 
 
+@dataclass(frozen=True)
+class Budget:
+    """How many components build at once (`workers`) and whether their ninjas draw jobs from one shared jobserver
+    (`shared`: the whole build then runs on the host's cores, never more)."""
+    workers: int
+    shared: bool
+
+
+def host_cores() -> int:
+    return len(os.sched_getaffinity(0))
+
+
+def ninja_has_jobserver() -> bool:
+    """ninja 1.13 and later take jobs from a GNU make jobserver in MAKEFLAGS (and a kitware build says so in its version)."""
+    try:
+        text = subprocess.run(["ninja", "--version"], check=True, capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    match = re.match(r"(\d+)\.(\d+)", text)
+    return bool(match) and (int(match.group(1)), int(match.group(2))) >= (1, 13)
+
+
+@contextmanager
+def core_budget(declared: dict[str, components.Component], *, cores: int | None = None,
+                has_jobserver: Callable[[], bool] = ninja_has_jobserver) -> Iterator[Budget]:
+    """Let independent components build concurrently inside ONE core budget.
+
+    The widest set of components that can build together (components.build_order's widest wave) is the most that can
+    help; with a ninja that has a jobserver, a FIFO jobserver holding `cores - workers` tokens is announced in MAKEFLAGS
+    (every ninja also owns one implicit job), so the total number of compile jobs is the host's core count however many
+    components run. Without one (older ninja), or when nothing can run together, components build one after another as
+    before: concurrent ninjas without a shared budget would each take every core. An explicit
+    CMAKE_BUILD_PARALLEL_LEVEL is the core budget, as it is for every build here."""
+    available = cores if cores is not None else int(os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL") or 0) or host_cores()
+    width = max((len(wave) for wave in components.build_order(declared)), default=1)
+    workers = max(1, min(width, available))
+    if workers == 1 or not has_jobserver():
+        yield Budget(1, False)
+        return
+    saved = {name: os.environ.get(name) for name in ("MAKEFLAGS", "MFLAGS", "CMAKE_BUILD_PARALLEL_LEVEL")}
+    with tempfile.TemporaryDirectory(prefix="bc-jobserver-") as directory:
+        fifo = Path(directory) / "jobs"
+        os.mkfifo(fifo)
+        fd = os.open(fifo, os.O_RDWR)   # held open: the pipe lives, and its tokens with it, until the build is over
+        try:
+            os.write(fd, b"+" * (available - workers))
+            os.environ["MAKEFLAGS"] = f" -j{available} --jobserver-auth=fifo:{fifo}"
+            os.environ.pop("MFLAGS", None)
+            os.environ.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)   # a -j to ninja would turn the jobserver off
+            yield Budget(workers, True)
+        finally:
+            os.close(fd)
+            for name, value in saved.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+
+def run_components(declared: dict[str, components.Component], build: Callable[[str, components.Component, bool], None],
+                   budget: Budget) -> None:
+    """Build every component with `build(name, component, shared_jobs)`, a component only after the ones it names in
+    `build.after`, at most `budget.workers` at a time. A failure stops new starts, lets the running builds finish, then
+    raises the first failure. Output lines of a concurrent build carry the component's name."""
+    waiting = dict(sorted(declared.items()))
+    finished: set[str] = set()
+    failure: BaseException | None = None
+
+    def job(name: str, component: components.Component) -> None:
+        token = process.line_prefix.set(f"[{name}] ") if budget.workers > 1 else None
+        try:
+            build(name, component, budget.shared)
+        finally:
+            if token is not None:
+                process.line_prefix.reset(token)
+
+    with ThreadPoolExecutor(max_workers=budget.workers) as pool:
+        running: dict[Future, str] = {}
+        while waiting or running:
+            for name in [n for n, c in waiting.items() if all(a in finished or a not in declared for a in c.build_after)]:
+                if failure is not None or len(running) >= budget.workers:
+                    break
+                running[pool.submit(job, name, waiting.pop(name))] = name
+            if not running:
+                break
+            done, _ = wait(running, return_when=FIRST_COMPLETED)
+            for future in done:
+                name = running.pop(future)
+                error = future.exception()
+                if error is None:
+                    finished.add(name)
+                elif failure is None:
+                    failure = error
+    if failure is not None:
+        raise failure
+
+
 def build_runtime(
     engine: str,
     *,
@@ -216,17 +317,17 @@ def build_runtime(
     else:
         install_development_files(build_dir, prefix, runner)
     serving_edition = _cache_value(build_dir, "BC_SERVING_CONTRACT_VERSION") if engine == engines.RADIANCE else None
-    for name, component in sorted(declared.items()):
+    def build_component(name: str, component: components.Component, shared: bool) -> None:
         component_build = component_build_dir(build_dir, name, component.root)
         if engine == engines.RADIANCE and name == "moe-remote":
             # This component is registered in the engine graph: never configure a
             # second core or consume an unrelated installed ABI package.
-            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe")), source_root)
+            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe"), shared_jobs=shared), source_root)
             built[name] = component.content_digest()
             for output in component.outputs:
                 if not (home / output).is_file():
                     raise RuntimeBundleError(f"component {name} did not produce {output}")
-            continue
+            return
         values = {"engine_source": str(source_root), "targets": ";".join(component.targets)}
         options = {key: value.format(**values) for key, value in component.configure}
         for key, value in launcher_options:
@@ -241,7 +342,7 @@ def build_runtime(
             options["CMAKE_CXX_COMPILER"] = cxx_compiler
         runner(["cmake", "-S", str(component.root), "-B", str(component_build), "-G", "Ninja",
                 *(f"-D{key}={value}" for key, value in sorted(options.items()))], source_root)
-        runner(cmake_build_args(component_build), source_root)
+        runner(cmake_build_args(component_build, shared_jobs=shared), source_root)
         for output in component.outputs:
             # rad_add_plugin emits into the component's runtime home; the
             # serving and worker executables emit into bin/ or helpers/.
@@ -257,6 +358,9 @@ def build_runtime(
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(produced[0], target)
         built[name] = component.content_digest()
+
+    with core_budget(declared) as budget:
+        run_components(declared, build_component, budget)
     return built
 
 

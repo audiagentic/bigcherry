@@ -55,6 +55,9 @@ class Component:
     settings: dict[str, Setting]
     #: CMake cache values for the component's configure; {engine_source} and {targets} are substituted
     configure: tuple[tuple[str, str], ...] = ()
+    #: components whose build must finish before this one starts (component.toml [build] after); the build driver runs
+    #: every other pair concurrently
+    build_after: tuple[str, ...] = ()
     #: CMake targets that build the component's offline tests; the bump gate builds them and runs ctest (MEN10 step f)
     test_targets: tuple[str, ...] = ()
     #: Immutable Radiance upstream/header/ABI coupling declarations.
@@ -158,6 +161,12 @@ def load(root: Path, engine: str) -> Component:
                 or ".." in Path(x.split("::", 1)[0]).parts for x in wire) or len(set(wire)) != len(wire):
             raise ComponentError(f"{path}: coupling.wire-constants must be unique relative-file::symbol = numeric-value entries")
         coupling["wire-constants"] = tuple(wire)
+    build_table = data.get("build", {})
+    if not isinstance(build_table, dict) or set(build_table) - {"configure", "after"}:
+        raise ComponentError(f"{path}: [build] may only declare configure and after")
+    after = build_table.get("after", [])
+    if not isinstance(after, list) or not all(isinstance(v, str) and v and v != name for v in after) or len(set(after)) != len(after):
+        raise ComponentError(f"{path}: build.after must be distinct names of other components")
     return Component(
         name=name,
         engine=engine,
@@ -168,14 +177,39 @@ def load(root: Path, engine: str) -> Component:
         settings=settings,
         test_targets=test_targets,
         coupling=coupling,
-        configure=tuple(sorted((str(k), str(v)) for k, v in (data.get("build", {}).get("configure", {}) or {}).items())),
+        configure=tuple(sorted((str(k), str(v)) for k, v in (build_table.get("configure", {}) or {}).items())),
+        build_after=tuple(after),
     )
 
 
 def load_all(repo_root: Path, engine: str) -> dict[str, Component]:
     """Every component ``engine`` declares, by name."""
     layout = engines.load(repo_root, engine)
-    return {name: load(repo_root / relative, engine) for name, relative in layout.components}
+    declared = {name: load(repo_root / relative, engine) for name, relative in layout.components}
+    for name, component in declared.items():
+        missing = [after for after in component.build_after if after not in declared]
+        if missing:
+            raise ComponentError(f"component {name}: build.after names unknown component(s) {', '.join(missing)}")
+    build_order(declared)   # a cycle fails here, at load, not in the middle of a build
+    return declared
+
+
+def build_order(declared: dict[str, Component]) -> list[list[str]]:
+    """The components in build waves: wave N holds those whose every `after` is in an earlier wave (names sorted, so
+    the result is deterministic). Raises ComponentError on a cycle. A name in `after` that is not in `declared` (a
+    partial selection) is treated as already built."""
+    waves: list[list[str]] = []
+    done: set[str] = set()
+    todo = dict(declared)
+    while todo:
+        ready = sorted(n for n, c in todo.items() if all(a in done or a not in declared for a in c.build_after))
+        if not ready:
+            raise ComponentError("build.after forms a cycle among: " + ", ".join(sorted(todo)))
+        waves.append(ready)
+        done.update(ready)
+        for n in ready:
+            del todo[n]
+    return waves
 
 
 def repin_components(repo_root: Path, engine: str, ref: str) -> list[Path]:

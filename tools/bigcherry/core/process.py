@@ -147,16 +147,22 @@ def _receipt(build_dir: Path, record: dict) -> None:
             pass
 
 
+#: Set by a caller that runs several builds at once: every output line of a streamed build starts with it, so the
+#: interleaved log says which component a line is from.
+line_prefix: ContextVar[str] = ContextVar("bigcherry_build_line_prefix", default="")
+
+
 def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
     """Run argv, passing its output through unchanged while looking for a compiler signal crash.
     Returns (exit code, signal name or "", the failed unit)."""
     crash, unit, current = "", "", ""
+    prefix = line_prefix.get()
     process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     assert process.stdout is not None
     try:
         for raw in process.stdout:
             text = raw.decode("utf-8", errors="replace")
-            sys.stdout.write(text)
+            sys.stdout.write(prefix + text)
             sys.stdout.flush()
             failed = _FAILED_UNIT.match(text)
             if failed:
