@@ -131,11 +131,10 @@ args = []
 
 # Hardware checks (RCS29): `accept` and `pin-bump --accept` run these on the candidate build BEFORE the baseline entries below,
 # on one gfx1100 card (take the gpu lease). Needs BC_MODEL_ROOT. libr3d-bc's own rows are held to their recorded output bytes and to
-# libref (--reference-free); for a live byte compare with libr3, build libr3 from the tag rcs29-libr3-restore into the home and drop the argument.
+# libref (renew the record with --record once a change in bytes is understood).
 [[hardware-check]]
 name = "libr3d-bc-own-rows"
 script = "tools/tests/release/own_rows_output_compare.py"
-args = ["--reference-free"]
 
 # Post-bump hardware acceptance (MEN17): `bigcherry --engine radiance accept --output <dir>` runs each entry's
 # server-comparison config on the lab host and gates the numbers against the stored baselines

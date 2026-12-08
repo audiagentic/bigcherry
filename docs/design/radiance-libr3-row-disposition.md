@@ -1,8 +1,7 @@
 # libr3 row disposition (RCS29)
 
-Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
-`python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
-row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
+A record, not maintained: it was generated while libr3 was being retired (the generator and its checks were removed with the migration;
+they are in the history at the tag `rcs29-libr3-restore`).
 
 libr3 registers 591 rows. Every one is exactly one of: moved (129), planned (0),
 host-pending (0) or dropped (462).
@@ -14,17 +13,16 @@ host-pending (0) or dropped (462).
   The classification is the family's, not the row's: `likely-reuse` (a configuration or model that returns would select it) or `useless` (no served or planned model).
 
 A row is dropped on that evidence only, never on a reading of formats or names: `fixtures/shipped_graph_selections.json` holds every band each graph selects from
-libr3 and `fixtures/shipped_helper_selections.json` what the helpers asked for; `test_libr3_selection_coverage` fails when either names a dropped or uncovered row.
+libr3 and `fixtures/shipped_helper_selections.json` what the helpers asked for.
 
 Graphed: `flashnext-tp2xtx`, `flashnext-tp2xtx-r9700`, `qwen27b-2xtx`, `qwen27b-tp3-long-q4bc`, `qwen27b-tp3-long-q6`, `qwen27b-tp3-long-q6bc`, `qwen27b-tp3-long-q6bc-fp8`, `qwen27b-tp3-long-q8`, `qwen27b-tp3-long-q8-bf16`, `qwen27b-tp3-long-q8-fp8`, `qwen27b-tp3-q6bc`, `qwen27b-tp3-q8`, `qwen27b-tp3-q8-capacity`, `qwen4-tp2-xtx-iq4r`.
 
 ## Restore point
 
-Before libr3 is removed (S14) a tag `rcs29-libr3-restore` is put on the last commit that contains libr3.
-It is created and pushed as a tag at S14, not before. No archive copy is kept in the tree. To bring a dropped row back: check the tag out into a worktree, build its libr3
+The tag `rcs29-libr3-restore` is on the last commit that contains libr3. No archive copy is kept in the tree. To bring a dropped row back: check the tag out into a worktree, build its libr3
 component (`engines/radiance/components/libr3`), find the row by name in the libr4d unit that registers it, and move it
 into libr3d-bc the way the moved rows were moved (class A: the shim and prelude carry it, no source fork; class B only
-for a statement rewrite). Add the row to `EXPECTED_ROWS` and to this table as moved in the same change.
+for a statement rewrite). Add the row to `EXPECTED_ROWS` in the same change.
 
 ## Accepted output differences
 

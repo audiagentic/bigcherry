@@ -17,7 +17,7 @@ from pathlib import Path
 
 from bigcherry.core import paths
 from tools.tests.release import shipped_graph_selections as sel
-from tools.tests.release import test_libr3_selection_coverage as cov
+from tools.tests.release import built_rows as cov
 
 COMPONENT = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
 sys.path.insert(0, str(COMPONENT))
