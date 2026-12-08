@@ -20,7 +20,8 @@ AFTER = '''            so.accepted[i] = acc;
              * This opt-in join is intentionally limited to chain verification. */
             static const bool recall = [] {
                 const char* flag = std::getenv("RADIANCE_CANDIDATE_RECALL");
-                return flag && std::strcmp(flag, "1") == 0;
+                const char* dump = std::getenv("RADIANCE_DUMP_BUF");
+                return flag && std::strcmp(flag, "1") == 0 && dump && *dump;
             }();
             if (recall && !tree) {
                 std::string proposed;
@@ -43,7 +44,8 @@ PROBE_AFTER = '''    /* BC_ENG14_REUSE_DUMP: the existing dump's binary query ro
     const bool trace = (int)log_level() >= (int)Log::Trace;
     static const bool recall = [] {
         const char* flag = std::getenv("RADIANCE_CANDIDATE_RECALL");
-        return flag && std::strcmp(flag, "1") == 0;
+        const char* dump = std::getenv("RADIANCE_DUMP_BUF");
+        return flag && std::strcmp(flag, "1") == 0 && dump && *dump;
     }();
     if (!trace && (!recall || std::strcmp(phase, "query") != 0)) return;
     static const char* const names = std::getenv("RADIANCE_DUMP_BUF");

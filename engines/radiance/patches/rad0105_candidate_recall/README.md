@@ -1,8 +1,9 @@
 # rad0105: opt-in DFlash2 candidate recall (ENG14)
 
 Only `experiment.qwen4-candidate-recall` selects this patch. The production
-source and an ordinary build are unchanged. `RADIANCE_CANDIDATE_RECALL=1`
-activates the probe; absent or any value other than `1` means off.
+source and an ordinary build are unchanged. Both
+`RADIANCE_CANDIDATE_RECALL=1` and a nonempty `RADIANCE_DUMP_BUF`
+request are needed to activate capture; either absent means off.
 
 Radiance already has an on-demand binary buffer dump facility in
 `core/engine_probe.cpp`. This patch reuses its device-to-host copying,
@@ -25,8 +26,9 @@ At most one active sequence and fixed, linear, unshortened DFlash2 should
 be used for the initial binary join. The analyser rejects a missing or
 ambiguous preceding query/proposal; it never guesses missing positions.
 
-When off, no new buffer, copy, synchronization, file, event or log is
-created. One cached flag test in the acceptance path and an early return
+When off (including when no dump buffer is requested), no new buffer,
+copy, synchronization, file, event or log is created. One cached flag
+test in the acceptance path and an early return
 in the existing dump path are the only additions. With capture enabled,
 synchronous per-query binary buffer dumps perturb timing; measure decode
 time in a separate **untraced** run. The captured `df_unary` logits are
