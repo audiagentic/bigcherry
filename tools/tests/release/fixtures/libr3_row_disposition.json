@@ -353,8 +353,8 @@
    "collective-unreached"
   ],
   "ar_twoshot_8rank_exact_host": [
-   "dropped",
-   "collective-unreached"
+   "moved",
+   "moved"
   ],
   "attn_ahead_h256_gqa1_bf16kv": [
    "dropped",

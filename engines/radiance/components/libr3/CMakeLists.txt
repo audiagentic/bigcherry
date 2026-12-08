@@ -54,7 +54,7 @@ file(GLOB r4d_inputs CONFIGURE_DEPENDS ${RADIANCE_SRC}/libr4d/*.hip ${RADIANCE_S
      ${RADIANCE_SRC}/libr4d/*.inc ${RADIANCE_SRC}/libr4d/CMakeLists.txt)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${r4d_inputs})
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/r3_groups.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../shim/r3_groups.cmake)
 r3_read_unit_lines("${RADIANCE_SRC}" unit_lines)
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/exclude.txt excluded REGEX "^r4d_")
 foreach(group IN LISTS R3_KERNEL_GROUPS)
@@ -103,7 +103,7 @@ if(NOT device)
 endif()
 
 # libr3 does not declare the llama.cpp-block (ggml) rows (the DeepSeek units are in exclude.txt); libr2, which includes the same file, sets R3_DECLARE_GGML.
-include(${CMAKE_CURRENT_SOURCE_DIR}/r4d_declaration.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../shim/r4d_declaration.cmake)
 # libr4d's registry exports become r4d_up_*; libr3's own (r3_registry.cpp) take their place
 # Keep libr4d's gfx12-only open hook private to the upstream registry.
 set_source_files_properties(${r4d}/r4d_rows.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -113,7 +113,7 @@ rad_add_plugin(libr3 kernels
   SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r3_registry.cpp
   HIP_SOURCES ${device}
   GPU_TARGETS ${R3_TARGETS}
-  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR})
+  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)
 target_compile_definitions(libr3 PRIVATE R3_TARGETS="${R3_TARGETS}")
 if(R3_NATIVE)
   # The owned all-reduce headers (rad0017) carry libr3's typed wire4 policy and flag sizing under this macro.
@@ -153,7 +153,7 @@ foreach(group IN LISTS R3_KERNEL_GROUPS)
   endforeach()
 endforeach()
 # the wrappers' -cuid from their path in the build tree, so a new build directory does not miss the compiler cache
-include(${CMAKE_CURRENT_SOURCE_DIR}/r3_cuid.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../shim/r3_cuid.cmake)
 r3_build_tree_cuid(libr3 ${device})
 # libr4d builds its device code at C++17 (its own build file says why); the same here
 set_target_properties(libr3 PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
@@ -164,11 +164,11 @@ find_program(R3_NM nm REQUIRED)
 set(stub_src ${CMAKE_CURRENT_BINARY_DIR}/r3_stubs.S)
 set(stub_obj ${CMAKE_CURRENT_BINARY_DIR}/r3_stubs.o)
 add_custom_command(TARGET libr3 PRE_LINK
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/r3_gen_stubs.py ${R3_NM} ${stub_src} $<TARGET_OBJECTS:libr3> ${r4d_simd_objects}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/r3_gen_stubs.py ${R3_NM} ${stub_src} $<TARGET_OBJECTS:libr3> ${r4d_simd_objects}
   COMMAND ${CMAKE_CXX_COMPILER} -c ${stub_src} -o ${stub_obj}
   COMMAND_EXPAND_LISTS VERBATIM)
 target_link_options(libr3 PRIVATE ${stub_obj})
-set_property(TARGET libr3 APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/r3_gen_stubs.py)
+set_property(TARGET libr3 APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../shim/r3_gen_stubs.py)
 
 # radiance's kernel selftest, from the rewritten copy so that it runs on gfx11 cards (rewrites.txt). It dlopens the
 # plugin it is given and carries a host reference for each row, including the MXFP4 GEMMs rad-kbench cannot reach.

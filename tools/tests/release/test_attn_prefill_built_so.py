@@ -161,17 +161,16 @@ class BuiltPlugin(unittest.TestCase):
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
 
     def test_launch_answers_of_the_collective_rows_come_from_the_callbacks(self):
-        """The ten host-mailbox collective rows: collective 1 (the only rows of the plugin that are), concurrent 0 (libr4d's stateful rule), chain 2 for ar_hc_write_host and
+        """The eleven host-mailbox collective rows: collective 1 (the only rows of the plugin that are), concurrent 0 (libr4d's stateful rule), chain 2 for ar_hc_write_host and
         ar_gather_hc_write_host (libr4d's kChainedHostTwins) and 0 for the rest; every other row of the plugin answers collective 0."""
         fx = json.loads((FX_DIR / "libr4d_collective_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "collectives_rows.cpp"))
-        self.assertEqual(len(names), 10)
-        for name in names:
+        self.assertEqual(len(names), 11)
+        for name in names:  # these rows have libr4d's names
             i, _ = self.rows[name]
-            base = name[: -len("_bc")]
-            self.assertEqual(self.lib.rad_kernel_collective(i), 1, name)
-            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
-            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
+            self.assertEqual(self.lib.rad_kernel_collective(i), 1, name)  # libr3's answer; libr4d says 2 (link release) for the two hc_write rows
+            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(name.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if name in fx["chained"] else 0, name)
         for name, (i, _) in self.rows.items():
             if name not in names:
                 self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
@@ -209,7 +208,7 @@ class BuiltPlugin(unittest.TestCase):
         import subprocess
         out = subprocess.run(["nm", "-D", "--defined-only", SO], capture_output=True, text=True, check=True).stdout.split()
         exported = sorted(x for x in out if x.startswith("rad_"))
-        self.assertEqual(len(exported), 11, exported)
+        self.assertEqual(len(exported), 12, exported)  # the plugin ABI, rad_plugin_uses_generic included
         self.assertFalse([x for x in out if x.startswith("r4d_fuse")], "fusion hooks must stay hidden")
         for name in [n for n in attn_gqa8 if "_gq_" in n or "_ghq_" in n]:
             self.assertTrue(self.rows[name][1].replaces, name)

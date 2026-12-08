@@ -65,7 +65,7 @@ coverage and shimmed compilation remain enforced by the full build.
 The build's classifier can enumerate the full upstream inventory, including
 units excluded from libr3, without configuring a HIP project:
 
-    cmake -DR3_GROUP_SOURCE=COMPOSED_SOURCE -DR3_GROUP_OUTPUT=OUTPUT.tsv -P engines/radiance/components/libr3/r3_groups.cmake
+    cmake -DR3_GROUP_SOURCE=COMPOSED_SOURCE -DR3_GROUP_OUTPUT=OUTPUT.tsv -P engines/radiance/shim/r3_groups.cmake
 
 Use the existing discrete harness to resolve a selected build group or named
 unit into configured test routes. From the repository root with BC_WORK_ROOT
