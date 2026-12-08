@@ -19,12 +19,17 @@ RUN set -eux; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         rocm-hip-runtime-dev rocwmma-dev \
-        git cmake ninja-build python3 python3-pip g++-14 gcc-14 ccache zlib1g-dev \
+        git cmake python3 python3-pip g++-14 gcc-14 ccache zlib1g-dev \
         pkg-config libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev; \
     apt-get purge -y --auto-remove curl gnupg; \
+    python3 -m pip install --no-cache-dir --break-system-packages 'ninja>=1.13,<2'; \
+    test "$(printf '%s\n1.13.0\n' "$(ninja --version)" | sort -V | head -1)" = 1.13.0; \
     rm -rf /var/lib/apt/lists/*; \
     test -x /opt/rocm-${ROCM_VERSION}/lib/llvm/bin/clang++; \
     test -e /opt/rocm-${ROCM_VERSION}/lib/libamdhip64.so
+
+# ninja is the PyPI build (>= 1.13), not Ubuntu's: the component build driver (tools/bigcherry/campaign/component_scheduler.py) shares one GNU jobserver
+# between the concurrently building components and needs a ninja that joins it; the apt package is older and the driver then builds serially.
 
 # The SDK is the versioned install, never the /opt/rocm symlink: the build names it through the recipe stack
 # (tools/tests/build/test_rocm_sdk_explicit.py checks this ARG against that stack and the example host).
