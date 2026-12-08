@@ -1,0 +1,121 @@
+"""RCS29 S10: libr4d's fused gate / norm quantiser rows (gate_quant_fp8, gated_quant_fp8, gate_had_quant_*, gated_had_quant_*, rmsnorm_had_quant_iq8r) are served by libr3d-bc from
+libr4d's unit r4d_fused_quant.
+
+Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_fused_quant_rows.json, extracted from the pinned
+libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
+libr4d's concurrent and chain answers; and that the unit carries only the store-counter rewrite."""
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from bigcherry.core import paths
+
+try:
+    from . import libr4d_rows as lr
+except ImportError:  # run as a script (--refresh)
+    sys.path.insert(0, str(Path(__file__).parent))
+    import libr4d_rows as lr
+
+ENGINE = paths.REPO_ROOT / "engines" / "radiance"
+BC = ENGINE / "components" / "libr3d-bc"
+FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_fused_quant_rows.json"
+ROWS = ["gate_had_quant_i8g", "gate_had_quant_iq8r", "gate_quant_fp8", "gated_had_quant_i8g", "gated_had_quant_iq8r", "gated_quant_fp8", "rmsnorm_had_quant_iq8r"]
+ROW_MAP = {n + "_bc": n for n in ROWS}
+HAVE_SRC = lr.R4D.is_file()
+
+
+def extract():
+    src = lr.R4D.read_text(encoding="utf-8")
+    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
+    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
+    return {"rows": rows, "priority_values": prio, **lr.lists(src, ROWS)}
+
+
+class FusedQuantRows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        cls.path = BC / "fused_quant_rows.cpp"
+
+    def test_row_table_matches_libr4d_descriptors_in_every_field(self):
+        owned = lr.owned_rows(self.path)
+        self.assertEqual(len(owned), 7)
+        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+
+    def test_every_field_class_is_checked(self):
+        text = self.path.read_text(encoding="utf-8")
+        mutations = {
+            "operation name": ('"gate_quant_fp8", "quant"', '"gate_quant_fp8_x", "quant"'),
+            "family": ('"gate_quant_fp8", "quant"', '"gate_quant_fp8", "gemm"'),
+            "priority": ("R4D_PRIO_ONLY, k_gate_quant_fp8", "R4D_PRIO_ATTN_DECODE, k_gate_quant_fp8"),
+            "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
+            "constraint count": ('RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had_quant_i8g', 'RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had_quant_i8g'),
+            "constraint value": ('RAD_CDIV("n", 4), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had', 'RAD_CDIV("n", 8), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had'),
+            "constraint group width": ('RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gate_quant_fp8', 'RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gate_quant_fp8'),
+            "constraint kind": ('RAD_CDIV("n", 4)', 'RAD_CEQ("n", 4)'),
+            "constraint dtype": ('RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gate_had_quant_iq8r', 'RAD_CIN("dtype", "f16"),\n};\n\nconst RadConstraint k_gate_had_quant_iq8r'),
+            "declared count": ("(int)(sizeof(k_gate_quant_fp8) / sizeof(k_gate_quant_fp8[0]))", "1"),
+            "string inner whitespace": ("bf16 in, int8 out with an f32 scale per (row, 256 columns) and an optional bf16 out", "bf16 in, int8 out with an f32  scale per (row, 256 columns) and an optional bf16 out"),
+            "launch callback": ("r4d_rad_gate_quant_fp8, nullptr,", "r4d_rad_gated_quant_fp8, nullptr,"),
+            "scratch callback": ("r4d_rad_gate_quant_fp8, nullptr,", "r4d_rad_gate_quant_fp8, r4d_rad_gate_quant_fp8,"),
+            "operand shape": ("r4d_shape_gated_quant_fp8, nullptr, r4d_fuse_gated_quant_fp8", "r4d_shape_gate_quant_fp8, nullptr, r4d_fuse_gated_quant_fp8"),
+            "fusion hook": ("nullptr, r4d_fuse_gate_quant_fp8, 0}", "nullptr, r4d_fuse_gated_quant_fp8, 0}"),
+            "fusion hook dropped": ("nullptr, r4d_fuse_gated_quant_fp8, 0}", "nullptr, nullptr, 0}"),
+            "capabilities": ("r4d_shape_rmsnorm_had_quant_i8g, nullptr, nullptr, 0}", "r4d_shape_rmsnorm_had_quant_i8g, nullptr, nullptr, 1}"),
+        }
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+            for what, (old, new) in mutations.items():
+                self.assertIn(old, text, what)
+                p = Path(td) / "m.cpp"
+                p.write_text(text.replace(old, new, 1), encoding="utf-8")
+                with self.assertRaises(AssertionError, msg=what):
+                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+
+    def test_priority_identifiers_carry_the_fixture_values(self):
+        owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
+        self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
+
+    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
+    def test_fixture_matches_pinned_source(self):
+        want, have = self.fx, extract()
+        if want != have:
+            self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
+
+    def test_concurrent_and_chain_answers_follow_libr4d(self):
+        for n in ROWS:
+            self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 0 for {n}")
+        text = self.path.read_text(encoding="utf-8")
+        owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
+        self.assertEqual(owned, self.fx["chained"])
+        reg = (BC / "registry.cpp").read_text(encoding="utf-8")
+        self.assertIn("bc_fused_quant_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
+        self.assertIn("bc_fused_quant_chain(k)", reg.split("rad_kernel_chain")[1])
+
+    def test_the_unit_carries_exactly_the_store_counter_rewrite(self):
+        """r4d_fused_quant is built as units/fused_quant.hip with ONE block (native/r4d_fused_quant.hip.rw): the all-reduce kernels' gfx12 s_wait_storecnt becomes the gfx11
+        s_waitcnt_vscnt, the same rule as libr3's rewrites.txt for the same line. Nothing else of the unit is edited."""
+        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(cm.count("units/fused_quant.hip"), 1)
+        self.assertIn("fused_quant_rows.cpp", cm)
+        rw = (BC / "native" / "r4d_fused_quant.hip.rw").read_text(encoding="utf-8")
+        body = [l for l in rw.splitlines() if not l.startswith("#")]
+        self.assertEqual(body.count("@@ find 1"), 1)
+        self.assertEqual(body, ["@@ find 1", '    else if (drain == 3) asm volatile("s_wait_storecnt 0x0" ::: "memory");', "@@ replace",
+                                '    else if (drain == 3) asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory");', "@@ end"])
+        libr3 = (paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3" / "rewrites.txt").read_text(encoding="utf-8")
+        self.assertIn('asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")', libr3)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
+        lr.SRC = Path(sys.argv[2])
+        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {FIXTURE}")
+    else:
+        unittest.main()

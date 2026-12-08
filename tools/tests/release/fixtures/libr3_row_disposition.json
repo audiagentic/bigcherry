@@ -9,10 +9,6 @@
    "class": "-",
    "reason": "planned: dense bf16 GEMMs, gdn, qsa_score, prefetch rows a graphed config selects"
   },
-  "S10": {
-   "class": "-",
-   "reason": "planned: fused_quant rows a graphed config selects"
-  },
   "S11": {
    "class": "-",
    "reason": "planned: moe rows a graphed config selects"
@@ -1769,32 +1765,32 @@
    "other-model-media"
   ],
   "gate_had_quant_i8g": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gate_had_quant_iq8r": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gate_quant_fp8": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gated_had_quant_fp8": [
    "dropped",
    "weight-format-variants"
   ],
   "gated_had_quant_i8g": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gated_had_quant_iq8r": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gated_quant_fp8": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gdn_chunk_scan_k128_v128_c64_bf16": [
    "planned",
@@ -2369,8 +2365,8 @@
    "weight-format-variants"
   ],
   "rmsnorm_had_quant_iq8r": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "rmsnorm_quant_fp8": [
    "dropped",
