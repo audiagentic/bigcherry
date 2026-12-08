@@ -156,7 +156,7 @@ def canonical_groups(tree: Path, component: Path) -> dict[str, str]:
     with tempfile.TemporaryDirectory(prefix="r3-group-plan-", dir=work_root()) as tmp:
         manifest = Path(tmp) / "r3_groups.tsv"
         done = subprocess.run(["cmake", f"-DR3_GROUP_SOURCE={tree}", f"-DR3_GROUP_OUTPUT={manifest}",
-                               "-P", str(component / "r3_groups.cmake")],
+                               "-P", str(component.parents[1] / "shim" / "r3_groups.cmake")],
                               capture_output=True, text=True, check=False)
         if done.returncode != 0:
             raise HarnessError(f"group inventory failed: {done.stderr}")

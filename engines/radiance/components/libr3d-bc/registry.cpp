@@ -222,6 +222,9 @@ static const RadKernelSchemaSubset& bc_schemas() {
     return sub;
 }
 extern "C" int rad_kernel_schema_count(void) { return bc_schemas().count; }
+// As libr4d does: this library leaves ops to the generic GPU library (rope, cast, the samplers and the like), so the loader brings
+// one in under a --kernels list that names none. Without this, a list with no libr3 resolves those bands to no kernel.
+extern "C" int rad_plugin_uses_generic(void) { return 1; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < bc_schemas().count ? bc_schemas().items[i] : nullptr; }
 extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows); }

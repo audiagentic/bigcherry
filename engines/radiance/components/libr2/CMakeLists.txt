@@ -1,6 +1,6 @@
 # libr2: radiance's device kernels for RDNA2 (gfx10.3, the RX 6000 series), built from libr4d's own sources.
 #
-# The same method as libr3 (../libr3): libr4d's units are compiled through the compatibility layer r3_compat.h, which is shared. What is
+# The same method as libr3: libr4d's units are compiled through the compatibility layer r3_compat.h, which is shared. What is
 # RDNA2's own is the 16x16x16 tile (r3_mma16.h here: gfx10.3 has no WMMA) and the list of units it builds (units.txt: the ones the remote-MoE
 # helper needs; the units that use integer WMMA or attention do not build for gfx10.3 yet). libr4d's row table is compiled in unchanged
 # and rows whose unit is left out are dropped at load (r2_registry.cpp).
@@ -30,9 +30,9 @@ set(RADIANCE_SRC "" CACHE PATH "radiance source tree (libr4d is read from it)")
 if(NOT EXISTS "${RADIANCE_SRC}/libr4d/CMakeLists.txt")
   message(FATAL_ERROR "libr2: -DRADIANCE_SRC must name a radiance source tree (no ${RADIANCE_SRC}/libr4d)")
 endif()
-set(LIBR3 ${CMAKE_CURRENT_SOURCE_DIR}/../libr3)
+set(SHIM ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)
 
-# libr4d's sources, copied into the build tree with rewrites.txt applied (the rewriter and r3_compat.h are libr3's).
+# libr4d's sources, copied into the build tree with rewrites.txt applied (the shared rewriter; r3_compat.h is in ../../shim).
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(r4d ${CMAKE_CURRENT_BINARY_DIR}/r4d-src)
 execute_process(
@@ -52,7 +52,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   ${native_rules} ${r4d_inputs})
 
 # The unit list and each unit's flags are libr4d's own, read from its build file: `"unit|flags"`. libr2 builds the units in units.txt.
-include(${LIBR3}/r3_groups.cmake)
+include(${SHIM}/r3_groups.cmake)
 r3_read_unit_lines("${RADIANCE_SRC}" unit_lines)
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/units.txt wanted REGEX "^r4d_")
 set(device "")
@@ -80,18 +80,18 @@ list(LENGTH built n_built)
 message(STATUS "libr2: ${n_built} unit(s) built for ${R2_TARGETS}")
 
 set(R3_DECLARE_GGML ON)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../libr3/r4d_declaration.cmake)
+include(${SHIM}/r4d_declaration.cmake)
 # libr4d's registry exports become r4d_up_*; libr2's own (r2_registry.cpp) take their place
 # Keep libr4d's gfx12-only open hook private to the upstream registry.
 set_source_files_properties(${r4d}/r4d_rows.cpp PROPERTIES COMPILE_DEFINITIONS
   "rad_plugin_open=r4d_up_plugin_open;rad_plugin_info=r4d_up_plugin_info;rad_kernel_schema_count=r4d_up_kernel_schema_count;rad_kernel_schema_at=r4d_up_kernel_schema_at;rad_kernel_count=r4d_up_kernel_count;rad_kernel_at=r4d_up_kernel_at;rad_kernel_concurrent=r4d_up_kernel_concurrent;rad_kernel_collective=r4d_up_kernel_collective;rad_kernel_chain=r4d_up_kernel_chain")
 
-# r3_mma16.h is looked up with <>: libr2's directory first, so its tile replaces libr3's WMMA one; r3_compat.h itself is libr3's.
+# r3_mma16.h is looked up with <>: libr2's directory first, so its tile replaces libr3's WMMA one; r3_compat.h itself is the shared one in ../../shim.
 rad_add_plugin(libr2 kernels
   SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r2_registry.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
   HIP_SOURCES ${device} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS ${R2_TARGETS}
-  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${LIBR3} ${RADIANCE_SRC}/kernelcommon)
+  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${SHIM} ${RADIANCE_SRC}/kernelcommon)
 target_compile_definitions(libr2 PRIVATE R2_TARGETS="${R2_TARGETS}")
 if(r4d_have_ggml)
   target_compile_definitions(libr2 PRIVATE R4D_HAVE_GGML=1)
@@ -101,7 +101,7 @@ if(R2_EXPERIMENTAL_I8)
   target_compile_definitions(libr2 PRIVATE R2_EXPERIMENTAL_I8=1)
   target_compile_options(libr2 PRIVATE $<$<COMPILE_LANGUAGE:HIP>:-mno-wavefrontsize64>)
   add_executable(r2_i8_tile_test EXCLUDE_FROM_ALL r2_i8_tile_test.hip)
-  target_include_directories(r2_i8_tile_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${LIBR3})
+  target_include_directories(r2_i8_tile_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SHIM})
   target_compile_definitions(r2_i8_tile_test PRIVATE R2_EXPERIMENTAL_I8=1)
   target_compile_options(r2_i8_tile_test PRIVATE -mno-wavefrontsize64)
   set_target_properties(r2_i8_tile_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON HIP_ARCHITECTURES "gfx1030")
@@ -111,22 +111,22 @@ if(R2_EXPERIMENTAL_I8)
   endif()
 endif()
 # the wrappers' -cuid from their path in the build tree, so a new build directory does not miss the compiler cache
-include(${LIBR3}/r3_cuid.cmake)
+include(${SHIM}/r3_cuid.cmake)
 r3_build_tree_cuid(libr2 ${device})
 # libr4d builds its device code at C++17 (its own build file says why); the same here
 set_target_properties(libr2 PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
 target_link_libraries(libr2 PRIVATE ${CMAKE_DL_LIBS})
 
-# Stubs for the entry points of the units left out, made from what the objects leave undefined (libr3's generator).
+# Stubs for the entry points of the units left out, made from what the objects leave undefined (the shared generator in ../../shim).
 find_program(R2_NM nm REQUIRED)
 set(stub_src ${CMAKE_CURRENT_BINARY_DIR}/r3_stubs.S)
 set(stub_obj ${CMAKE_CURRENT_BINARY_DIR}/r3_stubs.o)
 add_custom_command(TARGET libr2 PRE_LINK
-  COMMAND ${Python3_EXECUTABLE} ${LIBR3}/r3_gen_stubs.py ${R2_NM} ${stub_src} $<TARGET_OBJECTS:libr2> ${r4d_simd_objects}
+  COMMAND ${Python3_EXECUTABLE} ${SHIM}/r3_gen_stubs.py ${R2_NM} ${stub_src} $<TARGET_OBJECTS:libr2> ${r4d_simd_objects}
   COMMAND ${CMAKE_CXX_COMPILER} -c ${stub_src} -o ${stub_obj}
   COMMAND_EXPAND_LISTS VERBATIM)
 target_link_options(libr2 PRIVATE ${stub_obj})
-set_property(TARGET libr2 APPEND PROPERTY LINK_DEPENDS ${LIBR3}/r3_gen_stubs.py)
+set_property(TARGET libr2 APPEND PROPERTY LINK_DEPENDS ${SHIM}/r3_gen_stubs.py)
 
 target_include_directories(libr2 PRIVATE ${RADIANCE_SRC}/abi)
 

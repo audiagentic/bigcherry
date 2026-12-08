@@ -1,5 +1,19 @@
 # Changelog
 
+## [2060.3.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.3.1...bc-radiance-2060.3.2) (2026-12-08)
+
+
+### Fixes
+
+* **libr3d-bc:** a kernel list without libr3 keeps its generic rows (RCS29) ([#2466](https://github.com/audiagentic/bigcherry/issues/2466)) ([a1d55cd](https://github.com/audiagentic/bigcherry/commit/a1d55cdc058bb94cfbaa7497873118c33d1fff43))
+
+## [2060.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.3.0...bc-radiance-2060.3.1) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** libr3d-bc's collective rows match libr4d for mixed-card ranks (RCS29) ([#2475](https://github.com/audiagentic/bigcherry/issues/2475)) ([1547ac7](https://github.com/audiagentic/bigcherry/commit/1547ac739803459b0751f669c4267a15785a92f3))
+
 ## [2060.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.2.1...bc-radiance-2060.3.0) (2026-12-08)
 
 
