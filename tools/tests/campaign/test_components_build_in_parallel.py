@@ -114,20 +114,32 @@ class CoreBudgetTests(unittest.TestCase):
             else:
                 os.environ[k] = v
 
-    def test_without_a_jobserver_ninja_components_build_one_after_another(self):
-        with rb.core_budget(declared(comp("a"), comp("b")), cores=8, has_jobserver=lambda: False) as budget:
+    def test_without_a_jobserver_ninja_components_build_one_after_another_and_say_so(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), \
+                rb.core_budget(declared(comp("a"), comp("b")), cores=8, version=lambda: "1.11.1") as budget:
             self.assertEqual(budget, rb.Budget(1, False))
             self.assertNotIn("MAKEFLAGS", os.environ)
+        self.assertIn("jobserver unavailable, building the 2 components serially: ninja 1.11.1 < 1.13", out.getvalue())
+
+    def test_the_ninja_version_gate(self):
+        self.assertFalse(rb.jobserver_supported(None))
+        self.assertFalse(rb.jobserver_supported("1.12.1"))
+        self.assertTrue(rb.jobserver_supported("1.13.0"))
+        self.assertTrue(rb.jobserver_supported("1.13.2.git.kitware.jobserver-pipe-1"))
+        self.assertTrue(rb.jobserver_supported("2.0.0"))
 
     def test_one_dependency_chain_has_nothing_to_overlap(self):
         d = declared(comp("a"), comp("b", ("a",)))
-        with rb.core_budget(d, cores=8, has_jobserver=lambda: True) as budget:
+        with rb.core_budget(d, cores=8, version=lambda: "1.13.2.git.kitware.jobserver-pipe-1") as budget:
             self.assertEqual(budget, rb.Budget(1, False))
 
     def test_the_jobserver_holds_cores_minus_workers_tokens_and_is_gone_afterwards(self):
         d = declared(*(comp(n) for n in "abcde"))
         os.environ["CMAKE_BUILD_PARALLEL_LEVEL"] = "99"   # a -j to ninja would defeat the jobserver
-        with rb.core_budget(d, cores=8, has_jobserver=lambda: True) as budget:
+        with rb.core_budget(d, cores=8, version=lambda: "1.13.2.git.kitware.jobserver-pipe-1") as budget:
             self.assertEqual(budget, rb.Budget(5, True))
             flags = os.environ["MAKEFLAGS"]
             self.assertIn("--jobserver-auth=fifo:", flags)
@@ -144,7 +156,7 @@ class CoreBudgetTests(unittest.TestCase):
 
     def test_workers_never_exceed_the_cores(self):
         d = declared(*(comp(n) for n in "abcdef"))
-        with rb.core_budget(d, cores=3, has_jobserver=lambda: True) as budget:
+        with rb.core_budget(d, cores=3, version=lambda: "1.13.2.git.kitware.jobserver-pipe-1") as budget:
             self.assertEqual(budget, rb.Budget(3, True))
 
     def test_the_build_command_takes_no_j_when_jobs_are_shared(self):

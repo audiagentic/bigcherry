@@ -181,19 +181,22 @@ def host_cores() -> int:
     return len(os.sched_getaffinity(0))
 
 
-def ninja_has_jobserver() -> bool:
-    """ninja 1.13 and later take jobs from a GNU make jobserver in MAKEFLAGS (and a kitware build says so in its version)."""
+def ninja_version() -> str | None:
     try:
-        text = subprocess.run(["ninja", "--version"], check=True, capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["ninja", "--version"], check=True, capture_output=True, text=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
-        return False
-    match = re.match(r"(\d+)\.(\d+)", text)
+        return None
+
+
+def jobserver_supported(version: str | None) -> bool:
+    """ninja 1.13 and later take jobs from a GNU make jobserver in MAKEFLAGS."""
+    match = re.match(r"(\d+)\.(\d+)", version or "")
     return bool(match) and (int(match.group(1)), int(match.group(2))) >= (1, 13)
 
 
 @contextmanager
 def core_budget(declared: dict[str, components.Component], *, cores: int | None = None,
-                has_jobserver: Callable[[], bool] = ninja_has_jobserver) -> Iterator[Budget]:
+                version: Callable[[], str | None] = ninja_version) -> Iterator[Budget]:
     """Let independent components build concurrently inside ONE core budget.
 
     The widest set of components that can build together (components.build_order's widest wave) is the most that can
@@ -205,7 +208,13 @@ def core_budget(declared: dict[str, components.Component], *, cores: int | None 
     available = cores if cores is not None else int(os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL") or 0) or host_cores()
     width = max((len(wave) for wave in components.build_order(declared)), default=1)
     workers = max(1, min(width, available))
-    if workers == 1 or not has_jobserver():
+    if workers == 1:
+        yield Budget(1, False)
+        return
+    found = version()
+    if not jobserver_supported(found):
+        print(f"bigcherry: jobserver unavailable, building the {len(declared)} components serially: ninja {found or 'not found'} "
+              "< 1.13 (concurrent ninjas without a shared job budget would each take every core)", flush=True)
         yield Budget(1, False)
         return
     saved = {name: os.environ.get(name) for name in ("MAKEFLAGS", "MFLAGS", "CMAKE_BUILD_PARALLEL_LEVEL")}
