@@ -197,6 +197,9 @@ struct Hooks {
     Callback<void(ChildKind kind, const std::string& role, pid_t pid, const std::filesystem::path& log)>
         started;
     Callback<void(pid_t pid)> ended;                     // the step verified this process's exit
+    // The cards (PCI addresses) an engine child, measuring or serving, is about to take: called before it is launched, so
+    // the owner can read their VRAM counters first and wait for them after (Session::card_sys_root).
+    Callback<void(const std::vector<std::string>&)> engine_cards;
     Callback<void(const std::string&)> selected_segment; // journal a unique helper segment before measuring
     // Exactly one manifest-authenticated power admission, after the writer
     // resolves selected cards but before any measuring/serving child starts.
@@ -285,10 +288,14 @@ struct Session {
     bool step_phase_trace = false;
     Timing timing;
     Canary canary;
-    // Cards released before `stop` answers: the owner reads every card's VRAM counter under this root before any child
-    // starts (the baseline) and, once the engine's children are verified gone, waits until the engine's cards are back
-    // to it (vram::await_release: the baseline plus the idle noise observed then; bounded by timing.stop_grace). Empty:
-    // no wait (owner-only fakes). `card_release` is the counter/wait seam the tests drive.
+    // Cards released before `stop` answers. Just before an engine child (measuring or serving) is launched the owner reads
+    // the VRAM counter of each card it takes, once per card and session (the baseline); once every child is verified gone
+    // it waits until each of those cards is back to its baseline (vram::await_release: the baseline plus the idle noise
+    // observed then). Only the cards an engine takes are read, so a card nothing here uses can neither delay nor block a
+    // start. `stop_grace` is a PER-STAGE allowance here, as it is for the children: each child's termination gets it, then
+    // the card release gets it again (the stop client's own wait, 10 min in main.cpp, covers the engine and the helpers of
+    // a tp3 session with room to spare at the 60 s default). Empty root: no wait (owner-only fakes).
+    // `card_release` is the counter/wait seam the tests drive.
     std::filesystem::path card_sys_root;
     vram::Hardware card_release;
     // Optional post-canary runtime guard (MTP replay, live heat and policy).

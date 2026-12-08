@@ -1309,7 +1309,6 @@ class Owner {
                 require_callback(s_.power_hook.apply.invoke("session.power.apply"), "power_hook.apply");
                 event("power_applied");
             }
-            snapshot_cards();
             event("planning");
             Hooks hooks;
             hooks.helper_stop_timeout = s_.timing.stop_grace;
@@ -1323,6 +1322,7 @@ class Owner {
                     throw PlanFailed("planner started a measuring child before durable power admission");
             };
             hooks.ended = [this](pid_t pid) { untrack(pid); };
+            hooks.engine_cards = [this](const std::vector<std::string>& bdfs) { note_engine_cards(bdfs); };
             if (s_.power_hook.begin_manifest) {
                 hooks.admit_power = [this](const fs::path& manifest, const v2::Manifest& typed, v2::PlanUse use) -> v2::Status {
                     if (power_attempted_)
@@ -1707,7 +1707,7 @@ class Owner {
     std::vector<int> stop_clients_;
     std::vector<Child> children_;
     EngineStart plan_;
-    vram::Baseline cards_baseline_;   // see snapshot_cards()
+    vram::Baseline cards_baseline_;   // see note_engine_cards()
     // The quality engine verifies the parent's retained sealed admission after exec.
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
@@ -1953,38 +1953,36 @@ class Owner {
         }
     }
 
-    // Every card's VRAM counter before this start's first child: what "released" means for this start. A previous
-    // session's release still in flight makes the baseline high and the wait shorter, never longer; each start
-    // (a measure-again restart is another owner) takes its own.
-    void snapshot_cards() {
+    // The cards an engine child is about to take, read BEFORE it launches: their VRAM counters are what "released" means
+    // for this session. A card is read once (the earliest reading stays), by the first engine that names it. A counter that
+    // cannot be read refuses the launch, naming the card. A baseline taken while an earlier release was still in flight is
+    // high, which weakens the guarantee (the wait ends at a level that still holds some of that release) as well as
+    // shortening it; a measure-again restart is another owner and starts over.
+    void note_engine_cards(const std::vector<std::string>& bdfs) {
         if (s_.card_sys_root.empty())
             return;
-        std::vector<std::string> bdfs;
-        const Json facts = detect(s_.card_sys_root);   // kept alive for the loop
-        for (const auto& gpu : facts.at("gpus"))
-            bdfs.push_back(gpu.at("bdf").get<std::string>());
-        cards_baseline_ = vram::snapshot(bdfs, s_.card_sys_root, s_.card_release);
+        std::vector<std::string> fresh;
+        for (const auto& bdf : bdfs)
+            if (!cards_baseline_.count(bdf) && std::find(fresh.begin(), fresh.end(), bdf) == fresh.end())
+                fresh.push_back(bdf);
+        if (fresh.empty())
+            return;
+        try {
+            for (auto& entry : vram::snapshot(fresh, s_.card_sys_root, s_.card_release))
+                cards_baseline_.insert(std::move(entry));
+        } catch (const vram::Refused& e) {
+            throw PlanFailed(e.what());
+        }
     }
 
-    // After every child is verified gone: `stop` is answered only once the engine's cards gave their VRAM back, so the
-    // next start reads them free. The bound is the stop's own (timing.stop_grace); a card that does not come back is a
-    // failure of this stop, with the numbers, and never a reason to keep power changed or the record open.
+    // After every child is verified gone: `stop` is answered only once the engine's cards gave their VRAM back, so the next
+    // start reads them free. A card that does not come back within stop_grace fails this stop with the numbers; power is
+    // restored and the terminal record written all the same (the processes are gone).
     void await_engine_cards(std::vector<std::string>& failures) {
         if (s_.card_sys_root.empty() || cards_baseline_.empty())
             return;
-        const auto manifest = plan_.admitted_manifest();
-        if (!manifest)
-            return; // no plan reached the engine: only measuring helpers ran, each released its own cards
-        vram::Baseline engine_cards;
-        for (const auto& bdf : manifest.value().spec.processes.engine.device.gpus) {
-            const auto it = cards_baseline_.find(bdf);
-            if (it != cards_baseline_.end())
-                engine_cards.emplace(*it);
-        }
-        if (engine_cards.empty())
-            return;
         try {
-            vram::await_release(engine_cards, s_.card_sys_root, s_.timing.stop_grace, s_.card_release, "engine");
+            vram::await_release(cards_baseline_, s_.card_sys_root, s_.timing.stop_grace, s_.card_release, "engine");
             event("cards_released");
         } catch (const vram::Refused& e) {
             failures.push_back(std::string("the engine's cards did not release their VRAM: ") + e.what());
@@ -2256,6 +2254,7 @@ class Owner {
                                              "--bc-admission-fd", std::to_string(plan_.admission->descriptor())})
             throw PlanFailed("native serving: launch does not match the admitted native YAML and admission");
         native_launch->root.require_matches(native->identity.resolution_root);
+        note_engine_cards(manifest.value().spec.processes.engine.device.gpus);
         EngineInputs inputs{plan_.config, plan_.admission};
         if (quality) {
             // A KL run: the same engine and YAML, its own admission naming the run's files.
@@ -3985,6 +3984,10 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         std::vector<std::string> measuring_argv = engine_argv(absolute_engine, measuring_inputs);
         measuring_argv.insert(measuring_argv.end(),
                               {"--plan-memory", plan_path.string(), "--plan-memory-ranks", ranks_path.string()});
+        if (hooks.engine_cards)
+            require_callback(hooks.engine_cards.invoke("session.hooks.engine_cards",
+                                                       verified.parsed.spec.processes.engine.device.gpus),
+                             "measuring engine cards");
         const pid_t measuring_pid = spawn(
             measuring_argv,
             launch.environment, measurement_log,
