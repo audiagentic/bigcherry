@@ -228,9 +228,18 @@ v2::Status check_replay_live_room(const v2::Manifest& m, const Json& fresh, cons
         if (!now || !now->contains("vram_available_mib") || !now->at("vram_available_mib").is_number_integer())
             return no_room("replay.live.vram", "missing live rank VRAM: " + engine[i]);
         const int64_t available = now->at("vram_available_mib").get<int64_t>();
-        if (available < 0 || available > MaxBytes / MiB || cards[i].free < 0 || available * MiB < cards[i].free)
+        if (available < 0 || available > MaxBytes / MiB || cards[i].free < 0 || available * MiB < cards[i].free) {
+            // The numbers behind the refusal: the live figure is the facts snapshot of this check (sysfs mem_info_vram_total minus
+            // mem_info_vram_used, read when bc-serve detected the host for this start), the stored one the plan's measured per-rank free.
+            const auto field = [&](const char* key) {
+                return now->contains(key) && (*now)[key].is_number_integer() ? std::to_string((*now)[key].get<int64_t>()) : std::string("?");
+            };
             return no_room("replay.live.vram",
-                           "rank " + std::to_string(i) + " has less claimable VRAM than measured");
+                           "rank " + std::to_string(i) + " (" + engine[i] + ") has less claimable VRAM than measured: live " +
+                               std::to_string(available) + " MiB (total " + field("vram_total_mib") + ", used " +
+                               field("vram_used_mib") + " in this start's host snapshot) against stored " +
+                               std::to_string(cards[i].free / MiB) + " MiB (" + std::to_string(cards[i].free) + " bytes)");
+        }
     }
     if (!m.spec.plan.resource_inputs ||
         m.spec.plan.resource_inputs->helper_footprints.size() != m.spec.processes.helpers.size())

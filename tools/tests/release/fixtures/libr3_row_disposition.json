@@ -613,8 +613,8 @@
    "attn-paged-unselected"
   ],
   "attn_decode_gq_h256_gqa12_fp8kv": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "attn_decode_gq_h256_gqa12_fp8v4": [
    "dropped",
@@ -789,8 +789,8 @@
    "attn-paged-unselected"
   ],
   "attn_decode_h256_gqa12_fp8kv": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "attn_decode_h256_gqa12_fp8v4": [
    "dropped",
@@ -1081,8 +1081,8 @@
    "attn-paged-unselected"
   ],
   "attn_prefill_h256_gqa12_fp8kv": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "attn_prefill_h256_gqa12_fp8v4": [
    "dropped",
@@ -1561,8 +1561,8 @@
    "other-model-media"
   ],
   "attn_vit_h72_bf16": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "attn_vsa_h128_bf16": [
    "dropped",
@@ -1981,12 +1981,12 @@
    "moved"
   ],
   "had_quant_act_i8g": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "had_quant_act_iq8r": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "hc_enter_bf16": [
    "planned",
@@ -2353,8 +2353,8 @@
    "weight-format-variants"
   ],
   "quant_act_i8g": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "quant_cols_fp8_bf16": [
    "dropped",

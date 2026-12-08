@@ -21,7 +21,7 @@ REF = os.environ.get("BC_REFERENCE_SO")  # a built libr3.so (or libr4d) of the s
 FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
-TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp"]
+TABLES = ["i8a8_rows.cpp", "fp8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp"]
 
 
 def source_null_pattern(path):
@@ -104,10 +104,34 @@ class BuiltPlugin(unittest.TestCase):
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
         self.assertEqual(sorted(n for n in names if self.lib.rad_kernel_chain(self.rows[n][0])), sorted(n + "_bc" for n in fx["chained"]))
 
+    def test_launch_answers_of_the_gqa12_rows_come_from_the_callbacks(self):
+        fx = json.loads((FX_DIR / "libr4d_attn_gqa12_rows.json").read_text(encoding="utf-8"))
+        names = list(source_null_pattern(BC / "attn_gqa12_rows.cpp"))
+        self.assertEqual(len(names), 3)
+        for name in names:
+            i, _ = self.rows[name]
+            base = name[: -len("_bc")]
+            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
+            self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
+        self.assertEqual(sorted(n for n in names if self.lib.rad_kernel_chain(self.rows[n][0])), sorted(n + "_bc" for n in fx["chained"]))
+
+    def test_launch_answers_of_the_quant_vit_rows_come_from_the_callbacks(self):
+        fx = json.loads((FX_DIR / "libr4d_quant_vit_rows.json").read_text(encoding="utf-8"))
+        names = list(source_null_pattern(BC / "quant_vit_rows.cpp"))
+        self.assertEqual(len(names), 4)
+        for name in names:
+            i, _ = self.rows[name]
+            base = name[: -len("_bc")]
+            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(base.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
+            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
+            self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
+
     def test_registered_priorities_are_the_fixture_numbers(self):
         """The integer priority each row carries in the built plugin (not its identifier) equals the pinned libr4d value."""
         for fxname, table in (("libr4d_attn_prefill_rows.json", "attn_prefill_rows.cpp"), ("libr4d_attn_gqa8_bs4_rows.json", "attn_gqa8_bs4_rows.cpp"),
-                              ("libr4d_attn_decode_rows.json", "attn_decode_rows.cpp")):
+                              ("libr4d_attn_decode_rows.json", "attn_decode_rows.cpp"), ("libr4d_attn_gqa12_rows.json", "attn_gqa12_rows.cpp"),
+                              ("libr4d_quant_vit_rows.json", "quant_vit_rows.cpp")):
             fx = json.loads((FX_DIR / fxname).read_text(encoding="utf-8"))
             for name in source_null_pattern(BC / table):
                 want = fx["priority_values"][fx["rows"][name[: -len("_bc")]]["priority"]]
@@ -145,8 +169,8 @@ class BuiltPlugin(unittest.TestCase):
             getattr(ref, f).restype = ctypes.c_int
             getattr(ref, f).argtypes = [ctypes.c_int]
         refrows = {ref.rad_kernel_at(i)[0].name.decode(): i for i in range(ref.rad_kernel_count())}
-        moved = [n for t in ("attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp") for n in source_null_pattern(BC / t)]
-        self.assertEqual(len(moved), 56)
+        moved = [n for t in ("attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp") for n in source_null_pattern(BC / t)]
+        self.assertEqual(len(moved), 63)
         missing = [n for n in moved if n[: -len("_bc")] not in refrows]
         self.assertEqual(missing, [], "moved rows the reference registry does not have (wrong library, or a renamed row)")
         for name in moved:

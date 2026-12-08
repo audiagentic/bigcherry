@@ -4,7 +4,7 @@ Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
 `python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
 row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
 
-libr3 registers 591 rows. Every one is exactly one of: moved (73), planned (38),
+libr3 registers 591 rows. Every one is exactly one of: moved (80), planned (31),
 host-pending (7) or dropped (473).
 
 - **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.
@@ -32,13 +32,13 @@ host collective row a graphed config selects; moves with the collectives slice. 
 
 ## moved: moved
 
-moved into libr3d-bc (its twin is a libr3d-bc row). 73 rows.
+moved into libr3d-bc (its twin is a libr3d-bc row). 80 rows.
 
 ## planned: S08e
 
-planned: attention gqa12, vit_h72, quant_act, model_bf16, kv_store, qk_norm_rope rows a graphed config selects. 10 rows.
+planned: attention gqa12, vit_h72, quant_act, model_bf16, kv_store, qk_norm_rope rows a graphed config selects. 3 rows.
 
-`attn_decode_gq_h256_gqa12_fp8kv`, `attn_decode_h256_gqa12_fp8kv`, `attn_prefill_h256_gqa12_fp8kv`, `attn_vit_h72_bf16`, `had_quant_act_i8g`, `had_quant_act_iq8r`, `kv_store_fp8`, `kv_store_page16_b16i8`, `qk_norm_rope_gate_kv_store_page16_b16i8`, `quant_act_i8g`
+`kv_store_fp8`, `kv_store_page16_b16i8`, `qk_norm_rope_gate_kv_store_page16_b16i8`
 
 ## planned: S09
 

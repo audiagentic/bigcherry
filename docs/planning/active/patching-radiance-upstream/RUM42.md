@@ -54,7 +54,11 @@ native/r4d_moe.hip.rw, native/r4d_attn_paged_h256_gqa6.hip.rw, the attention acc
 
 ## Notes
 
+RUM37 exit (2026-12-08): rad0002 now skips the remote-MoE ticket setter for an encoder pass by reading b->enc in its own ctx.cpp/engine.cpp edits (the bridge infers 'outside a scheduler parent' from the batch). Permanent form: the engine declares the execution scope of every pass to the extension (scheduler parent / encoder pass outside a parent / child pass of a parent), the engine classifies, the helper plugin owns the policy; a core-side 'encoder pass needs no admission' marker, so the bridge needs no inference from b->enc. Also the permanent exit for the libr3 row-subset idea: an upstream row-subset mechanism.
 
+
+
+Exit candidate (from the #2410 review): the stored-plan key now carries every option the native YAML states as the YAML reader's own source text (lexical: 0.5 vs 0.50 or 1k vs 1024 re-measure once, accepted as conservative). The permanent fix is an upstream typed canonical option value (the engine reports each stated option parsed and canonicalised); then the key needs no lexical caveat.
 
 ## Change Log
 
@@ -62,3 +66,5 @@ native/r4d_moe.hip.rw, native/r4d_attn_paged_h256_gqa6.hip.rw, the attention acc
 - 2026-12-07T13:05:52.896064+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-07T14:29:58.148231+00:00 (updated-by): Updated: section:steps
 - 2026-12-07T14:30:06.223086+00:00 (updated-by): Updated: section:acceptance_criteria
+- 2026-12-07T18:56:43.039837+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T23:10:50.343417+00:00 (updated-by): Updated: section:notes

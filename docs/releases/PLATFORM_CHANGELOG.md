@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.48.8](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.7...bc-platform-2.48.8) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** key the stored plan on every native YAML option the engine states ([#2410](https://github.com/audiagentic/bigcherry/issues/2410)) ([d077270](https://github.com/audiagentic/bigcherry/commit/d077270f9e0b400d95441e46794efe2344ad6e73))
+
+## [2.48.7](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.6...bc-platform-2.48.7) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** an encoder pass needs no remote-MoE admission ticket ([#2400](https://github.com/audiagentic/bigcherry/issues/2400)) ([451ef46](https://github.com/audiagentic/bigcherry/commit/451ef46389148a6572b0ac53ae2c5e3d42e958b1))
+
+## [2.48.6](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.5...bc-platform-2.48.6) (2026-12-07)
+
+
+### Fixes
+
+* **radiance:** enforce libr3d-bc registry parity in component CI ([#2397](https://github.com/audiagentic/bigcherry/issues/2397)) ([4847759](https://github.com/audiagentic/bigcherry/commit/48477599b45b571709067d617678fae51c602d6a))
+
 ## [2.48.5](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.4...bc-platform-2.48.5) (2026-12-07)
 
 

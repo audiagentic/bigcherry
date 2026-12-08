@@ -329,14 +329,55 @@ def lists(src, rows):
 _BC_CHAIN_CACHE = {}
 
 
+def parse_bc_chain(text, expected=True):
+    """The names of the `kBcChained[] = { ... };` array in preprocessed text. Each comma-separated entry must be EXACTLY one or more adjacent string literals, which C joins
+    ("attn_decode_" "h256_gqa12" "_fp8kv" is one name); anything else in an entry (an identifier, a conditional, a call, a concatenation operator) is refused rather than guessed
+    at. An absent array is an error when `expected` (the patched source carries bc_kv_rows.h), an empty set otherwise."""
+    m = re.search(r"kBcChained\[\]\s*=\s*\{", text)
+    if not m:
+        assert not expected, "kBcChained[] is absent from the preprocessed source although the BigCherry KV registry is present"
+        return set()
+    body, _ = _balanced(text, m.end() - 1)
+    names = set()
+    # split on commas outside literals
+    entries, cur, i, inlit = [], "", 0, False
+    while i < len(body):
+        c = body[i]
+        if inlit:
+            cur += c
+            if c == "\\":
+                cur += body[i + 1]
+                i += 1
+            elif c == '"':
+                inlit = False
+        elif c == '"':
+            inlit = True
+            cur += c
+        elif c == ",":
+            entries.append(cur)
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    entries.append(cur)
+    for at, entry in enumerate(entries):
+        if not entry.strip():
+            if at == len(entries) - 1:
+                continue   # a trailing comma
+            raise AssertionError("kBcChained has an empty entry before its end (a doubled or leading comma)")
+        if not re.fullmatch(r'\s*(?:"[A-Za-z0-9_]*"\s*)+', entry):
+            raise AssertionError("kBcChained entry is not adjacent string literals: " + repr(entry.strip()[:120]))
+        names.add("".join(re.findall(r'"([A-Za-z0-9_]*)"', entry)))
+    return names
+
+
 def bc_chained_names():
     """The rows BigCherry's own KV registry (bc_kv_rows.h, BC_KV_CHAIN) adds to libr4d's chain list in the pinned patched source: rad_kernel_chain answers 2 for them before the
-    base list is asked. Read from the preprocessed r4d_rows.cpp, so the macro-generated names are expanded."""
+    base list is asked. Read from the preprocessed r4d_rows.cpp, so the macro-generated names are expanded (parse_bc_chain)."""
     key = str(R4D)
     if key not in _BC_CHAIN_CACHE:
         text = preprocess(R4D, r4d_include_dirs(SRC))
-        m = re.search(r"kBcChained\[\]\s*=\s*\{(.*?)\}\s*;", text, re.S)
-        _BC_CHAIN_CACHE[key] = set(re.findall(r'"([A-Za-z0-9_]+)"', m.group(1))) if m else set()
+        _BC_CHAIN_CACHE[key] = parse_bc_chain(text, expected=(R4D.parent / "bc_kv_rows.h").is_file())
     return _BC_CHAIN_CACHE[key]
 
 

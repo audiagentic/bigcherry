@@ -1,0 +1,28 @@
+[
+ {
+  "step": "start",
+  "rc": 0,
+  "tail": "76a9ef6a21d4bdf309a65a2541574b750bd6a1b02d7f682d7f7.9e8e4207-d99b-4231-ae55-fcd4bd11ee1f/manifest-native-9e8e4207-d99b-4231-ae55-fcd4bd11ee1f.json\nkv capacity: rank 0 (card 0): 393304 tokens in 3.39 GiB of KV cache\nkv capacity: rank 1 (card 1): 393304 tokens in 3.39 GiB of KV cache\nkv capacity: 393304 tokens in all, 6.00 sessions of --max-model-len 65536; one session is limited to --max-model-len\n",
+  "t": 1796674493.2
+ },
+ {
+  "step": "image",
+  "index": 0,
+  "http": 500,
+  "verdict": "refused",
+  "sec": 0.02,
+  "text": "HTTP 500: the engine failed this request: the engine stopped on an error and is not serving (called in the wrong phase)",
+  "t": 1796674493.2
+ },
+ {
+  "step": "status",
+  "out": "   \"room_gate_authored\": false\n      },\n      \"snapshot_sha256\": \"459bbf967a37eff60757c1db494054cbe2869b91153399ea2995edcaae326596\"\n    },\n    \"plan_measurement_attempt\": \"9e8e4207-d99b-4231-ae55-fcd4bd11ee1f\",\n    \"replay\": true,\n    \"source\": \"<scratch>/ctl-fn/cfg/flashnext-tp2xtx-r9700.yaml\"\n  },\n  \"started_at\": \"2026-12-07T20:12:43Z\",\n  \"state\": \"running\"\n}\n",
+  "t": 1796674493.2
+ },
+ {
+  "step": "stop",
+  "rc": 0,
+  "tail": "stopped\n",
+  "t": 1796674493.8
+ }
+]

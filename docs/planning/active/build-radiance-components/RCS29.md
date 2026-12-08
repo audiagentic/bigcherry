@@ -119,6 +119,8 @@ Owner decision 2026-12-08 (dropped rows, no regression): unreached libr3 rows ma
 
 Updated order: CI slice (#2397) -> S08e -> S09 -> S10 -> S11 -> S12 -> collectives -> S13 (audit + rehearsal) -> S14 (tag, atomic removal). Record of the dropped G1 generator: GPT design review req_main_6a45733678ad judged a generator for the row tables worthwhile only at larger volume; it was not built (checked-in tables with the mutation-tested helper stay); revive it if the volume returns. Lesson: the real chain answer is kChained plus the BigCherry KV registry's kBcChained (bc_kv_rows.h BC_KV_CHAIN), found by the reference compare.
 
+S08e part 1 (gqa12 fp8kv rows, docs/evidence/2026-12-08-rcs29-attn-gqa12): reach finding for S13: the only shipped config listing libr3d-bc is qwen4-tp2-xtx-iq4r (gqa8); every Flash-Next config lists libr4d or libr3 without libr3d-bc, so the moved gqa12 rows are not live anywhere today. When a Flash-Next config gains libr3d-bc (S13 rehearsal/cutover) it must be served with these rows and compared. The device-assembly identity of a moved unit is a lab-qualified claim at one pin (tools/lab/radiance/unit_asm_compare.py), re-run after a pin change that touches the unit, the shim or the compiler; it is not a CI guarantee.
+
 ## Change Log
 
 - 2026-11-30T04:22:54.499538+00:00 (created-by): Created by agent
@@ -139,3 +141,4 @@ Updated order: CI slice (#2397) -> S08e -> S09 -> S10 -> S11 -> S12 -> collectiv
 - 2026-12-07T13:06:07.265196+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T14:30:24.827183+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T19:31:00.854882+00:00 (updated-by): Updated: section:notes
+- 2026-12-07T20:58:35.334070+00:00 (updated-by): Updated: section:notes

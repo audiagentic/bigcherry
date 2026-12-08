@@ -57,7 +57,7 @@ Json inspect(const std::string& yaml) {
     ::close(fd);
     require(status && *status == 0, "matched native inspector refused YAML");
     const Json report = Json::parse(captured.str());
-    require(report.at("protocol") == "bigcherry.native-fleet-inspect/v3", "inspector protocol changed");
+    require(report.at("protocol") == "bigcherry.native-fleet-inspect/v4", "inspector protocol changed");
     return report.at("engine");
 }
 

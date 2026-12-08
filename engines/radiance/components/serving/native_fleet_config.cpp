@@ -212,8 +212,35 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
             return cfg.given.contains(key) ? nlohmann::json(value) : nlohmann::json(nullptr);
         };
 
+        // Every option the authored YAML states, as the flag list the engine's own YAML reader built for this model
+        // (fleet ModelEntry::args: each scalar keeps its source text, keys in a fixed order, so no display formatter
+        // sits between the file and the stored-plan key). A repeatable flag keeps every occurrence in order.
+        nlohmann::json options = nlohmann::json::object();
+        {
+            size_t n_flags = 0;
+            const rad::ConfigFlag* flags = rad::config_flags(&n_flags);
+            const auto takes_value = [&](const std::string& flag) {
+                for (size_t i = 0; i < n_flags; ++i)
+                    if (flag == flags[i].name) return flags[i].arg != nullptr;
+                throw std::runtime_error("inspector: the engine's own YAML reader produced the unknown flag " + flag);
+            };
+            const auto& args = fleet.models.front().args;
+            for (size_t i = 0; i < args.size(); ++i) {
+                const std::string& flag = args[i];
+                std::string value;
+                if (takes_value(flag)) {
+                    if (i + 1 >= args.size())
+                        throw std::runtime_error("inspector: flag " + flag + " has no value in the parsed flag list");
+                    value = args[++i];
+                }
+                auto& slot = options[flag];
+                if (slot.is_null()) slot = nlohmann::json::array();
+                slot.push_back(value);
+            }
+        }
+
         nlohmann::json report = {
-            {"protocol", "bigcherry.native-fleet-inspect/v3"},
+            {"protocol", "bigcherry.native-fleet-inspect/v4"},
             {"snapshot", {{"sha256", managed.snapshot().sha256()},
                            {"resolution_root", managed.snapshot().resolution_root()}}},
             {"engine", {{"abi_version", RAD_ABI_VERSION},
@@ -228,6 +255,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                          {"rank_devices", cfg.rank_devices},
                          {"max_context", cfg.max_ctx},
                          {"max_sequences", cfg.max_seqs},
+                         {"options", std::move(options)},
                          {"x_bigcherry", x_bigcherry_subtree(managed.snapshot().yaml_utf8())},
                          {"power_profiles", power_profiles},
                          // The tuning options the authored YAML states, as values the strict reader parsed (null: absent).

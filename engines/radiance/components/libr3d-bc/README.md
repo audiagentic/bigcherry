@@ -29,6 +29,10 @@ byte-identical to libr3's. The same rules still sit in libr3, which keeps servin
 with libr4d's text unchanged: no rewrite block, only the shim (`bc_gfx11_fp8.h` widens E4M3 codes to bf16 for the bf16 WMMA). Its device
 code is byte-identical to libr3's build of the same unit.
 
+`attn_{prefill,decode,decode_gq}_h256_gqa12_fp8kv_bc` (`attn_gqa12_rows.cpp`) serve libr4d's `r4d_attn_paged_h256_gqa12` unit (`units/attn12.hip`) unchanged through the shim: Flash-Next's page-4 E4M3 cache rows (RCS29 S08e).
+
+`attn_vit_h72_bf16_bc`, `quant_act_i8g_bc`, `had_quant_act_i8g_bc` and `had_quant_act_iq8r_bc` (`quant_vit_rows.cpp`) serve libr4d's `r4d_attn_vit_h72_bf16` and `r4d_quant_act_fp8` units (`units/vit.hip`, `units/quant_act.hip`) unchanged through the shim (RCS29 S08e part 2).
+
 `moe_gemm_iqr_bc` / `moe_gemm_iqr_mod4_bc` serve libr4d's `r4d_moe_iqr` unit unchanged (`moe_iqr_rows.cpp`, `moe_iqr.hip`). The unit calls
 four run-map helpers that libr4d defines inside its MoE unit `r4d_moe.hip`, which is built here too (`units/moe.hip`).
 
