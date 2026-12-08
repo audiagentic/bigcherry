@@ -162,6 +162,10 @@ needs = []
 description = "Opt-in Qwen4 whole routed experts; integrated device qualification pending."
 patches = ["rad0101_qwen4_whole_expert_split"]
 
+[experiment.qwen4-whole-expert-device-tables]
+description = "Opt-in composition of Qwen4 whole-expert split and device-owned weight tables; no integrated serving qualification."
+patches = ["rad0101_qwen4_whole_expert_split", "rad0102_native_device_weight_tables"]
+
 [experiment.native-device-weight-tables]
 description = "Opt-in native helper pointer-table ownership prerequisite; caller qualification remains separate."
 patches = ["rad0102_native_device_weight_tables"]

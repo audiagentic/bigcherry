@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.52.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.51.1...bc-platform-2.52.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** staged inputs for the managed Qwen4 d3 baseline (ENG11) ([#2481](https://github.com/audiagentic/bigcherry/issues/2481)) ([fe21865](https://github.com/audiagentic/bigcherry/commit/fe21865df348ceccecaf63177fbc674092465ea8))
+
 ## [2.51.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.51.0...bc-platform-2.51.1) (2026-12-08)
 
 

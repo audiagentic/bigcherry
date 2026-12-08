@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_122644_made-qwen4-experimental-compar_1631",
+  "files": [
+    "tools/lab/radiance/qwen4-multigpu/prepare_arms.py",
+    "tools/tests/lab/test_qwen4_whole_expert_arms.py",
+    "docs/evidence/2026-12-08-qwen4-managed-baseline/REPRODUCE.md",
+    "docs/evidence/2026-12-08-qwen4-managed-baseline/README.md",
+    "docs/planning/active/tuning-radiance-engine/ENG11.md"
+  ],
+  "plan-item-ids": [
+    "ENG11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extended existing Qwen4 2x2 experimental arm generation with explicit measured native helper small-row, histogram-off and expected heat SHA256 preflight checks while preserving default generation. Test both exact measured-input output and negative mismatched heat/invalid rows. Document independent heat identity and limits; all 16 focused offline tests and managed composition syntax gates passed. No runtime change or GPU assertion.",
+  "timestamp-utc": "2026-12-08T12:26:44.737460Z",
+  "user-summary-candidate": "Made Qwen4 experimental comparison configurations fail closed on mismatched measured heat and preserve helper settings."
+}
