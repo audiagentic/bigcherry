@@ -25,10 +25,7 @@ class RadianceComponentTests(unittest.TestCase):
                 read.discard("BC_WORK_ROOT")
             # Engine-side R3_* switches in S1 are no longer component settings.
             # Every manifest-bound component setting is typed.
-            moved = {
-                s.name for s in component.settings.values()
-                if s.manifest and not s.manifest.startswith("/spec/processes/engine/kernels/")
-            }
+            moved = {s.name for s in component.settings.values() if s.manifest}
             self.assertEqual(read, set(component.settings) - HARNESS_ONLY - moved, name)
             self.assertEqual(read & moved, set(), f"{name}: a setting that became a manifest field is still read from the environment")
 
@@ -59,23 +56,23 @@ class RadianceComponentTests(unittest.TestCase):
         self.assertEqual(components.load_all(paths.REPO_ROOT, engines.LLAMACPP), {})
 
 
-class Libr3ComponentTests(unittest.TestCase):
-    """libr3's own declaration; goes with libr3 (RCS29 S14)."""
+class Libr3dBcComponentTests(unittest.TestCase):
+    """libr3d-bc's declaration: the switches it, or the patched libr4d units it builds, still read."""
 
     def setUp(self):
-        self.libr3 = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr3"]
+        self.component = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr3d-bc"]
 
     def test_declaration(self):
-        self.assertEqual(self.libr3.engine, "radiance")
-        self.assertEqual(self.libr3.targets, ("gfx1100",))
+        self.assertEqual(self.component.engine, "radiance")
+        self.assertEqual(self.component.targets, ("gfx1100",))
         recipes = config.load(engines.load(paths.REPO_ROOT, engines.RADIANCE).recipes_path(paths.REPO_ROOT))
-        self.assertEqual(self.libr3.built_against, recipes.pinned)
+        self.assertEqual(self.component.built_against, recipes.pinned)
 
     def test_engine_kernel_switches_are_manifest_owned(self):
-        production = {s.name for s in self.libr3.settings.values() if s.status == "production"}
+        production = {s.name for s in self.component.settings.values() if s.status == "production"}
         self.assertEqual(production, set())
         for name in ("R3_ATTN_NATIVE", "R3_MOE_FP16", "R3_MOE_AHALF"):
-            self.assertNotIn(name, self.libr3.settings)
+            self.assertNotIn(name, self.component.settings)
         registry = (paths.REPO_ROOT / "engines/radiance/components/serving/contract/serving.toml").read_text()
         for field in ("attn_native", "moe_fp16", "moe_ahalf"):
             self.assertIn(f'/spec/processes/engine/kernels/{field}', registry)
@@ -83,11 +80,12 @@ class Libr3ComponentTests(unittest.TestCase):
             self.assertNotIn(f'/spec/processes/engine/kernels/{retired}', registry)
 
     def test_profiles_restate_nothing_and_set_only_production_settings(self):
-        self.assertEqual(components.check_environment({"libr3": self.libr3}, {}, production=True), [])
+        declared = {"libr3d-bc": self.component}
+        self.assertEqual(components.check_environment(declared, {}, production=True), [])
         problems = components.check_environment(
-            {"libr3": self.libr3}, {"R3_ATTN_NATIVE": "1", "R3_AR_PIPE": "1", "R3_TYPO": "1"}, production=True)
+            declared, {"R3_ATTN_NATIVE": "1", "R3_MOE_NATIVE": "1", "R3_TYPO": "1"}, production=True)
         self.assertIn("R3_ATTN_NATIVE is not a setting any component declares", problems)
-        self.assertIn("R3_AR_PIPE is evaluated in libr3; a production profile may not set it", problems)
+        self.assertIn("R3_MOE_NATIVE is experimental in libr3d-bc; a production profile may not set it", problems)
         self.assertIn("R3_TYPO is not a setting any component declares", problems)
 
     def test_a_profile_environment_is_checked_against_the_components(self):

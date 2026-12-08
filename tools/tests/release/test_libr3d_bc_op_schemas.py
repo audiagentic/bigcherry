@@ -24,7 +24,6 @@ sys.path.insert(0, str(COMPONENT))
 import gen_schema_ops  # noqa: E402
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
-REFERENCE = os.environ.get("BC_REFERENCE_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 SWAPPED = {"libr3", "libr3d-bc"}
 FIXTURE = Path(__file__).parent / "fixtures" / "libr3d_bc_op_schemas.json"
@@ -103,13 +102,6 @@ class BuiltSchemas(unittest.TestCase):
 
     def test_declares_exactly_libr3s_schema_records(self):
         self.assert_matches_fixture(self.records)
-
-    def test_the_fixture_is_what_libr3_declares_while_it_exists(self):
-        if not (REFERENCE and Path(REFERENCE).is_file()):
-            if REQUIRE and (paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3").is_dir():
-                self.fail("BC_REQUIRE_BUILT is set but BC_REFERENCE_SO is not at hand")
-            self.skipTest("no built libr3: set BC_REFERENCE_SO")
-        self.assert_matches_fixture(declared(REFERENCE))
 
     def test_asks_for_the_generic_library_as_libr3_does(self):
         """Without this the loader leaves libr3_generic out of a list that has no libr3, and rope, cast, the samplers and the like have no

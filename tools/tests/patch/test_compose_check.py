@@ -52,9 +52,9 @@ class UnitSelectionTests(unittest.TestCase):
                 self.assertIsNone(cc.compiler(ENGINE))
 
     def test_render_names_each_gate(self):
-        report = cc.Report(gate1={"libr3/r4d_x.h.rw": ["block 3 expected 1 time(s) occurs 0 time(s)"]})
-        self.assertIn("NATIVE_REWRITE_DRIFT: libr3/r4d_x.h.rw", cc.render(report))
-        report = cc.Report(compile_failures=["gfx1100 r4d_u (host pass, syntax): error: redefinition of 'T'"])
+        report = cc.Report(gate1={"libr3d-bc/r4d_x.h.rw": ["block 3 expected 1 time(s) occurs 0 time(s)"]})
+        self.assertIn("NATIVE_REWRITE_DRIFT: libr3d-bc/r4d_x.h.rw", cc.render(report))
+        report = cc.Report(compile_failures=["gfx1201 r4d_u (host pass, syntax): error: redefinition of 'T'"])
         self.assertIn("COMPOSITION_COMPILE_FAILED", cc.render(report))
         self.assertIn("FAIL", cc.render(report).splitlines()[-1])
 
@@ -101,7 +101,7 @@ class FixtureTests(unittest.TestCase):
         return report
 
     def test_the_production_composition_passes_both_gates(self):
-        report = self.check(self.base, ["gfx1100", "gfx1201"], [IQR])
+        report = self.check(self.base, ["gfx1201"], [IQR])
         self.assertTrue(report.ok, cc.render(report))
         self.assertTrue(report.checked)
 
@@ -126,25 +126,15 @@ class FixtureTests(unittest.TestCase):
         self.assertIn("device pass", failed)
         self.assertNotIn("host pass", failed)
 
-    def test_a_name_both_the_patch_and_libr3_define_fails_only_where_libr3_rewrites_it(self):
-        """The collision shape: libr3's rewrite includes r3_moe_settings.h in the MoE unit for gfx11, which declares r3_moe_settings; a patch adding the
-        same name to the shared source compiles on gfx12 and defines it twice on gfx11."""
-        tree = self.variant("collide", MOE, "static int r3_moe_settings = 0;")
-        gfx12 = self.check(tree, ["gfx1201"], [MOE])
-        self.assertTrue(gfx12.ok, cc.render(gfx12))
-        gfx11 = self.check(tree, ["gfx1100"], [MOE])
-        self.assertFalse(gfx11.ok)
-        self.assertIn("'r3_moe_settings'", " ".join(gfx11.compile_failures))
-
     def test_a_patch_that_removes_a_native_rewrite_anchor_fails_gate_1(self):
         tree = Path(self.tmp.name) / "anchor"
         shutil.copytree(self.base, tree, symlinks=True)
         header = tree / HEADER
         text = header.read_text(encoding="utf-8")
-        marker = "bf[j] = frag<kPFK>(s_a[half % 2u], arow + j * 16u, ks * kK, lane);"   # a required block of libr3's header rewrite
+        marker = "bf[j] = frag<kPFK>(s_a[half % 2u], arow + j * 16u, ks * kK, lane);"   # a required block of libr3d-bc's header rewrite
         self.assertIn(marker, text)
         header.write_text(text.replace(marker, marker.replace("bf[j]", "bf2[j]"), 1), encoding="utf-8")
-        report = self.check(tree, ["gfx1100"], [HEADER])
+        report = self.check(tree, ["gfx1201"], [HEADER])
         self.assertTrue(report.gate1, "gate 1 did not notice the missing anchor")
         self.assertIn("NATIVE_REWRITE_DRIFT", cc.render(report))
 

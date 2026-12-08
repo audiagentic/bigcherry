@@ -1,19 +1,16 @@
 """RCS29: every row of libr3 is moved, planned, host-pending or dropped, and the table says which (and why).
 
 Offline: the table is well formed, `moved` is exactly the set of rows with a libr3d-bc twin, the generated document is
-current. With the built libr3 (BC_REFERENCE_SO, always in the lane): the table's row set equals the built registry's, so a
-row added to or lost from libr3, or one the table missed, fails.
+current. libr3 left the tree at the tag rcs29-libr3-restore; the table is the record of its rows.
 """
 import ctypes
 import unittest
 
 try:
     from . import libr3_row_disposition as disp
-    from .test_attn_prefill_built_so import REF, _skip_unless
     from .test_libr3d_bc_reference_rows import EXPECTED_ROWS, NO_TWIN, TWIN_OF, _load
 except ImportError:  # run from tools/tests/release
     import libr3_row_disposition as disp
-    from test_attn_prefill_built_so import REF, _skip_unless
     from test_libr3d_bc_reference_rows import EXPECTED_ROWS, NO_TWIN, TWIN_OF, _load
 
 PLANNED = {"S08e", "S09", "S10", "S11", "S12"}
@@ -63,14 +60,6 @@ class Disposition(unittest.TestCase):
     def test_the_document_is_current(self):
         self.assertEqual(disp.DOC.read_text(encoding="utf-8"), disp.render(self.table),
                          "regenerate: python -m tools.tests.release.libr3_row_disposition")
-
-    @_skip_unless(REF, "no reference plugin: set BC_REFERENCE_SO to a built libr3.so")
-    def test_the_table_lists_exactly_the_rows_of_the_built_libr3(self):
-        lib = _load(REF)
-        built = {lib.rad_kernel_at(i)[0].name.decode() for i in range(lib.rad_kernel_count())}
-        self.assertEqual(len(built), lib.rad_kernel_count(), "libr3 registers a row name twice")
-        self.assertEqual(sorted(built - set(self.rows)), [], "libr3 rows the table does not list (add each with a state)")
-        self.assertEqual(sorted(set(self.rows) - built), [], "table rows libr3 no longer registers (remove them)")
 
 
 if __name__ == "__main__":

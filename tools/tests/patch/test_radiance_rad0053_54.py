@@ -26,7 +26,7 @@ from test_vtp14_n1_rank_code_selection import radiance_checkout
 
 V4_PACKAGE = "rad0053_v4_kv_layouts"
 PREFILL_PACKAGE = "rad0054_attn_prefill_fp8"
-LIBR3 = REPO / "engines/radiance/components/libr3"
+LIBR3D = REPO / "engines/radiance/components/libr3d-bc"
 
 
 class RetainedKVTests(unittest.TestCase):
@@ -99,7 +99,7 @@ class RetainedKVTests(unittest.TestCase):
             body = body.split("  const bool fp8", 1)[0]
             self.assertIn("kvs.k_inv = 1.0f / (float)ks;", body)
             self.assertIn("kvs.v_inv = 1.0f / (float)vs;", body)
-            self.check_libr3_rewrites(root)
+            self.check_gfx11_rewrites(root)
 
             cxx = shutil.which("c++")
             if cxx is None:
@@ -142,16 +142,16 @@ class RetainedKVTests(unittest.TestCase):
             self.assertNotIn("prefill_fp8", constraints("cBcPrefillFp8"))
             self.assertNotIn("prefill_fp8", constraints("cBcDecodeFp8"))
 
-    def check_libr3_rewrites(self, root):
-        command = [sys.executable, str(LIBR3.parent.parent / "rewrite" / "r3_rewrite.py"),
-                   "--source", str(root / "libr4d"), "--rules", str(LIBR3 / "rewrites.txt")]
-        native = ["--native", str(LIBR3 / "native")]
+    def check_gfx11_rewrites(self, root):
+        command = [sys.executable, str(LIBR3D.parent.parent / "rewrite" / "r3_rewrite.py"),
+                   "--source", str(root / "libr4d"), "--rules", str(LIBR3D / "rewrites.txt")]
+        native = ["--native", str(LIBR3D / "native")]
         for options in ([], native):
             report = subprocess.run([*command, *options, "--check"], check=False, capture_output=True, text=True)
             self.assertEqual(report.returncode, 0, report.stderr + report.stdout)
             self.assertEqual(json.loads(report.stdout), {"failures": {}})
 
-        generated = root.parent / "libr3-native"
+        generated = root.parent / "libr3d-bc-native"
         subprocess.run([*command, *native, "--out", str(generated)], check=True, capture_output=True)
         unit = (generated / "r4d_attn_paged_h256_gqa6.hip").read_text()
         launcher = unit.split("static int prefill_launch(", 1)[1].split('extern "C"', 1)[0]

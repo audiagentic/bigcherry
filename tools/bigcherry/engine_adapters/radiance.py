@@ -1,4 +1,4 @@
-"""radiance: no dispatch modes or build instrumentation, an unparsed attestation, and the libr3 MoE helper processes."""
+"""radiance: no dispatch modes or build instrumentation, an unparsed attestation, and the MoE helper processes."""
 
 from __future__ import annotations
 
@@ -133,7 +133,7 @@ class RadianceAdapter(EngineAdapter):
                                             canonical_build=canonical_build)
 
     def source_drift_checks(self, context: ProjectContext, source_dir: Path) -> tuple[DriftCheck, ...]:
-        """libr3's native rewrites, run against the bumped libr4d sources."""
+        """The components' native rewrites, run against the bumped libr4d sources."""
         from . import radiance_bump
 
         return radiance_bump.source_drift_checks(context, source_dir)

@@ -278,53 +278,6 @@ name = "BC_H256_PREFILL_FP8"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "rewrite:libr3"
-name = "O_R3NATIVE"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "R3ArPipeRun"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "R3ArWireRun"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "R3KL"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "R3X"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "kDropAhead"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "kLiveRegs"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "kRingRegs"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "rewrite:libr3"
-name = "kVgprFilePerSimd"
-reason = "predates the naming rule"
-
-
-
-[[exception]]
 layer = "rewrite:libr3d-bc"
 name = "R3KL"
 reason = "carried unchanged from rewrite:libr3 (RCS29 S08a transitional launch-site block, equal to libr3's by test); goes with the block at the RUM42 exit"

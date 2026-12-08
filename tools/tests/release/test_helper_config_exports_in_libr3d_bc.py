@@ -81,12 +81,12 @@ def run(so, case):
 
 @_skip_unless(SO, "no built plugin: set BC_LIBR3D_BC_SO to the built libr3d-bc.so")
 class Built(unittest.TestCase):
-    def test_the_exports_have_the_symbol_kinds_libr3_has(self):
+    def test_the_exports_have_the_symbol_kinds_libr4d_has(self):
         self.assertEqual(kinds(SO), {"bc_r4d_configure_helper": "T", "bc_r4d_helper_config": "W"})
         if REF and Path(REF).is_file():
             self.assertEqual(kinds(SO), kinds(REF))
         else:
-            self.assertFalse(REQUIRE, "BC_REQUIRE_BUILT is set but BC_REFERENCE_SO is not a built libr3.so")
+            self.assertFalse(REQUIRE, "BC_REQUIRE_BUILT is set but BC_REFERENCE_SO is not a built libr4d.so")
 
     def test_one_installation_is_accepted_and_visible_and_a_second_is_refused(self):
         self.assertEqual(run(SO, "install"), [("before", False), ("rc", 0), ("fields", [1, 0, 1, 2, 1]), ("again", -1), ("kept", 1)])
@@ -94,8 +94,8 @@ class Built(unittest.TestCase):
     def test_malformed_configurations_are_refused_and_install_nothing(self):
         self.assertEqual(run(SO, "refused"), [-1, -1, -1, -1, -1, -1, -1, ("still_null", True)])
 
-    @_skip_unless(REF, "no reference plugin: set BC_REFERENCE_SO to a built libr3.so")
-    def test_libr3_answers_the_same(self):
+    @_skip_unless(REF, "no reference plugin: set BC_REFERENCE_SO to a built libr4d.so")
+    def test_the_reference_answers_the_same(self):
         self.assertEqual(run(REF, "install"), run(SO, "install"))
         self.assertEqual(run(REF, "refused"), run(SO, "refused"))
 

@@ -116,8 +116,6 @@ class BuildRuntimeTests(unittest.TestCase):
                     configured.append((src, str(tree)))
                     native_consumers = {str(declared[name].root) for name in ("serving",)}
                     self.assertEqual(src in native_consumers, "-DBC_SERVING_CONTRACT_VERSION=3" in cmd)
-                    if src == str(declared["libr3"].root):
-                        self.assertIn("-DR3_ONLY=", cmd)
                     _cache(tree, Path(src))
                     for other_name, other in declared.items():
                         if other.root == Path(src):

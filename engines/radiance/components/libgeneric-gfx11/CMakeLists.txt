@@ -1,5 +1,5 @@
 # libgeneric-gfx11: upstream's libgeneric, unchanged, built for the card(s) in R3_TARGETS (gfx1100) under the plugin name
-# libr3_generic, so a served row no BigCherry library declares still finds its generic implementation on gfx11.
+# libgeneric_gfx11, so a served row no BigCherry library declares still finds its generic implementation on gfx11.
 # The engine build covers only RAD_GPU_TARGETS (libr4d's cards); bc_generic.cmake builds the same sources for these.
 cmake_minimum_required(VERSION 3.21)
 project(libgeneric_gfx11 LANGUAGES CXX HIP)
@@ -12,4 +12,4 @@ if(NOT EXISTS "${RADIANCE_SRC}/libgeneric/CMakeLists.txt")
   message(FATAL_ERROR "libgeneric-gfx11: -DRADIANCE_SRC must name a radiance source tree (no ${RADIANCE_SRC}/libgeneric)")
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/bc_generic.cmake)
-bc_add_generic(libr3_generic "${R3_TARGETS}")
+bc_add_generic(libgeneric_gfx11 "${R3_TARGETS}")

@@ -24,7 +24,7 @@ except ImportError:  # run as a script (--refresh)
     import libr4d_rows as lr
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
-BC, R3 = ENGINE / "components" / "libr3d-bc", ENGINE / "components" / "libr3"
+BC = ENGINE / "components" / "libr3d-bc"
 SHIM = ENGINE / "shim"
 REWRITE = ENGINE / "rewrite" / "r3_rewrite.py"
 PATCH = ENGINE / "patches" / "rad0051_b16_kv_kernels"
@@ -129,9 +129,6 @@ class AttnPrefillRows(unittest.TestCase):
 
 
 class LaunchSiteBlocks(unittest.TestCase):
-    def test_block_file_equals_libr3s(self):
-        self.assertEqual(blocks(RULE), blocks(R3 / "native" / "r4d_attn_paged_h256_gqa6.hip.rw"))
-        self.assertEqual(len(blocks(RULE)), 6)
 
     def test_flag_algebra_is_kept_exactly(self):
         text = "\n".join(r for _, r in blocks(RULE))
@@ -192,24 +189,6 @@ class NativeDefines(unittest.TestCase):
         guard = cm.split("foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)")[1].split("endforeach()")[0]
         self.assertIn('REGEX "BC_LIBR3_NATIVE"', guard)
         self.assertIn("FATAL_ERROR", guard)
-
-    def test_value_equals_libr3s_and_collides_with_no_option_bit(self):
-        libr3 = (R3 / "native" / "r4d_attn_prefill_h256_gqa6.hip.rw").read_text(encoding="utf-8")
-        self.assertEqual(re.search(r"#define O_R3NATIVE (\d+)", libr3).group(1), "8388608")
-        value = 8388608
-        self.assertEqual(value & (value - 1), 0, "an option bit is a single bit")
-        files = [PATCH / "bc_b16_prefill_impl.h"]
-        if HAVE_SRC:
-            # The prefill kernel's option space. The decode unit has its own (its O_V8 is the same number in another family's mask).
-            files += [lr.SRC / "libr4d" / n for n in ("r4d_attn_prefill_h256_gqa6.hip", "r4d_attn_args.h", "r4d_b16_kv.h")]
-        seen = {}
-        for f in files:
-            if f.is_file():
-                for name, num in re.findall(r"#define (O_\w+)\s+(\d+)\b", f.read_text(encoding="utf-8")):
-                    if name != "O_R3NATIVE":
-                        seen.setdefault(int(num), name)
-        self.assertNotIn(value, seen, f"O_R3NATIVE collides with {seen.get(value)}")
-        self.assertTrue(not HAVE_SRC or len(seen) > 8, "the option bits were found")
 
     def test_native_branch_is_enabled_in_the_preprocessed_impl_headers(self):
         """With only bc_attn_native.h's defines, the patch headers' native-only code (r3_acc_native_to_gfx12 in the prefill header, the r3_product11 lambda in the decode one) survives preprocessing; without them it does not.

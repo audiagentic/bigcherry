@@ -7,7 +7,7 @@ ids, at the pinned revision) and runs, on that tree:
 
   gate 1   the components' rewrite check (r3_rewrite.py --check): every rule and native block still finds its text;
   gate 2a  a syntax-only compile (clang -fsyntax-only, host pass and device pass) of every unit the patches touch,
-           for each architecture: libr4d's own source for gfx12, libr3's rewritten copy for gfx11;
+           from libr4d's own source for gfx12 (gfx11 kernels come from libr3d-bc, which the lane build compiles);
   gate 2b  optionally, the real compile of those units (code generation, no link).
 
 2a needs seconds per unit; 2b minutes. Without the ROCm compiler the compile gates report SKIPPED, never a pass.
@@ -38,11 +38,9 @@ class ComposeError(RuntimeError):
 @dataclass(frozen=True)
 class Arch:
     name: str
-    #: gfx11 units are compiled from libr3's rewritten copy of libr4d; gfx12 units from libr4d itself
-    rewritten: bool
 
 
-ARCHES = {"gfx1100": Arch("gfx1100", True), "gfx1201": Arch("gfx1201", False)}
+ARCHES = {"gfx1201": Arch("gfx1201")}
 
 
 @dataclass
@@ -185,39 +183,15 @@ def gate1(engine: str, tree: Path) -> dict[str, list[str]]:
     return failures
 
 
-def _rewritten_copy(engine: str, tree: Path, into: Path) -> Path:
-    from ..engine_adapters import radiance_bump
-
-    component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
-    argv = [sys.executable, str(radiance_bump.rewrite_script()), "--source", str(tree / SOURCE_DIR),
-            "--rules", str(component.root / "rewrites.txt"), "--out", str(into)]
-    if (component.root / "native").is_dir():
-        argv += ["--native", str(component.root / "native")]
-    done = subprocess.run(argv, capture_output=True, text=True)
-    if done.returncode != 0:
-        raise ComposeError("libr3's rewrite of the composition failed:\n" + (done.stderr or done.stdout)[-1500:])
-    return into
-
-
-def _command(clang: Path, arch: Arch, engine: str, tree: Path, rewritten: Path | None, unit: str, flags: str,
+def _command(clang: Path, arch: Arch, tree: Path, unit: str, flags: str,
              *, mode: str, side: str, scratch: Path) -> list[str]:
-    source_dir = (rewritten if arch.rewritten else tree / SOURCE_DIR)
+    source_dir = tree / SOURCE_DIR
     file = source_dir / (unit + ".hip")
     if not file.is_file():
         file = source_dir / (unit + ".cpp")
-    if arch.rewritten:
-        # libr3 compiles a wrapper that includes the compatibility header first, then the rewritten unit
-        wrapper = source_dir.parent / "units" / (unit + ".hip")
-        wrapper.parent.mkdir(parents=True, exist_ok=True)
-        wrapper.write_text(f'#include "r3_compat.h"\n#include "../{source_dir.name}/{file.name}"\n', encoding="utf-8")
-        file = wrapper
     argv = [str(clang), "-x", "hip", f"--offload-arch={arch.name}", "-std=gnu++17", "-ffp-contract=off",
             "-D__HIP_PLATFORM_AMD__=1", "-D__HIP_ROCclr__=1", "-I", str(source_dir), "-I", str(tree / "abi"),
             "-I", str(tree / "kernelcommon")]
-    if arch.rewritten:
-        component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
-        argv += ["-DR3_TARGETS=\"gfx1100\"", "-DRAD_HAVE_HIP=1", "-I", str(component.root),
-                 "-I", str(component.root.parent / "serving"), "-I", str(component.root.parent.parent / "shim")]
     argv += flags.split()
     argv += {"host": ["--cuda-host-only"], "device": ["--cuda-device-only"]}[side]
     if mode == "syntax":
@@ -225,16 +199,6 @@ def _command(clang: Path, arch: Arch, engine: str, tree: Path, rewritten: Path |
     else:
         argv += ["-O3", "-c", "-o", str(scratch / f"{arch.name}-{unit}-{side}.o")]
     return argv + [str(file)]
-
-
-def skipped_by_libr3(engine: str) -> set[str]:
-    """Units libr3 leaves to the upstream plugin (exclude.txt): they are not compiled for gfx11."""
-    component = components.load_all(paths.REPO_ROOT, engine)["libr3"]
-    exclude = component.root / "exclude.txt"
-    if not exclude.is_file():
-        return set()
-    return {line.split()[0] for line in exclude.read_text(encoding="utf-8").splitlines()
-            if line.startswith("r4d_")}
 
 
 def compile_gate(engine: str, tree: Path, touched: list[str], arches: list[str], mode: str, report: Report) -> None:
@@ -248,16 +212,11 @@ def compile_gate(engine: str, tree: Path, touched: list[str], arches: list[str],
         return
     all_units = units(tree)
     with tempfile.TemporaryDirectory(prefix="compose-check-") as tmp:
-        rewritten = None
-        if any(ARCHES[a].rewritten for a in arches):
-            rewritten = _rewritten_copy(engine, tree, Path(tmp) / "r4d-src")
         for arch_name in arches:
             arch = ARCHES[arch_name]
             for unit in selected:
-                if arch.rewritten and unit in skipped_by_libr3(engine):
-                    continue
                 for side in ("host", "device"):
-                    argv = _command(clang, arch, engine, tree, rewritten, unit, all_units[unit], mode=mode, side=side,
+                    argv = _command(clang, arch, tree, unit, all_units[unit], mode=mode, side=side,
                                     scratch=Path(tmp))
                     done = subprocess.run(argv, capture_output=True, text=True)
                     label = f"{arch.name} {unit} ({side} pass, {mode})"
@@ -271,7 +230,7 @@ def run(engine: str, *, tree: Path, touched: list[str], arches: list[str], mode:
     report = Report()
     report.gate1 = gate1(engine, tree)
     if report.gate1:
-        return report                      # the copy the compile gates need cannot be made from a drifted tree
+        return report                      # a drifted tree fails before any compile
     if mode != "none":
         compile_gate(engine, tree, touched, arches, mode, report)
     return report

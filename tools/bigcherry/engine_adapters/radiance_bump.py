@@ -229,7 +229,7 @@ class ComponentGate:
 
 
 COMPOSITION_COMPILE_FAILED = "COMPOSITION_COMPILE_FAILED"
-COMPOSITION_ARCHES = ("gfx1100", "gfx1201")
+COMPOSITION_ARCHES = ("gfx1201",)
 
 
 class CompositionGates:

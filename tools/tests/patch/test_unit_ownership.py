@@ -15,14 +15,14 @@ class OwnershipTests(unittest.TestCase):
         self.assertTrue(u.compare({"rad0001_x": ()}, {"rad0001_x": ("r4d_b",)}, {}, {}, [], set(), RULES))
 
     def test_a_unit_edited_by_two_layers_is_listed_until_recorded(self):
-        shared = {"r4d_a": ["patch:rad0001_x", "rewrite:libr3"]}
+        shared = {"r4d_a": ["patch:rad0001_x", "rewrite:libr3d-bc"]}
         self.assertIn("edited by 2 layers", u.compare({}, {}, shared, {}, [], set(), RULES)[0])
         self.assertEqual(u.compare({}, {}, shared, {"r4d_a": {"reason": "disjoint"}}, [], set(), RULES), [])
         self.assertIn("no longer shared", u.compare({}, {}, {}, {"r4d_a": {}}, [], set(), RULES)[0])
 
     def test_layers_of_the_real_tree_list_a_unit_a_patch_and_the_rewrite_share(self):
         layers = u.layers("radiance")
-        self.assertEqual(layers["r4d_moe"], ["patch:rad0046_retained_moe_rows", "rewrite:libr2", "rewrite:libr3", "rewrite:libr3d-bc"])
+        self.assertEqual(layers["r4d_moe"], ["patch:rad0046_retained_moe_rows", "rewrite:libr2", "rewrite:libr3d-bc"])
         self.assertNotIn("r4d_gemm_iqr", layers, "the IQR GEMM family is owned by the bc-iqr overlay: no patch or rewrite edits it")
 
 
@@ -40,7 +40,7 @@ class NamingTests(unittest.TestCase):
         self.assertTrue(u.suffix_ok(layer, "IqrFusedPre_rad0065", rules))          # arch-neutral code
         self.assertFalse(u.suffix_ok(layer, "IqrFused12Pre", rules))
         self.assertFalse(u.suffix_ok(layer, "Tile_gfx9999_rad0065", rules))
-        self.assertFalse(u.suffix_ok("rewrite:unknown", "kTile_gfx11_r3", rules))
+        self.assertFalse(u.suffix_ok("rewrite:unknown", "kTile_gfx11_bc", rules))
         synthetic = {**RULES, "rewrite": {"future": {"suffixes": ["_future"]}}, "arch_tokens": ["gfx1300"]}
         u.validate_rules(synthetic)
         self.assertTrue(u.suffix_ok("rewrite:future", "kTile_future", synthetic))
@@ -48,8 +48,8 @@ class NamingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             u.validate_rules({**RULES, "patch": {"suffixes": ["_{unknown}"]}})
         self.assertFalse(u.suffix_ok(layer, "Tile_gfx12_rad0064", rules))          # another patch's id
-        self.assertTrue(u.suffix_ok("rewrite:libr3", "kTile_gfx11_r3", rules))
-        self.assertFalse(u.suffix_ok("rewrite:libr3", "kTile_gfx12_rad0065", rules))
+        self.assertTrue(u.suffix_ok("rewrite:libr3d-bc", "kTile_gfx11_bc", rules))
+        self.assertFalse(u.suffix_ok("rewrite:libr3d-bc", "kTile_gfx12_rad0065", rules))
         self.assertFalse(u.suffix_ok(layer, "IqrFusedPre_rad0065", {"patch": {"suffixes": ["_{arch}_{id}"]}}))
 
     def test_scope_rules(self):
