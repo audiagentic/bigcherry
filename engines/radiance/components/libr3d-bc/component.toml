@@ -13,9 +13,10 @@ configure = { RADIANCE_SRC = "{engine_source}" }
 targets = ["libr3d_bc_built_plugin_tests"]
 
 [coupling]
-upstream-headers = ["rad_abi.h", "rad_builder.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_hc_bf16.hip", "r4d_shapes.cpp", "r4d_fp8_layout.cpp"]
+upstream-headers = ["rad_op_schemas.h", "rad_abi.h", "rad_builder.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_hc_bf16.hip", "r4d_shapes.cpp", "r4d_fp8_layout.cpp"]
 upstream-files = [
   "abi/rad_abi.h", "abi/rad_abi_layout.h", "abi/rad_builder.h",
+  "abi/rad_op_schemas.h", "libr4d/r4d_rows.cpp",
   "libr3d/r3d_i8_gemm_rows.h", "libr3d/r3d_plugin.h",
   "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
   "libr3d/r3dh_chain.h", "libr3d/r3dh.h", "libr3d/r3dh_launch.h",
