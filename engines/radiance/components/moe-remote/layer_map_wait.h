@@ -33,6 +33,20 @@ inline OwnerScope owner_scope(int layer, int expert, uint32_t layers, uint32_t e
     if (layer < 0 || expert < 0 || (uint32_t)expert >= experts) return OwnerScope::Invalid;
     return (uint32_t)layer < layers ? OwnerScope::Held : OwnerScope::EngineOnly;
 }
+/* Snapshot of the helper's initial owner map; unknown data stays local-safe. */
+inline std::vector<uint8_t> graph_layers(const void* map, uint32_t slot) {
+    using namespace r3::moe_shm;
+    const auto* h = static_cast<const Header*>(map);
+    if (!h || slot > 1 || !generation_map(map, slot)) return {};
+    std::vector<uint8_t> needed(h->layer_count, 0);
+    for (uint32_t l = 0; l < h->layer_count; ++l)
+        for (uint32_t e = 0; e < h->expert_count; ++e)
+            if (owner_at(map, slot, l, e) != kOwnerLocal) needed[l] = 1;
+    return needed;
+}
+inline bool graph_layer_needed(const std::vector<uint8_t>& mask, int layer) {
+    return layer < 0 || size_t(layer) >= mask.size() || mask[size_t(layer)] != 0;
+}
 }  // namespace r3::layer_map
 
 enum class MapWait { Consumed, Faulted, Timeout, Error };

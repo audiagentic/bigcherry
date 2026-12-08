@@ -66,7 +66,8 @@ def manifest_library_sources() -> list[Path]:
 PACKAGES = REPO / "engines" / "radiance" / "patches"
 #: the upstream files these tests read, taken from the pinned revision of the radiance checkout
 SOURCE_FILES = (
-    "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/common/rad_block_moe_q.h",
+    "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/common/rad_block_mtp_hc.h",
+    "arch/qwen4exp_fp8/qwen4exp_fp8.cpp", "arch/common/rad_block_moe_q.h",
     "core/CMakeLists.txt", "core/config.cpp", "core/engine.cpp", "core/engine.h", "core/engine_bringup.cpp",
     "core/fleet/fleet.cpp", "core/main.cpp", "core/place/planner.cpp", "core/runtime/ctx.cpp", "core/runtime/ctx.h",
     "core/runtime/issue.cpp",
@@ -127,6 +128,8 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 RAD0002_CORE_FILES = (
     "arch/common/rad_arch.h",
     "arch/common/rad_block_hc.h",
+    "arch/common/rad_block_mtp_hc.h",
+    "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
     "arch/common/rad_block_moe_q.h",
     "core/engine.cpp",
     "core/engine.h",
@@ -331,7 +334,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 if not p.create and not p.path.startswith("tests/")
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
-            self.assertEqual(sum(core_edits.values()), 41)
+            self.assertEqual(sum(core_edits.values()), 44)
             self.assertEqual(sum(1 for p in patches if p.create), 5)
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:
@@ -360,6 +363,60 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 # the shadow compare and mask-only machinery is rad0004's, not rad0002's
                 self.assertNotIn("moe_mailbox_shadow", text, relative)
                 self.assertNotIn("moe_mailbox_mask_ref", text, relative)
+        finally:
+            temp.cleanup()
+
+    def test_rad0002_local_moe_layer_keeps_reducing_hyperconn_write(self):
+        """A 35/40 pruned local MoE layer must not lose its HyperConn all-reduce.
+
+        Exercise the actual composed C++ predicates rather than a Python policy
+        duplicate. The old incomplete port omitted the source-layer flag and
+        returned false for takes_ar on all 35 local layers.
+        """
+        temp, root = self._tree()
+        try:
+            self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
+            block = (root / "arch/common/bc_moe_remote_block.h").read_text()
+            hc = (root / "arch/common/rad_block_hc.h").read_text()
+            pred = re.search(r"inline bool bc_moe_remote_hc_open\([^}]+?\}", block)
+            takes = re.search(r"    bool takes_ar\(int64_t T\) const \{[^\n]+\}", hc)
+            self.assertIsNotNone(pred)
+            self.assertIsNotNone(takes)
+            src = """
+#include <cstdint>
+struct Geom { int bc_remote = 1; };
+bool bc_moe_remote_wanted(int, int64_t) { return true; }
+bool bc_moe_remote_shadow(int) { return false; }
+bool bc_moe_remote_fuses(const Geom&, int64_t t, int64_t, int64_t) { return t <= 1; }
+""" + pred.group(0) + """
+struct Source { int64_t top_k = 8; bool bc_remote_layer = false; };
+struct HyperConn {
+    Source gsrc{};
+    Geom g{};
+    int64_t gather_rows = 4, gather_rows6 = 0;
+    int ar_write(int64_t) const { return 1; }
+""" + takes.group(0) + """
+};
+int main() {
+    HyperConn local;
+    if (!local.takes_ar(3)) return 1;  // local layer needs reducing write
+    if (!local.takes_ar(1)) return 2;  // local layer also needs fused reducing write
+    local.gsrc.bc_remote_layer = true;
+    if (local.takes_ar(3)) return 3;   // remote, unfused: block owns reduction
+    if (!local.takes_ar(1)) return 4;  // remote, fused: HyperConn owns reduction
+    return 0;
+}
+"""
+            with tempfile.TemporaryDirectory() as d:
+                source = Path(d) / "local_reduce.cpp"
+                binary = Path(d) / "local_reduce"
+                source.write_text(src)
+                compile = subprocess.run(["c++", "-std=c++17", str(source), "-o", str(binary)],
+                                         capture_output=True, text=True)
+                self.assertEqual(compile.returncode, 0, compile.stderr)
+                run = subprocess.run([str(binary)], capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0,
+                                 f"local/remote HyperConn reduction mismatch: {run.returncode} {run.stderr}")
         finally:
             temp.cleanup()
 
@@ -397,9 +454,16 @@ class TestRadiancePatchPackages(unittest.TestCase):
             hc = (root / "arch/common/rad_block_hc.h").read_text(encoding="utf-8")
             self.assertIn(
                 "bool takes_ar(int64_t T) const { return ar_write(T) != 0 && "
-                "!bc_moe_remote_hc_open(gsrc.top_k, g, T, gather_rows, gather_rows6); }",
+                "!bc_moe_remote_hc_open(gsrc.top_k, gsrc.bc_remote_layer, g, T, gather_rows, gather_rows6); }",
                 hc,
             )
+            self.assertIn("bool bc_remote_layer = true;", hc)
+            block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
+            self.assertIn("moe_top_k > 0 && bc_remote_layer && bc_moe_remote_wanted", block)
+            mtp = (root / "arch/common/rad_block_mtp_hc.h").read_text(encoding="utf-8")
+            self.assertIn("gs.bc_remote_layer = mlp.bc_remote.publish != 0;", mtp)
+            qwen4 = (root / "arch/qwen4exp_fp8/qwen4exp_fp8.cpp").read_text(encoding="utf-8")
+            self.assertIn("gs.bc_remote_layer = lay.mlp.bc_remote.publish != 0;", qwen4)
             planner = (root / "core/place/planner.cpp").read_text(encoding="utf-8")
             self.assertIn("if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, mu, in_.config->max_tok)) continue;", planner)
             self.assertIn("bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, units);", planner)
@@ -588,7 +652,7 @@ int main() {
         g_lo = 1; g_hi = 40; g_shadow = shadow; g_mask = mask;
         const Moe m{{spec, 6, nullptr}, combine != 0, grows, grows6, kArOutBoth};
         const bool f = r.fused(m, T), forced = r.forces_ar(m, T);
-        const bool open = bc_moe_remote_hc_open(10, m.g, T, grows, grows6);
+        const bool open = bc_moe_remote_hc_open(10, true, m.g, T, grows, grows6);
         if (f && T > 1 + spec) return 2;                       /* fuses only up to one sequence's step */
         if (f && (mask || shadow || !gather_taken(m.g, T, grows, grows6))) return 3;
         if (r.refuses(m, T) != (combine && f)) return 10;      /* a separate FP32 combine fails a fused step closed */
@@ -600,7 +664,7 @@ int main() {
         if (!r.active(T) && (f || forced)) return 6;
         Moe norm = m; norm.ar_out_take = kArOutNorm;
         if (r.forces_ar(norm, T)) return 7;                    /* a norm-fused consumer keeps its fold */
-        if (bc_moe_remote_hc_open(0, m.g, T, grows, grows6)) return 8;   /* attention / delta-net connections untouched */
+        if (bc_moe_remote_hc_open(0, true, m.g, T, grows, grows6)) return 8;   /* attention / delta-net connections untouched */
         fused_any |= f; unfused_any |= r.active(T) && !f; refused_any |= r.refuses(m, T);
     }
     return fused_any && unfused_any && refused_any ? 0 : 9;
