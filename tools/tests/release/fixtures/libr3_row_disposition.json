@@ -7,7 +7,7 @@
  "groups": {
   "S09": {
    "class": "-",
-   "reason": "planned: dense bf16 GEMMs, gdn, qsa_score, prefetch rows a graphed config selects"
+   "reason": "planned: gdn_chunk_scan_k128_v128_c64_bf16 only; the shim build of this unit gives different device code from libr3's (not class A), so it needs its own analysis"
   },
   "S12": {
    "class": "-",
@@ -1793,48 +1793,48 @@
    "S09"
   ],
   "gdn_conv_recurrent_update_had_k128_v128_bf16": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gdn_conv_recurrent_update_had_tree_k128_v128_bf16": [
    "dropped",
    "gdn-tree-variants"
   ],
   "gdn_conv_recurrent_update_k128_v128_bf16": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gdn_conv_recurrent_update_tree_k128_v128_bf16": [
    "dropped",
    "gdn-tree-variants"
   ],
   "gdn_kkt_solve_k128_c64_bf16": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gdn_recurrent_update_k128_v128_bf16_fp32state": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gemm_bf16_nt_bias_tiled": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gemm_bf16_nt_m16": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gemm_bf16_nt_m64": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gemm_bf16_nt_multi": [
    "dropped",
    "model-format-other"
   ],
   "gemm_bf16_nt_tiled": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gemm_bf16x12_nt_m16": [
    "dropped",
@@ -1913,8 +1913,8 @@
    "weight-format-variants"
   ],
   "gemm_w2a8_nt": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gemm_w4a16_asym_nt_m64": [
    "dropped",
@@ -2273,8 +2273,8 @@
    "other-model-media"
   ],
   "prefetch": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "qk_norm_rope_gate_kv_store_b16f8": [
    "dropped",
@@ -2329,8 +2329,8 @@
    "other-model-media"
   ],
   "qsa_score_bf16": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "quant_act_fp8": [
    "dropped",

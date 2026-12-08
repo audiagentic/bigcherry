@@ -143,6 +143,7 @@ S08e part 1 (gqa12 fp8kv rows, docs/evidence/2026-12-08-rcs29-attn-gqa12): reach
 - 2026-12-07T19:31:00.854882+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T20:58:35.334070+00:00 (updated-by): Updated: section:notes
 
+S09 (docs/evidence/2026-12-08-rcs29-dense-gdn-rows): eleven rows (dense bf16/w2a8 GEMMs, gdn kkt/recurrent/conv rows, qsa_score, prefetch) moved; nine units give identical device assembly; gdn_chunk_scan_k128_v128_c64_bf16 stays planned (shim build differs in device code: needs its own analysis). Owned logic: r4d_tune_valid_gemm and two cfg hooks (GPT diff review). Qwen4 reaches several of these rows: one stacked S09+S10+S11 ABBA before merge.
 S08e part 3 (kv_store_fp8, kv_store_page16_b16i8, qk_norm_rope_gate_kv_store_page16_b16i8, docs/evidence/2026-12-08-rcs29-kv-store-rows): class A (identical device assembly for both units, field-for-field row table, all-rows compare); no shipped config reaches them (Qwen4 kv is i8), so no card test. S08e is complete: no planned row remains in the group.
 
 S10 (gate_quant_fp8, gated_quant_fp8, gate_had_quant_{i8g,iq8r}, gated_had_quant_{i8g,iq8r}, rmsnorm_had_quant_iq8r, docs/evidence/2026-12-08-rcs29-fused-quant-rows): class A (identical device assembly for r4d_fused_quant) with one rewrite block, the store-counter wait libr3 also rewrites (RUM42 exit); selection verified in the stacked Qwen4 ABBA.
