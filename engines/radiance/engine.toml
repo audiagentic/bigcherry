@@ -36,6 +36,10 @@ repo-paths = { BC_SCHEDULING_CMAKE = "engines/radiance/components/scheduling/CMa
 # directory of bc-iqr, libr3d-bc and libr3's units) and the rewrite script (rewrite/r3_rewrite.py, run by libr2, libr3 and
 # libr3d-bc at configure) shape the compiled kernels, so a change to either is a new build.
 # tools/tests/campaign/test_build_identity_inputs.py fails when a component reads another such file undeclared.
+# The size cap of the work root's ccache (<work-root>/.ccache): an owner-approved resource setting, not derived from anything
+# (approved 2026-12-08, the cache had filled at 5 GiB and was evicting units of the lane builds). Applied by the build driver
+# when it places the cache itself; a cache directory named by the environment (CI) is left alone.
+ccache-max-size = "20G"
 repo-inputs = ["engines/radiance/components/scheduling/CMakeLists.txt",
     "engines/radiance/components/scheduling/bc_prefill_governor.h",
     "engines/radiance/components/scheduling/prefill_scheduler.inc",

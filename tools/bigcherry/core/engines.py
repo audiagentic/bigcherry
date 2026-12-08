@@ -130,6 +130,10 @@ class EngineLayout:
     #: (radiance: archs.yaml sets moe-remote's GPU targets, and bc-serve reads archs.yaml at run time; layouts are run-time data): their bytes
     #: are part of what a build produces, so they are part of its identity (see repo_input_hashes)
     repo_inputs: tuple[str, ...] = ()
+    #: the size cap of the work root's ccache while this engine builds ("20G"; "" = leave the cache's own setting alone).
+    #: A declared resource setting, not derived from anything; applied when the driver itself places the cache
+    #: (campaign/ccache_paths.py), never to a cache directory the environment names (CI)
+    ccache_max_size: str = ""
     #: (name, repository-relative directory) of each component the engine builds, from [components]
     components: tuple[tuple[str, str], ...] = ()
     #: repository-relative registry of the external sources (forks, upstream PRs) this engine's patches are ported
@@ -337,7 +341,7 @@ def _acceptance(value: object, name: str) -> tuple[AcceptanceEntry, ...]:
 def _build_table(table: object, name: str) -> dict[str, object]:
     if not isinstance(table, dict):
         raise EngineError(f"engine {name!r}: missing [build] table")
-    unknown = sorted(set(table) - {"targets-option", "binary", "runtime-targets", "runtime-home", "rocm-paths", "repo-paths", "repo-inputs"})
+    unknown = sorted(set(table) - {"targets-option", "binary", "runtime-targets", "runtime-home", "rocm-paths", "repo-paths", "repo-inputs", "ccache-max-size"})
     if unknown:
         raise EngineError(f"engine {name!r}: unknown build key(s): {', '.join(unknown)}")
     return {
@@ -356,7 +360,16 @@ def _build_table(table: object, name: str) -> dict[str, object]:
         "repo_inputs": tuple(sorted(
             _relative(value, "build.repo-inputs", name) for value in table.get("repo-inputs", ())
         )),
+        "ccache_max_size": _ccache_size(table.get("ccache-max-size", ""), name),
     }
+
+
+def _ccache_size(value: object, name: str) -> str:
+    if value == "":
+        return ""
+    if not isinstance(value, str) or not re.fullmatch(r"[1-9][0-9]*(\.[0-9]+)?[KMGT]", value):
+        raise EngineError(f"engine {name!r}: build.ccache-max-size must be a ccache size such as \"20G\"")
+    return value
 
 
 def _components(table: object, name: str) -> tuple[tuple[str, str], ...]:

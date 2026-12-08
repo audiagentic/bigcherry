@@ -17,6 +17,7 @@ linking, RUNPATH and every output keep the real paths.
 from __future__ import annotations
 
 import os
+import subprocess
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -44,7 +45,8 @@ def _link(path: Path, target: Path) -> None:
 
 
 @contextmanager
-def stable_paths(work_root: Path, source_root: Path, build_dir: Path, *, slots: int = SLOTS) -> Iterator[int | None]:
+def stable_paths(work_root: Path, source_root: Path, build_dir: Path, *, slots: int = SLOTS,
+                 max_size: str = "") -> Iterator[int | None]:
     """Hold a free slot for the body and export the variables bc-ccache reads; yield the slot number, or None when no slot is
     free (the body then runs with plain ccache). The variables are restored on exit."""
     base = work_root / ".cc-stable"
@@ -71,7 +73,11 @@ def stable_paths(work_root: Path, source_root: Path, build_dir: Path, *, slots: 
             os.environ["CCACHE_BASEDIR"] = str(slot)
             os.environ["CCACHE_NOHASHDIR"] = "true"
             os.environ["CCACHE_COMPILERCHECK"] = "content"
-            os.environ.setdefault("CCACHE_DIR", str(work_root / ".ccache"))
+            if "CCACHE_DIR" not in os.environ:
+                os.environ["CCACHE_DIR"] = str(work_root / ".ccache")
+                if max_size:
+                    # the driver placed this cache, so the declared cap applies to it (it persists in the cache's ccache.conf)
+                    subprocess.call(["ccache", "-M", max_size], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
             for name in VARIABLES:
                 os.environ.pop(name, None)
