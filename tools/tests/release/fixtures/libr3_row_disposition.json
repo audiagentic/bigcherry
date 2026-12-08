@@ -13,13 +13,9 @@
    "class": "likely-reuse",
    "reason": "split-KV partial/merge/combine and prefix-self attention rows; no graphed config selects them"
   },
-  "collective-reached": {
-   "class": "-",
-   "reason": "host collective row a graphed config selects; moves with the collectives slice"
-  },
   "collective-unreached": {
    "class": "likely-reuse",
-   "reason": "collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects"
+   "reason": "collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects. PROVISIONAL until the S13 graph audit of every shipped config: a selected one moves before S14"
   },
   "deepseek-rows": {
    "class": "likely-reuse",
@@ -65,16 +61,16 @@
    "collective-unreached"
   ],
   "ar_gather_2rank_host": [
-   "host-pending",
-   "collective-reached"
+   "moved",
+   "moved"
   ],
   "ar_gather_3rank": [
    "dropped",
    "collective-unreached"
   ],
   "ar_gather_3rank_host": [
-   "dropped",
-   "collective-unreached"
+   "moved",
+   "moved"
   ],
   "ar_gather_4rank": [
    "dropped",
@@ -105,8 +101,8 @@
    "collective-unreached"
   ],
   "ar_gather_hc_write_host": [
-   "host-pending",
-   "collective-reached"
+   "moved",
+   "moved"
   ],
   "ar_hc_write": [
    "dropped",
@@ -121,8 +117,8 @@
    "collective-unreached"
   ],
   "ar_hc_write_host": [
-   "host-pending",
-   "collective-reached"
+   "moved",
+   "moved"
   ],
   "ar_ln_had_quant_i8": [
    "dropped",
@@ -185,8 +181,8 @@
    "collective-unreached"
   ],
   "ar_oneshot_2rank_exact_host": [
-   "host-pending",
-   "collective-reached"
+   "moved",
+   "moved"
   ],
   "ar_oneshot_2rank_exact_lane": [
    "dropped",
@@ -201,24 +197,24 @@
    "collective-unreached"
   ],
   "ar_oneshot_2rank_wht6_host": [
-   "host-pending",
-   "collective-reached"
+   "moved",
+   "moved"
   ],
   "ar_oneshot_2rank_wht6_lane": [
    "dropped",
    "collective-unreached"
   ],
   "ar_oneshot_2rank_wht6_lane_host": [
-   "host-pending",
-   "collective-reached"
+   "moved",
+   "moved"
   ],
   "ar_oneshot_3rank_exact": [
    "dropped",
    "collective-unreached"
   ],
   "ar_oneshot_3rank_exact_host": [
-   "dropped",
-   "collective-unreached"
+   "moved",
+   "moved"
   ],
   "ar_oneshot_4rank_exact": [
    "dropped",
@@ -257,8 +253,8 @@
    "collective-unreached"
   ],
   "ar_rmsnorm_had_quant_iq8r_host": [
-   "host-pending",
-   "collective-reached"
+   "moved",
+   "moved"
   ],
   "ar_rmsnorm_quant_fp8": [
    "dropped",
@@ -297,8 +293,8 @@
    "collective-unreached"
   ],
   "ar_twoshot_3rank_exact_host": [
-   "dropped",
-   "collective-unreached"
+   "moved",
+   "moved"
   ],
   "ar_twoshot_3rank_ti8": [
    "dropped",
@@ -1765,8 +1761,8 @@
    "moved"
   ],
   "gated_had_quant_fp8": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "gated_had_quant_i8g": [
    "moved",
@@ -2229,8 +2225,8 @@
    "weight-format-variants"
   ],
   "moe_gemm_w4a8": [
-   "dropped",
-   "weight-format-variants"
+   "moved",
+   "moved"
   ],
   "moe_gemm_w4a8_mod4": [
    "dropped",

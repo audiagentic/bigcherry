@@ -19,6 +19,8 @@ ABI_EXPORTS = {
     "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_collective", "rad_plugin_freed",
     "rad_kernel_chain",
 }
+# The moe helper's configuration entry points (RCS29): libr4d's bc_helper_config.h, the symbols libr3 exports for the helper (helper_config.cpp).
+HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config", "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"}
 
 # ABI47 RadConstraint and the RadKernelInfo prefix, from rad_types.h/rad_abi.h.
 I8A8_UPSTREAM = ["libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h"]
@@ -90,7 +92,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
-        self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count(); }", registry)
+        self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count(); }", registry)
         self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
 
     def test_wide_row_keeps_upstream_stored_form_and_config_order(self):
@@ -135,7 +137,7 @@ class SharedObjectTests(unittest.TestCase):
                               capture_output=True, text=True, check=True)
         exported = {line.split()[-1].split("@")[0]
                     for line in proc.stdout.splitlines() if line.split()}
-        self.assertEqual(exported, ABI_EXPORTS,
+        self.assertEqual(exported, ABI_EXPORTS | HELPER_EXPORTS,
                          "the SO must hide upstream r3dh entry points and weak HIP templates")
         lib = ctypes.CDLL(str(SO), mode=ctypes.RTLD_LOCAL)
         lib.rad_kernel_count.restype = ctypes.c_int

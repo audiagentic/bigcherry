@@ -3,7 +3,7 @@ libr4d's unit r4d_fused_quant.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_fused_quant_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
-libr4d's concurrent and chain answers; and that the unit carries only the store-counter rewrite."""
+libr4d's concurrent and chain answers; and that the unit carries only the store-counter rewrite (the textual rule of rewrites.txt)."""
 import json
 import os
 import re
@@ -87,14 +87,14 @@ class FusedQuantRows(unittest.TestCase):
         self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source is not at hand")
         self.skipTest("libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
 
-    def test_pinned_unit_has_exactly_the_one_gfx12_wait_the_block_rewrites(self):
-        """Pin-bump guard for native/r4d_fused_quant.hip.rw: the unit holds ONE s_wait_storecnt (any spacing or operands) and no other gfx12-only s_wait_*cnt form
-        (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt). A second site, or another counter, would not be covered by the one-line block and would fail the gfx11 assembly."""
+    def test_pinned_unit_has_exactly_the_one_gfx12_wait_the_rule_rewrites(self):
+        """Pin-bump guard for the textual rule of rewrites.txt: the unit holds ONE s_wait_storecnt (any spacing or operands) and no other gfx12-only s_wait_*cnt form
+        (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt). A second site in another spelling, or another counter, would not be covered by the rule and would fail the gfx11 assembly."""
         self._need_source()
         text = (lr.SRC / "libr4d" / "r4d_fused_quant.hip").read_text(encoding="utf-8")
         self.assertEqual(len(re.findall(r"s_wait_storecnt\b", text)), 1)
         self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [])
-        self.assertEqual(text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory");'), 1)
+        self.assertEqual(text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), 1)
 
     def test_fixture_matches_pinned_source(self):
         self._need_source()
@@ -113,18 +113,18 @@ class FusedQuantRows(unittest.TestCase):
         self.assertIn("bc_fused_quant_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_the_unit_carries_exactly_the_store_counter_rewrite(self):
-        """r4d_fused_quant is built as units/fused_quant.hip with ONE block (native/r4d_fused_quant.hip.rw): the all-reduce kernels' gfx12 s_wait_storecnt becomes the gfx11
-        s_waitcnt_vscnt, the same rule as libr3's rewrites.txt for the same line. Nothing else of the unit is edited."""
+        """r4d_fused_quant is built as units/fused_quant.hip with no block of its own: the all-reduce quantiser kernels' gfx12 s_wait_storecnt becomes the gfx11
+        s_waitcnt_vscnt through the one textual rule of rewrites.txt, the same rule as libr3's for the same line (it moved there from a block when the all-reduce units
+        were moved, RCS29 collectives). Nothing else of the unit is edited."""
         cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(cm.count("units/fused_quant.hip"), 1)
         self.assertIn("fused_quant_rows.cpp", cm)
-        rw = (BC / "native" / "r4d_fused_quant.hip.rw").read_text(encoding="utf-8")
-        body = [l for l in rw.splitlines() if not l.startswith("#")]
-        self.assertEqual(body.count("@@ find 1"), 1)
-        self.assertEqual(body, ["@@ find 1", '    else if (drain == 3) asm volatile("s_wait_storecnt 0x0" ::: "memory");', "@@ replace",
-                                '    else if (drain == 3) asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory");', "@@ end"])
+        self.assertFalse((BC / "native" / "r4d_fused_quant.hip.rw").exists())
+        rule = 'asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")'
+        body = [l for l in (BC / "rewrites.txt").read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]
+        self.assertEqual(body, [rule])
         libr3 = (paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3" / "rewrites.txt").read_text(encoding="utf-8")
-        self.assertIn('asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")', libr3)
+        self.assertIn(rule, libr3)
 
 
 if __name__ == "__main__":
