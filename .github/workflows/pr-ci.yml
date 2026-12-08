@@ -77,6 +77,13 @@ jobs:
           tools/bigcherry/cli/slice.py
           tools/bigcherry/release/records.py
           tools/bigcherry/release/**
+          # test_ci_bundle guards the files the radiance lane build imports (BUILD_INPUTS and their static imports): any of them can break it
+          tools/bigcherry/campaign/**
+          tools/bigcherry/core/**
+          tools/bigcherry/build/**
+          tools/bigcherry/engine_adapters/**
+          tools/bigcherry/source/**
+          tools/bigcherry/bin/bc-ccache
           tools/tests/release/**
           tools/bigcherry/build/source_compile_check.py
           tools/tests/build/test_source_compile_check.py
