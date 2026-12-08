@@ -7,9 +7,11 @@ descriptors (device.p2p 1 -> 0, `_host` on the name, the init replaced through h
 compared with the result in every field (fixtures/libr4d_collective_rows.json, extracted from the pinned libr4d source; refresh after a pin bump with
 `PYTHONPATH=tools python tools/tests/release/test_collective_rows_in_libr3d_bc.py --refresh <radiance source tree>`). Also pinned: the derivation rules and the init map in
 the source, both tunable tables, libr4d's concurrent and chain answers, and that the units are built with the store-counter rewrite."""
+import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -36,6 +38,10 @@ HOST_INIT = {"r4d_rad_ar_init": "r4d_rad_ar_host_init", "r4d_rad_ar_ln_init": "r
 UNITS = ["r4d_ar_entry", "r4d_ar_gather_2rank", "r4d_ar_oneshot_2rank_exact", "r4d_ar_oneshot_2rank_wht6", "r4d_ar_ln_had_quant_i8",
          "r4d_ar_oneshot_Nrank_exact", "r4d_ar_gather_Nrank", "r4d_ar_twoshot_Nrank_exact"]
 HAVE_SRC = lr.R4D.is_file()
+REF = os.environ.get("BC_REFERENCE_SO")
+# The whole of libr4d's two derivation functions, as a digest of their tokens (comments and layout ignored). host_twin() above is a hand mirror of them: ANY change to either
+# body fails here, and is re-read against host_twin() before the digest is updated. Deliberately not part of the fixture, so a fixture refresh cannot absorb a rule change.
+DERIVATION = {"const std::vector<HostTwin>& host_twins()": "817dda94ae9f90d51a0af862bd0d8a433c9c830b2bc6917b2936d7dcd3cfc8fa", "RadInitFn host_init_for(RadInitFn f)": "482ad5e9d68c31270a084f32f78a09a9b7b2f4a6fa8940a461456379c29873ef"}
 
 
 def _replaced(s, old, new):
@@ -69,10 +75,48 @@ def derived_rows(src_root=None):
 
 
 def chained_names(src_text=None):
-    """The rows of ROWS libr4d answers chain 2 for: its kChainedHostTwins list (the host twins' own list) and, for completeness, kChained."""
+    """The rows of ROWS libr4d answers chain 2 for, in ROWS order: named by its host twins' own list (kChainedHostTwins) OR by kChained / kBcChained (rad_kernel_chain matches a
+    name against each)."""
     src = src_text if src_text is not None else lr.R4D.read_text(encoding="utf-8")
     host = re.search(r"kChainedHostTwins\[\] = \{(.*?)\};", lr._strip_comments(src), re.S).group(1)
-    return [n for n in ROWS if f'"{n}"' in host] + [n for n in lr.lists(src, ROWS)["chained"] if n not in ROWS]
+    general = set(lr.lists(src, ROWS)["chained"])
+    return [n for n in ROWS if f'"{n}"' in host or n in general]
+
+
+def function_tokens(src, signature):
+    """The tokens of the whole function whose definition starts with `signature` (comments dropped, whitespace normalised): signature through the closing brace."""
+    text = lr._strip_comments(src)
+    at = text.index(signature)
+    open_brace = text.index("{", at)
+    depth, i = 0, open_brace
+    for tok in re.finditer(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|[{}]', text[open_brace:]):
+        depth += {"{": 1, "}": -1}.get(tok.group(0), 0)
+        if depth == 0:
+            i = open_brace + tok.end()
+            break
+    return re.findall(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|\w+|[^\w\s]', text[at:i])
+
+
+def derivation_digest(src, signature):
+    return hashlib.sha256(" ".join(function_tokens(src, signature)).encode()).hexdigest()
+
+
+def compiled_inputs(src_root, units):
+    """Every libr4d / kernelcommon file the listed units compile: the units and, transitively, each quoted include found beside the including file, in libr4d or in kernelcommon."""
+    dirs = [src_root / "libr4d", src_root / "kernelcommon"]
+    todo = [src_root / "libr4d" / f"{u}.hip" for u in units]
+    seen = []
+    while todo:
+        f = todo.pop()
+        if f in seen:
+            continue
+        seen.append(f)
+        for name in re.findall(r'^\s*#\s*include\s+"([^"]+)"', f.read_text(encoding="utf-8"), re.M):
+            for d in [f.parent, *dirs]:
+                if (d / name).is_file():
+                    todo.append(d / name)
+                    break
+    return sorted(seen)
 
 
 def extract():
@@ -141,11 +185,28 @@ class CollectiveRows(unittest.TestCase):
             self.skipTest("libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
         src = lr.R4D.read_text(encoding="utf-8")
         self.assertEqual({k: v for k, v in host_init_map(src).items() if k in HOST_INIT}, HOST_INIT)
-        for frag in ('c.op == RAD_C_EQ && c.ival == 1', 'c.ival = 0;', 'if (p2p != 1) continue;', 'std::string(k.name) + "_host"', '"over P2P IPC scratch"',
-                     '"through a pinned host-memory mailbox"', '", exchanged through a pinned host-memory mailbox"', '"all peer-accessible", "no peer access needed"',
-                     '"peer-accessible", "no peer access needed"', "h.info.init = init;"):
-            self.assertIn(frag, src, frag)
+        for signature, want in DERIVATION.items():
+            self.assertEqual(derivation_digest(src, signature), want, f"libr4d's {signature} changed: re-read it against host_twin(), then update DERIVATION")
+        for signature, old, new in (("const std::vector<HostTwin>& host_twins()", "if (p2p != 1) continue;", "if (p2p < 1) continue;"),
+                                    ("const std::vector<HostTwin>& host_twins()", "h.info = k;", "h.info = k; h.info.priority += 1;"),
+                                    ("RadInitFn host_init_for(RadInitFn f)", "return nullptr;", "return f;")):
+            body_at = src.index(signature)
+            mutated = src[:body_at] + src[body_at:].replace(old, new, 1)
+            self.assertNotEqual(mutated, src, old)
+            self.assertNotEqual(derivation_digest(mutated, signature), DERIVATION[signature], old)
         self.assertEqual({k: v for k, v in self.fx["host_init_map"].items() if k in HOST_INIT}, HOST_INIT)
+
+    def test_a_row_added_to_any_chain_list_is_seen(self):
+        self._need_source()
+        src = lr.R4D.read_text(encoding="utf-8")
+        self.assertEqual(chained_names(src), self.fx["chained"])
+        extra = "ar_gather_2rank_host"
+        self.assertNotIn(extra, self.fx["chained"])
+        for array in ("kChained", "kChainedHostTwins"):
+            marker = f"{array}[] = {{"
+            self.assertIn(marker, src)
+            got = chained_names(src.replace(marker, f'{marker} "{extra}",', 1))
+            self.assertEqual(got, [n for n in ROWS if n in self.fx["chained"] or n == extra], array)
 
     def test_tunable_tables_match_libr4d(self):
         got = owned_tunables(BC / "ar_tunables.h")
@@ -203,13 +264,98 @@ class CollectiveRows(unittest.TestCase):
         self.assertFalse((BC / "native" / "r4d_fused_quant.hip.rw").exists(), "the global rule covers the fused-quantiser unit's one site")
 
     def test_pinned_units_have_only_the_gfx12_wait_the_rule_rewrites(self):
-        """Pin-bump guard for the textual rule: the five units and the headers they include use s_wait_storecnt only in the exact form the rule rewrites, and no other gfx12-only
-        s_wait_*cnt form (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt)."""
+        """Pin-bump guard for the textual rule: every file the collective units and the fused quantiser compile (the CMake unit list plus their includes) uses s_wait_storecnt only
+        in the exact form the rule rewrites, and no other gfx12-only s_wait_*cnt form (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt)."""
         self._need_source()
-        for f in [f"{u}.hip" for u in UNITS] + ["r4d_ar_wide.h", "r4d_ar_seq.h", "r4d_ar_oneshot_2rank_wht6.h", "r4d_fused_quant.hip"]:
-            text = lr._strip_comments((lr.SRC / "libr4d" / f).read_text(encoding="utf-8"))
-            self.assertEqual(len(re.findall(r"s_wait_storecnt\b", text)), text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), f)
-            self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [], f)
+        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        units = re.search(r"set\(collective_unit_names ([^)]*)\)", cm).group(1).split()
+        self.assertEqual(sorted(units), sorted(UNITS))
+        files = compiled_inputs(lr.SRC, [*units, "r4d_fused_quant"])
+        self.assertGreater(len(files), len(units) + 1, "no include was followed")
+        sites = 0
+        for f in files:
+            text = lr._strip_comments(f.read_text(encoding="utf-8"))
+            used = len(re.findall(r"s_wait_storecnt\b", text))
+            sites += used
+            self.assertEqual(used, text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), f.name)
+            self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [], f.name)
+        self.assertGreater(sites, 0)
+
+
+DRIVER = r'''
+#include <dlfcn.h>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+#include "rad_abi.h"
+#include "r4d_args.h"
+
+int main(int argc, char** argv) {
+    void* so = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (!so) { std::fprintf(stderr, "%s\n", dlerror()); return 2; }
+#define REF(name) auto ref_##name = reinterpret_cast<decltype(&name)>(dlsym(so, #name)); if (!ref_##name || ref_##name == &name) { std::fprintf(stderr, "no reference " #name "\n"); return 2; }
+    REF(r4d_cfg_ar) REF(r4d_cfg_ar_ts_min) REF(r4d_cfg_ar_ts_pieces) REF(r4d_cfg_ar_ts_pieces_min) REF(r4d_cfg_ar_ts_fuse) REF(r4d_cfg_ar_ts_duplex) REF(r4d_cfg_ar_ts_once)
+    const char* keys[] = {"nblocks", "nthreads", "drain", "acq", "pub", "ts_min", "ts_pieces", "ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"};
+    const long long numels[] = {1, 131071, 131072, 131073, 4194304};
+    const int worlds[] = {2, 3, 4, 8};
+    int cases = 0, bad = 0, fenced = 0, unfenced = 0;
+    for (long long numel : numels)
+    for (int world : worlds)
+    for (int world_by_param = 0; world_by_param < 2; ++world_by_param)
+    for (int n_t = 0; n_t < 2; ++n_t)
+    for (int supplied = -2; supplied < (int)(sizeof(keys) / sizeof(keys[0])); ++supplied) {  // -2: nothing supplied, -1: every key, else one key
+        std::vector<RadParam> p;
+        auto add = [&p](const char* k, long long v) { RadParam x{}; x.key = k; x.kind = RAD_P_INT; x.ival = v; p.push_back(x); };
+        for (int i = 0; i < (int)(sizeof(keys) / sizeof(keys[0])); ++i)
+            if (supplied == -1 || supplied == i) add(keys[i], 3 + 2 * i);
+        if (world_by_param) add("world_size", world);
+        RadTensor t{};
+        t.rank = 1; t.shape[0] = numel; t.stride[0] = 1;
+        RadArgs a{};
+        a.t = &t; a.n_t = n_t; a.p = p.data(); a.n_p = (int)p.size();
+        a.world_size = world_by_param ? 1 : world;
+        R4dArCfg mine{}, ref{};
+        r4d_cfg_ar(&a, &mine);
+        ref_r4d_cfg_ar(&a, &ref);
+        ++cases;
+        if (std::memcmp(&mine, &ref, sizeof(mine)) != 0 || r4d_cfg_ar_ts_min(&a) != ref_r4d_cfg_ar_ts_min(&a) || r4d_cfg_ar_ts_pieces(&a) != ref_r4d_cfg_ar_ts_pieces(&a) ||
+            r4d_cfg_ar_ts_pieces_min(&a) != ref_r4d_cfg_ar_ts_pieces_min(&a) || r4d_cfg_ar_ts_fuse(&a) != ref_r4d_cfg_ar_ts_fuse(&a) ||
+            r4d_cfg_ar_ts_duplex(&a) != ref_r4d_cfg_ar_ts_duplex(&a) || r4d_cfg_ar_ts_once(&a) != ref_r4d_cfg_ar_ts_once(&a))
+            ++bad;
+        if (supplied == -2) {
+            if (mine.drain == 1) ++fenced; else ++unfenced;
+            const bool want = n_t && numel >= 131072 && world == 4;
+            if ((mine.drain == 1) != want || mine.pub != 1) ++bad;
+        }
+    }
+    std::printf("cases %d bad %d fenced %d unfenced %d\n", cases, bad, fenced, unfenced);
+    return 0;
+}
+'''
+
+
+class ArLaunchConfig(unittest.TestCase):
+    """The owned r4d_cfg_ar and ts_* readers (r4d_cfg.cpp), compiled for the host, answer exactly what libr3's built ones answer: defaults, each key supplied, all supplied,
+    the world size from the parameter or the launch, and the four-rank fence on both sides of 131072 elements."""
+
+    def test_owned_readers_equal_libr3s(self):
+        if not (REF and Path(REF).is_file() and HAVE_SRC):
+            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source or BC_REFERENCE_SO is not at hand")
+            self.skipTest("needs the libr4d source and BC_REFERENCE_SO (a built libr3.so)")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+            drv, exe = Path(td) / "drv.cpp", Path(td) / "drv"
+            drv.write_text(DRIVER, encoding="utf-8")
+            inc = [f for d in [*lr.r4d_include_dirs(lr.SRC), BC] for f in ("-I", str(d))]
+            build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", *inc, str(drv), str(BC / "r4d_cfg.cpp"), "-ldl", "-o", str(exe)], capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr[-1500:])
+            run = subprocess.run([str(exe), REF], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr[-800:])
+        got = dict(zip(*[iter(run.stdout.split())] * 2))
+        self.assertEqual(got["bad"], "0", run.stdout)
+        self.assertEqual(int(got["cases"]), 5 * 4 * 2 * 2 * 13)
+        self.assertGreater(int(got["fenced"]), 0)
+        self.assertGreater(int(got["unfenced"]), 0)
 
 
 if __name__ == "__main__":

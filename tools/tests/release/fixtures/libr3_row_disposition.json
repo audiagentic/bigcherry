@@ -19,7 +19,7 @@
   },
   "collective-unreached": {
    "class": "likely-reuse",
-   "reason": "collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects"
+   "reason": "collective rows (all-reduce/gather and the fused norm/quant/hc forms) of wire forms or layouts no graphed config selects. PROVISIONAL until the S13 graph audit of every shipped config: a selected one moves before S14"
   },
   "deepseek-rows": {
    "class": "likely-reuse",
