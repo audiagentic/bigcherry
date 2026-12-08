@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.50.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.49.0...bc-platform-2.50.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** register experimental device-owned weight tables ([#2454](https://github.com/audiagentic/bigcherry/issues/2454)) ([538023f](https://github.com/audiagentic/bigcherry/commit/538023ffb954e7a96b9e848d4440ad2f14dd8ba7))
+
 ## [2.49.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.13...bc-platform-2.49.0) (2026-12-08)
 
 
