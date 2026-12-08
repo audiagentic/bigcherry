@@ -11,6 +11,11 @@ on:
       - 'engines/radiance/tests/**'
       - 'engines/*/engine.toml'
       - 'tools/tests/patch/**'
+      - 'tools/tests/tuning/**'
+      - 'tools/tests/overlaid_llama.py'
+      - 'tools/tests/build/test_generated_layout.py'
+      - 'tools/bigcherry/tuning/**'
+      - 'engines/llamacpp/overlay/**'
       - 'tools/tests/cli/test_slice_lab.py'
       - 'tools/bigcherry/cli/slice_lab.py'
       - 'tools/lab/plan-qualification/**'
@@ -133,12 +138,6 @@ jobs:
           PYTHONPATH: tools
         run: python -m bigcherry --engine radiance pull --source radiance
 
-      - name: Run Radiance patch package mechanics tests
-        env:
-          PYTHONPATH: tools
-          RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
-        run: python -m unittest tools.tests.patch.test_radiance_patch_packages -v
-
       - name: Run patch lint
         shell: bash
         env:
@@ -241,3 +240,56 @@ jobs:
           name: patch-offline-check-${{ github.run_id }}
           if-no-files-found: warn
           path: artifacts/patch-offline-check.json
+
+  # The patch and tuning unit tests, whole directories, beside the audit above (BU07: tests no workflow ran had rotted).
+  unit-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: python -m pip install --quiet pyyaml==6.0.3
+
+      - name: Restore the cached upstream Radiance clone
+        uses: actions/cache/restore@v4
+        with:
+          path: work/upstream
+          key: radiance-upstream-${{ github.run_id }}
+          restore-keys: |
+            radiance-upstream-
+
+      - name: Seed the vendor checkout from the cached clone
+        shell: bash
+        run: |
+          mirror="$GITHUB_WORKSPACE/work/upstream/radiance.git"
+          pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1)
+          if [ -d "$mirror" ] && git -C "$mirror" cat-file -e "$pin^{commit}" 2>/dev/null; then
+            git clone --quiet "$mirror" vendor/radiance
+          fi
+
+      - name: Prepare pinned Radiance and llama.cpp sources
+        env:
+          PYTHONPATH: tools
+        run: |
+          python -m bigcherry --engine radiance pull --source radiance
+          python -m bigcherry --engine llamacpp pull --source bigcherry
+
+      - name: Run patch tests
+        env:
+          PYTHONPATH: tools
+          RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
+        run: python -m unittest discover -s tools/tests/patch -t .
+
+      - name: Run tuning and catalog tests
+        env:
+          PYTHONPATH: tools
+        run: |
+          python -m unittest discover -s tools/tests/tuning -t .
+          python -m unittest tools.tests.build.test_generated_layout

@@ -11,12 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from bigcherry.tuning import catalog as catalog # noqa: E402
 from bigcherry.tuning import schema as schema # noqa: E402
-from bigcherry.core import paths # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import overlaid_llama # noqa: E402
 
 
 def full_manifest(architectures: list[str]) -> dict:
     return catalog.build_manifest(
-        paths.llama_root(None),
+        overlaid_llama.root(),
         variant_set="full-max",
         architectures=architectures,
         inventory=None,
@@ -106,7 +107,7 @@ class HI09CatalogCompletenessTests(unittest.TestCase):
 
     def test_supported_coverage_is_present_and_is_not_inventory_limited(self):
         manifest = catalog.build_manifest(
-            paths.llama_root(None),
+            overlaid_llama.root(),
             variant_set="workload-max",
             architectures=schema.ARCHITECTURE_GROUPS["rdna3"],
             inventory=catalog.Inventory(mmq_types={"q8_0"}, widths={1}),

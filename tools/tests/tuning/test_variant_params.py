@@ -42,7 +42,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from bigcherry.tuning import catalog as catalog # noqa: E402
 from bigcherry.tuning import schema as schema # noqa: E402
-from bigcherry.core import paths # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import overlaid_llama # noqa: E402
 
 # Dimensions a stable name can carry, and where each must land in
 # ggml_hip_variant_params. Keyed by family so a family reading the wrong slot
@@ -66,7 +67,7 @@ def manifest_for_tests() -> dict:
     that only saw the shapes one workload happened to execute would not have
     caught `small_k`, which no inventory forces into existence.
     """
-    root = paths.llama_root(None)
+    root = overlaid_llama.root()
     return catalog.build_manifest(
         root,
         variant_set="full-max",

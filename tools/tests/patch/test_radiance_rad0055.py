@@ -37,9 +37,12 @@ class StepPhaseTraceTests(unittest.TestCase):
 
     def test_the_untraced_paths_are_the_upstream_calls(self):
         edits = {e.id: e.text for f in load_patch_files(PACKAGE) for e in f.edits}
-        # Untraced tape replay is the upstream call itself, with no lane change around it.
+        # Untraced tape replay keeps upstream's accumulation of contiguous plays: no event, no lane change.
         tape = edits["phase-tape-segment"]
-        self.assertIn("if (!phase_tracing_) {\n                rc = tape_play(t.dev, st.a, st.b);", tape)
+        untraced = tape[tape.index("if (!phase_tracing_) {"):tape.index("break;\n            }\n            rc = flush_play();")]
+        self.assertIn("rc = flush_play();", untraced)
+        for traced_only in ("traced_play", "phase_kv_", "lane_"):
+            self.assertNotIn(traced_only, untraced)
         # Off, no trace event is started: phase_kv_begin refuses before any device call.
         collect = edits["phase-collect"]
         begin = collect[collect.index("size_t Ctx::phase_kv_begin"):]
