@@ -55,7 +55,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
                          ["libr3d/r3d_logits_gemm_i8.hip", "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
-                          "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
+                          "libr3d/r3d_shapes.cpp",
                           "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp",
                           "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
                           *I8A8_UPSTREAM])
@@ -93,7 +93,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
         self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count(); }", registry)
-        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHadRow : i == 2 ? &kHcReadRow : i == 3 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
+        self.assertIn("i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
 
     def test_wide_row_keeps_upstream_stored_form_and_config_order(self):
         """One weight has one stored form in every band (RUM32, found in the 27B libr3d A/B).
