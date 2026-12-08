@@ -1,4 +1,4 @@
-"""RCS23: the owned IQR overlay is a required kernel library of every layout that runs a libr3 rank, listed before it."""
+"""RCS23: the owned IQR overlay is a required kernel library of every layout that runs a libr3d-bc rank, listed before it."""
 import re
 import tomllib
 import unittest
@@ -7,7 +7,7 @@ from pathlib import Path
 from bigcherry.core import components, engines, paths
 
 CONFIGS = paths.REPO_ROOT / "engines" / "radiance" / "configs"
-OVERLAY, BASES = "libbciqr", ("libr3", "libr4d")
+OVERLAY, BASES = "libbciqr", ("libr3d-bc", "libr4d")
 
 
 def kernel_lines():
@@ -21,12 +21,12 @@ def kernel_lines():
 
 
 class KernelOrderTests(unittest.TestCase):
-    def test_every_layout_with_a_libr3_rank_or_an_iqr_container_lists_the_overlay_first(self):
+    def test_every_layout_with_a_libr3d_bc_rank_or_an_iqr_container_lists_the_overlay_first(self):
         seen = 0
         for name, tokens, iqr in kernel_lines():
-            if "libr3" in tokens or iqr:
+            if "libr3d-bc" in tokens or iqr:
                 seen += 1
-                self.assertIn(OVERLAY, tokens, f"{name}: libr3 no longer builds the IQR units and libr4d's fused tile lives in the overlay; "
+                self.assertIn(OVERLAY, tokens, f"{name}: libr3d-bc does not build the IQR units and libr4d's fused tile lives in the overlay; "
                                                f"list {OVERLAY} first")
                 self.assertEqual(tokens.index(OVERLAY), 0, name)
         self.assertGreater(seen, 0)
@@ -42,19 +42,6 @@ class KernelOrderTests(unittest.TestCase):
         declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)
         self.assertIn("bc-iqr", declared)
         self.assertEqual(list(declared["bc-iqr"].outputs), ["kernels/libbciqr.so"])
-
-    def test_libr3_no_longer_builds_a_unit_the_overlay_owns(self):
-        root = paths.REPO_ROOT / "engines" / "radiance" / "components"
-        excluded = {line.split()[0] for line in (root / "libr3" / "exclude.txt").read_text().splitlines() if line.startswith("r4d_")}
-        origins = tomllib.loads((root / "bc-iqr" / "origins.toml").read_text())
-        for unit in origins["unit"]:
-            if unit["strategy"] != "whole-unit":
-                continue   # an extracted family (a shared header) stays built by libr3 for the units that still use it
-            if unit["upstream-path"].startswith("libr4d/"):   # libr3 builds libr4d's units only
-                self.assertIn(unit["name"], excluded)
-            for rewrite in unit.get("absorbed-rewrites", []):
-                self.assertFalse((root / "libr3" / "native" / Path(rewrite).name).exists(), "an owned unit's rewrite stays out of libr3")
-
 
 if __name__ == "__main__":
     unittest.main()

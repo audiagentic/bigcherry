@@ -1248,7 +1248,10 @@ def build_plugin(arch: str, tree: Path, units: list[str], out: Path, reference: 
     if arch == "gfx1100":
         options = ["-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_PREFIX_PATH={prefix}", f"-DRADIANCE_SRC={tree}", "-DR3_TARGETS=gfx1100", "-DR3_NATIVE=ON",
                    "-DR3_ONLY=" + ";".join(units)]
-        cmake_build((libr3 or ROOT / "engines/radiance/components/libr3"), build, options, ["libr3"], log)
+        if libr3 is None:
+            raise HarnessError("gfx1100 unit builds go through the libr3 component, which left the tree: check out the tag "
+                               "rcs29-libr3-restore and pass its engines/radiance/components/libr3 as --libr3")
+        cmake_build(libr3, build, options, ["libr3"], log)
     elif arch == "gfx1201":
         cmakefile = tree / "libr4d" / "CMakeLists.txt"
         text = cmakefile.read_text(encoding="utf-8")
@@ -2160,7 +2163,7 @@ def add_build_arguments(sp) -> None:
     sp.add_argument("--arch", required=True, choices=sorted(PLUGIN))
     sp.add_argument("--patch", action="append", help="a patch id added to the production composition")
     sp.add_argument("--reference", help="a plugin file to compare against instead of an installed release (e.g. an earlier harness build)")
-    sp.add_argument("--libr3", help="the libr3 component directory to build (gfx1100; default: this checkout's)")
+    sp.add_argument("--libr3", help="the libr3 component directory to build (gfx1100; from a checkout of the tag rcs29-libr3-restore)")
     sp.add_argument("--without", action="append", help="a production patch id left out of the composition")
     sp.add_argument("--tree", help="an already composed source tree instead of the production composition")
     sp.add_argument("--release", help="the installed release to compare against (default: the newest)")

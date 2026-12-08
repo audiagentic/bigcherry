@@ -46,7 +46,7 @@ def render(table):
         "",
         "## Restore point",
         "",
-        f"Before libr3 is removed (S14) an annotated tag `{table['restore_tag']}` is put on the last commit that contains libr3.",
+        f"Before libr3 is removed (S14) a tag `{table['restore_tag']}` is put on the last commit that contains libr3.",
         "It is created and pushed as a tag at S14, not before. No archive copy is kept in the tree. To bring a dropped row back: check the tag out into a worktree, build its libr3",
         "component (`engines/radiance/components/libr3`), find the row by name in the libr4d unit that registers it, and move it",
         "into libr3d-bc the way the moved rows were moved (class A: the shim and prelude carry it, no source fork; class B only",

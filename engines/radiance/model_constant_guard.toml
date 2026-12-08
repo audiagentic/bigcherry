@@ -9,48 +9,6 @@ symbols = ["kActivationBf16Bytes", "kActivationQBytes", "kExpertWidth", "kRankWi
 test_patterns = ["session_fake_engine\\.cpp$", "_test\\.cpp$", "/test_[^/]*$", "/tests/", "_fixture\\.h$", "replay"]
 
 [[allow]]
-path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "{ \"gemm_mxfp4a8_decode\", 120, 5120, 6144, 0, true }"
-category = "B"
-reason = "self-test numerics at fixed shapes"
-
-[[allow]]
-path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "{ \"gemm_mxfp4a8_decode\", 1, 272, 640, 0, false },"
-category = "B"
-reason = "self-test numerics at fixed shapes"
-
-[[allow]]
-path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "{ \"gemm_mxfp4a8_decode\", 1, 272, 640, 0, true },"
-category = "B"
-reason = "self-test numerics at fixed shapes"
-
-[[allow]]
-path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "{ \"gemm_mxfp4a8_decode\", 1, 400, 2560, 0, true },"
-category = "B"
-reason = "self-test numerics at fixed shapes"
-
-[[allow]]
-path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "{ \"gemm_mxfp4a8_decode\", 3, 272, 640, 0, true },"
-category = "B"
-reason = "self-test numerics at fixed shapes"
-
-[[allow]]
-path = "engines/radiance/components/libr3/native/r4d_selftest.cpp.rw"
-anchor = "{ \"gemm_mxfp4a8_decode\", 16, 400, 2560, 0, true },"
-category = "B"
-reason = "self-test numerics at fixed shapes"
-
-[[allow]]
-path = "engines/radiance/components/libr3/rewrites.txt"
-anchor = "C_GE(\"M\", 33), C_LE(\"M\", 64), C_GE(\"N\", 8192), C_LE(\"N\", 36864), C_LE(\"K\", 2560), C_DIV(\"K\", 64), =="
-category = "A"
-reason = "row constraint mirrors the GEMV rows' checked K bound"
-
-[[allow]]
 path = "engines/radiance/components/moe-remote/moe_lane_common.h"
 anchor = "constexpr int64_t kExpertWidth = 640;"
 category = "C"

@@ -28,7 +28,7 @@ int main() {
     const fs::path root = fs::temp_directory_path() / ("bc-data-files-" + std::to_string(::getpid()));
     fs::create_directories(root / "release");
     fs::create_directories(root / "host");
-    write(root / "release/archs.yaml", "schema: 1\narch: {gfx1100: {plugins: [libr3.so]}}\n");
+    write(root / "release/archs.yaml", "schema: 1\narch: {gfx1100: {plugins: [libr3d-bc.so]}}\n");
     write(root / "release/broken.yaml", "a: [1, 2\n");
     bc::serving::set_data_dir(root / "release");
     expect(data_file("archs.yaml").at("arch").contains("gfx1100"), "the shipped file is read");

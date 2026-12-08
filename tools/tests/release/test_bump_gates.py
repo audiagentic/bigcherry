@@ -327,7 +327,7 @@ class ComponentGateTests(unittest.TestCase):
         failures = checks["component-plugin-abi"].run()
         self.assertTrue(failures)
         self.assertTrue(all("is 6" in f and "RAD_ABI_VERSION 7" in f for f in failures))
-        self.assertTrue(any(f.startswith("kernels/libr3.so") for f in failures))
+        self.assertTrue(any(f.startswith("kernels/libr3d-bc.so") for f in failures))
 
     def test_abi_gate_checks_architecture_and_quantizer_plugins(self):
         for plugin in ("architectures/qwen.so", "quantizers/q4.so"):
@@ -338,18 +338,18 @@ class ComponentGateTests(unittest.TestCase):
                 self.assertTrue(any(f.startswith(plugin + ":") for f in failures), failures)
 
     def test_plugin_without_layout_export_fails(self):
-        checks = self.checks(layouts={"libr3.so": None})
+        checks = self.checks(layouts={"libr3d-bc.so": None})
         checks["components-build"].run()
         failures = checks["component-plugin-abi"].run()
         self.assertEqual(len(failures), 1)
-        self.assertTrue(failures[0].startswith("kernels/libr3.so") and "RAD_PLUGIN_ABI_LAYOUT_EXPORT" in failures[0])
+        self.assertTrue(failures[0].startswith("kernels/libr3d-bc.so") and "RAD_PLUGIN_ABI_LAYOUT_EXPORT" in failures[0])
 
     def test_plugin_layout_differing_from_libr4d_fails(self):
-        checks = self.checks(layouts={"libr3.so": LAYOUT + 1})
+        checks = self.checks(layouts={"libr3d-bc.so": LAYOUT + 1})
         checks["components-build"].run()
         failures = checks["component-plugin-abi"].run()
         self.assertEqual(len(failures), 1)
-        self.assertTrue(failures[0].startswith("kernels/libr3.so") and "libr4d.so reports" in failures[0])
+        self.assertTrue(failures[0].startswith("kernels/libr3d-bc.so") and "libr4d.so reports" in failures[0])
 
     def test_reference_plugin_without_layout_refuses_to_judge(self):
         checks = self.checks(layouts={"libr4d.so": None})

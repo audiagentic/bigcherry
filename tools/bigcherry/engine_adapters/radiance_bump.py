@@ -257,7 +257,11 @@ class CompositionGates:
         report = compose_check.Report()
         compose_check.compile_gate(engine, self.source_dir, compose_check.touched_files(engine, list(ids)),
                                    list(COMPOSITION_ARCHES), "syntax", report)
-        return list(report.compile_failures)
+        failures = list(report.compile_failures)
+        # The production composition affects units on every architecture: a pass that compiled nothing did not run.
+        failures += [f"{arch} coverage: the composition gate compiled no unit" + (f" ({report.skipped})" if report.skipped else "")
+                     for arch in COMPOSITION_ARCHES if not any(label.startswith(arch + " ") and " pass, " in label for label in report.checked)]
+        return failures
 
 
 def compile_checks(
@@ -270,7 +274,7 @@ def compile_checks(
     cmake_hint = "install cmake and ninja (Ubuntu/Debian: sudo apt-get install cmake ninja-build) on a host with the ROCm toolchain"
     return (
         BumpCheck("composition-anchors", NATIVE_REWRITE_DRIFT, (), "", composition.anchors),
-        BumpCheck("composition-syntax", COMPOSITION_COMPILE_FAILED, (), "", composition.syntax),
+        BumpCheck("composition-syntax", COMPOSITION_COMPILE_FAILED, ("cmake", "ninja"), cmake_hint, composition.syntax),
         BumpCheck("components-build", "COMPONENT_BUILD_FAILED", ("cmake", "ninja"), cmake_hint, gate.build),
         BumpCheck("component-plugin-abi", "PLUGIN_ABI_MISMATCH", (), "", gate.plugin_abi),
         BumpCheck("component-tests", "COMPONENT_TEST_FAILED", ("ctest",), cmake_hint, gate.component_tests),

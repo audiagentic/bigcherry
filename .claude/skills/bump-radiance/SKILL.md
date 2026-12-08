@@ -34,8 +34,8 @@ check that `releases/<tag>.json` is in the PR.
    its non-clean verdict is advisory, not an acceptance decision. Run it once
    at the **current pin** first: it must be `clean`. Native rules for sources a
    managed patch creates are listed as checked after rebase, not as drift.
-2. Diff upstream against the *registered patch targets* and the libr3
-   `rewrites.txt` / `native/*.rw` anchors. Test libr3 rewrites against an
+2. Diff upstream against the *registered patch targets* and the components'
+   `rewrites.txt` / `native/*.rw` anchors. Test the component rewrites against an
    exact-ref `libr4d` archive with `r3_rewrite.py --check`, without disturbing
    the primary vendor checkout.
 3. Check every deployed `engines/radiance/configs/*.yaml` against retired or
@@ -47,7 +47,7 @@ check that `releases/<tag>.json` is in the PR.
    per-rank V and FFN widths and offsets must be whole encoding scale groups.
    Check proposed `tp-ownership` splits *before* GPU starts.
    The compile phase also runs the composition gates before the lane build:
-   gate 1 (`composition-anchors`, failure code `NATIVE_REWRITE_DRIFT`: every libr3
+   gate 1 (`composition-anchors`, failure code `NATIVE_REWRITE_DRIFT`: every component
    rewrite block against the *patched* source) and gate 2a (`composition-syntax`,
    `COMPOSITION_COMPILE_FAILED`: syntax-only host and device compiles of the units
    the production patches touch, gfx1100 and gfx1201). The same checks run by hand

@@ -1,5 +1,7 @@
 # LTX-2.5 TP3 card-free reference (LT3 foundation)
 
+**`native-c01-gate/` on gfx11 is restore-tag only (RCS29 S14):** it loads `libr3`, whose LTX rows were not moved to `libr3d-bc` (no shipped configuration serves LTX). Build `libr3` from the tag `rcs29-libr3-restore` and put it in the kernel directory the gate is given.
+
 Owner: future native LTX architecture / upstream migration track, captured in docs/design/ltx25-iq8r-tp3.md. This is a **lab-only**, self-contained C++20 reference, **not** a production engine component, runtime plugin or model implementation.
 
 ## Question

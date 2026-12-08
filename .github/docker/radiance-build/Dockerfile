@@ -1,4 +1,4 @@
-# Build image for the radiance CI job (.github/workflows/radiance-build.yml): everything the pinned radiance, libr3,
+# Build image for the radiance CI job (.github/workflows/radiance-build.yml): everything the pinned radiance, libr3d-bc,
 # moe-remote builds need, preinstalled so a run does not apt-get on every start.
 #
 # Slim on purpose: the builds use only the HIP compiler (rocm-llvm via hipcc), the HIP runtime (amdhip64, found by

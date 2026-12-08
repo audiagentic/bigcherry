@@ -1,7 +1,7 @@
 """The lane's libr3d-bc component test: a preflight, then the listed test modules, and a failure if ANY test skipped.
 
 CTest runs this (engines/radiance/components/libr3d-bc/CMakeLists.txt) with BC_REQUIRE_BUILT=1. A missing built plugin,
-reference libr3.so, pinned source tree or host compiler is a failure here, never a skip, and so is every skipped test:
+reference libr4d.so, pinned source tree or host compiler is a failure here, never a skip, and so is every skipped test:
 the gate must run in full or fail, it cannot go quiet.
 
 Usage: python -m tools.tests.release.run_libr3d_bc_built_plugin_tests MODULE...   (module names under tools.tests.release)
@@ -18,7 +18,7 @@ def preflight(env=os.environ):
     missing = []
     if env.get("BC_REQUIRE_BUILT") != "1":
         missing.append("BC_REQUIRE_BUILT=1 is not set")
-    for key, what in (("BC_LIBR3D_BC_SO", "the built libr3d-bc.so"), ("BC_REFERENCE_SO", "the built reference libr3.so")):
+    for key, what in (("BC_LIBR3D_BC_SO", "the built libr3d-bc.so"), ("BC_REFERENCE_SO", "the built reference libr4d.so")):
         path = env.get(key)
         if not path or not Path(path).is_file():
             missing.append(f"{key} is not a file ({what}): {path!r}")

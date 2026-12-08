@@ -72,7 +72,7 @@ Acceptance: adding a synthetic group/target/qualification family through existin
 
 The existing classifier now has a read-only CMake script mode and the existing
 unit harness has a plan command; usage is in
-[the build-family guide](../../engines/radiance/components/libr3/KERNEL_GROUPS.md).
+the build-family guide (`engines/radiance/components/libr3/KERNEL_GROUPS.md` at the tag `rcs29-libr3-restore`).
 The real full source inventory contains 115 units, eight build groups, and
 six gfx1100 exclusions; the actual full configure contains 109 units. A fresh
 gfx1100 configure and all four speculation-group HIP objects compile with

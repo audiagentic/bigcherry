@@ -20,7 +20,6 @@ from tools.tests.release import libr4d_rows as lr
 from tools.tests.release.test_libr3_selection_coverage import Row, holds, load_rows
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
-REF = os.environ.get("BC_REFERENCE_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 BC_BUILD = Path(os.environ["BC_LIBR3D_BC_BUILD"]) if os.environ.get("BC_LIBR3D_BC_BUILD") else (Path(SO).parents[2] if SO else None)
 HAVE_SRC = (lr.SRC / "libr4d" / "r4d_hc_bf16.hip").is_file()
@@ -112,30 +111,22 @@ def rows_with_priority(path):
 class Selection(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        _need(SO and Path(SO).is_file() and REF and Path(REF).is_file(), "BC_LIBR3D_BC_SO and BC_REFERENCE_SO are not set")
+        _need(SO and Path(SO).is_file(), "BC_LIBR3D_BC_SO is not set")
         cls.bc = rows_with_priority(SO)
-        cls.ref = {n: (cs, p) for n, op, cs, p in rows_with_priority(REF)}
         cls.res = Resolver(cls.bc)
 
     def row(self, name):
         return next(r for r in self.bc if r[0] == name)
 
-    def test_the_general_row_is_libr3s_descriptor_in_full(self):
-        ref_cs, ref_prio = self.ref["hc_read_e4m3"]
-        g = self.row("hc_read_e4m3_general_bc")
-        self.assertEqual(g[2], ref_cs)
-        self.assertEqual(g[3], ref_prio)
-        self.assertEqual(self.row("hc_read_e4m3_bc")[3], ref_prio)
-
     def test_precedence_over_the_geometry_grid(self):
-        ref_cs = self.ref["hc_read_e4m3"][0]
+        general_cs = self.row("hc_read_e4m3_general_bc")[2]   # libr3's descriptor, pinned in libr3d_bc_row_answers.json
         tuned = {"n": 2048, "hc": 4, "inject": 1}
         seen = set()
         for n, hc, lowrank, group, inject, M in itertools.product((2048, 2560, 512, 7552, 7680, 1000), (1, 2, 3, 4, 5), (64, 256, 512, 576, 100), (0, 128, 256), (0, 1, 2), (1, 64, 4096)):
             params = {"n": str(n), "hc": str(hc), "lowrank": str(lowrank), "group": str(group), "inject": str(inject), "M": str(M), "dtype": "bf16", "mix": "e4m3"}
-            libr3_ok = all(holds(c, params) for c in ref_cs)
+            general_ok = all(holds(c, params) for c in general_cs)
             got = self.res.pick("hc_read", params)
-            if not libr3_ok:
+            if not general_ok:
                 self.assertNotIn(got, ("hc_read_e4m3_bc", "hc_read_e4m3_general_bc"), params)
                 continue
             want = "hc_read_e4m3_bc" if (n, hc, inject) == (2048, 4, 1) and group <= 128 else "hc_read_e4m3_general_bc"

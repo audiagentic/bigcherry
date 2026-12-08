@@ -23,7 +23,7 @@ except ImportError:  # run as a script (--refresh)
     import libr4d_rows as lr
 
 COMPS = paths.REPO_ROOT / "engines" / "radiance" / "components"
-BC, R3 = COMPS / "libr3d-bc", COMPS / "libr3"
+BC = COMPS / "libr3d-bc"
 SHIM = paths.REPO_ROOT / "engines" / "radiance" / "shim"
 REWRITE = paths.REPO_ROOT / "engines" / "radiance" / "rewrite" / "r3_rewrite.py"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_w4i8_rows.json"

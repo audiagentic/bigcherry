@@ -1395,6 +1395,7 @@ int main(int argc, char** argv) {
         Registry reg;
         if (aql) ltx_test::configure_aql_registry(reg);
         const int registry_status=reg.load_dir(
+            // Restore-tag only (RCS29 S14): the gfx11 arm loads libr3, whose LTX rows were not moved to libr3d-bc. Run it with a libr3 built from the tag rcs29-libr3-restore.
             argv[2],aql ? std::vector<std::string>{"libr3","libr4d","libref"} :
                           std::vector<std::string>{"libref"});
         need(registry_status==RAD_OK,"2.2 reference kernel registry cannot load");

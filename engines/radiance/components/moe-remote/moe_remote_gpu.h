@@ -1618,7 +1618,8 @@ private:
 
     /* The listed libraries in order, then (for the formats that run upstream's blocks) the build of upstream's shared
      * kernels that ships beside the card's own library (the gates a clamping model declares live there): libgeneric.so
-     * beside upstream's own libr4d.so, and <library>_generic.so beside each library this project builds for other cards. */
+     * beside upstream's own libr4d.so, libgeneric_gfx11.so beside libr3d-bc.so, and
+     * <library>_generic.so beside the other libraries this project builds. */
     bool load_native_plugins(bool with_generic = true) {
         if (plugin_path().size() < 3) return false;
         if (!native_primary_loaded_) {
@@ -1631,6 +1632,8 @@ private:
         const size_t base = generic.find_last_of('/') + 1;   /* 0 without a directory */
         if (generic.compare(base, std::string::npos, "libr4d.so") == 0)
             generic.replace(base, std::string::npos, "libgeneric.so");
+        else if (generic.compare(base, std::string::npos, "libr3d-bc.so") == 0)
+            generic.replace(base, std::string::npos, "libgeneric_gfx11.so");
         else
             generic.insert(generic.size() - 3, "_generic");
         return native_registry_.load_plugin(generic, native_plugins_loaded_++) == RAD_OK;

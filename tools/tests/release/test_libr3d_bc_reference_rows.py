@@ -1,37 +1,24 @@
-"""RCS29: every row libr3d-bc registers is compared with the libr3 row it replaces, in the BUILT plugins (not in extracted text).
+"""RCS29: every row the BUILT libr3d-bc registers, held to fixtures/libr3d_bc_row_answers.json: operation, family, domain, priority, constraints and
+tunables in order, capability bits, which callbacks are present, and the registry answers concurrent, chain and collective. The fixture was recorded from the
+build that was compared row by row with libr3 before libr3 left the tree (tag rcs29-libr3-restore); re-record only for a deliberate change:
 
-Needs both artifacts: BC_LIBR3D_BC_SO (the built libr3d-bc.so) and BC_REFERENCE_SO (the built libr3.so of the same pin). The component-build gate (libr3d-bc's CTest target)
-sets both with BC_REQUIRE_BUILT=1, where a missing artifact is a failure; a source-only run skips with the reason.
+  BC_LIBR3D_BC_SO=<built libr3d-bc.so> python -m tools.tests.release.test_libr3d_bc_reference_rows --refresh
 
-A row's twin is the libr3 row of the same name without the `_bc` suffix. For every twin pair the semantic fields must be equal: operation, family, domain, priority, the
-constraints (key, op, value) in order, the tunables (key, default, values), the capability bits, which callbacks are present (launch, scratch, operand shape, layout hooks, init,
-fini, tuning check, fusion hook; the addresses are in different libraries, so presence is what can be compared), and the registry answers concurrent, chain and collective. The prose
-fields (computes, shape, dtypes) are not compared. The rows registered by hand in registry.cpp are the only ones allowed to differ, and only in the listed way; the table is asserted
-exactly in both directions (a deviation that vanishes fails too, so a fix cannot leave a stale entry). Rows without a twin are listed the same way.
-
-The registries also read the environment (RADIANCE_R4D_CHAIN_SKIP, R4D_ATTN_GQ_CHAIN) and libr3 answers more for mailbox twins and gated forms: the compare qualifies the normal admitted
-settings, so those variables must be unset."""
+Needs BC_LIBR3D_BC_SO. libr3d-bc's CTest target sets it with BC_REQUIRE_BUILT=1, where a missing artifact is a failure; a source-only run skips. The registry also
+reads RADIANCE_R4D_CHAIN_SKIP and R4D_ATTN_GQ_CHAIN, so those must be unset."""
 import ctypes
+import json
 import os
+import sys
 import unittest
 from pathlib import Path
 
 from tools.tests.release.test_libr3d_bc_had_quant_rows import Constraint, Row
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
-REF = os.environ.get("BC_REFERENCE_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
+ANSWERS = Path(__file__).parent / "fixtures" / "libr3d_bc_row_answers.json"
 
-# (row, field) -> (libr3d-bc value, libr3 value, reason). Nothing else may differ.
-DEVIATIONS = {
-    ("hc_read_e4m3_bc", "constraints"): (  # (key, op, int value, string value): only in libr3d-bc's row; only in libr3's row (the shared ones are equal and in the same order)
-        [(b"n", 0, 2048, None), (b"hc", 0, 4, None), (b"inject", 0, 1, None)],
-        [(b"n", 3, 512, None), (b"n", 1, 7552, None), (b"hc", 2, 2, None), (b"hc", 1, 4, None), (b"inject", 1, 1, None)],
-                                         "deliberate: n 2048 / hc 4 / inject gains present, the Qwen4 geometry the gfx1100 register cap was measured for (registry.cpp); other shapes stay on libr3"),
-    ("logits_gemm_i8_bc", "priority"): (50, 60, "upstream libr3d's row (R3D_PRIO_ONLY); the only logits row in this plugin, so the value orders nothing"),
-    ("logits_gemm_i8_bc", "chain"): (0, 2, "libr3d's r3d_logits_gemm_i8 has no chained kernel form, libr3's libr4d row has"),
-    ("logits_gemm_i8_bc", "cb_unrelayout"): (False, True, "tool-only hook (rad_abi.h RadUnrelayoutFn: lets a tool check a kernel against a dense oracle); nothing in serving calls it, and upstream libr3d's logits row registers none; the tools report such a row by name"),
-}
 # Every row the plugin registers, by name: the "exactly these rows" gate. A row added to or dropped from libr3d-bc is an edit of this list in the same change.
 EXPECTED_ROWS = frozenset({
     "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_multi_m16_bc", "gemm_i8a8_tiled_bc",
@@ -62,13 +49,14 @@ EXPECTED_ROWS = frozenset({
     "gdn_kkt_solve_k128_c64_bf16_bc", "gdn_chunk_scan_k128_v128_c64_bf16_bc", "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_bias_tiled_bc", "gemm_bf16_nt_m16_bc", "gemm_bf16_nt_m64_bc", "gemm_bf16_nt_tiled_bc", "gemm_w2a8_nt_bc", "qsa_score_bf16_bc", "prefetch_bc",
 })
 NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
-# A row whose libr3 twin has another name: compared with that row, field for field, like every other twin pair (no deviation is listed for it: the general row is libr3's descriptor
-# and launcher; the tuned hc_read_e4m3_bc keeps its deliberate constraint narrowing, above).
+# A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
 TWIN_OF = {"hc_read_e4m3_general_bc": "hc_read_e4m3"}
 
 
 def twin_name(name):
     return TWIN_OF.get(name) or (name[:-3] if name.endswith("_bc") else name)
+
+
 CALLBACKS = ("tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces")
 
 
@@ -108,8 +96,8 @@ class CtestList(unittest.TestCase):
         here = Path(__file__).parent
         cm = (here.parents[2] / "engines" / "radiance" / "components" / "libr3d-bc" / "CMakeLists.txt").read_text(encoding="utf-8")
         listed = set(cm.split("set(bc_built_tests")[1].split(")")[0].split())
-        reading = {p.stem for p in here.glob("test_*.py") if any(v in p.read_text(encoding="utf-8") for v in ("BC_LIBR3D_BC_SO", "BC_LIBR3D_BC_BUILD", "BC_REFERENCE_SO"))}
-        self.assertEqual(sorted(reading - listed), [], "tests that read a built libr3d-bc / libr3 but are not in bc_built_tests (CMakeLists.txt)")
+        reading = {p.stem for p in here.glob("test_*.py") if any(v in p.read_text(encoding="utf-8") for v in ("BC_LIBR3D_BC_SO", "BC_LIBR3D_BC_BUILD"))}
+        self.assertEqual(sorted(reading - listed), [], "tests that read a built libr3d-bc but are not in bc_built_tests (CMakeLists.txt)")
         self.assertEqual(sorted(n for n in listed if not (here / (n + ".py")).is_file()), [], "listed test modules that do not exist")
 
     def test_the_path_filter_lists_exactly_the_files_the_ctest_run_reads(self):
@@ -123,7 +111,8 @@ class CtestList(unittest.TestCase):
         want |= {"tools/tests/release/libr4d_rows.py", "tools/tests/release/run_libr3d_bc_built_plugin_tests.py"}
         want |= {"tools/tests/release/libr3_row_disposition.py", "tools/tests/release/fixtures/libr3_row_disposition.json"}
         want |= {"tools/tests/release/shipped_graph_selections.py", "tools/tests/release/fixtures/shipped_graph_selections.json", "tools/tests/release/fixtures/shipped_helper_selections.json", "tools/tests/release/fixtures/libr3d_bc_own_rows.json",
-                 "tools/tests/release/own_rows_output_compare.py", "tools/tests/release/fixtures/libr3d_bc_own_rows_expected.json"}
+                 "tools/tests/release/own_rows_output_compare.py", "tools/tests/release/fixtures/libr3d_bc_own_rows_expected.json",
+                 "tools/tests/release/fixtures/libr3d_bc_row_answers.json"}
         want |= {f"tools/tests/release/fixtures/{p.name}" for p in (here / "fixtures").glob("libr4d_*.json")}
         for name in (".github/workflows/pr-ci.yml", ".github/workflows/radiance-build.yml"):
             text = (root / name).read_text(encoding="utf-8")
@@ -135,55 +124,37 @@ class CtestList(unittest.TestCase):
             self.assertEqual(sorted(ours - want), [], f"{name}: filter lists release test files the libr3d-bc CTest run does not read")
 
 
-def _usable(path):
-    return bool(path) and Path(path).is_file()
+def answers(path):
+    """{row name: its fields}, in JSON's own types."""
+    lib = _load(path)
+    rows = {lib.rad_kernel_at(i)[0].name.decode(): describe(lib, i) for i in range(lib.rad_kernel_count())}
+    assert len(rows) == lib.rad_kernel_count(), "a row name is registered twice"
+    return json.loads(json.dumps(rows, default=lambda b: b.decode()))
 
 
-@unittest.skipUnless(REQUIRE or (_usable(SO) and _usable(REF)), "needs BC_LIBR3D_BC_SO and BC_REFERENCE_SO (the built libr3d-bc.so and libr3.so of the same pin)")
-class ReferenceRows(unittest.TestCase):
+@unittest.skipUnless(REQUIRE or (SO and Path(SO).is_file()), "needs BC_LIBR3D_BC_SO (the built libr3d-bc.so)")
+class PinnedRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         for var in ("RADIANCE_R4D_CHAIN_SKIP", "R4D_ATTN_GQ_CHAIN"):
-            assert var not in os.environ, f"{var} changes the reference registry's answers; unset it for the qualification run"
-        assert _usable(SO), "BC_LIBR3D_BC_SO is not a built libr3d-bc.so"
-        assert _usable(REF), "BC_REFERENCE_SO is not a built libr3.so"
-        cls.bc, cls.ref = _load(SO), _load(REF)
-        cls.bc_rows = {cls.bc.rad_kernel_at(i)[0].name.decode(): i for i in range(cls.bc.rad_kernel_count())}
-        cls.ref_rows = {cls.ref.rad_kernel_at(i)[0].name.decode(): i for i in range(cls.ref.rad_kernel_count())}
-
-    def test_rows_without_a_twin_are_exactly_the_listed_ones(self):
-        alone = {n for n in self.bc_rows if twin_name(n) not in self.ref_rows}
-        self.assertEqual(alone, NO_TWIN)
-
-    def test_every_twin_pair_is_equal_except_the_listed_deviations(self):
-        found = {}
-        for name, i in self.bc_rows.items():
-            twin = twin_name(name)
-            if twin not in self.ref_rows:
-                continue
-            a, b = describe(self.bc, i), describe(self.ref, self.ref_rows[twin])
-            for field in a:
-                if a[field] != b[field]:
-                    found[(name, field)] = (a[field], b[field])
-        listed = set(DEVIATIONS)
-        extra = sorted(set(found) - listed)
-        gone = sorted(listed - set(found))
-        self.assertEqual(extra, [], "rows differ from the libr3 row they replace (values: " + "; ".join(f"{k}: {found[k]}" for k in extra) + ")")
-        self.assertEqual(gone, [], "a listed deviation no longer exists: remove it from DEVIATIONS")
-        for (row, field), (mine, theirs, _why) in DEVIATIONS.items():
-            if field == "constraints":
-                got_mine, got_theirs = found[(row, field)]
-                self.assertEqual(([c for c in got_mine if c not in got_theirs], [c for c in got_theirs if c not in got_mine]),
-                                 (mine, theirs), f"{row}: the constraints that differ")
-                self.assertEqual([c for c in got_mine if c in got_theirs], [c for c in got_theirs if c in got_mine],
-                                 f"{row}: the shared constraints keep their order")
-            else:
-                self.assertEqual(found[(row, field)], (mine, theirs), f"{row}: {field}")
+            assert var not in os.environ, f"{var} changes the registry's answers; unset it for the qualification run"
+        assert SO and Path(SO).is_file(), "BC_LIBR3D_BC_SO is not a built libr3d-bc.so"
+        cls.rows = answers(SO)
 
     def test_the_plugin_registers_exactly_the_expected_rows(self):
-        self.assertEqual(len(self.bc_rows), self.bc.rad_kernel_count(), "a row name is registered twice")
-        self.assertEqual(sorted(set(self.bc_rows) - EXPECTED_ROWS), [], "registered but not in EXPECTED_ROWS")
-        self.assertEqual(sorted(EXPECTED_ROWS - set(self.bc_rows)), [], "in EXPECTED_ROWS but not registered")
+        self.assertEqual(sorted(set(self.rows) - EXPECTED_ROWS), [], "registered but not in EXPECTED_ROWS")
+        self.assertEqual(sorted(EXPECTED_ROWS - set(self.rows)), [], "in EXPECTED_ROWS but not registered")
+
+    def test_every_row_answers_as_pinned(self):
+        pinned = json.loads(ANSWERS.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(self.rows), sorted(pinned))
+        different = {f"{row}.{k}": (v, pinned[row].get(k)) for row, fields in self.rows.items() for k, v in fields.items() if pinned[row].get(k) != v}
+        self.assertEqual(different, {}, "(built, pinned)")
+
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--refresh"]:
+        ANSWERS.write_text("{\n" + ",\n".join(f'"{n}": {json.dumps(r, sort_keys=True)}' for n, r in sorted(answers(SO).items())) + "\n}\n", encoding="utf-8")
+        print(f"wrote {ANSWERS}")
+    else:
+        unittest.main()

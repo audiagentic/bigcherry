@@ -32,6 +32,10 @@ def alt_text(alts: list[dict]) -> str:
 EVIDENCE = "../../../evidence/2026-12-06-kernel-sweep/"
 
 
+#: our gfx1100 dense library: libr3 in sweeps recorded before its removal (RCS29), libr3d-bc since
+GFX11_LIBRARIES = ("libr3", "libr3d-bc")
+
+
 def evidence_links(row: dict) -> str:
     return " ".join(f"[{name.rsplit('-', 1)[1][:-4]}]({EVIDENCE}{name})" for name in row.get("evidence", [])) or "-"
 
@@ -53,17 +57,17 @@ def render(data: dict) -> str:
                     "|---|---|---|---|---|---|---|---|"]
             for r in rows:
                 out.append(f"| `{r['op']}` | {r['shape'] or '-'} | {r['band']} | `{r['row']}` | {r['library']} | {r['origin']} | {alt_text(r['alternatives'])} | {evidence_links(r)} |")
-                if arch == "gfx1100" and r["library"] == "libr3":
+                if arch == "gfx1100" and r["library"] in GFX11_LIBRARIES:
                     if r["alternatives"]:
                         candidates[(r["op"], r["band"])].append(min(a["ratio"] for a in r["alternatives"] if a["ratio"] is not None))
                     else:
                         only_ours[(r["op"], r["band"])] += 1
             out.append("")
-    out += ["## libr3 deletion candidates (gfx1100)", "",
-            "Per op and row-count band, over every libr3 row selected in the tables above: the best alternative's ratio per row,",
+    out += ["## gfx1100 deletion candidates (libr3d-bc; libr3 in older sweeps)", "",
+            "Per op and row-count band, over every such row selected in the tables above: the best alternative's ratio per row,",
             f"and the count of rows with no alternative. A band is a candidate when it has no row without an alternative and every",
             f"best ratio is at most {TIE} (an alternative that ties or wins). Ops whose rows re-lay-out the weight (`gemm_nt_q`, `moe_gemm_q`) are judged over all their bands together: one weight has one stored form, so a band cannot move alone.", "",
-            "| op | rows | libr3 rows | worst best-ratio | rows with no alternative | verdict |", "|---|---|---|---|---|---|"]
+            "| op | rows | selected rows | worst best-ratio | rows with no alternative | verdict |", "|---|---|---|---|---|---|"]
     for key in sorted(set(candidates) | set(only_ours)):
         ratios = candidates.get(key, [])
         missing = only_ours.get(key, 0)

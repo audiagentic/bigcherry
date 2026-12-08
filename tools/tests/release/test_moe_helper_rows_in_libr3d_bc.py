@@ -25,14 +25,14 @@ except ImportError:  # run as a script (--refresh)
     import libr4d_rows as lr
 
 RAD = paths.REPO_ROOT / "engines" / "radiance"
-BC, R3 = RAD / "components" / "libr3d-bc", RAD / "components" / "libr3"
+BC = RAD / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_helper_rows.json"
 ROWS = ["moe_gemm_w4a8", "gated_had_quant_fp8"]
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
 PINS = ("r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile")
 HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR3D_BC_SO")
-REF = os.environ.get("BC_REFERENCE_SO")
+FORM_RECEIPTS = Path(__file__).parent / "fixtures" / "libr4d_moe_form_receipts.json"
 
 
 def extract():
@@ -115,27 +115,6 @@ class TakenFromLibr3(unittest.TestCase):
 
     def test_header_forwarder_rewrite_and_settings_are_as_pinned(self):
         self.assertEqual(native_text(), json.loads(TEXT.read_text(encoding="utf-8")))
-
-    @unittest.skipUnless(R3.is_dir(), "libr3 removed: the fixture is the source of record")
-    def test_the_pinned_text_is_libr3s_while_libr3_is_in_the_tree(self):
-        mine, theirs = functions(RAD / "shim" / "bc_moe_native.h"), (RAD / "shim" / "r3_compat.h").read_text(encoding="utf-8")
-        mine.pop("r3_wmma_bf16_native")  # the shim's forwarder, compared below
-        self.assertEqual(len(mine), 9)
-        for name, text in mine.items():
-            self.assertEqual(theirs.count(text), 1, name)  # r3_row16_e4m3_to_bf16 has a second overload there, which the form does not call
-        header = (RAD / "shim" / "bc_moe_native.h").read_text(encoding="utf-8")
-        for pattern in (r"^typedef unsigned r3_u4u [^\n]*;", r"^constexpr float r3_fp8_f16_unscale = [^\n]*;"):
-            line = re.search(pattern, header, re.M).group(0)
-            self.assertEqual(theirs.count("\n" + line + "\n"), 1, line)
-        # r3_v16bf and the forwarder: the shim's type and WMMA are libr3's under another name
-        self.assertRegex(theirs, r"typedef __bf16\s+r3_v16bf __attribute__\(\(ext_vector_type\(16\)\)\);")
-        self.assertRegex((R3 / "r3_mma16.h").read_text(encoding="utf-8"),
-                         r"r3_mma16_bf16\(r3_v16bf a, r3_v16bf b, r3_v8f acc\) \{\s*return __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32\(a, b, acc\);")
-        self.assertRegex(theirs, r"r3_wmma_bf16_native\(r3_v16bf a, r3_v16bf b, r3_v8f acc\) \{\s*return r3_mma16_bf16\(a, b, acc\);")
-        code = lambda p: p.read_text(encoding="utf-8")[p.read_text(encoding="utf-8").index("@@ find"):]
-        self.assertEqual(code(BC / "native" / "r4d_moe.hip.rw"), code(R3 / "native" / "r4d_moe.hip.rw"))
-        self.assertEqual((BC / "r3_moe_settings.h").read_bytes(), (R3 / "r3_moe_settings.h").read_bytes())
-
 
 class BuiltPlugin(unittest.TestCase):
     def test_rows_flags_and_pin_exports(self):
@@ -310,16 +289,29 @@ def receipts(exe, so):
     return {"kernels": names, "cases": out}
 
 
-class _Dispatch(unittest.TestCase):
-    NEEDS_REF = True
+def form_lines():
+    return [f"moe_gemm_w4a8_bc w4nl64a8h {srt} 8 128 256 8 2 0 1" for srt in (0, 1)]
 
+
+def form_receipts(exe, so):
+    """{"setting ..." / "pins ...": the dispatches}: the helper settings' forms and the two pins' values."""
+    out = {f"setting {setting}": drive(exe, so, form_lines(), setting=setting) for setting in FORMS}
+    lines = cases((("moe_gemm_w4a8_bc", "w4nl64a8h"), ("moe_gemm_w4a8_bc", "w4a8h")))
+    for pins in PIN_VALUES:
+        out[f"pins {pins}"] = drive(exe, so, lines, setting=(1, 1, 1, 0), pins=pins)
+    return out
+
+
+PIN_VALUES = [("x", "x")] + [(f, "x") for f in range(4)] + [("x", t) for t in range(3)]
+
+
+class _Dispatch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        have = SO and Path(SO).is_file() and HAVE_SRC and (not cls.NEEDS_REF or (REF and Path(REF).is_file()))
-        if not have:
+        if not (SO and Path(SO).is_file() and HAVE_SRC):
             if os.environ.get("BC_REQUIRE_BUILT") == "1":
-                raise AssertionError("BC_REQUIRE_BUILT is set but a built plugin, the reference or the libr4d source is missing")
-            raise unittest.SkipTest("set BC_LIBR3D_BC_SO, BC_REFERENCE_SO (a built libr3.so) and BC_RADIANCE_SRC")
+                raise AssertionError("BC_REQUIRE_BUILT is set but the built plugin or the libr4d source is missing")
+            raise unittest.SkipTest("set BC_LIBR3D_BC_SO and BC_RADIANCE_SRC")
         cls.td = tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None)
         cls.exe = build_driver(cls.td.name)
 
@@ -328,27 +320,28 @@ class _Dispatch(unittest.TestCase):
         cls.td.cleanup()
 
 
-class InstalledSettingsSelectTheForm(_Dispatch):
-    def test_each_setting_changes_the_dispatched_form_as_in_libr3(self):
-        lines = [f"moe_gemm_w4a8_bc w4nl64a8h {srt} 8 128 256 8 2 0 1" for srt in (0, 1)]
+class HelperFormsAndPins(_Dispatch):
+    """fixtures/libr4d_moe_form_receipts.json holds what libr3's rows dispatched for these settings and pins (recorded before libr3 left the tree).
+    Re-record only for a deliberate change: `... --record-forms <libr3d-bc.so>`."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.got = json.loads(json.dumps(form_receipts(cls.exe, SO)))
+        cls.want = json.loads(FORM_RECEIPTS.read_text(encoding="utf-8"))
+
+    def test_dispatches_are_as_recorded(self):
+        self.assertEqual(self.got, self.want)
+
+    def test_each_setting_changes_the_dispatched_form(self):
         for setting, form in FORMS.items():
-            mine = drive(self.exe, SO, lines, setting=setting)
-            self.assertEqual(mine, drive(self.exe, REF, [x.replace("_bc ", " ") for x in lines], setting=setting), setting)
-            for got in mine:
+            for got in self.got[f"setting {setting}"]:
                 words = got.split()
                 self.assertEqual((words[0], len(words)), ("0", 3), (setting, got))
                 self.assertEqual((int(words[2].split("|")[-1]) >> 4) & 15, form, (setting, got))
 
-
-class PinsActAsInLibr3(_Dispatch):
     def test_each_pin_value_and_never_called(self):
-        lines = cases((("moe_gemm_w4a8_bc", "w4nl64a8h"), ("moe_gemm_w4a8_bc", "w4a8h")))
-        theirs = [x.replace("_bc ", " ") for x in lines]
-        seen = {}
-        for pins in [("x", "x")] + [(f, "x") for f in range(4)] + [("x", t) for t in range(3)]:
-            mine = drive(self.exe, SO, lines, setting=(1, 1, 1, 0), pins=pins)
-            self.assertEqual(mine, drive(self.exe, REF, theirs, setting=(1, 1, 1, 0), pins=pins), pins)
-            seen[pins] = mine
+        seen = {pins: self.got[f"pins {pins}"] for pins in PIN_VALUES}
         base = seen[("x", "x")]
         self.assertEqual(seen[(0, "x")], base)
         self.assertEqual(seen[("x", 0)], base)
@@ -359,8 +352,6 @@ class PinsActAsInLibr3(_Dispatch):
 class ServedInt8DispatchesUnchanged(_Dispatch):
     """fixtures/libr4d_moe_launch_receipts.json was recorded from libr3d-bc as built before the unit took libr3's rewrite (kernel, grid, block, dynamic shared memory,
     argument count, mode word, scratch bytes of every dispatch). Re-record only for a deliberate change: `... --record <libr3d-bc.so>`."""
-    NEEDS_REF = False
-
     def test_same_kernels_grids_and_modes(self):
         want = json.loads(RECEIPTS.read_text(encoding="utf-8"))
         have = receipts(self.exe, SO)
@@ -379,6 +370,9 @@ if __name__ == "__main__":
     elif len(sys.argv) == 3 and sys.argv[1] == "--record":
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             RECEIPTS.write_text(json.dumps(receipts(build_driver(td), sys.argv[2]), indent=0) + "\n", encoding="utf-8")
+    elif len(sys.argv) == 3 and sys.argv[1] == "--record-forms":
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+            FORM_RECEIPTS.write_text(json.dumps(form_receipts(build_driver(td), sys.argv[2]), indent=0) + "\n", encoding="utf-8")
     elif len(sys.argv) == 3 and sys.argv[1] == "--refresh":
         lr.R4D = Path(sys.argv[2]) / "libr4d" / "r4d_rows.cpp"
         lr.SRC = Path(sys.argv[2])

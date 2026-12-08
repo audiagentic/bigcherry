@@ -60,8 +60,9 @@ void producer_contract_case(std::string_view which) {
     using r3::moe_shm::kMaxLayers;
     Temporary tmp;
     const fs::path rank = tmp.root / "engine.rank0";
-    const auto now = std::chrono::system_clock::now() + std::chrono::seconds(1);
-    const auto launch = now - std::chrono::seconds(10);
+    // Ahead of every publication this case makes, even on a loaded host: a file written after `now` reads as future-dated.
+    const auto now = std::chrono::system_clock::now() + std::chrono::seconds(10);
+    const auto launch = now - std::chrono::seconds(20);
     std::vector<uint32_t> counts(static_cast<size_t>(kMaxLayers) * 2, 0);
     counts[0] = 20;
     publish_like_engine(rank, counts, which == "foreign" ? std::string_view{} : kLaunchNonce);

@@ -339,13 +339,13 @@ on the same inputs; they are kernel-level, not engine results.
 | `moe_gemm_q` | N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 | 2-16 | `moe_gemm_i8a8` | libr4d | upstream | libr4d `moe_gemm_i8a8` x1.00 | [r4d](../../../evidence/2026-12-06-kernel-sweep/gfx1201-q36-35b-iq8r-r4d.tsv) [r4dbc](../../../evidence/2026-12-06-kernel-sweep/gfx1201-q36-35b-iq8r-r4dbc.tsv) |
 | `moe_gemm_q` | N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 | 65+ | `moe_gemm_i8a8` | libr4d | upstream | libr4d `moe_gemm_i8a8` x1.00 | [r4d](../../../evidence/2026-12-06-kernel-sweep/gfx1201-q36-35b-iq8r-r4d.tsv) [r4dbc](../../../evidence/2026-12-06-kernel-sweep/gfx1201-q36-35b-iq8r-r4dbc.tsv) |
 
-## libr3 deletion candidates (gfx1100)
+## gfx1100 deletion candidates (libr3d-bc; libr3 in older sweeps)
 
-Per op and row-count band, over every libr3 row selected in the tables above: the best alternative's ratio per row,
+Per op and row-count band, over every such row selected in the tables above: the best alternative's ratio per row,
 and the count of rows with no alternative. A band is a candidate when it has no row without an alternative and every
 best ratio is at most 1.03 (an alternative that ties or wins). Ops whose rows re-lay-out the weight (`gemm_nt_q`, `moe_gemm_q`) are judged over all their bands together: one weight has one stored form, so a band cannot move alone.
 
-| op | rows | libr3 rows | worst best-ratio | rows with no alternative | verdict |
+| op | rows | selected rows | worst best-ratio | rows with no alternative | verdict |
 |---|---|---|---|---|---|
 | `attn_dense` | 1 | 1 | 0.45 | 0 | candidate |
 | `attn_dense` | 17-64 | 1 | 0.45 | 0 | candidate |

@@ -3,7 +3,7 @@
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_prefill_rows.json, extracted from
 the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_prefill_in_libr3d_bc.py --refresh <radiance
 source tree>`); libr4d's concurrent and chain answers; the transitional launch-site block file (equal to libr3's, six blocks, the attn_native accessor
-called once per launch site and nowhere else); the two defines (one header, TU-local, O_R3NATIVE equal to libr3's value and colliding with no other option
+called once per launch site and nowhere else); the two defines (one header, TU-local, O_R3NATIVE colliding with no other option
 bit); the CMake guard that fails the build when the composed rad0051 headers lack the native implementation.
 """
 import json
@@ -24,7 +24,7 @@ except ImportError:  # run as a script (--refresh)
     import libr4d_rows as lr
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
-BC, R3 = ENGINE / "components" / "libr3d-bc", ENGINE / "components" / "libr3"
+BC = ENGINE / "components" / "libr3d-bc"
 SHIM = ENGINE / "shim"
 REWRITE = ENGINE / "rewrite" / "r3_rewrite.py"
 PATCH = ENGINE / "patches" / "rad0051_b16_kv_kernels"
@@ -129,9 +129,6 @@ class AttnPrefillRows(unittest.TestCase):
 
 
 class LaunchSiteBlocks(unittest.TestCase):
-    def test_block_file_equals_libr3s(self):
-        self.assertEqual(blocks(RULE), blocks(R3 / "native" / "r4d_attn_paged_h256_gqa6.hip.rw"))
-        self.assertEqual(len(blocks(RULE)), 6)
 
     def test_flag_algebra_is_kept_exactly(self):
         text = "\n".join(r for _, r in blocks(RULE))
@@ -193,10 +190,8 @@ class NativeDefines(unittest.TestCase):
         self.assertIn('REGEX "BC_LIBR3_NATIVE"', guard)
         self.assertIn("FATAL_ERROR", guard)
 
-    def test_value_equals_libr3s_and_collides_with_no_option_bit(self):
-        libr3 = (R3 / "native" / "r4d_attn_prefill_h256_gqa6.hip.rw").read_text(encoding="utf-8")
-        self.assertEqual(re.search(r"#define O_R3NATIVE (\d+)", libr3).group(1), "8388608")
-        value = 8388608
+    def test_the_native_bit_collides_with_no_option_bit(self):
+        value = int(re.search(r"#define O_R3NATIVE (\d+)", (SHIM / "bc_attn_native.h").read_text(encoding="utf-8")).group(1))
         self.assertEqual(value & (value - 1), 0, "an option bit is a single bit")
         files = [PATCH / "bc_b16_prefill_impl.h"]
         if HAVE_SRC:

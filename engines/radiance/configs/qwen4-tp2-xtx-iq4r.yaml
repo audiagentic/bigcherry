@@ -2,8 +2,8 @@ cards: [0, 1]
 server:
   host: 127.0.0.1
   port: 36080
-  # libr3d-bc ahead of libr3 (libbciqr, the IQR overlay, stays first): its hc_read row (n 2048, hc 4, inject gains) removes the register spills libr3's build has; -2.0 ms a decode step.
-  kernels: libbciqr,libr3d-bc,libr3,libr3moe,libref
+  # libbciqr, the IQR overlay, stays first. libr3d-bc's tuned hc_read row (n 2048, hc 4, inject gains) has no register spills: -2.0 ms a decode step over the general form.
+  kernels: libbciqr,libr3d-bc,libr3moe,libref
 models:
   qwen4:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad

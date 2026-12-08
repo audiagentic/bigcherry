@@ -11,15 +11,8 @@ _GETENV = re.compile(r'(?:getenv|\bu32|\bflag|\bchoice|\bpeek_u32|\bpeek_flag)\(
 HARNESS_ONLY = {"R3_MOE_WORKER_DEVICES", "R3_MOE_WORKER_LAYOUT"}
 
 
-class Libr3ComponentTests(unittest.TestCase):
-    def setUp(self):
-        self.libr3 = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr3"]
-
-    def test_declaration(self):
-        self.assertEqual(self.libr3.engine, "radiance")
-        self.assertEqual(self.libr3.targets, ("gfx1100",))
-        recipes = config.load(engines.load(paths.REPO_ROOT, engines.RADIANCE).recipes_path(paths.REPO_ROOT))
-        self.assertEqual(self.libr3.built_against, recipes.pinned)
+class RadianceComponentTests(unittest.TestCase):
+    """What holds for every declared component."""
 
     def test_every_variable_the_source_reads_is_declared_and_nothing_else(self):
         for name, component in components.load_all(paths.REPO_ROOT, engines.RADIANCE).items():
@@ -32,10 +25,7 @@ class Libr3ComponentTests(unittest.TestCase):
                 read.discard("BC_WORK_ROOT")
             # Engine-side R3_* switches in S1 are no longer component settings.
             # Every manifest-bound component setting is typed.
-            moved = {
-                s.name for s in component.settings.values()
-                if s.manifest and not s.manifest.startswith("/spec/processes/engine/kernels/")
-            }
+            moved = {s.name for s in component.settings.values() if s.manifest}
             self.assertEqual(read, set(component.settings) - HARNESS_ONLY - moved, name)
             self.assertEqual(read & moved, set(), f"{name}: a setting that became a manifest field is still read from the environment")
 
@@ -51,26 +41,51 @@ class Libr3ComponentTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(registered, fields, f"{name} -> {pointer}")
 
+    def test_content_digest_is_stable(self):
+        for name, component in components.load_all(paths.REPO_ROOT, engines.RADIANCE).items():
+            self.assertEqual(component.content_digest(), component.content_digest(), name)
+
+    def test_archived_ngram_is_not_built_or_selectable(self):
+        declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)
+        self.assertNotIn("ngram-helper", declared)
+        outputs = {output for component in declared.values() for output in component.outputs}
+        self.assertTrue({"kernels/libr3ngram.so", "helpers/libr3_ngram_helper.so"}.isdisjoint(outputs))
+        self.assertTrue(components.check_environment(declared, {"R3_NGRAM_DEV": "2"}, production=True))
+
+    def test_llamacpp_declares_no_components(self):
+        self.assertEqual(components.load_all(paths.REPO_ROOT, engines.LLAMACPP), {})
+
+
+class Libr3dBcComponentTests(unittest.TestCase):
+    """libr3d-bc's declaration: the switches it, or the patched libr4d units it builds, still read."""
+
+    def setUp(self):
+        self.component = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr3d-bc"]
+
+    def test_declaration(self):
+        self.assertEqual(self.component.engine, "radiance")
+        self.assertEqual(self.component.targets, ("gfx1100",))
+        recipes = config.load(engines.load(paths.REPO_ROOT, engines.RADIANCE).recipes_path(paths.REPO_ROOT))
+        self.assertEqual(self.component.built_against, recipes.pinned)
+
     def test_engine_kernel_switches_are_manifest_owned(self):
-        production = {s.name for s in self.libr3.settings.values() if s.status == "production"}
+        production = {s.name for s in self.component.settings.values() if s.status == "production"}
         self.assertEqual(production, set())
         for name in ("R3_ATTN_NATIVE", "R3_MOE_FP16", "R3_MOE_AHALF"):
-            self.assertNotIn(name, self.libr3.settings)
+            self.assertNotIn(name, self.component.settings)
         registry = (paths.REPO_ROOT / "engines/radiance/components/serving/contract/serving.toml").read_text()
         for field in ("attn_native", "moe_fp16", "moe_ahalf"):
             self.assertIn(f'/spec/processes/engine/kernels/{field}', registry)
         for retired in ("dec11", "gemv"):
             self.assertNotIn(f'/spec/processes/engine/kernels/{retired}', registry)
 
-    def test_content_digest_is_stable(self):
-        self.assertEqual(self.libr3.content_digest(), self.libr3.content_digest())
-
     def test_profiles_restate_nothing_and_set_only_production_settings(self):
-        self.assertEqual(components.check_environment({"libr3": self.libr3}, {}, production=True), [])
+        declared = {"libr3d-bc": self.component}
+        self.assertEqual(components.check_environment(declared, {}, production=True), [])
         problems = components.check_environment(
-            {"libr3": self.libr3}, {"R3_ATTN_NATIVE": "1", "R3_AR_PIPE": "1", "R3_TYPO": "1"}, production=True)
+            declared, {"R3_ATTN_NATIVE": "1", "R3_MOE_NATIVE": "1", "R3_TYPO": "1"}, production=True)
         self.assertIn("R3_ATTN_NATIVE is not a setting any component declares", problems)
-        self.assertIn("R3_AR_PIPE is evaluated in libr3; a production profile may not set it", problems)
+        self.assertIn("R3_MOE_NATIVE is experimental in libr3d-bc; a production profile may not set it", problems)
         self.assertIn("R3_TYPO is not a setting any component declares", problems)
 
     def test_a_profile_environment_is_checked_against_the_components(self):
@@ -95,16 +110,6 @@ class Libr3ComponentTests(unittest.TestCase):
                 config.load(path)
             path.write_text(text.replace('R3_ATTN_NATIVE = "1"', 'R3_AR_WIRE4 = "1"'), encoding="utf-8")
             self.assertEqual(dict(config.load(path).runtime_profiles["x"].environment), {"R3_AR_WIRE4": "1"})
-
-    def test_archived_ngram_is_not_built_or_selectable(self):
-        declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)
-        self.assertNotIn("ngram-helper", declared)
-        outputs = {output for component in declared.values() for output in component.outputs}
-        self.assertTrue({"kernels/libr3ngram.so", "helpers/libr3_ngram_helper.so"}.isdisjoint(outputs))
-        self.assertTrue(components.check_environment(declared, {"R3_NGRAM_DEV": "2"}, production=True))
-
-    def test_llamacpp_declares_no_components(self):
-        self.assertEqual(components.load_all(paths.REPO_ROOT, engines.LLAMACPP), {})
 
 
 if __name__ == "__main__":

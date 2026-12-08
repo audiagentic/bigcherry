@@ -10,7 +10,7 @@ import unittest
 from bigcherry.core import paths
 
 COMPS = paths.REPO_ROOT / "engines" / "radiance" / "components"
-BC, R3 = COMPS / "libr3d-bc", COMPS / "libr3"
+BC = COMPS / "libr3d-bc"
 RULES = ("r4d_gemm_i8a8.hip.rw", "r4d_gemm_8a8_prefill.h.rw")
 ROWS = ("gemm_i8a8_nt_m16_bc", "gemm_i8a8_multi_m16_bc", "gemm_i8a8_tiled_bc", "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc",
         "gemm_iq8r_tiled_bc", "gemm_i8a8_rb8_tiled_bc", "gemm_i8a8_rb32_tiled_bc")
@@ -39,11 +39,6 @@ def renamed(text):
 
 
 class I8A8InBc(unittest.TestCase):
-    def test_rule_blocks_match_libr3_up_to_the_rename(self):
-        for name in RULES:
-            mine, theirs = blocks(BC / "native" / name), blocks(R3 / "native" / name)
-            self.assertTrue(mine, name)
-            self.assertEqual(mine, [(f, renamed(r)) for f, r in theirs], name)
 
     def test_no_libr3_names_in_the_owned_rules(self):
         for name in RULES:
