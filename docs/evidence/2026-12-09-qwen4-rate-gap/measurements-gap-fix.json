@@ -1,0 +1,218 @@
+{
+  "ABBA_order": [
+    "M1",
+    "F1",
+    "F2",
+    "M2"
+  ],
+  "code_commit": "aac42379a",
+  "date": "2026-12-09",
+  "managed_pruned_build_plan_id": "f267a8a3a01aed5fd3e2726c2c2258fd",
+  "mean_historical_decode_ms": 13.21005,
+  "mean_pruned_decode_ms": 13.20185,
+  "mean_unpruned_decode_ms": 14.89675,
+  "output_tokens": 512,
+  "prompt_tokens": 459,
+  "recovered_ms_per_decode_step": 1.6949,
+  "runs": {
+    "F1": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 13.2,
+      "decode_steps": 193,
+      "decode_tps": 200.188,
+      "draft_accepted": 317,
+      "draft_proposed": 579,
+      "graph_nodes": 2091,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 5,
+        "moe_mailbox_inject": 5,
+        "moe_mailbox_publish": 10
+      },
+      "moe_gemm_q": {
+        "libr3d-bc/moe_gemm_i8a8_bc": 80
+      },
+      "prefill_ms": 127.089,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "F2": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 13.2037,
+      "decode_steps": 193,
+      "decode_tps": 200.132,
+      "draft_accepted": 317,
+      "draft_proposed": 579,
+      "graph_nodes": 2091,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 5,
+        "moe_mailbox_inject": 5,
+        "moe_mailbox_publish": 10
+      },
+      "moe_gemm_q": {
+        "libr3d-bc/moe_gemm_i8a8_bc": 80
+      },
+      "prefill_ms": 126.402,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "H1": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 13.1994,
+      "decode_steps": 194,
+      "decode_tps": 199.947,
+      "draft_accepted": 318,
+      "draft_proposed": 582,
+      "graph_nodes": 2091,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 5,
+        "moe_mailbox_inject": 5,
+        "moe_mailbox_publish": 10
+      },
+      "moe_gemm_q": {
+        "libr3/moe_gemm_i8a8": 80
+      },
+      "prefill_ms": 125.8,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "H2": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 13.2207,
+      "decode_steps": 193,
+      "decode_tps": 199.875,
+      "draft_accepted": 317,
+      "draft_proposed": 579,
+      "graph_nodes": 2091,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 5,
+        "moe_mailbox_inject": 5,
+        "moe_mailbox_publish": 10
+      },
+      "moe_gemm_q": {
+        "libr3/moe_gemm_i8a8": 80
+      },
+      "prefill_ms": 125.798,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "M1": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 14.9023,
+      "decode_steps": 193,
+      "decode_tps": 177.32,
+      "draft_accepted": 317,
+      "draft_proposed": 579,
+      "graph_nodes": 2231,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 40,
+        "moe_mailbox_inject": 40,
+        "moe_mailbox_publish": 80
+      },
+      "moe_gemm_q": {
+        "libr3d-bc/moe_gemm_i8a8_bc": 80
+      },
+      "prefill_ms": 129.204,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "M2": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 14.8912,
+      "decode_steps": 193,
+      "decode_tps": 177.453,
+      "draft_accepted": 317,
+      "draft_proposed": 579,
+      "graph_nodes": 2231,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 40,
+        "moe_mailbox_inject": 40,
+        "moe_mailbox_publish": 80
+      },
+      "moe_gemm_q": {
+        "libr3d-bc/moe_gemm_i8a8_bc": 80
+      },
+      "prefill_ms": 130.555,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "P1": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 13.2205,
+      "decode_steps": 193,
+      "decode_tps": 199.877,
+      "draft_accepted": 317,
+      "draft_proposed": 579,
+      "graph_nodes": 2091,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 5,
+        "moe_mailbox_inject": 5,
+        "moe_mailbox_publish": 10
+      },
+      "moe_gemm_q": {
+        "libr3d-bc/moe_gemm_i8a8_bc": 80
+      },
+      "prefill_ms": 126.374,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "PRE": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 13.2097,
+      "decode_steps": 193,
+      "decode_tps": 200.041,
+      "draft_accepted": 317,
+      "draft_proposed": 579,
+      "graph_nodes": 2091,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 5,
+        "moe_mailbox_inject": 5,
+        "moe_mailbox_publish": 10
+      },
+      "moe_gemm_q": {
+        "libr3d-bc/moe_gemm_i8a8_bc": 80
+      },
+      "prefill_ms": 126.16,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    },
+    "SW1": {
+      "chosen_id_sha256": "d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570",
+      "chosen_logprobs_identical": true,
+      "decode_ms_per_step": 14.8878,
+      "decode_steps": 194,
+      "decode_tps": 177.271,
+      "draft_accepted": 318,
+      "draft_proposed": 582,
+      "graph_nodes": 2231,
+      "ids_identical": true,
+      "mailbox_ops": {
+        "moe_mailbox_add": 40,
+        "moe_mailbox_inject": 40,
+        "moe_mailbox_publish": 80
+      },
+      "moe_gemm_q": {
+        "libr3d-bc/moe_gemm_i8a8_bc": 80
+      },
+      "prefill_ms": 129.093,
+      "top20_ids_identical": true,
+      "top20_logprobs_identical": true
+    }
+  },
+  "speculative_depth": 3
+}

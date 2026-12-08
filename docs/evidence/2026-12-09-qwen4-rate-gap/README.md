@@ -264,3 +264,44 @@ be fixed before timing the pruning-ON path.
 ## Outcome
 
 The owner-map graph pruning tried here gave a wrong canary answer with only libr3moe swapped, so its code was removed. The libr3d-bc int8 MoE rows stay.
+
+
+## Corrected follow-up, 9 December 2026: measured cause and parity-safe graph-pruning fix
+
+This section supersedes the preceding Outcome (the earlier incomplete pruning attempt was reverted because it corrupted the startup canary). In code commit aac42379a, the native prequeue plus opt-in owner-map graph pruning was restored and the missing per-layer HyperConn reducing-write contract fixed. The full managed experimental build passed, plan f267a8a3a01aed5fd3e2726c2c2258fd. The shipped managed kernels use libr3d-bc exclusively for the formerly retired libr3 rows; there is no retired libr3 in the managed runs.
+
+### Measured root cause
+
+Exactly 5 of the model's 40 MoE layers contain helper-owned experts. The historical private runtime freezes that owner map after helper registration and declines to declare remote mailbox nodes for the 35 local-only layers. The previously managed build did declare those remote operators across all 40 layers. The resulting graph was 2,231 nodes rather than 2,091: 70 unnecessary moe_mailbox_publish nodes, 35 unnecessary moe_mailbox_add nodes and 35 unnecessary moe_mailbox_inject nodes.
+
+With the corrected managed code and the same 459-token prompt/512-token output/d3 workload, ABBA measured the two unpruned arms at 14.8968 ms/pure-decode step (mean 177.387 generated tok/s); the two fully rebuilt pruned arms at 13.2019 ms/step (mean 200.160 tok/s). The recovered cost is 1.6949 ms per decode step, effectively the entire previously observed 1.6809 ms/step gap. The fresh historical controls averaged 13.2101 ms/step (199.911 tok/s), demonstrating the full managed rebuild is within run spread of the historical 200.225 tok/s reference. The H1 control used 194 decode steps/318 accepted tokens; H2 matches the 193 steps/317 accepted tokens of every managed ABBA arm. A separate scratch hybrid using the fixed managed engine and MoE plugin with previously validated managed kernels independently achieved 200.041 and 199.877 tok/s, but those hybrid results are diagnostic, not the packaged-build qualification.
+
+### Root-cause source comparison and fix
+
+- Graph builder and ownership: the matching private 200 tok/s serving proof snapshot was prequeue-serving-proof-src; the comparison also checked the composed managed graph sources. The native MoE generation now supplies layer_needed to the graph builder. Both BcMoeRemote::declare_publish and BcMoeRemote::declare query the frozen initial helper owner map. Absence, invalid layer data, multi-helper, failed bootstrap and diagnostic modes are conservative (retain mailbox). The option R3MOE_LAYER_GRAPH_PRUNE is compile-time and default OFF; no per-step owner-map lookup is introduced. The historical moe_remote_hook.cpp differs from managed predominantly in comments and opt-in guards; owner-map and layer-needed semantics now match.
+- Residual add and inject: the earlier broken port removed the mailbox from a local-only layer but still evaluated HyperConn::takes_ar from a global remote-wanted flag. That skipped the local layer's normal reducing gather/all-reduce and produced the repeated Explains startup-canary corruption. HyperConn::GatherSrc now carries the source-specific bc_remote_layer flag, set from actual mlp.bc_remote.publish in the MTP graph and lay.mlp.bc_remote.publish in the Qwen4 trunk. The function bc_moe_remote_hc_open requires that flag. Thus pruned local layers retain their full reducing write, while remote layers retain the block-owned or fused reducing/inject path exactly as before.
+- Mailbox publish, collect and sequence: moe_mailbox_ops.hip, moe_mailbox_plugin.cpp and moe_remote_shm.h are text-identical to the matching private historical proof source. Native helper-side worker_generation_tables.h, worker_residency.h, worker_segment.h, worker_topology_v26.h, worker_queue_warm.h and worker_epoch.h also match exactly. Native executor/lane differences concern the managed prequeue generation pin and enqueue contracts, not per-layer ownership/sequence skipping. No helper-side map or sequence-number protocol change is required.
+- Binary isolation: replacing only the managed unpruned helper with the historical helper gave 177.271 tok/s, ruling out the helper executable as the source of the ~1.7 ms gap. Swapping historical engine, Qwen4 arch and MoE plugin requires an incompatible native inspector protocol and the retired kernel topology, so this assembly was rejected before timing. Swapping only the historical libr3d-bc DSO produced op has no declared schema and was also excluded from any timed claim. Neither invalid swap was used as speedup evidence.
+- Named collective rows: the former _bc exact collective row names ar_oneshot_2rank_exact_host_bc, ar_hc_write_host_bc and ar_gather_hc_write_host_bc were intentionally renamed to their unsuffixed upstream-compatible equivalents. They retain the underlying kernel, launch and priority rules in collectives_rows.cpp. The fixed managed build achieved ~200 tok/s while using those current rows, so their names do not explain any remaining measurable gap. All 80 MoE GEMM rows in the managed graph are libr3d-bc/moe_gemm_i8a8_bc, no retired libr3 selections.
+
+### Final ABBA and correctness
+
+Order: M1 (unpruned managed), F1 (fully rebuilt pruned managed), F2 (same fully rebuilt pruned managed), M2 (unpruned managed). H1 and H2 are historical controls, with additional PRE and P1 fixed-managed hybrid diagnostic repeats and SW1 the helper swap. Every GPU action had an independently acquired short lease; no managed arm used libr3, and each runner stopped its own processes. Each run passed the startup canary and the 459-token prompt / 512-token output DFlash2 depth-3 gate. For every position, chosen output token IDs, chosen logprobs, top-20 candidate IDs, and all top-20 numeric logprobs are identical to the historical reference, with no mixed steps. Chosen-ID SHA256 is d931ae5cf331e1ae3c008fb3618de9b5066bdec94a496d4af47bfe32b01d1570. Prefill time is reported separately from pure decode.
+
+| Arm | Remote layers | Decode tok/s | Decode ms/step | Prefill ms | Decode steps | Draft proposed/accepted | Parity |
+|---|---:|---:|---:|---:|---:|---:|---|
+| M1 | 40/40 | 177.320 | 14.9023 | 129.204 | 193 | 579/317 | exact |
+| F1 | 5/40 | 200.188 | 13.2000 | 127.089 | 193 | 579/317 | exact |
+| F2 | 5/40 | 200.132 | 13.2037 | 126.402 | 193 | 579/317 | exact |
+| M2 | 40/40 | 177.453 | 14.8912 | 130.555 | 193 | 579/317 | exact |
+| H1 | 5/40 | 199.947 | 13.1994 | 125.800 | 194 | 582/318 | exact |
+| H2 | 5/40 | 199.875 | 13.2207 | 125.798 | 193 | 579/317 | exact |
+| PRE | 5/40 | 200.041 | 13.2097 | 126.160 | 193 | 579/317 | exact |
+| P1 | 5/40 | 199.877 | 13.2205 | 126.374 | 193 | 579/317 | exact |
+| SW1 | 40/40 | 177.271 | 14.8878 | 129.093 | 194 | 582/318 | exact |
+
+### Tests and disposition
+
+The patch regression test compiles and executes the actual composed C++ HyperConn and remote policy predicates at both fused and unfused token counts, guarding the local-only reducing write that the earlier port dropped. Eight rad0002 patch tests, the compiled r3_layer_map_wait_test, two combined Qwen4 experiment tests, three environment-settings tests and repository patch-lint all passed (existing unrelated anchor warnings). Exact structured per-run measurements without host paths are in measurements-gap-fix.json.
+
+Retain owner-map graph pruning as an explicitly opt-in, default-OFF experimental managed recipe. The measured performance gap has been closed with exact output parity; this does not itself imply production promotion.
