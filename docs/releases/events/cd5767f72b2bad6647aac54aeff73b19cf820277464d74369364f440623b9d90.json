@@ -1,0 +1,26 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_134112_add-opt-in-static-generation-n_4738",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG11.md",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components/moe-remote/CMakeLists.txt",
+    "engines/radiance/components/moe-remote/NATIVE_PREQUEUE.md",
+    "engines/radiance/components/moe-remote/native_prequeue_contract.h",
+    "engines/radiance/components/moe-remote/native_prequeue_contract_test.cpp",
+    "engines/radiance/components/moe-remote/native_helper_executor.h",
+    "engines/radiance/components/moe-remote/moe_lane_front.h",
+    "engines/radiance/components/moe-remote/moe_lane_reduce.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_lanes.h",
+    "tools/tests/radiance/test_eng11_native_prequeue.py"
+  ],
+  "plan-item-ids": [
+    "ENG11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG11 stage 1 ports the native IQ8R prequeue caller into moe-remote behind the default-off R3MOE_NATIVE_PREQUEUE build recipe and mandatory opt-in rad0102 device-owned table patch. Native registry remains responsible for expert kernel selection; queued mailbox front/finish stage dynamic request and weights, check bank/epoch and routes, and fence canceled results. The helper restricts activation to static single-helper placement; CPU-only claim tests and default-off checks pass; both ON and OFF helper HIP compile/link passed. No GPU execution, quality or throughput acceptance.",
+  "timestamp-utc": "2026-12-08T13:41:12.842428Z",
+  "user-summary-candidate": "Add opt-in static-generation native IQ8R prequeue helper caller with device table and cancellation lifetime guards (ENG11 stage 1)"
+}

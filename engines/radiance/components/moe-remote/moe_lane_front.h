@@ -2,6 +2,9 @@
 
 // Lane front end: activation prep, table select, route count/prefix/scatter, fused small front (pure move of moe_remote_gpu.h, RCS02).
 #include "moe_lane_common.h"
+#if R3MOE_NATIVE_PREQUEUE
+#include "lane_publish_contract.h"
+#endif
 
 namespace r3_moe_gpu {
 
@@ -70,6 +73,74 @@ __global__ void lane_prepare_activation_v(
         dst_s[i] = valid && row < q->rows ? src_s[i] : make_uint4(0, 0, 0, 0);
     }
 }
+
+#if R3MOE_NATIVE_PREQUEUE
+// Stage a queued native IQ8R small-lane request and its selected layer table.
+// Route, layer and generation are read after publication on the device.
+__global__ void native_dynamic_front(
+    r3::moe_shm::Request* q, const uint32_t* published,
+    const r3::moe_shm::Route* routes, const uint4* src_q, const uint4* src_s,
+    uint4* dst_q, uint4* dst_s, int32_t* ids, float* weights,
+    void*** dst, void* const* src, const uint8_t* live,
+    uint32_t entries, uint32_t layers, uint32_t slot, uint32_t lane,
+    uint32_t seq, uint32_t rows, uint32_t bank, uint64_t epoch,
+    uint64_t route_off, uint64_t activation_off, LaneShape shape,
+    uint32_t* state, const uint32_t* publish_limit, const uint32_t* burst, uint32_t* fault, uint64_t* stats) {
+    using namespace r3::moe_shm;
+    __shared__ uint32_t valid, selected, actual, released;
+    if (threadIdx.x == 0) {
+        while (lane_load_sys_acq(published) < seq && !lane_load_sys_acq(fault) &&
+               !(lane_load_sys_acq(burst)&kBurstStop) &&
+               r3::lane_publish::permitted(seq, lane_load_sys_acq(publish_limit)))
+            __builtin_amdgcn_s_sleep(1);
+        if (lane_load_sys_acq(published)<seq && !(lane_load_sys_acq(burst)&kBurstStop) &&
+            r3::lane_publish::permitted(seq, lane_load_sys_acq(publish_limit)))
+            lane_store_sys_rel(fault,1u);
+        released = lane_load_sys_acq(published) >= seq && !lane_load_sys_acq(fault) &&
+                   !(lane_load_sys_acq(burst)&kBurstStop) &&
+                   r3::lane_publish::permitted(seq,lane_load_sys_acq(publish_limit));
+        valid = released && lane_request_valid(q, slot, seq, rows, layers, shape) &&
+            q->lane == lane && q->generation_slot == bank &&
+            q->placement_epoch == epoch && q->route_offset == route_off &&
+            q->activation_offset == activation_off;
+        selected = valid ? q->layer : 0;
+        actual = valid ? q->rows : 0;
+    }
+    for (uint32_t i=threadIdx.x;i<rows*shape.top_k;i+=blockDim.x) {
+        ids[i]=-1; weights[i]=0;
+    }
+    __syncthreads();
+    if (threadIdx.x==0 && valid) {
+        for (uint32_t i=0;i<q->route_count;++i) {
+            const Route r=routes[i];
+            if (uint32_t(r.token)>=actual || r.slot>=shape.top_k ||
+                uint32_t(r.expert)>=shape.experts ||
+                !live[selected*shape.experts+r.expert]) {valid=0;break;}
+            const uint32_t at=uint32_t(r.token)*shape.top_k+r.slot;
+            if(ids[at]!=-1){valid=0;break;}
+            ids[at]=r.expert; weights[at]=r.weight;
+        }
+        if(released) q->status=valid?0:-EINVAL;
+    }
+    __syncthreads();
+    if (!valid) {
+        if(threadIdx.x==0 && released) q->status=-EINVAL;
+        for(uint32_t i=threadIdx.x;i<rows*shape.top_k;i+=blockDim.x){ids[i]=-1;weights[i]=0;}
+    }
+    for (uint32_t i=threadIdx.x;i<entries;i+=blockDim.x)
+        *dst[i]=src[selected*entries+i];
+    for(uint32_t i=threadIdx.x;i<rows*(shape.hidden/16);i+=blockDim.x)
+        dst_q[i]=valid&&i<actual*(shape.hidden/16)?src_q[i]:make_uint4(0,0,0,0);
+    for(uint32_t i=threadIdx.x;i<rows*(shape.hidden/shape.act_group/4);i+=blockDim.x)
+        dst_s[i]=valid&&i<actual*(shape.hidden/shape.act_group/4)?src_s[i]:make_uint4(0,0,0,0);
+    if(threadIdx.x==0) {
+        *state=valid?1u:released?2u:0u;
+        if(released)q->trace[3]=wall_clock64();
+        if(valid){stats[0]++;stats[1]+=actual;stats[2]+=q->route_count;}
+    }
+}
+
+#endif
 
 /* Sparse activation copy (RAD23). A helper behind a narrow link (a card on PCIe 3.0 x4 reads the engine's mapped memory at ~3.5 GB/s) that
  * owns few routes needs few of the request's rows, yet the copy above moves them all: 2048 rows of hidden 2560 are ~5.5 MB, ~1.5 ms.

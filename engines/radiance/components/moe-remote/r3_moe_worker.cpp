@@ -523,6 +523,19 @@ int main(int argc, char** argv) {
     boot_timer.record_seal(r3::bootstrap_timing::now_ns() - seal_start);
     std::fprintf(stderr, "%s\n", boot_timer.line(helper_index).c_str());
     const auto lanes_served = served_lanes(helper_count, helper_index, engine_ranks, lane_classes.count);
+#if R3MOE_NATIVE_PREQUEUE
+    // A claimed Ctx table has no host rebinding. Until generation pinning is
+    // integrated with live moves, only a static single-helper experiment may use it.
+    if (gpu && gpu->weight_format() == MOE_FMT_IQ8R) {
+        if (helper_count != 1 || !cfg.power_save || cfg.queue_warm || cfg.combine ||
+            cfg.policy.enabled || cfg.force_enabled || cfg.epoch_cycle_s ||
+            !gpu->prepare_prequeue(map, lanes_served)) {
+            std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue requires static placement and dedicated small lanes\n");
+            raise_fault(h);
+            return 1;
+        }
+    }
+#endif
     std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_POWER_SAVE %s\n", cfg.power_save ? "on" : "off");
     if (gpu) (void)posix_fadvise(model.fd, 0, 0, POSIX_FADV_DONTNEED);
     std::fprintf(stderr, "r3_moe_worker: runtime map owns %zu experts, %.3f GiB\n",
