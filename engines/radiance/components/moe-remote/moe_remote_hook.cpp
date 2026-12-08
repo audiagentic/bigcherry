@@ -98,7 +98,6 @@ struct EnginePlugin {
     int (*wait_finished)(void* self, int64_t timeout_ms);
     int64_t stop_budget_ms;   /* the protocol's quiesce bound: how long the engine waits to drain at stop */
     uint64_t owner;           /* the generation's never-reused serial: the engine puts it in every mailbox op */
-    int (*layer_needed)(void* self, int layer); /* immutable startup graph admission */
 };
 
 /* Each admission owns its events; never reuse one global step-end event
@@ -142,7 +141,6 @@ struct R3MoeHook {
     // Cached result of the engine's EXACT bc_moe_remote_wanted_upto policy.
     // No independent environment parser or second source of declaration policy.
     bool remote_possible = true;
-    std::vector<uint8_t> layer_graph; /* frozen before graph declaration; empty = keep all */
     bool drain_verified = false; /* reopen requires a successful full drain */
     std::thread placement_thread;
     /* Header::burst ownership: burst_transition (scheduler) and the helper drain (placement thread). While a drain
@@ -723,19 +721,6 @@ bool open_mailbox(HookState& g, uint32_t capacity_limit) {
      * in particular R3_MOE_REMOTE_MAX_ROWS=0 must disable hand-off without disabling the helper. */
     uint32_t owned = 0;
     const uint32_t active = placement_control(g.map)->active_slot;
-#if R3MOE_LAYER_GRAPH_PRUNE
-    // Single-helper initial ownership only: helper bootstrap can drop
-    // owned entries, but cannot add any. Diagnostics must keep all layers.
-    const auto settings = bc_engine_settings_snapshot();
-    const bool telemetry = (settings.histogram_file && *settings.histogram_file) ||
-                           shadow_env() || mask_only_env();
-    if (g.hdr->helper_count == 1 && !telemetry && !load(&g.hdr->helper_fault))
-        g.layer_graph = r3::layer_map::graph_layers(g.map, active);
-    if (!g.layer_graph.empty())
-        std::fprintf(stderr, "libr3moe: remote graph layers %zu/%zu\n",
-                     size_t(std::count(g.layer_graph.begin(), g.layer_graph.end(), uint8_t{1})),
-                     g.layer_graph.size());
-#endif
     for (uint32_t l = 0; l < g.hdr->layer_count; ++l)
         for (uint32_t e = 0; e < g.hdr->expert_count; ++e)
             owned += owner_at(g.map, active, l, e) < g.hdr->helper_count;
@@ -991,9 +976,6 @@ HookState& hook(void* self) { return *static_cast<HookState*>(self); }
  * hook is the generation's own R3MoeHook, which `self` names. */
 void cb_layer_map(void* self, int layer, int n, const int32_t* m, const BcMoeRemoteExpert* f) { publish_layer_map(hook(self), layer, n, m, f); }
 int cb_owns_expert(void* self, int layer, int expert) { return owner_query(hook(self), layer, expert); }
-int cb_layer_needed(void* self, int layer) {
-    return r3::layer_map::graph_layer_needed(hook(self).layer_graph, layer);
-}
 void cb_burst(void* self, int active) { burst_transition(hook(self), active); }
 int cb_before_pass(void* self, int rank, StepTicket t, void* stream) { return before_pass(hook(self), rank, t, stream); }
 int cb_admit(void* self, StepTicket* out, int try_only, int world) { return admit_ticket(hook(self), out, try_only, world); }
@@ -1040,7 +1022,7 @@ extern "C" int bc_moe_remote_plugin_open(const EngineOpenArgs* args, EnginePlugi
                         cb_bind, cb_cancel, cb_host_done, cb_rank_done, cb_fault, cb_finish_admission,
                         cb_wait_finished,
                         (int64_t)(r3::epoch::Deadlines{}.quiesce_ns / 1000000ull),
-                        h->serial, cb_layer_needed};
+                        h->serial};
     return 0;
 }
 
