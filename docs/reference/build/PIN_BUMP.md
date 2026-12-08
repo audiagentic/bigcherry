@@ -548,6 +548,15 @@ the GPUs and the configs' environment, so it is never the default. With no GPU i
 STOPs with `ACCEPT_FAILED` (evidence names the failing rows and `acceptance.json`). A pass is saved in `state.json`
 (`accept.status = "passed"`) and noted in the release record. A baseline moves only by a deliberate new measurement.
 
+### Hardware checks
+
+An engine may also declare `[[hardware-check]]` scripts (name, script) in `engine.toml`. `accept` and `pin-bump --accept` run each on the candidate
+lane build before the baseline entries (`--build`, `--home`, `--out`); a non-zero exit fails the acceptance, and the results are written to
+`hardware-checks.json` at once. radiance declares `libr3d-bc-own-rows`: libr3d-bc's own kernels compared byte for byte with libr3's (it needs
+`BC_MODEL_ROOT` and one gfx1100 card). It is **required for every radiance bump**. `--only libr3d-bc-own-rows` runs it alone:
+
+    python -m bigcherry --engine radiance accept --only libr3d-bc-own-rows --candidate-state-dir <pin-bump state dir> --output <new dir>
+
 ## Per-engine bump gates
 
 The compile and audit gates are invariants of one engine's source, so each engine's adapter

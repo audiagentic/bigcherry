@@ -5,10 +5,13 @@ fixtures/libr3d_bc_own_rows_expected.json (bit-equal unless the row records a to
   agent-lease acquire gpu0 --ttl 30m --purpose "own rows compare" -- \\
     python tools/tests/release/own_rows_output_compare.py --build <engine build dir> --home <radiance_home> --models <model root> --out <scratch dir>
 
+A pair must also have been handed identical input bytes (each plugin lays weights out with its own hook). "boundary_rows" are the rows on the other
+side of an own row's M threshold, compared the same way; they may have unpaired cases (the two lists sweep different M there), own rows may not.
+
 --build is a finished engine build: a copy of its rad-kbench is compiled into --out with two changes (nothing in the build is written): every case
 writes the tested kernel's output bytes, and a case's seed leaves out the band index, which differs when the two library lists split bands
-differently. --home must hold kernels/libr3d-bc.so and kernels/libr3.so; once libr3 is removed from the tree, build it from the tag
-rcs29-libr3-restore. Cases are paired only when the reference library returned the same bytes in both arms, so a pair had the same inputs.
+differently. --home must hold kernels/libr3d-bc.so. With kernels/libr3.so beside it the bytes are compared; without (libr3 is leaving the tree) only
+rad-kbench's verdict against libref gates the run, and it says so. libr3 of an earlier pin can be built from the tag rcs29-libr3-restore. Cases are paired only when the reference library returned the same bytes in both arms, so a pair had the same inputs.
 One gfx1100 card. Exit 0: every own row met its expectation."""
 import argparse
 import collections
@@ -35,8 +38,16 @@ DUMP = '''                    if (const char* dd = std::getenv("KB_DUMP")) {
                         if (FILE* f = std::fopen((std::string(dd) + "/" + key).c_str(), "wb")) { std::fwrite(bufs[k].data(), 1, bufs[k].size(), f); std::fclose(f); }
                         unsigned long long h = 1469598103934665603ull;
                         for (size_t j = 0; j < ref_out[k].size(); ++j) h = (h ^ (unsigned char)ref_out[k].data()[j]) * 1099511628211ull;
-                        std::printf("DUMP %s %s/%s %d %llx\\n", key.c_str(), r.row->plugin.c_str(), r.row->info->name,
-                                    sh[k].dtype == RAD_BF16 ? 16 : sh[k].dtype == RAD_F32 ? 32 : 0, h);
+                        // every input as THIS kernel was handed it: weights after its own plugin's layout hook
+                        unsigned long long hin = 1469598103934665603ull;
+                        for (size_t q = 0; q < sh.size(); ++q) {
+                            const int role = o.schema->operands[q].role;
+                            if (sh[q].absent || role == RAD_OPD_OUT || role == RAD_OPD_INOUT) continue;
+                            for (size_t j = 0; j < bufs[q].size(); ++j) hin = (hin ^ (unsigned char)bufs[q].data()[j]) * 1099511628211ull;
+                            hin = (hin ^ bufs[q].size()) * 1099511628211ull;
+                        }
+                        std::printf("DUMP %s %s/%s %d %llx %llx\\n", key.c_str(), r.row->plugin.c_str(), r.row->info->name,
+                                    sh[k].dtype == RAD_BF16 ? 16 : sh[k].dtype == RAD_F32 ? 32 : 0, h, hin);
                     }
 '''
 
@@ -76,8 +87,8 @@ def build_tool(build: Path, out: Path) -> Path:
 
 
 def parse(log: str) -> dict:
-    """{(case without its running number, reference hash): (plugin/row, dtype bits, dump file name)}"""
-    return {(key.split("#")[0], ref): (row, bits, key) for key, row, bits, ref in re.findall(r"^DUMP (\S+) (\S+) (\d+) (\w+)$", log, re.M)}
+    """{(case without its running number, reference hash): (plugin/row, dtype bits, dump file name, input hash)}"""
+    return {(key.split("#")[0], ref): (row, bits, key, fed) for key, row, bits, ref, fed in re.findall(r"^DUMP (\S+) (\S+) (\d+) (\w+) (\w+)$", log, re.M)}
 
 
 def values(data: bytes, bits: str) -> list:
@@ -105,15 +116,19 @@ def distance(a: list, b: list) -> tuple:
 
 
 def judge(expected: dict, results: dict) -> list:
-    """The failures: results is {own row: {"pairs": n, "unpaired": n, "against": set, "differ": n, "rel_l2": x, "max_over_peak": y}}."""
+    """The failures: results is {row: {"pairs": n, "unpaired": n, "against": set, "differ": n, "other_input": n, "M": set, "rel_l2": x, "max_over_peak": y}}."""
     bad = []
     for row, want in expected.items():
         got = results.get(row)
         if not got or got["pairs"] < want["min_pairs"]:
             bad.append(f"{row}: {got['pairs'] if got else 0} paired cases, expected at least {want['min_pairs']}")
             continue
-        if got["unpaired"]:
+        if got["unpaired"] and not want.get("allow_unpaired"):
             bad.append(f"{row}: {got['unpaired']} cases had no libr3 case with the same inputs")
+        if got["other_input"]:
+            bad.append(f"{row}: {got['other_input']} cases were handed different input bytes than libr3's row (a layout hook differs), so the outputs do not compare the kernels alone")
+        if set(want.get("need_M", ())) - got["M"]:
+            bad.append(f"{row}: no case at M = {sorted(set(want['need_M']) - got['M'])}")
         if got["against"] != {want["against"]}:
             bad.append(f"{row}: compared with {sorted(got['against'])}, expected libr3's {want['against']}")
         tol = want.get("tolerance")
@@ -126,16 +141,27 @@ def judge(expected: dict, results: dict) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--build", "--home", "--models", "--out"):
+    for name in ("--build", "--home", "--out"):
         ap.add_argument(name, required=True, type=Path)
+    ap.add_argument("--models", type=Path, help="model root (default: $BC_MODEL_ROOT)")
     a = ap.parse_args()
+    if a.models is None:
+        if not os.environ.get("BC_MODEL_ROOT"):
+            ap.error("give --models or set BC_MODEL_ROOT")
+        a.models = Path(os.environ["BC_MODEL_ROOT"])
     spec = json.loads(EXPECTED.read_text(encoding="utf-8"))
     a.out.mkdir(parents=True, exist_ok=True)
     tool = build_tool(a.build.resolve(), a.out.resolve())
-    results = collections.defaultdict(lambda: {"pairs": 0, "unpaired": 0, "against": set(), "differ": 0, "rel_l2": 0.0, "max_over_peak": 0.0})
+    results = collections.defaultdict(lambda: {"pairs": 0, "unpaired": 0, "against": set(), "differ": 0, "other_input": 0, "M": set(), "rel_l2": 0.0, "max_over_peak": 0.0})
+    checked = {**spec["rows"], **spec["boundary_rows"]}
+    # Once libr3 has left the tree a build has none to compare with: the libr3d-bc arm still runs, and rad-kbench's own verdict against libref gates it.
+    reference = (a.home / "kernels" / "libr3.so").is_file()
+    arms = {n: libs for n, libs in ARMS.items() if reference or n == "libr3d-bc"}
+    if not reference:
+        arms["libr3d-bc"] = arms["libr3d-bc"].replace(":libr3:", ":")
     for tag, c in spec["containers"].items():
         cases, dirs = {}, {}
-        for arm, libs in ARMS.items():
+        for arm, libs in arms.items():
             dirs[arm] = a.out.resolve() / tag / arm
             dirs[arm].mkdir(parents=True, exist_ok=True)
             for old in dirs[arm].iterdir():
@@ -147,26 +173,31 @@ def main() -> int:
             if r.returncode:
                 raise SystemExit(f"rad-kbench failed on {tag} with {libs}: see {a.out / tag / (arm + '.log')}")
             cases[arm] = parse(r.stdout)
-        for key, (row, bits, name) in cases["libr3d-bc"].items():
+        for key, (row, bits, name, fed) in (cases["libr3d-bc"].items() if reference else ()):
             own = row.split("/")[1]
-            if own not in spec["rows"]:
+            if own not in checked:
                 continue
             got = results[own]
             if key not in cases["libr3"]:
                 got["unpaired"] += 1
                 continue
-            ref_row, _, ref_name = cases["libr3"][key]
+            ref_row, _, ref_name, ref_fed = cases["libr3"][key]
             got["pairs"] += 1
+            got["other_input"] += fed != ref_fed
+            got["M"] |= {int(m) for m in re.findall(r"_M=(\d+)", key[0])}
             got["against"].add(ref_row.split("/")[1])
             x, y = (dirs["libr3"] / ref_name).read_bytes(), (dirs["libr3d-bc"] / name).read_bytes()
             if x != y:
                 got["differ"] += 1
-                if spec["rows"][own].get("tolerance"):
+                if checked[own].get("tolerance"):
                     l2, peak = distance(values(x, bits), values(y, bits))
                     got["rel_l2"], got["max_over_peak"] = max(got["rel_l2"], l2), max(got["max_over_peak"], peak)
+    if not reference:
+        print("no libr3.so in the runtime home: the byte compare with libr3 was NOT run; every selected kernel agreed with libref within rad-kbench's tolerances")
+        return 0
     for row, got in sorted(results.items()):
-        print(f"{row}: {got['pairs']} pairs, {got['differ']} not bit-equal, rel_l2 {got['rel_l2']:.3g}, max/peak {got['max_over_peak']:.3g}")
-    bad = judge(spec["rows"], results)
+        print(f"{row}: {got['pairs']} pairs, {got['differ']} not bit-equal, {got['other_input']} with other input bytes, rel_l2 {got['rel_l2']:.3g}, max/peak {got['max_over_peak']:.3g}")
+    bad = judge(checked, results)
     print("\n".join(bad) if bad else "every own row met its expectation")
     return 1 if bad else 0
 

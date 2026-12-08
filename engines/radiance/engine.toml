@@ -124,6 +124,13 @@ model = "smoke/tiny-iq8r-230.rad"
 sha256 = "f6221c8484f74e0942307b6d2035260200d801ff79610fa8c64618aa1bc0c6a7"
 args = []
 
+# Hardware checks (RCS29): `accept` and `pin-bump --accept` run these on the candidate build BEFORE the baseline entries below,
+# on one gfx1100 card (take the gpu lease). Needs BC_MODEL_ROOT. libr3d-bc's own rows must answer as libr3's did, byte for byte
+# unless the row records an accepted difference.
+[[hardware-check]]
+name = "libr3d-bc-own-rows"
+script = "tools/tests/release/own_rows_output_compare.py"
+
 # Post-bump hardware acceptance (MEN17): `bigcherry --engine radiance accept --output <dir>` runs each entry's
 # server-comparison config on the lab host and gates the numbers against the stored baselines
 # (docs/reference/engines/radiance/baselines/). Set RAD_BIN, RAD_HOME and R9700_BDF as the configs describe. The KLD

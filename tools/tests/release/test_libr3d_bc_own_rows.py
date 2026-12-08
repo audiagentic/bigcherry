@@ -77,9 +77,10 @@ class OwnRowOutputExpectations(unittest.TestCase):
 
     def test_judge(self):
         exact = {"r": {"against": "x", "min_pairs": 2}}
-        ok = {"pairs": 2, "unpaired": 0, "against": {"x"}, "differ": 0, "rel_l2": 0.0, "max_over_peak": 0.0}
+        ok = {"pairs": 2, "unpaired": 0, "against": {"x"}, "differ": 0, "other_input": 0, "M": {65}, "rel_l2": 0.0, "max_over_peak": 0.0}
         self.assertEqual(compare.judge(exact, {"r": ok}), [])
-        for change in ({"differ": 1}, {"pairs": 1}, {"unpaired": 1}, {"against": {"y"}}):
+        self.assertEqual(len(compare.judge({"r": dict(exact["r"], need_M=[64])}, {"r": ok})), 1)
+        for change in ({"differ": 1}, {"pairs": 1}, {"unpaired": 1}, {"against": {"y"}}, {"other_input": 1}):
             self.assertEqual(len(compare.judge(exact, {"r": {**ok, **change}})), 1, change)
         self.assertEqual(len(compare.judge(exact, {})), 1)
         bounded = {"r": dict(exact["r"], tolerance={"rel_l2": 1e-6, "max_over_peak": 1e-6})}
@@ -91,7 +92,7 @@ class OwnRowOutputExpectations(unittest.TestCase):
         self.assertEqual(compare.distance([1.0, float("inf")], [1.0, 2.0]), (float("inf"), float("inf")))
         self.assertAlmostEqual(compare.distance([0.0, 2.0], [0.0, 2.5])[1], 0.25)
         self.assertEqual(compare.values(b"\x80\x3f", "16"), [1.0])
-        log = "DUMP op_M=1_opd4#0 libr3/a 16 abc\nnoise\nDUMP op_M=1_opd4#1 libr3/a 16 def\n"
+        log = "DUMP op_M=1_opd4#0 libr3/a 16 abc 11\nnoise\nDUMP op_M=1_opd4#1 libr3/a 16 def 22\n"
         self.assertEqual(set(compare.parse(log)), {("op_M=1_opd4", "abc"), ("op_M=1_opd4", "def")})
 
     def test_a_changed_tool_source_is_refused(self):

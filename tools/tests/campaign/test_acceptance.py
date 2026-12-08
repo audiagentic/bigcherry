@@ -256,6 +256,61 @@ class AcceptTests(unittest.TestCase):
             acc.prepare(self.repo.root, self.repo.layout(), ["nope"])
 
 
+class HardwareCheckTests(unittest.TestCase):
+    """RCS29: [[hardware-check]] scripts run on the candidate before the baseline entries."""
+
+    CHECK = '\n[[hardware-check]]\nname = "bytes"\nscript = "check.py"\n'
+
+    def setUp(self):
+        self.repo = FakeRepo(entry=ENTRY + self.CHECK)
+        self.addCleanup(self.repo.close)
+        self.out = self.repo.root / "out"
+        self.candidate = mock.Mock(build_dir=self.repo.root / "build", build_plan_id="p", binary_sha256="b", upstream_revision="u", payload_sha256="")
+        self.candidate.verify.return_value = self.repo.root / "build" / "bin"
+
+    def script(self, code):
+        (self.repo.root / "check.py").write_text(f"import sys\nprint(sys.argv[1:])\nsys.exit({code})\n", encoding="utf-8")
+
+    def accept(self, only=None, capture=None):
+        capture = capture or fake_capture([("a", 100.0), ("a", 100.0)])
+        with mock.patch("bigcherry.campaign.benchmark.run_server_comparison_capture", capture):
+            return acc.accept(self.repo.root, self.repo.layout(), only, self.out, candidate=self.candidate)
+
+    def test_passing_check_runs_with_the_candidate_and_the_baselines_follow(self):
+        self.script(0)
+        passed, results, _ = self.accept()
+        self.assertTrue(passed)
+        self.assertEqual([r.name for r in results], ["bytes", "speed"])
+        log = (self.out / "bytes" / "log.txt").read_text(encoding="utf-8")
+        for flag in ("--build", "--home", "--out"):
+            self.assertIn(flag, log)
+
+    def test_failing_check_fails_acceptance_and_no_entry_runs(self):
+        self.script(1)
+        passed, results, evidence = self.accept(capture=mock.Mock(side_effect=AssertionError("must not run")))
+        self.assertFalse(passed)
+        self.assertEqual([r.name for r in results], ["bytes"])
+        self.assertFalse(json.loads(evidence.read_text(encoding="utf-8"))["passed"])
+
+    def test_check_is_recorded_even_when_a_baseline_entry_is_refused(self):
+        self.script(0)
+        (self.repo.root / "docs/b.json").unlink()
+        with self.assertRaises(acc.AcceptanceError):
+            self.accept()
+        self.assertTrue(json.loads((self.out / "hardware-checks.json").read_text(encoding="utf-8"))[0]["passed"])
+
+    def test_only_the_check(self):
+        self.script(0)
+        passed, results, _ = self.accept(only=["bytes"])
+        self.assertTrue(passed)
+        self.assertEqual([r.name for r in results], ["bytes"])
+
+    def test_a_check_without_a_candidate_is_refused(self):
+        self.script(0)
+        with self.assertRaises(acc.AcceptanceError):
+            acc.accept(self.repo.root, self.repo.layout(), None, self.out)
+
+
 class DeclarationTests(unittest.TestCase):
     def prepare_error(self, **kwargs):
         repo = FakeRepo(**kwargs)
