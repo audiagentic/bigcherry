@@ -88,3 +88,75 @@ No simultaneous per-op trace of both runtimes was collected: baseline
 comparison and graph/kernel selection were cheaper and first exposed the
 unaccounted graph nodes. CPU affinity is `auto`; live CPU scheduling,
 power clocks, and exact private build flags are not individually instrumented.
+
+## RCS29 Qwen4 migration and matched-build continuation (2026-12-09)
+
+This continuation first merged `origin/main` normally (`4059f253d`),
+including the intentional RCS29 retirement of `libr3`. It neither restores
+the retired component nor copies its library into the managed runtime.
+
+The archived **historical** debug graph has exactly 80 selected `libr3`
+device bands; all 80 are `moe_gemm_q` with row `moe_gemm_i8a8`. RCS29's
+original shipped-configuration survey had classified this row and its
+`_mod4` sibling as unused. The ENG11 IQ8R DFlash2 graph is additional
+evidence, so both now live in `libr3d-bc` under the explicit names
+`moe_gemm_i8a8_bc` and `moe_gemm_i8a8_mod4_bc`, using the existing
+pinned upstream `r4d_moe.hip` launchers and gfx1100 shim. No fallback to
+`libr3` is permitted. The previously maintained Qwen4 four-arm generator
+already emitted the production kernel order
+`libbciqr,libr3d-bc,libr3moe,libref`; its test now asserts that order
+and forbids the retired library.
+
+The pinned upstream descriptor fixture was expanded for both newly live
+rows and the extractor now handles the upstream macro's omitted optional
+unrelayout argument. With the pinned source enabled, **9/9** focused
+descriptor/chain tests passed; **2/2** Qwen4 arm generator tests passed.
+The prequeue-ON graph-prune build compiled successfully from the merged
+managed source with `R3MOE_NATIVE_PREQUEUE=ON` and
+`R3MOE_LAYER_GRAPH_PRUNE=ON` (build-plan
+`76fb12e6a7493065e11b3ea62ba81ea2`). A separate
+prequeue-ON/prune-OFF build is required because
+`R3MOE_LAYER_GRAPH_PRUNE` is currently a **compile-time** CMake option.
+There is no runtime toggle in this source; calling two flag variants an
+identical binary would be incorrect. The matched builds share one commit,
+one pinned source, and all other declared experiment options.
+
+This component migration is independently source- and build-verified.
+A successful build alone is **not** proof of post-retirement debug-graph
+coverage, request parity, or a pruning speedup. Qualification still
+requires leased hardware canary, all graph bands resolved, the selected
+replacement rows recorded, 459-input/512-output depth-3 ABBA requests,
+identical chosen IDs and numerical top-20 logprobs, and decode/prefill
+reported separately. No residual cost is assigned to a kernel without
+a timing profile. The pre-existing 5/40-versus-40/40 graph observation
+remains structural, not a validated savings measurement.
+
+Card-free repository `patch-lint` was attempted but the test interpreter
+has no PyYAML dependency (`ModuleNotFoundError: No module named 'yaml'`);
+that command is **not** counted as a pass.
+
+### Hardware probe after migration (pruning ON; failed safety gate)
+
+The compiled managed build (prequeue ON, pruning ON) was started
+under an exclusive short GPU lease, with the fresh RCS29-safe kernel
+order and the exact intended owner-map digest. Both engine ranks loaded,
+and the engine reported `libr3moe: remote graph layers 5/40`, 2,091
+declared graph ops and selected kernel bands comprising
+`libgeneric_gfx11` (493), `libr3d-bc` (2,641) and
+`libr3moe` (20), with `libref` host coverage; **`libr3` was not
+loaded**. The historical missing-80-device-row planner refusal did
+not recur. The archived 80 old bands all have the exact nine i8a8
+row constraints, priority 50, and scratch/layout/op-shape hooks now
+declared by `libr3d-bc` (pinned descriptor test).
+
+**The startup canary FAILED**: instead of answering the France capital
+with Paris, it generated repeated `Explains` tokens. The serving gate
+exited with code 96 before exposing the `/graph` endpoint or accepting
+timed requests. Therefore the new graph node count and row registration
+are evidence of *admission*, not of correct execution. There are no
+valid chosen-ID/top-20 parity results, prefill/decode times or ABBA for
+this build. A prune-OFF build with the same patched source and
+kernel migration is the next isolation check. The earlier failed
+scratch candidate with a restored retired library showed the same
+canary symptom, so that attempt is not proof the newly registered row
+alone caused the corruption.

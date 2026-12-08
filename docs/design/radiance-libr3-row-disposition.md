@@ -94,6 +94,21 @@ conv, SAM/VSA attention, loop-control, plane-copy and similar rows of image/audi
 
 ## dropped: weight-format-variants (likely-reuse)
 
-MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats that no graphed configuration or recorded helper start selects. 22 rows.
+MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats not selected by the RCS29 shipped-configuration graph survey. 20 rows remain dropped; the two Qwen4 IQ8R int8 MoE rows were later revived (see below).
 
-`gemm_mxfp4a8_decode_shortk`, `gemm_mxfp4a8_gemv_wide`, `gemm_mxfp4a8_nt_m64`, `gemm_w4a16_asym_nt_m64`, `gemm_w4a16_nt_m64`, `gemm_w4a8_nt_m64`, `gemm_w4a8_prefill`, `gemm_w4a8_tiled`, `gemm_w4a8i8_tiled`, `gemm_w5a16_nt_m64`, `gemm_w5a8i8_tiled`, `gemm_w8a16_nt_m64`, `gemm_w8a8_nt_m64`, `gemm_w8a8_tiled`, `moe_gemm_fp8a8`, `moe_gemm_i8a8`, `moe_gemm_i8a8_mod4`, `moe_gemm_mxfp4a8`, `moe_gemm_w4a8_mod4`, `quant_act_fp8_g32`, `quant_cols_fp8_bf16`, `rmsnorm_quant_fp8`
+`gemm_mxfp4a8_decode_shortk`, `gemm_mxfp4a8_gemv_wide`, `gemm_mxfp4a8_nt_m64`, `gemm_w4a16_asym_nt_m64`, `gemm_w4a16_nt_m64`, `gemm_w4a8_nt_m64`, `gemm_w4a8_prefill`, `gemm_w4a8_tiled`, `gemm_w4a8i8_tiled`, `gemm_w5a16_nt_m64`, `gemm_w5a8i8_tiled`, `gemm_w8a16_nt_m64`, `gemm_w8a8_nt_m64`, `gemm_w8a8_tiled`, `moe_gemm_fp8a8`, `moe_gemm_mxfp4a8`, `moe_gemm_w4a8_mod4`, `quant_act_fp8_g32`, `quant_cols_fp8_bf16`, `rmsnorm_quant_fp8`
+
+### Qwen4 experimental IQ8R correction (2026-12-09)
+
+The original RCS29 shipped-configuration survey did not include the ENG11
+experimental Qwen4 IQ8R DFlash2 whole-expert graph. Its historical graph
+selected `libr3/moe_gemm_i8a8` for **80 device bands** (and no other `libr3`
+row), so the two previously dropped upstream rows
+`moe_gemm_i8a8` and `moe_gemm_i8a8_mod4` are now declared in
+`libr3d-bc` as `moe_gemm_i8a8_bc` and `moe_gemm_i8a8_mod4_bc`.
+Their implementation is the existing upstream `r4d_moe.hip` built through
+the existing gfx1100 shim. Pinned row/constraint/launcher ABI descriptors
+and concurrent/chain contracts are compared by the
+`test_moe_w4i8_in_libr3d_bc` test with the refreshed upstream fixture.
+The retired `libr3` library is **not** reintroduced; Qwen4 arm generation
+uses `libbciqr,libr3d-bc,libr3moe,libref` in that order.

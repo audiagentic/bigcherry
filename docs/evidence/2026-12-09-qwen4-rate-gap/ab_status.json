@@ -18,6 +18,24 @@
   "experiment": "qwen4-native-prequeue-graph-prune",
   "per_op_profile_available": false,
   "qualified_ab": false,
+  "rcs29_migration": {
+    "card_free_upstream_row_tests_passed": 9,
+    "historical_retired_row": "moe_gemm_i8a8",
+    "kernel_order": "libbciqr,libr3d-bc,libr3moe,libref",
+    "kernel_row_commit": "747e71038",
+    "merged_main": "4059f253d",
+    "new_rows": [
+      "moe_gemm_i8a8_bc",
+      "moe_gemm_i8a8_mod4_bc"
+    ],
+    "prune_on_build_plan": "76fb12e6a7493065e11b3ea62ba81ea2",
+    "prune_on_declared_graph_nodes": 2091,
+    "prune_on_remote_graph_layers": 5,
+    "prune_on_start_canary": "failed: repeated Explains instead of Paris",
+    "qualifies_for_timing": false,
+    "qwen4_arm_generator_tests_passed": 2,
+    "retired_libr3_selected_bands": 80
+  },
   "schema": 1,
   "static_layer_gate": "5 of 40 remote layers; 20 mailbox graph selections"
 }
