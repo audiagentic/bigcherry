@@ -1,0 +1,344 @@
+{
+ "rows": {
+  "gate_had_quant_i8g": {
+   "name": "gate_had_quant_i8g",
+   "op": "gate_had_quant_i8g",
+   "family": "quant",
+   "computes": "gate_quant_fp8 with the width-128 Hadamard between the bf16-rounded product and the absmax and int8 codes: had_quant_act_i8g's pass folded in, saving that quantiser's launch before a gated attention's rotated out projection",
+   "shape": "n a multiple of 128; otherwise as gate_quant_fp8",
+   "dtypes": "bf16 in, int8 out with an f32 scale per (row, 128 columns) and an optional bf16 out; the codes are had_quant_act_i8g's over the BF16-ROUNDED product",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gate_had_quant_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_gate_quant_fp8",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "gate_had_quant_iq8r": {
+   "name": "gate_had_quant_iq8r",
+   "op": "gate_had_quant_i8g",
+   "family": "quant",
+   "computes": "gate_had_quant_i8g at IQ8R's group: one int8 scale per 256 columns of a (token, head) row",
+   "shape": "n (the head width) a multiple of 256 and group 256; otherwise as gate_had_quant_i8g",
+   "dtypes": "bf16 in, int8 out with an f32 scale per (row, 256 columns) and an optional bf16 out",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gate_had_quant_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_gate_quant_fp8",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "gate_quant_fp8": {
+   "name": "gate_quant_fp8",
+   "op": "gate_quant_fp8",
+   "family": "quant",
+   "computes": "an elementwise gated product and the fp8 activation quantiser in one pass, with the gate in its own operand: a gated attention's gate is a column slice of the [q|gate] projection and cannot be packed beside the attention output it scales; `act` none is `mul` + `quant_act_fp8`",
+   "shape": "n a multiple of 4; gate and x are both [M][n] and may have different pitches; no reduction across the row, so no barrier; group 128; strides in elements; `act` silu, sigmoid or none",
+   "dtypes": "bf16 in, E4M3 out with an f32 scale per (row, 128 columns) and an optional bf16 out; the codes are taken over the BF16-ROUNDED product",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "4",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gate_quant_fp8",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_gate_quant_fp8",
+   "unrelayout": "0",
+   "replaces": "r4d_fuse_gate_quant_fp8",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "gated_had_quant_i8g": {
+   "name": "gated_had_quant_i8g",
+   "op": "gated_had_quant_i8g",
+   "family": "quant",
+   "computes": "an elementwise gated product, a 128-wide Hadamard along n, and the per-(row, 128) int8 quantiser, in one pass",
+   "shape": "n a multiple of 128 -- a rotation block cannot straddle the end of a row; the gated operand is [M][2n], gate then up; no reduction across the row, so no barrier; group 128, both the rotation width and the scale's block width; strides in elements",
+   "dtypes": "bf16 in, int8 out with an f32 scale per (row, 128 columns) and an optional bf16 out that receives the UNROTATED product; the codes are taken over the rotated BF16-ROUNDED product, byte-identical to the product + had_quant_act_i8g",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gated_had_quant_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_gated_had_quant_i8g",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "gated_had_quant_iq8r": {
+   "name": "gated_had_quant_iq8r",
+   "op": "gated_had_quant_i8g",
+   "family": "quant",
+   "computes": "gated_had_quant_i8g at IQ8R's group: one int8 scale per 256 columns, each 128-wide half rotated on its own",
+   "shape": "n a multiple of 256 and group 256; otherwise as gated_had_quant_i8g",
+   "dtypes": "bf16 in, int8 out with an f32 scale per (row, 256 columns) and an optional bf16 out that receives the UNROTATED product",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gated_had_quant_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_gated_had_quant_i8g",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "gated_quant_fp8": {
+   "name": "gated_quant_fp8",
+   "op": "gated_quant_fp8",
+   "family": "quant",
+   "computes": "an elementwise gated product and the fp8 activation quantiser in one pass; `act` silu is down_proj's input and sigmoid is a gated o_proj's",
+   "shape": "n a multiple of 4; the gated operand is [M][2n], gate then up; no reduction across the row, so no barrier; group 128; strides in elements",
+   "dtypes": "bf16 in, E4M3 out with an f32 scale per (row, 128 columns) and an optional bf16 out; the codes are taken over the BF16-ROUNDED product",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "4",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gated_quant_fp8",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_gated_quant_fp8",
+   "unrelayout": "0",
+   "replaces": "r4d_fuse_gated_quant_fp8",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "rmsnorm_had_quant_iq8r": {
+   "name": "rmsnorm_had_quant_iq8r",
+   "op": "rmsnorm_had_quant_i8g",
+   "family": "quant",
+   "computes": "rmsnorm_had_quant_i8g at IQ8R's group: each 128-wide half of a 256-column group rotated on its own, one int8 scale for the pair",
+   "shape": "n a multiple of 256 and group 256; otherwise as rmsnorm_had_quant_i8g",
+   "dtypes": "bf16 in, int8 out with an f32 scale per (row, 256 columns) and an optional bf16 out that receives the UNROTATED norm output",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP_WIDE",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_rmsnorm_had_quant_i8g",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_rmsnorm_had_quant_i8g",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  }
+ },
+ "priority_values": {
+  "R4D_PRIO_ONLY": 50
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "gate_had_quant_i8g",
+  "gate_had_quant_iq8r",
+  "gated_had_quant_i8g",
+  "gated_had_quant_iq8r",
+  "rmsnorm_had_quant_iq8r"
+ ]
+}
