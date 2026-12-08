@@ -95,28 +95,13 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count(); }", registry)
         self.assertIn("i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
 
-    def test_wide_row_keeps_upstream_stored_form_and_config_order(self):
-        """One weight has one stored form in every band (RUM32, found in the 27B libr3d A/B).
-
-        The wide row relayouts the weight with upstream libr3d's own hooks, so every other IQ8R gemm_nt_q band must come from
-        libr3d too: a configuration that lists libr3d-bc must list libr3d next and libr3 after it. Listing libr3 ahead of
-        libr3d leaves M <= 64 on libr3's stored form and the engine's declare refuses the weight (two stored forms).
+    def test_wide_row_keeps_upstream_stored_form(self):
+        """One weight has one stored form in every band, and the engine refuses a declare that wants two. The wide row keeps upstream
+        libr3d's own layout hooks, whose tag (r4d.i8h.w.frag64) is the one libr4d's rows use, so it composes with the M <= 64 rows of
+        any list: no kernel order is required (docs/evidence/2026-12-08-rcs29-standalone-list).
         """
         registry = (COMP / "registry.cpp").read_text()
         self.assertNotRegex(registry, r"row\.(layout|relayout)\s*=", "the row must keep the upstream hooks")
-        import re
-        for path in sorted((ROOT / "engines/radiance/configs").glob("*.yaml")):
-            match = re.search(r"^\s*kernels:\s*(\S+)", path.read_text(), re.M)
-            if not match or "libr3d-bc" not in match.group(1).split(","):
-                continue
-            model = re.search(r"^\s*model:\s*(\S+)", path.read_text(), re.M)
-            if not (model and re.search(r"iq8r", model.group(1))):
-                continue   # the stored-form rule is the wide IQ8R row's; an IQ4R layout (hc_read row only) has none
-            order = match.group(1).split(",")
-            self.assertIn("libr3d", order, path.name)
-            self.assertIn("libr3", order, path.name)
-            self.assertLess(order.index("libr3d-bc"), order.index("libr3d"), path.name)
-            self.assertLess(order.index("libr3d"), order.index("libr3"), path.name)
 
 
 @unittest.skipUnless(BUILD.is_dir(),
