@@ -105,7 +105,7 @@ class SchedulerTests(unittest.TestCase):
         def build(name, component):
             job = process.build_job.get()
             with lock:
-                seen[name] = (job.prefix, job.env, job.group)
+                seen[name] = (job.prefix, job.env, isinstance(job.scope, process.BuildScope))
 
         env = {"MAKEFLAGS": " -j8 --jobserver-auth=fifo:/x"}
         cs.run_components(declared(comp("a"), comp("b")), build, cs.Budget(2, env))
@@ -159,6 +159,97 @@ class SchedulerTests(unittest.TestCase):
         self.assertIs(signal.getsignal(signal.SIGTERM), before)
 
 
+class CancelTests(unittest.TestCase):
+    def test_no_build_starts_once_the_scope_is_cancelled(self):
+        scope = process.BuildScope()
+        scope.cancel()
+        token = process.build_job.set(process.BuildJob(scope))
+        try:
+            with self.assertRaises(process.BuildCancelled):
+                process._stream([sys.executable, "-c", "pass"], Path("."))
+        finally:
+            process.build_job.reset(token)
+
+    def test_a_retry_after_a_compiler_crash_does_not_start_once_cancelled(self):
+        scope = process.BuildScope()
+        calls = []
+
+        def fake_stream(argv, cwd):
+            if scope.cancelled:
+                raise process.BuildCancelled("retry")      # what the real _stream does at launch
+            calls.append(argv)
+            scope.cancel()                                 # the run is cancelled while this attempt crashes
+            return 1, "SIGSEGV", "x.o"
+
+        original = process._stream
+        process._stream = fake_stream
+        token = process.build_job.set(process.BuildJob(scope))
+        try:
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(process.BuildCancelled):
+                    process.run_checked(["cmake", "--build", tmp], Path(tmp))
+            self.assertEqual(len(calls), 1)
+        finally:
+            process._stream = original
+            process.build_job.reset(token)
+
+    def test_sweep_ends_a_group_whose_leader_exited_and_whose_descendant_ignores_sigterm(self):
+        scope = process.BuildScope()
+        with tempfile.TemporaryDirectory() as tmp:
+            pidfile = Path(tmp) / "pid"
+            code = ("import os,signal,sys,time\n"
+                    "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+                    f"open({str(pidfile)!r},'w').write(str(os.getpid()))\n"
+                    "time.sleep(60)")
+            parent = ("import subprocess,sys,time\n"
+                      f"subprocess.Popen([sys.executable,'-c',{code!r}])\n"
+                      f"while not __import__('os').path.exists({str(pidfile)!r}) or not open({str(pidfile)!r}).read(): time.sleep(0.02)\n")
+            leader = subprocess.Popen([sys.executable, "-c", parent], start_new_session=True)
+            scope.groups[leader.pid] = leader
+            leader.wait(timeout=20)                    # the leader is gone; its descendant still runs, ignoring SIGTERM
+            child = int(pidfile.read_text())
+            os.kill(child, 0)
+            started = time.monotonic()
+            self.assertTrue(scope.sweep(0.5))
+            self.assertLess(time.monotonic() - started, 10)
+            time.sleep(0.2)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(child, 0)
+            self.assertEqual(scope.groups, {})
+
+    def test_cleanup_that_cannot_be_proven_raises_and_leaves_the_jobserver(self):
+        release = threading.Event()
+        entered = threading.Event()
+
+        def build(name, component):
+            entered.set()
+            release.wait(60)                            # a worker that never returns inside the deadline
+
+        original = cs.CANCEL_GRACE
+        cs.CANCEL_GRACE = 0.2
+        fifo = []
+
+        def scenario():
+            with cs.jobserver(cs.JobServerSpec(1), cs.Budget(2, {}), 3) as budget:
+                fifo.append(budget.env["MAKEFLAGS"].split("fifo:")[1].strip())
+
+                def fail_later():
+                    entered.wait(10)
+                    os.kill(os.getpid(), signal.SIGTERM)
+
+                threading.Thread(target=fail_later, daemon=True).start()
+                cs.run_components(declared(comp("a"), comp("b")), build, budget)
+
+        try:
+            with self.assertRaises(cs.CleanupFailed):
+                scenario()
+        finally:
+            cs.CANCEL_GRACE = original
+            release.set()
+        self.assertTrue(Path(fifo[0]).exists())         # not removed from under a live worker
+        shutil.rmtree(Path(fifo[0]).parent, ignore_errors=True)
+
+
 class BudgetTests(unittest.TestCase):
     def plan(self, d, versions, *, cores=8, environ=None):
         said = []
@@ -167,7 +258,7 @@ class BudgetTests(unittest.TestCase):
             for n in d:
                 trees[n] = Path(tmp) / n
                 trees[n].mkdir()
-                (trees[n] / "CMakeCache.txt").write_text(f"CMAKE_MAKE_PROGRAM:FILEPATH=/opt/{n}/ninja\n")
+                (trees[n] / "CMakeCache.txt").write_text(f"CMAKE_GENERATOR:INTERNAL=Ninja\nCMAKE_MAKE_PROGRAM:FILEPATH=/opt/{n}/ninja\n")
             budget, spec = cs.plan_budget(d, trees, cores=cores, environ=environ or {},
                                           version=lambda program: versions.get(program.split("/")[2]), say=said.append)
         return budget, spec, said
@@ -194,20 +285,43 @@ class BudgetTests(unittest.TestCase):
         d = declared(comp("a"), comp("b"))
         for flags in ("-j4 --jobserver-auth=3,4", "--jobserver-auth=fifo:/tmp/x"):
             budget, spec, said = self.plan(d, {"a": "1.13.2", "b": "1.13.2"}, environ={"MAKEFLAGS": flags})
-            self.assertEqual((budget, spec), (cs.SERIAL, None))
+            self.assertEqual((budget, spec), (cs.INHERITED, None))      # serial, and the parent's budget is kept (no -j)
+            self.assertTrue(budget.shared)
             self.assertIn("already runs under a jobserver", said[0])
+        budget, _, _ = self.plan(d, {"a": "1.13.2", "b": "1.13.2"}, environ={"MAKEFLAGS": "-j4 --jobserver-fds=3,4"})
+        self.assertEqual(budget, cs.INHERITED)                          # the older spelling counts too
 
     def test_nothing_that_can_overlap_is_serial_without_a_message(self):
         budget, spec, said = self.plan(declared(comp("a"), comp("b", ("a",))), {"a": "1.13.2", "b": "1.13.2"})
         self.assertEqual((budget, spec, said), (cs.SERIAL, None, []))
 
-    def test_make_program_is_the_trees_configured_one(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            x = Path(tmp) / "x"
-            x.mkdir()
-            (x / "CMakeCache.txt").write_text("CMAKE_MAKE_PROGRAM:FILEPATH=/usr/local/bin/ninja\n")
-            self.assertEqual(cs.make_program(x), "/usr/local/bin/ninja")
-            self.assertEqual(cs.make_program(Path(tmp) / "y"), "ninja")
+    def test_a_tree_that_cannot_be_vouched_for_makes_the_whole_build_serial_naming_it(self):
+        d = declared(comp("a"), comp("b"))
+        cases = {
+            "unreadable": (None, "CMakeCache.txt is unreadable"),
+            "not ninja": ("CMAKE_GENERATOR:INTERNAL=Unix Makefiles\nCMAKE_MAKE_PROGRAM:FILEPATH=/usr/bin/make\n", "not Ninja"),
+            "no program": ("CMAKE_GENERATOR:INTERNAL=Ninja\n", "no CMAKE_MAKE_PROGRAM"),
+        }
+        for label, (cache, expect) in cases.items():
+            said = []
+            with tempfile.TemporaryDirectory() as tmp:
+                trees = {}
+                for n in d:
+                    trees[n] = Path(tmp) / n
+                    trees[n].mkdir()
+                    (trees[n] / "CMakeCache.txt").write_text("CMAKE_GENERATOR:INTERNAL=Ninja\nCMAKE_MAKE_PROGRAM:FILEPATH=/opt/x/ninja\n")
+                (trees["b"] / "CMakeCache.txt").unlink()
+                if cache is not None:
+                    (trees["b"] / "CMakeCache.txt").write_text(cache)
+                budget, spec = cs.plan_budget(d, trees, cores=8, environ={}, version=lambda p: "1.13.2", say=said.append)
+            self.assertEqual((budget, spec), (cs.SERIAL, None), label)
+            self.assertIn("component b", said[0], label)
+            self.assertIn(expect, said[0], label)
+        said = []
+        budget, spec = cs.plan_budget(d, {"a": Path("/nonexistent/a")}, cores=8, environ={}, version=lambda p: "1.13.2", say=said.append)
+        self.assertEqual(budget, cs.SERIAL)
+        self.assertIn("component a", said[0])               # an unreadable cache is named
+        self.assertEqual(cs.inspect_tree(None)[1], "no build tree is known for it")   # and so is a missing tree entry
 
     def test_the_ninja_version_gate(self):
         for version, ok in ((None, False), ("1.12.1", False), ("1.13.0", True), ("1.13.2.git.kitware.jobserver-pipe-1", True), ("2.0.0", True)):
@@ -241,6 +355,20 @@ class CoresTests(unittest.TestCase):
             cg2 = Path(tmp) / "none"
             cg2.write_text("0::/\n")
             self.assertIsNone(cs._quota_cores(Path(tmp) / "nothing", cg2))
+            for bad in ("400000 0\n", "abc 100000\n", "400000\n"):
+                (root / "job" / "cpu.max").write_text(bad)
+                with self.assertRaises(cs.CgroupUnrecognised, msg=bad):
+                    cs._quota_cores(root, cg)
+
+    def test_an_unrecognised_cgroup_layout_is_said_and_falls_back_to_affinity(self):
+        said = []
+        original = cs._quota_cores
+        cs._quota_cores = lambda *a: (_ for _ in ()).throw(cs.CgroupUnrecognised("odd"))
+        try:
+            self.assertEqual(cs.effective_cores({}, affinity=6, say=said.append), 6)
+        finally:
+            cs._quota_cores = original
+        self.assertIn("cgroup CPU limit not understood", said[0])
 
 
 class UndeclaredDependencyGuardTests(unittest.TestCase):
@@ -283,7 +411,7 @@ class JobServerTests(unittest.TestCase):
             trees = {n: Path(tmp) / n for n in d}
             for t in trees.values():
                 t.mkdir()
-                (t / "CMakeCache.txt").write_text("CMAKE_MAKE_PROGRAM:FILEPATH=/nonexistent/ninja\n")
+                (t / "CMakeCache.txt").write_text("CMAKE_GENERATOR:INTERNAL=Ninja\nCMAKE_MAKE_PROGRAM:FILEPATH=/nonexistent/ninja\n")
             with cs.component_budget(d, trees, cores=8, environ={}) as budget:
                 self.assertEqual(budget, cs.SERIAL)
         self.assertIn("jobserver unavailable", out.getvalue())
@@ -294,7 +422,24 @@ def _real_ninja() -> bool:
     return bool(exe and cs.jobserver_supported(cs.program_version(exe)) and shutil.which("cmake"))
 
 
-@unittest.skipUnless(_real_ninja(), "needs cmake and a ninja >= 1.13 on the PATH (the jobserver client)")
+def real_ninja_gate(environ: dict, available: bool) -> str:
+    """"run", "skip" or "fail": the real-ninja tests skip where no ninja >= 1.13 exists, unless BC_REQUIRE_PARALLEL_BUILD_TESTS is
+    set (the lane that enables the parallel build path sets it), where a missing ninja is a failure, never a skip."""
+    return "run" if available else "fail" if environ.get("BC_REQUIRE_PARALLEL_BUILD_TESTS") else "skip"
+
+
+class GateTests(unittest.TestCase):
+    def test_the_real_ninja_tests_fail_rather_than_skip_where_required(self):
+        self.assertEqual(real_ninja_gate({}, False), "skip")
+        self.assertEqual(real_ninja_gate({"BC_REQUIRE_PARALLEL_BUILD_TESTS": "1"}, False), "fail")
+        self.assertEqual(real_ninja_gate({"BC_REQUIRE_PARALLEL_BUILD_TESTS": "1"}, True), "run")
+
+    @unittest.skipUnless(real_ninja_gate(os.environ, _real_ninja()) == "fail", "a ninja >= 1.13 is available or the switch is off")
+    def test_required_but_missing_ninja(self):
+        self.fail("BC_REQUIRE_PARALLEL_BUILD_TESTS is set but no cmake with ninja >= 1.13 is on the PATH")
+
+
+@unittest.skipUnless(real_ninja_gate(os.environ, _real_ninja()) == "run", "needs cmake and a ninja >= 1.13 on the PATH (the jobserver client)")
 class RealSubprocessTests(unittest.TestCase):
     """Real cmake --build / ninja subprocesses, a real FIFO, real process groups."""
 
@@ -346,6 +491,7 @@ class RealSubprocessTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 with cs.component_budget(d, trees, cores=cores, environ={}) as budget:
                     self.assertEqual(budget.workers, 2)
+                    self.assertTrue(budget.shared)
                     self.assertIn("MAKEFLAGS", budget.env)
                     cs.run_components(d, build, budget)
             for n in d:
@@ -398,7 +544,6 @@ class RealSubprocessTests(unittest.TestCase):
             time.sleep(0.3)
             with self.assertRaises(ProcessLookupError):
                 os.kill(pid, 0)                     # the sleeper under the cancelled build is gone
-            self.assertEqual(process.terminate_build_children(0.1), 0)    # nothing is left registered
 
     def test_sigterm_to_a_real_driver_process_alone_ends_its_builds_and_exits_promptly(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as tmp:

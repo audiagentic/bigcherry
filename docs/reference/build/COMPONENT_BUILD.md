@@ -17,8 +17,10 @@ after = ["libr3"]   # build libr3 completely before this component's build start
 ```
 
 Unknown names and cycles are an error when the components are loaded. Declare a dependency whenever a component's build
-reads another component's build output. The graph is the authority; a mechanical guard fails the build when a component's
-`build.ninja` names the build directory of a sibling that is neither declared nor reachable through what is declared.
+reads another component's build output. The graph is the authority. `after` orders BUILDS only: a component's configure must not depend on a sibling's output (configure
+runs first, for all components). A guard fails the build when a component's `build.ninja` names, as an absolute path, the build
+directory of a sibling that is neither declared nor reachable through what is declared. It is a first defence, not proof: it does
+not see relative paths, symlinks, `include`d rules or reads done by a build command at run time.
 
 ## Partial selection (`only=`)
 
@@ -30,25 +32,35 @@ built. (An `after` naming something outside the set being built is an error in `
 Concurrent components must not oversubscribe the host. When two or more can overlap, the driver creates one GNU
 make jobserver (a FIFO under a temporary directory) holding `cores - workers` tokens (each ninja owns one implicit job), so
 the whole build runs on `cores` jobs in total. `cores` is `CMAKE_BUILD_PARALLEL_LEVEL` when set, else the scheduler affinity
-limited by the cgroup CPU quota (cgroup v2 `cpu.max`, v1 `cpu.cfs_quota_us`). The jobserver is announced through
+limited by the cgroup CPU quota (cgroup v2 `cpu.max`, v1 `cpu.cfs_quota_us`/`cpu.cfs_period_us` under `/sys/fs/cgroup`). A malformed limit or a layout this reader does not recognise prints `cgroup CPU limit not understood` and uses the affinity count; other mount layouts are not parsed. The jobserver is announced through
 `MAKEFLAGS` of the **build subprocesses only** (not configure, install or any other command), and no `-j` is passed to them.
 
-Requirements, checked per build tree against the ninja it actually runs (its `CMAKE_MAKE_PROGRAM`, including the engine tree
+Requirements, checked per build tree (a readable `CMakeCache.txt` with generator Ninja and a `CMAKE_MAKE_PROGRAM`; anything unreadable, missing or unknown for ANY component is a loud serial fallback naming it) against the ninja it actually runs (its `CMAKE_MAKE_PROGRAM`, including the engine tree
 used by `moe-remote`): **ninja 1.13 or later**. If any tree's ninja is older or unreadable, or the build already runs under a
-jobserver (`MAKEFLAGS`/`MFLAGS` names one, so a second budget would oversubscribe), the driver prints a line starting
+jobserver (`MAKEFLAGS`/`MFLAGS` contains `jobserver`, in either the `--jobserver-auth` or older `--jobserver-fds` spelling: the build then stays serial, no `-j` is added, and the parent's budget is preserved), the driver prints a line starting
 `bigcherry: jobserver unavailable, building the components serially: ...` naming the reason, and builds one component after another
 on the calling thread exactly as before (no threads, no process groups, no prefixes).
 
 ## Output and failure
 
-Concurrent build lines are prefixed `[component] `. The first failure in time order stops everything: nothing new starts, the
-running builds' process groups are terminated (SIGTERM, SIGKILL after 10 s) and joined, and that first error is raised with a
-note naming its component. SIGINT/SIGTERM to the driver cancel the same way; every build child leads its own process group so
-no compiler survives, and the FIFO and its tokens are removed.
+Concurrent build lines are prefixed `[component] `. The first failure in time order stops everything: no new build and no
+compiler-crash retry starts (launching is refused once the run is cancelled), the running builds' process groups are ended (SIGTERM,
+SIGKILL after 10 s whether or not the group leader exited) until every group is empty, every worker has returned, and only then is the
+first error raised with a note naming its component. If that cannot be shown within the deadline `cancellation cleanup failed` is
+raised and the jobserver FIFO is left in place (a worker may still use it). SIGINT/SIGTERM to the driver cancel the same way, and the
+SIGTERM handler is restored on every exit. Only descendants that stay in the build's process group are covered: one that leaves it
+(`setsid`) is not.
+
+## CI
+
+CI uses the apt ninja (older than 1.13), so CI builds components serially, with the loud fallback line, until the build image carries
+ninja 1.13+. The real-ninja tests (`test_components_build_in_parallel.RealSubprocessTests`) skip where there is no such ninja; the lane
+that enables the parallel path must set `BC_REQUIRE_PARALLEL_BUILD_TESTS=1`, which turns that skip into a failure (do this in the same
+change as the image upgrade).
 
 ## Publishing
 
 Build artifacts are immutable and keyed by the plan id: publishing different bytes under an existing id is refused
 (`immutable artifact already exists with different bytes`). A rebuild of an unchanged plan id therefore needs the earlier build
 removed first, and non-reproducible outputs cannot be republished under one id. Concurrent publishers of identical bytes are safe
-(write to a temporary file, atomic replace; the check is not locked but its race only repeats identical bytes).
+(write to a temporary file, atomic replace). The existence check is not locked; two publishers of DIFFERENT bytes under one id can both pass it and the later replace wins. Not addressed here.

@@ -151,41 +151,82 @@ def _receipt(build_dir: Path, record: dict) -> None:
             pass
 
 
+class BuildCancelled(Exception):
+    """A build was asked for after its scheduler cancelled the run: nothing new is started."""
+
+
+class BuildScope:
+    """The build children of ONE scheduler invocation. Registration and the cancel sweep share one lock, so a child is either
+    registered before cancel() returns its groups, or never started."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.cancelled = False
+        self.groups: dict[int, subprocess.Popen] = {}
+
+    def cancel(self) -> list[int]:
+        with self.lock:
+            self.cancelled = True
+            return list(self.groups)
+
+    def sweep(self, grace: float) -> bool:
+        """End every registered process group and wait until each is EMPTY: SIGTERM to the group, then SIGKILL to what is
+        left once `grace` seconds have passed, whether or not the group's leader has exited. True when every group is
+        empty. Only descendants that stayed in the group are covered (one that left it with setsid is not)."""
+        pgids = self.cancel()
+        for pgid in pgids:
+            _signal_group(pgid, signal.SIGTERM)
+        deadline = time.monotonic() + grace
+        killed = False
+        while True:
+            alive = [pgid for pgid in pgids if _group_alive(pgid)]
+            if not alive:
+                with self.lock:
+                    for pgid in pgids:
+                        self.groups.pop(pgid, None)
+                return True
+            if time.monotonic() >= deadline:
+                if killed:
+                    return False
+                for pgid in alive:
+                    _signal_group(pgid, signal.SIGKILL)
+                killed = True
+                deadline = time.monotonic() + 5.0       # SIGKILL cannot be ignored: it only needs to be reaped
+            time.sleep(0.05)
+            for pgid in pgids:
+                proc = self.groups.get(pgid)
+                if proc is not None:
+                    proc.poll()                         # reap the leader so it is not a zombie holding the group alive
+
+
+def _signal_group(pgid: int, sig: int) -> None:
+    try:
+        os.killpg(pgid, sig)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def _group_alive(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 @dataclass(frozen=True)
 class BuildJob:
     """How the streamed `cmake --build` of one concurrent component runs: its output lines start with `prefix`, `env` is
     added to the child's environment (only to builds, never to a configure or install command), and the child leads its
-    own process group (`group`) so a cancel can end it and every compiler under it."""
+    own process group registered in `scope`, so a cancel can end it and every compiler under it."""
+    scope: BuildScope
     prefix: str = ""
     env: dict = field(default_factory=dict)
-    group: bool = False
 
 
 build_job: ContextVar["BuildJob | None"] = ContextVar("bigcherry_build_job", default=None)
-_live: dict[int, subprocess.Popen] = {}
-_live_lock = threading.Lock()
-
-
-def terminate_build_children(grace: float = 10.0) -> int:
-    """End every live build child that leads its own process group: SIGTERM to the group, SIGKILL to what is left after
-    `grace` seconds. Returns how many groups were signalled. Never touches a child that shares the driver's group."""
-    with _live_lock:
-        victims = [(pid, p) for pid, p in _live.items()]
-    for pid, _ in victims:
-        try:
-            os.killpg(pid, signal.SIGTERM)
-        except (ProcessLookupError, PermissionError):
-            pass
-    deadline = time.monotonic() + grace
-    for pid, p in victims:
-        try:
-            p.wait(timeout=max(0.0, deadline - time.monotonic()))
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
-    return len(victims)
 
 
 def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
@@ -195,12 +236,15 @@ def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
     job = build_job.get()
     prefix = job.prefix if job else ""
     env = {**os.environ, **job.env} if job and job.env else None
-    group = bool(job and job.group)
-    process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
-                               start_new_session=group)
-    if group:
-        with _live_lock:
-            _live[process.pid] = process
+    if job is None:
+        process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    else:
+        with job.scope.lock:
+            if job.scope.cancelled:
+                raise BuildCancelled(" ".join(argv[:3]))
+            process = subprocess.Popen(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+                                       start_new_session=True)
+            job.scope.groups[process.pid] = process
     assert process.stdout is not None
     try:
         for raw in process.stdout:
@@ -215,20 +259,17 @@ def _stream(argv: list[str], cwd: Path) -> tuple[int, str, str]:
                 crash, unit = _SIGNALS[found.group("a") or found.group("b") or found.group("c")], current
         return process.wait(), crash, unit
     except BaseException:
-        if group:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)   # the child and every compiler under it, not just the child
-            except (ProcessLookupError, PermissionError):
-                process.kill()
+        if job is not None:
+            _signal_group(process.pid, signal.SIGKILL)   # the child and every compiler under it, not just the child
         else:
             process.kill()  # as subprocess.run does when the parent is interrupted: no orphaned build
         process.wait()
         raise
     finally:
         process.stdout.close()
-        if group:
-            with _live_lock:
-                _live.pop(process.pid, None)
+        if job is not None and not _group_alive(process.pid):
+            with job.scope.lock:
+                job.scope.groups.pop(process.pid, None)
 
 
 def run_checked(argv: list[str], cwd: Path) -> None:

@@ -242,13 +242,13 @@ def build_runtime(
         component_build = trees[name]
         if engine == engines.RADIANCE and name == "moe-remote":
             # The engine tree's own targets (the engine graph), built here so the component's outputs exist.
-            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe"), shared_jobs=shared_jobs()), source_root)
+            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe"), shared_jobs=budget.shared), source_root)
             built[name] = component.content_digest()
             for output in component.outputs:
                 if not (home / output).is_file():
                     raise RuntimeBundleError(f"component {name} did not produce {output}")
             return
-        runner(cmake_build_args(component_build, shared_jobs=shared_jobs()), source_root)
+        runner(cmake_build_args(component_build, shared_jobs=budget.shared), source_root)
         for output in component.outputs:
             # rad_add_plugin emits into the component's runtime home; the
             # serving and worker executables emit into bin/ or helpers/.
@@ -276,7 +276,6 @@ def build_runtime(
             raise RuntimeBundleError(f"component {name}'s build tree names the build directory of {', '.join(bad)} but "
                                      f"component.toml [build] after does not declare it (the builds would race)")
     with component_scheduler.component_budget(declared, trees) as budget:
-        shared_jobs = lambda: bool(budget.env)  # noqa: E731
         component_scheduler.run_components(declared, build_component, budget)
     return built
 

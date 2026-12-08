@@ -14,7 +14,9 @@ from __future__ import annotations
 import math
 import os
 import re
+import shutil
 import signal
+import sys
 import subprocess
 import tempfile
 import threading
@@ -33,39 +35,64 @@ CANCEL_GRACE = 10.0
 
 @dataclass(frozen=True)
 class Budget:
-    """How many components build at once (`workers`) and the environment their build subprocesses get (`env`: the
-    jobserver announcement; empty when the build is serial)."""
+    """How many components build at once (`workers`), the environment their build subprocesses get (`env`: the jobserver
+    announcement; empty when the build is serial), and whether the builds take their jobs from a jobserver (`shared`: ours
+    or an inherited one), in which case no `-j` is passed to them."""
     workers: int
     env: dict
+    shared: bool = False
 
 
 SERIAL = Budget(1, {})
+INHERITED = Budget(1, {}, True)     # serial, under a jobserver the caller already runs: its budget is preserved
+
+
+class CleanupFailed(RuntimeError):
+    """After a cancel, a worker or a build process group could not be shown to be finished."""
 
 
 # --- effective cores ------------------------------------------------------------------------------------------------
 
+class CgroupUnrecognised(ValueError):
+    """The cgroup CPU limit could not be read in a layout this code understands."""
+
+
 def _quota_cores(root: Path = Path("/sys/fs/cgroup"), cgroup_file: Path = Path("/proc/self/cgroup")) -> float | None:
     """The CPU quota of this process's cgroup (the tightest one up the tree), in cores; None when there is none (cgroup v2
-    `cpu.max`, else v1 `cpu.cfs_quota_us` / `cpu.cfs_period_us`)."""
+    `cpu.max`, else v1 `cpu.cfs_quota_us` / `cpu.cfs_period_us`). Raises CgroupUnrecognised for a malformed limit."""
     try:
         lines = cgroup_file.read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
     limits: list[float] = []
+
+    def ratio(quota: str, period: str, where: Path) -> None:
+        try:
+            q, per = int(quota), int(period)
+        except ValueError:
+            raise CgroupUnrecognised(f"{where}: not numbers: {quota!r} {period!r}") from None
+        if per <= 0:
+            raise CgroupUnrecognised(f"{where}: period {per}")
+        if q > 0:
+            limits.append(q / per)
+
     for line in lines:
         _, controllers, rel = (line.split(":", 2) + ["", ""])[:3]
-        rel = rel.strip("/")
-        chain = [Path(*Path(rel).parts[:i]) for i in range(len(Path(rel).parts), -1, -1)] if rel else [Path()]
+        parts = Path(rel.strip("/")).parts
+        chain = [Path(*parts[:i]) for i in range(len(parts), -1, -1)]
         for sub in chain:
             if controllers == "":                                                        # v2 unified hierarchy
                 text = _read(root / sub / "cpu.max")
-                if text and text.split()[0] != "max":
-                    quota, period = text.split()[:2]
-                    limits.append(int(quota) / int(period))
+                if text:
+                    fields = text.split()
+                    if len(fields) != 2:
+                        raise CgroupUnrecognised(f"{root / sub / 'cpu.max'}: {text!r}")
+                    if fields[0] != "max":
+                        ratio(fields[0], fields[1], root / sub / "cpu.max")
             elif "cpu" in controllers.split(","):                                        # v1
                 quota, period = _read(root / "cpu" / sub / "cpu.cfs_quota_us"), _read(root / "cpu" / sub / "cpu.cfs_period_us")
-                if quota and period and int(quota) > 0:
-                    limits.append(int(quota) / int(period))
+                if quota and period:
+                    ratio(quota, period, root / "cpu" / sub)
     return min(limits) if limits else None
 
 
@@ -76,14 +103,21 @@ def _read(path: Path) -> str | None:
         return None
 
 
-def effective_cores(environ: dict | None = None, *, affinity: int | None = None, quota: float | None = None) -> int:
+def effective_cores(environ: dict | None = None, *, affinity: int | None = None, quota: float | None = None,
+                    say: Callable[[str], None] = lambda text: print(text, flush=True)) -> int:
     """The cores this build may use: an explicit CMAKE_BUILD_PARALLEL_LEVEL, else the scheduler affinity limited by the
-    cgroup CPU quota (a container capped at 4 CPUs on a 64-core host gets 4)."""
+    cgroup CPU quota (a container capped at 4 CPUs on a 64-core host gets 4). A cgroup layout this code does not recognise
+    is said aloud and the affinity count is used."""
     environ = os.environ if environ is None else environ
     if environ.get("CMAKE_BUILD_PARALLEL_LEVEL"):
         return max(1, int(environ["CMAKE_BUILD_PARALLEL_LEVEL"]))
     count = affinity if affinity is not None else len(os.sched_getaffinity(0))
-    limit = quota if quota is not None else _quota_cores()
+    limit = quota
+    if limit is None:
+        try:
+            limit = _quota_cores()
+        except CgroupUnrecognised as problem:
+            say(f"bigcherry: cgroup CPU limit not understood ({problem}); using the {count} cores of the CPU affinity")
     return max(1, min(count, math.ceil(limit)) if limit is not None else count)
 
 
@@ -95,17 +129,25 @@ def jobserver_supported(version: str | None) -> bool:
     return bool(match) and (int(match.group(1)), int(match.group(2))) >= (1, 13)
 
 
-def make_program(tree: Path) -> str:
-    """The ninja a build tree runs: its configured CMAKE_MAKE_PROGRAM, else `ninja` on the PATH."""
+def inspect_tree(tree: Path | None) -> tuple[str | None, str]:
+    """(the ninja a build tree runs, "") or (None, why the tree cannot be vouched for): it must have a readable CMakeCache.txt
+    whose generator is Ninja and which names its CMAKE_MAKE_PROGRAM."""
+    if tree is None:
+        return None, "no build tree is known for it"
     try:
-        for line in (tree / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace").splitlines():
-            if line.startswith("CMAKE_MAKE_PROGRAM:"):
-                value = line.split("=", 1)[1].strip()
-                if value:
-                    return value
-    except OSError:
-        pass
-    return "ninja"
+        lines = (tree / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError as problem:
+        return None, f"its CMakeCache.txt is unreadable ({problem.strerror or problem})"
+    values = {}
+    for line in lines:
+        key, _, rest = line.partition(":")
+        if key in ("CMAKE_GENERATOR", "CMAKE_MAKE_PROGRAM"):
+            values[key] = rest.split("=", 1)[1].strip() if "=" in rest else ""
+    if values.get("CMAKE_GENERATOR") != "Ninja":
+        return None, f"its generator is {values.get('CMAKE_GENERATOR') or 'not recorded'}, not Ninja"
+    if not values.get("CMAKE_MAKE_PROGRAM"):
+        return None, "its cache names no CMAKE_MAKE_PROGRAM"
+    return values["CMAKE_MAKE_PROGRAM"], ""
 
 
 def program_version(program: str) -> str | None:
@@ -119,28 +161,30 @@ def plan_budget(declared: dict[str, components.Component], trees: dict[str, Path
                 environ: dict | None = None, version: Callable[[str], str | None] = program_version,
                 say: Callable[[str], None] = lambda text: print(text, flush=True)) -> tuple[Budget, "JobServerSpec | None"]:
     """The budget for building `declared` (each component's configured build tree in `trees`): serial unless two
-    components can overlap, no jobserver is inherited, and every tree's own ninja supports one. Says why when it falls back."""
+    components can overlap and EVERY participating component can be vouched for: no jobserver inherited, a readable Ninja
+    build tree, and a ninja of 1.13 or later. Anything unproven is a loud serial fallback naming the component."""
     environ = os.environ if environ is None else environ
-    available = cores if cores is not None else effective_cores(environ)
+    available = cores if cores is not None else effective_cores(environ, say=say)
     width = max((len(wave) for wave in components.build_order(declared)), default=1)
     workers = max(1, min(width, available))
+    if "jobserver" in (environ.get("MAKEFLAGS", "") + " " + environ.get("MFLAGS", "")):
+        if workers > 1:
+            say("bigcherry: jobserver unavailable, building the components serially: this build already runs under a jobserver "
+                "(MAKEFLAGS names one); its budget is kept and no second one is created")
+        return INHERITED, None
     if workers == 1:
         return SERIAL, None
-    if "jobserver-auth" in (environ.get("MAKEFLAGS", "") + " " + environ.get("MFLAGS", "")):
-        say("bigcherry: jobserver unavailable, building the components serially: this build already runs under a jobserver "
-            "(MAKEFLAGS names one); a second budget over it would oversubscribe the host")
-        return SERIAL, None
     for name in sorted(declared):
-        tree = trees.get(name)
-        if tree is None:
-            continue
-        program = make_program(tree)
+        program, why = inspect_tree(trees.get(name))
+        if program is None:
+            say(f"bigcherry: jobserver unavailable, building the {len(declared)} components serially: component {name}: {why}")
+            return SERIAL, None
         found = version(program)
         if not jobserver_supported(found):
             say(f"bigcherry: jobserver unavailable, building the {len(declared)} components serially: component {name} builds "
                 f"with {program} ({'ninja ' + found if found else 'version unreadable'}), which is older than 1.13")
             return SERIAL, None
-    return Budget(workers, {}), JobServerSpec(available - workers)
+    return Budget(workers, {}, True), JobServerSpec(available - workers)
 
 
 @dataclass(frozen=True)
@@ -151,16 +195,24 @@ class JobServerSpec:
 @contextmanager
 def jobserver(spec: JobServerSpec, budget: Budget, cores: int) -> Iterator[Budget]:
     """A FIFO jobserver holding `spec.tokens` tokens (each ninja also owns one implicit job, so the total is the core count).
-    Yields the budget whose `env` announces it; the FIFO and its tokens are gone when the body ends."""
-    with tempfile.TemporaryDirectory(prefix="bc-jobserver-") as directory:
-        fifo = Path(directory) / "jobs"
-        os.mkfifo(fifo)
-        fd = os.open(fifo, os.O_RDWR)   # held open: the FIFO lives, and its tokens with it, until the build is over
-        try:
-            os.write(fd, b"+" * spec.tokens)
-            yield Budget(budget.workers, {"MAKEFLAGS": f" -j{cores} --jobserver-auth=fifo:{fifo}"})
-        finally:
-            os.close(fd)
+    Yields the budget whose `env` announces it; the FIFO and its tokens are gone when the body ends, except after a
+    CleanupFailed: a worker may still be using it, so it is left in place."""
+    directory = tempfile.mkdtemp(prefix="bc-jobserver-")
+    fifo = Path(directory) / "jobs"
+    os.mkfifo(fifo)
+    fd = os.open(fifo, os.O_RDWR)   # held open: the FIFO lives, and its tokens with it, until the build is over
+    os.write(fd, b"+" * spec.tokens)
+    try:
+        yield Budget(budget.workers, {"MAKEFLAGS": f" -j{cores} --jobserver-auth=fifo:{fifo}"}, True)
+    except CleanupFailed:
+        raise
+    except BaseException:
+        os.close(fd)
+        shutil.rmtree(directory, ignore_errors=True)
+        raise
+    else:
+        os.close(fd)
+        shutil.rmtree(directory, ignore_errors=True)
 
 
 @contextmanager
@@ -209,8 +261,10 @@ def run_components(declared: dict[str, components.Component], build: Callable[[s
     One worker: on the calling thread, in dependency order, exactly as a serial driver would (no threads, no process groups).
     More: at most `budget.workers` at a time; each build subprocess leads its own process group, gets the jobserver's
     MAKEFLAGS and prefixes its output lines with `[component] `. The first failure, in time order, cancels the rest: no new
-    start, the running builds' process groups are terminated (SIGTERM, then SIGKILL after CANCEL_GRACE) and joined, and that
-    first error is raised with the component's name added as a note. SIGINT and SIGTERM to the driver cancel the same way."""
+    build or retry starts, the running builds' process groups are ended (SIGTERM, then SIGKILL after CANCEL_GRACE) until
+    every group is empty, every worker has returned, and only then is that first error raised with the component's name
+    added as a note. If that cannot be shown within the deadline CleanupFailed is raised instead and the jobserver is left
+    in place. SIGINT and SIGTERM to the driver cancel the same way."""
     if budget.workers <= 1:
         for wave in components.build_order(declared):
             for name in wave:
@@ -220,57 +274,70 @@ def run_components(declared: dict[str, components.Component], build: Callable[[s
     finished: set[str] = set()
     failures: list[tuple[float, str, BaseException]] = []
     lock = threading.Lock()
-    cancelled = threading.Event()
+    scope = process.BuildScope()
+    running: dict[Future, str] = {}
+    active: set[str] = set()      # every worker inside job(), whether or not its future has been recorded yet
 
     def job(name: str, component: components.Component) -> None:
-        token = process.build_job.set(process.BuildJob(prefix=f"[{name}] ", env=dict(budget.env), group=True))
+        token = process.build_job.set(process.BuildJob(scope, prefix=f"[{name}] ", env=dict(budget.env)))
+        with lock:
+            active.add(name)
         try:
-            if cancelled.is_set():
+            if scope.cancelled:
                 return
             build(name, component)
+        except process.BuildCancelled:
+            raise
         except BaseException as error:
             with lock:
                 failures.append((time.monotonic(), name, error))
-            cancelled.set()
+            scope.cancel()
             raise
         finally:
             process.build_job.reset(token)
+            with lock:
+                active.discard(name)
 
-    previous = None
     in_main = threading.current_thread() is threading.main_thread()
-    if in_main:
-        def on_term(signum, frame):
-            raise _Terminated()
-        previous = signal.signal(signal.SIGTERM, on_term)
+    previous = None
     pool = ThreadPoolExecutor(max_workers=budget.workers)
-    running: dict[Future, str] = {}
     try:
-        while (waiting or running) and not cancelled.is_set():
-            for name in [n for n, c in waiting.items() if all(a in finished for a in c.build_after)]:
-                if len(running) >= budget.workers:
-                    break
-                running[pool.submit(job, name, waiting.pop(name))] = name
-            if not running:
-                break
-            done, _ = wait(running, timeout=0.5, return_when=FIRST_COMPLETED)
-            for future in done:
-                name = running.pop(future)
-                if future.exception() is None:
-                    finished.add(name)
-    except BaseException:
-        cancelled.set()
-        raise
-    finally:
-        if cancelled.is_set():
-            # a job past its cancel check may still be about to start a child: end children until every job has returned
-            pool.shutdown(wait=False, cancel_futures=True)
-            deadline = time.monotonic() + 2 * CANCEL_GRACE
-            while any(not f.done() for f in running) and time.monotonic() < deadline:
-                process.terminate_build_children(CANCEL_GRACE)
-                wait(list(running), timeout=0.5)
-        else:
-            pool.shutdown(wait=True)
         if in_main:
+            def on_term(signum, frame):
+                raise _Terminated()
+            previous = signal.signal(signal.SIGTERM, on_term)
+        try:
+            while (waiting or running) and not scope.cancelled:
+                for name in [n for n, c in waiting.items() if all(a in finished for a in c.build_after)]:
+                    if len(running) >= budget.workers:
+                        break
+                    running[pool.submit(job, name, waiting.pop(name))] = name
+                if not running:
+                    break
+                done, _ = wait(running, timeout=0.5, return_when=FIRST_COMPLETED)
+                for future in done:
+                    name = running.pop(future)
+                    if future.exception() is None:
+                        finished.add(name)
+        finally:
+            if scope.cancelled or sys.exc_info()[0] is not None:
+                scope.cancel()
+                pool.shutdown(wait=False, cancel_futures=True)
+                clean = scope.sweep(CANCEL_GRACE)
+                deadline = time.monotonic() + 2 * CANCEL_GRACE
+                while active and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                clean = scope.sweep(1.0) and clean         # a worker that was between launches has now returned
+                with lock:
+                    pending = sorted(active)
+                if pending or not clean:
+                    raise CleanupFailed(
+                        f"cancellation cleanup failed: {len(pending)} worker(s) still running, build process groups "
+                        f"{'empty' if clean else 'not empty'}; the jobserver is left in place")
+            else:
+                pool.shutdown(wait=True)
+    finally:
+        if in_main and previous is not None:
             signal.signal(signal.SIGTERM, previous)
     if failures:
         _, name, error = min(failures, key=lambda item: item[0])
