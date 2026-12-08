@@ -64,9 +64,17 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 
 ## Notes
 
+2026-12-09 Stage 1 (served release bc-radiance-2060.8.1, pinned Radiance v2.6.0): depth 3 bf16_i8 remains production. Depth 7 chain improves isolated decode (~152 to ~189 median tok/s) but eight-stream throughput drops (~652 to ~393 tok/s); gates max-lanes=4 (~385) and min-accept=2 (~330) worsen it. draft-short-from=2 (~626 eight-stream) is promising but below the observed baseline and lacks guaranteed concurrent token parity. Depth 13/15 trees are functional without code when existing libr3d is added and KV switches to bf16 or i8; bf16 cuts KV capacity (940,672 to ~715k tokens) and i8 fails isolated token parity. Native production bf16_i8 lacks both-architecture tree-attention rows, and the default kernel list lacks gfx1100 GDN tree. No code or production config change was justified; Stage 2 remains pending. Full commands, graph proof, results and verdict: docs/evidence/2026-12-09-eng18-drafting/README.md.
 
+2026-12-09 supplemental Stage 1 confirmation: repeated eight-stream throughput 674.121 tok/s at depth3 versus 626.865 tok/s at depth7+draft-short-from2; candidate concurrent token parity 6/8. A separate 26007-token prompt generated 40 identical greedy tokens at 157.28 versus 214.33 tok/s, but candidate TTFT worsened. For the 13-node bf16 tree at eight streams, default 598.536, draft-short-from1 627.659, draft-max-lanes4 364.598, draft-min-accept2 378.83 tok/s; no combination beat both production and matched bf16 three-token control without losses. The settings-only gates were therefore not promoted. Stage 2 remains pending.
 
 ## Change Log
 
 - 2026-12-08T22:52:24.721438+00:00 (created-by): Created by agent
 - 2026-12-08T22:52:37.752747+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+
+## Reviews
+
+- RV9829
+- 2026-12-08T23:17:19.470698+00:00 (updated-by): Updated: section:notes
+- 2026-12-08T23:24:03.391607+00:00 (updated-by): Updated: section:notes
