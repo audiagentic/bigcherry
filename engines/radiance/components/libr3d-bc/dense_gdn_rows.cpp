@@ -1,5 +1,5 @@
-// libr4d's dense GEMM, gated-delta-net, qsa_score and prefetch rows (RCS29 S09): gemm_bf16_nt_m16 / _m64 / _tiled / _bias_tiled, gemm_w2a8_nt, the four gdn rows
-// (kkt solve, recurrent update, and the conv-fused update with its had-quant form), qsa_score_bf16 and prefetch. Each launcher is libr4d's, built unchanged from its
+// libr4d's dense GEMM, gated-delta-net, qsa_score and prefetch rows (RCS29 S09): gemm_bf16_nt_m16 / _m64 / _tiled / _bias_tiled, gemm_w2a8_nt, the five gdn rows
+// (kkt solve, chunk scan, recurrent update, and the conv-fused update with its had-quant form), qsa_score_bf16 and prefetch. Each launcher is libr4d's, built unchanged from its
 // unit through the shim headers (units/s09_*.hip, no rewrite: libr3 compiles the same text with r3_compat.h only). Priority, constraints, strings, operand shapes, layout hooks
 // and the fusion hook (r4d_fuse_gdn_conv_recurrent_update, libr4d's own, built by fuse.cpp) are libr4d's, field for field. The three tunable tables and the geometry
 // legality callback r4d_tune_valid_gemm are libr4d's text (r4d_rows.cpp): the callback is compared with the pinned source by tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py,
@@ -57,6 +57,10 @@ int r4d_tune_valid_gemm(const RadParam* p, int n_p, const RadParam* c, int n_c) 
     return (K % (sk * unit)) == 0;
 }
 
+const RadConstraint k_gdn_chunk_scan_k128_v128_c64_bf16[] = {
+    RAD_CEQ("head_k", 128), RAD_CEQ("head_v", 128), RAD_CEQ("chunk", 64),
+};
+
 const RadConstraint k_gdn_kkt_solve_k128_c64_bf16[] = {
     RAD_CEQ("head_k", 128), RAD_CEQ("chunk", 64),
 };
@@ -108,6 +112,12 @@ const RadKernelInfo kRows[] = {
      "bf16 k and A out, fp32 beta / gate / gram / inverse",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_gdn_kkt_solve_k128_c64_bf16, (int)(sizeof(k_gdn_kkt_solve_k128_c64_bf16) / sizeof(k_gdn_kkt_solve_k128_c64_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_gdn_kkt_solve, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
+    {"gdn_chunk_scan_k128_v128_c64_bf16_bc", "gdn_chunk_scan", "gdn",
+     "gated delta net chunked scan: WY recompute, state recurrence and output in one kernel",
+     "head_k 128, head_v 128, chunk 64, varlen, state resident in WMMA accumulators",
+     "bf16 q/k/v/A, fp32 gate/beta, bf16 out; the state cache is f32 or f16",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_gdn_chunk_scan_k128_v128_c64_bf16, (int)(sizeof(k_gdn_chunk_scan_k128_v128_c64_bf16) / sizeof(k_gdn_chunk_scan_k128_v128_c64_bf16[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     r4d_rad_gdn_chunk_scan, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0},
     {"gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_recurrent_update", "gdn",
      "gdn decode recurrent update: gating, qk l2norm, delta-rule state update, gated rms norm and output [UNVALIDATED: DPP row_xmask rewrite never correctness-gated]",
      "head_k 128, head_v 128, paged state, one state written per candidate token",
