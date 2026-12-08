@@ -7,6 +7,7 @@ Keep these files outside the shipped serving-config catalogue.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 
@@ -18,6 +19,9 @@ def main():
     parser.add_argument("--split", required=True, help="native expert counts in rank order")
     parser.add_argument("--host-pool-mib", type=int, required=True)
     parser.add_argument("--helper-budget-mib", type=int, help="optional measured helper budget for both helper arms")
+    parser.add_argument("--helper-small-rows", type=int, help="measured helper small-lane rows for helper arms")
+    parser.add_argument("--histogram-off", action="store_true", help="disable helper histogram explicitly")
+    parser.add_argument("--expected-heat-sha256", help="refuse a different measured heat seed")
     parser.add_argument("--depth", type=int, choices=(3, 7), default=3)
     parser.add_argument("--context", type=int, default=65536)
     args = parser.parse_args()
@@ -29,11 +33,19 @@ def main():
         parser.error("--split must contain two positive counts; the native engine validates the model geometry")
     if args.context <= 0 or args.host_pool_mib < 0 or (
         args.helper_budget_mib is not None and args.helper_budget_mib <= 0
+    ) or (
+        args.helper_small_rows is not None and args.helper_small_rows <= 0
     ):
-        parser.error("invalid context or budget")
+        parser.error("invalid context, helper rows or budget")
     heat = args.heat.resolve(strict=True)
     if not heat.is_file() or heat.stat().st_size == 0:
         parser.error("heat must be a nonempty file")
+    heat_sha256 = hashlib.sha256(heat.read_bytes()).hexdigest()
+    if args.expected_heat_sha256 is not None and (
+        re.fullmatch(r"[0-9a-fA-F]{64}", args.expected_heat_sha256) is None
+        or args.expected_heat_sha256.lower() != heat_sha256
+    ):
+        parser.error("heat seed SHA256 does not match the expected receipt")
     args.output.mkdir(parents=True, exist_ok=False)
     split = ",".join(map(str, counts))
     for whole in (False, True):
@@ -43,10 +55,15 @@ def main():
             helper_section = ""
             if helper:
                 budget = "" if args.helper_budget_mib is None else f", budget-mib: {args.helper_budget_mib}"
+                handoff = [f"heat: {json.dumps(str(heat))}", "histogram-period-s: 1"]
+                if args.histogram_off:
+                    handoff.append('histogram: "off"')
+                if args.helper_small_rows is not None:
+                    handoff.append(f"small-rows: {args.helper_small_rows}")
                 helper_section = (
                     '  helpers:\n'
                     f'    - {{arch: "gfx1201", count: 1, placement: "head"{budget}}}\n'
-                    f'  handoff: {{heat: {json.dumps(str(heat))}, histogram-period-s: 1}}\n'
+                    f'  handoff: {{{", ".join(handoff)}}}\n'
                 )
             text = f"""cards: [0, 1]
 server:
@@ -80,7 +97,9 @@ models:
         "experiment": "qwen4-whole-expert",
         "model": args.model,
         "heat": str(heat),
-        "heat_sha256": hashlib.sha256(heat.read_bytes()).hexdigest(),
+        "heat_sha256": heat_sha256,
+        "histogram_off": args.histogram_off,
+        "helper_small_rows": args.helper_small_rows,
         "expert_split": split,
         "depth": args.depth,
         "context": args.context,
