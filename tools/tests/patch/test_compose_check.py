@@ -101,9 +101,27 @@ class FixtureTests(unittest.TestCase):
         return report
 
     def test_the_production_composition_passes_both_gates(self):
-        report = self.check(self.base, ["gfx1201"], [IQR])
+        report = self.check(self.base, ["gfx1100", "gfx1201"], [IQR, MOE])
         self.assertTrue(report.ok, cc.render(report))
-        self.assertTrue(report.checked)
+        for arch in ("gfx1100", "gfx1201"):
+            self.assertTrue([c for c in report.checked if c.startswith(arch + " ")], report.checked)
+
+    def test_every_gfx11_plugin_composition_configures_and_reads_the_files_it_serves(self):
+        """A header of upstream's libgeneric, libr3d and libr4d each reaches the gfx11 pass through the plugin that compiles it."""
+        report = self.check(self.base, ["gfx1100"], sorted({f for files in self.by_patch.values() for f in files}))
+        self.assertTrue(report.ok, cc.render(report))
+        plugins = {c.split()[1].split("/")[0] for c in report.checked}
+        self.assertLessEqual({"libr3d-bc", "bc-iqr"}, plugins, report.checked)
+
+    def test_a_name_both_the_patch_and_libr3d_bc_define_fails_only_on_gfx11(self):
+        """libr3d-bc includes bc_moe_native.h (and through it r3_moe_settings.h) in the MoE unit: a patch adding the same name to the
+        shared source compiles on gfx12 and defines it twice on gfx11."""
+        tree = self.variant("collide", MOE, "static int r3_moe_settings = 0;")
+        gfx12 = self.check(tree, ["gfx1201"], [MOE])
+        self.assertTrue(gfx12.ok, cc.render(gfx12))
+        gfx11 = self.check(tree, ["gfx1100"], [MOE])
+        self.assertFalse(gfx11.ok)
+        self.assertIn("'r3_moe_settings'", " ".join(gfx11.compile_failures))
 
     def test_a_duplicate_type_fails_the_compile_gate(self):
         tree = self.variant("dup", IQR, "namespace { struct ComposeFixtureT { int a; }; struct ComposeFixtureT { int b; }; }")

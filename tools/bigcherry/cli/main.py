@@ -515,7 +515,7 @@ def build_parser() -> argparse.ArgumentParser:
     compose_cmd.add_argument("--patch", action="append", help="an extra patch id (repeat; dependencies must be listed)")
     compose_cmd.add_argument("--only-patch", action="append",
                              help="compile only the units these patches touch (the whole composition is still applied)")
-    compose_cmd.add_argument("--arch", default="gfx1201", help="comma list of architectures to compile for")
+    compose_cmd.add_argument("--arch", default="gfx1100,gfx1201", help="comma list of architectures to compile for")
     compose_cmd.add_argument("--compile", choices=("none", "syntax", "full"), default="syntax",
                              help="gate 2: none, 2a (syntax only, host and device passes) or 2b (real compile)")
     compose_cmd.add_argument("--tree", help="check an already materialised source tree instead of building one")

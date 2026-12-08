@@ -30,12 +30,25 @@ Rehearsal before the removal: `../2026-12-09-rcs29-s13-rehearsal/`.
 - The launch-config readers and the helper exports are compared with the engine's own `libr4d.so` (they passed against it
   unchanged).
 - Deleted: checks that a libr3d-bc file equals libr3's copy.
-- `patch-compose-check` no longer has a gfx1100 compile pass: it compiled libr4d units through libr3's rewrite. gfx11 is compiled
-  by the libr3d-bc lane build; the rewrite-drift gate is unchanged.
+- `patch-compose-check` and the pin-bump composition gate keep a gfx1100 pass, now over the gfx11 plugins' own compositions
+  (`libr3d-bc`, `bc-iqr`, `libgeneric-gfx11`, `libr3d`): each is configured against the patched tree and every unit that reads a
+  patch-touched file is compiled (host and device). On the production composition: 299 passes clean with gfx1201. libr4d units
+  that no gfx11 plugin compiles are listed as notes; their libr3 rows are among the dropped ones.
 - Lab tools that take a libr3 build (`unit_harness.py` gfx1100 builds, `rad32-r3-selftest.sh`, `ggml-row-check.sh`,
-  `rad49-arbench.sh`) need one built from the tag.
+  `rad49-arbench.sh`, the LTX `native-c01-gate`) need one built from the tag.
 
 ## Byte compare of the own rows with libr3
+The restore tag was built (radiance lane, exit 0, `libr3.so` present) and its `libr3.so` compared with this build's own rows on one
+7900 XTX: 546 paired cases bit-equal; `logits_gemm_i8_bc`'s 8 cases differ from libr3's within their recorded tolerance
+(rel. L2 9.8e-8), as before the removal.
+
+The outputs of this `libr3d-bc` were then recorded (`tools/tests/release/fixtures/libr3d_bc_own_rows_outputs.json`: 570 case
+outputs with their input hashes) and checked again on the second 7900 XTX: identical. The hardware check
+(`--reference-free`) now fails on any change in those bytes, inputs or case list; `--record` writes a new record once a change is
+understood.
+
+To repeat the live compare:
+
 ```
 git worktree add --detach <dir> rcs29-libr3-restore
 # in <dir>: build the radiance lane, then

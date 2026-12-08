@@ -96,6 +96,23 @@ class OwnRowOutputExpectations(unittest.TestCase):
         self.assertEqual({n for n, r in rows.items() if "tolerance" in r}, {"logits_gemm_i8_bc"}, "a new accepted difference is a decision: change this with it")
         self.assertTrue(rows["logits_gemm_i8_bc"]["why"])
 
+    def test_a_change_in_recorded_bytes_inputs_or_cases_fails(self):
+        recorded = {"c": {"r": {"case_M=1 aa": "x", "case_M=2 bb": "y"}}}
+        self.assertEqual(compare.against_record(recorded, recorded), [])
+        for found in ({"c": {"r": {"case_M=1 aa": "x", "case_M=2 bb": "z"}}},      # other output bytes
+                      {"c": {"r": {"case_M=1 aa": "x", "case_M=2 cc": "y"}}},      # other input bytes
+                      {"c": {"r": {"case_M=1 aa": "x"}}},                          # a case gone
+                      {"c": {"r": dict(recorded["c"]["r"]), "s": {"k": "v"}}},     # a row not recorded
+                      {}):
+            self.assertEqual(len(compare.against_record(recorded, found)), 1, found)
+
+    def test_the_record_covers_every_checked_row_with_enough_cases(self):
+        spec = json.loads(compare.EXPECTED.read_text(encoding="utf-8"))
+        recorded = json.loads(compare.RECORD.read_text(encoding="utf-8"))
+        for row, want in {**spec["rows"], **spec["boundary_rows"]}.items():
+            cases = sum(len(rows.get(row, {})) for rows in recorded.values())
+            self.assertGreaterEqual(cases, 1, row)
+
     def test_judge(self):
         exact = {"r": {"against": "x", "min_pairs": 2}}
         ok = {"pairs": 2, "unpaired": 0, "against": {"x"}, "differ": 0, "other_input": 0, "other_shape": 0, "M": {65}, "rel_l2": 0.0, "max_over_peak": 0.0}

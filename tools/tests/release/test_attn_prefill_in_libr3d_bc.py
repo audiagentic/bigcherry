@@ -3,7 +3,7 @@
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_prefill_rows.json, extracted from
 the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_prefill_in_libr3d_bc.py --refresh <radiance
 source tree>`); libr4d's concurrent and chain answers; the transitional launch-site block file (equal to libr3's, six blocks, the attn_native accessor
-called once per launch site and nowhere else); the two defines (one header, TU-local, O_R3NATIVE equal to libr3's value and colliding with no other option
+called once per launch site and nowhere else); the two defines (one header, TU-local, O_R3NATIVE colliding with no other option
 bit); the CMake guard that fails the build when the composed rad0051 headers lack the native implementation.
 """
 import json
@@ -189,6 +189,22 @@ class NativeDefines(unittest.TestCase):
         guard = cm.split("foreach(h bc_b16_prefill_impl.h bc_b16_decode_impl.h)")[1].split("endforeach()")[0]
         self.assertIn('REGEX "BC_LIBR3_NATIVE"', guard)
         self.assertIn("FATAL_ERROR", guard)
+
+    def test_the_native_bit_collides_with_no_option_bit(self):
+        value = int(re.search(r"#define O_R3NATIVE (\d+)", (SHIM / "bc_attn_native.h").read_text(encoding="utf-8")).group(1))
+        self.assertEqual(value & (value - 1), 0, "an option bit is a single bit")
+        files = [PATCH / "bc_b16_prefill_impl.h"]
+        if HAVE_SRC:
+            # The prefill kernel's option space. The decode unit has its own (its O_V8 is the same number in another family's mask).
+            files += [lr.SRC / "libr4d" / n for n in ("r4d_attn_prefill_h256_gqa6.hip", "r4d_attn_args.h", "r4d_b16_kv.h")]
+        seen = {}
+        for f in files:
+            if f.is_file():
+                for name, num in re.findall(r"#define (O_\w+)\s+(\d+)\b", f.read_text(encoding="utf-8")):
+                    if name != "O_R3NATIVE":
+                        seen.setdefault(int(num), name)
+        self.assertNotIn(value, seen, f"O_R3NATIVE collides with {seen.get(value)}")
+        self.assertTrue(not HAVE_SRC or len(seen) > 8, "the option bits were found")
 
     def test_native_branch_is_enabled_in_the_preprocessed_impl_headers(self):
         """With only bc_attn_native.h's defines, the patch headers' native-only code (r3_acc_native_to_gfx12 in the prefill header, the r3_product11 lambda in the decode one) survives preprocessing; without them it does not.

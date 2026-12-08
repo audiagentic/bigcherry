@@ -31,7 +31,7 @@ class CompositionGateTests(unittest.TestCase):
 
     def test_a_duplicate_type_fails_gate_2a(self):
         def fake_compile_gate(engine, tree, touched, arches, mode, report):
-            self.assertEqual((mode, arches), ("syntax", ["gfx1201"]))
+            self.assertEqual((mode, arches), ("syntax", ["gfx1100", "gfx1201"]))
             report.compile_failures.append("gfx1201 r4d_u (host pass, syntax): error: redefinition of 'T'")
         with mock.patch.object(cc, "compiler", return_value=Path("/clang")), \
                 mock.patch.object(cc, "production_ids", return_value=["rad0001_x"]), \

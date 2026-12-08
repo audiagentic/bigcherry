@@ -130,8 +130,8 @@ sha256 = "f6221c8484f74e0942307b6d2035260200d801ff79610fa8c64618aa1bc0c6a7"
 args = []
 
 # Hardware checks (RCS29): `accept` and `pin-bump --accept` run these on the candidate build BEFORE the baseline entries below,
-# on one gfx1100 card (take the gpu lease). Needs BC_MODEL_ROOT. libr3d-bc's own rows are held to libref (--reference-free);
-# for the byte compare with libr3, build libr3 from the tag rcs29-libr3-restore into the home and drop the argument.
+# on one gfx1100 card (take the gpu lease). Needs BC_MODEL_ROOT. libr3d-bc's own rows are held to their recorded output bytes and to
+# libref (--reference-free); for a live byte compare with libr3, build libr3 from the tag rcs29-libr3-restore into the home and drop the argument.
 [[hardware-check]]
 name = "libr3d-bc-own-rows"
 script = "tools/tests/release/own_rows_output_compare.py"

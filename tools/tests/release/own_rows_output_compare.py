@@ -10,13 +10,17 @@ side of an own row's M threshold, compared the same way; they may have unpaired 
 
 --build is a finished engine build: a copy of its rad-kbench is compiled into --out with two changes (nothing in the build is written): every case
 writes the tested kernel's output bytes, and a case's seed leaves out the band index, which differs when the two library lists split bands
-differently. --home must hold kernels/libr3d-bc.so and kernels/libr3.so, and the bytes are compared. For a build that is meant to have no libr3 (it is
-leaving the tree) pass --reference-free: case counts, M coverage and rad-kbench's verdict against libref still gate it, for the own rows' ops
-only. It does NOT cover ops rad-kbench has no recipe for, had_quant_act_fp8 (the 2026-12-08 scale bug) among them: it checks 0 cases of
-that op. A missing libr3.so without the flag is an error. libr3 of an earlier pin can be built from the tag rcs29-libr3-restore.
+differently. --home must hold kernels/libr3d-bc.so and kernels/libr3.so, and the bytes are compared. For a build that is meant to have no libr3 (it has
+left the tree) pass --reference-free: the output bytes of every case are compared with the ones recorded in fixtures/libr3d_bc_own_rows_outputs.json
+(case, input hash, output hash), beside case counts, M coverage and rad-kbench's verdict against libref. The record was taken from a libr3d-bc whose
+bytes had just been compared with libr3's. A change in bytes, inputs or the case list fails; once the change is understood and intended (a pin bump, a
+new kernel), --record writes the record again (--reference-free only; nothing is written when another check fails). Neither covers ops rad-kbench has
+no recipe for, had_quant_act_fp8 (the 2026-12-08 scale bug) among them: it checks 0 cases of that op. A missing libr3.so without the flag is an error.
+libr3 of an earlier pin can be built from the tag rcs29-libr3-restore.
 One gfx1100 card. Exit 0: every own row met its expectation."""
 import argparse
 import collections
+import hashlib
 import json
 import os
 import re
@@ -29,6 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 EXPECTED = HERE / "fixtures" / "libr3d_bc_own_rows_expected.json"
+RECORD = HERE / "fixtures" / "libr3d_bc_own_rows_outputs.json"
 ARMS = {"libr3": "libbciqr:libr3:libr3moe:libref", "libr3d-bc": "libbciqr:libr3d-bc:libr3:libr3moe:libref"}
 SEED = "rad_case_seed(seed, o.op, (int)b, dom, 0)"
 # rad-kbench snapshots INOUT operands only to fuse or to time; the dump needs their initial contents too
@@ -127,6 +132,22 @@ def checked_cases(log: str) -> int:
     return int(found.group(1)) if found else 0
 
 
+def against_record(recorded: dict, found: dict) -> list:
+    """The failures: both arguments are {container: {row: {"case inputhash": output sha256}}}."""
+    bad = []
+    for tag in sorted(set(recorded) | set(found)):
+        for row in sorted(set(recorded.get(tag, {})) | set(found.get(tag, {}))):
+            want, got = recorded.get(tag, {}).get(row, {}), found.get(tag, {}).get(row, {})
+            changed = sorted(k for k in set(want) & set(got) if want[k] != got[k])
+            missing, new = sorted(set(want) - set(got)), sorted(set(got) - set(want))
+            if changed:
+                bad.append(f"{tag} {row}: {len(changed)} of {len(want)} cases give other output bytes than recorded, e.g. {changed[0]}")
+            if missing or new:
+                bad.append(f"{tag} {row}: {len(missing)} recorded cases did not run and {len(new)} ran that are not recorded (case list or input bytes changed), "
+                           f"e.g. {(missing or new)[0]}")
+    return bad
+
+
 def judge(expected: dict, results: dict, reference: bool = True) -> list:
     """The failures: results is {row: {"pairs": n, "unpaired": n, "against": set, "differ": n, "other_input": n, "other_shape": n, "M": set, "rel_l2": x, "max_over_peak": y}}."""
     bad = []
@@ -162,8 +183,11 @@ def main() -> int:
     ap.add_argument("--models", type=Path, help="model root (default: $BC_MODEL_ROOT)")
     ap.add_argument("--reference-free", action="store_true",
                     help="no libr3 to compare with (it has left the tree): judge case counts, M coverage and rad-kbench's verdict against libref")
+    ap.add_argument("--record", action="store_true", help="write the outputs as the new record (with --reference-free)")
     ap.add_argument("--timeout", type=float, help="seconds per subprocess (default: what the engine's acceptance declarations allow)")
     a = ap.parse_args()
+    if a.record and not a.reference_free:
+        ap.error("--record goes with --reference-free: the record is of the library list the check runs")
     if not a.reference_free and not (a.home / "kernels" / "libr3.so").is_file():
         ap.error(f"no {a.home / 'kernels' / 'libr3.so'} to compare with; pass --reference-free only if this build is meant to have none")
     sys.path.insert(0, str(REPO / "tools"))
@@ -183,6 +207,7 @@ def main() -> int:
     arms = {n: libs for n, libs in ARMS.items() if reference or n == "libr3d-bc"}
     if not reference:
         arms["libr3d-bc"] = arms["libr3d-bc"].replace(":libr3:", ":")
+    found: dict = {}
     for tag, c in spec["containers"].items():
         cases, dirs = {}, {}
         for arm, libs in arms.items():
@@ -207,6 +232,7 @@ def main() -> int:
             if not reference:
                 got["pairs"] += 1
                 got["M"] |= {int(m) for m in re.findall(r"_M=(\d+)", key[0])}
+                found.setdefault(tag, {}).setdefault(own, {})[f"{key[0]} {fed}"] = hashlib.sha256((dirs["libr3d-bc"] / name).read_bytes()).hexdigest()[:32]
                 continue
             if key not in cases["libr3"]:
                 got["unpaired"] += 1
@@ -231,7 +257,12 @@ def main() -> int:
         print(f"{row}: {got['pairs']} pairs, {got['differ']} not bit-equal, {got['other_input']} with other input bytes, rel_l2 {got['rel_l2']:.3g}, max/peak {got['max_over_peak']:.3g}")
     bad = judge(checked, results, reference)
     if not reference:
-        print("REFERENCE-FREE: the byte compare with libr3 was NOT run. The own rows' ops were checked against libref within rad-kbench's tolerances; that covers ONLY those ops")
+        if a.record and not bad:
+            RECORD.write_text(json.dumps(found, indent=0, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"recorded {sum(len(c) for rows in found.values() for c in rows.values())} case outputs in {RECORD.name}")
+        elif not a.record:
+            bad += against_record(json.loads(RECORD.read_text(encoding="utf-8")), found)
+        print("REFERENCE-FREE: no libr3 ran. Outputs are held to the recorded bytes, and the own rows' ops to libref within rad-kbench's tolerances; that covers ONLY those ops")
     print("\n".join(bad) if bad else "every own row met its expectation")
     return 1 if bad else 0
 

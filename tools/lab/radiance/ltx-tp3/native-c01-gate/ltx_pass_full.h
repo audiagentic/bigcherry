@@ -269,6 +269,7 @@ static int run_full_pass_placement(const RadFile& model, const std::string& dir,
         const std::string arch=cards[(size_t)dev].arch;
         const std::string native_library=
             arch.rfind("gfx12",0)==0 ? "libr4d" :
+            // Restore-tag only (RCS29 S14): the gfx11 arm loads libr3, whose LTX rows were not moved to libr3d-bc. Run it with a libr3 built from the tag rcs29-libr3-restore.
             arch.rfind("gfx11",0)==0 ? "libr3" : "";
         need(!native_library.empty(),"full pass lacks a native device kernel build");
         const std::vector<std::string> libraries{native_library,"libref"};
