@@ -11115,6 +11115,105 @@
    "var": "M"
   },
   {
+   "geometry": "head_dim=72 gqa=1 causal=0 dtype=bf16 scale=0.117851 max_seqlen=16384",
+   "hi": 16384,
+   "kernel": "attn_vit_h72_bf16",
+   "lo": 1,
+   "op": "attn_dense",
+   "span": "M <= 16384",
+   "var": "M"
+  },
+  {
+   "geometry": "head_dim=128 gqa=8 causal=1 window=2048 n_head=16 block_size=16 max_seqs=4 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 4,
+   "kernel": "attn_decode_h128_gqa8w_i8",
+   "lo": 1,
+   "op": "attn_paged",
+   "span": "q_len <= 4",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 5,
+   "kernel": "attn_decode_h256_gqa8_bs4_i8",
+   "lo": 1,
+   "op": "attn_paged",
+   "span": "q_len <= 5",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 16,
+   "kernel": "attn_prefill_h256_gqa8_bs4_i8",
+   "lo": 11,
+   "op": "attn_paged",
+   "span": "q_len in (10, 16]",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 32,
+   "kernel": "attn_prefill_h256_gqa8_bs4_i8",
+   "lo": 17,
+   "op": "attn_paged",
+   "span": "q_len in (16, 32]",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 64,
+   "kernel": "attn_prefill_h256_gqa8_bs4_i8",
+   "lo": 33,
+   "op": "attn_paged",
+   "span": "q_len in (32, 64]",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 8,
+   "kernel": "attn_decode_h256_gqa8_bs4_i8",
+   "lo": 6,
+   "op": "attn_paged",
+   "span": "q_len in (5, 8]",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 2048,
+   "kernel": "attn_prefill_h256_gqa8_bs4_i8",
+   "lo": 65,
+   "op": "attn_paged",
+   "span": "q_len in (64, 2048]",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 9,
+   "kernel": "attn_prefill_h256_gqa8_bs4_i8",
+   "lo": 9,
+   "op": "attn_paged",
+   "span": "q_len in (8, 9]",
+   "var": "q_len"
+  },
+  {
+   "geometry": "head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=256 max_ctx=65536 q_dtype=bf16 kv_dtype=i8",
+   "hi": 10,
+   "kernel": "attn_prefill_h256_gqa8_bs4_i8",
+   "lo": 10,
+   "op": "attn_paged",
+   "span": "q_len in (9, 10]",
+   "var": "q_len"
+  },
+  {
+   "geometry": "q_len=1 head_dim=256 gqa=8 causal=1 window=0 n_head=8 block_size=4 max_seqs=2048 max_ctx=65536 q_dtype=bf16 kv_dtype=i8 group=128 act=sigmoid",
+   "hi": 1,
+   "kernel": "attn_decode_ghq_h256_gqa8_bs4_i8",
+   "lo": 1,
+   "op": "attn_paged_gate_had_quant",
+   "span": "any shape",
+   "var": "M"
+  },
+  {
    "geometry": "n=256 group=128 dtype=bf16 act=sigmoid",
    "hi": 16384,
    "kernel": "gate_had_quant_i8g",
@@ -11376,6 +11475,24 @@
    "var": "M"
   },
   {
+   "geometry": "N=12288 K=2048 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=12288 K=2048 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
    "geometry": "N=124160 K=2048 group=128 dtype=w2a8",
    "hi": 8,
    "kernel": "gemm_w2a8_nt",
@@ -11394,6 +11511,330 @@
    "var": "M"
   },
   {
+   "geometry": "N=2048 K=10240 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=10240 group=128 dtype=i8a8h",
+   "hi": 32,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 17,
+   "op": "gemm_nt_q",
+   "span": "M in (16, 32]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=10240 group=128 dtype=i8a8h",
+   "hi": 64,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 33,
+   "op": "gemm_nt_q",
+   "span": "M in (32, 64]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=10240 group=128 dtype=i8a8h",
+   "hi": 2048,
+   "kernel": "gemm_i8a8_tiled",
+   "lo": 65,
+   "op": "gemm_nt_q",
+   "span": "M in (64, 2048]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=10240 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=2048 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=2048 group=128 dtype=i8a8h",
+   "hi": 32,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 17,
+   "op": "gemm_nt_q",
+   "span": "M in (16, 32]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=2048 group=128 dtype=i8a8h",
+   "hi": 64,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 33,
+   "op": "gemm_nt_q",
+   "span": "M in (32, 64]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=2048 group=128 dtype=i8a8h",
+   "hi": 2048,
+   "kernel": "gemm_i8a8_tiled",
+   "lo": 65,
+   "op": "gemm_nt_q",
+   "span": "M in (64, 2048]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=2048 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=256 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=256 group=128 dtype=i8a8h",
+   "hi": 32,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 17,
+   "op": "gemm_nt_q",
+   "span": "M in (16, 32]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=256 group=128 dtype=i8a8h",
+   "hi": 64,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 33,
+   "op": "gemm_nt_q",
+   "span": "M in (32, 64]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=256 group=128 dtype=i8a8h",
+   "hi": 2048,
+   "kernel": "gemm_i8a8_tiled",
+   "lo": 65,
+   "op": "gemm_nt_q",
+   "span": "M in (64, 2048]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=256 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=6144 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=6144 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=256 K=2048 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=256 K=2048 group=128 dtype=i8a8h",
+   "hi": 32,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 17,
+   "op": "gemm_nt_q",
+   "span": "M in (16, 32]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=256 K=2048 group=128 dtype=i8a8h",
+   "hi": 64,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 33,
+   "op": "gemm_nt_q",
+   "span": "M in (32, 64]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=256 K=2048 group=128 dtype=i8a8h",
+   "hi": 2048,
+   "kernel": "gemm_i8a8_tiled",
+   "lo": 65,
+   "op": "gemm_nt_q",
+   "span": "M in (64, 2048]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=256 K=2048 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=512 K=2048 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=512 K=2048 group=128 dtype=i8a8h",
+   "hi": 32,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 17,
+   "op": "gemm_nt_q",
+   "span": "M in (16, 32]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=512 K=2048 group=128 dtype=i8a8h",
+   "hi": 64,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 33,
+   "op": "gemm_nt_q",
+   "span": "M in (32, 64]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=512 K=2048 group=128 dtype=i8a8h",
+   "hi": 2048,
+   "kernel": "gemm_i8a8_tiled",
+   "lo": 65,
+   "op": "gemm_nt_q",
+   "span": "M in (64, 2048]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=512 K=2048 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=8192 K=2048 group=128 dtype=i8a8h",
+   "hi": 8,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 1,
+   "op": "gemm_nt_q",
+   "span": "M <= 8",
+   "var": "M"
+  },
+  {
+   "geometry": "N=8192 K=2048 group=128 dtype=i8a8h",
+   "hi": 32,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 17,
+   "op": "gemm_nt_q",
+   "span": "M in (16, 32]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=8192 K=2048 group=128 dtype=i8a8h",
+   "hi": 64,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 33,
+   "op": "gemm_nt_q",
+   "span": "M in (32, 64]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=8192 K=2048 group=128 dtype=i8a8h",
+   "hi": 2048,
+   "kernel": "gemm_i8a8_tiled",
+   "lo": 65,
+   "op": "gemm_nt_q",
+   "span": "M in (64, 2048]",
+   "var": "M"
+  },
+  {
+   "geometry": "N=8192 K=2048 group=128 dtype=i8a8h",
+   "hi": 16,
+   "kernel": "gemm_i8a8_nt_m16",
+   "lo": 9,
+   "op": "gemm_nt_q",
+   "span": "M in (8, 16]",
+   "var": "M"
+  },
+  {
+   "geometry": "n=10240 group=128 dtype=bf16",
+   "hi": 2048,
+   "kernel": "had_quant_act_i8g",
+   "lo": 1,
+   "op": "had_quant_act_i8g",
+   "span": "M <= 2048",
+   "var": "M"
+  },
+  {
+   "geometry": "n=2048 group=128 dtype=bf16",
+   "hi": 16,
+   "kernel": "had_quant_act_i8g",
+   "lo": 1,
+   "op": "had_quant_act_i8g",
+   "span": "M <= 16",
+   "var": "M"
+  },
+  {
+   "geometry": "n=2048 group=128 dtype=bf16",
+   "hi": 2048,
+   "kernel": "had_quant_act_i8g",
+   "lo": 1,
+   "op": "had_quant_act_i8g",
+   "span": "M <= 2048",
+   "var": "M"
+  },
+  {
+   "geometry": "n=6144 group=128 dtype=bf16",
+   "hi": 16,
+   "kernel": "had_quant_act_i8g",
+   "lo": 1,
+   "op": "had_quant_act_i8g",
+   "span": "M <= 16",
+   "var": "M"
+  },
+  {
    "geometry": "n=2048 hc=4 dtype=bf16",
    "hi": 2048,
    "kernel": "hc_enter_bf16",
@@ -11404,6 +11845,15 @@
   },
   {
    "geometry": "n=2048 hc=4 lowrank=256 eps=1e-06 dtype=bf16 wadd=1 inject=0 group=0 rotate=0 mix=e4m3",
+   "hi": 2048,
+   "kernel": "hc_read_e4m3",
+   "lo": 1,
+   "op": "hc_read",
+   "span": "M <= 2048",
+   "var": "M"
+  },
+  {
+   "geometry": "n=2048 hc=4 lowrank=256 eps=1e-06 dtype=bf16 wadd=1 inject=1 group=128 rotate=1 mix=e4m3",
    "hi": 2048,
    "kernel": "hc_read_e4m3",
    "lo": 1,
@@ -11430,11 +11880,38 @@
    "var": "M"
   },
   {
+   "geometry": "n_vocab=124160 n_embd=2048 dtype=bf16",
+   "hi": 16,
+   "kernel": "logits_gemm_i8",
+   "lo": 1,
+   "op": "logits_gemm",
+   "span": "M <= 16",
+   "var": "M"
+  },
+  {
    "geometry": "n=2048 top_k=8 dtype=bf16 act=sigmoid",
    "hi": 2048,
    "kernel": "moe_gather_bf16",
    "lo": 1,
    "op": "moe_gather",
+   "span": "M <= 2048",
+   "var": "M"
+  },
+  {
+   "geometry": "N=2048 K=256 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=256 parts=1 a_group=128",
+   "hi": 2048,
+   "kernel": "moe_gemm_iqr",
+   "lo": 1,
+   "op": "moe_gemm_q",
+   "span": "M <= 2048",
+   "var": "M"
+  },
+  {
+   "geometry": "N=512 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=512 K_odd=2048 parts=2 a_group=128",
+   "hi": 2048,
+   "kernel": "moe_gemm_iqr",
+   "lo": 1,
+   "op": "moe_gemm_q",
    "span": "M <= 2048",
    "var": "M"
   },

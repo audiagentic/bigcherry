@@ -7,7 +7,6 @@ rad_plugin_defaults()
 set(RADIANCE_SRC "" CACHE PATH "radiance source tree for native libr3d units")
 if(NOT EXISTS "${RADIANCE_SRC}/libr3d/r3dh_gemm_i8a8.hip" OR
    NOT EXISTS "${RADIANCE_SRC}/libr3d/r3dh_i8_layout.cpp" OR
-   NOT EXISTS "${RADIANCE_SRC}/libr3d/r3d_had_quant.hip" OR
    NOT EXISTS "${RADIANCE_SRC}/libr3d/r3d_shapes.cpp")
   message(FATAL_ERROR "libr3d-bc: -DRADIANCE_SRC must name a radiance source tree with native IQ8R units")
 endif()
@@ -36,6 +35,16 @@ message(STATUS "libr3d-bc: ${rewrite_out}")
 if(NOT rewrite_rc EQUAL 0)
   message(FATAL_ERROR "libr3d-bc: r3_rewrite.py failed: ${rewrite_err}")
 endif()
+# The ops libr3d-bc declares schemas for (those of libr4d's row table, as libr3 did): read from the composed source at configure time.
+execute_process(
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/gen_schema_ops.py --compiler ${CMAKE_HIP_COMPILER} --source ${RADIANCE_SRC}
+          --out ${CMAKE_CURRENT_BINARY_DIR}/bc_schema_ops.inc
+  RESULT_VARIABLE schema_rc OUTPUT_VARIABLE schema_out ERROR_VARIABLE schema_err)
+if(NOT schema_rc EQUAL 0)
+  message(FATAL_ERROR "libr3d-bc: gen_schema_ops.py failed: ${schema_err}")
+endif()
+message(STATUS "libr3d-bc: ${schema_out}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gen_schema_ops.py)
 file(GLOB bc_native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw)
 file(GLOB r4d_inputs CONFIGURE_DEPENDS ${r4d}/*.hip ${r4d}/*.h ${r4d}/*.cpp ${r4d}/*.inc)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules} ${r4d_inputs}
@@ -173,7 +182,6 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
-              "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} ${mxfp4_units} "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
   GPU_TARGETS gfx1100
@@ -207,7 +215,7 @@ if(BUILD_TESTING)
   set(bc_built_tests
     test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
     test_attn_decode_rows_in_libr3d_bc test_attn_gqa8_bs4_in_libr3d_bc test_attn_gqa12_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_collective_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
-    test_i8a8_unit_in_libr3d_bc test_fp8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3_row_disposition test_libr3_selection_coverage test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc)
+    test_i8a8_unit_in_libr3d_bc test_fp8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3_row_disposition test_libr3_selection_coverage test_libr3d_bc_own_rows test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
   add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc)
   add_test(NAME libr3d_bc_built_plugin_tests
     COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr3d_bc_built_plugin_tests ${bc_built_tests}

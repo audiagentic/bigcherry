@@ -13,15 +13,16 @@ configure = { RADIANCE_SRC = "{engine_source}" }
 targets = ["libr3d_bc_built_plugin_tests"]
 
 [coupling]
-upstream-headers = ["rad_abi.h", "rad_builder.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_hc_bf16.hip", "r4d_shapes.cpp", "r4d_fp8_layout.cpp"]
+upstream-headers = ["rad_op_schemas.h", "rad_abi.h", "rad_builder.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_hc_bf16.hip", "r4d_shapes.cpp", "r4d_fp8_layout.cpp"]
 upstream-files = [
   "abi/rad_abi.h", "abi/rad_abi_layout.h", "abi/rad_builder.h",
+  "abi/rad_op_schemas.h", "libr4d/r4d_rows.cpp",
   "libr3d/r3d_i8_gemm_rows.h", "libr3d/r3d_plugin.h",
   "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
   "libr3d/r3dh_chain.h", "libr3d/r3dh.h", "libr3d/r3dh_launch.h",
   "libr3d/r3dh_fp8_args.h", "libr3d/r3dh_wmma.h", "libr3d/r3dh_gdn_wmma.h",
   "libr3d/r3dh_args.h", "libr3d/r3dh_fp8_frag.h", "libr3d/r3dh_enc.h",
-  "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
+  "libr3d/r3d_shapes.cpp",
   "libr3d/r3d_logits_gemm_i8.hip", "libr3d/r3dh_fp8_wmma.h",
   "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
   "libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_moe_iqr.hip", "libr4d/r4d_iqr_layout.cpp", "libr4d/r4d_moe.hip", "libr4d/r4d_fused_quant.hip", "libr4d/r4d_ar_entry.hip", "libr4d/r4d_ar_gather_2rank.hip", "libr4d/r4d_ar_oneshot_2rank_exact.hip", "libr4d/r4d_ar_oneshot_2rank_wht6.hip", "libr4d/r4d_ar_ln_had_quant_i8.hip", "libr4d/r4d_ar_oneshot_Nrank_exact.hip", "libr4d/r4d_ar_gather_Nrank.hip", "libr4d/r4d_ar_twoshot_Nrank_exact.hip", "kernelcommon/rad_ar_entry.h", "libr4d/r4d_attn_paged_h256_gqa6.hip", "libr4d/r4d_attn_paged_h256_gqa8_bs4.hip", "libr4d/r4d_attn_paged_h256_gqa12.hip", "libr4d/r4d_gdn_kkt_solve_k128_c64_bf16.hip", "libr4d/r4d_gdn_chunk_scan_k128_v128_c64_bf16.hip", "libr4d/r4d_gdn_recurrent_update_k128_v128_bf16_fp32state.hip", "libr4d/r4d_vit_bf16.hip", "libr4d/r4d_gemm_bf16_nt_m16.hip", "libr4d/r4d_gemm_bf16_nt_m64.hip", "libr4d/r4d_gemm_bf16_nt_tiled.hip", "libr4d/r4d_gemm_w2a8_nt.hip", "libr4d/r4d_qsa_score_bf16.hip", "libr4d/r4d_prefetch.hip", "libr4d/r4d_model_bf16.hip", "libr4d/r4d_qk_norm_rope_gate.hip", "libr4d/r4d_attn_vit_h72_bf16.hip", "libr4d/r4d_quant_act_fp8.hip", "libr4d/r4d_attn_paged_gqa8.hip", "libr4d/r4d_attn_paged_h128_gqa4.hip", "libr4d/r4d_attn_paged_h128_gqa2w.hip", "libr4d/r4d_attn_paged_h128_gqa8w.hip", "libr4d/r4d_attn_paged_h256_gqa2.hip", "libr4d/r4d_fuse.cpp", "kernelcommon/rad_gpu_fuse.h", "libr4d/r4d_dt16.h", "libr4d/bc_b16_prefill_impl.h", "libr4d/bc_b16_decode_impl.h", "libr4d/r4d_attn_prefill_h256_gqa6.hip", "libr4d/r4d_attn_decode_h256_gqa6.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h",
@@ -31,7 +32,7 @@ upstream-files = [
 upstream-source-globs = [
   "libr3d/r3d_logits_gemm_i8.hip",
   "libr3d/r3dh_gemm_i8a8.hip", "libr3d/r3dh_i8_layout.cpp",
-  "libr3d/r3d_had_quant.hip", "libr3d/r3d_shapes.cpp",
+  "libr3d/r3d_shapes.cpp",
   "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp", "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
   "libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h",
 ]
