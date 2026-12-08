@@ -231,16 +231,25 @@ rad_hip_rule_fixes()
     return into
 
 
+def _rocm_root(clang: Path) -> Path:
+    """The ROCm install ``clang`` belongs to: the nearest folder above it that holds the HIP headers."""
+    for candidate in clang.parents:
+        if (candidate / "include" / "hip").is_dir():
+            return candidate
+    raise ComposeError(f"no ROCm root above {clang}: expected include/hip")
+
+
 def composed_units(engine: str, name: str, clang: Path, tree: Path, into: Path) -> list[tuple[str, list[str]]]:
     """Configure component ``name`` against ``tree`` and return (source file, compile argv without output) per unit."""
     component = components.load_all(paths.REPO_ROOT, engine)[name]
     build = into / "build"
-    env = dict(os.environ, ROCM_PATH=str(clang.parents[3]))
+    rocm = _rocm_root(clang)
+    env = dict(os.environ, ROCM_PATH=str(rocm))
     done = subprocess.run(
         ["cmake", "-S", str(component.root), "-B", str(build), "-G", "Ninja", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-         "-DBUILD_TESTING=OFF", f"-DRADIANCE_SRC={tree.resolve()}", f"-Dradiance_DIR={_package(tree.resolve(), into / 'package', clang.parents[3])}",
+         "-DBUILD_TESTING=OFF", f"-DRADIANCE_SRC={tree.resolve()}", f"-Dradiance_DIR={_package(tree.resolve(), into / 'package', rocm)}",
          f"-DCMAKE_HIP_COMPILER={clang}", f"-DCMAKE_CXX_COMPILER={clang}", "-DCMAKE_HIP_ARCHITECTURES=gfx1100",
-         f"-DCMAKE_PREFIX_PATH={clang.parents[3]}"], capture_output=True, text=True, env=env)
+         f"-DCMAKE_PREFIX_PATH={rocm}"], capture_output=True, text=True, env=env)
     if done.returncode != 0:
         raise ComposeError(f"{name} does not configure against this composition:\n" + (done.stderr or done.stdout)[-1500:])
     units_found = []
