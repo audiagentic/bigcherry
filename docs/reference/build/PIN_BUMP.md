@@ -551,7 +551,8 @@ STOPs with `ACCEPT_FAILED` (evidence names the failing rows and `acceptance.json
 ### Hardware checks
 
 An engine may also declare `[[hardware-check]]` scripts (name, script) in `engine.toml`. `accept` and `pin-bump --accept` run each on the candidate
-lane build before the baseline entries (`--build`, `--home`, `--out`); a non-zero exit fails the acceptance, and the results are written to
+lane build before the baseline entries (`--build`, `--home`, `--out`, then the check's optional `args`), bounded by the longest `health_timeout_s` of the engine's acceptance configs; a
+non-zero exit or a timeout fails the acceptance, and the results are written to
 `hardware-checks.json` at once. radiance declares `libr3d-bc-own-rows`: libr3d-bc's own kernels compared byte for byte with libr3's (it needs
 `BC_MODEL_ROOT` and one gfx1100 card). It is **required for every radiance bump**. `--only libr3d-bc-own-rows` runs it alone:
 

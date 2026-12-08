@@ -10,9 +10,10 @@ side of an own row's M threshold, compared the same way; they may have unpaired 
 
 --build is a finished engine build: a copy of its rad-kbench is compiled into --out with two changes (nothing in the build is written): every case
 writes the tested kernel's output bytes, and a case's seed leaves out the band index, which differs when the two library lists split bands
-differently. --home must hold kernels/libr3d-bc.so. With kernels/libr3.so beside it the bytes are compared; without (libr3 is leaving the tree) only
-rad-kbench's verdict against libref gates the run, for the own rows' ops only, and it says so. It does NOT cover ops rad-kbench has no
-recipe for, had_quant_act_fp8 (the 2026-12-08 scale bug) among them: it checks 0 cases of that op. libr3 of an earlier pin can be built from the tag rcs29-libr3-restore. Cases are paired only when the reference library returned the same bytes in both arms, so a pair had the same inputs.
+differently. --home must hold kernels/libr3d-bc.so and kernels/libr3.so, and the bytes are compared. For a build that is meant to have no libr3 (it is
+leaving the tree) pass --reference-free: case counts, M coverage and rad-kbench's verdict against libref still gate it, for the own rows' ops
+only. It does NOT cover ops rad-kbench has no recipe for, had_quant_act_fp8 (the 2026-12-08 scale bug) among them: it checks 0 cases of
+that op. A missing libr3.so without the flag is an error. libr3 of an earlier pin can be built from the tag rcs29-libr3-restore.
 One gfx1100 card. Exit 0: every own row met its expectation."""
 import argparse
 import collections
@@ -30,6 +31,8 @@ REPO = HERE.parents[2]
 EXPECTED = HERE / "fixtures" / "libr3d_bc_own_rows_expected.json"
 ARMS = {"libr3": "libbciqr:libr3:libr3moe:libref", "libr3d-bc": "libbciqr:libr3d-bc:libr3:libr3moe:libref"}
 SEED = "rad_case_seed(seed, o.op, (int)b, dom, 0)"
+# rad-kbench snapshots INOUT operands only to fuse or to time; the dump needs their initial contents too
+SNAPSHOT = "if (want_fuse || (bench && !record_only)) {"
 COMPARE = "                    const int64_t n = rad_numel(sh[k].shape);\n                    std::vector<float> a, bref;\n"
 DUMP = '''                    if (const char* dd = std::getenv("KB_DUMP")) {
                         static std::map<std::string, int> seen;
@@ -43,26 +46,28 @@ DUMP = '''                    if (const char* dd = std::getenv("KB_DUMP")) {
                         unsigned long long hin = 1469598103934665603ull;
                         for (size_t q = 0; q < sh.size(); ++q) {
                             const int role = o.schema->operands[q].role;
-                            if (sh[q].absent || role == RAD_OPD_OUT || role == RAD_OPD_INOUT) continue;
-                            for (size_t j = 0; j < bufs[q].size(); ++j) hin = (hin ^ (unsigned char)bufs[q].data()[j]) * 1099511628211ull;
-                            hin = (hin ^ bufs[q].size()) * 1099511628211ull;
+                            if (sh[q].absent || role == RAD_OPD_OUT) continue;
+                            const auto& in = role == RAD_OPD_INOUT ? inout0[q] : bufs[q];   // bufs holds the RESULT of an INOUT by now
+                            for (size_t j = 0; j < in.size(); ++j) hin = (hin ^ (unsigned char)in.data()[j]) * 1099511628211ull;
+                            hin = (hin ^ in.size()) * 1099511628211ull;
                         }
-                        std::printf("DUMP %s %s/%s %d %llx %llx\\n", key.c_str(), r.row->plugin.c_str(), r.row->info->name,
-                                    sh[k].dtype == RAD_BF16 ? 16 : sh[k].dtype == RAD_F32 ? 32 : 0, h, hin);
+                        const std::string type = sh[k].dtype == RAD_BF16 ? "16" : sh[k].dtype == RAD_F32 ? "32" : "o" + std::to_string((int)sh[k].dtype);
+                        std::printf("DUMP %s %s/%s %s %llx %llx\\n", key.c_str(), r.row->plugin.c_str(), r.row->info->name,
+                                    type.c_str(), h, hin);
                     }
 '''
 
 
 def patched(source: str) -> str:
-    for anchor in (SEED, COMPARE):
+    for anchor in (SEED, SNAPSHOT, COMPARE):
         if source.count(anchor) != 1:
             raise SystemExit(f"rad_kbench.cpp changed: expected exactly one {anchor.strip()[:70]!r}; update this script")
     first, rest = COMPARE.split("\n", 1)
-    return source.replace(SEED, 'rad_case_seed(seed, o.op, std::getenv("KB_DUMP") ? 0 : (int)b, dom, 0)').replace(COMPARE, first + "\n" + DUMP + rest)
+    return source.replace(SEED, 'rad_case_seed(seed, o.op, std::getenv("KB_DUMP") ? 0 : (int)b, dom, 0)').replace(SNAPSHOT, SNAPSHOT[:-3] + ' || std::getenv("KB_DUMP")) {').replace(COMPARE, first + "\n" + DUMP + rest)
 
 
-def build_tool(build: Path, out: Path) -> Path:
-    commands = subprocess.check_output(["ninja", "-C", str(build), "-t", "commands", "rad-kbench"], text=True).splitlines()
+def build_tool(build: Path, out: Path, timeout: float) -> Path:
+    commands = subprocess.check_output(["ninja", "-C", str(build), "-t", "commands", "rad-kbench"], text=True, timeout=timeout).splitlines()
     compile_cmd = next(c for c in commands if c.rstrip().endswith("/tools/rad_kbench.cpp"))
     link = next(c for c in commands if " -o bin/rad-kbench " in c)
     args = shlex.split(compile_cmd)
@@ -80,16 +85,16 @@ def build_tool(build: Path, out: Path) -> Path:
         if arg.startswith("-I") and not os.path.isdir(arg[2:]) and "/engines/" in arg:
             arg = f"-I{REPO}/engines/{arg.split('/engines/', 1)[1]}"
         kept.append(arg)
-    subprocess.run(kept + [str(copy), f"-I{source.parent}", "-o", str(obj)], cwd=build, check=True)
+    subprocess.run(kept + [str(copy), f"-I{source.parent}", "-o", str(obj)], cwd=build, check=True, timeout=timeout)
     link = link[link.index(" ", link.index("&&")) + 1:].split(" && :")[0]
     link = re.sub(r" -Xlinker --dependency-file=\S+", "", link).replace("tools/CMakeFiles/rad-kbench.dir/rad_kbench.cpp.o", str(obj))
-    subprocess.run(link.replace(" -o bin/rad-kbench ", f" -o {exe} "), shell=True, cwd=build, check=True)
+    subprocess.run("exec " + link.replace(" -o bin/rad-kbench ", f" -o {exe} "), shell=True, cwd=build, check=True, timeout=timeout)
     return exe
 
 
 def parse(log: str) -> dict:
-    """{(case without its running number, reference hash): (plugin/row, dtype bits, dump file name, input hash)}"""
-    return {(key.split("#")[0], ref): (row, bits, key, fed) for key, row, bits, ref, fed in re.findall(r"^DUMP (\S+) (\S+) (\d+) (\w+) (\w+)$", log, re.M)}
+    """{(case without its running number, reference hash): (plugin/row, dtype, dump file name, input hash)}"""
+    return {(key.split("#")[0], ref): (row, bits, key, fed) for key, row, bits, ref, fed in re.findall(r"^DUMP (\S+) (\S+) (\w+) (\w+) (\w+)$", log, re.M)}
 
 
 def values(data: bytes, bits: str) -> list:
@@ -122,20 +127,24 @@ def checked_cases(log: str) -> int:
     return int(found.group(1)) if found else 0
 
 
-def judge(expected: dict, results: dict) -> list:
-    """The failures: results is {row: {"pairs": n, "unpaired": n, "against": set, "differ": n, "other_input": n, "M": set, "rel_l2": x, "max_over_peak": y}}."""
+def judge(expected: dict, results: dict, reference: bool = True) -> list:
+    """The failures: results is {row: {"pairs": n, "unpaired": n, "against": set, "differ": n, "other_input": n, "other_shape": n, "M": set, "rel_l2": x, "max_over_peak": y}}."""
     bad = []
     for row, want in expected.items():
         got = results.get(row)
         if not got or got["pairs"] < want["min_pairs"]:
-            bad.append(f"{row}: {got['pairs'] if got else 0} paired cases, expected at least {want['min_pairs']}")
+            bad.append(f"{row}: {got['pairs'] if got else 0} {'paired ' if reference else ''}cases, expected at least {want['min_pairs']}")
             continue
+        if set(want.get("need_M", ())) - got["M"]:
+            bad.append(f"{row}: no case at M = {sorted(set(want['need_M']) - got['M'])}")
+        if not reference:
+            continue
+        if got["other_shape"]:
+            bad.append(f"{row}: {got['other_shape']} cases differ from libr3's in output dtype or length")
         if got["unpaired"] and not want.get("allow_unpaired"):
             bad.append(f"{row}: {got['unpaired']} cases had no libr3 case with the same inputs")
         if got["other_input"]:
             bad.append(f"{row}: {got['other_input']} cases were handed different input bytes than libr3's row (a layout hook differs), so the outputs do not compare the kernels alone")
-        if set(want.get("need_M", ())) - got["M"]:
-            bad.append(f"{row}: no case at M = {sorted(set(want['need_M']) - got['M'])}")
         if got["against"] != {want["against"]}:
             bad.append(f"{row}: compared with {sorted(got['against'])}, expected libr3's {want['against']}")
         tol = want.get("tolerance")
@@ -151,18 +160,26 @@ def main() -> int:
     for name in ("--build", "--home", "--out"):
         ap.add_argument(name, required=True, type=Path)
     ap.add_argument("--models", type=Path, help="model root (default: $BC_MODEL_ROOT)")
+    ap.add_argument("--reference-free", action="store_true",
+                    help="no libr3 to compare with (it has left the tree): judge case counts, M coverage and rad-kbench's verdict against libref")
+    ap.add_argument("--timeout", type=float, help="seconds per subprocess (default: what the engine's acceptance declarations allow)")
     a = ap.parse_args()
+    if not a.reference_free and not (a.home / "kernels" / "libr3.so").is_file():
+        ap.error(f"no {a.home / 'kernels' / 'libr3.so'} to compare with; pass --reference-free only if this build is meant to have none")
+    sys.path.insert(0, str(REPO / "tools"))
+    from bigcherry.campaign import acceptance
+    from bigcherry.core import engines
+    timeout = a.timeout or acceptance.hardware_check_timeout(REPO, engines.load(REPO, engines.RADIANCE))
     if a.models is None:
         if not os.environ.get("BC_MODEL_ROOT"):
             ap.error("give --models or set BC_MODEL_ROOT")
         a.models = Path(os.environ["BC_MODEL_ROOT"])
     spec = json.loads(EXPECTED.read_text(encoding="utf-8"))
     a.out.mkdir(parents=True, exist_ok=True)
-    tool = build_tool(a.build.resolve(), a.out.resolve())
-    results = collections.defaultdict(lambda: {"pairs": 0, "unpaired": 0, "against": set(), "differ": 0, "other_input": 0, "M": set(), "rel_l2": 0.0, "max_over_peak": 0.0})
+    tool = build_tool(a.build.resolve(), a.out.resolve(), timeout)
+    results = collections.defaultdict(lambda: {"pairs": 0, "unpaired": 0, "against": set(), "differ": 0, "other_input": 0, "other_shape": 0, "M": set(), "rel_l2": 0.0, "max_over_peak": 0.0})
     checked = {**spec["rows"], **spec["boundary_rows"]}
-    # Once libr3 has left the tree a build has none to compare with: the libr3d-bc arm still runs, and rad-kbench's own verdict against libref gates it.
-    reference = (a.home / "kernels" / "libr3.so").is_file()
+    reference = not a.reference_free
     arms = {n: libs for n, libs in ARMS.items() if reference or n == "libr3d-bc"}
     if not reference:
         # libr3d-bc declares no op schemas: a lower plugin must, or the loader refuses the set. libr4d declares all of them (libr3d does not).
@@ -176,38 +193,46 @@ def main() -> int:
                 old.unlink()
             cmd = [str(tool), "-m", str(a.models / c["model"]), "--home", str(a.home), "--cache-dir", str(a.out.resolve() / "cache"), "--kernels", libs,
                    "--kv-cache-dtype", c["kv"], "--num-speculative-tokens", "0", *c["extra"], *[x for op in c["ops"] for x in ("--op", op)]]
-            r = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "KB_DUMP": str(dirs[arm])})
+            r = subprocess.run(cmd, capture_output=True, text=True, env={**os.environ, "KB_DUMP": str(dirs[arm])}, timeout=timeout)
             (a.out / tag / f"{arm}.log").write_text(r.stdout + r.stderr, encoding="utf-8")
             if r.returncode:
                 raise SystemExit(f"rad-kbench failed on {tag} with {libs}: see {a.out / tag / (arm + '.log')}")
             cases[arm] = parse(r.stdout)
             if not checked_cases(r.stdout):
                 raise SystemExit(f"rad-kbench checked nothing on {tag} with {libs}: see {a.out / tag / (arm + '.log')}")
-        for key, (row, bits, name, fed) in (cases["libr3d-bc"].items() if reference else ()):
+        for key, (row, bits, name, fed) in cases["libr3d-bc"].items():
             own = row.split("/")[1]
             if own not in checked:
                 continue
             got = results[own]
+            if not reference:
+                got["pairs"] += 1
+                got["M"] |= {int(m) for m in re.findall(r"_M=(\d+)", key[0])}
+                continue
             if key not in cases["libr3"]:
                 got["unpaired"] += 1
                 continue
-            ref_row, _, ref_name, ref_fed = cases["libr3"][key]
+            ref_row, ref_bits, ref_name, ref_fed = cases["libr3"][key]
             got["pairs"] += 1
             got["other_input"] += fed != ref_fed
             got["M"] |= {int(m) for m in re.findall(r"_M=(\d+)", key[0])}
             got["against"].add(ref_row.split("/")[1])
             x, y = (dirs["libr3"] / ref_name).read_bytes(), (dirs["libr3d-bc"] / name).read_bytes()
-            if x != y:
+            if ref_bits != bits or len(x) != len(y):
+                got["other_shape"] += 1
+            elif x != y:
                 got["differ"] += 1
                 if checked[own].get("tolerance"):
                     l2, peak = distance(values(x, bits), values(y, bits))
                     got["rel_l2"], got["max_over_peak"] = max(got["rel_l2"], l2), max(got["max_over_peak"], peak)
-    if not reference:
-        print("no libr3.so in the runtime home: the byte compare with libr3 was NOT run; the own rows' ops agreed with libref within rad-kbench's tolerances. That covers ONLY those ops")
-        return 0
     for row, got in sorted(results.items()):
+        if not reference:
+            print(f"{row}: {got['pairs']} cases against libref")
+            continue
         print(f"{row}: {got['pairs']} pairs, {got['differ']} not bit-equal, {got['other_input']} with other input bytes, rel_l2 {got['rel_l2']:.3g}, max/peak {got['max_over_peak']:.3g}")
-    bad = judge(checked, results)
+    bad = judge(checked, results, reference)
+    if not reference:
+        print("REFERENCE-FREE: the byte compare with libr3 was NOT run. The own rows' ops were checked against libref within rad-kbench's tolerances; that covers ONLY those ops")
     print("\n".join(bad) if bad else "every own row met its expectation")
     return 1 if bad else 0
 

@@ -299,6 +299,23 @@ class HardwareCheckTests(unittest.TestCase):
             self.accept()
         self.assertTrue(json.loads((self.out / "hardware-checks.json").read_text(encoding="utf-8"))[0]["passed"])
 
+    def test_declared_args_are_passed_and_a_hung_check_times_out(self):
+        toml = self.repo.root / "engines/fake/engine.toml"
+        toml.write_text(toml.read_text(encoding="utf-8").replace('script = "check.py"\n', 'script = "check.py"\nargs = ["--flag"]\n'), encoding="utf-8")
+        self.script(0)
+        self.assertTrue(self.accept(only=["bytes"])[0])
+        self.assertIn("--flag", (self.out / "bytes" / "log.txt").read_text(encoding="utf-8"))
+        (self.repo.root / "check.py").write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+        with mock.patch.object(acc, "hardware_check_timeout", return_value=1):
+            passed, results, _ = self.accept(only=["bytes"])
+        self.assertFalse(passed)
+        self.assertIn("timed out after 1 s", results[0].error)
+
+    def test_timeout_is_the_longest_the_acceptance_configs_allow(self):
+        self.assertEqual(acc.hardware_check_timeout(self.repo.root, self.repo.layout()), 180)
+        (self.repo.root / "cfg/run.json").write_text(json.dumps({"engine": "fake", "health_timeout_s": 900}), encoding="utf-8")
+        self.assertEqual(acc.hardware_check_timeout(self.repo.root, self.repo.layout()), 900)
+
     def test_only_the_check(self):
         self.script(0)
         passed, results, _ = self.accept(only=["bytes"])

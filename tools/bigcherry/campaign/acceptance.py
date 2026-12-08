@@ -27,6 +27,7 @@ import contextlib
 import dataclasses
 import json
 import os
+import signal
 import statistics
 import subprocess
 import sys
@@ -412,6 +413,35 @@ def render(results: list[EntryResult]) -> str:
     return "\n".join("  ".join(cell.ljust(widths[i]) for i, cell in enumerate(line)).rstrip() for line in table)
 
 
+def hardware_check_timeout(repo_root: Path, layout: engines.EngineLayout) -> int:
+    """How long a hardware check may take: the longest wait the engine's acceptance configs allow their servers (health_timeout_s)."""
+    from .benchmark import DEFAULT_HEALTH_TIMEOUT_S
+
+    allowed = []
+    for entry in layout.acceptance:
+        try:
+            allowed.append(int(json.loads((repo_root / entry.config).read_text(encoding="utf-8")).get("health_timeout_s", DEFAULT_HEALTH_TIMEOUT_S)))
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue   # a bad config is reported by prepare(); it must not keep the checks from running
+    return max(allowed, default=DEFAULT_HEALTH_TIMEOUT_S)
+
+
+def _run_bounded(argv: list[str], timeout: float, **kwargs: Any) -> int | None:
+    """The exit code, or None after ``timeout``, when the whole process group the command started is killed."""
+    with subprocess.Popen(argv, start_new_session=True, **kwargs) as process:
+        try:
+            return process.wait(timeout=timeout)
+        except BaseException as exc:
+            if hasattr(os, "killpg"):
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+            if isinstance(exc, subprocess.TimeoutExpired):
+                return None
+            raise
+
+
 def run_hardware_checks(repo_root: Path, layout: engines.EngineLayout, checks: list[engines.HardwareCheck], output: Path,
                         candidate: CandidateRuntime) -> list[EntryResult]:
     """Run each [[hardware-check]] on the candidate build; one result per check, also written to ``hardware-checks.json`` at once,
@@ -420,6 +450,7 @@ def run_hardware_checks(repo_root: Path, layout: engines.EngineLayout, checks: l
         return []
     candidate.verify(layout)
     results = []
+    timeout = hardware_check_timeout(repo_root, layout)
     for check in checks:
         directory = output / check.name
         directory.mkdir(parents=True, exist_ok=True)
@@ -427,11 +458,11 @@ def run_hardware_checks(repo_root: Path, layout: engines.EngineLayout, checks: l
         if not script.is_file():
             raise AcceptanceError(f"hardware check {check.name!r}: script {check.script} does not exist")
         with (directory / "log.txt").open("w", encoding="utf-8") as log:
-            returncode = subprocess.run(
+            returncode = _run_bounded(
                 [sys.executable, str(script), "--build", str(candidate.build_dir), "--home", str(candidate.build_dir / layout.runtime_home),
-                 "--out", str(directory)], stdout=log, stderr=subprocess.STDOUT, cwd=repo_root).returncode
-        row = Row(check.name, "-", "exit-code", 0.0, float(returncode), 0.0, "lower-better", returncode == 0)
-        error = "" if returncode == 0 else f"see {directory / 'log.txt'}"
+                 "--out", str(directory), *check.args], timeout, stdout=log, stderr=subprocess.STDOUT, cwd=repo_root)
+        row = Row(check.name, "-", "exit-code", 0.0, None if returncode is None else float(returncode), 0.0, "lower-better", returncode == 0)
+        error = "" if returncode == 0 else (f"timed out after {timeout} s, " if returncode is None else "") + f"see {directory / 'log.txt'}"
         results.append(EntryResult(check.name, check.script, str(directory), returncode, error, [row], []))
     (output / "hardware-checks.json").write_text(json.dumps([r.document() for r in results], indent=2) + "\n", encoding="utf-8")
     return results

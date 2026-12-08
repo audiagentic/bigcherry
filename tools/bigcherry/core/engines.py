@@ -104,6 +104,7 @@ class HardwareCheck:
 
     name: str
     script: str
+    args: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -356,12 +357,15 @@ def _hardware_checks(value: object, name: str) -> tuple[HardwareCheck, ...]:
         raise EngineError(f"engine {name!r}: [[hardware-check]] must be an array of tables")
     checks = []
     for item in value:
-        if set(item) != {"name", "script"}:
-            raise EngineError(f"engine {name!r}: [[hardware-check]] takes exactly name and script")
+        if not {"name", "script"} <= set(item) <= {"name", "script", "args"}:
+            raise EngineError(f"engine {name!r}: [[hardware-check]] takes name, script and optionally args")
+        args = item.get("args", [])
+        if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+            raise EngineError(f"engine {name!r}: [[hardware-check]] args must be a list of strings")
         check = _text(item, "name", "hardware-check", name)
         if not re.fullmatch(r"[A-Za-z0-9_-]+", check):
             raise EngineError(f"engine {name!r}: hardware-check name {check!r} must be a simple identifier")
-        checks.append(HardwareCheck(check, _relative(item["script"], f"hardware-check.{check}.script", name)))
+        checks.append(HardwareCheck(check, _relative(item["script"], f"hardware-check.{check}.script", name), tuple(args)))
     if len({c.name for c in checks}) != len(checks):
         raise EngineError(f"engine {name!r}: hardware-check names must be unique")
     return tuple(checks)
