@@ -197,15 +197,15 @@
   },
   "totals": {
     "composed_patches": 51,
-    "edits": 858,
-    "anchors": 829,
-    "upstream_anchors": 797,
+    "edits": 861,
+    "anchors": 832,
+    "upstream_anchors": 800,
     "created_target_anchors": 32,
-    "anchor_sites": 846,
-    "anchor_bytes": 151593,
-    "inserted_bytes": 799373,
+    "anchor_sites": 849,
+    "anchor_bytes": 151707,
+    "inserted_bytes": 800294,
     "created_edits": 29,
-    "upstream_files": 101
+    "upstream_files": 102
   },
   "patches": [
     {
@@ -396,6 +396,8 @@
         "arch/common/rad_arch.h",
         "arch/common/rad_block_hc.h",
         "arch/common/rad_block_moe_q.h",
+        "arch/common/rad_block_mtp_hc.h",
+        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
         "core/engine.cpp",
         "core/engine.h",
         "core/engine_bringup.cpp",
@@ -411,6 +413,8 @@
         "arch/common/rad_arch.h",
         "arch/common/rad_block_hc.h",
         "arch/common/rad_block_moe_q.h",
+        "arch/common/rad_block_mtp_hc.h",
+        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
         "core/engine.cpp",
         "core/engine.h",
         "core/engine_bringup.cpp",
@@ -426,13 +430,13 @@
         "core/place/bc_moe_remote_engine.h",
         "core/place/bc_moe_remote_place.h"
       ],
-      "edits": 47,
-      "anchors": 42,
-      "upstream_anchors": 42,
+      "edits": 50,
+      "anchors": 45,
+      "upstream_anchors": 45,
       "created_target_anchors": 0,
-      "anchor_sites": 42,
-      "anchor_bytes": 2438,
-      "inserted_bytes": 59517,
+      "anchor_sites": 45,
+      "anchor_bytes": 2552,
+      "inserted_bytes": 60438,
       "created_edits": 5
     },
     {
@@ -2252,6 +2256,21 @@
       "patch_count": 5
     },
     {
+      "path": "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
+      "patch_ids": [
+        "rad0002_moe_remote_handoff",
+        "rad0049_qwen4exp_e4m3_kv",
+        "rad0051_b16_kv_kernels",
+        "rad0052_b16_kv_geometries",
+        "rad0053_v4_kv_layouts"
+      ],
+      "anchors": 14,
+      "anchor_sites": 14,
+      "anchor_bytes": 1051,
+      "inserted_bytes": 2266,
+      "patch_count": 5
+    },
+    {
       "path": "kernelcommon/rad_ar_entry.h",
       "patch_ids": [
         "rad0017_vtp14_n3_shared_rendezvous",
@@ -2321,20 +2340,6 @@
       "anchor_sites": 16,
       "anchor_bytes": 1036,
       "inserted_bytes": 5662,
-      "patch_count": 4
-    },
-    {
-      "path": "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
-      "patch_ids": [
-        "rad0049_qwen4exp_e4m3_kv",
-        "rad0051_b16_kv_kernels",
-        "rad0052_b16_kv_geometries",
-        "rad0053_v4_kv_layouts"
-      ],
-      "anchors": 13,
-      "anchor_sites": 13,
-      "anchor_bytes": 1006,
-      "inserted_bytes": 2201,
       "patch_count": 4
     },
     {
@@ -2786,7 +2791,7 @@
       "anchors": 2,
       "anchor_sites": 2,
       "anchor_bytes": 112,
-      "inserted_bytes": 1072,
+      "inserted_bytes": 1163,
       "patch_count": 2
     },
     {
@@ -2878,6 +2883,17 @@
       "patch_count": 1
     },
     {
+      "path": "arch/common/rad_block_hc.h",
+      "patch_ids": [
+        "rad0002_moe_remote_handoff"
+      ],
+      "anchors": 4,
+      "anchor_sites": 4,
+      "anchor_bytes": 166,
+      "inserted_bytes": 329,
+      "patch_count": 1
+    },
+    {
       "path": "core/kvstream/stage.cpp",
       "patch_ids": [
         "rad0055_step_phase_trace"
@@ -2930,17 +2946,6 @@
       "anchor_sites": 4,
       "anchor_bytes": 518,
       "inserted_bytes": 543,
-      "patch_count": 1
-    },
-    {
-      "path": "arch/common/rad_block_hc.h",
-      "patch_ids": [
-        "rad0002_moe_remote_handoff"
-      ],
-      "anchors": 3,
-      "anchor_sites": 3,
-      "anchor_bytes": 133,
-      "inserted_bytes": 212,
       "patch_count": 1
     },
     {
@@ -3029,6 +3034,17 @@
       "anchor_sites": 2,
       "anchor_bytes": 164,
       "inserted_bytes": 223,
+      "patch_count": 1
+    },
+    {
+      "path": "arch/common/rad_block_mtp_hc.h",
+      "patch_ids": [
+        "rad0002_moe_remote_handoff"
+      ],
+      "anchors": 1,
+      "anchor_sites": 1,
+      "anchor_bytes": 36,
+      "inserted_bytes": 57,
       "patch_count": 1
     },
     {
