@@ -322,7 +322,12 @@ class CollectiveRows(unittest.TestCase):
 class RankContract(unittest.TestCase):
     """Ranks of different cards (--rank-devices; two gfx1100 ranks on libr3d-bc, a gfx1201 rank on libr4d) meet at one all-reduce rendezvous by arrival order, and the engine
     refuses a start unless every rank issues the same collective kernels, by name, band and launch geometry (bc_rank_collectives_agree). So, for every collective op: the same
-    row names, the same band cuts, and the same constraints, priority, tunables, concurrent and chain answers (the tests above) as libr4d's rows."""
+    row names, the same band cuts, and the same constraints, priority, tunables, concurrent and chain answers (the tests above) as libr4d's rows.
+
+    Scope: the contract is for the qualified mixed-card topology, host mailbox (--p2p off) at three ranks on the exact wire. At two ranks the registered rows (gather,
+    one-shot exact, wht6, wht6 lane, the fused norm / quantiser, the two hc_write rows) have libr4d's names and descriptors, but no two-card MIXED group is qualified and
+    libr4d's two-rank row set is not required to be complete here. Four and eight ranks are not served by this table (the 8-rank row is there for its band cut), and the
+    lossy wire is refused by --rank-devices admission. Launch-protocol parity is shown by serving, not by this test."""
 
     @classmethod
     def setUpClass(cls):
