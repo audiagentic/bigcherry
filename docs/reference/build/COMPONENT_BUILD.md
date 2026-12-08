@@ -55,10 +55,10 @@ SIGTERM handler is restored on every exit. Only descendants that stay in the bui
 
 ## CI
 
-CI uses the apt ninja (older than 1.13), so CI builds components serially, with the loud fallback line, until the build image carries
-ninja 1.13+. The real-ninja tests (`test_components_build_in_parallel.RealSubprocessTests`) skip where there is no such ninja; the lane
-that enables the parallel path must set `BC_REQUIRE_PARALLEL_BUILD_TESTS=1`, which turns that skip into a failure (do this in the same
-change as the image upgrade).
+The Radiance CI build image uses Ninja 1.13 or later. Its component build job sets
+`BC_REQUIRE_PARALLEL_BUILD_TESTS=1` and runs the real-Ninja concurrency tests
+(`test_components_build_in_parallel.RealSubprocessTests`). This turns a skip for
+missing or older Ninja into a failure in that job.
 
 ## Publishing
 
