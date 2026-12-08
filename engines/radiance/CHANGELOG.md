@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.0.10](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.9...bc-radiance-2060.0.10) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** consolidate Qwen4 helper accounting and admission checks ([#2445](https://github.com/audiagentic/bigcherry/issues/2445)) ([e158fd5](https://github.com/audiagentic/bigcherry/commit/e158fd581662f2db6cdaa4a9000ac0e6af3bee4f))
+
 ## [2060.0.9](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.8...bc-radiance-2060.0.9) (2026-12-08)
 
 
