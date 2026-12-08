@@ -1,0 +1,8 @@
+bands control 165 candidate 165; bands only in one arm: 0
+bands whose selected row differs beyond the plugin (kernel name sans _bc, priority, count): 1
+  DIFF hc_read hc_read_e4m3 libr3 50 -> hc_read_e4m3_general_bc libr3d-bc 50
+rows that moved plugin (op, row, from, to, bands):
+  gdn_chunk_scan                     gdn_chunk_scan_k128_v128_c64_bf16            libr3 -> libr3d-bc  x1
+  hc_enter                           hc_enter_bf16                                libr3 -> libr3d-bc  x1
+  hc_write                           hc_write_bf16                                libr3 -> libr3d-bc  x1
+  hc_write_read                      hc_write_read_e4m3                           libr3 -> libr3d-bc  x1

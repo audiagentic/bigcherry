@@ -18,3 +18,15 @@ kernels (hc_enter, hc_write and the bf16 mtp kernels are identical; the E4M3 and
 - libr4d answers concurrent 0 for every hc_/mtp_enter row; chain 2 for hc_enter_bf16, mtp_enter_e4m3 and hc_read_e4m3, as here.
 
 Because the assembly is identical, the rows replace libr3's with no measurement window.
+
+## Served selection check (Qwen4, TP2 on two 7900 XTX, ABBA control / candidate / candidate / control)
+
+Control: the S09 + S10 + S11 stack; candidate: that plus S12 and the gdn_chunk_scan move. Selection diff of the two graphs (`selection-diff.txt`): 165 bands in both arms, one band whose row
+differs, the non-inject `hc_read` instance (n 2048, inject 0), `hc_read_e4m3` (libr3) -> `hc_read_e4m3_general_bc` (libr3d-bc), same priority; the tuned `hc_read_e4m3_bc` is unchanged where
+it matched. hc_enter_bf16, hc_write_bf16, hc_write_read_e4m3 and gdn_chunk_scan_k128_v128_c64_bf16 moved libr3 -> libr3d-bc.
+
+Output: the text hash is the same in all four arms (11e61c128cb519be on the first prompt) and the image prompt answers "red circle green square" in all four. Per-prompt seconds, control
+0.389 / 0.131 / 0.069 / 0.475 against candidate 0.385 / 0.129 / 0.068 / 0.476: no difference beyond run noise.
+
+Flash-Next was not run: its shipped config (`kernels: libbciqr,libr3,libr3moe,libref`) does not list libr3d-bc, so its hc rows are still libr3's and this change does not reach it until
+the S13 rehearsal adds the plugin.
