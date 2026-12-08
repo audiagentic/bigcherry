@@ -1073,6 +1073,7 @@ void measured_plan_cache(Fixture& t) {
             {"engine.tp", "2"},
             {"memory.helper_budgets_mib", "[22528,22528,7168]"},
             {"tuning.tp_ownership", "\"kv=1,1,2;ffn=8,8,16\""},
+            {"tuning.expert_split", "\"128,128\""},
             {"tuning.state_cache_dtype", "\"bf16\""}};
         for (const auto& [key, value] : changes) {
             auto opts = t.standard();
@@ -1695,6 +1696,7 @@ void session_engine_plan(Fixture& t) {
                 pre.native_preflight = true;
                 pre.native_admission->runtime_overrides["TEST_NATIVE_INSPECT_TUNING"] =
                     Json{{"tp_ownership", "kv=1,1,2;ffn=5632,5632,6144;lk=5,5,6;lv=15,15,18"},
+                         {"expert_split", "128,128"},
                          {"tune_pin", "all_reduce:nblocks=4"}, {"p2p", "off"}, {"pipelined_prefill_min_rows", 256},
                          {"attn_prefill_fp8", "off"}, {"busy_prefill_chunk", "512"},
                          {"state_cache_dtype", "f32"}, {"tp_wire_min_kb", 128}}
@@ -1704,6 +1706,7 @@ void session_engine_plan(Fixture& t) {
                 const ss::EngineStart tuned = ss::plan_engine_only(pre, tuned_run, ss::Hooks{});
                 const Json& tuning = tuned.native_preflight_values.at("tuning");
                 assert(tuning.at("tp_ownership") == "kv=1,1,2;ffn=5632,5632,6144;lk=5,5,6;lv=15,15,18");
+                assert(tuning.at("expert_split") == "128,128");
                 assert(tuning.at("tune_pin") == "all_reduce:nblocks=4" && tuning.at("p2p") == "off");
                 assert(tuning.at("pipelined_prefill_min_rows") == 256 && !tuning.contains("prefill_governor"));
                 assert(tuning.at("attn_prefill_fp8") == "off" && tuning.at("busy_prefill_chunk") == "512");
@@ -1742,6 +1745,8 @@ void session_engine_plan(Fixture& t) {
             }
             refused_for("ill-typed tuning tp_ownership", [](ss::Env& e) {
                 e["TEST_NATIVE_INSPECT_TUNING"] = Json{{"tp_ownership", 5}}.dump(); });
+            refused_for("ill-typed tuning expert_split", [](ss::Env& e) {
+                e["TEST_NATIVE_INSPECT_TUNING"] = Json{{"expert_split", ""}}.dump(); });
             refused_for("ill-typed tuning tune_pin", [](ss::Env& e) {
                 e["TEST_NATIVE_INSPECT_TUNING"] = Json{{"tune_pin", ""}}.dump(); });
             refused_for("ill-typed tuning pipelined_prefill_min_rows", [](ss::Env& e) {
