@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.51.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.50.1...bc-platform-2.51.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** libr3d-bc declares libr3's op schemas itself (RCS29) ([#2463](https://github.com/audiagentic/bigcherry/issues/2463)) ([c3adba5](https://github.com/audiagentic/bigcherry/commit/c3adba5bbef5f919b03de9d1c059adf9c4057d25))
+
 ## [2.50.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.50.0...bc-platform-2.50.1) (2026-12-08)
 
 
