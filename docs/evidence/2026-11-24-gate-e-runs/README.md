@@ -100,6 +100,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.0.6 | aa464b27 | 241 s | 24 s | PASS. Carries the native-option stored-plan key and the vision-tower and quant-act rows from libr3d-bc. |
 | 2060.0.7 | ef2a3680 | 194 s | 22 s | PASS. Build plan id now covers the shim headers and the rewrite script. |
 | 2060.0.8 | 8cd80a3d | 234 s | 24 s | PASS. Stop waits for the engine cards to release; KV-store rows from libr3d-bc (dormant). |
+| 2060.0.9 | 7c9d8a2f | 205 s | 24 s | PASS. Dense GEMM, gdn, fused quantiser and bf16 MoE rows from libr3d-bc; helper small-lane class admission. |
 
 ## How to read this, and when Gate E need not be run again
 
