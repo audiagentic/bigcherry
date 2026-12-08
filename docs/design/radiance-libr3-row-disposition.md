@@ -4,7 +4,7 @@ Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
 `python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
 row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
 
-libr3 registers 591 rows. Every one is exactly one of: moved (90), planned (21),
+libr3 registers 591 rows. Every one is exactly one of: moved (94), planned (17),
 host-pending (7) or dropped (473).
 
 - **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.
@@ -32,19 +32,13 @@ host collective row a graphed config selects; moves with the collectives slice. 
 
 ## moved: moved
 
-moved into libr3d-bc (its twin is a libr3d-bc row). 90 rows.
+moved into libr3d-bc (its twin is a libr3d-bc row). 94 rows.
 
 ## planned: S09
 
 planned: dense bf16 GEMMs, gdn, qsa_score, prefetch rows a graphed config selects. 12 rows.
 
 `gdn_chunk_scan_k128_v128_c64_bf16`, `gdn_conv_recurrent_update_had_k128_v128_bf16`, `gdn_conv_recurrent_update_k128_v128_bf16`, `gdn_kkt_solve_k128_c64_bf16`, `gdn_recurrent_update_k128_v128_bf16_fp32state`, `gemm_bf16_nt_bias_tiled`, `gemm_bf16_nt_m16`, `gemm_bf16_nt_m64`, `gemm_bf16_nt_tiled`, `gemm_w2a8_nt`, `prefetch`, `qsa_score_bf16`
-
-## planned: S11
-
-planned: moe rows a graphed config selects. 4 rows.
-
-`moe_gather_bf16`, `moe_gemm_bf16`, `moe_scatter_i32`, `router_gemm_topk_scatter_bf16`
 
 ## planned: S12
 

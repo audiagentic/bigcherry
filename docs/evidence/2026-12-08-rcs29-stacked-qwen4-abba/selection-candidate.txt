@@ -1,0 +1,320 @@
+add "M <= 16" 16 add_bf16 libr3_generic 100
+add "M <= 2048" 2048 add_bf16 libr3_generic 100
+add_rmsnorm "M <= 16" 16 add_rmsnorm_bf16 libr3_generic 100
+all_gather "any shape" 9223372036854775807 ar_gather_2rank_host libr3 60
+all_gather "any shape" 9223372036854775807 ar_gather_2rank_host libr3 60
+all_gather "any shape" 9223372036854775807 ar_gather_2rank_host libr3 60
+all_reduce "numel <= 8192" 8192 ar_oneshot_2rank_exact_host libr3 60
+all_reduce "numel <= 8192" 8192 ar_oneshot_2rank_exact_host libr3 60
+all_reduce "numel in (524288, 4194304]" 4194304 ar_oneshot_2rank_exact_host libr3 60
+all_reduce "numel in (8192, 32768]" 32768 ar_oneshot_2rank_exact_host libr3 60
+all_reduce "numel in (8192, 524288]" 524288 ar_oneshot_2rank_exact_host libr3 60
+all_reduce "numel <= 8192" 8192 ar_oneshot_2rank_exact_host libr3 60
+all_reduce "numel in (524288, 4194304]" 4194304 ar_oneshot_2rank_exact_host libr3 60
+all_reduce "numel in (8192, 524288]" 524288 ar_oneshot_2rank_exact_host libr3 60
+ar_gather_hc_write "M <= 2048" 2048 ar_gather_hc_write_host libr3 50
+ar_hc_write "M <= 2048" 2048 ar_hc_write_host libr3 50
+attn_dense "M <= 16384" 16384 attn_vit_h72_bf16_bc libr3d-bc 50
+attn_paged "q_len <= 4" 4 attn_decode_h128_gqa8w_i8_bc libr3d-bc 70
+attn_paged "q_len <= 5" 5 attn_decode_h256_gqa8_bs4_i8_bc libr3d-bc 70
+attn_paged "q_len in (10, 16]" 16 attn_prefill_h256_gqa8_bs4_i8_bc libr3d-bc 60
+attn_paged "q_len in (16, 32]" 32 attn_prefill_h256_gqa8_bs4_i8_bc libr3d-bc 60
+attn_paged "q_len in (32, 2048]" 2048 attn_prefill_h256_gqa8_bs4_i8_bc libr3d-bc 60
+attn_paged "q_len in (5, 8]" 8 attn_decode_h256_gqa8_bs4_i8_bc libr3d-bc 70
+attn_paged "q_len in (8, 10]" 10 attn_prefill_h256_gqa8_bs4_i8_bc libr3d-bc 60
+attn_paged_gate_had_quant "any shape" 9223372036854775807 attn_decode_ghq_h256_gqa8_bs4_i8_bc libr3d-bc 70
+cast "M <= 2048" 2048 cast_bf16_bf16 libr3_generic 100
+dflash_conv "T <= 16" 16 dflash_conv_t2_g16_bf16 libr3_generic 100
+dflash_select "M <= 4" 4 dflash_select_bf16 libr3_generic 100
+embed_lookup "M <= 16" 16 embed_lookup_bf16 libr3_generic 100
+embed_lookup "M <= 2048" 2048 embed_lookup_bf16 libr3_generic 100
+embed_lookup_q "M <= 32768" 32768 embed_lookup_q_bf16 libr3_generic 100
+embed_lookup_q "M <= 64" 64 embed_lookup_q_bf16 libr3_generic 100
+gate_had_quant_i8g "M <= 16384" 16384 gate_had_quant_i8g_bc libr3d-bc 50
+gated_had_quant_i8g "M <= 16384" 16384 gated_had_quant_i8g_bc libr3d-bc 50
+gated_had_quant_i8g "M <= 2048" 2048 gated_had_quant_i8g_bc libr3d-bc 50
+gated_had_quant_i8g "M <= 16" 16 gated_had_quant_i8g_bc libr3d-bc 50
+gather_rows "M <= 12" 12 gather_rows_bf16 libr3_generic 100
+gather_rows "M <= 16" 16 gather_rows_bf16 libr3_generic 100
+gdn_chunk_scan "M <= 2048" 2048 gdn_chunk_scan_k128_v128_c64_bf16 libr3 50
+gdn_conv_prep "M <= 2048" 2048 gdn_conv_prep_w4_h128_bf16 libr3_generic 100
+gdn_conv_recurrent_update_had "q_len <= 8" 8 gdn_conv_recurrent_update_had_k128_v128_bf16_bc libr3d-bc 50
+gdn_conv_update "q_len <= 2048" 2048 gdn_conv_update_w4_h128_bf16 libr3_generic 100
+gdn_gated_rmsnorm "M <= 2048" 2048 gdn_gated_rmsnorm_h128_bf16 libr3_generic 100
+gdn_kkt_solve "M <= 2048" 2048 gdn_kkt_solve_k128_c64_bf16_bc libr3d-bc 50
+gdn_recurrent_update "q_len <= 2048" 2048 gdn_recurrent_update_k128_v128_bf16_fp32state_bc libr3d-bc 50
+gemm_nt "M <= 16" 16 gemm_bf16_nt_m16_bc libr3d-bc 60
+gemm_nt "M in (16, 64]" 64 gemm_bf16_nt_m64_bc libr3d-bc 50
+gemm_nt "M in (64, 2048]" 2048 gemm_bf16_nt_m64_bc libr3d-bc 50
+gemm_nt "M <= 12" 12 gemm_bf16_nt_m16_bc libr3d-bc 60
+gemm_nt "M <= 16" 16 gemm_bf16_nt_m16_bc libr3d-bc 60
+gemm_nt "M in (16, 64]" 64 gemm_bf16_nt_m64_bc libr3d-bc 50
+gemm_nt "M in (64, 2048]" 2048 gemm_bf16_nt_tiled_bc libr3d-bc 55
+gemm_nt "M <= 16" 16 gemm_bf16_nt_m16_bc libr3d-bc 60
+gemm_nt "M in (16, 64]" 64 gemm_bf16_nt_m64_bc libr3d-bc 50
+gemm_nt "M in (64, 2048]" 2048 gemm_bf16_nt_m64_bc libr3d-bc 50
+gemm_nt "M <= 16" 16 gemm_bf16_nt_m16_bc libr3d-bc 60
+gemm_nt "M <= 16" 16 gemm_bf16_nt_m16_bc libr3d-bc 60
+gemm_nt "M in (16, 64]" 64 gemm_bf16_nt_m64_bc libr3d-bc 50
+gemm_nt "M in (64, 2048]" 2048 gemm_bf16_nt_tiled_bc libr3d-bc 55
+gemm_nt_bias "M <= 16384" 16384 gemm_bf16_nt_bias_tiled_bc libr3d-bc 50
+gemm_nt_bias "M <= 16384" 16384 gemm_bf16_nt_bias_tiled_bc libr3d-bc 50
+gemm_nt_bias "M <= 16384" 16384 gemm_bf16_nt_bias_tiled_bc libr3d-bc 50
+gemm_nt_bias "M <= 4096" 4096 gemm_bf16_nt_bias_tiled_bc libr3d-bc 50
+gemm_nt_bias "M <= 16384" 16384 gemm_bf16_nt_bias_tiled_bc libr3d-bc 50
+gemm_nt_bias "M <= 16384" 16384 gemm_bf16_nt_bias_tiled_bc libr3d-bc 50
+gemm_nt_bias "M <= 4096" 4096 gemm_bf16_nt_bias_tiled_bc libr3d-bc 50
+gemm_nt_q "M <= 16" 16 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M <= 12" 12 gemm_w2a8_nt_bc libr3d-bc 50
+gemm_nt_q "M <= 64" 64 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M in (64, 2048]" 2048 gemm_i8a8_tiled_bc libr3d-bc 40
+gemm_nt_q "M <= 16" 16 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M <= 64" 64 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M in (64, 2048]" 2048 gemm_i8a8_tiled_bc libr3d-bc 40
+gemm_nt_q "M <= 64" 64 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M in (64, 2048]" 2048 gemm_i8a8_tiled_bc libr3d-bc 40
+gemm_nt_q "M <= 16" 16 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M <= 16" 16 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M <= 64" 64 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M in (64, 2048]" 2048 gemm_i8a8_tiled_bc libr3d-bc 40
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M <= 64" 64 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M in (64, 2048]" 2048 gemm_i8a8_tiled_bc libr3d-bc 40
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M <= 64" 64 bc_gemm_iqr_nt_m64 libbciqr 90
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M in (64, 2048]" 2048 bc_gemm_iqr_tiled libbciqr 70
+gemm_nt_q "M <= 64" 64 gemm_i8a8_nt_m16_bc libr3d-bc 60
+gemm_nt_q "M in (64, 2048]" 2048 gemm_i8a8_tiled_bc libr3d-bc 40
+grid_embed "M <= 16384" 16384 grid_embed_bf16 libr3_generic 100
+had_quant_act_i8g "M <= 2048" 2048 had_quant_act_i8g_bc libr3d-bc 50
+had_quant_act_i8g "M <= 16" 16 had_quant_act_i8g_bc libr3d-bc 50
+had_quant_act_i8g "M <= 2048" 2048 had_quant_act_i8g_bc libr3d-bc 50
+had_quant_act_i8g "M <= 16" 16 had_quant_act_i8g_bc libr3d-bc 50
+hc_enter "M <= 2048" 2048 hc_enter_bf16 libr3 50
+hc_read "M <= 2048" 2048 hc_read_e4m3 libr3 50
+hc_read "M <= 2048" 2048 hc_read_e4m3_bc libr3d-bc 50
+hc_write "M <= 2048" 2048 hc_write_bf16 libr3 50
+hc_write_read "M <= 16" 16 hc_write_read_e4m3 libr3 50
+kv_store "M <= 16" 16 kv_store_i8 libr3_generic 100
+kv_store "M <= 2048" 2048 kv_store_i8 libr3_generic 100
+kv_store "M <= 2048" 2048 kv_store_i8 libr3_generic 100
+layernorm "M <= 16384" 16384 layernorm_bf16 libr3_generic 100
+logit_rerank "M <= 12" 12 logit_rerank_i8 libr3_generic 100
+logits_gemm "M <= 16" 16 logits_gemm_i8_bc libr3d-bc 50
+moe_gather "M <= 2048" 2048 moe_gather_bf16_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_gemm_q "M <= 2048" 2048 moe_gemm_iqr_bc libr3d-bc 50
+moe_scatter "M <= 2048" 2048 moe_scatter_i32_bc libr3d-bc 50
+ngram_hint "M <= 4" 4 ngram_hint_i32 libr3_generic 100
+ngram_hint "M <= 4" 4 ngram_hint_i32 libr3_generic 100
+ngram_ids "M <= 2048" 2048 ngram_ids_i32 libr3_generic 100
+ple_conv "M <= 2048" 2048 ple_conv_bf16 libr3_generic 100
+ple_gate "M <= 2048" 2048 ple_gate_bf16 libr3_generic 100
+pool_rows "M <= 2048" 2048 pool_rows_bf16 libr3_generic 100
+prefetch "any shape" 9223372036854775807 prefetch_bc libr3d-bc 50
+prefetch "any shape" 9223372036854775807 prefetch_bc libr3d-bc 50
+prefetch "any shape" 9223372036854775807 prefetch_bc libr3d-bc 50
+prefetch "any shape" 9223372036854775807 prefetch_bc libr3d-bc 50
+qk_norm_rope_gate "M <= 64" 64 qk_norm_rope_gate libr3_generic 100
+qk_norm_rope_gate "M <= 64" 64 qk_norm_rope_gate libr3_generic 100
+qk_norm_rope_gate_kv_store "M <= 64" 64 qk_norm_rope_gate_kv_store_i8 libr3_generic 100
+qkv_norm_rope_kv_store "M <= 2048" 2048 qkv_norm_rope_kv_store_i8 libr3_generic 100
+qkv_norm_rope_kv_store "M <= 16" 16 qkv_norm_rope_kv_store_i8 libr3_generic 100
+qsa_block_key "M <= 516" 516 qsa_block_key_bf16 libr3_generic 100
+qsa_score "M <= 2048" 2048 qsa_score_bf16_bc libr3d-bc 50
+qsa_select "M <= 2048" 2048 qsa_select_i32 libr3_generic 100
+qsa_tail_store "M <= 2048" 2048 qsa_tail_store_bf16 libr3_generic 100
+qsa_work "M <= 2048" 2048 qsa_work_bf16 libr3_generic 100
+quant_act_i8 "M <= 12" 12 quant_act_i8 libr3_generic 100
+rmsnorm "M <= 256" 256 rmsnorm_bf16 libr3_generic 100
+rmsnorm "M <= 32" 32 rmsnorm_bf16 libr3_generic 100
+rmsnorm "M <= 4096" 4096 rmsnorm_bf16 libr3_generic 100
+rmsnorm "M <= 2048" 2048 rmsnorm_bf16 libr3_generic 100
+rmsnorm "M <= 16" 16 rmsnorm_bf16 libr3_generic 100
+rmsnorm "M <= 2048" 2048 rmsnorm_bf16 libr3_generic 100
+rmsnorm "M <= 16384" 16384 rmsnorm_bf16 libr3_generic 100
+rmsnorm "M <= 2048" 2048 rmsnorm_bf16 libr3_generic 100
+rope "M <= 16" 16 rope_bf16 libr3_generic 100
+rope "M <= 16" 16 rope_bf16 libr3_generic 100
+rope "M <= 2048" 2048 rope_bf16 libr3_generic 100
+rope "M <= 2048" 2048 rope_bf16 libr3_generic 100
+rope "M <= 2048" 2048 rope_bf16 libr3_generic 100
+rope "M <= 2048" 2048 rope_bf16 libr3_generic 100
+rope "M <= 16384" 16384 rope_bf16 libr3_generic 100
+rope_table "M <= 64" 64 rope_table_f32 libr3_generic 100
+router_gemm_topk_scatter "M <= 64" 64 router_gemm_topk_scatter_bf16_bc libr3d-bc 50
+router_topk "M <= 2048" 2048 router_topk_bf16 libr3_generic 100
+router_topk_scatter "M <= 128" 128 router_topk_scatter_bf16 libr3_generic 100
+row_topk "M <= 12" 12 rowtopk_bf16 libr3_generic 100
+row_topk_merge "M <= 12" 12 rowtopk_merge libr3_generic 100
+sample_argmax "M <= 16" 16 sample_argmax_f32 libr3_generic 100
+sample_dry "M <= 16" 16 sample_dry_f32 libr3_generic 100
+sample_logprobs "M <= 16" 16 sample_logprobs_f32 libr3_generic 100
+sample_mask "M <= 16" 16 sample_mask_f32 libr3_generic 100
+sample_merge_topk "M <= 16" 16 sample_merge_topk_f32 libr3_generic 100
+sample_minp "M <= 16" 16 sample_minp_f32 libr3_generic 100
+sample_ngram_ban "M <= 16" 16 sample_ngram_ban_f32 libr3_generic 100
+sample_penalties "M <= 16" 16 sample_penalties_f32 libr3_generic 100
+sample_pick "M <= 16" 16 sample_pick_f32 libr3_generic 100
+sample_temp "M <= 16" 16 sample_temp_f32 libr3_generic 100
+sample_temp "M <= 16" 16 sample_temp_f32 libr3_generic 100
+sample_topk "M <= 16" 16 sample_topk_f32 libr3_generic 100
+sample_topp "M <= 16" 16 sample_topp_f32 libr3_generic 100
+sample_typical "M <= 16" 16 sample_typical_f32 libr3_generic 100
+sample_xtc "M <= 16" 16 sample_xtc_f32 libr3_generic 100
+scatter_rows "M <= 2048" 2048 scatter_rows_bf16 libr3_generic 100
+silu_mul "M <= 16" 16 silu_mul_bf16 libr3_generic 100
