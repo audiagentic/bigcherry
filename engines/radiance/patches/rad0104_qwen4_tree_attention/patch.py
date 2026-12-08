@@ -17,19 +17,17 @@ BEFORE = """            lay.attn.ar_out_take = lay.hc_mix.ar_take();
 AFTER = """            lay.attn.ar_out_take = lay.hc_mix.ar_take();
             /* BC_ENG12_ATTN_DECLARE: diagnostic declaration only, not tree admission.
              * Keep the real cache geometry and ordinary store; QSA is not parent-aware. */
-            const char* tree_decl = std::getenv("BC_QWEN4_TREE_ATTN_DECLARE");
-            const bool tree_attn = tree_decl && !std::strcmp(tree_decl, "1");
-            if (tree_attn && (m.qsaw.qk || g.attn_zero || g.max_spec <= 0 ||
+            if ((m.qsaw.qk || g.attn_zero || g.max_spec <= 0 ||
                               (!g.kv_dtype || (std::strcmp(g.kv_dtype, "bf16") &&
                               std::strcmp(g.kv_dtype, "i8"))))) {
                 fprintf(stderr, "radiance: Qwen4 tree attention declaration requires dense "
                                 "resident native KV, nonzero attention and speculation\\n");
                 return RAD_E_UNSUPPORTED;
             }
-            lay.attn.tree = tree_attn;
+            lay.attn.tree = true;
             RAD_ARCH_TRY(lay.attn.declare(b, nm, g, (int)l, m.kv_full, m.n_rot, aw, as,
                                           false, false, kArNone, lay.hc_mix.op_ar_write != 0));
-            if (tree_attn && !lay.attn.op_attn_tree) {
+            if (!lay.attn.op_attn_tree) {
                 fprintf(stderr, "radiance: Qwen4 tree attention: no row serves native cache geometry\\n");
                 return RAD_E_UNSUPPORTED;
             }
@@ -49,26 +47,12 @@ TEST_ANCHOR = """TEST(qwen4exp_pass_key_reuses_only_proven_uniform_prefill_grids
 """
 TEST_CODE = """/* BC_ENG12_ATTN_RECORD_TEST: real Qwen4 declaration and shared attention issue path. */
 TEST(qwen4exp_eng12_tree_attention_declaration_and_store) {
-    struct RestoreEnv {
-        const char* old = std::getenv("BC_QWEN4_TREE_ATTN_DECLARE");
-        std::string saved = old ? old : "";
-        bool present = old != nullptr;
-        ~RestoreEnv() {
-            if (present) ::setenv("BC_QWEN4_TREE_ATTN_DECLARE", saved.c_str(), 1);
-            else ::unsetenv("BC_QWEN4_TREE_ATTN_DECLARE");
-        }
-    } restore;
     RadModelMeta meta = qwen4exp_meta();
     std::vector<const char*> vals(q4_vals, q4_vals + sizeof(q4_vals)/sizeof(q4_vals[0]));
     for (size_t i = 0; i < vals.size(); ++i)
         if (!std::strcmp(q4_keys[i], "indexer_n_heads")) vals[i] = "0";
     meta.kv_val = vals.data();
     RadBuildCtx build = qwen4exp_ctx(0, 1);
-    ::unsetenv("BC_QWEN4_TREE_ATTN_DECLARE");
-    RadBuilder baseline;
-    REQUIRE_EQ(qwen4exp_fp8::declare(&baseline, &meta, &build), RAD_OK);
-    for (const auto& op : baseline.ops) CHECK(op.op != "attn_paged_tree");
-    ::setenv("BC_QWEN4_TREE_ATTN_DECLARE", "1", 1);
     RadBuilder missing;
     missing.undeclared.insert("attn_paged_tree");
     CHECK_EQ(qwen4exp_fp8::declare(&missing, &meta, &build), RAD_E_UNSUPPORTED);
