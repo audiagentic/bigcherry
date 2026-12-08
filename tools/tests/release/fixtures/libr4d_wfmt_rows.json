@@ -163,6 +163,51 @@
    "tune_valid": "0",
    "unrelayout": "0"
   },
+  "had_quant_act_fp8": {
+   "capabilities": "0",
+   "computes": "128-wide Hadamard followed by symmetric E4M3 quantisation",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "count_matches_array": true,
+   "domain": "RAD_DOMAIN_DEVICE",
+   "dtypes": "bf16 input, row-major E4M3 codes and f32 scales",
+   "family": "quant",
+   "fini": "0",
+   "init": "0",
+   "launch": "r4d_rad_had_quant_act_fp8",
+   "layout": "0",
+   "n_constraints": "3",
+   "n_tunables": "0",
+   "name": "had_quant_act_fp8",
+   "op": "had_quant_act_fp8",
+   "opd_shape": "r4d_shape_quant_act_fp8",
+   "priority": "R4D_PRIO_ONLY",
+   "relayout": "0",
+   "replaces": "0",
+   "scratch": "0",
+   "shape": "n a multiple of 128, group 128",
+   "tunables": "0",
+   "tune_valid": "0",
+   "unrelayout": "0"
+  },
   "quant_act_fp8": {
    "capabilities": "0",
    "computes": "per-(row, 128-column) symmetric E4M3 quantisation of a bf16 activation",

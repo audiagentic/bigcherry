@@ -1,7 +1,7 @@
 // The rows the S13 graph audit found a shipped configuration selecting that libr3d-bc did not register (RCS29; docs/evidence/2026-12-08-rcs29-wfmt-rows): the MXFP4
-// GEMM rows gemv, decode and tiled (units r4d_gemm_mxfp4a8_*, with libr3's native gfx11 loops), the E4M3 activation quantiser (unit r4d_quant_act_fp8) and
+// GEMM rows gemv, decode and tiled (units r4d_gemm_mxfp4a8_*, with libr3's native gfx11 loops), the E4M3 activation quantisers, plain and Hadamard-rotated (unit r4d_quant_act_fp8), and
 // rmsnorm_had_quant_i8g (unit r4d_fused_quant). Priority, hooks and tunables are libr4d's. Constraints are libr4d's except the decode row's, which ends at 16 rows as
-// libr3's does on gfx11 (RAD47, libr3/rewrites.txt). concurrent 1 (none is stateful); chain 2 for the two quantisers. test_wfmt_rows_in_libr3d_bc.py compares this table.
+// libr3's does on gfx11 (RAD47, libr3/rewrites.txt). concurrent 1 (none is stateful); chain as libr4d's (the plain quantiser and rmsnorm_had_quant_i8g 2, the rotated one 0). The rotated quantiser's scales do NOT fold in the 1/sqrt(128) of the unnormalised transform: the stored weight scale carries it (r4d_quant_act_fp8.hip). test_wfmt_rows_in_libr3d_bc.py compares this table.
 #include "rad_abi.h"
 #include "r4d_plugin.h"
 #include "mxfp4_tunables.h"
@@ -19,6 +19,9 @@ const RadConstraint k_gemm_mxfp4a8_tiled[] = {
 };
 const RadConstraint k_quant_act_fp8[] = {
     RAD_CDIV("n", 4), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
+};
+const RadConstraint k_had_quant_act_fp8[] = {
+    RAD_CDIV("n", R4D_I8_GROUP), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
 };
 const RadConstraint k_rmsnorm_had_quant_i8g[] = {
     RAD_CDIV("n", R4D_I8_GROUP), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
@@ -55,6 +58,11 @@ const RadKernelInfo kRows[] = {
      "bf16 in, int8 out with an f32 scale per (row, 128 columns) and an optional bf16 out that receives the UNROTATED norm output; the codes are taken over the rotated BF16-ROUNDED norm output, byte-identical to rmsnorm + had_quant_act_i8g",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_rmsnorm_had_quant_i8g, (int)(sizeof(k_rmsnorm_had_quant_i8g) / sizeof(k_rmsnorm_had_quant_i8g[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_rmsnorm_had_quant_i8g, nullptr, nullptr, nullptr, r4d_shape_rmsnorm_had_quant_i8g, nullptr, nullptr, 0},
+    {"had_quant_act_fp8_bc", "had_quant_act_fp8", "quant",
+     "128-wide Hadamard followed by symmetric E4M3 quantisation",
+     "n a multiple of 128, group 128", "bf16 input, row-major E4M3 codes and f32 scales",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_had_quant_act_fp8, (int)(sizeof(k_had_quant_act_fp8) / sizeof(k_had_quant_act_fp8[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     r4d_rad_had_quant_act_fp8, nullptr, nullptr, nullptr, r4d_shape_quant_act_fp8, nullptr, nullptr, 0},
 };
 
 }  // namespace

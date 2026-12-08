@@ -27,7 +27,7 @@ except ImportError:  # run as a script (--refresh)
 RAD = paths.REPO_ROOT / "engines" / "radiance"
 BC, R3 = RAD / "components" / "libr3d-bc", RAD / "components" / "libr3"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_wfmt_rows.json"
-ROWS = ["gemm_mxfp4a8_decode", "gemm_mxfp4a8_gemv", "gemm_mxfp4a8_tiled", "quant_act_fp8", "rmsnorm_had_quant_i8g"]
+ROWS = ["gemm_mxfp4a8_decode", "gemm_mxfp4a8_gemv", "gemm_mxfp4a8_tiled", "quant_act_fp8", "rmsnorm_had_quant_i8g", "had_quant_act_fp8"]
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
 UNITS = ["r4d_gemm_mxfp4a8_decode", "r4d_gemm_mxfp4a8_gemv", "r4d_gemm_mxfp4a8_tiled"]
 CHAINED = ["quant_act_fp8", "rmsnorm_had_quant_i8g"]
