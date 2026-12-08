@@ -13,6 +13,7 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="new directory")
+    parser.add_argument("--model", required=True, help="Model path relative to the model root")
     parser.add_argument("--heat", type=Path, required=True, help="Qwen4 model's measured heat seed")
     parser.add_argument("--split", required=True, help="native expert counts in rank order")
     parser.add_argument("--host-pool-mib", type=int, required=True)
@@ -54,7 +55,7 @@ server:
   kernels: libbciqr,libr3d-bc,libr3,libr3moe,libref
 models:
   qwen4:
-    model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad
+    model: {json.dumps(args.model)}
     tp: 2
     tp-wire: exact
     max-model-len: {args.context}
@@ -77,6 +78,7 @@ models:
             (args.output / f"{name}.yaml").write_text(text, encoding="utf-8")
     receipt = {
         "experiment": "qwen4-whole-expert",
+        "model": args.model,
         "heat": str(heat),
         "heat_sha256": hashlib.sha256(heat.read_bytes()).hexdigest(),
         "expert_split": split,

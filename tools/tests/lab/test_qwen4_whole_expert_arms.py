@@ -17,7 +17,7 @@ def check_matched_arms(tmp_path):
     out = tmp_path / "arms"
     subprocess.run(
         [sys.executable, "-B", str(SCRIPT), "--output", str(out),
-         "--heat", str(heat), "--split", "128,128", "--host-pool-mib", "45056",
+         "--model", "fixture.rad", "--heat", str(heat), "--split", "128,128", "--host-pool-mib", "45056",
          "--helper-budget-mib", "1024"],
         check=True,
     )
@@ -37,6 +37,8 @@ def check_matched_arms(tmp_path):
         assert "host-pool-mib: 45056" in arm
     receipt = json.loads((out / "arms.json").read_text())
     assert receipt["heat_sha256"] == hashlib.sha256(heat.read_bytes()).hexdigest()
+    assert receipt["model"] == "fixture.rad"
+    assert all('model: "fixture.rad"' in arm for arm in arms.values())
     assert receipt["expert_split"] == "128,128"
     assert receipt["helper_budget_mib"] == 1024
 
