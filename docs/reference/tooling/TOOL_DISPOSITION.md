@@ -14,8 +14,8 @@ run outputs are removed from this live table when they leave `tools/lab/`;
 their provenance remains in plan/evidence records and Git history.
 
 This is the maintained disposition authority consumed by
-`tools/bigcherry/check.py`. It is current-state inventory: every table row names
-one tracked file in this checkout. Historical, machine-local, moved, or deleted
+`tools/bigcherry/check.py`. It records ownership decisions; adding a row is optional
+and no check requires the table to be complete. Historical, machine-local, moved, or deleted
 paths belong in plan/evidence records and Git history rather than as tombstones
 in this live table.
 

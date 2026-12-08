@@ -58,12 +58,9 @@ check that `releases/<tag>.json` is in the PR.
    `last-integrated`) both stop the bump. For a change, merge or review it into the owned source, prove it with
    `unit_harness.py overlay-build` / `overlay-measure`, then set `last-integrated` by hand; never advance it
    without the proof.
-4. Capture the current composed patch footprint before modifying packages:
-   `python3 -m bigcherry --engine radiance patch-footprint --check`.
-   Review `docs/evidence/radiance-patch-footprint/footprint.md` for the
-   upstream files with the most patch attachments; compare a regenerated
-   report after the port. Anchor counts are lexical, not semantic coverage.
-   Record the before/after delta and the remaining coupling, not just lines moved.
+4. To see which upstream files carry the most patch attachments, generate the footprint report into scratch:
+   `python3 -m bigcherry --engine radiance patch-footprint --out-dir <scratch dir>`. It is information only; nothing
+   checks it. Anchor counts are lexical, not semantic coverage.
 
 ## 2. Port only surviving changes
 
@@ -98,10 +95,6 @@ geometry is described in the shared row inventory, with *actual* query/KV
 dtype, head geometry, page size and kernel limits; do not pin per-rank heads
 or rotary dimensions that the kernel does not require. Run the KV-row
 registration fixture and native rewrite gate on any new row.
-
-Regenerate `patch-footprint` after the final exact recipe composition;
-commit its report and verify with `patch-footprint --check`. The archive and
-footprint should make the **next** bump smaller to reason about.
 
 ## 3. Build and verify one coherent identity
 

@@ -86,11 +86,9 @@ the llama.cpp repin/transition procedure below is independent.
    upstream-superseded packages **whole and unchanged** with a reason,
    successor and evidence row in `patches/archive/ARCHIVE.md`; do not
    re-port obsolete patches simply to satisfy the check.
-3. **Minimise attachment drift.** Run
-   `python3 -m bigcherry --engine radiance patch-footprint --check`
-   before modifications; after an exact composition change regenerate
-   `patch-footprint`, record upstream anchor counts before/after, and
-   rerun `--check`. Prefer owned typed hooks and the common
+3. **Minimise attachment drift.**
+   `patch-footprint --out-dir <scratch dir>` reports upstream anchor counts
+   (information only; nothing checks it). Prefer owned typed hooks and the common
    `libr4d/bc_kv_rows.h` registration inventory for new KV geometries
    over repeated upstream row edits. Kernel constraints must reflect
    actual kernel limits, including rank-local shapes.

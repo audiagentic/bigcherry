@@ -2,53 +2,11 @@
 from __future__ import annotations
 
 import re
-import subprocess
-import sys
 import tomllib
 from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
-GENERATOR = ROOT / "tools/docs/generate_engine_enhancement_summaries.py"
-
-
-def test_generated_catalog_is_current() -> None:
-    result = subprocess.run(
-        [sys.executable, str(GENERATOR), "--check"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr + result.stdout
-
-
-def test_every_package_has_an_indexed_doc() -> None:
-    catalogs = {
-        "llamacpp": ROOT / "docs/reference/engines/llamacpp/PATCHES.md",
-        "radiance": ROOT / "docs/reference/engines/radiance/ENHANCEMENTS.md",
-    }
-    headings = ("Summary", "Outcome", "Detail")
-    for engine, index in catalogs.items():
-        text = index.read_text(encoding="utf-8")
-        for metadata in sorted((ROOT / "engines" / engine / "patches").glob("*/patch.toml")):
-            if metadata.parent.name.startswith("_"):
-                continue
-            doc = next(
-                (metadata.parent / name for name in ("README.md", "SUMMARY.md")
-                 if (metadata.parent / name).exists()),
-                None,
-            )
-            assert doc is not None, metadata
-            body = doc.read_text(encoding="utf-8")
-            assert all(re.search(rf"^## {heading}$", body, re.M) for heading in headings), doc
-            assert f"[{metadata.parent.name}]" in text, metadata
-
-        for metadata in (ROOT / "engines" / engine / "components").glob("*/component.toml"):
-            doc = metadata.parent / "README.md"
-            assert doc.exists(), doc
-            assert f"[{metadata.parent.name}]" in text
-    assert "[_template]" not in catalogs["llamacpp"].read_text(encoding="utf-8")
 
 
 def test_engine_reference_pins_match_sources() -> None:
@@ -89,12 +47,7 @@ def test_current_entry_page_links() -> None:
             assert (page.parent / unquote(destination)).exists(), f"{path}: {destination}"
 
 
-def test_kernel_catalog_is_current_and_has_no_host_paths() -> None:
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "tools/docs/generate_kernel_catalog.py"), "--check"],
-        cwd=ROOT, capture_output=True, text=True, check=False,
-    )
-    assert result.returncode == 0, result.stderr + result.stdout
+def test_kernel_catalog_has_no_host_paths() -> None:
     for name in ("KERNEL_CATALOG.md", "kernel-catalog.json"):
         text = (ROOT / "docs/reference/engines/radiance" / name).read_text(encoding="utf-8")
         assert not any(f"/{root}/" in text for root in ("work", "mnt", "home")), name

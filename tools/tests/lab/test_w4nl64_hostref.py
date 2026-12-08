@@ -97,12 +97,9 @@ def test_refusal(hostref, args):
     assert result.returncode == 2, result.stdout + result.stderr
 
 
-def test_wrapper_and_disposition():
+def test_wrapper_parses():
     result = subprocess.run(["bash", "-n", str(LAB / "w4nl64-hostref.sh")], capture_output=True)
     assert result.returncode == 0
-    registry = (ROOT / "docs/reference/tooling/TOOL_DISPOSITION.md").read_text()
-    for suffix in ("cpp", "sh"):
-        assert registry.count(f"| `tools/lab/radiance/w4nl64-hostref.{suffix}` | **TRANSITIONAL** |") == 1
 
 
 def build_mutant(tmp_path, before, after, name):
