@@ -55,9 +55,10 @@ EXPECTED_ROWS = frozenset({
     "attn_vit_h72_bf16_bc", "quant_act_i8g_bc", "had_quant_act_i8g_bc", "had_quant_act_iq8r_bc",
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
     "gate_had_quant_i8g_bc", "gate_had_quant_iq8r_bc", "gate_quant_fp8_bc", "gated_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
+    "hc_enter_bf16_bc", "hc_write_bf16_bc", "mtp_enter_e4m3_bc", "hc_read_bf16_bc", "hc_write_read_e4m3_bc", "hc_read_e4m3_general_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_scatter_i32_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
 })
-NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
+NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc", "hc_read_e4m3_general_bc"}
 CALLBACKS = ("tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces")
 
 

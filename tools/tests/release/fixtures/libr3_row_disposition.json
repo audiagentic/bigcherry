@@ -9,10 +9,6 @@
    "class": "-",
    "reason": "planned: dense bf16 GEMMs, gdn, qsa_score, prefetch rows a graphed config selects"
   },
-  "S12": {
-   "class": "-",
-   "reason": "planned: hc family rows a graphed config selects (decision pending: one TU with the register cap, or two)"
-  },
   "attn-paged-unselected": {
    "class": "likely-reuse",
    "reason": "paged attention decode/prefill rows for head dims, GQA factors, KV forms or tree/ahead/sink/anchor/rel variants that no graph of Qwen4, 27B or Flash-Next selects"
@@ -1977,28 +1973,28 @@
    "moved"
   ],
   "hc_enter_bf16": [
-   "planned",
-   "S12"
+   "moved",
+   "moved"
   ],
   "hc_project_bf16": [
    "dropped",
    "deepseek-rows"
   ],
   "hc_read_bf16": [
-   "planned",
-   "S12"
+   "moved",
+   "moved"
   ],
   "hc_read_e4m3": [
    "moved",
    "moved"
   ],
   "hc_write_bf16": [
-   "planned",
-   "S12"
+   "moved",
+   "moved"
   ],
   "hc_write_read_e4m3": [
-   "planned",
-   "S12"
+   "moved",
+   "moved"
   ],
   "hca_attn_bf16": [
    "dropped",
@@ -2265,8 +2261,8 @@
    "deepseek-rows"
   ],
   "mtp_enter_e4m3": [
-   "planned",
-   "S12"
+   "moved",
+   "moved"
   ],
   "plane_copy_bf16": [
    "dropped",
