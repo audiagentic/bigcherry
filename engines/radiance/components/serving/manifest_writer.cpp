@@ -2,6 +2,7 @@
 #include "admission.h"
 #include "v2/p1_live_room.h"
 #include "data_files.h"
+#include "moe_remote_shm.h"
 
 #include "calibration.h"
 #include "experts.h"
@@ -81,7 +82,7 @@ Json helper_common(const Json& values) {
         const Json& value = row.at("value");
         Json v;
         if (value.is_boolean() || value.is_number_integer() || value.is_string()) v = value;
-        else if (value.is_array() && value.empty()) v = Json::array();
+        else if (value.is_array() && (value.empty() || leaf == "lanes/small_lanes")) v = value;
         else fail("helper_profile.yaml: leaf " + leaf + " has a value of no supported kind");
         // A row naming a resolver key takes the resolved value (layout, site file or --set), not the table's default.
         if (row.contains("from")) {
@@ -91,6 +92,25 @@ Json helper_common(const Json& values) {
             if (key.size() != 2 || !values.contains(key[0]) || !values.at(key[0]).contains(key[1]))
                 fail("helper_profile.yaml: leaf " + leaf + " names resolver key " + from + " which is not resolved");
             v = values.at(key[0]).at(key[1]);
+        }
+        // This list is also consumed by the footprint planner before the manifest is
+        // decoded. Validate it before any uint32_t conversion or class truncation.
+        if (leaf == "lanes/small_lanes") {
+            using namespace r3::moe_shm;
+            if (!v.is_array() || v.size() > kSmallClasses)
+                fail("helper_profile.yaml: leaf " + leaf + " must be an array of at most " +
+                     std::to_string(kSmallClasses) + " row thresholds");
+            uint64_t previous = 0;
+            for (const auto& item : v) {
+                if (!item.is_number_integer())
+                    fail("helper_profile.yaml: leaf " + leaf + " requires integer row thresholds");
+                const uint64_t rows = item.get<uint64_t>();
+                if (rows <= previous || rows > kMaxRows ||
+                    rows > values.at("handoff").at("max_rows").get<uint64_t>())
+                    fail("helper_profile.yaml: leaf " + leaf +
+                         " requires positive, strictly ascending row thresholds within handoff.max_rows");
+                previous = rows;
+            }
         }
         out[path[0]][path[1]] = std::move(v);
     }

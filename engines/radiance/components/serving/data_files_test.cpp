@@ -1,5 +1,6 @@
 // The release's data files and this host's overrides of them (RSC24 gate A).
 #include "data_files.h"
+#include "manifest_writer.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -44,6 +45,28 @@ int main() {
     expect(bc::serving::data_file_path("archs.yaml") == root / "host/archs.yaml", "the path reported is the host's");
     write(root / "host/broken.yaml", "a: 1\na: 2\n");
     expect(refused("broken.yaml", (root / "host/broken.yaml").string().c_str()), "a malformed override names the host's file");
+    // Exercise the real helper profile writer, including the host override path.
+    const nlohmann::json values = {{"handoff", {{"max_rows", 32}}}};
+    const auto profile = [&](const std::string& value) {
+        write(root / "host/helper_profile.yaml",
+              "row:\n  - leaf: lanes/small_lanes\n    value: " + value + "\n");
+        bc::serving::set_host_data_dir(root / "host");
+        return bc::serving::helper_common_settings(values).at("lanes").at("small_lanes");
+    };
+    expect(profile("[]") == nlohmann::json::array(), "empty list preserves the fallback");
+    expect(profile("[16]") == nlohmann::json::array({16}), "single explicit class");
+    expect(profile("[4, 16]") == nlohmann::json::array({4, 16}), "multiple classes survive YAML");
+    expect(profile("[1, 4, 16, 32]") == nlohmann::json::array({1, 4, 16, 32}), "four classes");
+    for (const std::string invalid : {"4", "[0, 16]", "[-1, 16]", "[16, 4]", "[4, 4]",
+                                      "[1, 2, 4, 8, 16]", "[4, 33]", "[4, 4294967297]",
+                                      "[4, true]", "[4, 1.5]", "[4, '16']", "[[4], 16]"}) {
+        bool rejected = false;
+        try { (void)profile(invalid); }
+        catch (const std::runtime_error& e) {
+            rejected = std::string(e.what()).find("lanes/small_lanes") != std::string::npos;
+        }
+        expect(rejected, ("invalid lane profile rejected: " + invalid).c_str());
+    }
     fs::remove_all(root);
     return 0;
 }

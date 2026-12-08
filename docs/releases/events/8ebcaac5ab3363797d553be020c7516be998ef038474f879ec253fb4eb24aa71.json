@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261208_010522_fix-admission-of-multiple-remo_7266",
+  "files": [
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/data_files_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Accept nonempty helper_profile lanes/small_lanes arrays and validate positive, strictly ascending thresholds, protocol class limit and transport row limit before footprint conversion. Regression tests cover valid and invalid lists; private pinned owner startup admitted M4 and M16 lanes with unchanged expert ownership.",
+  "timestamp-utc": "2026-12-08T01:05:22.687658Z",
+  "user-summary-candidate": "Fix admission of multiple remote expert helper row classes."
+}
