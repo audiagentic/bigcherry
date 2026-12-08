@@ -1,0 +1,23 @@
+{
+  "build_succeeded": true,
+  "candidate_runs": [
+    {
+      "composition": "scratch hybrid with prior managed helper and kernels",
+      "result": "engine exited during health gate; no throughput"
+    },
+    {
+      "composition": "complete managed candidate build",
+      "result": "missing baseline libr3; 80 reference-only ops refused during startup"
+    },
+    {
+      "composition": "scratch complete candidate plus prior libr3 library",
+      "result": "failed Paris start canary; incorrect repeated output; no throughput"
+    }
+  ],
+  "decode_gap_ms_step": 1.6715,
+  "experiment": "qwen4-native-prequeue-graph-prune",
+  "per_op_profile_available": false,
+  "qualified_ab": false,
+  "schema": 1,
+  "static_layer_gate": "5 of 40 remote layers; 20 mailbox graph selections"
+}
