@@ -1,0 +1,273 @@
+{
+ "rows": {
+  "router_gemm_topk_scatter_bf16": {
+   "name": "router_gemm_topk_scatter_bf16",
+   "op": "router_gemm_topk_scatter",
+   "family": "moe",
+   "computes": "the router GEMM, its top-k and the stable counting sort in one launch -- the last workgroup of the GEMM ranks -- and optionally the shared expert's one-column gate beside it",
+   "shape": "M <= 64 and M*top_k <= 1024; n_expert <= 512, top_k <= min(n_expert, 32); K a multiple of 16 times the split the bf16 skinny GEMM's law picks",
+   "dtypes": "bf16 activation and weights, fp32 accumulate; bf16 logits, gate and weights, i32 ids, sorted slots, offsets and counts out",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "M",
+     "RAD_C_LE",
+     "64",
+     "0"
+    ],
+    [
+     "K",
+     "RAD_C_DIV",
+     "16",
+     "0"
+    ],
+    [
+     "n_expert",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n_expert",
+     "RAD_C_LE",
+     "512",
+     "0"
+    ],
+    [
+     "top_k",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "top_k",
+     "RAD_C_LE",
+     "32",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "8",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "r4d_rad_router_gemm_topk_scatter_init",
+   "fini": "r4d_rad_router_gemm_topk_scatter_fini",
+   "launch": "r4d_rad_router_gemm_topk_scatter",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_router_gemm_topk_scatter",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "moe_scatter_i32": {
+   "name": "moe_scatter_i32",
+   "op": "moe_scatter",
+   "family": "moe",
+   "computes": "a stable counting sort of the routing slots by expert, with the offsets and the histogram",
+   "shape": "n_expert <= 256; one launch at M*top_k <= 1024 and four above it, and the four exist to keep the sort stable without an atomic deciding the order",
+   "dtypes": "i32 throughout",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n_expert",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n_expert",
+     "RAD_C_LE",
+     "512",
+     "0"
+    ],
+    [
+     "top_k",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ]
+   ],
+   "n_constraints": "4",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_moe_scatter",
+   "scratch": "r4d_rad_moe_scatter_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_moe_scatter",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "moe_gemm_bf16": {
+   "name": "moe_gemm_bf16",
+   "op": "moe_gemm",
+   "family": "moe",
+   "computes": "the grouped GEMM with unquantised experts: one run of expert-sorted rows a block, bf16 WMMA over an LDS-staged 64-deep K pass with the next one prefetched in registers",
+   "shape": "N a multiple of 64, K a multiple of 64; the 16-row decode tiles and the 32-row run-aligned prefill tiles of moe_gemm_q, by the same rule",
+   "dtypes": "bf16 activation, bf16 weight as the checkpoint stores it ([N, K] row-major, no layout hook), f32 accumulate over the whole of K, bf16 out rounded to nearest-even",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "N",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "K",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "n_expert",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n_expert",
+     "RAD_C_LE",
+     "65536",
+     "0"
+    ],
+    [
+     "top_k",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_moe_gemm_bf16",
+   "scratch": "r4d_rad_moe_gemm_bf16_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "moe_gather_bf16": {
+   "name": "moe_gather_bf16",
+   "op": "moe_gather",
+   "family": "moe",
+   "computes": "the weighted scatter back to token order, summing a token's slots in ascending slot order",
+   "shape": "any M and n; the inverse permutation is built in scratch rather than searched",
+   "dtypes": "bf16 in and out",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "top_k",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "4",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_moe_gather",
+   "scratch": "r4d_rad_moe_gather_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_moe_gather",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  }
+ },
+ "priority_values": {
+  "R4D_PRIO_ONLY": 50
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "chained": [
+  "router_gemm_topk_scatter_bf16",
+  "moe_gemm_bf16",
+  "moe_gather_bf16"
+ ]
+}
