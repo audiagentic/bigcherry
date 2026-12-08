@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.54.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.54.1...bc-platform-2.54.2) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** prune remote MoE operators from local-only layers; restore Qwen4's int8 MoE rows ([#2511](https://github.com/audiagentic/bigcherry/issues/2511)) ([8ea046e](https://github.com/audiagentic/bigcherry/commit/8ea046e104978d11e62a9fd38bb10dd8450570b4))
+
 ## [2.54.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.54.0...bc-platform-2.54.1) (2026-12-08)
 
 
