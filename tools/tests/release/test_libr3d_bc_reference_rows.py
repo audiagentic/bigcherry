@@ -36,7 +36,7 @@ DEVIATIONS = {
 EXPECTED_ROWS = frozenset({
     "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_multi_m16_bc", "gemm_i8a8_tiled_bc",
     "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc", "gemm_i8a8_rb8_tiled_bc", "gemm_i8a8_rb32_tiled_bc", "gemm_fp8a8_nt_m16_bc", "gemm_fp8a8_tiled_bc",
-    "moe_gemm_iqr_bc", "moe_gemm_iqr_mod4_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8i8_mod4_bc", "attn_prefill_h256_gqa6_i8_bc", "attn_prefill_h256_gqa6_fp8kv_bc",
+    "moe_gemm_iqr_bc", "moe_gemm_iqr_mod4_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8i8_mod4_bc", "moe_gemm_w4a8_bc", "gated_had_quant_fp8_bc", "attn_prefill_h256_gqa6_i8_bc", "attn_prefill_h256_gqa6_fp8kv_bc",
     "attn_prefill_h256_gqa6_fp8_qk8_bc", "attn_prefill_h256_gqa6_fp8_pv8_bc", "attn_prefill_h256_gqa6_fp8_qk8pv8_bc", "attn_prefill_h256_gqa6_fp8v4_qk8_bc",
     "attn_prefill_h256_gqa6_fp8v4_pv8_bc", "attn_prefill_h256_gqa6_fp8v4_qk8pv8_bc", "attn_prefill_h256_gqa6_k6v4_qk8_bc", "attn_prefill_h256_gqa6_k6v4_pv8_bc",
     "attn_prefill_h256_gqa6_k6v4_qk8pv8_bc", "attn_prefill_h256_gqa6_bf16kv_bc", "attn_prefill_h256_gqa8_bs4_bf16kv_bc", "attn_decode_h256_gqa8_bs4_bf16kv_bc",

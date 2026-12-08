@@ -37,12 +37,12 @@ code is byte-identical to libr3's build of the same unit.
 four run-map helpers that libr4d defines inside its MoE unit `r4d_moe.hip`, which is built here too (`units/moe.hip`).
 
 `moe_gemm_w4a8i8_bc` / `moe_gemm_w4a8i8_mod4_bc` (`moe_w4i8_rows.cpp`) are the int8-activation rows of that unit (dtype `w4nl64a8i8h` is what
-Flash-Next's routed experts use). The unit is libr4d's text plus ONE block of libr3's rewrite (`native/r4d_moe.hip.rw`): the allocation extent of the
-activation tile in shared memory, sized for halves (`bcg_moe_act_extent_row`) in every instantiation. Addressing is not touched, so the tile's contents
-are the same; the larger extent moves the later shared arrays and the kernel's register allocation, and removing it makes Flash-Next's gate_up
-projections 1.8 to 2.5 percent slower (`docs/evidence/2026-12-07-rcs29-moe-w4i8-ab`). With the block, every int8 kernel of the unit is asm-identical to
-libr3's. `r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `r4d_cfg.cpp`. Exit: a plugin-overridable activation allocation extent in
-the unit (RUM42), after which the block goes.
+Flash-Next's routed experts use). The unit is libr4d's text with libr3's rewrite (`native/r4d_moe.hip.rw`): the native E4M3 W4 form the gfx1100 MoE
+helper serves, chosen per launch from the helper or engine settings (`r3_moe_settings.h`), and the allocation extent of the activation tile in shared
+memory, sized for halves (removing it makes Flash-Next's gate_up projections 1.8 to 2.5 percent slower, `docs/evidence/2026-12-07-rcs29-moe-w4i8-ab`).
+The form's helper functions are `shim/bc_moe_native.h`. `moe_gemm_w4a8_bc` and `gated_had_quant_fp8_bc` (`moe_helper_rows.cpp`) are the rows that helper
+selects (`docs/evidence/2026-12-08-rcs29-helper-rows`); the library exports its two form pins and configuration functions.
+`r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `r4d_cfg.cpp`. Exit: RUM42 steps 1 and 5.
 
 The twelve `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: int8, E4M3, the opt-in qk8/pv8 forms, k6/v4 layouts, bf16) are the paged-prefill attention rows of libr4d's unit
 `r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`), every cache layout. The unit is libr4d's text with rad0051's gfx11 native implementation

@@ -232,6 +232,7 @@ jobs:
           tools/tests/release/test_fp8a8_unit_in_libr3d_bc.py
           tools/tests/release/test_moe_iqr_in_libr3d_bc.py
           tools/tests/release/test_moe_w4i8_in_libr3d_bc.py
+          tools/tests/release/test_moe_helper_rows_in_libr3d_bc.py
           tools/tests/release/test_logits_row_moved.py
           tools/tests/release/fixtures/libr4d_attn_decode_rows.json
           tools/tests/release/fixtures/libr4d_attn_gqa8_bs4_rows.json
@@ -244,6 +245,7 @@ jobs:
           tools/tests/release/fixtures/libr4d_attn_prefill_rows.json
           tools/tests/release/fixtures/libr4d_moe_iqr_rows.json
           tools/tests/release/fixtures/libr4d_moe_w4i8_rows.json
+          tools/tests/release/fixtures/libr4d_moe_helper_rows.json
           .github/workflows/radiance-build.yml
           .github/scripts/ci_sdk_identity.py
           .github/workflows/radiance-build-image.yml
