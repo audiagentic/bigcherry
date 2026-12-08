@@ -269,6 +269,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                            ? nlohmann::json(cfg.pipelined_prefill_min_rows) : nlohmann::json(nullptr)},
                                       {"prefill_governor", stated("--prefill-governor", cfg.prefill_governor)},
                                       {"tp_ownership", stated("--tp-ownership", cfg.tp_ownership)},
+                                      {"expert_split", stated("--expert-split", cfg.expert_split)},
                                       {"tune_pin", stated("--tune-pin", cfg.tune_pin)},
                                       {"step_probe", stated("--step-probe", authored_step_probe(cfg))},
                                       {"attn_prefill_fp8", stated("--attn-prefill-fp8",

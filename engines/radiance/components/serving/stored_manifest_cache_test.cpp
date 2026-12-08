@@ -181,11 +181,17 @@ int main() {
             s.effective_values["engine"][name] = value;
             changed("engine." + name);
         }
-        for (const char* name : {"tp_ownership", "state_cache_dtype", "attn_prefill_fp8", "p2p", "pipelined_prefill",
+        for (const char* name : {"tp_ownership", "expert_split", "state_cache_dtype", "attn_prefill_fp8", "p2p", "pipelined_prefill",
                                  "pipelined_prefill_min_rows", "prefill_interleave"}) {
             s.effective_values["tuning"][name] = "other";
             changed(std::string("tuning.") + name);
         }
+        s.effective_values["tuning"]["expert_split"] = "128,128";
+        const auto split_key = ss::static_resolution_key(s);
+        expect(split_key != original, "whole-expert layout must not reuse a width-sharded plan");
+        s.effective_values["tuning"]["expert_split"] = "96,160";
+        expect(ss::static_resolution_key(s) != split_key, "unequal expert ownership must invalidate stored key");
+        s = base_with_model();
         for (const char* section : {"limits", "lora", "vision"}) {
             s.effective_values[section] = {{"x", 1}};
             changed(section);

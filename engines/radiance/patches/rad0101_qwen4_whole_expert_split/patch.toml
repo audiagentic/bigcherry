@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0101_qwen4_whole_expert_split"
+order = 101
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = []
+requires = ["rad0002_moe_remote_handoff"]
+conflicts = []
+tags = ["moe-routing", "tensor-parallel"]
