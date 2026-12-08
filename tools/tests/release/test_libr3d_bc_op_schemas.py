@@ -3,6 +3,9 @@
 The loader refuses a plugin set in which a row's op has no schema, and architectures choose graph forms by whether an op is declared. So the
 built libr3d-bc must declare exactly what libr3 declared: upstream's schemas for the ops of libr4d's row table (gen_schema_ops.py), and
 those of its own rows. Then every shipped list and every archs.yaml helper list can swap libr3 for libr3d-bc without another plugin.
+
+The whole schema records (parameters, operands, doc) are compared with a fixture written from the built libr3, which outlives libr3's
+removal. A radiance pin bump that changes a schema rewrites it: `python -m tools.tests.release.test_libr3d_bc_op_schemas --write <plugin.so>`.
 """
 import ctypes
 import json
@@ -24,19 +27,45 @@ SO = os.environ.get("BC_LIBR3D_BC_SO")
 REFERENCE = os.environ.get("BC_REFERENCE_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 SWAPPED = {"libr3", "libr3d-bc"}
+FIXTURE = Path(__file__).parent / "fixtures" / "libr3d_bc_op_schemas.json"
+
+
+class Param(ctypes.Structure):
+    _fields_ = [("key", ctypes.c_char_p), ("type", ctypes.c_int), ("required", ctypes.c_int), ("role", ctypes.c_int)]
+
+
+class Operand(ctypes.Structure):
+    _fields_ = [("name", ctypes.c_char_p), ("role", ctypes.c_int), ("optional", ctypes.c_int)]
 
 
 class Schema(ctypes.Structure):
-    _fields_ = [("op", ctypes.c_char_p)]
+    _fields_ = [("op", ctypes.c_char_p), ("params", ctypes.POINTER(Param)), ("n_params", ctypes.c_int),
+                ("operands", ctypes.POINTER(Operand)), ("n_operands", ctypes.c_int), ("doc", ctypes.c_char_p)]
+
+
+def text_of(value):
+    return None if value is None else value.decode()
 
 
 def declared(so):
+    """{op: its complete schema record} as the built plugin exports it."""
     lib = ctypes.CDLL(str(so), mode=ctypes.RTLD_LOCAL)
     lib.rad_kernel_schema_at.restype = ctypes.POINTER(Schema)
-    ops = [lib.rad_kernel_schema_at(i).contents.op.decode() for i in range(lib.rad_kernel_schema_count())]
-    assert len(ops) == len(set(ops)), "an op is declared twice"
-    assert not lib.rad_kernel_schema_at(-1) and not lib.rad_kernel_schema_at(len(ops))
-    return set(ops)
+    count = lib.rad_kernel_schema_count()
+    assert not lib.rad_kernel_schema_at(-1) and not lib.rad_kernel_schema_at(count)
+    records = {}
+    for i in range(count):
+        sc = lib.rad_kernel_schema_at(i).contents
+        records[sc.op.decode()] = {
+            "params": [[text_of(p.key), p.type, p.required, p.role] for p in (sc.params[j] for j in range(sc.n_params))],
+            "operands": [[text_of(o.name), o.role, o.optional] for o in (sc.operands[j] for j in range(sc.n_operands))],
+            "doc": text_of(sc.doc)}
+    assert len(records) == count, "an op is declared twice"
+    return records
+
+
+def fixture_text(records):
+    return "{\n" + ",\n".join(f"{json.dumps(op)}: {json.dumps(records[op])}" for op in sorted(records)) + "\n}\n"
 
 
 def helper_lists():
@@ -64,14 +93,23 @@ class BuiltSchemas(unittest.TestCase):
             if REQUIRE:
                 raise AssertionError("BC_REQUIRE_BUILT is set but BC_LIBR3D_BC_SO is not a built libr3d-bc.so")
             raise unittest.SkipTest("no built plugin: set BC_LIBR3D_BC_SO")
-        cls.ops = declared(SO)
+        cls.records = declared(SO)
+        cls.ops = set(cls.records)
 
-    def test_declares_exactly_what_libr3_declares(self):
+    def assert_matches_fixture(self, records):
+        want = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual((sorted(set(want) - set(records)), sorted(set(records) - set(want))), ([], []), "(missing, extra) ops")
+        self.assertEqual(sorted(op for op in want if records[op] != want[op]), [], "ops whose schema record differs")
+
+    def test_declares_exactly_libr3s_schema_records(self):
+        self.assert_matches_fixture(self.records)
+
+    def test_the_fixture_is_what_libr3_declares_while_it_exists(self):
         if not (REFERENCE and Path(REFERENCE).is_file()):
-            self.assertFalse(REQUIRE, "BC_REQUIRE_BUILT is set but BC_REFERENCE_SO is not at hand")
+            if REQUIRE and (paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3").is_dir():
+                self.fail("BC_REQUIRE_BUILT is set but BC_REFERENCE_SO is not at hand")
             self.skipTest("no built libr3: set BC_REFERENCE_SO")
-        libr3 = declared(REFERENCE)
-        self.assertEqual((sorted(libr3 - self.ops), sorted(self.ops - libr3)), ([], []), "(missing, extra) against libr3")
+        self.assert_matches_fixture(declared(REFERENCE))
 
     def test_every_own_row_has_its_schema(self):
         self.assertEqual({op for _, op, _ in cov.load_rows(SO)} - self.ops, set())
@@ -95,4 +133,7 @@ class BuiltSchemas(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:2] == ["--write"]:
+        FIXTURE.write_text(fixture_text(declared(sys.argv[2])), encoding="utf-8")
+    else:
+        unittest.main()
