@@ -209,6 +209,8 @@ jobs:
           tools/tests/release/test_libr3_selection_coverage.py
           tools/tests/release/shipped_graph_selections.py
           tools/tests/release/fixtures/shipped_graph_selections.json
+          tools/tests/release/test_libr3d_bc_own_rows.py
+          tools/tests/release/fixtures/libr3d_bc_own_rows.json
           tools/tests/release/fixtures/libr3_row_disposition.json
           docs/design/radiance-libr3-row-disposition.md
           tools/tests/release/run_libr3d_bc_built_plugin_tests.py
@@ -236,6 +238,7 @@ jobs:
           tools/tests/release/test_moe_iqr_in_libr3d_bc.py
           tools/tests/release/test_moe_w4i8_in_libr3d_bc.py
           tools/tests/release/test_moe_helper_rows_in_libr3d_bc.py
+          tools/tests/release/test_wfmt_rows_in_libr3d_bc.py
           tools/tests/release/test_logits_row_moved.py
           tools/tests/release/fixtures/libr4d_attn_decode_rows.json
           tools/tests/release/fixtures/libr4d_attn_gqa8_bs4_rows.json
@@ -251,6 +254,9 @@ jobs:
           tools/tests/release/fixtures/libr4d_moe_iqr_rows.json
           tools/tests/release/fixtures/libr4d_moe_w4i8_rows.json
           tools/tests/release/fixtures/libr4d_moe_helper_rows.json
+          tools/tests/release/fixtures/libr4d_wfmt_rows.json
+          tools/tests/release/fixtures/libr4d_wfmt_native_text.json
+          tools/tests/release/fixtures/shipped_helper_selections.json
           tools/tests/release/fixtures/libr4d_moe_launch_receipts.json
           tools/tests/release/fixtures/libr4d_moe_native_text.json
           .github/workflows/radiance-build.yml

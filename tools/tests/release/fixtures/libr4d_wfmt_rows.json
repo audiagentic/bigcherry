@@ -1,0 +1,374 @@
+{
+ "chained": [
+  "quant_act_fp8",
+  "rmsnorm_had_quant_i8g"
+ ],
+ "rows": {
+  "gemm_mxfp4a8_decode": {
+   "capabilities": "0",
+   "computes": "the OCP-MXFP4 GEMM for the DECODE band: split-K across workgroups with a fused last-arriver reduction, the weight unpacked through LDS, streaming weight loads",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_LE",
+     "128",
+     "0"
+    ],
+    [
+     "N",
+     "RAD_C_LE",
+     "36864",
+     "0"
+    ],
+    [
+     "K",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "N",
+     "RAD_C_DIV",
+     "16",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "mxfp4a8"
+    ]
+   ],
+   "count_matches_array": true,
+   "domain": "RAD_DOMAIN_DEVICE",
+   "dtypes": "e4m3 A with an f32 scale per row or per (row, 128), e2m1 W with an E8M0 scale per 32 K folded into the element against a per-row reference, bf16 C, fp32 accumulate",
+   "family": "gemm",
+   "fini": "0",
+   "init": "0",
+   "launch": "r4d_rad_gemm_mxfp4a8_decode",
+   "layout": "r4d_rad_layout_mxfp4",
+   "n_constraints": "5",
+   "n_tunables": "(int)(sizeof(tGemmMxfp4Decode) / sizeof((tGemmMxfp4Decode)[0]))",
+   "name": "gemm_mxfp4a8_decode",
+   "op": "gemm_nt_q",
+   "opd_shape": "0",
+   "priority": "R4D_PRIO_GEMM_MXDEC",
+   "relayout": "r4d_rad_relayout_mxfp4",
+   "replaces": "0",
+   "scratch": "r4d_rad_gemm_mxfp4a8_decode_scratch",
+   "shape": "M <= 128; N a multiple of 16; K a multiple of 64; the skinny kernel's fragment-order weight, [K/32][N] E8M0 exponents and per-row reference exponent; the split partial in the op's scratch",
+   "tunables": "tGemmMxfp4Decode",
+   "tune_valid": "0",
+   "unrelayout": "0"
+  },
+  "gemm_mxfp4a8_gemv": {
+   "capabilities": "0",
+   "computes": "the OCP-MXFP4 GEMM for ONE TO EIGHT rows: the weight streamed straight to registers and folded to e4m3 there, no LDS staging; WMMA when K is a multiple of 128, v_dot4 otherwise, chosen from K alone so a row's bits do not depend on M",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_LE",
+     "8",
+     "0"
+    ],
+    [
+     "K",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "N",
+     "RAD_C_DIV",
+     "16",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "mxfp4a8"
+    ]
+   ],
+   "count_matches_array": true,
+   "domain": "RAD_DOMAIN_DEVICE",
+   "dtypes": "e4m3 A with an f32 scale per row or per (row, 128), e2m1 W with an E8M0 scale per 32 K folded into the element against a per-row reference, bf16 C, fp32 accumulate",
+   "family": "gemm",
+   "fini": "0",
+   "init": "0",
+   "launch": "r4d_rad_gemm_mxfp4a8_gemv",
+   "layout": "r4d_rad_layout_mxfp4",
+   "n_constraints": "4",
+   "n_tunables": "0",
+   "name": "gemm_mxfp4a8_gemv",
+   "op": "gemm_nt_q",
+   "opd_shape": "0",
+   "priority": "R4D_PRIO_GEMM_MXGEMV",
+   "relayout": "r4d_rad_relayout_mxfp4",
+   "replaces": "0",
+   "scratch": "0",
+   "shape": "M <= 8; N a multiple of 16; K a multiple of 64; the skinny kernel's fragment-order weight, [K/32][N] E8M0 exponents and per-row reference exponent",
+   "tunables": "0",
+   "tune_valid": "0",
+   "unrelayout": "0"
+  },
+  "gemm_mxfp4a8_tiled": {
+   "capabilities": "0",
+   "computes": "the OCP-MXFP4 GEMM tiled for PREFILL row counts: the activation re-tiled into fragment order in the op's scratch, its fragments read straight into registers, the weight unpacked once per K slab into LDS for a 256-row block",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "K",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "N",
+     "RAD_C_DIV",
+     "16",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "mxfp4a8"
+    ]
+   ],
+   "count_matches_array": true,
+   "domain": "RAD_DOMAIN_DEVICE",
+   "dtypes": "e4m3 A with an f32 scale per row or per (row, 128), e2m1 W with an E8M0 scale per 32 K folded into the element against a per-row reference, bf16 C, fp32 accumulate",
+   "family": "gemm",
+   "fini": "0",
+   "init": "0",
+   "launch": "r4d_rad_gemm_mxfp4a8_tiled",
+   "layout": "r4d_rad_layout_mxfp4",
+   "n_constraints": "4",
+   "n_tunables": "(int)(sizeof(tGemmMxfp4Tiled) / sizeof((tGemmMxfp4Tiled)[0]))",
+   "name": "gemm_mxfp4a8_tiled",
+   "op": "gemm_nt_q",
+   "opd_shape": "0",
+   "priority": "R4D_PRIO_GEMM_TILED",
+   "relayout": "r4d_rad_relayout_mxfp4",
+   "replaces": "0",
+   "scratch": "r4d_rad_gemm_mxfp4a8_tiled_scratch",
+   "shape": "any M; N a multiple of 16; K a multiple of 64; the skinny kernel's fragment-order weight, [K/32][N] E8M0 exponents and per-row reference exponent; the re-tiled activation in the op's scratch",
+   "tunables": "tGemmMxfp4Tiled",
+   "tune_valid": "0",
+   "unrelayout": "0"
+  },
+  "had_quant_act_fp8": {
+   "capabilities": "0",
+   "computes": "128-wide Hadamard followed by symmetric E4M3 quantisation",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "count_matches_array": true,
+   "domain": "RAD_DOMAIN_DEVICE",
+   "dtypes": "bf16 input, row-major E4M3 codes and f32 scales",
+   "family": "quant",
+   "fini": "0",
+   "init": "0",
+   "launch": "r4d_rad_had_quant_act_fp8",
+   "layout": "0",
+   "n_constraints": "3",
+   "n_tunables": "0",
+   "name": "had_quant_act_fp8",
+   "op": "had_quant_act_fp8",
+   "opd_shape": "r4d_shape_quant_act_fp8",
+   "priority": "R4D_PRIO_ONLY",
+   "relayout": "0",
+   "replaces": "0",
+   "scratch": "0",
+   "shape": "n a multiple of 128, group 128",
+   "tunables": "0",
+   "tune_valid": "0",
+   "unrelayout": "0"
+  },
+  "quant_act_fp8": {
+   "capabilities": "0",
+   "computes": "per-(row, 128-column) symmetric E4M3 quantisation of a bf16 activation",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "4",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "count_matches_array": true,
+   "domain": "RAD_DOMAIN_DEVICE",
+   "dtypes": "bf16 in, E4M3 out in PLAIN ROW-MAJOR order with an f32 scale per (row, 128 columns)",
+   "family": "quant",
+   "fini": "0",
+   "init": "0",
+   "launch": "r4d_rad_quant_act_fp8",
+   "layout": "0",
+   "n_constraints": "3",
+   "n_tunables": "0",
+   "name": "quant_act_fp8",
+   "op": "quant_act_fp8",
+   "opd_shape": "r4d_shape_quant_act_fp8",
+   "priority": "R4D_PRIO_ONLY",
+   "relayout": "0",
+   "replaces": "0",
+   "scratch": "0",
+   "shape": "n a multiple of 4 -- a lane owns four columns, so the store is one dword and the wave's is 128 contiguous bytes; group 128, the weight's scale group, not a knob; a ragged last group is written zero-padded",
+   "tunables": "0",
+   "tune_valid": "0",
+   "unrelayout": "0"
+  },
+  "rmsnorm_had_quant_i8g": {
+   "capabilities": "0",
+   "computes": "RMS norm, a 128-wide Hadamard and the per-(row, 128) int8 quantiser in one pass over the row, plus the bf16 norm output",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "count_matches_array": true,
+   "domain": "RAD_DOMAIN_DEVICE",
+   "dtypes": "bf16 in, int8 out with an f32 scale per (row, 128 columns) and an optional bf16 out that receives the UNROTATED norm output; the codes are taken over the rotated BF16-ROUNDED norm output, byte-identical to rmsnorm + had_quant_act_i8g",
+   "family": "quant",
+   "fini": "0",
+   "init": "0",
+   "launch": "r4d_rad_rmsnorm_had_quant_i8g",
+   "layout": "0",
+   "n_constraints": "3",
+   "n_tunables": "0",
+   "name": "rmsnorm_had_quant_i8g",
+   "op": "rmsnorm_had_quant_i8g",
+   "opd_shape": "r4d_shape_rmsnorm_had_quant_i8g",
+   "priority": "R4D_PRIO_ONLY",
+   "relayout": "0",
+   "replaces": "0",
+   "scratch": "0",
+   "shape": "n a multiple of 128 -- a rotation block cannot straddle the end of a row; one workgroup per row and two passes over it, as rmsnorm_quant_fp8; the gain is f32 or bf16; group 128, both the rotation width and the scale's block width; an optional residual may ALIAS out_bf16",
+   "tunables": "0",
+   "tune_valid": "0",
+   "unrelayout": "0"
+  }
+ },
+ "stateful_prefixes": [
+  "hc_",
+  "mtp_enter",
+  "ar_",
+  "gemm_w4a8_tiled",
+  "gemm_w8a8_tiled",
+  "lora_",
+  "kv_resolve",
+  "position_scale_",
+  "ministral_rope_",
+  "pixtral_rope_",
+  "pixtral_merge_",
+  "embed_attn_",
+  "seg_mean_bf16_sum"
+ ],
+ "tunables": {
+  "tGemmMxfp4Decode": [
+   {
+    "count_matches": true,
+    "default": "0",
+    "doc": "split-K workgroups a column block. 0 = the fill rule",
+    "key": "ks",
+    "n_values": "6",
+    "values": [
+     0,
+     1,
+     2,
+     4,
+     8,
+     16
+    ]
+   },
+   {
+    "count_matches": true,
+    "default": "0",
+    "doc": "K slab in bytes. 0 = 128, or 64 for a wide unsplit DTM 4",
+    "key": "bk",
+    "n_values": "3",
+    "values": [
+     0,
+     64,
+     128
+    ]
+   },
+   {
+    "count_matches": true,
+    "default": "0",
+    "doc": "weight loads: 1 non-temporal, 2 plain. 0 = by weight size",
+    "key": "nt",
+    "n_values": "3",
+    "values": [
+     0,
+     1,
+     2
+    ]
+   }
+  ],
+  "tGemmMxfp4Tiled": [
+   {
+    "count_matches": true,
+    "default": "0",
+    "doc": "16-column fragments per wave: 2 = 256x64 block, 4 = 256x128. 0 = TN 4 from M >= 2048",
+    "key": "tn",
+    "n_values": "3",
+    "values": [
+     0,
+     2,
+     4
+    ]
+   }
+  ]
+ }
+}

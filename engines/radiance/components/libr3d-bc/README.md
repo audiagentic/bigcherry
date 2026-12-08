@@ -9,13 +9,9 @@ is compiled unchanged, except libr4d's int8 GEMM unit (below), which is built fr
 
 ## Outcome
 
-Two rows are **registered**: the existing `gemm_nt_q_iq8r_halo_tiled_bc` for
-`M >= 65`, and `had_quant_act_fp8_bc` for bf16, `group=128` and
-`n % 128 == 0`. The latter launches the pristine upstream gfx11
-single-group Hadamard kernel once per contiguous 128-element group, without
-changing its arithmetic or introducing a DPP loop. **Registered does not
-mean engine-qualified**: byte equality against rad0046 at model widths and
-engine/helper resolution still need a gfx1100 card.
+`gemm_nt_q_iq8r_halo_tiled_bc` serves IQ8R GEMMs at `M >= 65` with libr3d's halo tile. `had_quant_act_fp8_bc` (bf16, `group=128`,
+`n % 128 == 0`) is libr4d's entry from `r4d_quant_act_fp8.hip`, as in libr3: its scales leave the sqrt(128) of the unnormalised transform to the
+stored weight scale. An earlier own launcher over libr3d's kernel divided it out a second time (docs/evidence/2026-12-08-rcs29-had-quant-fp8-scale).
 
 Also registered (RCS29): `hc_read_e4m3_bc`, `logits_gemm_i8_bc` (upstream's int8 head row), and eight
 `gemm_i8a8_*_bc` / `gemm_iq8r_*_bc` rows over libr4d's `r4d_gemm_i8a8` unit with libr4d's own layout hooks
@@ -43,6 +39,10 @@ memory, sized for halves (removing it makes Flash-Next's gate_up projections 1.8
 The form's helper functions are `shim/bc_moe_native.h`. `moe_gemm_w4a8_bc` and `gated_had_quant_fp8_bc` (`moe_helper_rows.cpp`) are the rows that helper
 selects (`docs/evidence/2026-12-08-rcs29-helper-rows`); the library exports its two form pins and configuration functions.
 `r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `r4d_cfg.cpp`. Exit: RUM42 steps 1 and 5.
+
+`gemm_mxfp4a8_{decode,gemv,tiled}_bc`, `quant_act_fp8_bc` and `rmsnorm_had_quant_i8g_bc` (`wfmt_rows.cpp`) are what the 27B TP3 q4bc, q6 and q6bc
+configurations select beyond the int8 rows (`docs/evidence/2026-12-08-rcs29-wfmt-rows`). The three MXFP4 units carry libr3's native gfx11 loops (`native/*.rw`,
+`shim/bc_mxfp4_native.h`); the decode row ends at 16 rows as in libr3 (RAD47). Exit: RUM42 step 6.
 
 The twelve `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: int8, E4M3, the opt-in qk8/pv8 forms, k6/v4 layouts, bf16) are the paged-prefill attention rows of libr4d's unit
 `r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`), every cache layout. The unit is libr4d's text with rad0051's gfx11 native implementation
@@ -76,12 +76,7 @@ The only exported dynamic symbols are the standard `rad_plugin_*` and
 `rad_kernel_*` ABI entry points. The upstream `r3dh_*` functions and
 layout hooks are hidden by the link version script.
 
-The Hadamard launcher includes `libr3d/r3d_had_quant.hip` unchanged.
-Its output shapes come from the likewise unchanged `libr3d/r3d_shapes.cpp`.
-Each kernel block sees exactly one 128-element group; the grid covers
-`M * (n / 128)` such blocks and writes one E4M3 group and one f32 scale
-per block. The original 128-wide unit continues to own the FWHT and E4M3
-encoding.
+The operand shapes come from the unchanged `libr3d/r3d_shapes.cpp` and libr4d's `r4d_shapes.cpp`.
 
 ## Remaining qualification (requires gfx1100)
 
@@ -89,9 +84,6 @@ Verify `M=64` goes to `libr3` and `M=65` goes to `libr3d-bc` with
 the library order above. Compare IQ8R layout and numerical hashes against
 the engine reference across representative N/K, split_n and TP ranks;
 then validate cold/warm latency, throughput and mixed decode/prefill.
-For `had_quant_act_fp8_bc`, compare E4M3 code bytes and scale bytes with the
-rad0046 row at representative model widths, and verify the engine and
-remote-MoE helper select the -bc row with ordered plugin loading.
 Until then this row must not be reported as engine-qualified.
 
 The sixteen `attn_*_h256_gqa8_bs4_*_bc` rows (`attn_gqa8_bs4_rows.cpp`: Qwen4's prefill, split-KV decode and the gated decode forms for the bf16, int8, rotated int4 and rotated int6 caches) are libr4d's unit `r4d_attn_paged_h256_gqa8_bs4` built in `units/attn8.hip` through the same shim headers, with no rewrite block (libr3 has none for it). `fuse.cpp` includes libr4d's `r4d_fuse.cpp` unchanged for the gated rows' replace plans; `tAttnSplit` is libr4d's one tunable, owned here and compared field by field. Concurrent 1 for all, chain 2 for the four plain decode rows (libr4d's `kChained`).

@@ -7,7 +7,6 @@ rad_plugin_defaults()
 set(RADIANCE_SRC "" CACHE PATH "radiance source tree for native libr3d units")
 if(NOT EXISTS "${RADIANCE_SRC}/libr3d/r3dh_gemm_i8a8.hip" OR
    NOT EXISTS "${RADIANCE_SRC}/libr3d/r3dh_i8_layout.cpp" OR
-   NOT EXISTS "${RADIANCE_SRC}/libr3d/r3d_had_quant.hip" OR
    NOT EXISTS "${RADIANCE_SRC}/libr3d/r3d_shapes.cpp")
   message(FATAL_ERROR "libr3d-bc: -DRADIANCE_SRC must name a radiance source tree with native IQ8R units")
 endif()
@@ -150,6 +149,13 @@ endforeach()
 # kernelcommon/rad_ar_entry.h includes libr4d's bc_ar_*_impl.h by name: the copy in the rewritten tree first (-iquote), or the entry would see two copies of r4d_ar_links.h
 # (one through the unit's own includes, one from libr4d's directory) and redefine its types.
 set_source_files_properties(${collective_units} PROPERTIES COMPILE_OPTIONS "-iquote;${r4d_rw}")
+# libr4d's MXFP4 GEMM units behind the rows of wfmt_rows.cpp, each with libr3's native loop (native/*.rw) and the helpers it calls.
+set(mxfp4_units "")
+foreach(u r4d_gemm_mxfp4a8_decode r4d_gemm_mxfp4a8_gemv r4d_gemm_mxfp4a8_tiled)
+  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${u}.hip)
+  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_mxfp4_native.h\"\n#include \"../r4d-src/${u}.hip\"\n")
+  list(APPEND mxfp4_units ${w})
+endforeach()
 set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
 # The two MoE form pins are exported for the helper (exports.map): the declarations carry default visibility into the unit's definitions.
 file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_moe_native.h\"\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_prefill(int);\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_down_tile(int);\n#include \"../r4d-src/r4d_moe.hip\"\n")
@@ -160,15 +166,14 @@ file(GENERATE OUTPUT ${fp8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#incl
 file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n")
 
 rad_add_plugin(libr3d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/helper_config.cpp"
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/helper_config.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_quant_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa12_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/dense_gdn_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
-              "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
-              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} ${mxfp4_units} "${i8a8_wrapper}" "${fp8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon
               ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../shim ${CMAKE_CURRENT_SOURCE_DIR}/../serving)
@@ -200,7 +205,7 @@ if(BUILD_TESTING)
   set(bc_built_tests
     test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
     test_attn_decode_rows_in_libr3d_bc test_attn_gqa8_bs4_in_libr3d_bc test_attn_gqa12_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_collective_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
-    test_i8a8_unit_in_libr3d_bc test_fp8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3_row_disposition test_libr3_selection_coverage test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc)
+    test_i8a8_unit_in_libr3d_bc test_fp8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_logits_row_moved test_libr3_row_disposition test_libr3_selection_coverage test_libr3d_bc_own_rows test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc)
   add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc)
   add_test(NAME libr3d_bc_built_plugin_tests
     COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr3d_bc_built_plugin_tests ${bc_built_tests}

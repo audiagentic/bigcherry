@@ -34,14 +34,15 @@ def render(table):
         f"host-pending ({count['host-pending']}) or dropped ({count['dropped']}).",
         "",
         "- **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.",
-        "- **planned**: a graphed configuration selects it; the named slice moves it. The three graphs are "
-        + ", ".join(f"`{c}`" for c in table["configs_checked"]) + ".",
+        "- **planned**: a graphed configuration selects it; the named slice moves it.",
         "- **host-pending**: a host collective row a graphed configuration selects; moves with the collectives slice.",
-        "- **dropped**: no graph of those configurations selects it. The classification is the family's, not the row's:",
-        "  `likely-reuse` (a configuration or model that returns would select it) or `useless` (no served or planned model).",
+        "- **dropped**: neither a graph of a configuration that loads libr3 (" + str(len(table["configs_checked"])) + " graphed, listed below) nor a recorded gfx1100 helper start selects it.",
+        "  The classification is the family's, not the row's: `likely-reuse` (a configuration or model that returns would select it) or `useless` (no served or planned model).",
         "",
-        "The dropped count is PROVISIONAL until the S13 audit covers every shipped configuration. A dropped row is only dropped for good after the S13 migration audit: every shipped configuration is graphed with libr3d-bc",
-        "ahead and libr3 present against libr3 alone, and a configuration that selects a dropped row is a blocker (the row moves).",
+        "A row is dropped on that evidence only, never on a reading of formats or names: `fixtures/shipped_graph_selections.json` holds every band each graph selects from",
+        "libr3 and `fixtures/shipped_helper_selections.json` what the helpers asked for; `test_libr3_selection_coverage` fails when either names a dropped or uncovered row.",
+        "",
+        "Graphed: " + ", ".join(f"`{c}`" for c in table["configs_checked"]) + ".",
         "",
         "## Restore point",
         "",
@@ -57,8 +58,7 @@ def render(table):
         names = sorted(by_group[(state, group)])
         info = groups[group]
         title = f"{state}: {group}" + (f" ({info['class']})" if info["class"] != "-" else "")
-        checked = "" if state != "dropped" else " Configs checked so far: " + ", ".join(f"`{c}`" for c in table["configs_checked"]) + " (S13 widens this to every shipped config)."
-        out += [f"## {title}", "", f"{info['reason']}. {len(names)} rows.{checked}", ""]
+        out += [f"## {title}", "", f"{info['reason']}. {len(names)} rows.", ""]
         if state != "moved":
             out += [", ".join(f"`{n}`" for n in names), ""]
     return "\n".join(out)
