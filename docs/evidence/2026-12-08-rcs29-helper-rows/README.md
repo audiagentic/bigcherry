@@ -28,7 +28,11 @@ it, and no shipped config runs those on gfx1100, so libr3d-bc gets no `_generic`
 - Per-symbol device assembly against libr3's build: the grouped MoE unit 186 of 186 identical, the fused quantiser unit 287 of 287.
 - Against the previous libr3d-bc build of the MoE unit, 15 kernels changed: all are the 4-bit E4M3-activation instantiations (`W4 == 2`, not int8),
   which no libr3d-bc row dispatched before. The int8, IQR-helper and bf16 kernels that libr3d-bc already served are unchanged, so no served row moves.
-- `test_moe_helper_rows_in_libr3d_bc.py` calls the built row under each installed setting (device-free) and checks the dispatched form word, decode
-  token order and sorted order, against libr3: native off 0, fp16 off 1, fp16 2, fp16 with halves staged 3.
-- Release suite with the built plugin: 711 OK (7 skipped).
+- `test_moe_helper_rows_in_libr3d_bc.py`, all device-free on the built plugin (the driver records each dispatch):
+  - every installed setting selects the same dispatched form as libr3, token and sorted order: native off 0, fp16 off 1, probe 0/1/2 with and without halves staged 2 to 7;
+  - both form pins, every value and never called, issue what libr3 issues;
+  - the int8-activation rows libr3d-bc served before this change issue the same kernel, grid, block, shared memory, mode word and scratch as the previous build
+    (2304 cases recorded from it, `fixtures/libr4d_moe_launch_receipts.json`);
+  - the text taken from libr3 is pinned by `fixtures/libr4d_moe_native_text.json`, which keeps guarding after libr3 is removed.
+- Release suite with the built plugin: SUITE.
 - Not done here: a served start with libr3d-bc as the helper library. That needs the `archs.yaml` switch, which ships in S14; the S13 rehearsal covers it.

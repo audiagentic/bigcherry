@@ -116,6 +116,8 @@ on:
       - 'tools/tests/release/fixtures/libr4d_moe_iqr_rows.json'
       - 'tools/tests/release/fixtures/libr4d_moe_w4i8_rows.json'
       - 'tools/tests/release/fixtures/libr4d_moe_helper_rows.json'
+      - 'tools/tests/release/fixtures/libr4d_moe_launch_receipts.json'
+      - 'tools/tests/release/fixtures/libr4d_moe_native_text.json'
       - '.github/workflows/radiance-build.yml'
       - '.github/scripts/ci_sdk_identity.py'
       - '.github/workflows/radiance-build-image.yml'
