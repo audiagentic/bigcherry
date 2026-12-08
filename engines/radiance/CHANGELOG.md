@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.6.0...bc-radiance-2060.7.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** opt-in native IQ8R prequeue helper caller (ENG11 stage 1) ([#2484](https://github.com/audiagentic/bigcherry/issues/2484)) ([0fead0c](https://github.com/audiagentic/bigcherry/commit/0fead0cfccf757526509aa127e15e7e553581855))
+
 ## [2060.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.5.0...bc-radiance-2060.6.0) (2026-12-08)
 
 
