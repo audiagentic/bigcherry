@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.48.13](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.12...bc-platform-2.48.13) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** consolidate Qwen4 helper accounting and admission checks ([#2445](https://github.com/audiagentic/bigcherry/issues/2445)) ([e158fd5](https://github.com/audiagentic/bigcherry/commit/e158fd581662f2db6cdaa4a9000ac0e6af3bee4f))
+
+## [2.48.12](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.11...bc-platform-2.48.12) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** admit configured helper small-lane classes ([#2441](https://github.com/audiagentic/bigcherry/issues/2441)) ([bc0eae5](https://github.com/audiagentic/bigcherry/commit/bc0eae576a190d180677e849e8dae2d8f09aeadf))
+
 ## [2.48.11](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.48.10...bc-platform-2.48.11) (2026-12-08)
 
 
