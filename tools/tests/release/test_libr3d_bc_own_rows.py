@@ -69,6 +69,11 @@ class OwnRowReach(unittest.TestCase):
 class OwnRowOutputExpectations(unittest.TestCase):
     """The card-free half of own_rows_output_compare.py (the compare itself needs a card)."""
 
+    def test_a_run_that_checked_nothing_is_seen(self):
+        self.assertEqual(compare.checked_cases("0 checked, 0 passed, 0 failed\nNothing was checked\n"), 0)
+        self.assertEqual(compare.checked_cases("12 checked, 12 passed, 0 failed\n"), 12)
+        self.assertEqual(compare.checked_cases("crashed before the summary\n"), 0)
+
     def test_every_own_row_has_an_expected_result_and_a_tolerance_says_why(self):
         rows = json.loads(compare.EXPECTED.read_text(encoding="utf-8"))["rows"]
         self.assertEqual(set(rows), set(OWN))

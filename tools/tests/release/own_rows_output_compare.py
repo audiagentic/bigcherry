@@ -11,7 +11,8 @@ side of an own row's M threshold, compared the same way; they may have unpaired 
 --build is a finished engine build: a copy of its rad-kbench is compiled into --out with two changes (nothing in the build is written): every case
 writes the tested kernel's output bytes, and a case's seed leaves out the band index, which differs when the two library lists split bands
 differently. --home must hold kernels/libr3d-bc.so. With kernels/libr3.so beside it the bytes are compared; without (libr3 is leaving the tree) only
-rad-kbench's verdict against libref gates the run, and it says so. libr3 of an earlier pin can be built from the tag rcs29-libr3-restore. Cases are paired only when the reference library returned the same bytes in both arms, so a pair had the same inputs.
+rad-kbench's verdict against libref gates the run, for the own rows' ops only, and it says so. It does NOT cover ops rad-kbench has no
+recipe for, had_quant_act_fp8 (the 2026-12-08 scale bug) among them: it checks 0 cases of that op. libr3 of an earlier pin can be built from the tag rcs29-libr3-restore. Cases are paired only when the reference library returned the same bytes in both arms, so a pair had the same inputs.
 One gfx1100 card. Exit 0: every own row met its expectation."""
 import argparse
 import collections
@@ -115,6 +116,12 @@ def distance(a: list, b: list) -> tuple:
     return (diff / norm if norm else (inf if diff else 0.0)), (worst / peak if peak else (inf if worst else 0.0))
 
 
+def checked_cases(log: str) -> int:
+    """rad-kbench exits 0 when it had nothing to check (no recipe for an op, every op resolved to libref)."""
+    found = re.search(r"^(\d+) checked, ", log, re.M)
+    return int(found.group(1)) if found else 0
+
+
 def judge(expected: dict, results: dict) -> list:
     """The failures: results is {row: {"pairs": n, "unpaired": n, "against": set, "differ": n, "other_input": n, "M": set, "rel_l2": x, "max_over_peak": y}}."""
     bad = []
@@ -158,7 +165,8 @@ def main() -> int:
     reference = (a.home / "kernels" / "libr3.so").is_file()
     arms = {n: libs for n, libs in ARMS.items() if reference or n == "libr3d-bc"}
     if not reference:
-        arms["libr3d-bc"] = arms["libr3d-bc"].replace(":libr3:", ":")
+        # libr3d-bc declares no op schemas: a lower plugin must, or the loader refuses the set. libr4d declares all of them (libr3d does not).
+        arms["libr3d-bc"] = arms["libr3d-bc"].replace(":libr3:", ":libr4d:")
     for tag, c in spec["containers"].items():
         cases, dirs = {}, {}
         for arm, libs in arms.items():
@@ -173,6 +181,8 @@ def main() -> int:
             if r.returncode:
                 raise SystemExit(f"rad-kbench failed on {tag} with {libs}: see {a.out / tag / (arm + '.log')}")
             cases[arm] = parse(r.stdout)
+            if not checked_cases(r.stdout):
+                raise SystemExit(f"rad-kbench checked nothing on {tag} with {libs}: see {a.out / tag / (arm + '.log')}")
         for key, (row, bits, name, fed) in (cases["libr3d-bc"].items() if reference else ()):
             own = row.split("/")[1]
             if own not in checked:
@@ -193,7 +203,7 @@ def main() -> int:
                     l2, peak = distance(values(x, bits), values(y, bits))
                     got["rel_l2"], got["max_over_peak"] = max(got["rel_l2"], l2), max(got["max_over_peak"], peak)
     if not reference:
-        print("no libr3.so in the runtime home: the byte compare with libr3 was NOT run; every selected kernel agreed with libref within rad-kbench's tolerances")
+        print("no libr3.so in the runtime home: the byte compare with libr3 was NOT run; the own rows' ops agreed with libref within rad-kbench's tolerances. That covers ONLY those ops")
         return 0
     for row, got in sorted(results.items()):
         print(f"{row}: {got['pairs']} pairs, {got['differ']} not bit-equal, {got['other_input']} with other input bytes, rel_l2 {got['rel_l2']:.3g}, max/peak {got['max_over_peak']:.3g}")
