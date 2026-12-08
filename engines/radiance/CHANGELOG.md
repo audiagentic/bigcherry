@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.7.0...bc-radiance-2060.8.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** remove libr3; libr3d-bc serves gfx1100 (RCS29 S14) ([#2490](https://github.com/audiagentic/bigcherry/issues/2490)) ([9cccc50](https://github.com/audiagentic/bigcherry/commit/9cccc50034aa8a3f879dfa0e08eaab9df86755e8))
+
 ## [2060.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.6.0...bc-radiance-2060.7.0) (2026-12-08)
 
 
