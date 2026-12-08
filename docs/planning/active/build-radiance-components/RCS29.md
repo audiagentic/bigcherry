@@ -142,3 +142,5 @@ S08e part 1 (gqa12 fp8kv rows, docs/evidence/2026-12-08-rcs29-attn-gqa12): reach
 - 2026-12-07T14:30:24.827183+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T19:31:00.854882+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T20:58:35.334070+00:00 (updated-by): Updated: section:notes
+
+S09 (docs/evidence/2026-12-08-rcs29-dense-gdn-rows): eleven rows (dense bf16/w2a8 GEMMs, gdn kkt/recurrent/conv rows, qsa_score, prefetch) moved; nine units give identical device assembly; gdn_chunk_scan_k128_v128_c64_bf16 stays planned (shim build differs in device code: needs its own analysis). Owned logic: r4d_tune_valid_gemm and two cfg hooks (GPT diff review). Qwen4 reaches several of these rows: one stacked S09+S10+S11 ABBA before merge.

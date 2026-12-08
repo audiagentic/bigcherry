@@ -1,0 +1,169 @@
+"""RCS29 S09: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows, qsa_score and prefetch are served by libr3d-bc from libr4d's units, built unchanged.
+
+Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_dense_gdn_rows.json, extracted from the pinned
+libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
+libr4d's concurrent and chain answers; and that both units are built unchanged (no rewrite block, one wrapper each)."""
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from bigcherry.core import paths
+
+try:
+    from . import libr4d_rows as lr
+except ImportError:  # run as a script (--refresh)
+    sys.path.insert(0, str(Path(__file__).parent))
+    import libr4d_rows as lr
+
+ENGINE = paths.REPO_ROOT / "engines" / "radiance"
+BC = ENGINE / "components" / "libr3d-bc"
+FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_dense_gdn_rows.json"
+ROWS = ["gdn_kkt_solve_k128_c64_bf16", "gdn_recurrent_update_k128_v128_bf16_fp32state", "gdn_conv_recurrent_update_k128_v128_bf16",
+        "gdn_conv_recurrent_update_had_k128_v128_bf16", "gemm_bf16_nt_bias_tiled", "gemm_bf16_nt_m16", "gemm_bf16_nt_m64", "gemm_bf16_nt_tiled", "gemm_w2a8_nt", "qsa_score_bf16", "prefetch"]
+TUNABLES = ("tGemmSkinny", "tGemmBf16Tiled", "tPrefetch")
+ROW_MAP = {n + "_bc": n for n in ROWS}
+HAVE_SRC = lr.R4D.is_file()
+
+
+def extract():
+    src = lr.R4D.read_text(encoding="utf-8")
+    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
+    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
+    text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
+    return {"rows": rows, "priority_values": prio, "tunables": {a: lr.pp_tunables(text, a) for a in TUNABLES}, "tune_valid": tune_valid(src), **lr.lists(src, ROWS)}
+
+
+def function_text(src, name):
+    """The function `name` of C++ text without comments, `static`, or whitespace differences: the callback's logic, to compare as text."""
+    src = lr._strip_comments(src)
+    m = re.search(r"(?:static\s+)?int\s+" + re.escape(name) + r"\s*\(", src)
+    assert m, name
+    start = src.index("{", m.end())
+    body, _ = lr._balanced(src, start)
+    return re.sub(r"\s+", " ", src[m.start():start].replace("static ", "") + "{" + body + "}").strip()
+
+
+def tune_valid(src):
+    return function_text(src, "r4d_tune_valid_gemm")
+
+
+def owned_tunables(path, array):
+    return lr.pp_tunables(lr._strip_comments(Path(path).read_text(encoding="utf-8")), array)
+
+
+class DenseGdnRows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        cls.path = BC / "dense_gdn_rows.cpp"
+
+    def test_row_table_matches_libr4d_descriptors_in_every_field(self):
+        owned = lr.owned_rows(self.path)
+        self.assertEqual(len(owned), 11)
+        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+
+    def test_every_field_class_is_checked(self):
+        text = self.path.read_text(encoding="utf-8")
+        mutations = {
+            "operation name": ('"gemm_nt_bias", "gemm"', '"gemm_nt_bias_x", "gemm"'),
+            "family": ('"qsa_score", "attn"', '"qsa_score", "gemm"'),
+            "priority": ("R4D_PRIO_GEMM_M16, k_gemm_bf16_nt_m16", "R4D_PRIO_GEMM_SKINNY, k_gemm_bf16_nt_m16"),
+            "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
+            "constraint count": ('RAD_CEQ("head_k", 128), RAD_CEQ("chunk", 64),', 'RAD_CEQ("head_k", 128),'),
+            "constraint value": ('RAD_CDIV("K", 256)', 'RAD_CDIV("K", 128)'),
+            "constraint kind": ('RAD_CLE("M", 16)', 'RAD_CGE("M", 16)'),
+            "constraint dtype": ('RAD_CIN("dtype", "w2a8")', 'RAD_CIN("dtype", "w4a8")'),
+            "declared count": ("(int)(sizeof(k_prefetch) / sizeof(k_prefetch[0]))", "2"),
+            "string inner whitespace": ("skinny GEMM C[M,N]", "skinny  GEMM C[M,N]"),
+            "launch callback": ("r4d_rad_gemm_w2a8,", "r4d_rad_gemm_w8a8_m64,"),
+            "tunable table": ("tGemmBf16Tiled, (int)", "tGemmSkinny, (int)"),
+            "tune_valid callback": ("r4d_tune_valid_gemm, nullptr, nullptr,\n     r4d_rad_gemm_w2a8", "nullptr, nullptr, nullptr,\n     r4d_rad_gemm_w2a8"),
+            "layout hook": ("r4d_rad_layout_w2a8", "r4d_rad_layout_w8a8"),
+            "relayout hook": ("r4d_rad_relayout_w2a8", "r4d_rad_relayout_w8a8"),
+            "operand shape": ("r4d_shape_qsa_score", "r4d_shape_gemm_nt"),
+            "fusion hook": ("nullptr, r4d_fuse_gdn_conv_recurrent_update, 0}", "nullptr, nullptr, 0}"),
+        }
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+            for what, (old, new) in mutations.items():
+                self.assertIn(old, text, what)
+                p = Path(td) / "m.cpp"
+                p.write_text(text.replace(old, new, 1), encoding="utf-8")
+                with self.assertRaises(AssertionError, msg=what):
+                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+
+    def test_tunable_tables_and_the_geometry_callback_match_libr4d(self):
+        for array in TUNABLES:
+            got = owned_tunables(self.path, array)
+            self.assertEqual(got, self.fx["tunables"][array], array)
+            self.assertTrue(all(t["count_matches"] for t in got), array)
+        text = self.path.read_text(encoding="utf-8")
+        self.assertEqual(function_text(text, "r4d_tune_valid_gemm"), self.fx["tune_valid"])
+        for what, (old, new) in {"value": ("{ 1, 2, 4 }", "{ 1, 2, 8 }"), "key": ('"npw"', '"np"'), "default": ("(int)(sizeof(kGemmNpw) / sizeof(kGemmNpw[0])), 1,", "(int)(sizeof(kGemmNpw) / sizeof(kGemmNpw[0])), 2,"),
+                                 "prefetch value": ("{ 64, 32, 128", "{ 64, 33, 128")}.items():
+            self.assertIn(old, text, what)
+            with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+                p = Path(td) / "m.cpp"
+                p.write_text(text.replace(old, new, 1), encoding="utf-8")
+                self.assertNotEqual([owned_tunables(p, a) for a in TUNABLES], [self.fx["tunables"][a] for a in TUNABLES], what)
+        for what, (old, new) in {"limit": ("wv * sk * 32 > 1024", "wv * sk * 32 > 2048"), "unit": ("? 16\n", "? 32\n"), "default": ("!dt ? 128", "!dt ? 64")}.items():
+            self.assertIn(old, text, what)
+            self.assertNotEqual(function_text(text.replace(old, new, 1), "r4d_tune_valid_gemm"), self.fx["tune_valid"], what)
+
+    def test_prefetch_workgroup_count_hook_takes_libr4ds_default(self):
+        cfg = (BC / "r4d_cfg.cpp").read_text(encoding="utf-8")
+        body = cfg.split('r4d_cfg_prefetch_nb(const RadArgs* a) {')[1].split("}")[0]
+        default = {t["key"]: t["default"] for t in self.fx["tunables"]["tPrefetch"]}["nb"]
+        self.assertIn('rad_args_geti(a, "nb", &v) ? v : ' + default, body)
+
+    def test_gdn_geometry_hook_matches_the_chunk_scan_units_constants(self):
+        unit = (lr.SRC / "libr4d" / "r4d_gdn_chunk_scan_k128_v128_c64_bf16.hip")
+        if not unit.is_file():
+            self.skipTest("libr4d source not at hand")
+        src = unit.read_text(encoding="utf-8")
+        consts = {k: int(re.search(rf"#define\s+{k}\s+(\d+)", src).group(1)) for k in ("KD", "VD", "BT")}
+        body = (BC / "r4d_cfg.cpp").read_text(encoding="utf-8").split("r4d_gdn_dims(int* head_k, int* head_v, int* chunk) {")[1].split("}")[0]
+        self.assertEqual([int(x) for x in re.findall(r"= (\d+);", body)], [consts["KD"], consts["VD"], consts["BT"]])
+
+    def test_priority_identifiers_carry_the_fixture_values(self):
+        owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
+        self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
+
+    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
+    def test_fixture_matches_pinned_source(self):
+        want, have = self.fx, extract()
+        if want != have:
+            self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
+
+    def test_concurrent_and_chain_answers_follow_libr4d(self):
+        for n in ROWS:
+            self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 0 for {n}")
+        text = self.path.read_text(encoding="utf-8")
+        owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
+        self.assertEqual(owned, self.fx["chained"])
+        reg = (BC / "registry.cpp").read_text(encoding="utf-8")
+        self.assertIn("bc_dense_gdn_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
+        self.assertIn("bc_dense_gdn_chain(k)", reg.split("rad_kernel_chain")[1])
+
+    def test_units_are_built_unchanged(self):
+        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        for wrapper in ("s09_gdn_kkt:r4d_gdn_kkt_solve_k128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "s09_vit_bf16:r4d_vit_bf16",
+                        "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_tiled:r4d_gemm_bf16_nt_tiled", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_qsa:r4d_qsa_score_bf16", "s09_prefetch:r4d_prefetch"):
+            unit = wrapper.split(":")[1]
+            self.assertEqual(cm.count(wrapper), 1, wrapper)
+            self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
+        self.assertIn("dense_gdn_rows.cpp", cm)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
+        lr.SRC = Path(sys.argv[2])
+        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {FIXTURE}")
+    else:
+        unittest.main()
