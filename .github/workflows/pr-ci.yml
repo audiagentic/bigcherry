@@ -211,6 +211,8 @@ jobs:
           tools/tests/release/fixtures/shipped_graph_selections.json
           tools/tests/release/test_libr3d_bc_own_rows.py
           tools/tests/release/fixtures/libr3d_bc_own_rows.json
+          tools/tests/release/own_rows_output_compare.py
+          tools/tests/release/fixtures/libr3d_bc_own_rows_expected.json
           tools/tests/release/fixtures/libr3_row_disposition.json
           docs/design/radiance-libr3-row-disposition.md
           tools/tests/release/run_libr3d_bc_built_plugin_tests.py

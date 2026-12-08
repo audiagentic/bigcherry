@@ -53,6 +53,11 @@ def render(table):
         "for a statement rewrite). Add the row to `EXPECTED_ROWS` and to this table as moved in the same change.",
         "",
     ]
+    accepted = table.get("accepted_differences", {})
+    if accepted:
+        out += ["## Accepted output differences", ""]
+        out += [f"- `{name}`: {why}" for name, why in sorted(accepted.items())]
+        out += [""]
     order = [k for k in sorted(by_group) if k[0] != "dropped"] + [k for k in sorted(by_group) if k[0] == "dropped"]
     for state, group in order:
         names = sorted(by_group[(state, group)])

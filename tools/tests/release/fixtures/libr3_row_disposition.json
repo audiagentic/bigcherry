@@ -1,4 +1,5 @@
 {
+ "accepted_differences": {"logits_gemm_i8": "`logits_gemm_i8_bc` replaces it and is not bit-equal: relative L2 at most 9.8e-8, largest element 2.1e-7 of the peak (8 cases, 27B IQ8R and Flash-Next); both are 1.6e-3 to 1.8e-3 from libref. Served ABBAs that selected it kept the control's single-stream text (Flash-Next, 27B q8, 27B q6, Qwen4). Accepted 2026-12-08; follow-up RUM45 moves libr4d's row in. Not a blocker for S14."},
  "configs_checked": [
   "flashnext-tp2xtx",
   "flashnext-tp2xtx-r9700",

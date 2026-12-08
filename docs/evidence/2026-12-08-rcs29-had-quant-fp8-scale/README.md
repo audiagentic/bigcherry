@@ -55,3 +55,8 @@ returned the same bytes, so a pair had the same inputs. Containers: Qwen3.8-27B 
 
 `logits_gemm_i8_bc` is upstream libr3d's head, not libr4d's. Both rows differ from libref by the same amount (1.6e-3 to 1.8e-3), and the served ABBAs
 that selected it returned the control's text. It was not timed: rad-kbench withheld device timings on this host.
+
+**Accepted (2026-12-08):** the row is kept. It is no further from libref than libr3's, and the served ABBAs that selected it (Flash-Next, 27B q8 and q6,
+Qwen4) returned the control's single-stream text; the 27B and Flash-Next arms were also level in ms/step (Qwen4's candidate was faster from its other
+rows, so its timing says nothing about this one). Follow-up RUM45, not a blocker. The compare is repeatable with
+`tools/tests/release/own_rows_output_compare.py`, which holds the expected result per row.

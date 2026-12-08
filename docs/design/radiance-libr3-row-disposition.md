@@ -26,6 +26,10 @@ component (`engines/radiance/components/libr3`), find the row by name in the lib
 into libr3d-bc the way the moved rows were moved (class A: the shim and prelude carry it, no source fork; class B only
 for a statement rewrite). Add the row to `EXPECTED_ROWS` and to this table as moved in the same change.
 
+## Accepted output differences
+
+- `logits_gemm_i8`: `logits_gemm_i8_bc` replaces it and is not bit-equal: relative L2 at most 9.8e-8, largest element 2.1e-7 of the peak (8 cases, 27B IQ8R and Flash-Next); both are 1.6e-3 to 1.8e-3 from libref. Served ABBAs that selected it kept the control's single-stream text (Flash-Next, 27B q8, 27B q6, Qwen4). Accepted 2026-12-08; follow-up RUM45 moves libr4d's row in. Not a blocker for S14.
+
 ## moved: moved
 
 moved into libr3d-bc (its twin is a libr3d-bc row). 128 rows.
