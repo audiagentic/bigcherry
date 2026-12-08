@@ -1,0 +1,101 @@
+{
+  "cases": [
+    {
+      "accepted": 317.0,
+      "chosen_id_sha256": "3c060d5d5c1860c20e44ae9ad284216d0193d58778d0467dc1925292d7c3350c",
+      "decode_ms_step": 13.1976,
+      "decode_seconds": 2.547131,
+      "decode_steps": 193.0,
+      "decode_tokens_per_s": 200.225,
+      "graph_mailbox_ops": {
+        "moe_mailbox_add": 5,
+        "moe_mailbox_inject": 5,
+        "moe_mailbox_publish": 10
+      },
+      "graph_nodes": 2091,
+      "graph_plugins": {
+        "libr3": 80,
+        "libr3_generic": 493,
+        "libr3d-bc": 2062,
+        "libr3moe": 20
+      },
+      "graph_unique_ops": 156,
+      "library_declared_rows": {
+        "libr3": 605,
+        "libr3_generic": 295,
+        "libr3d-bc": 125,
+        "libr3moe": 5
+      },
+      "name": "historical",
+      "output_tokens": 512,
+      "prefill_seconds": 0.125602,
+      "prefill_steps": 1.0,
+      "prefill_tokens": 459.0,
+      "prompt_tokens": 459,
+      "proposals": 579.0,
+      "pure_decode_tokens": 510.0
+    },
+    {
+      "accepted": 317.0,
+      "chosen_id_sha256": "3c060d5d5c1860c20e44ae9ad284216d0193d58778d0467dc1925292d7c3350c",
+      "decode_ms_step": 14.8691,
+      "decode_seconds": 2.869738,
+      "decode_steps": 193.0,
+      "decode_tokens_per_s": 177.717,
+      "graph_mailbox_ops": {
+        "moe_mailbox_add": 40,
+        "moe_mailbox_inject": 40,
+        "moe_mailbox_publish": 80
+      },
+      "graph_nodes": 2231,
+      "graph_plugins": {
+        "libr3": 80,
+        "libr3_generic": 493,
+        "libr3d-bc": 2561,
+        "libr3moe": 160
+      },
+      "graph_unique_ops": 261,
+      "library_declared_rows": {
+        "libr3": 591,
+        "libr3_generic": 295,
+        "libr3d-bc": 131,
+        "libr3moe": 5
+      },
+      "name": "managed_on",
+      "output_tokens": 512,
+      "prefill_seconds": 0.130604,
+      "prefill_steps": 1.0,
+      "prefill_tokens": 459.0,
+      "prompt_tokens": 459,
+      "proposals": 579.0,
+      "pure_decode_tokens": 510.0
+    },
+    {
+      "accepted": 317,
+      "build_plan": "2dae7b6d4c97ea13c84a73e8a7371629",
+      "decode_ms_step": 14.8785,
+      "decode_seconds": 2.871552,
+      "decode_steps": 193,
+      "decode_tokens_per_s": 177.604,
+      "graph_mailbox_ops": {
+        "moe_mailbox_add": 40,
+        "moe_mailbox_inject": 40,
+        "moe_mailbox_publish": 80
+      },
+      "graph_nodes": 2231,
+      "historical_chosen_ids_equal": true,
+      "historical_top20_logprobs_equal": true,
+      "kernel_order": "libbciqr,libr3d-bc,libr3moe,libref",
+      "name": "rcs29_managed_prequeue_on_prune_off",
+      "new_row": "libr3d-bc/moe_gemm_i8a8_bc",
+      "output_tokens": 512,
+      "prefill_seconds": 0.129568,
+      "prefill_steps": 1,
+      "prefill_tokens": 459,
+      "prompt_tokens": 459,
+      "proposals": 579,
+      "replaced_libr3_i8a8_bands": 80
+    }
+  ],
+  "schema": 1
+}

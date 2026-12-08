@@ -31,6 +31,8 @@ def check_matched_arms(tmp_path):
     assert model_and_server(arms["whole-local"]) == whole
     assert model_and_server(arms["whole-helper"]) == whole
     for name, arm in arms.items():
+        assert "kernels: libbciqr,libr3d-bc,libr3moe,libref" in arm
+        assert ",libr3," not in arm, "Qwen4 replay must not restore the retired kernel library"
         assert ("  helpers:\n" in arm) == name.endswith("-helper")
         assert ("budget-mib: 1024" in arm) == name.endswith("-helper")
         assert ("  handoff:" in arm) == name.endswith("-helper")
