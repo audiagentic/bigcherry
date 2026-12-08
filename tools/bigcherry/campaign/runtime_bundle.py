@@ -20,6 +20,7 @@ from typing import Callable
 
 from ..core import components, engines, paths
 from ..core import config as campaign_config
+from . import component_scheduler
 from ..core.process import run_checked
 from .build import cmake_build_args, resolve_launcher, rocm_configure_options
 
@@ -195,7 +196,7 @@ def build_runtime(
         unknown = set(only) - set(declared)
         if unknown:
             raise RuntimeBundleError(f"no such component(s): {', '.join(sorted(unknown))}")
-        declared = {name: component for name, component in declared.items() if name in only}
+        declared = components.with_build_dependencies(declared, only)
     if not declared:
         return built
     if not layout.runtime_home:
@@ -216,17 +217,13 @@ def build_runtime(
     else:
         install_development_files(build_dir, prefix, runner)
     serving_edition = _cache_value(build_dir, "BC_SERVING_CONTRACT_VERSION") if engine == engines.RADIANCE else None
-    for name, component in sorted(declared.items()):
-        component_build = component_build_dir(build_dir, name, component.root)
+    budget = component_scheduler.SERIAL
+    trees = {name: (build_dir if engine == engines.RADIANCE and name == "moe-remote"
+                    else component_build_dir(build_dir, name, component.root)) for name, component in declared.items()}
+
+    def configure_component(name: str, component: components.Component) -> None:
         if engine == engines.RADIANCE and name == "moe-remote":
-            # This component is registered in the engine graph: never configure a
-            # second core or consume an unrelated installed ABI package.
-            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe")), source_root)
-            built[name] = component.content_digest()
-            for output in component.outputs:
-                if not (home / output).is_file():
-                    raise RuntimeBundleError(f"component {name} did not produce {output}")
-            continue
+            return   # registered in the engine graph: never configure a second core or consume an unrelated installed ABI package
         values = {"engine_source": str(source_root), "targets": ";".join(component.targets)}
         options = {key: value.format(**values) for key, value in component.configure}
         for key, value in launcher_options:
@@ -239,9 +236,20 @@ def build_runtime(
             options["CMAKE_C_COMPILER"] = c_compiler
         if cxx_compiler:
             options["CMAKE_CXX_COMPILER"] = cxx_compiler
-        runner(["cmake", "-S", str(component.root), "-B", str(component_build), "-G", "Ninja",
+        runner(["cmake", "-S", str(component.root), "-B", str(trees[name]), "-G", "Ninja",
                 *(f"-D{key}={value}" for key, value in sorted(options.items()))], source_root)
-        runner(cmake_build_args(component_build), source_root)
+
+    def build_component(name: str, component: components.Component) -> None:
+        component_build = trees[name]
+        if engine == engines.RADIANCE and name == "moe-remote":
+            # The engine tree's own targets (the engine graph), built here so the component's outputs exist.
+            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe"), shared_jobs=budget.shared), source_root)
+            built[name] = component.content_digest()
+            for output in component.outputs:
+                if not (home / output).is_file():
+                    raise RuntimeBundleError(f"component {name} did not produce {output}")
+            return
+        runner(cmake_build_args(component_build, shared_jobs=budget.shared), source_root)
         for output in component.outputs:
             # rad_add_plugin emits into the component's runtime home; the
             # serving and worker executables emit into bin/ or helpers/.
@@ -257,6 +265,31 @@ def build_runtime(
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(produced[0], target)
         built[name] = component.content_digest()
+
+    mode = component_scheduler.precheck(declared)
+    if mode is not None:
+        # Concurrency is impossible here (one core, nothing independent, an inherited jobserver, an old ninja): main's sequence, one component
+        # at a time: configure, build, next. No sibling guard, no pre-inspection.
+        budget = mode
+        with component_scheduler.parallel_level_neutral(mode):
+            for wave in components.build_order(declared):
+                for name in wave:
+                    configure_component(name, declared[name])
+                    build_component(name, declared[name])
+        return built
+    # Concurrency is possible: configure every component first (a configure never reads a sibling's build output; the guard fails a
+    # build tree that names an undeclared sibling's directory), then build concurrently where `build.after` allows. If a tree then
+    # disqualifies the shared budget, plan_budget says so and the builds run serially on the configured trees.
+    for name, component in sorted(declared.items()):
+        configure_component(name, component)
+    siblings = {name: tree for name, tree in trees.items() if tree != build_dir}
+    for name in sorted(siblings):
+        bad = component_scheduler.undeclared_sibling_references(name, siblings[name], siblings, declared)
+        if bad:
+            raise RuntimeBundleError(f"component {name}'s build tree names the build directory of {', '.join(bad)} but "
+                                     f"component.toml [build] after does not declare it (the builds would race)")
+    with component_scheduler.component_budget(declared, trees) as budget:
+        component_scheduler.run_components(declared, build_component, budget)
     return built
 
 

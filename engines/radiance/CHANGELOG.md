@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.0.8](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.7...bc-radiance-2060.0.8) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** stop answers only after the engine's cards released their VRAM ([#2417](https://github.com/audiagentic/bigcherry/issues/2417)) ([e3df4a2](https://github.com/audiagentic/bigcherry/commit/e3df4a24ef142acb8eda7853c435740866d0c20a))
+
 ## [2060.0.7](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.0.6...bc-radiance-2060.0.7) (2026-12-08)
 
 

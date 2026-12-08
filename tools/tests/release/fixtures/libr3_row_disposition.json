@@ -5,17 +5,9 @@
   "flashnext-tp2xtx"
  ],
  "groups": {
-  "S08e": {
+  "S09": {
    "class": "-",
-   "reason": "planned: attention gqa12, vit_h72, quant_act, model_bf16, kv_store, qk_norm_rope rows a graphed config selects"
-  },
-  "S10": {
-   "class": "-",
-   "reason": "planned: fused_quant rows a graphed config selects"
-  },
-  "S11": {
-   "class": "-",
-   "reason": "planned: moe rows a graphed config selects"
+   "reason": "planned: gdn_chunk_scan_k128_v128_c64_bf16 only; the shim build of this unit gives different device code from libr3's (not class A), so it needs its own analysis"
   },
   "S12": {
    "class": "-",
@@ -72,10 +64,6 @@
   "weight-format-variants": {
    "class": "likely-reuse",
    "reason": "MoE GEMM, q-format GEMM and quantiser rows for weight/activation formats no shipped container uses"
-  },
-  "S09": {
-   "class": "-",
-   "reason": "planned: gdn_chunk_scan_k128_v128_c64_bf16 only; the shim build of this unit gives different device code from libr3's (not class A), so it needs its own analysis"
   }
  },
  "restore_tag": "rcs29-libr3-restore",
@@ -1773,32 +1761,32 @@
    "other-model-media"
   ],
   "gate_had_quant_i8g": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gate_had_quant_iq8r": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gate_quant_fp8": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gated_had_quant_fp8": [
    "dropped",
    "weight-format-variants"
   ],
   "gated_had_quant_i8g": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gated_had_quant_iq8r": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gated_quant_fp8": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "gdn_chunk_scan_k128_v128_c64_bf16": [
    "planned",
@@ -2037,8 +2025,8 @@
    "kv-rope-variants"
   ],
   "kv_store_fp8": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "kv_store_fp8v4": [
    "dropped",
@@ -2061,8 +2049,8 @@
    "kv-rope-variants"
   ],
   "kv_store_page16_b16i8": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "kv_store_page16_fp8v4": [
    "dropped",
@@ -2213,16 +2201,16 @@
    "mla-attention"
   ],
   "moe_gather_bf16": [
-   "planned",
-   "S11"
+   "moved",
+   "moved"
   ],
   "moe_gather_inv_bf16": [
    "dropped",
    "moe-variants"
   ],
   "moe_gemm_bf16": [
-   "planned",
-   "S11"
+   "moved",
+   "moved"
   ],
   "moe_gemm_fp8a8": [
    "dropped",
@@ -2265,8 +2253,8 @@
    "moved"
   ],
   "moe_scatter_i32": [
-   "planned",
-   "S11"
+   "moved",
+   "moved"
   ],
   "moe_scatter_inv_i32": [
    "dropped",
@@ -2317,8 +2305,8 @@
    "kv-rope-variants"
   ],
   "qk_norm_rope_gate_kv_store_page16_b16i8": [
-   "planned",
-   "S08e"
+   "moved",
+   "moved"
   ],
   "qk_norm_rope_gate_kv_store_page16_fp8v4": [
    "dropped",
@@ -2373,8 +2361,8 @@
    "weight-format-variants"
   ],
   "rmsnorm_had_quant_iq8r": [
-   "planned",
-   "S10"
+   "moved",
+   "moved"
   ],
   "rmsnorm_quant_fp8": [
    "dropped",
@@ -2397,8 +2385,8 @@
    "kv-rope-variants"
   ],
   "router_gemm_topk_scatter_bf16": [
-   "planned",
-   "S11"
+   "moved",
+   "moved"
   ],
   "router_scored_topk_f32": [
    "dropped",
