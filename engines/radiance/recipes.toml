@@ -158,6 +158,11 @@ needs = []
 description = "ENG12: diagnostic Qwen4 DFlash2 tree admission refusal; no tree verification enabled."
 patches = ["rad0103_qwen4_tree_admission"]
 
+# ENG12: isolated attention declaration probe, still subject to rad0103 runtime refusal.
+[experiment.qwen4-tree-attention]
+description = "ENG12: experimental Qwen4 dense tree attention declaration only; no tree execution."
+patches = ["rad0103_qwen4_tree_admission", "rad0104_qwen4_tree_attention"]
+
 [experiment.qwen4-whole-expert]
 description = "Opt-in Qwen4 whole routed experts; integrated device qualification pending."
 patches = ["rad0101_qwen4_whole_expert_split"]

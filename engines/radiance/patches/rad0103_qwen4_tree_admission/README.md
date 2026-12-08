@@ -6,6 +6,6 @@ This package adds an early Qwen4 declaration refusal when `RadBuildCtx::draft_tr
 
 The engine currently derives `draft_tree` from the architecture's `tree_pays` probe rather than a standalone user tree switch; Qwen4 does not advertise this capability. Therefore the guard is also a forward compatibility safety gate for future tree admission, **not** evidence that a tree can be requested or run today. An oversized requested DFlash2 block is rejected with an explicit tree-specific error where this patch is selected.
 
-Card-free contract: `tools/tests/patch/test_rad0103_qwen4_tree_admission.py` checks pinned-source apply/reapply/refusal and compiles/exercises the exact injected C++ guard with metadata/ctx stubs. The independent prefix oracle lives in `tools/tests/patch/test_eng12_linear_prefix_oracle.py` and proves only harness semantics, not model parity.
+Card-free contract: the pinned-source admission test checks patch application and compiles the injected guard. No real-model linear-prefix oracle has been implemented.
 
 Next stage: use the existing shared `rad_block_dflash2.h` selector and `rad_drafter_tree` with branch-aware Qwen4 attention/GDN/convolution/KV/HC/remote-expert evaluation and commit, then validate per-node logits and the accepted committed path against an independent Qwen4 linear-prefix reference. Do not enable tree advertising or route activation until those numerical and state gates pass.
