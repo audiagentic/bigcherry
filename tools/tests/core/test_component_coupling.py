@@ -21,7 +21,7 @@ class ComponentCouplingTests(unittest.TestCase):
                     component_coupling.problems(component, patch_root=PATCH_ROOT), [])
 
     def test_undeclared_header_env_and_flag_refuse(self):
-        base = components.load_all(ROOT, engines.RADIANCE)["libr3"]
+        base = components.load_all(ROOT, engines.RADIANCE)["libr3d-bc"]
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "bridge.cpp").write_text(
@@ -77,7 +77,7 @@ class ComponentCouplingTests(unittest.TestCase):
                     components.load(root, "radiance")
 
     def test_missing_coupling_is_not_silently_accepted_by_gate(self):
-        base = components.load_all(ROOT, engines.RADIANCE)["libr3"]
+        base = components.load_all(ROOT, engines.RADIANCE)["libr3d-bc"]
         result = component_coupling.problems(dataclasses.replace(base, coupling={}))
         self.assertTrue(any("missing [coupling]" in message for message in result), result)
 
