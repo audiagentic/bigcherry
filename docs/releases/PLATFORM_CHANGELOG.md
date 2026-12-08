@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.54.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.54.0...bc-platform-2.54.1) (2026-12-08)
+
+
+### Fixes
+
+* **radiance:** rewind the native prequeue claim after a drained park ([#2503](https://github.com/audiagentic/bigcherry/issues/2503)) ([4415b91](https://github.com/audiagentic/bigcherry/commit/4415b91fdfa12032773da6398f8155db8756321f))
+
 ## [2.54.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.53.0...bc-platform-2.54.0) (2026-12-08)
 
 
