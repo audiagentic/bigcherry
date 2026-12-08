@@ -103,6 +103,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.0.9 | 7c9d8a2f | 205 s | 24 s | PASS. Dense GEMM, gdn, fused quantiser and bf16 MoE rows from libr3d-bc; helper small-lane class admission. |
 | 2060.0.10 | 0c692b14 | 186 s | 22 s | PASS. Gated-residual rows from libr3d-bc; Qwen4 helper accounting and admission checks. |
 | 2060.1.0 | 35690122 | 210 s | 25 s | PASS. Opt-in Qwen4 whole-expert ownership. |
+| 2060.2.0 | 0db39a9e | 209 s | 29 s | PASS. Quantised 27B rows into libr3d-bc; experimental device-owned weight tables. |
 
 ## How to read this, and when Gate E need not be run again
 
