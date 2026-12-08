@@ -31,3 +31,11 @@ def test_default_native_path_keeps_prequeue_unarmed():
     worker = (MOE / "r3_moe_worker.cpp").read_text()
     assert "#if R3MOE_NATIVE_PREQUEUE" in worker
     assert "prepare_prequeue(map, lanes_served)" in worker
+
+
+def test_ctest_registration_is_declared_in_component_manifest():
+    target = "r3_native_prequeue_contract_test"
+    cmake = (MOE / "CMakeLists.txt").read_text()
+    component = tomllib.loads((MOE / "component.toml").read_text())
+    assert f"add_test(NAME {target} COMMAND {target})" in cmake
+    assert target in component["test"]["targets"]
