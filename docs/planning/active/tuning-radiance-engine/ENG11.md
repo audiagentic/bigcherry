@@ -51,7 +51,13 @@ Reproduce 200.229 tok/s within measured repeatability at matched quality or docu
 
 Programme: Qwen4 DFlash2 tree and persistent speculation (ENG11–ENG17; final serving acceptance RSC37). Prerequisites: coordinate RSC35 and RUM36. Unblocks hardware comparisons in ENG12–ENG17 and RSC37. ENG12 declaration work and ENG14 offline prototype may proceed independently.
 
+2026-12-08 ENG11 card-free stage: whole-expert exactly-once CPU regression passed; default-off combined rad0101+rad0102 source selection verified 45/45 clean against the current Radiance pin. Baseline gaps and hardware re-entry gates: docs/evidence/2026-12-08-qwen4-managed-baseline/README.md. Full native IQ8R M16 prequeue caller, exact model conversion and integrated GPU comparison remain outstanding. Keep ENG11 pending; no production activation or 200.229 tok/s reproduction claim.
+
+2026-12-08 ENG11 follow-on card-free config slice: retained measured heat SHA256 and added fail-closed heat identity, explicit histogram-off and measured helper small-row arm inputs in the existing 2x2 generator; 16 focused source/recipe/admission/config tests pass and combined gfx1100/gfx1201 host/device syntax composition passed. Evidence: docs/evidence/2026-12-08-qwen4-managed-baseline/REPRODUCE.md. Integrated native IQ8R prequeue and exact model reproduction still blocked; pending.
+
 ## Change Log
 
 - 2026-12-08T11:37:39.305808+00:00 (created-by): Created by agent
 - 2026-12-08T11:44:33.732714+00:00 (updated-by): Updated: section:notes
+- 2026-12-08T12:19:19.224934+00:00 (updated-by): Updated: section:notes
+- 2026-12-08T12:26:38.481018+00:00 (updated-by): Updated: section:notes

@@ -61,6 +61,11 @@ struct Model {
     std::array<std::array<std::array<float, kK>, kT>, kL> w{};
     std::vector<uint8_t> owner_bits;   /* helper-strided, layer-major bitmaps as the hook uploads them */
     uint32_t bitmap_bytes = 0;
+    bool whole_experts = false;
+    bool local(uint32_t rank, uint32_t e) const {
+        return !whole_experts || e / (kE / kWorld) == rank;
+    }
+    int slice(uint32_t rank) const { return whole_experts ? -1 : int(rank); }
     int owner_of(uint32_t l, uint32_t e) const {
         for (uint32_t k = 0; k < kHelpers; ++k)
             if (r3_moe_owner_has(owner_bits.data() + k * bitmap_bytes, l, e, kE)) return int(k);
@@ -114,11 +119,14 @@ void take_roles(const Model& m, uint32_t l, uint32_t rank, Mutation mut,
             const int32_t e = ids[t][s];
             const int owner = m.owner_of(l, uint32_t(e));
             const RouteRole role = route_role(consumer_of(l, kWorld) == rank, true, owner >= 0, false);
-            if (role.count_heat) ++r.heat[uint32_t(e)];
+            if (role.count_heat && m.local(rank, uint32_t(e))) ++r.heat[uint32_t(e)];
             if (role.publish || (mut.both_ranks_add_helper_rows && owner >= 0))
                 r.sent[slot_of(uint32_t(owner), rank, kWorld)].emplace_back(t, s);
             const bool consumer = consumer_of(l, kWorld) == rank;
             if (role.mask_local && !(mut.skip_mask_on_non_consumer && !consumer)) ids[t][s] = -1;
+            // Native scatter filters the rank's range AFTER global publication.
+            // The consumer may publish an expert belonging to the other rank.
+            if (!m.local(rank, uint32_t(e))) ids[t][s] = -1;
         }
     for (uint32_t slot = 0; slot < r.sent.size(); ++slot)
         for (auto [t, s] : r.sent[slot]) {
@@ -135,7 +143,7 @@ RankOut run_rank(const Model& m, uint32_t l, uint32_t rank, Mutation mut) {
     for (uint32_t t = 0; t < kT; ++t) {
         /* local resident experts (width slice) in slot order, then this rank's slice of the shared expert */
         for (uint32_t s = 0; s < kK; ++s)
-            if (ids[t][s] >= 0) add(r.partial[t], expert(l, uint32_t(ids[t][s]), m.in[l][t], int(rank)), m.w[l][t][s]);
+            if (ids[t][s] >= 0) add(r.partial[t], expert(l, uint32_t(ids[t][s]), m.in[l][t], m.slice(rank)), m.w[l][t][s]);
         add(r.partial[t], expert(l, kShared, m.in[l][t], int(rank)), 1.0f);
     }
     /* the helpers: each computes its slot's routes at full width; the rank that published adds the rows */
@@ -173,7 +181,7 @@ RankOut run_rank_fused(const Model& m, uint32_t l, uint32_t rank, Mutation mut, 
             for (uint32_t s = 0; s < kK; ++s)
                 if (ids[t][s] == int32_t(e)) {
                     sorted[live] = int32_t(t * kK + s);
-                    down[live] = expert(l, e, m.in[l][t], int(rank));
+                    down[live] = expert(l, e, m.in[l][t], m.slice(rank));
                     ++live;
                 }
     for (uint32_t t = 0; t < kT; ++t)
@@ -269,7 +277,7 @@ bool tp_matches(const Model& m, Mutation mut, std::array<std::array<uint32_t, kE
             for (const auto& v : (consumer_of(l, kWorld) == 0 ? r0 : r1).sent) published += v.size();
             for (uint32_t t = 0; t < kT; ++t)
                 for (uint32_t s = 0; s < kK; ++s) owned += m.owner_of(l, uint32_t(m.ids[l][t][s])) >= 0;
-            check(published == owned && owned > 0, "every helper-owned route is published exactly once");
+            check(published == owned, "every helper-owned route is published exactly once");
         }
         if (heat0) (*heat0)[l] = r0.heat;
         if (heat1) (*heat1)[l] = r1.heat;
@@ -352,8 +360,10 @@ std::array<Row, kT> num_rank(const NumModel& n, uint32_t l, uint32_t rank, Path 
         std::array<Row, kK> ys{};
         for (uint32_t s = 0; s < kK; ++s) {
             w_slot[s] = n.ew(l, t, s);
-            if (ids[t][s] >= 0) {
-                for (uint32_t c = 0; c < kH; ++c) ys[s][c] = n.y(l, uint32_t(ids[t][s]), t, rank, c);
+            if (ids[t][s] >= 0 && m.local(rank, uint32_t(ids[t][s]))) {
+                for (uint32_t c = 0; c < kH; ++c)
+                    ys[s][c] = m.whole_experts ? n.full(l, uint32_t(ids[t][s]), t, c)
+                                              : n.y(l, uint32_t(ids[t][s]), t, rank, c);
                 src[s] = &ys[s];
             }
         }
@@ -538,6 +548,40 @@ int main() {
             const NumModel n{&skew, seed};
             check(num_worst(n, Path::add, {}) <= 1.0f, "unequal helpers: add within the bf16 bound");
             check(num_worst(n, Path::inject, {}) <= 1.0f, "unequal helpers: inject within the bf16 bound");
+        }
+    }
+    // Qwen4 candidate: disjoint whole local experts; shared arm still width-sharded.
+    // Use the same publish, inject and reference arithmetic for one/two/no helpers.
+    for (uint32_t helpers : {0u, 1u, 2u}) {
+        Model ep = m;
+        ep.whole_experts = true;
+        std::fill(ep.owner_bits.begin() + helpers * ep.bitmap_bytes, ep.owner_bits.end(), uint8_t(0));
+        check(tp_matches(ep, {}, &heat0, &heat1), "EP + helper add equals full reference");
+        uint32_t count = 0;
+        check(tp_fused_matches(ep, {}, &count), "EP + helper inject equals full reference");
+        check((count > 0) == (helpers > 0), "EP injection exists only with helper routes");
+        bool cross = false;
+        for (uint32_t l = 0; l < kL; ++l)
+            for (uint32_t e = 0; e < kE; ++e) {
+                uint32_t want = 0;
+                for (uint32_t t = 0; t < kT; ++t)
+                    for (uint32_t s = 0; s < kK; ++s)
+                        want += ep.ids[l][t][s] == int32_t(e);
+                check(heat0[l][e] == (ep.local(0, e) ? want : 0), "EP heat belongs to rank 0 range");
+                check(heat1[l][e] == (ep.local(1, e) ? want : 0), "EP heat belongs to rank 1 range");
+                cross |= want && ep.owner_of(l, e) >= 0 && !ep.local(consumer_of(l, kWorld), e);
+            }
+        if (helpers) {
+            check(cross, "consumer publishes routes to the other rank's expert range");
+            uint32_t ignored = 0;
+            check(!tp_fused_matches(ep, both, &ignored), "EP double injection is detected");
+            check(!tp_matches(ep, no_mask, nullptr, nullptr), "EP missing owner mask is detected");
+        }
+        for (uint32_t seed = 1; seed <= 6; ++seed) {
+            const NumModel n{&ep, seed};
+            check(num_worst(n, Path::add, {}) <= 1.0f, "EP add within BF16 bound");
+            check(num_worst(n, Path::inject, {}) <= 1.0f, "EP inject within BF16 bound");
+            if (!helpers) check(num_worst(n, Path::inject, {}) == 0.0f, "EP zero helper routes exact");
         }
     }
     std::puts("tp_exactly_once_test: ok");
