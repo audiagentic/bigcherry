@@ -48,3 +48,23 @@ E model qwen4: stopping: the step loop failed with called in the wrong phase
 ```
 
 The scratch lifecycle harness then raised `RuntimeError: no streamed chunk to cancel`, correctly refusing to count the failed request as cancellation coverage. Thus **cancel/drain/reopen and the 200.229 tokens/s reproduction remain unqualified**. The root cause of `RAD_E_STATE` is unproven; compare the same workload with the prequeue-OFF managed build before attributing the error to the new prequeue caller. No timing throughput or logprob parity is claimed from this failed stream. The exclusive GPU leases were automatically released at stage exit.
+
+## Matched prequeue-OFF isolation
+
+The separately composed stock recipe with the **same** `qwen4-whole-expert-device-tables` experiment **built successfully**: build-plan ID `a7a639cbe38f4d6805b4780c3c86a38e`, CMake `R3MOE_NATIVE_PREQUEUE=OFF`. Its native helper SHA256 is `4a66f760bf895646565a476a51fb101188ef186b69d3910b84cff7774690a15b`. Its engine binary SHA256 is `4c651bee2a48fcd1a6166f42dbdc29681071f897abe6b47a41254db455010162`; artifact bytes therefore **differ** from the opt-in build, as expected when comparing separately composed build recipes.
+
+A fresh separately leased, **non-timed** control service on port 18418 produced the expected `edd9b2afbddae1ab503b7d3fbf1d25945234d4acd662a99d10685c36d41346e0` owner-map hash and successfully generated **16 tokens from the same 459-token prompt** (`finish=length`, `reasoning_tokens=16`, `completion_tokens=16`). Its service stopped cleanly and the lease was released. This rules out a universal 459-token prompt/model failure in the managed device-table experiment; the prequeue-ON failure is configuration-specific or an interaction with the caller, though isolation does not yet prove the defective function. The control was a functional probe, **not** a throughput or top-20 parity run.
+
+## Final prequeue-ON isolation
+
+One last separately leased, **non-streaming**, 459-token/16-token probe on the prequeue-ON build reproduced the same engine failure. It used the identical verified owner-map SHA256 `edd9b2afbddae1ab503b7d3fbf1d25945234d4acd662a99d10685c36d41346e0`, had the model ready on port 18418, and failed with HTTP **500**:
+
+```text
+E rank 1 step 10:
+E rank 0 step 10:
+E step 10 failed: called in the wrong phase -- the engine cannot continue
+I req ... done ... finish=error prompt=459 (cache 0) gen=0 reason=0
+W req refused ... -> 500 internal_server_error: the engine failed this request
+```
+
+The session was stopped (`stopped`) and the lease released. The matched prequeue-OFF build completed the same prompt non-streaming, so this is **not caused by the streaming/cancel harness**. The smallest actionable next investigation is to trace the `RAD_E_STATE` returned at the first long-prompt scheduler step against the opt-in native prequeue device-table claim/publication and phase handoff. No speculative source fix is made without the failing return site's evidence. **No benchmark was started:** cancellation/reopen qualification failed before timing, and exact chosen-token/top-20 parity was not measured. ENG11 stays experimental/unqualified.
