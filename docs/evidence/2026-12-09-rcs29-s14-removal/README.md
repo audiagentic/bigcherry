@@ -32,8 +32,9 @@ Rehearsal before the removal: `../2026-12-09-rcs29-s13-rehearsal/`.
 - Deleted: checks that a libr3d-bc file equals libr3's copy.
 - `patch-compose-check` and the pin-bump composition gate keep a gfx1100 pass, now over the gfx11 plugins' own compositions
   (`libr3d-bc`, `bc-iqr`, `libgeneric-gfx11`, `libr3d`): each is configured against the patched tree and every unit that reads a
-  patch-touched file is compiled (host and device). On the production composition: 299 passes clean with gfx1201. libr4d units
-  that no gfx11 plugin compiles are listed as notes; their libr3 rows are among the dropped ones.
+  patch-touched file is compiled (host and device). On the production composition: 299 passes clean with gfx1201. The gate fails
+  when a patch affects a libr4d unit that no gfx11 plugin compiles and `engines/radiance/gfx11-not-built.toml` does not list with a
+  reason (48 units listed today), when a listed unit is compiled, and when the pin bump compiles nothing for an architecture.
 - Lab tools that take a libr3 build (`unit_harness.py` gfx1100 builds, `rad32-r3-selftest.sh`, `ggml-row-check.sh`,
   `rad49-arbench.sh`, the LTX `native-c01-gate`) need one built from the tag.
 

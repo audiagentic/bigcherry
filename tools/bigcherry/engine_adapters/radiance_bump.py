@@ -257,7 +257,11 @@ class CompositionGates:
         report = compose_check.Report()
         compose_check.compile_gate(engine, self.source_dir, compose_check.touched_files(engine, list(ids)),
                                    list(COMPOSITION_ARCHES), "syntax", report)
-        return list(report.compile_failures)
+        failures = list(report.compile_failures)
+        # The production composition affects units on every architecture: a pass that compiled nothing did not run.
+        failures += [f"{arch} coverage: the composition gate compiled no unit" + (f" ({report.skipped})" if report.skipped else "")
+                     for arch in COMPOSITION_ARCHES if not any(label.startswith(arch + " ") and " pass, " in label for label in report.checked)]
+        return failures
 
 
 def compile_checks(

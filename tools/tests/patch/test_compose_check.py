@@ -113,6 +113,15 @@ class FixtureTests(unittest.TestCase):
         plugins = {c.split()[1].split("/")[0] for c in report.checked}
         self.assertLessEqual({"libr3d-bc", "bc-iqr"}, plugins, report.checked)
 
+    def test_gfx12_compiling_while_no_affected_gfx11_unit_is_selected_fails(self):
+        with patch.object(cc, "not_built", return_value={}):
+            report = self.check(self.base, ["gfx1100", "gfx1201"], [IQR])
+        self.assertFalse(report.ok, cc.render(report))
+        self.assertTrue([c for c in report.checked if c.startswith("gfx1201 ")])
+        self.assertFalse([c for c in report.checked if c.startswith("gfx1100 ")], report.checked)
+        self.assertTrue(all(f.startswith("gfx1100 coverage:") for f in report.compile_failures), report.compile_failures)
+        self.assertIn("r4d_gemm_iqr", " ".join(report.compile_failures))
+
     def test_a_name_both_the_patch_and_libr3d_bc_define_fails_only_on_gfx11(self):
         """libr3d-bc includes bc_moe_native.h (and through it r3_moe_settings.h) in the MoE unit: a patch adding the same name to the
         shared source compiles on gfx12 and defines it twice on gfx11."""

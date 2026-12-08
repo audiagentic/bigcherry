@@ -11,6 +11,9 @@ ids, at the pinned revision) and runs, on that tree:
            each composes it (its own configure of the patched tree: rewritten copies, wrapper units, shim headers, flags);
   gate 2b  optionally, the real compile of those units (code generation, no link).
 
+A gfx11 pass must cover what the patches affect: a touched libr4d unit that no gfx11 plugin compiles fails unless
+engines/<engine>/gfx11-not-built.toml lists it with a reason (and a listed unit that is compiled fails as a stale entry).
+
 2a needs seconds per unit; 2b minutes. Without the ROCm compiler the compile gates report SKIPPED, never a pass.
 """
 from __future__ import annotations
@@ -23,12 +26,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..core import components, engines, paths
 
 SOURCE_DIR = "libr4d"
+#: per engine: libr4d units no gfx11 plugin compiles, each with the reason
+NOT_BUILT_FILE = "gfx11-not-built.toml"
 UNIT_LINE = re.compile(r'^\s*"(r4d_[A-Za-z0-9_]+)\|([^"]*)"')
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
@@ -277,10 +283,30 @@ def _compile_composed(engine: str, arch: Arch, clang: Path, tree: Path, touched:
             report.compile_failures.append(f"{arch.name} {name} (configure): {exc}")
             continue
         _compile_units(arch, name, composed, tree, wanted, mode, into, report, read)
+    _judge_coverage(engine, arch, tree, touched, read, report)
+
+
+def not_built(engine: str) -> dict[str, str]:
+    path = paths.REPO_ROOT / "engines" / engine / NOT_BUILT_FILE
+    if not path.is_file():
+        return {}
+    entries = tomllib.loads(path.read_text(encoding="utf-8"))
+    return {unit: reason for reason, units_of in ((g["reason"], g["units"]) for g in entries["group"]) for unit in units_of}
+
+
+def _judge_coverage(engine: str, arch: Arch, tree: Path, touched: list[str], compiled: set[Path], report: Report) -> None:
+    """``compiled``: the files read by the units this pass compiled. A pass that covers less than the patches affect fails."""
+    listed = not_built(engine)
     for unit in affected_units(tree, touched):
         sources = {(tree / SOURCE_DIR / (unit + suffix)).resolve() for suffix in (".hip", ".cpp")}
-        if not sources & read:
-            report.not_composed.append(f"{arch.name} {unit}")
+        if sources & compiled:
+            if unit in listed:
+                report.compile_failures.append(f"{arch.name} coverage: {unit} is listed in {NOT_BUILT_FILE} but a gfx11 plugin compiles it")
+        elif unit in listed:
+            report.not_composed.append(f"{arch.name} {unit}: {listed[unit]}")
+        else:
+            report.compile_failures.append(f"{arch.name} coverage: the patches affect {unit} and no gfx11 plugin compiled it; "
+                                           f"build it, or list it with the reason in {NOT_BUILT_FILE}")
 
 
 def _compile_units(arch: Arch, name: str, composed: list[tuple[str, list[str]]], tree: Path, wanted: set[Path], mode: str,
@@ -295,9 +321,9 @@ def _compile_units(arch: Arch, name: str, composed: list[tuple[str, list[str]]],
             report.checked.append(f"{arch.name} {unit} (preprocess)")
             report.compile_failures.append(f"{arch.name} {unit} (preprocess): {exc}")
             continue
-        read.update(deps)
         if not deps & wanted:
             continue
+        read.update(deps)
         sides = (("host", ["--cuda-host-only"]), ("device", ["--cuda-device-only"])) if "hip" in argv else (("host", []),)
         for side, flags in sides:
             output = ["-fsyntax-only"] if mode == "syntax" else ["-c", "-o", str(into / f"{Path(file).stem}-{side}.o")]
