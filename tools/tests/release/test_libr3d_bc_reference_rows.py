@@ -55,7 +55,7 @@ EXPECTED_ROWS = frozenset({
     "attn_prefill_h256_gqa12_fp8kv_bc", "attn_decode_h256_gqa12_fp8kv_bc", "attn_decode_gq_h256_gqa12_fp8kv_bc",
     "attn_vit_h72_bf16_bc", "quant_act_i8g_bc", "had_quant_act_i8g_bc", "had_quant_act_iq8r_bc",
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
-    "ar_gather_2rank_host_bc", "ar_oneshot_2rank_exact_host_bc", "ar_oneshot_2rank_wht6_host_bc", "ar_oneshot_2rank_wht6_lane_host_bc", "ar_rmsnorm_had_quant_iq8r_host_bc", "ar_hc_write_host_bc", "ar_gather_hc_write_host_bc", "ar_gather_3rank_host_bc", "ar_oneshot_3rank_exact_host_bc", "ar_twoshot_3rank_exact_host_bc",
+    "ar_gather_2rank_host", "ar_oneshot_2rank_exact_host", "ar_oneshot_2rank_wht6_host", "ar_oneshot_2rank_wht6_lane_host", "ar_rmsnorm_had_quant_iq8r_host", "ar_hc_write_host", "ar_gather_hc_write_host", "ar_gather_3rank_host", "ar_oneshot_3rank_exact_host", "ar_twoshot_3rank_exact_host", "ar_twoshot_8rank_exact_host",
     "gate_had_quant_i8g_bc", "gate_had_quant_iq8r_bc", "gate_quant_fp8_bc", "gated_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
     "hc_enter_bf16_bc", "hc_write_bf16_bc", "mtp_enter_e4m3_bc", "hc_read_bf16_bc", "hc_write_read_e4m3_bc", "hc_read_e4m3_general_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_scatter_i32_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",

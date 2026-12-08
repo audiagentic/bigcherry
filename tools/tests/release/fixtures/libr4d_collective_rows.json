@@ -581,6 +581,75 @@
    "replaces": "0",
    "capabilities": "0",
    "count_matches_array": true
+  },
+  "ar_twoshot_8rank_exact_host": {
+   "name": "ar_twoshot_8rank_exact_host",
+   "op": "all_reduce",
+   "family": "ar",
+   "computes": "all-reduce (sum), reduce-scatter + all-gather through a pinned host-memory mailbox, per-block pipelined handshake",
+   "shape": "exactly 8 ranks, no peer access needed; messages above 8192 elements, two hops; shares the wide family's flag/seq/scratch set; message must shard evenly over the ranks; in place; cudagraph-safe",
+   "dtypes": "bf16 / fp16 / fp32 payload, fp32 accumulate in ascending rank order, bit-identical across ranks",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_AR_TWOSHOT",
+   "constraints": [
+    [
+     "world_size",
+     "RAD_C_EQ",
+     "8",
+     "0"
+    ],
+    [
+     "exact",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16 fp16 f16 fp32 f32"
+    ],
+    [
+     "numel",
+     "RAD_C_DIV",
+     "64",
+     "0"
+    ],
+    [
+     "numel",
+     "RAD_C_GE",
+     "8192 + 1",
+     "0"
+    ],
+    [
+     "numel",
+     "RAD_C_LE",
+     "268435456",
+     "0"
+    ],
+    [
+     "device.p2p",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ]
+   ],
+   "n_constraints": "7",
+   "tunables": "tAr",
+   "n_tunables": "(int)(sizeof(tAr) / sizeof((tAr)[0]))",
+   "tune_valid": "0",
+   "init": "r4d_rad_ar_host_init",
+   "fini": "r4d_rad_ar_fini",
+   "launch": "r4d_rad_ar_twoshot_8rank_exact",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_all_reduce",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
   }
  },
  "priority_values": {
@@ -874,5 +943,33 @@
   "r4d_rad_ar_win_init": "r4d_rad_ar_win_host_init",
   "r4d_rad_ar_ln_win_init": "r4d_rad_ar_ln_win_host_init",
   "r4d_rad_ar_hc_wide_win_init": "r4d_rad_ar_hc_wide_win_host_init"
+ },
+ "rank_contract": {
+  "band_cuts": {
+   "all_gather": {},
+   "all_reduce": {
+    "numel": [
+     8192,
+     524288,
+     268435456
+    ]
+   },
+   "ar_gather_hc_write": {
+    "M": [
+     0
+    ]
+   },
+   "ar_hc_write": {
+    "M": [
+     0
+    ]
+   },
+   "ar_rmsnorm_had_quant_i8g": {}
+  },
+  "exact_rows_at_3_ranks": [
+   "ar_gather_3rank_host",
+   "ar_oneshot_3rank_exact_host",
+   "ar_twoshot_3rank_exact_host"
+  ]
  }
 }
