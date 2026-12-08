@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_120311_eng12-qwen4-tree-verification_6525",
+  "files": [
+    "engines/radiance/patches/rad0103_qwen4_tree_admission/patch.toml",
+    "engines/radiance/patches/rad0103_qwen4_tree_admission/patch.py",
+    "engines/radiance/patches/rad0103_qwen4_tree_admission/README.md",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_rad0103_qwen4_tree_admission.py",
+    "tools/tests/patch/test_eng12_linear_prefix_oracle.py",
+    "docs/planning/active/tuning-radiance-engine/ENG12.md"
+  ],
+  "plan-item-ids": [
+    "ENG12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Pinned Radiance Qwen4 DFlash2 tree verification gap audited. Diagnostic-only managed opt-in early declaration guard refuses unsupported tree/oversized block before state mutation. Independent synthetic linear-prefix oracle fixture covers per-parent HC/GDN/convolution/KV/remote expert state replay, invalid parent/cancellation/branch isolation. Plan design recorded via planning API, ENG12 pending. Card-free suite: 46 passed, 28 skipped, 7 subtests passed. No GPU or real-model logits/state parity.",
+  "timestamp-utc": "2026-12-08T12:03:11.665785Z",
+  "user-summary-candidate": "ENG12 Qwen4 tree-verification design and diagnostic fail-closed admission gate with host tests."
+}

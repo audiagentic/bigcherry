@@ -153,6 +153,11 @@ needs = []
 # Experiments contain only unpromoted patches; promotion retires their memberships. Earlier experiments'
 # patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
 
+# ENG12: an explicitly selected, host-qualified Qwen4 tree refusal gate, not in serving-core.
+[experiment.qwen4-tree-admission]
+description = "ENG12: diagnostic Qwen4 DFlash2 tree admission refusal; no tree verification enabled."
+patches = ["rad0103_qwen4_tree_admission"]
+
 [experiment.qwen4-whole-expert]
 description = "Opt-in Qwen4 whole routed experts; integrated device qualification pending."
 patches = ["rad0101_qwen4_whole_expert_split"]
