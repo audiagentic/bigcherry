@@ -157,6 +157,10 @@ needs = []
 description = "Opt-in Qwen4 whole routed experts; integrated device qualification pending."
 patches = ["rad0101_qwen4_whole_expert_split"]
 
+[experiment.native-device-weight-tables]
+description = "Opt-in native helper pointer-table ownership prerequisite; caller qualification remains separate."
+patches = ["rad0102_native_device_weight_tables"]
+
 [experiment.f1-native-routed]
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
 patches = ["rad0091_f1_native_routed_test"]

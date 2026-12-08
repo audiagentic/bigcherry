@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (66)
+## Engine patches (67)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -79,6 +79,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0099_allow_mixed_arch](../../../../engines/radiance/patches/rad0099_allow_mixed_arch/SUMMARY.md) | `untested` | A documented option, `--allow-mixed-arch` (native model key `allow-mixed-arch`), default off. With it on, the fleet's planner may build one engine's tensor-parallel group across GPU architectures when the model's config names neither `cards:` nor `--rank-devices` (rad0098 already admits those two). Off, the planner keeps upstream's one-architecture rule. |
 | [rad0100_dflash2_fold_kv_rows](../../../../engines/radiance/patches/rad0100_dflash2_fold_kv_rows/SUMMARY.md) | `validated` | Radiance 2.6.0's DFlash2 block began folding the k norm, rotary and cache store into one fused launch at head_dim 128. Fused rows at head_dim 128 exist for a bf16 or int8 cache only, so a drafter with an E4M3 cache was issued a fused op no device kernel serves, and the engine refused to start (`1 device band(s) resolved to no kernel: qkv_norm_rope_kv_store head_dim=128 ... kv_dtype=fp8_e4m3`). With this patch the fold at head_dim 128 is asked only for a cache dtype that has a row; otherwise the unfused chain serves it, as in Radiance 2.5.0. |
 | [rad0101_qwen4_whole_expert_split](../../../../engines/radiance/patches/rad0101_qwen4_whole_expert_split/SUMMARY.md) | `untested` | An explicit native `--expert-split` list opts the Qwen4 architecture into disjoint whole routed experts. Without the list, the native width-sharded layout remains unchanged. Reuses the native expert-split validator, replicated router, local scatter and gather, and existing rad0002 remote-MoE path for normal IQ8R TP2. |
+| [rad0102_native_device_weight_tables](../../../../engines/radiance/patches/rad0102_native_device_weight_tables/SUMMARY.md) | `untested` | A single-stream device-only native helper may claim its prepared pointer tables once after a successful warm step and quiescence. The context retains the allocation and selected kernels; the caller owns stream-ordered table updates and generation-resident weight lifetimes. |
 
 ## Components (10)
 
