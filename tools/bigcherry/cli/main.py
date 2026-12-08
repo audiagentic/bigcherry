@@ -378,10 +378,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     patch_footprint_cmd = sub.add_parser(
         "patch-footprint",
-        help="generate or check the lexical footprint of composed engine patch definitions",
+        help="report the lexical footprint of composed engine patch definitions",
     )
-    patch_footprint_cmd.add_argument("--check", action="store_true", help="fail if committed reports are stale")
-    patch_footprint_cmd.add_argument("--out-dir", type=Path, default=None, help="report directory override")
+    patch_footprint_cmd.add_argument("--out-dir", type=Path, required=True, help="directory to write the report into")
     patch_footprint_cmd.set_defaults(func=cmd_patch_footprint)
 
     patch_doc_cmd = sub.add_parser(

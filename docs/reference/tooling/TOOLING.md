@@ -46,8 +46,7 @@ The observational `bigcherry --engine radiance patch-footprint` generator is own
 by `bigcherry.analysis.patch_footprint` and `cli.patch_footprint`. It derives
 lexical anchor/edit/byte counts from the registry and every composed source
 in the current engine recipes, without applying edits or reading a GPU.
-`--check` compares the committed `docs/evidence/radiance-patch-footprint/`
-JSON and Markdown reports without writing; regenerate on recipe/patch updates.
+It writes JSON and Markdown into `--out-dir`; no copy is committed and no check reads it.
 Patch-created targets are not counted as upstream-owned files, even if later
 patches anchor into them. This is an impact inventory, not a rebase proof.
 

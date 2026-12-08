@@ -16,9 +16,8 @@ inventory snapshot or a semantic acceptance certificate. Read
   `tools/bigcherry/core/component_coupling.py` check the *declared*
   surface against both source and consumer.
 - The recipe's `[source.*]` selections, patch `requires` graphs and
-  `patch.py` targets are authoritative. The patch catalog and the generated
-  [footprint](../../../evidence/radiance-patch-footprint/footprint.md)
-  describe active attachments; the unchanged retired packages and their
+  `patch.py` targets are authoritative. The patch catalog and
+  `patch-footprint --out-dir <scratch dir>` describe active attachments; the unchanged retired packages and their
   evidence are indexed in `engines/radiance/patches/archive/ARCHIVE.md`.
   Do not use a copied patch-count or path table to decide applicability.
 - The active wire is serving **edition 3** from the one flat
@@ -50,9 +49,7 @@ inventory snapshot or a semantic acceptance certificate. Read
    archiving an upstream-superseded package **unchanged** with an
    `ARCHIVE.md` disposition. Re-run both. Component declarations do
    not prove patch semantics or remote wire behavior.
-3. **Footprint and native rows:** run `patch-footprint --check` before
-   changes, regenerate after composition changes and record the
-   before/after number of upstream anchors. Use
+3. **Native rows:** use
    `libr4d/bc_kv_rows.h` as the common declaration/row/chain
    registration site: new geometry needs a matching kernel capability,
    not copied row blocks or arbitrary local-head pins.
