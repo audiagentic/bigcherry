@@ -80,8 +80,24 @@ class FusedQuantRows(unittest.TestCase):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
         self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
+    def _need_source(self):
+        """The pinned libr4d source, or a skip with a reason; a failure under BC_REQUIRE_BUILT=1 (the lane's component-test step), where a missing source must not pass silently."""
+        if HAVE_SRC:
+            return
+        self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source is not at hand")
+        self.skipTest("libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
+
+    def test_pinned_unit_has_exactly_the_one_gfx12_wait_the_block_rewrites(self):
+        """Pin-bump guard for native/r4d_fused_quant.hip.rw: the unit holds ONE s_wait_storecnt (any spacing or operands) and no other gfx12-only s_wait_*cnt form
+        (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt). A second site, or another counter, would not be covered by the one-line block and would fail the gfx11 assembly."""
+        self._need_source()
+        text = (lr.SRC / "libr4d" / "r4d_fused_quant.hip").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"s_wait_storecnt\b", text)), 1)
+        self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [])
+        self.assertEqual(text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory");'), 1)
+
     def test_fixture_matches_pinned_source(self):
+        self._need_source()
         want, have = self.fx, extract()
         if want != have:
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
