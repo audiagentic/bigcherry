@@ -1,5 +1,26 @@
 # Changelog
 
+## [2060.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.6.0...bc-radiance-2060.7.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** opt-in native IQ8R prequeue helper caller (ENG11 stage 1) ([#2484](https://github.com/audiagentic/bigcherry/issues/2484)) ([0fead0c](https://github.com/audiagentic/bigcherry/commit/0fead0cfccf757526509aa127e15e7e553581855))
+
+## [2060.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.5.0...bc-radiance-2060.6.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** opt-in DFlash2 candidate capture and offline tree-gain estimate (ENG14) ([#2487](https://github.com/audiagentic/bigcherry/issues/2487)) ([3a0d351](https://github.com/audiagentic/bigcherry/commit/3a0d3510cbe6f4a9a87d3d43c8666ca3ed7c0497))
+
+## [2060.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.4.0...bc-radiance-2060.5.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** opt-in Qwen4 tree admission guard and tree-attention declaration (ENG12) ([#2482](https://github.com/audiagentic/bigcherry/issues/2482)) ([7f5616f](https://github.com/audiagentic/bigcherry/commit/7f5616fd68afa7c7204a082f0c0c78429a6d0197))
+
 ## [2060.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.3.2...bc-radiance-2060.4.0) (2026-12-08)
 
 

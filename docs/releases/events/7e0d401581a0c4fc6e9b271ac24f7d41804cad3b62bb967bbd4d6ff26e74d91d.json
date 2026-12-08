@@ -1,0 +1,23 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_134312_add-opt-in-dflash2-matched-pre_9321",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0105_candidate_recall/patch.toml",
+    "engines/radiance/patches/rad0105_candidate_recall/patch.py",
+    "engines/radiance/patches/rad0105_candidate_recall/README.md",
+    "tools/lab/radiance/candidate_recall.py",
+    "tools/lab/radiance/candidate_recall_serving_run.py",
+    "tools/lab/radiance/test_candidate_recall.py",
+    "tools/lab/radiance/CANDIDATE_RECALL.md"
+  ],
+  "plan-item-ids": [
+    "ENG13",
+    "ENG14",
+    "ENG17"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG14 opt-in Qwen4 DFlash2 matched-prefix target token join, restricted INFO-level reuse of native candidate and unary-score query buffers; offline linear d3/d7 and censored tree 3/7/15/31 recall and time budget screen; card-free synthetic and syntax validation; GPU not run.",
+  "timestamp-utc": "2026-12-08T13:43:12.810725Z",
+  "user-summary-candidate": "Add opt-in DFlash2 matched-prefix candidate recall diagnostics and offline tree feasibility analyser."
+}

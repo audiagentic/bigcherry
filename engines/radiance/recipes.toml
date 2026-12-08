@@ -143,6 +143,11 @@ description = "radiance's own release build of the engine binary."
 options = {}
 needs = []
 
+[build.qwen4-native-prequeue]
+description = "Explicit build-time IQ8R M16 prequeue experiment; pair with native-device-weight-tables patch selection."
+options = { R3MOE_NATIVE_PREQUEUE = "ON" }
+needs = []
+
 # The diagnostic build: defines BC_MOE_REMOTE_DIAG for the engine core and the arch plugins (rad0004's call sites and
 # the extension point's diagnostic answers are compiled out without it). Pair it with source.radiance-diag.
 [build.moe-diag]
@@ -272,3 +277,7 @@ patches = ["rad0093_f2s_device_routed_test"]
 description = "PING01: admitted-stream queue/prefill keepalives; pending campaign qualification and review."
 patches = ["rad0095_stream_keepalive"]
 
+
+[experiment.qwen4-candidate-recall]
+description = "ENG14: opt-in matched-prefix DFlash2 candidate recall; no production use."
+patches = ["rad0105_candidate_recall"]

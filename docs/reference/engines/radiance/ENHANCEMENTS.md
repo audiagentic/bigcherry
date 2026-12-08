@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (69)
+## Engine patches (70)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -82,6 +82,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0102_native_device_weight_tables](../../../../engines/radiance/patches/rad0102_native_device_weight_tables/SUMMARY.md) | `untested` | A single-stream device-only native helper may claim its prepared pointer tables once after a successful warm step and quiescence. The context retains the allocation and selected kernels; the caller owns stream-ordered table updates and generation-resident weight lifetimes. |
 | [rad0103_qwen4_tree_admission](../../../../engines/radiance/patches/rad0103_qwen4_tree_admission/SUMMARY.md) | `diagnostic` | Rejects Qwen4 native tree verification and DFlash2 blocks wider than the trained linear chain at model declaration. Linear decode remains unchanged. |
 | [rad0104_qwen4_tree_attention](../../../../engines/radiance/patches/rad0104_qwen4_tree_attention/SUMMARY.md) | `diagnostic` | In the default-off qwen4-tree-attention experiment, declares the existing shared tree attention operation with native KV geometry and refuses unsupported QSA, KV layouts or missing tree rows. Tree execution still fails before mutating Qwen4 state. |
+| [rad0105_candidate_recall](../../../../engines/radiance/patches/rad0105_candidate_recall/SUMMARY.md) | `untested` | Adds an opt-in, default-off DFlash2 candidate-recall diagnostic for matched-context tree-verification analysis. The query-phase probe reuses Radiance binary dumping to record candidate token IDs and unary logits; a target join logs proposed and sampled token IDs only along the accepted prefix through the first mismatch. |
 
 ## Components (9)
 

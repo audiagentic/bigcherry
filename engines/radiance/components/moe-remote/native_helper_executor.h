@@ -90,7 +90,7 @@ public:
     }
     // Reserve the native arena and pointer tables before expert selection.
     // Residency supplies weight views only when a request binds its generation.
-    int prepare(RadStream stream, int device) {
+    int prepare(RadStream stream, int device, bool small_lane) {
         rad::CtxDesc d{};
         d.program = &program_;
         d.registry = registry_;
@@ -98,7 +98,13 @@ public:
         d.device = device;
         d.arch_step = step;
         d.residency = this;
+#if R3MOE_NATIVE_PREQUEUE
+        // Shape-keyed native graph passes permit the queued M16 row class.
+        d.record_passes = pair_ && small_lane;
+#else
         d.record_passes = false;
+        (void)small_lane;
+#endif
 
         slots_.resize(program_.weights.size());
         int rc = rad::Ctx::init(d);
@@ -115,6 +121,41 @@ public:
         const float* scales;       /* the int8 pair's scales; otherwise null */
         uint16_t* result;
     };
+#if R3MOE_NATIVE_PREQUEUE
+    // Device-side mailbox staging writes the native MoeQ inputs directly;
+    // expert arithmetic and shape selection still use the native registry.
+    struct PairInputs { int32_t* ids; float* weights; void* codes; float* scales; };
+    PairInputs pair_inputs() {
+        if (!pair_) return {};
+        const auto& w = block_.w;
+        return {static_cast<int32_t*>(buf_ptr(w.ids)), static_cast<float*>(buf_ptr(w.ew)),
+                buf_ptr(w.hr.q8), static_cast<float*>(buf_ptr(w.hr.s8))};
+    }
+    int issue_prepared(int rows, uint64_t sequence) {
+        const int threaded = bind_thread();
+        if (threaded != RAD_OK) return threaded;
+        if (!pair_ || rows <= 0 || rows > block_.g.max_tok || !sequence) return RAD_E_INVAL;
+        RadBatch batch{};
+        batch.n_tok = rows;
+        batch.n_seq = 1;
+        batch.step = sequence;
+        batch.phase = rows == 1 ? RAD_PHASE_DECODE : RAD_PHASE_PREFILL;
+        return run_step(&batch);
+    }
+    const uint4* queued_result() { return static_cast<const uint4*>(buf_ptr(block_.w.h.x)); }
+    bool expert_plane(rad_weight handle, uint32_t& expert, uint32_t& plane) const {
+        for (int i = 0; i < block_.c.n_expert; ++i) {
+            const rad_weight weights[] = {block_.w_gu[i], block_.w_gus[i], block_.w_dn[i], block_.w_dns[i]};
+            for (uint32_t j = 0; j < 4; ++j)
+                if (weights[j] && weights[j] == handle) {
+                    expert = uint32_t(i);
+                    plane = j;
+                    return true;
+                }
+        }
+        return false;
+    }
+#endif
     // Enqueue native copies and expert work on the native stream. Request
     // storage and borrowed weights live through the stream completion event.
     int enqueue(const Request& request) {
@@ -147,6 +188,9 @@ public:
     // Called only after this lane's preceding request completed. The native residency seam patches its existing
     // tables; it never reloads a weight. view(info, expert, down, scale) is each declared expert weight's data.
     int rebind(const std::function<void*(const rad::WeightInfo&, int, bool, bool)>& view) {
+#if R3MOE_NATIVE_PREQUEUE
+        if (device_weight_tables_owned()) return RAD_E_STATE;
+#endif
         for (int e = 0; e < block_.c.n_expert; ++e)
             for (int down = 0; down < 2; ++down)
                 for (int scale = 0; scale < 2; ++scale) {

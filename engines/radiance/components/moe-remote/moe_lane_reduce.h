@@ -164,6 +164,21 @@ __global__ void lane_native_chunks(uint32_t* sequences, uint32_t rows, uint32_t 
         lane_store_sys_rel(sequences + i, sequence);
 }
 
+#if R3MOE_NATIVE_PREQUEUE
+// Canceled slots cannot write the result or publish completion.
+__global__ void native_dynamic_finish(r3::moe_shm::Request* q, uint32_t* done,
+    const uint32_t* state,const uint4* src,uint4* dst,uint32_t seq,uint32_t hidden) {
+    if(*state==0)return;
+    if(*state==1) {
+        const uint32_t n=q->rows*(hidden/8);
+        for(uint32_t i=threadIdx.x;i<n;i+=blockDim.x)dst[i]=src[i];
+        __threadfence_system();
+    }
+    __syncthreads();
+    if(threadIdx.x==0){q->trace[4]=wall_clock64();lane_store_sys_rel(done,seq);}
+}
+#endif
+
 __global__ void lane_publish_done(r3::moe_shm::Request* q, uint32_t* done_sequence, uint32_t sequence,
                                   const uint32_t* publish_limit) {
     if (blockIdx.x || threadIdx.x || !r3::lane_publish::permitted(sequence, __atomic_load_n(publish_limit, __ATOMIC_RELAXED))) return;
