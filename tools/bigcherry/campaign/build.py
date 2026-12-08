@@ -437,11 +437,12 @@ def cmake_configure_args(
     ]
 
 
-def cmake_build_args(build_dir: Path, *, targets: tuple[str, ...] = ()) -> list[str]:
+def cmake_build_args(build_dir: Path, *, targets: tuple[str, ...] = (), shared_jobs: bool = False) -> list[str]:
     # A bare -j overrides CMAKE_BUILD_PARALLEL_LEVEL with Ninjas native default.
-    # Keep the historical default, but honour an explicit concurrency cap.
+    # Keep the historical default, but honour an explicit concurrency cap. `shared_jobs`: no -j at all, ninja takes
+    # its jobs from the jobserver in MAKEFLAGS (campaign/component_scheduler.py) so concurrent builds share one budget.
     args = ["cmake", "--build", str(build_dir)]
-    if not os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL"):
+    if not shared_jobs and not os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL"):
         args.append("-j")
     if targets:
         args += ["--target", *targets]
