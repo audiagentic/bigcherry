@@ -17,7 +17,7 @@ ABI_EXPORTS = {
     "rad_plugin_abi_version", "rad_plugin_abi_layout", "rad_plugin_info",
     "rad_kernel_schema_count", "rad_kernel_schema_at", "rad_kernel_count",
     "rad_kernel_at", "rad_kernel_concurrent", "rad_kernel_collective", "rad_plugin_freed",
-    "rad_kernel_chain",
+    "rad_kernel_chain", "rad_plugin_uses_generic",
 }
 # The moe helper's configuration entry points (RCS29): libr4d's bc_helper_config.h, the symbols libr3 exports for the helper (helper_config.cpp).
 HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config", "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"}
@@ -99,6 +99,9 @@ class DeclarationTests(unittest.TestCase):
         """One weight has one stored form in every band, and the engine refuses a declare that wants two. The wide row keeps upstream
         libr3d's own layout hooks, whose tag (r4d.i8h.w.frag64) is the one libr4d's rows use, so it composes with the M <= 64 rows of
         any list: no kernel order is required (docs/evidence/2026-12-08-rcs29-standalone-list).
+
+        An earlier rule here required libr3d after libr3d-bc, citing a refusal seen in a 27B run with libr3d listed. The identical
+        stored form was already on record then (docs/evidence/2026-12-06-rum32-libr3d-iq8r); the cause of that refusal is not recorded.
         """
         registry = (COMP / "registry.cpp").read_text()
         self.assertNotRegex(registry, r"row\.(layout|relayout)\s*=", "the row must keep the upstream hooks")
