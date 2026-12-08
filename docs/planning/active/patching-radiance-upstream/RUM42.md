@@ -58,6 +58,8 @@ RUM37 exit (2026-12-08): rad0002 now skips the remote-MoE ticket setter for an e
 
 
 
+RCS29 S10 exit: libr3d-bc builds r4d_fused_quant.hip with one rewrite block (native/r4d_fused_quant.hip.rw), the all-reduce quantiser kernels' gfx12-only `s_wait_storecnt` turned into gfx11's `s_waitcnt_vscnt` (the same counter; libr3's rewrites.txt carries the same rule). Ask upstream to guard that wait by architecture (or to spell it with a builtin both targets accept) so the unit builds unchanged on gfx11, then delete the block and its pin test.
+
 Exit candidate (from the #2410 review): the stored-plan key now carries every option the native YAML states as the YAML reader's own source text (lexical: 0.5 vs 0.50 or 1k vs 1024 re-measure once, accepted as conservative). The permanent fix is an upstream typed canonical option value (the engine reports each stated option parsed and canonicalised); then the key needs no lexical caveat.
 
 ## Change Log
