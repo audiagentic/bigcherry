@@ -4,7 +4,7 @@ Generated from `tools/tests/release/fixtures/libr3_row_disposition.json` by
 `python -m tools.tests.release.libr3_row_disposition`; `test_libr3_row_disposition` fails when this file is stale, when a
 row of the built libr3 is missing from the table, or when the table names a row libr3 does not have.
 
-libr3 registers 591 rows. Every one is exactly one of: moved (110), planned (1),
+libr3 registers 591 rows. Every one is exactly one of: moved (111), planned (0),
 host-pending (7) or dropped (473).
 
 - **moved**: its twin (the name, or the name with `_bc`) is a libr3d-bc row.
@@ -32,13 +32,7 @@ host collective row a graphed config selects; moves with the collectives slice. 
 
 ## moved: moved
 
-moved into libr3d-bc (its twin is a libr3d-bc row). 110 rows.
-
-## planned: S09
-
-planned: gdn_chunk_scan_k128_v128_c64_bf16 only; the shim build of this unit gives different device code from libr3's (not class A), so it needs its own analysis. 1 rows.
-
-`gdn_chunk_scan_k128_v128_c64_bf16`
+moved into libr3d-bc (its twin is a libr3d-bc row). 111 rows.
 
 ## dropped: attn-paged-unselected (likely-reuse)
 

@@ -57,7 +57,7 @@ EXPECTED_ROWS = frozenset({
     "gate_had_quant_i8g_bc", "gate_had_quant_iq8r_bc", "gate_quant_fp8_bc", "gated_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
     "hc_enter_bf16_bc", "hc_write_bf16_bc", "mtp_enter_e4m3_bc", "hc_read_bf16_bc", "hc_write_read_e4m3_bc", "hc_read_e4m3_general_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_scatter_i32_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
-    "gdn_kkt_solve_k128_c64_bf16_bc", "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_bias_tiled_bc", "gemm_bf16_nt_m16_bc", "gemm_bf16_nt_m64_bc", "gemm_bf16_nt_tiled_bc", "gemm_w2a8_nt_bc", "qsa_score_bf16_bc", "prefetch_bc",
+    "gdn_kkt_solve_k128_c64_bf16_bc", "gdn_chunk_scan_k128_v128_c64_bf16_bc", "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_bias_tiled_bc", "gemm_bf16_nt_m16_bc", "gemm_bf16_nt_m64_bc", "gemm_bf16_nt_tiled_bc", "gemm_w2a8_nt_bc", "qsa_score_bf16_bc", "prefetch_bc",
 })
 NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
 # A row whose libr3 twin has another name: compared with that row, field for field, like every other twin pair (no deviation is listed for it: the general row is libr3's descriptor

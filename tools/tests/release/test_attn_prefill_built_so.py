@@ -163,7 +163,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_dense_gdn_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_dense_gdn_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "dense_gdn_rows.cpp"))
-        self.assertEqual(len(names), 11)
+        self.assertEqual(len(names), 12)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -214,7 +214,7 @@ class BuiltPlugin(unittest.TestCase):
             getattr(ref, f).argtypes = [ctypes.c_int]
         refrows = {ref.rad_kernel_at(i)[0].name.decode(): i for i in range(ref.rad_kernel_count())}
         moved = [n for t in ("attn_prefill_rows.cpp", "attn_gqa8_bs4_rows.cpp", "attn_decode_rows.cpp", "attn_gqa12_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp") for n in source_null_pattern(BC / t)]
-        self.assertEqual(len(moved), 88)
+        self.assertEqual(len(moved), 89)
         missing = [n for n in moved if n[: -len("_bc")] not in refrows]
         self.assertEqual(missing, [], "moved rows the reference registry does not have (wrong library, or a renamed row)")
         for name in moved:

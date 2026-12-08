@@ -5,10 +5,6 @@
   "flashnext-tp2xtx"
  ],
  "groups": {
-  "S09": {
-   "class": "-",
-   "reason": "planned: gdn_chunk_scan_k128_v128_c64_bf16 only; the shim build of this unit gives different device code from libr3's (not class A), so it needs its own analysis"
-  },
   "attn-paged-unselected": {
    "class": "likely-reuse",
    "reason": "paged attention decode/prefill rows for head dims, GQA factors, KV forms or tree/ahead/sink/anchor/rel variants that no graph of Qwen4, 27B or Flash-Next selects"
@@ -1785,8 +1781,8 @@
    "moved"
   ],
   "gdn_chunk_scan_k128_v128_c64_bf16": [
-   "planned",
-   "S09"
+   "moved",
+   "moved"
   ],
   "gdn_conv_recurrent_update_had_k128_v128_bf16": [
    "moved",

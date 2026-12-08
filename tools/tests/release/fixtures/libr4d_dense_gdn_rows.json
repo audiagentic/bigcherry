@@ -39,6 +39,51 @@
    "capabilities": "0",
    "count_matches_array": true
   },
+  "gdn_chunk_scan_k128_v128_c64_bf16": {
+   "name": "gdn_chunk_scan_k128_v128_c64_bf16",
+   "op": "gdn_chunk_scan",
+   "family": "gdn",
+   "computes": "gated delta net chunked scan: WY recompute, state recurrence and output in one kernel",
+   "shape": "head_k 128, head_v 128, chunk 64, varlen, state resident in WMMA accumulators",
+   "dtypes": "bf16 q/k/v/A, fp32 gate/beta, bf16 out; the state cache is f32 or f16",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "head_k",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "head_v",
+     "RAD_C_EQ",
+     "128",
+     "0"
+    ],
+    [
+     "chunk",
+     "RAD_C_EQ",
+     "64",
+     "0"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gdn_chunk_scan",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
   "gdn_recurrent_update_k128_v128_bf16_fp32state": {
    "name": "gdn_recurrent_update_k128_v128_bf16_fp32state",
    "op": "gdn_recurrent_update",
