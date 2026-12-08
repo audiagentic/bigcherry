@@ -108,6 +108,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.3.0 | c99106c0 | 190 s | 25 s | PASS. libr3d-bc declares the op schemas itself. |
 | 2060.3.2 | dadf9610 | 230 s | 29 s | PASS. libr3d-bc mixed-card collectives and generic-library request. |
 | 2060.4.0 | ea5942d2 | 192 s | 27 s | PASS. Staged Qwen4 managed-baseline inputs (opt-in). |
+| 2060.7.0 | 981dc6eb | 213 s | 30 s | PASS. Opt-in IQ8R prequeue caller and candidate-recall diagnostic; 2060.5.0 shared the 2060.4.0 archive. |
 
 ## How to read this, and when Gate E need not be run again
 
