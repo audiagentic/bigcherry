@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.54.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.53.0...bc-platform-2.54.0) (2026-12-08)
+
+
+### New and changed
+
+* **radiance:** opt-in native IQ8R prequeue helper caller (ENG11 stage 1) ([#2484](https://github.com/audiagentic/bigcherry/issues/2484)) ([0fead0c](https://github.com/audiagentic/bigcherry/commit/0fead0cfccf757526509aa127e15e7e553581855))
+* **radiance:** remove libr3; libr3d-bc serves gfx1100 (RCS29 S14) ([#2490](https://github.com/audiagentic/bigcherry/issues/2490)) ([9cccc50](https://github.com/audiagentic/bigcherry/commit/9cccc50034aa8a3f879dfa0e08eaab9df86755e8))
+
 ## [2.53.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.52.0...bc-platform-2.53.0) (2026-12-08)
 
 
