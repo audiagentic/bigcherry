@@ -102,6 +102,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.0.8 | 8cd80a3d | 234 s | 24 s | PASS. Stop waits for the engine cards to release; KV-store rows from libr3d-bc (dormant). |
 | 2060.0.9 | 7c9d8a2f | 205 s | 24 s | PASS. Dense GEMM, gdn, fused quantiser and bf16 MoE rows from libr3d-bc; helper small-lane class admission. |
 | 2060.0.10 | 0c692b14 | 186 s | 22 s | PASS. Gated-residual rows from libr3d-bc; Qwen4 helper accounting and admission checks. |
+| 2060.1.0 | 35690122 | 210 s | 25 s | PASS. Opt-in Qwen4 whole-expert ownership. |
 
 ## How to read this, and when Gate E need not be run again
 
