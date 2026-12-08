@@ -130,7 +130,7 @@ file(GENERATE OUTPUT ${fused_quant_wrapper} CONTENT "#include \"bc_gfx11_compat.
 # libr4d's all-reduce units behind the host-mailbox collective rows (RCS29 collectives): the entry (rendezvous, inits, fini), the two-rank gather, exact and WHT6 all-reduce units, the fused rmsnorm / Hadamard / int8 quantiser and the
 # wide (3/4/8-rank) exact unit, which defines r4d_ar_wide_dims, the instance sizing the entry calls (its own rows are not registered here), each unchanged (the store-counter rule of rewrites.txt applies to them) through the shim headers, with BC_LIBR3_NATIVE as libr3
 # builds them (the rendezvous reads the engine's settings, bc_engine_settings.h, with it).
-set(collective_unit_names r4d_ar_entry r4d_ar_gather_2rank r4d_ar_oneshot_2rank_exact r4d_ar_oneshot_2rank_wht6 r4d_ar_ln_had_quant_i8 r4d_ar_oneshot_Nrank_exact)
+set(collective_unit_names r4d_ar_entry r4d_ar_gather_2rank r4d_ar_oneshot_2rank_exact r4d_ar_oneshot_2rank_wht6 r4d_ar_ln_had_quant_i8 r4d_ar_oneshot_Nrank_exact r4d_ar_gather_Nrank r4d_ar_twoshot_Nrank_exact)
 set(collective_units "")
 foreach(u ${collective_unit_names})
   set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${u}.hip)

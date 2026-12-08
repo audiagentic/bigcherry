@@ -1,6 +1,6 @@
 """RCS29 collectives: libr4d's host-mailbox collective rows (ar_gather_2rank_host, ar_oneshot_2rank_exact_host, ar_oneshot_2rank_wht6_host, ar_oneshot_2rank_wht6_lane_host,
-ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host) are served by libr3d-bc from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
-r4d_ar_oneshot_2rank_exact, r4d_ar_oneshot_2rank_wht6 and r4d_ar_ln_had_quant_i8 (and r4d_ar_oneshot_Nrank_exact for r4d_ar_wide_dims).
+ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host, ar_twoshot_3rank_exact_host) are served by libr3d-bc from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
+r4d_ar_oneshot_2rank_exact, r4d_ar_oneshot_2rank_wht6 and r4d_ar_ln_had_quant_i8 and the three-rank units r4d_ar_gather_Nrank, r4d_ar_oneshot_Nrank_exact (also r4d_ar_wide_dims) and r4d_ar_twoshot_Nrank_exact.
 
 libr4d does not list these rows: it derives each from the peer-to-peer row at load (r4d_rows.cpp host_twins). derived_rows() applies the same derivation to the pinned
 descriptors (device.p2p 1 -> 0, `_host` on the name, the init replaced through host_init_for, "over P2P IPC scratch" and "peer-accessible" reworded), and the owned table is
@@ -26,14 +26,15 @@ except ImportError:  # run as a script (--refresh, or the generator)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_collective_rows.json"
-BASE = ["ar_gather_2rank", "ar_oneshot_2rank_exact", "ar_oneshot_2rank_wht6", "ar_oneshot_2rank_wht6_lane", "ar_rmsnorm_had_quant_iq8r", "ar_hc_write", "ar_gather_hc_write"]
+BASE = ["ar_gather_2rank", "ar_oneshot_2rank_exact", "ar_oneshot_2rank_wht6", "ar_oneshot_2rank_wht6_lane", "ar_rmsnorm_had_quant_iq8r", "ar_hc_write", "ar_gather_hc_write",
+        "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact"]
 ROWS = [n + "_host" for n in BASE]
 ROW_MAP = {n + "_bc": n for n in ROWS}
 # libr4d's host_init_for (r4d_rows.cpp): the init of a peer-to-peer row and the init of its host twin.
 HOST_INIT = {"r4d_rad_ar_init": "r4d_rad_ar_host_init", "r4d_rad_ar_ln_init": "r4d_rad_ar_ln_host_init", "r4d_rad_ar_win_init": "r4d_rad_ar_win_host_init",
              "r4d_rad_ar_ln_win_init": "r4d_rad_ar_ln_win_host_init"}
 UNITS = ["r4d_ar_entry", "r4d_ar_gather_2rank", "r4d_ar_oneshot_2rank_exact", "r4d_ar_oneshot_2rank_wht6", "r4d_ar_ln_had_quant_i8",
-         "r4d_ar_oneshot_Nrank_exact"]
+         "r4d_ar_oneshot_Nrank_exact", "r4d_ar_gather_Nrank", "r4d_ar_twoshot_Nrank_exact"]
 HAVE_SRC = lr.R4D.is_file()
 
 
@@ -102,7 +103,7 @@ class CollectiveRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_host_twins_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 7)
+        self.assertEqual(len(owned), 10)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):

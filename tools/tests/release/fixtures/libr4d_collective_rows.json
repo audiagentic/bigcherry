@@ -422,10 +422,170 @@
    "replaces": "r4d_fuse_ar_gather_hc_write",
    "capabilities": "0",
    "count_matches_array": true
+  },
+  "ar_gather_3rank_host": {
+   "name": "ar_gather_3rank_host",
+   "op": "all_gather",
+   "family": "ar",
+   "computes": "all-gather, one-shot push through a pinned host-memory mailbox, the wide family's per-block handshake",
+   "shape": "exactly 3 ranks, no peer access needed; y is [3 * numel] with rank r's input at r * numel, or row-interleaved [rows][3][row] when `row` is given; shares the wide family's flag/seq/scratch set; cudagraph-safe",
+   "dtypes": "any payload -- the bytes are moved, never summed, so the (u32 id, f32 logit) pairs the vocab-parallel sampler gathers survive intact",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_AR_ONESHOT",
+   "constraints": [
+    [
+     "world_size",
+     "RAD_C_EQ",
+     "3",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16 fp16 f16 fp32 f32"
+    ],
+    [
+     "device.p2p",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "tAr",
+   "n_tunables": "(int)(sizeof(tAr) / sizeof((tAr)[0]))",
+   "tune_valid": "0",
+   "init": "r4d_rad_ar_host_init",
+   "fini": "r4d_rad_ar_fini",
+   "launch": "r4d_rad_ar_gather_3rank",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_all_gather",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "ar_oneshot_3rank_exact_host": {
+   "name": "ar_oneshot_3rank_exact_host",
+   "op": "all_reduce",
+   "family": "ar",
+   "computes": "all-reduce (sum), one-shot push through a pinned host-memory mailbox, per-block handshake",
+   "shape": "exactly 3 ranks, no peer access needed; one scratch slot per (parity, source rank); in place; above 524288 elements ar_twoshot_3rank_exact outranks it; cudagraph-safe",
+   "dtypes": "bf16 / fp16 / fp32 payload, fp32 accumulate in ascending rank order, bit-identical across ranks",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_AR_ONESHOT",
+   "constraints": [
+    [
+     "world_size",
+     "RAD_C_EQ",
+     "3",
+     "0"
+    ],
+    [
+     "exact",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16 fp16 f16 fp32 f32"
+    ],
+    [
+     "device.p2p",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ]
+   ],
+   "n_constraints": "4",
+   "tunables": "tAr",
+   "n_tunables": "(int)(sizeof(tAr) / sizeof((tAr)[0]))",
+   "tune_valid": "0",
+   "init": "r4d_rad_ar_win_host_init",
+   "fini": "r4d_rad_ar_fini",
+   "launch": "r4d_rad_ar_oneshot_3rank_exact",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_all_reduce",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "ar_twoshot_3rank_exact_host": {
+   "name": "ar_twoshot_3rank_exact_host",
+   "op": "all_reduce",
+   "family": "ar",
+   "computes": "all-reduce (sum), reduce-scatter + all-gather through a pinned host-memory mailbox, per-block pipelined handshake",
+   "shape": "exactly 3 ranks, no peer access needed; messages above 524288 elements, two hops; shards as even as the word count allows (the first words % 3 take one more); shares the wide family's flag/seq/scratch set; in place; cudagraph-safe",
+   "dtypes": "bf16 / fp16 / fp32 payload, fp32 accumulate in ascending rank order, bit-identical across ranks and to ar_oneshot_3rank_exact",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_AR_TWOSHOT",
+   "constraints": [
+    [
+     "world_size",
+     "RAD_C_EQ",
+     "3",
+     "0"
+    ],
+    [
+     "exact",
+     "RAD_C_EQ",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16 fp16 f16 fp32 f32"
+    ],
+    [
+     "numel",
+     "RAD_C_GE",
+     "524288 + 1",
+     "0"
+    ],
+    [
+     "numel",
+     "RAD_C_LE",
+     "268435456",
+     "0"
+    ],
+    [
+     "device.p2p",
+     "RAD_C_EQ",
+     "0",
+     "0"
+    ]
+   ],
+   "n_constraints": "6",
+   "tunables": "tAr",
+   "n_tunables": "(int)(sizeof(tAr) / sizeof((tAr)[0]))",
+   "tune_valid": "0",
+   "init": "r4d_rad_ar_host_init",
+   "fini": "r4d_rad_ar_fini",
+   "launch": "r4d_rad_ar_twoshot_3rank_exact",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_all_reduce",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
   }
  },
  "priority_values": {
   "R4D_PRIO_AR_ONESHOT": 60,
+  "R4D_PRIO_AR_TWOSHOT": 70,
   "R4D_PRIO_ONLY": 50
  },
  "tunables": {
@@ -688,7 +848,8 @@
  },
  "chained": [
   "ar_hc_write_host",
-  "ar_gather_hc_write_host"
+  "ar_gather_hc_write_host",
+  "ar_oneshot_3rank_exact_host"
  ],
  "stateful_prefixes": [
   "hc_",

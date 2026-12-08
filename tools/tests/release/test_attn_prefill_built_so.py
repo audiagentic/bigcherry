@@ -161,11 +161,11 @@ class BuiltPlugin(unittest.TestCase):
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
 
     def test_launch_answers_of_the_collective_rows_come_from_the_callbacks(self):
-        """The seven host-mailbox collective rows: collective 1 (the only rows of the plugin that are), concurrent 0 (libr4d's stateful rule), chain 2 for ar_hc_write_host and
+        """The ten host-mailbox collective rows: collective 1 (the only rows of the plugin that are), concurrent 0 (libr4d's stateful rule), chain 2 for ar_hc_write_host and
         ar_gather_hc_write_host (libr4d's kChainedHostTwins) and 0 for the rest; every other row of the plugin answers collective 0."""
         fx = json.loads((FX_DIR / "libr4d_collective_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "collectives_rows.cpp"))
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 10)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]

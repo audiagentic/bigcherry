@@ -73,8 +73,8 @@
    "collective-unreached"
   ],
   "ar_gather_3rank_host": [
-   "dropped",
-   "collective-unreached"
+   "moved",
+   "moved"
   ],
   "ar_gather_4rank": [
    "dropped",
@@ -217,8 +217,8 @@
    "collective-unreached"
   ],
   "ar_oneshot_3rank_exact_host": [
-   "dropped",
-   "collective-unreached"
+   "moved",
+   "moved"
   ],
   "ar_oneshot_4rank_exact": [
    "dropped",
@@ -297,8 +297,8 @@
    "collective-unreached"
   ],
   "ar_twoshot_3rank_exact_host": [
-   "dropped",
-   "collective-unreached"
+   "moved",
+   "moved"
   ],
   "ar_twoshot_3rank_ti8": [
    "dropped",
