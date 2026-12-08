@@ -6,7 +6,8 @@
    "kernel": "ar_gather_2rank_host",
    "lo": 1,
    "op": "all_gather",
-   "span": "any shape"
+   "span": "any shape",
+   "var": "M"
   },
   {
    "geometry": "world_size=2 numel=704 dtype=f32 row=44",
@@ -14,7 +15,8 @@
    "kernel": "ar_gather_2rank_host",
    "lo": 1,
    "op": "all_gather",
-   "span": "any shape"
+   "span": "any shape",
+   "var": "M"
   },
   {
    "geometry": "world_size=2 numel=768 dtype=f32 row=64",
@@ -22,63 +24,71 @@
    "kernel": "ar_gather_2rank_host",
    "lo": 1,
    "op": "all_gather",
-   "span": "any shape"
+   "span": "any shape",
+   "var": "M"
   },
   {
    "geometry": "world_size=2 dtype=bf16 exact=1",
-   "hi": 1,
+   "hi": 8192,
    "kernel": "ar_oneshot_2rank_exact_host",
    "lo": 1,
    "op": "all_reduce",
-   "span": "numel <= 8192"
+   "span": "numel <= 8192",
+   "var": "numel"
   },
   {
    "geometry": "world_size=2 dtype=bf16 exact=1",
-   "hi": 1,
+   "hi": 4194304,
    "kernel": "ar_oneshot_2rank_exact_host",
-   "lo": 1,
+   "lo": 524289,
    "op": "all_reduce",
-   "span": "numel in (524288, 4194304]"
+   "span": "numel in (524288, 4194304]",
+   "var": "numel"
   },
   {
    "geometry": "world_size=2 dtype=bf16 exact=1",
-   "hi": 1,
+   "hi": 32768,
    "kernel": "ar_oneshot_2rank_exact_host",
-   "lo": 1,
+   "lo": 8193,
    "op": "all_reduce",
-   "span": "numel in (8192, 32768]"
+   "span": "numel in (8192, 32768]",
+   "var": "numel"
   },
   {
    "geometry": "world_size=2 dtype=bf16 exact=1",
-   "hi": 1,
+   "hi": 524288,
    "kernel": "ar_oneshot_2rank_exact_host",
-   "lo": 1,
+   "lo": 8193,
    "op": "all_reduce",
-   "span": "numel in (8192, 524288]"
+   "span": "numel in (8192, 524288]",
+   "var": "numel"
   },
   {
    "geometry": "world_size=2 dtype=bf16 exact=1 min_bytes=131072",
-   "hi": 1,
+   "hi": 8192,
    "kernel": "ar_oneshot_2rank_exact_host",
    "lo": 1,
    "op": "all_reduce",
-   "span": "numel <= 8192"
+   "span": "numel <= 8192",
+   "var": "numel"
   },
   {
    "geometry": "world_size=2 dtype=bf16 exact=1 min_bytes=131072",
-   "hi": 1,
+   "hi": 4194304,
    "kernel": "ar_oneshot_2rank_exact_host",
-   "lo": 1,
+   "lo": 524289,
    "op": "all_reduce",
-   "span": "numel in (524288, 4194304]"
+   "span": "numel in (524288, 4194304]",
+   "var": "numel"
   },
   {
    "geometry": "world_size=2 dtype=bf16 exact=1 min_bytes=131072",
-   "hi": 1,
+   "hi": 524288,
    "kernel": "ar_oneshot_2rank_exact_host",
-   "lo": 1,
+   "lo": 8193,
    "op": "all_reduce",
-   "span": "numel in (8192, 524288]"
+   "span": "numel in (8192, 524288]",
+   "var": "numel"
   },
   {
    "geometry": "n=2048 hc=4 top_k=8 world_size=2 dtype=bf16 act=sigmoid wire=0",
@@ -86,7 +96,8 @@
    "kernel": "ar_gather_hc_write_host",
    "lo": 1,
    "op": "ar_gather_hc_write",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "n=2048 hc=4 world_size=2 dtype=bf16 wire=0",
@@ -94,7 +105,8 @@
    "kernel": "ar_hc_write_host",
    "lo": 1,
    "op": "ar_hc_write",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "n=256 group=128 dtype=bf16 act=sigmoid",
@@ -102,7 +114,8 @@
    "kernel": "gate_had_quant_i8g",
    "lo": 1,
    "op": "gate_had_quant_i8g",
-   "span": "M <= 16384"
+   "span": "M <= 16384",
+   "var": "M"
   },
   {
    "geometry": "n=256 group=128 dtype=bf16 act=silu",
@@ -110,7 +123,8 @@
    "kernel": "gated_had_quant_i8g",
    "lo": 1,
    "op": "gated_had_quant_i8g",
-   "span": "M <= 16384"
+   "span": "M <= 16384",
+   "var": "M"
   },
   {
    "geometry": "n=256 group=128 dtype=bf16 act=silu",
@@ -118,7 +132,8 @@
    "kernel": "gated_had_quant_i8g",
    "lo": 1,
    "op": "gated_had_quant_i8g",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "n=6144 group=128 dtype=bf16 act=silu",
@@ -126,7 +141,8 @@
    "kernel": "gated_had_quant_i8g",
    "lo": 1,
    "op": "gated_had_quant_i8g",
-   "span": "M <= 16"
+   "span": "M <= 16",
+   "var": "M"
   },
   {
    "geometry": "head_k=128 head_v=128 scale=0.0883883",
@@ -134,15 +150,17 @@
    "kernel": "gdn_chunk_scan_k128_v128_c64_bf16",
    "lo": 1,
    "op": "gdn_chunk_scan",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "head_k=128 head_v=128 conv_width=4 n_head_v=16 scale=0.0883883 eps=1e-06 act=sigmoid state_form=anchor",
-   "hi": 1,
+   "hi": 8,
    "kernel": "gdn_conv_recurrent_update_had_k128_v128_bf16",
    "lo": 1,
    "op": "gdn_conv_recurrent_update_had",
-   "span": "q_len <= 8"
+   "span": "q_len <= 8",
+   "var": "q_len"
   },
   {
    "geometry": "head_k=128",
@@ -150,15 +168,17 @@
    "kernel": "gdn_kkt_solve_k128_c64_bf16",
    "lo": 1,
    "op": "gdn_kkt_solve",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "head_k=128 head_v=128 n_head_v=16 scale=0.0883883 eps=1e-06 act=sigmoid state_form=anchor",
-   "hi": 1,
+   "hi": 2048,
    "kernel": "gdn_recurrent_update_k128_v128_bf16_fp32state",
    "lo": 1,
    "op": "gdn_recurrent_update",
-   "span": "q_len <= 2048"
+   "span": "q_len <= 2048",
+   "var": "q_len"
   },
   {
    "geometry": "N=1 K=2048 dtype=bf16",
@@ -166,7 +186,8 @@
    "kernel": "gemm_bf16_nt_m16",
    "lo": 1,
    "op": "gemm_nt",
-   "span": "M <= 16"
+   "span": "M <= 16",
+   "var": "M"
   },
   {
    "geometry": "N=1 K=2048 dtype=bf16",
@@ -174,7 +195,8 @@
    "kernel": "gemm_bf16_nt_m64",
    "lo": 17,
    "op": "gemm_nt",
-   "span": "M in (16, 64]"
+   "span": "M in (16, 64]",
+   "var": "M"
   },
   {
    "geometry": "N=1 K=2048 dtype=bf16",
@@ -182,7 +204,8 @@
    "kernel": "gemm_bf16_nt_m64",
    "lo": 65,
    "op": "gemm_nt",
-   "span": "M in (64, 2048]"
+   "span": "M in (64, 2048]",
+   "var": "M"
   },
   {
    "geometry": "N=256 K=2048 dtype=bf16",
@@ -190,7 +213,8 @@
    "kernel": "gemm_bf16_nt_m16",
    "lo": 1,
    "op": "gemm_nt",
-   "span": "M <= 12"
+   "span": "M <= 12",
+   "var": "M"
   },
   {
    "geometry": "N=256 K=2048 dtype=bf16",
@@ -198,7 +222,8 @@
    "kernel": "gemm_bf16_nt_m16",
    "lo": 1,
    "op": "gemm_nt",
-   "span": "M <= 16"
+   "span": "M <= 16",
+   "var": "M"
   },
   {
    "geometry": "N=256 K=2048 dtype=bf16",
@@ -206,7 +231,8 @@
    "kernel": "gemm_bf16_nt_m64",
    "lo": 17,
    "op": "gemm_nt",
-   "span": "M in (16, 64]"
+   "span": "M in (16, 64]",
+   "var": "M"
   },
   {
    "geometry": "N=256 K=2048 dtype=bf16",
@@ -214,7 +240,8 @@
    "kernel": "gemm_bf16_nt_tiled",
    "lo": 65,
    "op": "gemm_nt",
-   "span": "M in (64, 2048]"
+   "span": "M in (64, 2048]",
+   "var": "M"
   },
   {
    "geometry": "N=32 K=2048 dtype=bf16",
@@ -222,7 +249,8 @@
    "kernel": "gemm_bf16_nt_m16",
    "lo": 1,
    "op": "gemm_nt",
-   "span": "M <= 16"
+   "span": "M <= 16",
+   "var": "M"
   },
   {
    "geometry": "N=32 K=2048 dtype=bf16",
@@ -230,7 +258,8 @@
    "kernel": "gemm_bf16_nt_m64",
    "lo": 17,
    "op": "gemm_nt",
-   "span": "M in (16, 64]"
+   "span": "M in (16, 64]",
+   "var": "M"
   },
   {
    "geometry": "N=32 K=2048 dtype=bf16",
@@ -238,7 +267,8 @@
    "kernel": "gemm_bf16_nt_m64",
    "lo": 65,
    "op": "gemm_nt",
-   "span": "M in (64, 2048]"
+   "span": "M in (64, 2048]",
+   "var": "M"
   },
   {
    "geometry": "N=512 K=2048 dtype=bf16",
@@ -246,7 +276,8 @@
    "kernel": "gemm_bf16_nt_m16",
    "lo": 1,
    "op": "gemm_nt",
-   "span": "M <= 16"
+   "span": "M <= 16",
+   "var": "M"
   },
   {
    "geometry": "N=640 K=2048 dtype=bf16",
@@ -254,7 +285,8 @@
    "kernel": "gemm_bf16_nt_m16",
    "lo": 1,
    "op": "gemm_nt",
-   "span": "M <= 16"
+   "span": "M <= 16",
+   "var": "M"
   },
   {
    "geometry": "N=640 K=2048 dtype=bf16",
@@ -262,7 +294,8 @@
    "kernel": "gemm_bf16_nt_m64",
    "lo": 17,
    "op": "gemm_nt",
-   "span": "M in (16, 64]"
+   "span": "M in (16, 64]",
+   "var": "M"
   },
   {
    "geometry": "N=640 K=2048 dtype=bf16",
@@ -270,7 +303,8 @@
    "kernel": "gemm_bf16_nt_tiled",
    "lo": 65,
    "op": "gemm_nt",
-   "span": "M in (64, 2048]"
+   "span": "M in (64, 2048]",
+   "var": "M"
   },
   {
    "geometry": "N=1152 K=1152 dtype=bf16 act=none",
@@ -278,7 +312,8 @@
    "kernel": "gemm_bf16_nt_bias_tiled",
    "lo": 1,
    "op": "gemm_nt_bias",
-   "span": "M <= 16384"
+   "span": "M <= 16384",
+   "var": "M"
   },
   {
    "geometry": "N=1152 K=1536 dtype=bf16 act=none",
@@ -286,7 +321,8 @@
    "kernel": "gemm_bf16_nt_bias_tiled",
    "lo": 1,
    "op": "gemm_nt_bias",
-   "span": "M <= 16384"
+   "span": "M <= 16384",
+   "var": "M"
   },
   {
    "geometry": "N=1152 K=4304 dtype=bf16 act=none",
@@ -294,7 +330,8 @@
    "kernel": "gemm_bf16_nt_bias_tiled",
    "lo": 1,
    "op": "gemm_nt_bias",
-   "span": "M <= 16384"
+   "span": "M <= 16384",
+   "var": "M"
   },
   {
    "geometry": "N=2048 K=4608 dtype=bf16 act=none",
@@ -302,7 +339,8 @@
    "kernel": "gemm_bf16_nt_bias_tiled",
    "lo": 1,
    "op": "gemm_nt_bias",
-   "span": "M <= 4096"
+   "span": "M <= 4096",
+   "var": "M"
   },
   {
    "geometry": "N=3456 K=1152 dtype=bf16 act=none",
@@ -310,7 +348,8 @@
    "kernel": "gemm_bf16_nt_bias_tiled",
    "lo": 1,
    "op": "gemm_nt_bias",
-   "span": "M <= 16384"
+   "span": "M <= 16384",
+   "var": "M"
   },
   {
    "geometry": "N=4304 K=1152 dtype=bf16 act=gelu_tanh",
@@ -318,7 +357,8 @@
    "kernel": "gemm_bf16_nt_bias_tiled",
    "lo": 1,
    "op": "gemm_nt_bias",
-   "span": "M <= 16384"
+   "span": "M <= 16384",
+   "var": "M"
   },
   {
    "geometry": "N=4608 K=4608 dtype=bf16 act=gelu",
@@ -326,7 +366,8 @@
    "kernel": "gemm_bf16_nt_bias_tiled",
    "lo": 1,
    "op": "gemm_nt_bias",
-   "span": "M <= 4096"
+   "span": "M <= 4096",
+   "var": "M"
   },
   {
    "geometry": "N=124160 K=2048 group=128 dtype=w2a8",
@@ -334,7 +375,8 @@
    "kernel": "gemm_w2a8_nt",
    "lo": 1,
    "op": "gemm_nt_q",
-   "span": "M <= 8"
+   "span": "M <= 8",
+   "var": "M"
   },
   {
    "geometry": "N=124160 K=2048 group=128 dtype=w2a8",
@@ -342,7 +384,8 @@
    "kernel": "gemm_w2a8_nt",
    "lo": 9,
    "op": "gemm_nt_q",
-   "span": "M in (8, 12]"
+   "span": "M in (8, 12]",
+   "var": "M"
   },
   {
    "geometry": "n=2048 hc=4 dtype=bf16",
@@ -350,7 +393,8 @@
    "kernel": "hc_enter_bf16",
    "lo": 1,
    "op": "hc_enter",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "n=2048 hc=4 lowrank=256 eps=1e-06 dtype=bf16 wadd=1 inject=0 group=0 rotate=0 mix=e4m3",
@@ -358,7 +402,8 @@
    "kernel": "hc_read_e4m3",
    "lo": 1,
    "op": "hc_read",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "n=2048 hc=4 dtype=bf16",
@@ -366,7 +411,8 @@
    "kernel": "hc_write_bf16",
    "lo": 1,
    "op": "hc_write",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "n=2048 hc=4 lowrank=256 eps=1e-06 dtype=bf16 wadd=1 inject=1 group=128 rotate=1 mix=e4m3",
@@ -374,7 +420,8 @@
    "kernel": "hc_write_read_e4m3",
    "lo": 1,
    "op": "hc_write_read",
-   "span": "M <= 16"
+   "span": "M <= 16",
+   "var": "M"
   },
   {
    "geometry": "n=2048 top_k=8 dtype=bf16 act=sigmoid",
@@ -382,7 +429,8 @@
    "kernel": "moe_gather_bf16",
    "lo": 1,
    "op": "moe_gather",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "n_expert=256 top_k=8 expert_base=0",
@@ -390,7 +438,8 @@
    "kernel": "moe_scatter_i32",
    "lo": 1,
    "op": "moe_scatter",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "bytes=4194304",
@@ -398,7 +447,8 @@
    "kernel": "prefetch",
    "lo": 1,
    "op": "prefetch",
-   "span": "any shape"
+   "span": "any shape",
+   "var": "M"
   },
   {
    "geometry": "bytes=4194304 blocks=32",
@@ -406,7 +456,8 @@
    "kernel": "prefetch",
    "lo": 1,
    "op": "prefetch",
-   "span": "any shape"
+   "span": "any shape",
+   "var": "M"
   },
   {
    "geometry": "bytes=8388608",
@@ -414,7 +465,8 @@
    "kernel": "prefetch",
    "lo": 1,
    "op": "prefetch",
-   "span": "any shape"
+   "span": "any shape",
+   "var": "M"
   },
   {
    "geometry": "bytes=8388608 blocks=32",
@@ -422,7 +474,8 @@
    "kernel": "prefetch",
    "lo": 1,
    "op": "prefetch",
-   "span": "any shape"
+   "span": "any shape",
+   "var": "M"
   },
   {
    "geometry": "n=128 heads=4 blocks=16384 seqs=4 dtype=bf16",
@@ -430,7 +483,8 @@
    "kernel": "qsa_score_bf16",
    "lo": 1,
    "op": "qsa_score",
-   "span": "M <= 2048"
+   "span": "M <= 2048",
+   "var": "M"
   },
   {
    "geometry": "K=2048 n_expert=256 n_local=256 top_k=8 norm=1 dtype=bf16 expert_base=0",
@@ -438,7 +492,8 @@
    "kernel": "router_gemm_topk_scatter_bf16",
    "lo": 1,
    "op": "router_gemm_topk_scatter",
-   "span": "M <= 64"
+   "span": "M <= 64",
+   "var": "M"
   }
  ]
 }

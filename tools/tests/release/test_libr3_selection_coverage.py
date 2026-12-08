@@ -55,7 +55,7 @@ def covering_rows(rows, band):
         if op != band["op"]:
             continue
         for m in {band["lo"], band["hi"]}:
-            params = dict(geometry_params(band["geometry"]), M=str(m))
+            params = dict(geometry_params(band["geometry"]), **{band["var"]: str(m)})
             if not all(holds(c, params) for c in constraints):
                 break
         else:
@@ -90,7 +90,7 @@ class SelectionCoverage(unittest.TestCase):
         for config, bands in self.fx.items():
             self.assertTrue(bands, config)
             for b in bands:
-                self.assertEqual(set(b), {"op", "geometry", "span", "lo", "hi", "kernel"})
+                self.assertEqual(set(b), {"op", "geometry", "span", "var", "lo", "hi", "kernel"})
                 self.assertTrue(0 < b["lo"] <= b["hi"], b)
 
     def test_a_selected_row_is_known_and_never_dropped(self):
@@ -100,9 +100,9 @@ class SelectionCoverage(unittest.TestCase):
                 self.assertNotEqual(self.table[b["kernel"]][0], "dropped", f"{config}: {b['kernel']} is selected ({b['op']} {b['span']}) but dropped")
 
     def test_span_parser(self):
-        self.assertEqual(sel.span_bounds("M <= 8"), (1, 8))
-        self.assertEqual(sel.span_bounds("M in (8, 12]"), (9, 12))
-        self.assertIsNone(sel.span_bounds("K <= 3"))
+        self.assertEqual(sel.span_bounds("M <= 8"), ("M", 1, 8))
+        self.assertEqual(sel.span_bounds("q_len in (8, 12]"), ("q_len", 9, 12))
+        self.assertIsNone(sel.span_bounds("any shape"))
 
     def test_constraint_forms(self):
         self.assertTrue(holds(("inject", RAD_C_EQ, 1, ""), {"inject": "1"}))
