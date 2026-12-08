@@ -160,3 +160,75 @@ kernel migration is the next isolation check. The earlier failed
 scratch candidate with a restored retired library showed the same
 canary symptom, so that attempt is not proof the newly registered row
 alone caused the corruption.
+
+### Pruning OFF result and isolated single-plugin regression
+
+Both opt-in prequeue configurations compiled from the **same managed
+source commit** and the same Qwen4 device-table experiment:
+`qwen4-native-prequeue` (pruning OFF, plan
+`2dae7b6d4c97ea13c84a73e8a7371629`) and
+`qwen4-native-prequeue-graph-prune` (pruning ON, plan
+`76fb12e6a7493065e11b3ea62ba81ea2`). Their build options differ
+only in `R3MOE_LAYER_GRAPH_PRUNE`; native prequeue is ON in both.
+Binary SHA256 comparison of the full runtime found every helper,
+architecture, generic/other kernel library, and quantizer identical.
+Two DSOs differed: `libr3d-bc.so` (unintended build-byte difference)
+and `libr3moe.so` (expected compile-time pruning switch). Consequently
+direct comparisons between the two build directories alone cannot
+be called a strict identical-binary single-variable experiment.
+
+A **same-base runtime isolation** was therefore prepared in an
+independent scratch assembly: it used the successful pruning-OFF
+runtime and **all** its executable/kernel/helper binaries unchanged,
+except replacing **only `libr3moe.so`** with the pruning-ON DSO. The
+entrypoint executables were copied into the assembly so loader realpath
+resolution could not redirect to the base's OFF plugin. The first
+symlink-entrypoint trial resolved the OFF plugin and was excluded
+(the full graph still had 160 mailbox bands). The corrected single-DSO
+trial verified `libr3moe: remote graph layers 5/40` and 20 mailbox
+bands in the engine log, then failed the **same Paris canary** with
+repeated `Explains` output and exited code 96. This isolates the
+correctness failure to the **pruning-enabled MoE component and its
+graph declaration contract**, not to the replacement `libr3d-bc`
+binary or kernel-row migration. The artifact is diagnostic, not a
+qualified speedup.
+
+**Pruning OFF, with retired `libr3` fully absent, passed** the start
+canary and served a 459-token prompt and 512-token depth-3 response.
+The collected `/graph` selected exactly **80**
+`libr3d-bc/moe_gemm_i8a8_bc` device bands (replacing the old 80
+`libr3/moe_gemm_i8a8` winners), with **zero missing device/host
+selection bands**. The graph has 2,231 ordered nodes, including
+80 `moe_mailbox_publish`, 40 `moe_mailbox_add`, and 40
+`moe_mailbox_inject` nodes. All 512 chosen IDs, chosen-token logprobs,
+top-20 candidate IDs and their numeric logprobs are **exactly identical**
+to the historical reference at every position. Work is unchanged:
+193 pure decode steps, 579 proposed and 317 accepted drafts.
+
+| Metric | Historical private pruning ON | Managed pruning OFF, prequeue ON |
+| --- | ---: | ---: |
+| Pure decode tok/s | 200.225 | **177.604** |
+| Mean decode ms/step | 13.1976 | **14.8785** |
+| Pure decode total | 2.547131 s | **2.871552 s** |
+| Prefill | 125.602 ms | **129.568 ms** |
+| Decode steps | 193 | **193** |
+| Graph remote layers | 5 of 40 | **40 of 40** |
+| Graph mailbox selections | 20 | **160** |
+
+The remaining historical-to-managed difference under pruning OFF is
+**1.6809 ms/pure-decode step** (324.421 ms over 193 steps); prefill
+differs by **3.966 ms** separately. Its partition among the extra
+140 mailbox graph nodes, named kernels (including the migrated
+`moe_gemm_i8a8_bc` and host-collective selections), and helper
+prequeue timing is **not measured**. An unsafe pruning-ON result
+cannot be timed or used to infer any part of that cost. A GPU
+per-op/step profile and a fix to the layer-needed declaration contract
+are still necessary. **Do not promote graph pruning.** The feature
+stays explicitly opt-in/default OFF; its presence in a recipe is
+not runtime qualification. There is no valid four-arm ABBA because
+both pruning-ON starts fail the mandatory safety canary.
+
+The card-free `r3_layer_map_wait_test` passed again; it covers the
+owner-mask rules but demonstrably does not prove graph dataflow/output
+correctness. This is a missing integration-contract test, not evidence
+that the canary may be ignored.

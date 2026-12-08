@@ -69,6 +69,32 @@
       "prompt_tokens": 459,
       "proposals": 579.0,
       "pure_decode_tokens": 510.0
+    },
+    {
+      "accepted": 317,
+      "build_plan": "2dae7b6d4c97ea13c84a73e8a7371629",
+      "decode_ms_step": 14.8785,
+      "decode_seconds": 2.871552,
+      "decode_steps": 193,
+      "decode_tokens_per_s": 177.604,
+      "graph_mailbox_ops": {
+        "moe_mailbox_add": 40,
+        "moe_mailbox_inject": 40,
+        "moe_mailbox_publish": 80
+      },
+      "graph_nodes": 2231,
+      "historical_chosen_ids_equal": true,
+      "historical_top20_logprobs_equal": true,
+      "kernel_order": "libbciqr,libr3d-bc,libr3moe,libref",
+      "name": "rcs29_managed_prequeue_on_prune_off",
+      "new_row": "libr3d-bc/moe_gemm_i8a8_bc",
+      "output_tokens": 512,
+      "prefill_seconds": 0.129568,
+      "prefill_steps": 1,
+      "prefill_tokens": 459,
+      "prompt_tokens": 459,
+      "proposals": 579,
+      "replaced_libr3_i8a8_bands": 80
     }
   ],
   "schema": 1
