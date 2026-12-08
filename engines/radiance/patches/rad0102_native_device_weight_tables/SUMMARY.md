@@ -1,4 +1,7 @@
-# Device-owned native weight tables (experiment)
+# rad0102_native_device_weight_tables
+
+**Status:** untested
+**Plan item:** none
 
 ## Summary
 
