@@ -66,7 +66,6 @@ jobs:
           tools/tests/build/test_generated_layout.py
           tools/tests/analysis/test_patch_footprint.py
           tools/bigcherry/analysis/**
-          docs/evidence/radiance-patch-footprint/**
           tools/bigcherry/tuning/**
           engines/llamacpp/overlay/**
           tools/tests/cli/test_slice_lab.py

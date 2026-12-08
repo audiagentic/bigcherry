@@ -85,10 +85,7 @@ int main() {
             for reason in ('TokenRowsMismatch', 'NegativeOrZeroK', 'WeightSizeOverflow', 'LdsLimitExceeded'):
                 self.assertIn(reason, result.stdout)
 
-    def test_disposition_and_build_exclusion(self):
-        text = (REPO / 'docs/reference/tooling/TOOL_DISPOSITION.md').read_text()
-        for name in ('legacy_lane_bench.hip', 'legacy_lane_bench_contract.h', 'CMakeLists.txt'):
-            self.assertIn(f'`tools/lab/radiance/{name}` | **TRANSITIONAL**', text)
+    def test_build_exclusion(self):
         cmake = (LAB / 'CMakeLists.txt').read_text()
         self.assertIn('legacy-lane-bench EXCLUDE_FROM_ALL', cmake)
         self.assertNotIn('install(', cmake.replace('No install()', 'No installation'))

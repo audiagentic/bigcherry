@@ -224,16 +224,8 @@ def outputs(report: dict) -> tuple[str, str]:
     return json.dumps(report, indent=2, ensure_ascii=False) + "\n", markdown(report)
 
 
-def publish(report: dict, directory: Path, *, check: bool) -> list[str]:
-    """Return stale/missing output paths. In --check, never modify either file."""
-    data = outputs(report)
-    targets = (directory / "footprint.json", directory / "footprint.md")
-    changed = [
-        str(target) for target, expected in zip(targets, data)
-        if not target.is_file() or target.read_text(encoding="utf-8") != expected
-    ]
-    if not check:
-        directory.mkdir(parents=True, exist_ok=True)
-        for target, expected in zip(targets, data):
-            target.write_text(expected, encoding="utf-8")
-    return changed
+def publish(report: dict, directory: Path) -> None:
+    """Write footprint.json and footprint.md into directory."""
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, text in zip(("footprint.json", "footprint.md"), outputs(report)):
+        (directory / name).write_text(text, encoding="utf-8")

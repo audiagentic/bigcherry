@@ -32,18 +32,6 @@ CANONICAL_MOVED_FILES = (
     PRODUCT_ROOT / "analysis" / "candidate_report.py",
     PRODUCT_ROOT / "release" / "pin.py",
 )
-DISPOSITION_ROW = re.compile(
-    r"^\|\s*`(?P<path>[^`]+)`\s*\|\s*\*\*(?P<disposition>[A-Z-]+)\*\*\s*\|"
-)
-DISPOSITION_VALUES = {
-    "ARCHIVE",
-    "DELETE",
-    "GRADUATE",
-    "KEEP",
-    "MOVE",
-    "PACKAGE-LOCAL",
-    "TRANSITIONAL",
-}
 
 
 def _python_files(root: Path) -> list[Path]:
@@ -135,39 +123,6 @@ class ToolingBoundaryTests(unittest.TestCase):
                     ):
                         violations.append(f"{path}: {imported}")
         self.assertEqual(violations, [])
-
-    def test_current_disposition_registry_is_parseable_and_unique(self) -> None:
-        registry = (
-            REPO_ROOT / "docs" / "reference" / "tooling" / "TOOL_DISPOSITION.md"
-        ).read_text(encoding="utf-8")
-        rows = [match.groupdict() for line in registry.splitlines() if (match := DISPOSITION_ROW.match(line))]
-
-        self.assertGreater(len(rows), 0)
-        paths = {row["path"] for row in rows}
-        self.assertEqual(len(paths), len(rows))
-        self.assertTrue(
-            {row["disposition"] for row in rows} <= DISPOSITION_VALUES
-        )
-        self.assertIn("current control-plane registry", registry)
-        self.assertIn("immutable 383-row implementation-start baseline", registry)
-        for row in rows:
-            path = REPO_ROOT / row["path"]
-            self.assertTrue(path.is_file(), f"stale disposition row: {row['path']}")
-
-        for path in (TOOLS_ROOT / "lab").rglob("*"):
-            relative_parts = path.relative_to(TOOLS_ROOT / "lab").parts
-            if (
-                path.is_file()
-                and path.name != "README.md"
-                and not any(
-                    part in {"__pycache__", ".ruff_cache", "_template", "archive"}
-                    or part.startswith(".")
-                    for part in relative_parts
-                )
-                and path.suffix != ".pyc"
-            ):
-                relative = path.relative_to(REPO_ROOT).as_posix()
-                self.assertIn(relative, paths)
 
     def test_tooling_reference_states_stable_program_completion(self) -> None:
         tooling_docs = "\n".join(

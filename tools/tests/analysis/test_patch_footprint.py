@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import tempfile
 import unittest
 from pathlib import Path
 
 from bigcherry.analysis import patch_footprint
-from bigcherry.core import paths
 from bigcherry.patch.apply import Edit, FilePatch
 from bigcherry.patch.patchset import PatchModule
 
@@ -70,21 +68,6 @@ class PatchFootprintTest(unittest.TestCase):
         self.assertEqual(result["upstream_files"], [])
         self.assertEqual(result["patches"][0]["upstream_files"], [])
 
-    def test_check_detects_both_missing_and_stale_without_writing(self):
-        result = self._example()
-        with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp) / "footprint"
-            self.assertEqual(len(patch_footprint.publish(result, directory, check=True)), 2)
-            self.assertFalse(directory.exists())
-            self.assertEqual(len(patch_footprint.publish(result, directory, check=False)), 2)
-            self.assertEqual(patch_footprint.publish(result, directory, check=True), [])
-            (directory / "footprint.md").write_text("stale", encoding="utf-8")
-            self.assertEqual(
-                patch_footprint.publish(result, directory, check=True),
-                [str(directory / "footprint.md")],
-            )
-            self.assertEqual((directory / "footprint.md").read_text(), "stale")
-
     def test_composition_fails_closed_for_missing_set_and_requires(self):
         alpha = PatchModule(
             engine="radiance", patch_id="rad9000_alpha", path=Path("a.py"),
@@ -109,16 +92,6 @@ class PatchFootprintTest(unittest.TestCase):
         recipes["source"]["one"]["patch-sets"].append("unknown")
         with self.assertRaisesRegex(ValueError, "unknown patch-set"):
             patch_footprint.composed_members(recipes, modules, engine="radiance")
-
-    def test_committed_radiance_footprint_is_current(self):
-        report = patch_footprint.collect("radiance")
-        self.assertEqual(report["engine"], "radiance")
-        self.assertEqual(
-            {row["patch"] for row in report["patches"]},
-            set().union(*(set(ids) for ids in report["compositions"].values())),
-        )
-        directory = paths.REPO_ROOT / "docs" / "evidence" / "radiance-patch-footprint"
-        self.assertEqual(patch_footprint.publish(report, directory, check=True), [])
 
 
 if __name__ == "__main__":

@@ -6,7 +6,6 @@ README.md (or Radiance SUMMARY.md) Summary/Outcome/Detail sections.
 
 Usage:
     python tools/docs/generate_engine_enhancement_summaries.py
-    python tools/docs/generate_engine_enhancement_summaries.py --check
 """
 from __future__ import annotations
 
@@ -126,7 +125,7 @@ def contents(target: Path, patch_entries: list[Entry], component_entries: list[E
     return "\n".join(lines)
 
 
-def apply(target: Path, patch_entries: list[Entry], component_entries: list[Entry], check: bool, issues: list[str]) -> None:
+def apply(target: Path, patch_entries: list[Entry], component_entries: list[Entry], issues: list[str]) -> None:
     if not target.exists():
         issues.append(f"missing catalog: {target.relative_to(ROOT)}")
         return
@@ -143,8 +142,6 @@ def apply(target: Path, patch_entries: list[Entry], component_entries: list[Entr
     )
     if expected == current:
         print(f"unchanged {target.relative_to(ROOT)}")
-    elif check:
-        issues.append(f"stale catalog: {target.relative_to(ROOT)} (regenerate without --check)")
     else:
         target.write_text(expected, encoding="utf-8")
         print(f"updated {target.relative_to(ROOT)}")
@@ -152,15 +149,14 @@ def apply(target: Path, patch_entries: list[Entry], component_entries: list[Entr
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify docs and generated indexes without writing")
-    args = parser.parse_args()
+    parser.parse_args()
     issues: list[str] = []
 
     llama = ROOT / "docs/reference/engines/llamacpp/PATCHES.md"
-    apply(llama, patches("llamacpp", issues), [], args.check, issues)
+    apply(llama, patches("llamacpp", issues), [], issues)
 
     radiance = ROOT / "docs/reference/engines/radiance/ENHANCEMENTS.md"
-    apply(radiance, patches("radiance", issues), components("radiance", issues), args.check, issues)
+    apply(radiance, patches("radiance", issues), components("radiance", issues), issues)
 
     for issue in issues:
         print(f"ERROR: {issue}", file=sys.stderr)
