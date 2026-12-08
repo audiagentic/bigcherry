@@ -22,7 +22,7 @@ class OwnershipTests(unittest.TestCase):
 
     def test_layers_of_the_real_tree_list_a_unit_a_patch_and_the_rewrite_share(self):
         layers = u.layers("radiance")
-        self.assertEqual(layers["r4d_moe"], ["patch:rad0046_retained_moe_rows", "rewrite:libr2", "rewrite:libr3"])
+        self.assertEqual(layers["r4d_moe"], ["patch:rad0046_retained_moe_rows", "rewrite:libr2", "rewrite:libr3", "rewrite:libr3d-bc"])
         self.assertNotIn("r4d_gemm_iqr", layers, "the IQR GEMM family is owned by the bc-iqr overlay: no patch or rewrite edits it")
 
 

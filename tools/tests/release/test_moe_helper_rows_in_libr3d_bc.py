@@ -116,9 +116,9 @@ class TakenFromLibr3(unittest.TestCase):
     def test_header_forwarder_rewrite_and_settings_are_as_pinned(self):
         self.assertEqual(native_text(), json.loads(TEXT.read_text(encoding="utf-8")))
 
-    @unittest.skipUnless((R3 / "r3_compat.h").is_file(), "libr3 removed: the fixture is the source of record")
+    @unittest.skipUnless(R3.is_dir(), "libr3 removed: the fixture is the source of record")
     def test_the_pinned_text_is_libr3s_while_libr3_is_in_the_tree(self):
-        mine, theirs = functions(RAD / "shim" / "bc_moe_native.h"), (R3 / "r3_compat.h").read_text(encoding="utf-8")
+        mine, theirs = functions(RAD / "shim" / "bc_moe_native.h"), (RAD / "shim" / "r3_compat.h").read_text(encoding="utf-8")
         mine.pop("r3_wmma_bf16_native")  # the shim's forwarder, compared below
         self.assertEqual(len(mine), 9)
         for name, text in mine.items():

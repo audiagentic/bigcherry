@@ -3,7 +3,7 @@
 #include "bc_helper_config.h"
 #undef BC_R4D_HELPER_CONFIG_IMPLEMENTATION
 #include "r4d_plugin.h"
-#include "../libr3/r3_moe_settings.h"
+#include "../libr3d-bc/r3_moe_settings.h"
 #include "r4d_args.h"
 #include <cstring>
 
