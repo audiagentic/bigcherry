@@ -183,6 +183,102 @@ class TakenFromLibr3(unittest.TestCase):
             self.assertEqual(ours[ours.index("\n") + 1:], libr3s, u)  # one line of header added in front
 
 
+RECEIPT_DRIVER = r'''
+#include <dlfcn.h>
+#include <cstdio>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+#include "rad_abi.h"
+#include "r4d_args.h"
+
+static std::map<const void*, std::string>& names() { static std::map<const void*, std::string> m; return m; }
+static std::string g_log;
+struct Dim3 { unsigned x, y, z; };
+extern "C" void __hipRegisterFunction(void**, const void* host, char*, const char* name) { names()[host] = name; }
+extern "C" int hipLaunchKernel(const void* f, Dim3 g, Dim3 b, void**, size_t shm, void*) {
+    std::ostringstream o;
+    o << " " << (names().count(f) ? names()[f] : std::string("?")) << "|" << g.x << "," << g.y << "," << g.z << "|" << b.x << "," << b.y << "," << b.z << "|" << shm;
+    g_log += o.str();
+    return 0;
+}
+extern "C" int hipGetLastError() { return 0; }
+
+alignas(256) static char storage[1 << 16];
+static RadTensor tensor(uint32_t dtype, std::vector<long long> shape) {
+    RadTensor t{};
+    t.data = storage;
+    t.dtype = (decltype(t.dtype))dtype;
+    t.rank = (decltype(t.rank))shape.size();
+    long long stride = 1;
+    for (int i = (int)shape.size() - 1; i >= 0; --i) { t.shape[i] = shape[i]; t.stride[i] = stride; stride *= shape[i]; }
+    return t;
+}
+
+// argv: plugin. stdin: "row M N K" a line.
+int main(int, char** argv) {
+    void* so = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (!so) { std::fprintf(stderr, "%s\n", dlerror()); return 2; }
+    auto count = reinterpret_cast<int (*)()>(dlsym(so, "rad_kernel_count"));
+    auto at = reinterpret_cast<const RadKernelInfo* (*)(int)>(dlsym(so, "rad_kernel_at"));
+    if (!count || !at) return 2;
+    std::string row_name;
+    long long M, N, K;
+    while (std::cin >> row_name >> M >> N >> K) {
+        const RadKernelInfo* row = nullptr;
+        for (int i = 0; i < count(); ++i) if (row_name == at(i)->name) row = at(i);
+        if (!row) { std::fprintf(stderr, "no row %s\n", row_name.c_str()); return 2; }
+        // gemm_nt_q operands: A, A scale, B, B scale, Y, A sums, B reference
+        const RadTensor t[] = {tensor(RAD_F8E4M3, {M, K}), tensor(RAD_F32, {M, K / 128}), tensor(RAD_I8, {N, K / 2}), tensor(RAD_I8, {N}),
+                               tensor(RAD_BF16, {M, N}), tensor(RAD_F32, {M}), tensor(RAD_I8, {N})};
+        std::vector<RadParam> p;
+        auto num = [&p](const char* k, long long v) { RadParam x{}; x.key = k; x.kind = RAD_P_INT; x.ival = v; p.push_back(x); };
+        num("M", M); num("N", N); num("K", K); num("group", 32);
+        { RadParam x{}; x.key = "dtype"; x.kind = RAD_P_STR; x.sval = "mxfp4a8"; p.push_back(x); }
+        RadArgs a{};
+        a.t = t; a.n_t = 7; a.p = p.data(); a.n_p = (int)p.size(); a.world_size = 1; a.wgp_count = 48; a.kv_used_max_h = -1;
+        const long long scratch = row->scratch ? (long long)row->scratch(&a) : 0;
+        if (scratch > 0) { a.scratch = storage; a.scratch_bytes = scratch; }
+        g_log.clear();
+        const int rc = row->launch(&a, reinterpret_cast<RadStream>(1));
+        std::printf("%d %lld%s\n", rc, scratch, g_log.c_str());
+    }
+    return 0;
+}
+'''
+MXFP4_ROWS = ("gemm_mxfp4a8_gemv", "gemm_mxfp4a8_decode", "gemm_mxfp4a8_tiled")
+GEOMETRIES = ((1024, 5120), (13312, 5120), (256, 5120), (5120, 1024), (5120, 25600), (5120, 6656))   # (N, K) of the graphs that select them
+
+
+class LaunchReceipts(unittest.TestCase):
+    """Device-free: each MXFP4 row of the built plugin dispatches what libr3's built row dispatches (scratch bytes, kernel, grid, block, shared memory), across the
+    row bands' edges (M 8/9 and 16/17)."""
+
+    def test_same_dispatches_as_libr3(self):
+        if not (SO and Path(SO).is_file() and REF and Path(REF).is_file() and HAVE_SRC):
+            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but a built plugin, the reference or the libr4d source is missing")
+            self.skipTest("set BC_LIBR3D_BC_SO, BC_REFERENCE_SO (a built libr3.so) and BC_RADIANCE_SRC")
+        cases = [(row, m, n, k) for row in MXFP4_ROWS for m in (1, 7, 8, 9, 15, 16, 17, 32, 64, 65, 2048) for n, k in GEOMETRIES]
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+            src, exe = Path(td) / "drv.cpp", Path(td) / "drv"
+            src.write_text(RECEIPT_DRIVER, encoding="utf-8")
+            inc = [x for d in lr.r4d_include_dirs(lr.SRC) for x in ("-I", str(d))]
+            build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", "-rdynamic", *inc, str(src), "-ldl", "-o", str(exe)], capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr[-2000:])
+            out = {}
+            for so, suffix in ((SO, "_bc"), (REF, "")):
+                r = subprocess.run([str(exe), so], input="".join(f"{row}{suffix} {m} {n} {k}\n" for row, m, n, k in cases), capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr[-800:])
+                out[suffix] = r.stdout.splitlines()
+        self.assertEqual(len(out["_bc"]), len(cases))
+        for case, mine, theirs in zip(cases, out["_bc"], out[""]):
+            self.assertEqual(mine, theirs, case)
+        issued = {c[0] for c, got in zip(cases, out["_bc"]) if got.startswith("0 ") and "|" in got}
+        self.assertEqual(issued, set(MXFP4_ROWS), "a row never dispatched: the cases do not reach it")
+
+
 class BuiltPlugin(unittest.TestCase):
     def test_rows_flags(self):
         if not (SO and Path(SO).is_file()):

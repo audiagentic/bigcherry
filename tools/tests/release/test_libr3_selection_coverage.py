@@ -6,13 +6,18 @@ fixtures/shipped_graph_selections.json lists every op band a configuration's gra
     `host-pending` (a slice still owes it). A row the table calls `moved` must therefore be covered: a same-named twin whose constraints leave the band out (hc_read_e4m3_bc
     needs inject 1; Qwen4's last hc_read has inject 0) does not make the row moved.
 The covering check reads the built plugin's constraint tables (BC_LIBR3D_BC_SO; BC_REQUIRE_BUILT=1 makes a missing plugin a failure) and was calibrated against the engine's own
-selections (every libr3 / libr3d-bc band of a stacked Qwen4 graph agreed). A constraint on a key the geometry lacks holds only for an EQ (the engine writes that value in)."""
+selections (every libr3 / libr3d-bc band of a stacked Qwen4 graph agreed). A constraint on a key the geometry lacks holds only for an EQ (the engine writes that value in).
+
+It does NOT model priority or library order: it says a row CAN serve the band, not that the engine picks it. Which row is picked is checked by the S13 rehearsal's
+selected-row diff of served graphs with libr3 removed."""
 import ctypes
 import json
 import os
+import re
 import unittest
 from pathlib import Path
 
+from bigcherry.core import paths
 from tools.tests.release import libr3_row_disposition as disp
 from tools.tests.release import shipped_graph_selections as sel
 
@@ -21,6 +26,9 @@ REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 RAD_C_EQ, RAD_C_LE, RAD_C_GE, RAD_C_DIV, RAD_C_IN = range(5)
 DOMAIN_DEVICE = 0
 HELPERS = Path(__file__).parent / "fixtures" / "shipped_helper_selections.json"
+HELPER_CONFIGS = {"flashnext-2xtx", "flashnext-2xtx-combine", "flashnext-2xtx-rdna2-head", "flashnext-2xtx-rdna2-tail", "flashnext-2xtx-rdna2-tail-combine", "flashnext-4gpu",
+                  "flashnext-4gpu-bf16i8"}
+RECORDED_HELPERS = {"flashnext-2xtx", "flashnext-4gpu"}
 
 
 class Constraint(ctypes.Structure):
@@ -48,6 +56,17 @@ def holds(c, params):
 
 def geometry_params(text):
     return dict(p.split("=", 1) for p in text.split() if "=" in p)
+
+
+def shipped_configs():
+    """{config stem: its kernel list and whether it starts a gfx1100 helper}, read from engines/radiance/configs."""
+    out = {}
+    for path in sorted((paths.REPO_ROOT / "engines" / "radiance" / "configs").glob("*.yaml")):
+        text = path.read_text(encoding="utf-8")
+        m = re.search(r"^  kernels: (\S+)", text, re.M)
+        helpers = re.search(r"^  helpers:\n((?:    - .*\n)+)", text, re.M)   # not `ranks:`, which lists the engine's own cards in the same form
+        out[path.stem] = {"kernels": m.group(1).split(",") if m else [], "gfx1100_helper": bool(helpers) and 'arch: "gfx1100"' in helpers.group(1)}
+    return out
 
 
 def span_ends(band, constraints):
@@ -97,8 +116,17 @@ class SelectionCoverage(unittest.TestCase):
         cls.table = disp.load()["rows"]
 
     def test_fixture_has_every_checked_configuration_and_well_formed_bands(self):
-        self.assertTrue(set(self.fx) <= set(disp.load()["configs_checked"]), set(self.fx))
-        self.assertIn("qwen4-tp2-xtx-iq4r", self.fx)
+        inventory = {stem for stem, cfg in shipped_configs().items() if {"libr3", "libr3d-bc"} & set(cfg["kernels"])}
+        self.assertEqual(set(self.fx), inventory, "every configuration that loads libr3 (or its successor) has a graph here, and no other")
+        self.assertEqual(set(disp.load()["configs_checked"]), inventory)
+
+    def test_the_helper_recordings_and_the_helper_configurations_are_exactly_these(self):
+        """A gfx1100 helper loads its card library from archs.yaml, not from the kernel list. Two of the configurations were recorded; the others run the same helper
+        binary on the same expert format. A new configuration with such a helper must be added here (and recorded if it differs)."""
+        helpers = {stem for stem, cfg in shipped_configs().items() if cfg["gfx1100_helper"]}
+        self.assertEqual(helpers, HELPER_CONFIGS)
+        self.assertEqual(set(json.loads(HELPERS.read_text(encoding="utf-8"))), RECORDED_HELPERS)
+        self.assertTrue(RECORDED_HELPERS <= HELPER_CONFIGS)
         for config, bands in self.fx.items():
             self.assertTrue(bands, config)
             for b in bands:
