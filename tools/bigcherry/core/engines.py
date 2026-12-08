@@ -98,6 +98,16 @@ class AcceptanceEntry:
 
 
 @dataclass(frozen=True)
+class HardwareCheck:
+    """One post-bump hardware check of an engine ([[hardware-check]]): a repository script run on the candidate lane build as
+    ``<python> <script> --build <build dir> --home <runtime home> --out <dir>``; exit 0 passes. For what a stored baseline cannot say."""
+
+    name: str
+    script: str
+    args: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class EngineLayout:
     """One engine's declaration. Paths are repository-relative, in POSIX form."""
 
@@ -146,6 +156,8 @@ class EngineLayout:
     smoke_cpu: CpuSmokeDecl | None = field(default=None, kw_only=True)
     #: [[acceptance]]: the post-bump hardware acceptance entries (MEN17); empty when the engine declares none
     acceptance: tuple[AcceptanceEntry, ...] = field(default=(), kw_only=True)
+    #: [[hardware-check]]: scripts the hardware acceptance runs before its baseline entries
+    hardware_checks: tuple[HardwareCheck, ...] = field(default=(), kw_only=True)
     #: [promotion] patch-set: the production patch set `patch-promote` adds a validated patch to (MEN25)
     promotion_patch_set: str = field(default="", kw_only=True)
     #: [promotion] source: the production source the promotion gates and rebase checks compose the patch over
@@ -338,6 +350,27 @@ def _acceptance(value: object, name: str) -> tuple[AcceptanceEntry, ...]:
     return tuple(entries)
 
 
+def _hardware_checks(value: object, name: str) -> tuple[HardwareCheck, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        raise EngineError(f"engine {name!r}: [[hardware-check]] must be an array of tables")
+    checks = []
+    for item in value:
+        if not {"name", "script"} <= set(item) <= {"name", "script", "args"}:
+            raise EngineError(f"engine {name!r}: [[hardware-check]] takes name, script and optionally args")
+        args = item.get("args", [])
+        if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+            raise EngineError(f"engine {name!r}: [[hardware-check]] args must be a list of strings")
+        check = _text(item, "name", "hardware-check", name)
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", check):
+            raise EngineError(f"engine {name!r}: hardware-check name {check!r} must be a simple identifier")
+        checks.append(HardwareCheck(check, _relative(item["script"], f"hardware-check.{check}.script", name), tuple(args)))
+    if len({c.name for c in checks}) != len(checks):
+        raise EngineError(f"engine {name!r}: hardware-check names must be unique")
+    return tuple(checks)
+
+
 def _build_table(table: object, name: str) -> dict[str, object]:
     if not isinstance(table, dict):
         raise EngineError(f"engine {name!r}: missing [build] table")
@@ -421,6 +454,7 @@ def load(repo_root: Path, name: str) -> EngineLayout:
         version_source=_version_source(data.get("release"), name),
         smoke_cpu=_smoke_cpu(data.get("smoke"), name),
         acceptance=_acceptance(data.get("acceptance"), name),
+        hardware_checks=_hardware_checks(data.get("hardware-check"), name),
         **_promotion(data.get("promotion"), name),
     )
 

@@ -9,6 +9,8 @@ Regenerate with: python tools/tests/release/test_libr3d_bc_own_rows.py --refresh
 "Covers" is the constraint check of test_libr3_selection_coverage (no priority model), so a listed configuration CAN select the row: read the list as
 the configurations whose output a change to the row may move. A configuration that already lists libr3d-bc shows here only if its graph was
 captured without it."""
+import tempfile
+import subprocess
 import json
 import os
 import re
@@ -20,6 +22,7 @@ if __package__ in (None, ""):
     sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parents[3])]
 
 from bigcherry.core import paths
+from tools.tests.release import own_rows_output_compare as compare
 from tools.tests.release import shipped_graph_selections as sel
 from tools.tests.release import test_libr3_selection_coverage as cov
 
@@ -63,6 +66,62 @@ class OwnRowReach(unittest.TestCase):
                 self.fail("BC_REQUIRE_BUILT is set but BC_LIBR3D_BC_SO is not a built libr3d-bc.so")
             self.skipTest("no built plugin: set BC_LIBR3D_BC_SO")
         self.assertEqual(derive(SO), json.loads(FIXTURE.read_text(encoding="utf-8")), "a graph fixture or a row's constraints moved: refresh, and read what changed")
+
+
+class OwnRowOutputExpectations(unittest.TestCase):
+    """The card-free half of own_rows_output_compare.py (the compare itself needs a card)."""
+
+    def test_reference_free_still_judges_case_counts_and_m(self):
+        want = {"r": {"against": "x", "min_pairs": 2, "need_M": [65]}}
+        got = {"pairs": 2, "unpaired": 0, "against": set(), "differ": 0, "other_input": 0, "other_shape": 0, "M": {65}, "rel_l2": 0.0, "max_over_peak": 0.0}
+        self.assertEqual(compare.judge(want, {"r": got}, reference=False), [])
+        for change in ({"pairs": 1}, {"M": {64}}):
+            self.assertEqual(len(compare.judge(want, {"r": dict(got, **change)}, reference=False)), 1, change)
+        self.assertEqual(len(compare.judge(want, {}, reference=False)), 1)
+
+    def test_a_missing_libr3_is_an_error_without_the_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            done = subprocess.run([sys.executable, compare.__file__, "--build", tmp, "--home", tmp, "--out", tmp], capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("--reference-free", done.stderr)
+
+    def test_a_run_that_checked_nothing_is_seen(self):
+        self.assertEqual(compare.checked_cases("0 checked, 0 passed, 0 failed\nNothing was checked\n"), 0)
+        self.assertEqual(compare.checked_cases("12 checked, 12 passed, 0 failed\n"), 12)
+        self.assertEqual(compare.checked_cases("crashed before the summary\n"), 0)
+
+    def test_every_own_row_has_an_expected_result_and_a_tolerance_says_why(self):
+        rows = json.loads(compare.EXPECTED.read_text(encoding="utf-8"))["rows"]
+        self.assertEqual(set(rows), set(OWN))
+        self.assertEqual({n for n, r in rows.items() if "tolerance" in r}, {"logits_gemm_i8_bc"}, "a new accepted difference is a decision: change this with it")
+        self.assertTrue(rows["logits_gemm_i8_bc"]["why"])
+
+    def test_judge(self):
+        exact = {"r": {"against": "x", "min_pairs": 2}}
+        ok = {"pairs": 2, "unpaired": 0, "against": {"x"}, "differ": 0, "other_input": 0, "other_shape": 0, "M": {65}, "rel_l2": 0.0, "max_over_peak": 0.0}
+        self.assertEqual(compare.judge(exact, {"r": ok}), [])
+        self.assertEqual(len(compare.judge({"r": dict(exact["r"], need_M=[64])}, {"r": ok})), 1)
+        for change in ({"differ": 1}, {"pairs": 1}, {"unpaired": 1}, {"against": {"y"}}, {"other_input": 1}, {"other_shape": 1}):
+            self.assertEqual(len(compare.judge(exact, {"r": {**ok, **change}})), 1, change)
+        self.assertEqual(len(compare.judge(exact, {})), 1)
+        bounded = {"r": dict(exact["r"], tolerance={"rel_l2": 1e-6, "max_over_peak": 1e-6})}
+        self.assertEqual(compare.judge(bounded, {"r": {**ok, "differ": 2, "rel_l2": 5e-7}}), [])
+        self.assertEqual(len(compare.judge(bounded, {"r": {**ok, "differ": 2, "max_over_peak": 2e-6}})), 1)
+
+    def test_distance_and_case_pairing(self):
+        self.assertEqual(compare.distance([1.0, 2.0], [1.0, 2.0]), (0.0, 0.0))
+        self.assertEqual(compare.distance([1.0, float("inf")], [1.0, 2.0]), (float("inf"), float("inf")))
+        self.assertAlmostEqual(compare.distance([0.0, 2.0], [0.0, 2.5])[1], 0.25)
+        self.assertEqual(compare.values(b"\x80\x3f", "16"), [1.0])
+        log = "DUMP op_M=1_opd4#0 libr3/a 16 abc 11\nnoise\nDUMP op_M=1_opd4#1 libr3/a 16 def 22\n"
+        self.assertEqual(set(compare.parse(log)), {("op_M=1_opd4", "abc"), ("op_M=1_opd4", "def")})
+
+    def test_a_changed_tool_source_is_refused(self):
+        with self.assertRaises(SystemExit):
+            compare.patched("int main() {}")
+        out = compare.patched("\n".join((compare.SEED, compare.SNAPSHOT, compare.COMPARE)))
+        self.assertIn("KB_DUMP", out)
+        self.assertIn('(bench && !record_only) || std::getenv("KB_DUMP")) {', out)
 
 
 if __name__ == "__main__":

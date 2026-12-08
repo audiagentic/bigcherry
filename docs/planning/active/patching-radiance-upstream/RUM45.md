@@ -1,0 +1,61 @@
+---
+id: RUM45
+order: 0
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-08T09:10:56.654806+00:00'
+breadth: ''
+skill: intermediate
+created-by: bigcherry-2
+work: M
+priority: P3
+---
+
+# Move libr3d-bc's int8 logits head to libr4d's logits_gemm_i8 row (accepted rounding difference until then)
+
+## Description
+
+`logits_gemm_i8_bc` is upstream libr3d's int8 head, not libr4d's. Against libr3's `logits_gemm_i8` on the same inputs it differs at float rounding (relative L2 at most 9.8e-8, largest element 2.1e-7 of the peak, 8 cases on the 27B IQ8R and Flash-Next containers); both rows are 1.6e-3 to 1.8e-3 from libref. The team lead accepted the difference on 2026-12-08. Not a blocker for the libr3 removal (RCS29 S14).
+
+## Steps
+
+- [ ] 1. Move libr4d's `r4d_logits_gemm_i8.hip` row (gfx12 WMMA through the shim, its layout hooks, chain 2) into libr3d-bc and delete the libr3d unit.
+- [ ] 2. Own-row output compare: expect bit-equal, and drop the row's entry from the expected table.
+- [ ] 3. Served ABBA on a configuration that selects it (any 27B q8, Flash-Next or Qwen4).
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+`tools/tests/release/own_rows_output_compare.py` (needs one gfx1100 card).
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+Bit-equal to libr3's row (built from the restore tag once libr3 is removed), served text unchanged, decode ms/step not worse.
+
+## Notes
+
+
+
+## Change Log
+
+- 2026-12-08T09:10:56.654806+00:00 (created-by): Created by bigcherry-2
+- 2026-12-08T09:11:47.917798+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
