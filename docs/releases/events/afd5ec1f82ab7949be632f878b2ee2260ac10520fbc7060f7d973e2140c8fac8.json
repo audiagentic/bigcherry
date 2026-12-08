@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261208_122217_documented-qwen4-dflash2-basel_9055",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components/moe-remote/tp_exactly_once_test.cpp",
+    "tools/tests/patch/test_qwen4_combined_experiment.py",
+    "docs/evidence/2026-12-08-qwen4-managed-baseline/README.md",
+    "docs/planning/active/tuning-radiance-engine/ENG11.md"
+  ],
+  "plan-item-ids": [
+    "ENG11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Introduced opt-in Qwen4 whole-expert plus device-owned weight-table composition without changing production source membership; added exact patch selection and prerequisite-closure tests, completed whole-expert exactly-once CPU routing cases, and reconciled historical DFlash2 depth-3 200.229 pure-decode tokens/s source/runtime prerequisites. Patch rebase selection applied 45/45 clean; independent native IQ8R prequeue caller, model conversion and full GPU comparison remain unqualified.",
+  "timestamp-utc": "2026-12-08T12:22:17.151541Z",
+  "user-summary-candidate": "Documented Qwen4 DFlash2 baseline reproduction gaps and verified combined experimental source selection."
+}
