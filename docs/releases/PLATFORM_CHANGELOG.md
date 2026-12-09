@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.54.3](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.54.2...bc-platform-2.54.3) (2026-12-09)
+
+
+### Fixes
+
+* **lab:** rad-kbench runners turn queue profiling on, so device timings are taken ([#2528](https://github.com/audiagentic/bigcherry/issues/2528)) ([6513fce](https://github.com/audiagentic/bigcherry/commit/6513fce81559d6d0063d35fa266869e99f0c13e7))
+
+
+### Performance
+
+* **radiance:** 27B TP3 drafts 7 tokens for one request, 3 from two ([#2522](https://github.com/audiagentic/bigcherry/issues/2522)) ([2f82161](https://github.com/audiagentic/bigcherry/commit/2f821611f3870cab2bbd3c3a54fd4b85ba81dfd3))
+
 ## [2.54.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.54.1...bc-platform-2.54.2) (2026-12-08)
 
 
