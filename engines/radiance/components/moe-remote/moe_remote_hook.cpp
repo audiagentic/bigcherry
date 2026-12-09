@@ -723,12 +723,12 @@ bool open_mailbox(HookState& g, uint32_t capacity_limit) {
      * in particular R3_MOE_REMOTE_MAX_ROWS=0 must disable hand-off without disabling the helper. */
     uint32_t owned = 0;
     const uint32_t active = placement_control(g.map)->active_slot;
-    // Single-helper initial ownership only: helper bootstrap can drop
-    // owned entries, but cannot add any. Diagnostics must keep all layers.
+    // The envelope comes from the published helper ownership, for any helper count (layer_map_wait.h graph_layers).
+    // Diagnostics that count every layer's routes must keep all layers.
     const auto settings = bc_engine_settings_snapshot();
     const bool telemetry = (settings.histogram_file && *settings.histogram_file) ||
                            shadow_env() || mask_only_env();
-    if (g.hdr->helper_count == 1 && !telemetry && !load(&g.hdr->helper_fault))
+    if (!telemetry && !load(&g.hdr->helper_fault))
         g.layer_graph = r3::layer_map::graph_layers(g.map, active);
     if (!g.layer_graph.empty())
         std::fprintf(stderr, "libr3moe: remote graph layers %zu/%zu\n",

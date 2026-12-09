@@ -33,11 +33,16 @@ inline OwnerScope owner_scope(int layer, int expert, uint32_t layers, uint32_t e
     if (layer < 0 || expert < 0 || (uint32_t)expert >= experts) return OwnerScope::Invalid;
     return (uint32_t)layer < layers ? OwnerScope::Held : OwnerScope::EngineOnly;
 }
-/* Snapshot of the helper's initial owner map; unknown data stays local-safe. */
+/* The graph eligibility envelope: the layers that may hold a helper-owned expert, from the generation's owner map
+ * once every helper has registered. Helpers can only drop owned entries before the bootstrap seal (an expert never
+ * moves between the engine and a helper afterwards, placement_candidate_valid), so a layer with no helper-owned entry
+ * here can never get one, whatever the helper count and wherever live placement moves experts between helpers. A
+ * layer with any non-local owner is kept, including an owner id no helper has (conservative). An unreadable map or
+ * slot, or a segment with no helpers, returns an empty mask, which keeps every layer. */
 inline std::vector<uint8_t> graph_layers(const void* map, uint32_t slot) {
     using namespace r3::moe_shm;
     const auto* h = static_cast<const Header*>(map);
-    if (!h || slot > 1 || !generation_map(map, slot)) return {};
+    if (!h || slot > 1 || h->helper_count == 0 || !generation_map(map, slot)) return {};
     std::vector<uint8_t> needed(h->layer_count, 0);
     for (uint32_t l = 0; l < h->layer_count; ++l)
         for (uint32_t e = 0; e < h->expert_count; ++e)
