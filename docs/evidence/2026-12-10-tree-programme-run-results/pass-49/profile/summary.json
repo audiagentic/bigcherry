@@ -1,0 +1,270 @@
+{
+  "r1-rep0": {
+    "warm": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 64,
+        "device_us": 6.453124999999997
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 64,
+        "device_us": 17.6875
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 64,
+        "device_us": 6.343749999999996
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 64,
+        "device_us": 18.453125
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 64,
+        "device_us": 6.890625
+      }
+    },
+    "rotation": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 116,
+        "device_us": 6.698275862068966
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 116,
+        "device_us": 19.258620689655178
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 116,
+        "device_us": 6.525862068965514
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 116,
+        "device_us": 18.62068965517241
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 116,
+        "device_us": 7.025862068965518
+      }
+    },
+    "log_sha": "4630cbeb3852ed42e678ad6b9609c5905e8c8bd1e517998c6be11f0c99a54147"
+  },
+  "r2-rep0": {
+    "warm": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 64,
+        "device_us": 6.453124999999997
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 64,
+        "device_us": 18.187500000000004
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 64,
+        "device_us": 6.296875000000007
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 64,
+        "device_us": 18.625
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 64,
+        "device_us": 6.828125
+      }
+    },
+    "rotation": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 116,
+        "device_us": 6.241379310344829
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 116,
+        "device_us": 20.301724137931036
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 116,
+        "device_us": 6.086206896551721
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 116,
+        "device_us": 17.637931034482758
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 116,
+        "device_us": 6.560344827586207
+      }
+    },
+    "log_sha": "289452f614916c2408c33082dfe217092fd540b1c2faba4a9237a4329d965697"
+  },
+  "r3-rep0": {
+    "warm": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 64,
+        "device_us": 6.4531250000000036
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 64,
+        "device_us": 19.453124999999996
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 64,
+        "device_us": 6.359375
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 64,
+        "device_us": 19.046875000000004
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 64,
+        "device_us": 7.046875
+      }
+    },
+    "rotation": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 116,
+        "device_us": 6.655172413793101
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 116,
+        "device_us": 26.844827586206904
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 116,
+        "device_us": 6.4999999999999964
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 116,
+        "device_us": 19.4051724137931
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 116,
+        "device_us": 7.198275862068966
+      }
+    },
+    "log_sha": "a921c5f523b54e929e24d6cf41b6feb674a2620a980f3fa52ce110673fd197c2"
+  },
+  "r3-rep1": {
+    "warm": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 64,
+        "device_us": 6.515624999999997
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 64,
+        "device_us": 17.5625
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 64,
+        "device_us": 6.312499999999998
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 64,
+        "device_us": 18.203124999999996
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 64,
+        "device_us": 6.828124999999999
+      }
+    },
+    "rotation": {
+      "1": {
+        "op": "moe_scatter",
+        "geometry": "n_expert=256 top_k=8 expert_base=0",
+        "calls": 116,
+        "device_us": 6.370689655172413
+      },
+      "2": {
+        "op": "moe_gemm_q",
+        "geometry": "N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128",
+        "calls": 116,
+        "device_us": 18.353448275862068
+      },
+      "3": {
+        "op": "gated_had_quant_i8g",
+        "geometry": "n=512 group=128 dtype=bf16 act=silu",
+        "calls": 116,
+        "device_us": 6.155172413793108
+      },
+      "4": {
+        "op": "moe_gemm_q",
+        "geometry": "N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128",
+        "calls": 116,
+        "device_us": 17.49137931034483
+      },
+      "5": {
+        "op": "moe_gather",
+        "geometry": "n=2048 top_k=8 dtype=bf16 act=none",
+        "calls": 116,
+        "device_us": 6.629310344827587
+      }
+    },
+    "log_sha": "92c3af565f5de7c2a412f50855b6b962fb02f6b05a5fd2da1efc8ef89f41765a"
+  }
+}
