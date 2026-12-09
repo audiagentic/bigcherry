@@ -40,13 +40,13 @@ def heat_file(tmp, layers, experts, fn):
     return p
 
 
-def manifest(tmp, experts_plane, kv_plane=1000, per_token=10):
+def manifest(tmp, experts_plane, kv_plane=1000, per_token=10, name="m.json"):
     m = {"spec": {"plan": {"engine_memory": {"expected": {"vram": {"experts": experts_plane, "kv_resolved": kv_plane,
                                                                      "cards": [{}, {}]},
                                                            "kv_one_session": {"bytes": 500}}},
                            "resource_inputs": {"kv_bytes_per_token": per_token}},
                   "processes": {"engine": {"execution": {"kv_cache_dtype": "i8"}}}}}
-    p = Path(tmp) / "m.json"
+    p = Path(tmp) / name
     p.write_text(json.dumps(m))
     return p
 
@@ -88,6 +88,39 @@ class TierTableTests(unittest.TestCase):
             self.assertEqual([r["pruned_layers"] for r in fr], [0, 1])      # the budget holds one whole layer
             self.assertEqual(fr[0]["remote_heat_fraction"], h["remote_heat_fraction"])
             self.assertEqual(fr[1]["layers_with_remote"], 3)
+
+    def test_frontier_is_priced_per_layer_moved(self):
+        with tempfile.TemporaryDirectory() as t:
+            heat = heat_file(t, 4, 4, lambda l, e: 100 if (l == 0 and e < 2) else 1)
+            budget = 9 * (3 * MIB + 4096)                       # two whole layers and one expert
+            rep = ltt.build({"a": "x"}, heat, manifest(t, budget, per_token=1 << 20), None,
+                            {"a": listing(4, 4, 2.0, 1.0)}, idle_us=45.0)
+            fr = rep["tiers"]["a"]["frontier"]
+            self.assertEqual([r["pruned_layers"] for r in fr], [0, 1, 2])
+            self.assertEqual(fr[0]["saved_us_per_pass"], 0.0)
+            self.assertEqual(fr[0]["context_equiv_tokens"], 0)
+            for i in (1, 2):
+                self.assertEqual(fr[i]["layers_saved"], fr[0]["layers_with_remote"] - fr[i]["layers_with_remote"])
+                self.assertEqual(fr[i]["saved_us_per_pass"], 45.0 * fr[i]["layers_saved"])
+                self.assertEqual(fr[i]["step_us_saved"], fr[i]["saved_us_per_pass"] - fr[i - 1]["saved_us_per_pass"])
+                self.assertEqual(fr[i]["context_equiv_tokens"], i * 4 * (3 * MIB + 4096) // (1 << 20))   # a layer is four experts
+                self.assertAlmostEqual(fr[i]["extra_remote_heat"], fr[i]["remote_heat_fraction"] - fr[0]["remote_heat_fraction"])
+
+    def test_each_tier_uses_its_own_planner_answer(self):
+        with tempfile.TemporaryDirectory() as t:
+            heat = heat_file(t, 2, 2, lambda l, e: 1 + l)
+            listings = {"a": listing(2, 2, 1.0, 1.0), "b": listing(2, 2, 1.0, 1.0)}
+            big = manifest(t, 10**9, kv_plane=2000, per_token=20, name="big.json")
+            small = manifest(t, 2 * MIB, kv_plane=500, per_token=5, name="small.json")
+            rep = ltt.build({"a": "x", "b": "y"}, heat, big, None, listings, tier_manifests={"b": small})
+            self.assertEqual(rep["tiers"]["a"]["budget"]["experts_plane_bytes"], 10**9)
+            self.assertEqual(rep["tiers"]["b"]["budget"]["experts_plane_bytes"], 2 * MIB)
+            self.assertEqual(rep["tiers"]["a"]["max_context_tokens"], 100)
+            self.assertEqual(rep["tiers"]["b"]["max_context_tokens"], 100)
+            self.assertEqual(rep["tiers"]["a"]["layers_fully_local_at_budget"], 2)
+            self.assertLess(rep["tiers"]["b"]["layers_fully_local_at_budget"], 2)
+            with self.assertRaises(ltt.TableError):
+                ltt.build({"a": "x"}, heat, big, None, {"a": listings["a"]}, tier_manifests={"zz": small})
 
     def test_tiers_with_different_layers_are_refused(self):
         with tempfile.TemporaryDirectory() as t:
