@@ -13,7 +13,7 @@ For an MoE model this prints, with no card and no literal sizes:
 
 Inputs are `rad-info -v` listings (run here from a release's rad-info), a heat snapshot and a native manifest JSON.
 
-  layer_tier_table.py --rad-info BIN --tier iq8r=A.rad --tier iq4r=B.rad --heat H --manifest M.json [--json]
+  layer_tier_table.py --rad-info BIN --tier NAME=PATH [--tier NAME=PATH ...] --heat H --manifest M.json [--json]
 """
 from __future__ import annotations
 
@@ -202,7 +202,7 @@ def render(report: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rad-info", required=True, help="a release's rad-info binary")
-    ap.add_argument("--tier", action="append", required=True, metavar="NAME=CONTAINER.rad")
+    ap.add_argument("--tier", action="append", required=True, metavar="NAME=PATH")
     ap.add_argument("--heat", required=True, type=Path, help="raw uint32[128][experts] heat snapshot")
     ap.add_argument("--manifest", required=True, type=Path, help="a native manifest JSON carrying the planner's resolved budget")
     ap.add_argument("--json", action="store_true")
