@@ -30,7 +30,8 @@ models:
     # A dense model has no n-gram table to keep in RAM.
     ngram-placement: disk
     # One request drafts 7 tokens; from two decoding sequences on it drafts 3 again, because 7 rows a sequence more than
-    # doubles the step at eight. Lone decode +4 to +36 % by prompt, 2-8 streams level
+    # doubles the step at eight. Lone decode +22 to +45 % on predictable text, +4 % on free prose, up to -12 % on a
+    # reply whose drafts miss; 2-8 streams level
     # (docs/evidence/2026-12-09-eng18-switch).
     num-speculative-tokens: 0
     draft-short-from: 0

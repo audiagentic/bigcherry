@@ -13,6 +13,19 @@ order 3, 7, 7, 3 on the long layout and 3, 7 on the short one. Every arm stopped
 | short | 3 | 2.32-2.49 | 158 | 8.57, 7.96 | 702 |
 | short | 7 | 2.41-2.51 | 154 | 8.03, 7.67 | 706 |
 
+One request, by prompt (long layout, decode tok/s after the first token):
+
+| Prompt | 3 drafts | 7 drafts |
+|---|---|---|
+| quicksort code, 128 tokens | 168 | 244 |
+| factual completion, 128 | 164 | 217 |
+| maths explanation, 128 | 150 | 196 |
+| translations, 120 | 161 | 196 |
+| two stories, 600 | 117, 126 | 125, 131 |
+| riddle, 45 | 151 | 140, 133 |
+
+A step costs about 11 % more with 7 drafts (21.6 against 19.4 ms), so a reply whose drafts miss decodes slower.
+
 Output: 3 of 12 greedy texts (one long prompt, one 600-token story, the image reply) differ between 3 and 7 drafts, the
 same way on every launch; each depth reproduces itself. The other 9 are identical. No quality measurement was made.
 
