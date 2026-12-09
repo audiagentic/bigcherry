@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0107_gdn_update_scalar_bound"
+order = 107
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "hip"
+plan-ids = ["RUM48"]
+requires = []
+conflicts = []
+tags = []
+units = ["r4d_gdn_recurrent_update_k128_v128_bf16_fp32state"]
