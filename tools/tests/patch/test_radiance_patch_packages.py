@@ -93,6 +93,7 @@ def fixture() -> Path:
 # rad0001 is superseded by radiance 1.7.0 (Engine::~Engine drains the mover stream itself) and is not applied.
 RAD0002 = "rad0002_moe_remote_handoff"
 RAD0004 = "rad0004_moe_remote_diagnostics"
+RAD0106 = "rad0106_moe_route_observer"
 RAD0070 = "rad0070_managed_native_entry"
 RAD0011 = "rad0011_plan_memory"
 
@@ -781,6 +782,7 @@ int main() {
         temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
+            self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0106)), root)))
             abi = (root / "abi/bc_moe_remote.h").read_text(encoding="utf-8")
             hook = (REPO / "engines/radiance/components/moe-remote/moe_remote_hook.cpp").read_text(encoding="utf-8")
 

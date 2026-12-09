@@ -13,6 +13,7 @@ patches = [
   "rad0008_hc_upmix_rt_sweep",
   "rad0070_managed_native_entry",
   "rad0002_moe_remote_handoff",
+  "rad0106_moe_route_observer",
   "rad0011_plan_memory",
   "rad0016_vtp14_rank_code_selection",
   "rad0017_vtp14_n3_shared_rendezvous",

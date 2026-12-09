@@ -96,7 +96,22 @@ static const RadOperandSpec kShadowOperands[] = {
     {"down", RAD_OPD_INOUT, 0},
     {"ew", RAD_OPD_IN, 0},
 };
+/* RHP24: the counting-only op of a layer the engine does not hand off (abi/bc_moe_remote.h route_observer). */
+static const RadParamSpec kObserveParams[] = {
+    {"owner", RAD_P_INT, RAD_REQUIRED},   /* the owning generation's serial (mailbox_init binds to it) */
+    {"layer", RAD_P_INT, RAD_REQUIRED},
+    {"M", RAD_P_INT, RAD_REQUIRED},
+    {"top_k", RAD_P_INT, RAD_REQUIRED},
+    {"expert_base", RAD_P_INT, RAD_REQUIRED},
+    {"n_expert", RAD_P_INT, RAD_REQUIRED},
+};
+static const RadOperandSpec kObserveOperands[] = {
+    {"ids", RAD_OPD_IN, 0},
+};
 static const RadOpSchema kSchemas[] = {
+    {"moe_route_observe", kObserveParams, NELEM(kObserveParams),
+     kObserveOperands, NELEM(kObserveOperands),
+     "count a pruned layer's routed experts into the route histogram; reads the ids, writes nothing else"},
     {"moe_mailbox_publish", kPublishParams, NELEM(kPublishParams),
      kPublishOperands, NELEM(kPublishOperands),
      "publish helper-owned MoE routes and activations to the mapped GPU mailbox"},
@@ -1249,6 +1264,64 @@ int shadow_launch(const RadArgs* a, RadStream stream) {
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
 }
 
+/* RHP24: a layer the graph dropped still counts its routes. One block, so a rank's passes add in order (the histogram's
+ * plain loads and stores need no atomics over the link); the count is the publish kernel's: a route to an expert this
+ * rank holds, once per route, in LDS and then added to the layer's row of the pinned host histogram. */
+__global__ void route_observe_kernel(const int32_t* ids, uint32_t* heat, uint32_t layer, uint32_t rows,
+                                     uint32_t top_k, int32_t expert_base, uint32_t n_expert, uint32_t experts) {
+    extern __shared__ uint32_t observed[];
+    for (uint32_t e = threadIdx.x; e < experts; e += blockDim.x) observed[e] = 0;
+    __syncthreads();
+    for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
+        const int32_t le = ids[i];
+        if (le >= 0 && (uint32_t)le < experts && (uint32_t)(le - expert_base) < n_expert) atomicAdd(&observed[(uint32_t)le], 1u);
+    }
+    __syncthreads();
+    for (uint32_t e = threadIdx.x; e < experts; e += blockDim.x)
+        if (const uint32_t c = observed[e]) {
+            uint32_t* p = heat + (size_t)layer * experts + e;
+            __hip_atomic_store(p, __hip_atomic_load(p, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM) + c,
+                               __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_SYSTEM);
+        }
+}
+
+int observe_launch(const RadArgs* a, RadStream stream) {
+    if (!a || !a->instance || !stream || a->n_t != 1) return RAD_E_INVAL;
+    auto* d = static_cast<R3MoeMailboxDevice*>(a->instance);
+    const long long layer = geti(a, "layer");
+    const long long top_k = geti(a, "top_k");
+    const long long expert_base = geti(a, "expert_base");
+    const long long n_expert = geti(a, "n_expert");
+    const long long rows = a->t[0].rank > 0 ? a->t[0].shape[0] : 0;
+    if (layer < 0 || layer >= (long long)d->layer_count || top_k != (long long)d->top_k || rows <= 0 ||
+        rows > (long long)d->max_rows || expert_base < 0 || n_expert <= 0 || n_expert > (long long)d->experts - expert_base ||
+        !a->t[0].data || a->t[0].dtype != RAD_I32 || a->t[0].rank < 2 || a->t[0].shape[1] != top_k ||
+        !rad_tensor_is_contiguous(&a->t[0]))
+        return RAD_E_SHAPE;
+    if (!d->heat) return RAD_OK;   /* no histogram this launch: the op is a no-op, and the layer is not counted */
+    const size_t lds = size_t(d->experts) * sizeof(uint32_t);
+    if (lds > r3::moe_shm::kMaxHeatLdsBytes) return RAD_E_SHAPE;   /* refuse, never truncate */
+    hipLaunchKernelGGL(route_observe_kernel, dim3(1), dim3(256), lds, (hipStream_t)stream,
+                       static_cast<const int32_t*>(a->t[0].data), d->heat, (uint32_t)layer, (uint32_t)rows,
+                       (uint32_t)top_k, (int32_t)expert_base, (uint32_t)n_expert, d->experts);
+    return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+}
+
+const RadKernelInfo kObserve = [] {
+    RadKernelInfo x{};
+    x.name = "r3_moe_route_observe";
+    x.op = "moe_route_observe";
+    x.family = "moe";
+    x.computes = "route histogram counts of a layer the graph does not hand off";
+    x.shape = "decode and prefill rows; top_k, expert range and layer from the op's params";
+    x.dtypes = "i32";
+    x.domain = RAD_DOMAIN_DEVICE;
+    x.priority = 1000;
+    x.init = mailbox_init;
+    x.launch = observe_launch;
+    return x;
+}();
+
 const RadKernelInfo kPublish = [] {
     RadKernelInfo x{};
     x.name = "r3_moe_mailbox_publish";
@@ -1357,5 +1430,6 @@ extern "C" const RadKernelInfo* r3_moe_mailbox_row(int i) {
     if (i == 2) return &kShadow;
     if (i == 3) return &kMaskRef;
     if (i == 4) return &kInject;
+    if (i == 5) return &kObserve;
     return nullptr;
 }
