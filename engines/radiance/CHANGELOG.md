@@ -1,5 +1,12 @@
 # Changelog
 
+## [2070.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.5.1...bc-radiance-2070.6.0) (2026-12-09)
+
+
+### New and changed
+
+* **radiance:** refuse a bad expert-split at plan time against the model's expert count ([#2595](https://github.com/audiagentic/bigcherry/issues/2595)) ([c5b86e6](https://github.com/audiagentic/bigcherry/commit/c5b86e6dd19602484a734ab55f8dae380ea90149))
+
 ## [2070.5.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.5.0...bc-radiance-2070.5.1) (2026-12-09)
 
 
