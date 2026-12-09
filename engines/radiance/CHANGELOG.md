@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.8.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.2...bc-radiance-2060.8.3) (2026-12-09)
+
+
+### Performance
+
+* **radiance:** 27B TP3 drafts 7 tokens for one request, 3 from two ([#2522](https://github.com/audiagentic/bigcherry/issues/2522)) ([2f82161](https://github.com/audiagentic/bigcherry/commit/2f821611f3870cab2bbd3c3a54fd4b85ba81dfd3))
+
 ## [2060.8.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.1...bc-radiance-2060.8.2) (2026-12-08)
 
 
