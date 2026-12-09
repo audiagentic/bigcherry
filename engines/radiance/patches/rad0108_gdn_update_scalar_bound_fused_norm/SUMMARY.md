@@ -1,6 +1,6 @@
 # rad0108_gdn_update_scalar_bound_fused_norm
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RUM48
 
 ## Summary

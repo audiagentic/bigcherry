@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0108_gdn_update_scalar_bound_fused_norm"
 order = 108
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "hip"
