@@ -216,14 +216,32 @@ jobs:
             radiance-ccache-${{ steps.pin.outputs.pin }}-pr${{ github.event.pull_request.number }}-
             radiance-ccache-${{ steps.pin.outputs.pin }}-
           lookup-only: true
+      - id: scope
+        # A change to what composes into the engine (patches, the pin, the build tooling) recompiles much of the engine,
+        # so a matching cache is not warm for it: one runner then takes about 38 minutes where the stages take about 27.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          engine=false
+          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ]; then
+            files=$(gh api "repos/${{ github.repository }}/compare/${BASE}...${HEAD_SHA}" --paginate --jq '.files[].filename' 2>/dev/null || echo UNKNOWN)
+          else
+            files=UNKNOWN
+          fi
+          if [ "$files" = UNKNOWN ] || echo "$files" | grep -Eq '^(engines/radiance/(patches/|recipes\.toml|rewrites)|tools/bigcherry/(campaign|build|patch|engine_adapters)/)'; then engine=true; fi
+          echo "engine inputs changed: $engine"
+          echo "engine=$engine" >> "$GITHUB_OUTPUT"
       - id: decide
         env:
           MATCHED: ${{ steps.lookup.outputs.cache-matched-key }}
+          ENGINE_CHANGED: ${{ steps.scope.outputs.engine }}
           FORCE: ${{ inputs.fan_out || 'false' }}
           COLD: ${{ inputs.cold || 'false' }}
         run: |
           # a forced single-job cold benchmark (cold without fan_out) keeps its one job
-          if [ "$FORCE" = "true" ] || { [ -z "$MATCHED" ] && [ "$COLD" != "true" ]; }; then fan_out=true; else fan_out=false; fi
+          if [ "$FORCE" = "true" ] || { [ "$COLD" != "true" ] && { [ -z "$MATCHED" ] || [ "$ENGINE_CHANGED" = "true" ]; }; }; then fan_out=true; else fan_out=false; fi
           echo "cache for this pin: ${MATCHED:-none}; fan out: $fan_out"
           echo "fan_out=$fan_out" >> "$GITHUB_OUTPUT"
 
