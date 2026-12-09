@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.58.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.58.0...bc-platform-2.58.1) (2026-12-09)
+
+
+### Performance
+
+* **radiance:** one prepare dispatch for the fused-gather inject op (RHP25) ([#2565](https://github.com/audiagentic/bigcherry/issues/2565)) ([fd47a08](https://github.com/audiagentic/bigcherry/commit/fd47a08da369f78efdd9f5050a0e1842c0df8866))
+
 ## [2.58.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.57.0...bc-platform-2.58.0) (2026-12-09)
 
 
