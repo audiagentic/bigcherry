@@ -1,0 +1,486 @@
+{
+  "n13-bf16": {
+    "accepted_per_step": 4.038,
+    "profiled_wall_ms_per_step": 35.582,
+    "ranks": {
+      "0": {
+        "categories_ms": {
+          "collectives": 490.936,
+          "drafter": 223.13799999999998,
+          "selector": 4.367999999999999,
+          "target_verify": 1889.528000000001
+        },
+        "categories_ms_per_step": {
+          "collectives": 6.214,
+          "drafter": 2.825,
+          "selector": 0.055,
+          "target_verify": 23.918
+        },
+        "top_ops_ms": {
+          "add": 5.1290000000000004,
+          "add_rmsnorm": 8.322000000000001,
+          "all_reduce": 489.839,
+          "attn_paged": 14.252,
+          "attn_paged_tree": 61.01899999999999,
+          "dflash_conv": 11.492999999999997,
+          "dflash_tree": 4.367999999999999,
+          "gate_had_quant_i8g": 13.455,
+          "gated_had_quant_i8g": 57.456,
+          "gdn_chunk_scan": 7.2799999999999985,
+          "gdn_conv_recurrent_update_had_tree": 247.6359999999999,
+          "gemm_nt": 92.236,
+          "gemm_nt_q": 1075.4509999999996,
+          "had_quant_act_i8g": 12.355000000000006,
+          "logits_gemm": 46.331,
+          "prefetch": 302.2540000000001,
+          "qk_norm_rope_gate_kv_store": 10.602999999999998,
+          "qkv_norm_rope_kv_store": 8.944999999999999,
+          "rmsnorm_had_quant_i8g": 108.88500000000002,
+          "row_topk": 4.024
+        },
+        "waited_ms": 266.118,
+        "waited_ms_per_step": 3.369
+      },
+      "1": {
+        "categories_ms": {
+          "collectives": 505.1329999999999,
+          "drafter": 221.26800000000017,
+          "selector": 4.3229999999999995,
+          "target_verify": 1877.4220000000005
+        },
+        "categories_ms_per_step": {
+          "collectives": 6.394,
+          "drafter": 2.801,
+          "selector": 0.055,
+          "target_verify": 23.765
+        },
+        "top_ops_ms": {
+          "add": 5.017,
+          "add_rmsnorm": 8.269,
+          "all_reduce": 503.3829999999999,
+          "attn_paged": 13.668000000000003,
+          "attn_paged_tree": 60.735,
+          "dflash_conv": 11.504999999999999,
+          "dflash_tree": 4.3229999999999995,
+          "gate_had_quant_i8g": 13.434999999999997,
+          "gated_had_quant_i8g": 56.114999999999974,
+          "gdn_chunk_scan": 7.172000000000002,
+          "gdn_conv_recurrent_update_had_tree": 244.31100000000004,
+          "gemm_nt": 91.64700000000002,
+          "gemm_nt_q": 1073.5480000000007,
+          "had_quant_act_i8g": 12.189000000000007,
+          "logits_gemm": 46.377,
+          "prefetch": 300.82300000000015,
+          "qk_norm_rope_gate_kv_store": 10.600999999999999,
+          "qkv_norm_rope_kv_store": 9.297,
+          "rmsnorm_had_quant_i8g": 108.10400000000004,
+          "row_topk": 4.023
+        },
+        "waited_ms": 265.189,
+        "waited_ms_per_step": 3.357
+      },
+      "2": {
+        "categories_ms": {
+          "collectives": 774.7229999999995,
+          "drafter": 197.80699999999987,
+          "selector": 4.196,
+          "target_verify": 1616.924999999997
+        },
+        "categories_ms_per_step": {
+          "collectives": 9.807,
+          "drafter": 2.504,
+          "selector": 0.053,
+          "target_verify": 20.467
+        },
+        "top_ops_ms": {
+          "add": 4.298,
+          "add_rmsnorm": 7.707,
+          "all_gather": 11.925,
+          "all_reduce": 762.7979999999995,
+          "attn_paged": 6.290000000000002,
+          "attn_paged_tree": 20.738,
+          "dflash_conv": 11.270000000000001,
+          "dflash_tree": 4.196,
+          "gate_had_quant_i8g": 9.582,
+          "gated_had_quant_i8g": 40.512,
+          "gdn_conv_recurrent_update_had_tree": 175.27900000000002,
+          "gemm_nt": 48.60600000000001,
+          "gemm_nt_q": 893.1740000000001,
+          "had_quant_act_i8g": 11.485999999999972,
+          "logits_gemm": 57.961,
+          "prefetch": 384.2920000000003,
+          "qk_norm_rope_gate_kv_store": 10.893,
+          "qkv_norm_rope_kv_store": 7.005999999999999,
+          "rmsnorm_had_quant_i8g": 99.39699999999996,
+          "row_topk": 4.972
+        },
+        "waited_ms": 292.035,
+        "waited_ms_per_step": 3.697
+      }
+    },
+    "steps": 79.0
+  },
+  "n13-i8": {
+    "accepted_per_step": 4.1688,
+    "profiled_wall_ms_per_step": 36.462,
+    "ranks": {
+      "0": {
+        "categories_ms": {
+          "collectives": 483.71800000000013,
+          "drafter": 232.83500000000015,
+          "selector": 4.36,
+          "target_verify": 1848.7300000000014
+        },
+        "categories_ms_per_step": {
+          "collectives": 6.282,
+          "drafter": 3.024,
+          "selector": 0.057,
+          "target_verify": 24.009
+        },
+        "top_ops_ms": {
+          "add": 5.026999999999999,
+          "add_rmsnorm": 8.307,
+          "all_reduce": 482.6110000000001,
+          "attn_paged": 13.831999999999997,
+          "attn_paged_tree": 57.596,
+          "dflash_conv": 11.267000000000001,
+          "dflash_tree": 4.36,
+          "gate_had_quant_i8g": 12.797000000000004,
+          "gated_had_quant_i8g": 56.595999999999975,
+          "gdn_chunk_scan": 7.608999999999997,
+          "gdn_conv_recurrent_update_had_tree": 241.891,
+          "gdn_kkt_solve": 4.263999999999999,
+          "gemm_nt": 91.15799999999999,
+          "gemm_nt_q": 1063.291,
+          "had_quant_act_i8g": 12.426000000000004,
+          "logits_gemm": 45.18,
+          "prefetch": 295.553,
+          "qk_norm_rope_gate_kv_store": 12.332999999999998,
+          "qkv_norm_rope_kv_store": 9.972999999999999,
+          "rmsnorm_had_quant_i8g": 108.019
+        },
+        "waited_ms": 265.121,
+        "waited_ms_per_step": 3.443
+      },
+      "1": {
+        "categories_ms": {
+          "collectives": 496.85100000000006,
+          "drafter": 229.6089999999998,
+          "selector": 4.303,
+          "target_verify": 1838.2980000000007
+        },
+        "categories_ms_per_step": {
+          "collectives": 6.453,
+          "drafter": 2.982,
+          "selector": 0.056,
+          "target_verify": 23.874
+        },
+        "top_ops_ms": {
+          "add": 4.927,
+          "add_rmsnorm": 8.245,
+          "all_reduce": 495.03000000000003,
+          "attn_paged": 13.549,
+          "attn_paged_tree": 57.117000000000004,
+          "dflash_conv": 11.379000000000001,
+          "dflash_tree": 4.303,
+          "gate_had_quant_i8g": 12.563000000000002,
+          "gated_had_quant_i8g": 56.81499999999998,
+          "gdn_chunk_scan": 7.661000000000003,
+          "gdn_conv_recurrent_update_had_tree": 238.685,
+          "gdn_kkt_solve": 4.247999999999999,
+          "gemm_nt": 90.27899999999997,
+          "gemm_nt_q": 1060.2339999999995,
+          "had_quant_act_i8g": 12.216000000000008,
+          "logits_gemm": 45.272,
+          "prefetch": 294.5229999999999,
+          "qk_norm_rope_gate_kv_store": 12.452000000000002,
+          "qkv_norm_rope_kv_store": 9.841,
+          "rmsnorm_had_quant_i8g": 105.77799999999993
+        },
+        "waited_ms": 263.746,
+        "waited_ms_per_step": 3.425
+      },
+      "2": {
+        "categories_ms": {
+          "collectives": 765.8069999999996,
+          "drafter": 204.14500000000004,
+          "selector": 4.176,
+          "target_verify": 1582.1049999999952
+        },
+        "categories_ms_per_step": {
+          "collectives": 9.946,
+          "drafter": 2.651,
+          "selector": 0.054,
+          "target_verify": 20.547
+        },
+        "top_ops_ms": {
+          "add": 4.255999999999999,
+          "add_rmsnorm": 7.741000000000001,
+          "all_gather": 12.211,
+          "all_reduce": 753.5959999999998,
+          "attn_paged": 7.037000000000001,
+          "attn_paged_tree": 19.226999999999997,
+          "dflash_conv": 11.363,
+          "dflash_tree": 4.176,
+          "gate_had_quant_i8g": 9.515,
+          "gated_had_quant_i8g": 40.40199999999999,
+          "gdn_conv_recurrent_update_had_tree": 172.315,
+          "gemm_nt": 48.35099999999998,
+          "gemm_nt_q": 881.992,
+          "had_quant_act_i8g": 11.817999999999971,
+          "logits_gemm": 56.538,
+          "prefetch": 376.4119999999999,
+          "qk_norm_rope_gate_kv_store": 11.233999999999998,
+          "qkv_norm_rope_kv_store": 7.44,
+          "rmsnorm_had_quant_i8g": 96.20299999999995,
+          "row_topk": 4.897
+        },
+        "waited_ms": 292.616,
+        "waited_ms_per_step": 3.8
+      }
+    },
+    "steps": 77.0
+  },
+  "n3": {
+    "accepted_per_step": 2.1667,
+    "profiled_wall_ms_per_step": 32.595,
+    "ranks": {
+      "0": {
+        "categories_ms": {
+          "collectives": 481.78600000000006,
+          "drafter": 325.95999999999975,
+          "selector": 1.967,
+          "target_verify": 2729.1809999999973
+        },
+        "categories_ms_per_step": {
+          "collectives": 3.824,
+          "drafter": 2.587,
+          "selector": 0.016,
+          "target_verify": 21.66
+        },
+        "top_ops_ms": {
+          "add": 8.039,
+          "add_rmsnorm": 13.486999999999998,
+          "all_reduce": 478.73500000000007,
+          "attn_paged": 116.44700000000002,
+          "dflash_conv": 18.479,
+          "gate_had_quant_i8g": 22.173,
+          "gated_had_quant_i8g": 94.08099999999999,
+          "gdn_chunk_scan": 8.183,
+          "gdn_conv_recurrent_update_had": 165.97700000000006,
+          "gemm_nt": 142.50699999999992,
+          "gemm_nt_q": 1629.421,
+          "had_quant_act_i8g": 19.444999999999972,
+          "kv_store": 12.161000000000001,
+          "logits_gemm": 71.367,
+          "prefetch": 475.3859999999997,
+          "qk_norm_rope_gate_kv_store": 17.623,
+          "rmsnorm": 17.337999999999997,
+          "rmsnorm_had_quant_i8g": 169.04600000000002,
+          "rope": 15.859,
+          "row_topk": 6.456
+        },
+        "waited_ms": 440.036,
+        "waited_ms_per_step": 3.492
+      },
+      "1": {
+        "categories_ms": {
+          "collectives": 499.3419999999998,
+          "drafter": 321.20299999999986,
+          "selector": 1.946,
+          "target_verify": 2716.680000000002
+        },
+        "categories_ms_per_step": {
+          "collectives": 3.963,
+          "drafter": 2.549,
+          "selector": 0.015,
+          "target_verify": 21.561
+        },
+        "top_ops_ms": {
+          "add": 7.897,
+          "add_rmsnorm": 13.346,
+          "all_reduce": 495.0629999999998,
+          "attn_paged": 113.39399999999999,
+          "dflash_conv": 18.208000000000002,
+          "gate_had_quant_i8g": 22.223999999999997,
+          "gated_had_quant_i8g": 92.93199999999995,
+          "gdn_chunk_scan": 8.576999999999995,
+          "gdn_conv_recurrent_update_had": 164.93800000000002,
+          "gemm_nt": 141.14199999999997,
+          "gemm_nt_q": 1627.5819999999992,
+          "had_quant_act_i8g": 19.258999999999983,
+          "kv_store": 12.032,
+          "logits_gemm": 71.349,
+          "prefetch": 472.51199999999966,
+          "qk_norm_rope_gate_kv_store": 17.429,
+          "rmsnorm": 17.099,
+          "rmsnorm_had_quant_i8g": 168.156,
+          "rope": 15.751999999999999,
+          "row_topk": 6.442
+        },
+        "waited_ms": 439.976,
+        "waited_ms_per_step": 3.492
+      },
+      "2": {
+        "categories_ms": {
+          "collectives": 857.103,
+          "drafter": 290.1299999999999,
+          "selector": 1.495,
+          "target_verify": 2369.7129999999975
+        },
+        "categories_ms_per_step": {
+          "collectives": 6.802,
+          "drafter": 2.303,
+          "selector": 0.012,
+          "target_verify": 18.807
+        },
+        "top_ops_ms": {
+          "add": 6.914,
+          "add_rmsnorm": 12.360000000000001,
+          "all_gather": 23.493,
+          "all_reduce": 833.61,
+          "attn_paged": 35.479,
+          "dflash_conv": 18.251,
+          "gate_had_quant_i8g": 15.12,
+          "gated_had_quant_i8g": 65.13399999999999,
+          "gdn_conv_recurrent_update_had": 131.01299999999998,
+          "gemm_nt": 74.97599999999997,
+          "gemm_nt_q": 1346.599,
+          "had_quant_act_i8g": 18.185999999999996,
+          "kv_store": 8.078,
+          "logits_gemm": 90.223,
+          "prefetch": 608.3010000000002,
+          "qk_norm_rope_gate_kv_store": 16.320999999999998,
+          "rmsnorm": 17.041,
+          "rmsnorm_had_quant_i8g": 150.08800000000005,
+          "rope": 13.592000000000002,
+          "row_topk": 7.683
+        },
+        "waited_ms": 485.684,
+        "waited_ms_per_step": 3.855
+      }
+    },
+    "steps": 126.0
+  },
+  "n7": {
+    "accepted_per_step": 3.2292,
+    "profiled_wall_ms_per_step": 33.557,
+    "ranks": {
+      "0": {
+        "categories_ms": {
+          "collectives": 445.6240000000001,
+          "drafter": 271.44700000000006,
+          "selector": 2.139,
+          "target_verify": 2148.363999999999
+        },
+        "categories_ms_per_step": {
+          "collectives": 4.642,
+          "drafter": 2.828,
+          "selector": 0.022,
+          "target_verify": 22.379
+        },
+        "top_ops_ms": {
+          "add": 6.172000000000001,
+          "add_rmsnorm": 10.195999999999998,
+          "all_reduce": 443.0420000000001,
+          "attn_paged": 86.336,
+          "dflash_conv": 14.092999999999998,
+          "gate_had_quant_i8g": 16.299999999999997,
+          "gated_had_quant_i8g": 69.73700000000004,
+          "gdn_chunk_scan": 7.534000000000001,
+          "gdn_conv_recurrent_update_had": 170.57000000000002,
+          "gemm_nt": 110.179,
+          "gemm_nt_q": 1285.0590000000013,
+          "had_quant_act_i8g": 14.852000000000006,
+          "kv_store": 9.723,
+          "logits_gemm": 55.534,
+          "prefetch": 364.747,
+          "qk_norm_rope_gate_kv_store": 13.520000000000001,
+          "rmsnorm": 13.316000000000003,
+          "rmsnorm_had_quant_i8g": 128.88,
+          "rope": 12.343,
+          "row_topk": 4.89
+        },
+        "waited_ms": 335.548,
+        "waited_ms_per_step": 3.495
+      },
+      "1": {
+        "categories_ms": {
+          "collectives": 458.20999999999987,
+          "drafter": 267.27199999999993,
+          "selector": 2.123,
+          "target_verify": 2140.3889999999988
+        },
+        "categories_ms_per_step": {
+          "collectives": 4.773,
+          "drafter": 2.784,
+          "selector": 0.022,
+          "target_verify": 22.296
+        },
+        "top_ops_ms": {
+          "add": 6.089,
+          "add_rmsnorm": 10.058,
+          "all_reduce": 454.92699999999985,
+          "attn_paged": 85.109,
+          "dflash_conv": 13.782,
+          "gate_had_quant_i8g": 16.522,
+          "gated_had_quant_i8g": 68.56499999999997,
+          "gdn_chunk_scan": 7.973,
+          "gdn_conv_recurrent_update_had": 168.75599999999997,
+          "gemm_nt": 109.12099999999998,
+          "gemm_nt_q": 1282.9329999999989,
+          "had_quant_act_i8g": 14.606000000000009,
+          "kv_store": 9.635000000000002,
+          "logits_gemm": 55.501,
+          "prefetch": 362.77100000000013,
+          "qk_norm_rope_gate_kv_store": 13.607,
+          "rmsnorm": 13.093999999999998,
+          "rmsnorm_had_quant_i8g": 129.77,
+          "rope": 12.079,
+          "row_topk": 4.827
+        },
+        "waited_ms": 334.84,
+        "waited_ms_per_step": 3.488
+      },
+      "2": {
+        "categories_ms": {
+          "collectives": 742.9929999999999,
+          "drafter": 239.31599999999992,
+          "selector": 1.744,
+          "target_verify": 1865.8459999999927
+        },
+        "categories_ms_per_step": {
+          "collectives": 7.74,
+          "drafter": 2.493,
+          "selector": 0.018,
+          "target_verify": 19.436
+        },
+        "top_ops_ms": {
+          "add": 5.211,
+          "add_rmsnorm": 9.371000000000002,
+          "all_gather": 17.186,
+          "all_reduce": 725.8069999999998,
+          "attn_paged": 27.852,
+          "dflash_conv": 13.938,
+          "gate_had_quant_i8g": 11.601999999999999,
+          "gated_had_quant_i8g": 48.951000000000015,
+          "gdn_conv_recurrent_update_had": 133.67300000000003,
+          "gemm_nt": 58.352,
+          "gemm_nt_q": 1061.607,
+          "had_quant_act_i8g": 14.174999999999974,
+          "kv_store": 6.153,
+          "logits_gemm": 69.627,
+          "prefetch": 465.4480000000001,
+          "qk_norm_rope_gate_kv_store": 12.815999999999997,
+          "rmsnorm": 12.852,
+          "rmsnorm_had_quant_i8g": 115.64599999999992,
+          "rope": 10.331,
+          "row_topk": 6.068
+        },
+        "waited_ms": 369.489,
+        "waited_ms_per_step": 3.849
+      }
+    },
+    "steps": 96.0
+  }
+}
