@@ -1,0 +1,12 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261209_113000_dropped-an-unconsumed-derived-histogram-_7108",
+  "files": [
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/manifest_writer.h"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The session-derived route histogram is dropped from the manifest when no live policy or auto-calibration consumes it; an explicit histogram or off is untouched.",
+  "timestamp-utc": "2026-12-09T11:30:00.000000Z",
+  "user-summary-candidate": "Serving no longer records the route histogram when nothing uses it."
+}

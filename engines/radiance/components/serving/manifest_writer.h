@@ -66,6 +66,11 @@ struct BuiltManifest {
 /* Throws std::runtime_error with the failing step's message. */
 BuiltManifest build_manifest(const ManifestInputs& in);
 
+/* Drops a histogram the session derived (handoff.histogram provenance "derived") when no live policy and no live
+ * calibration consume it; an explicit path or "off" is untouched. Returns whether it dropped. Exposed for its test. */
+bool drop_unconsumed_histogram(nlohmann::json& spec, nlohmann::json& derived_provenance,
+                               const nlohmann::json& resolved_provenance, bool live_policy);
+
 /* One manifest-writing step of a native start, as the owner runs it in-process. */
 struct NativeWriterRequest {
     Options options;                      // the resolver options (site, profile, --set list, calibration cache, run dir, ...)
