@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstdint>
 #include <ctime>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -85,8 +86,8 @@ inline std::chrono::nanoseconds layer_map_bound() {
 }
 
 /* Startup-only record of how long the engine waited, per layer, for helpers to consume published maps. The waits happen
- * while the engine declares its layers, so their sum is the part of engine startup the helpers' bootstrap holds up.
- * Written under the hook's lock by publish_layer_map; read once, when the first rank attaches after the bootstrap seal. */
+ * at the first mailbox instance (PendingMaps::settle), so their sum is the part of engine startup the helpers' bootstrap
+ * holds up. Read once, when the first rank attaches after the bootstrap seal. */
 struct MapWaitStats {
     struct Layer { uint64_t calls = 0, total_ns = 0, max_ns = 0; };
     std::vector<Layer> layer;
@@ -127,3 +128,54 @@ inline MapWait await_layer_consumed_timed(r3::moe_shm::Header* h, int layer, std
                                            std::chrono::steady_clock::now() - t0).count()));
     return r;
 }
+
+/* The layers the engine has published and the helpers have not yet been waited on for (RUM47). Publishing a map is only
+ * a store and a wake: the rank that declares the layers must not sit in front of the collective inits (a kernel init
+ * runs after the whole graph is declared, and a collective's init is a rendezvous every rank must reach inside its own
+ * bound), so the wait for the helpers to consume the maps happens at the first use that needs them, here `settle`.
+ * Nothing in this class holds its lock across a wait: a rank publishing the next layer is never held up by a rank settling. */
+class PendingMaps {
+public:
+    struct Result { uint32_t layer; MapWait wait; };
+    void published(uint32_t layer) {
+        std::lock_guard<std::mutex> lk(mu_);
+        if (state_.size() <= layer) state_.resize(size_t(layer) + 1, kNone);
+        if (state_[layer] == kNone) state_[layer] = kPublished;
+    }
+    /* Waits, with `bound` each, for every layer published and not yet settled; one result per layer waited on. A layer
+     * settles once, whatever the outcome: a timeout has raised the sticky helper fault, so a second wait would only
+     * repeat it. */
+    std::vector<Result> settle(r3::moe_shm::Header* h, std::chrono::nanoseconds bound) {
+        std::vector<uint32_t> todo;
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            for (size_t l = 0; l < state_.size(); ++l)
+                if (state_[l] == kPublished) { state_[l] = kSettling; todo.push_back(uint32_t(l)); }
+        }
+        std::vector<Result> out;
+        for (uint32_t l : todo) {
+            MapWaitStats one;
+            const MapWait r = await_layer_consumed_timed(h, int(l), bound, &one);
+            std::lock_guard<std::mutex> lk(mu_);
+            stats_.record(l, one.layer[l].total_ns);
+            state_[l] = kSettled;
+            out.push_back({l, r});
+        }
+        return out;
+    }
+    size_t unsettled() const {
+        std::lock_guard<std::mutex> lk(mu_);
+        size_t n = 0;
+        for (uint8_t s : state_) n += s == kPublished || s == kSettling;
+        return n;
+    }
+    std::string line() const {
+        std::lock_guard<std::mutex> lk(mu_);
+        return stats_.line();
+    }
+private:
+    enum : uint8_t { kNone = 0, kPublished, kSettling, kSettled };
+    mutable std::mutex mu_;
+    std::vector<uint8_t> state_;
+    MapWaitStats stats_;
+};

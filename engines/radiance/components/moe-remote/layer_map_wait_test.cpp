@@ -164,6 +164,53 @@ int main() {
     check(await_layer_consumed_timed(h2, 1, milliseconds(40), nullptr) == MapWait::Faulted, "null sink allowed");
     munmap(data2, size_t(layout.bytes));
 
+    // RUM47: publishing a layer map does not wait for the helper; the wait is `settle`, once, at the first use.
+    {
+        void* data3 = mmap(nullptr, size_t(layout.bytes), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        check(data3 != MAP_FAILED && wire::init(data3, size_t(layout.bytes), kShape, 2, topo, kManifest) == Refusal::None, "init 3");
+        Header* h3 = static_cast<Header*>(data3);
+        PendingMaps pending;
+        const auto p0 = std::chrono::steady_clock::now();
+        pending.published(0);
+        pending.published(1);
+        pending.published(1);   /* the second rank publishes the same layer: still one wait */
+        check(std::chrono::steady_clock::now() - p0 < milliseconds(1000), "publishing does not wait for the helper");
+        check(pending.unsettled() == 2, "two layers wait to be settled");
+        check(pending.settle(h3, milliseconds(1)).size() == 2 && pending.unsettled() == 0, "settle covers the published layers");
+        munmap(data3, size_t(layout.bytes));
+
+        void* data4 = mmap(nullptr, size_t(layout.bytes), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        check(data4 != MAP_FAILED && wire::init(data4, size_t(layout.bytes), kShape, 2, topo, kManifest) == Refusal::None, "init 4");
+        Header* h4 = static_cast<Header*>(data4);
+        PendingMaps late;
+        late.published(0);
+        late.published(1);
+        std::thread fake4([&] {
+            for (int l = 0; l < 2; ++l) {
+                std::this_thread::sleep_for(milliseconds(30));
+                __atomic_store_n(&h4->layer_map_consumed[l], 1u, __ATOMIC_RELEASE);
+                notify(h4);
+            }
+        });
+        const auto res = late.settle(h4, milliseconds(5000));
+        fake4.join();
+        check(res.size() == 2 && res[0].layer == 0 && res[1].layer == 1 && res[0].wait == MapWait::Consumed &&
+              res[1].wait == MapWait::Consumed, "settle waits for the helper to consume each layer");
+        check(late.settle(h4, milliseconds(5000)).empty(), "a settled layer is not waited on again");
+        late.published(1);
+        check(late.settle(h4, milliseconds(5000)).empty(), "republishing a settled layer adds no wait");
+        check(late.line().find("\"calls\":2,") != std::string::npos, "the wait is recorded per layer");
+        // A layer published later (the other rank's declare still running) is settled by the next call.
+        late.published(0);   /* settled already */
+        PendingMaps never;
+        never.published(0);
+        __atomic_store_n(&h4->layer_map_consumed[0], 0u, __ATOMIC_RELEASE);
+        const auto bad = never.settle(h4, milliseconds(20));
+        check(bad.size() == 1 && bad[0].wait == MapWait::Timeout, "a never-consumed map ends at its bound");
+        check(never.settle(h4, milliseconds(20)).empty() && load(&h4->helper_fault) != 0, "the fault is sticky and the layer settled");
+        munmap(data4, size_t(layout.bytes));
+    }
+
     munmap(data, size_t(layout.bytes));
     std::puts("r3_layer_map_wait_test: OK");
 }
