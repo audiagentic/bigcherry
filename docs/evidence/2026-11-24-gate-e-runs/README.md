@@ -113,6 +113,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.8.1 | b0d096ad | 213 s | 26 s | PASS. Opt-in prequeue claim fix. |
 | 2060.8.2 | 47b0733d | 203 s | 23 s | PASS. Opt-in local-layer graph pruning; two int8 MoE rows restored in libr3d-bc. |
 | 2060.8.3 | a797bbe5 | 261 s | 24 s | PASS. 27B TP3 q8 layouts draft 7 tokens for one request, 3 from two. |
+| 2070.0.0 | 1c5289d7 | 212 s | 23 s | PASS. Radiance 2.7.0 pin; first cold build 36 minutes. |
 
 ## How to read this, and when Gate E need not be run again
 
