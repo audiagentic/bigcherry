@@ -55,8 +55,7 @@ the choice is inside the static `prefill_launch` template, which also owns the g
 ## Detail
 
 The native `libr3d/r3dh_gemm_i8a8.hip` is included unchanged by
-`launcher.hip`; native `libr3d/r3dh_i8_layout.cpp` is included unchanged by
-`layout.cpp`. The row uses the native tiled launch, group-256 layout and
+`launcher.hip`. The row uses the native tiled launch, libr4d's group-256 layout and
 relayout hooks, stored-weight encoding checks, and launch behavior. All
 constraints except the measured M threshold are inherited from upstream's
 `halo_iq8r_tiled_constraints`: `dtype=i8a8h`, `group=256`, `K>=256`,

@@ -67,7 +67,7 @@
 @@ end
 
 @@ find 1
-    abase[i] = AT + (size_t)__builtin_amdgcn_readfirstlane(mt * ksteps * 256);
+    abase[i] = AT + (size_t)__builtin_amdgcn_readfirstlane(mt) * (size_t)ksteps * 256;
   }
   const unsigned int aoff = (unsigned int)lane * 8;
 @@ replace
