@@ -1,0 +1,132 @@
+{
+  "d3": {
+    "engine": {
+      "decode_ms_per_step": 13.1974,
+      "decode_rate_status": "zero_mixed_observed",
+      "decode_tokens_per_step": 2.6425,
+      "decode_tokens_total": 510.0,
+      "decode_tps_engine": 200.229,
+      "draft_acceptance": 0.5475,
+      "draft_accepted_total": 317.0,
+      "draft_tokens_total": 579.0,
+      "engine_step_seconds_decode_total": 2.54709,
+      "engine_step_seconds_total": 2.672592,
+      "engine_steps_decode_total": 193.0,
+      "engine_steps_mixed_total": 0.0,
+      "engine_steps_prefill_total": 1.0,
+      "engine_steps_total": 194.0,
+      "input_output_tps_engine_all_steps": 362.569,
+      "num_preemptions_total": 0.0,
+      "phase_rate_definition": "v2: pure decode ratios require observed zero mixed steps",
+      "prefill_tokens_total": 459.0,
+      "requests_running_max": 1.0,
+      "requests_running_mean": 0.833,
+      "requests_waiting_max": 0.0
+    },
+    "positions": [
+      {
+        "accepted": 147,
+        "conditional": 0.7616580310880829,
+        "position": 1,
+        "reached": 193
+      },
+      {
+        "accepted": 97,
+        "conditional": 0.6598639455782312,
+        "position": 2,
+        "reached": 147
+      },
+      {
+        "accepted": 73,
+        "conditional": 0.7525773195876289,
+        "position": 3,
+        "reached": 97
+      }
+    ],
+    "quality": {
+      "max_chosen_lp_delta": 0.0,
+      "max_common_top_lp_delta": 0.0,
+      "pass_gate": true,
+      "prefix": 512,
+      "same_top_sets": true
+    },
+    "text_sha256": "5d87c7d85916aac35ebb9a7e2a3de2705eef6039761ba7140b7ef6acdb12c360"
+  },
+  "d7": {
+    "engine": {
+      "decode_ms_per_step": 15.4766,
+      "decode_rate_status": "zero_mixed_observed",
+      "decode_tokens_per_step": 3.0909,
+      "decode_tokens_total": 510.0,
+      "decode_tps_engine": 199.715,
+      "draft_acceptance": 0.2987,
+      "draft_accepted_total": 345.0,
+      "draft_tokens_total": 1155.0,
+      "engine_step_seconds_decode_total": 2.553636,
+      "engine_step_seconds_total": 2.679265,
+      "engine_steps_decode_total": 165.0,
+      "engine_steps_mixed_total": 0.0,
+      "engine_steps_prefill_total": 1.0,
+      "engine_steps_total": 166.0,
+      "input_output_tps_engine_all_steps": 361.666,
+      "num_preemptions_total": 0.0,
+      "phase_rate_definition": "v2: pure decode ratios require observed zero mixed steps",
+      "prefill_tokens_total": 459.0,
+      "requests_running_max": 1.0,
+      "requests_running_mean": 0.833,
+      "requests_waiting_max": 0.0
+    },
+    "positions": [
+      {
+        "accepted": 130,
+        "conditional": 0.7878787878787878,
+        "position": 1,
+        "reached": 165
+      },
+      {
+        "accepted": 85,
+        "conditional": 0.6538461538461539,
+        "position": 2,
+        "reached": 130
+      },
+      {
+        "accepted": 61,
+        "conditional": 0.7176470588235294,
+        "position": 3,
+        "reached": 85
+      },
+      {
+        "accepted": 36,
+        "conditional": 0.5901639344262295,
+        "position": 4,
+        "reached": 61
+      },
+      {
+        "accepted": 20,
+        "conditional": 0.5555555555555556,
+        "position": 5,
+        "reached": 36
+      },
+      {
+        "accepted": 8,
+        "conditional": 0.4,
+        "position": 6,
+        "reached": 20
+      },
+      {
+        "accepted": 5,
+        "conditional": 0.625,
+        "position": 7,
+        "reached": 8
+      }
+    ],
+    "quality": {
+      "max_chosen_lp_delta": 0.0,
+      "max_common_top_lp_delta": 0.0,
+      "pass_gate": true,
+      "prefix": 512,
+      "same_top_sets": true
+    },
+    "text_sha256": "5d87c7d85916aac35ebb9a7e2a3de2705eef6039761ba7140b7ef6acdb12c360"
+  }
+}

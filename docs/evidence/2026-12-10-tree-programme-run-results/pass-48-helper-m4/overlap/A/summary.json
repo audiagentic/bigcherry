@@ -1,0 +1,234 @@
+{
+  "M4": {
+    "act_us": {
+      "n": 0
+    },
+    "gemm_us": {
+      "n": 0
+    },
+    "helper_us": {
+      "median": 64.12,
+      "n": 394,
+      "p95": 162.48
+    },
+    "local_us": {
+      "median": 132.825,
+      "n": 394,
+      "p95": 177.79
+    },
+    "n": 394,
+    "routes": {
+      "median": 1.0,
+      "n": 394,
+      "p95": 3.0
+    },
+    "wait_us": {
+      "median": 3.0,
+      "n": 394,
+      "p95": 55.24
+    },
+    "write_us": {
+      "n": 0
+    }
+  },
+  "actual_lanes": {
+    "0": 16,
+    "1": 16
+  },
+  "clock_note": "separate within-device deltas; poll wall timestamp only for selection; no cross-device subtraction; distinct experts not captured",
+  "csv_sha": "431a76ae4bcfb0f42aef91976c883477f0e0a4611846552753d9c735f8c30199",
+  "diagnostic_only": true,
+  "engine": {
+    "decode_ms_per_step": 13.5842,
+    "decode_rate_status": "zero_mixed_observed",
+    "decode_tokens_per_step": 2.6425,
+    "decode_tokens_total": 510.0,
+    "decode_tps_engine": 194.526,
+    "draft_acceptance": 0.5475,
+    "draft_accepted_total": 317.0,
+    "draft_tokens_total": 579.0,
+    "engine_step_seconds_decode_total": 2.62176,
+    "engine_step_seconds_total": 2.747775,
+    "engine_steps_decode_total": 193.0,
+    "engine_steps_mixed_total": 0.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_total": 194.0,
+    "input_output_tps_engine_all_steps": 352.649,
+    "num_preemptions_total": 0.0,
+    "phase_rate_definition": "v2: pure decode ratios require observed zero mixed steps",
+    "prefill_tokens_total": 459.0,
+    "requests_running_max": 1.0,
+    "requests_running_mean": 0.846,
+    "requests_waiting_max": 0.0
+  },
+  "layers": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "observer_sha": "d815a41f1ca7f68bce19da0091c43e10dad8c8b18c8e65025d712923e5735740",
+  "per_layer": {
+    "0": {
+      "act_us": {
+        "n": 0
+      },
+      "gemm_us": {
+        "n": 0
+      },
+      "helper_us": {
+        "median": 67.0,
+        "n": 59,
+        "p95": 171.72
+      },
+      "local_us": {
+        "median": 144.05,
+        "n": 59,
+        "p95": 181.91
+      },
+      "n": 59,
+      "routes": {
+        "median": 1.0,
+        "n": 59,
+        "p95": 5.0
+      },
+      "wait_us": {
+        "median": 3.12,
+        "n": 59,
+        "p95": 82.6
+      },
+      "write_us": {
+        "n": 0
+      }
+    },
+    "1": {
+      "act_us": {
+        "n": 0
+      },
+      "gemm_us": {
+        "n": 0
+      },
+      "helper_us": {
+        "median": 65.44,
+        "n": 95,
+        "p95": 164.88
+      },
+      "local_us": {
+        "median": 131.53,
+        "n": 95,
+        "p95": 179.21
+      },
+      "n": 95,
+      "routes": {
+        "median": 2.0,
+        "n": 95,
+        "p95": 4.0
+      },
+      "wait_us": {
+        "median": 3.0,
+        "n": 95,
+        "p95": 50.72
+      },
+      "write_us": {
+        "n": 0
+      }
+    },
+    "2": {
+      "act_us": {
+        "n": 0
+      },
+      "gemm_us": {
+        "n": 0
+      },
+      "helper_us": {
+        "median": 64.72,
+        "n": 105,
+        "p95": 162.76
+      },
+      "local_us": {
+        "median": 146.08,
+        "n": 105,
+        "p95": 185.68
+      },
+      "n": 105,
+      "routes": {
+        "median": 1.0,
+        "n": 105,
+        "p95": 3.0
+      },
+      "wait_us": {
+        "median": 2.96,
+        "n": 105,
+        "p95": 47.88
+      },
+      "write_us": {
+        "n": 0
+      }
+    },
+    "3": {
+      "act_us": {
+        "n": 0
+      },
+      "gemm_us": {
+        "n": 0
+      },
+      "helper_us": {
+        "median": 62.36,
+        "n": 97,
+        "p95": 144.04
+      },
+      "local_us": {
+        "median": 118.68,
+        "n": 97,
+        "p95": 140.0
+      },
+      "n": 97,
+      "routes": {
+        "median": 1.0,
+        "n": 97,
+        "p95": 3.0
+      },
+      "wait_us": {
+        "median": 2.96,
+        "n": 97,
+        "p95": 53.08
+      },
+      "write_us": {
+        "n": 0
+      }
+    },
+    "4": {
+      "act_us": {
+        "n": 0
+      },
+      "gemm_us": {
+        "n": 0
+      },
+      "helper_us": {
+        "median": 61.74,
+        "n": 38,
+        "p95": 154.48
+      },
+      "local_us": {
+        "median": 135.8,
+        "n": 38,
+        "p95": 165.84
+      },
+      "n": 38,
+      "routes": {
+        "median": 1.0,
+        "n": 38,
+        "p95": 2.0
+      },
+      "wait_us": {
+        "median": 2.96,
+        "n": 38,
+        "p95": 31.08
+      },
+      "write_us": {
+        "n": 0
+      }
+    }
+  }
+}
