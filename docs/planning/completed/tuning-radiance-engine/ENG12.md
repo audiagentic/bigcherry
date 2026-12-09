@@ -2,7 +2,7 @@
 id: ENG12
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: deprecated
 created-at: '2026-12-08T11:38:15.960050+00:00'
 breadth: ''
 skill: basic
@@ -93,3 +93,4 @@ Gates: fail loud for any unsupported width, missing per-layer tree row or unagre
 - 2026-12-08T12:00:56.872697+00:00 (updated-by): Updated: section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-08T13:03:54.772820+00:00 (updated-by): Updated: section:files, section:validation, section:notes
 - 2026-12-08T13:12:25.778278+00:00 (updated-by): Updated: section:notes, section:validation
+- 2026-12-09T05:54:08.980524+00:00 (state-transition): State: pending → deprecated

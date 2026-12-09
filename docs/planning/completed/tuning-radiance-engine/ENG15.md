@@ -2,7 +2,7 @@
 id: ENG15
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: deprecated
 created-at: '2026-12-08T11:38:39.702583+00:00'
 breadth: ''
 skill: basic
@@ -55,3 +55,4 @@ Programme: ENG11–ENG17 / RSC37. Prerequisites: ENG13 measured tree costs and E
 
 - 2026-12-08T11:38:39.702583+00:00 (created-by): Created by agent
 - 2026-12-08T11:45:13.315678+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T05:54:24.195199+00:00 (state-transition): State: pending → deprecated

@@ -1,0 +1,62 @@
+---
+id: RHP25
+order: 0
+plan: patching-radiance-heat-placement
+state: pending
+created-at: '2026-12-09T05:42:38.202879+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-1
+work: M
+priority: P1
+---
+
+# Cheap idle remote-MoE nodes: measure per-node cost (about 12 us estimated), then early-out or fuse in layers with no remote work
+
+## Description
+
+When experts are spread across all layers (to share load and free VRAM for context) no layer can be pruned, so each mailbox node must cost less. The Qwen4 gap suggests about 12 microseconds per extra node (1.69 ms over 140 nodes), an estimate: no per-node profile exists. Measure first, then make a layer with no remote work in a step cost close to nothing (device-side early-out or fusion with the neighbouring op).
+
+## Steps
+
+1. Per-op profile on the Qwen4 helper setup with pruning off and on: time of moe_mailbox_publish, add and inject per layer, and the dependency gap each adds (final profile table per rank only; tables are cumulative). 2. Establish the floor per graph node on the AQL backend. 3. Read what each node does when the layer has no remote rows in the step. 4. Pick early-out, fusion into neighbouring ops, or both; keep outputs bit-identical. 5. Re-measure with experts spread over all layers.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Hardware: profile and A/B in one short window per step; card-free: early-out equivalence on recorded mailbox traces.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+Measured per-node cost recorded with the profile; with experts spread over all layers the step cost over the pruned setup is reduced by a measured amount; output identical; no new tunable that is a literal.
+
+## Notes
+
+Related VTP55 (trace-gated mailbox launch chain), RAD43, QFP13 (launch-gap bound kernels).
+
+GPT review corrections. The 12 us figure is an aggregate ratio (1.69 ms over 140 nodes), not a measured per-node cost or an AQL floor: one mailbox operator can hold several kernels, memsets and dependency edges. First measurement: a serial AQL chain of no-op kernels against the same number of real mailbox operations, separating dispatch gaps, GPU execution and waits. What an idle node does today: publish validates the ticket and generation, sets flags, may stage activations and scans route IDs; add is NOT empty, it still computes the local gather and the shared-expert contribution and finishes the pass; inject clears the remote mask and runs an inject kernel that returns early. A device-side early return does not remove the dispatch packet or its ordering dependency, so it will not recover the whole cost. Order: (1) no nodes at all for statically ineligible layers (RHP23); (2) for eligible layers fuse ownership tests and publication prep into existing routing work and share remote-route metadata with the local gather and inject path; (3) keep exact ticket, helper completion and consumed-record semantics. Test fused and unfused gathers, trunk and draft layers, TP consumer and non-consumer ranks.
+
+## Change Log
+
+- 2026-12-09T05:42:38.202879+00:00 (created-by): Created by bigcherry-1
+- 2026-12-09T05:43:40.052692+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-09T05:49:30.213049+00:00 (updated-by): Updated: section:notes
