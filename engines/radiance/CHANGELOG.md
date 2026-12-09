@@ -1,5 +1,12 @@
 # Changelog
 
+## [2070.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.4.0...bc-radiance-2070.5.0) (2026-12-09)
+
+
+### New and changed
+
+* **patch:** promote rad0108_gdn_update_scalar_bound_fused_norm ([#2584](https://github.com/audiagentic/bigcherry/issues/2584)) ([3636989](https://github.com/audiagentic/bigcherry/commit/36369895c4c125fef0e7a1d033ea769c9a6c639e))
+
 ## [2070.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.3.1...bc-radiance-2070.4.0) (2026-12-09)
 
 
