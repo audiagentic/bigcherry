@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0106_moe_route_observer"
+order = 106
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RHP24"]
+requires = ["rad0002_moe_remote_handoff"]
+conflicts = []
+tags = ["moe-routing"]

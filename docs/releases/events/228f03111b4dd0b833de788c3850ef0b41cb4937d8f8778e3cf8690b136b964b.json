@@ -1,0 +1,12 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261209_090500_added-the-moe-route-observer-patch_7106",
+  "files": [
+    "engines/radiance/patches/rad0106_moe_route_observer/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0106_moe_route_observer adds an optional per-layer route observer to the remote-MoE plugin ABI, as an untested experiment; promotion with the moe-remote collector follows.",
+  "timestamp-utc": "2026-12-09T09:05:00.000000Z",
+  "user-summary-candidate": "Added an experimental extension point for counting routed experts in layers the graph drops."
+}

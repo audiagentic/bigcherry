@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (66)
+## Engine patches (67)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -79,6 +79,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0101_qwen4_whole_expert_split](../../../../engines/radiance/patches/rad0101_qwen4_whole_expert_split/SUMMARY.md) | `untested` | An explicit native `--expert-split` list opts the Qwen4 architecture into disjoint whole routed experts. Without the list, the native width-sharded layout remains unchanged. Reuses the native expert-split validator, replicated router, local scatter and gather, and existing rad0002 remote-MoE path for normal IQ8R TP2. |
 | [rad0102_native_device_weight_tables](../../../../engines/radiance/patches/rad0102_native_device_weight_tables/SUMMARY.md) | `untested` | A single-stream device-only native helper may claim its prepared pointer tables once after a successful warm step and quiescence. The context retains the allocation and selected kernels; the caller owns stream-ordered table updates and generation-resident weight lifetimes. |
 | [rad0105_candidate_recall](../../../../engines/radiance/patches/rad0105_candidate_recall/SUMMARY.md) | `untested` | Adds an opt-in, default-off DFlash2 candidate-recall diagnostic for matched-context tree-verification analysis. The query-phase probe reuses Radiance binary dumping to record candidate token IDs and unary logits; a target join logs proposed and sampled token IDs only along the accepted prefix through the first mismatch. |
+| [rad0106_moe_route_observer](../../../../engines/radiance/patches/rad0106_moe_route_observer/SUMMARY.md) | `untested` | A second per-layer callback in the remote-MoE plugin table, beside `layer_needed`. For a layer the plugin does not retain in the graph, `route_observer(self, layer)` may name a read-only op the plugin provides; the MoE block declares it with the layer's geometry (reading the routed expert ids) and issues it once per pass after the router. A plugin that returns NULL, or a table without the field, changes nothing. |
 
 ## Components (9)
 
