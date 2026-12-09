@@ -4,7 +4,6 @@ import re
 import sys
 import unittest
 import tempfile
-from types import SimpleNamespace
 from unittest.mock import patch
 from pathlib import Path
 
@@ -44,34 +43,6 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("vgpr_count [1]->[2]", uh.resource_delta_summary(
             {"vgpr_count": [[1], [2]]}))
 
-    def test_all_family_specs_parse_and_plan_without_a_card(self):
-        specs = uh.families()  # Exercise every real family, not a hand-picked matrix.
-        self.assertTrue(specs)
-        inventory = {u: "configured" for fam in specs.values()
-                     for u in [*fam["units"], *fam.get("support_units", [])]}
-        for name, fam in specs.items():
-            with self.subTest(family=name):
-                self.assertTrue(fam["units"])
-                self.assertTrue(fam["case"])
-                self.assertTrue(fam["rows"])
-                re.compile(fam["kernels"])
-                cases = uh.hash_cases(fam["hash"])
-                self.assertTrue(all(
-                    len(entry.split(":")) in (3, 8) and
-                    all(v.isdecimal() for v in entry.split(":"))
-                    for entry in cases.split(",") if entry))
-                planned = uh.resolve_group_plan(
-                    inventory, set(), specs, {}, [], list(fam["units"]))
-                self.assertIn(name, [r["name"] for r in planned["runs"]])
-                self.assertFalse(planned["uncovered_units"])
-                if "replay" in fam:
-                    points = uh.replay_points(fam["replay"])
-                    self.assertTrue(points)
-                    uh.replay_command(fam["replay"], points[0], 15, points[0]["mode"])
-        for bad in (["M=1..640,ctx=128..20000"], ["1:2:3:4:5"], ["recurrent_decode"], [42]):
-            with self.subTest(bad=bad), self.assertRaises(uh.HarnessError):
-                uh.hash_cases({"cases": bad})
-
     def test_hash_comparison(self):
         got = uh.compare_hashes({"x": "1", "y": "2", "z": "3"}, {"x": "1", "y": "9", "w": "4"})
         self.assertEqual((got["compared"], got["differ"], got["missing_in_candidate"], got["only_in_candidate"]),
@@ -97,28 +68,6 @@ class HarnessTests(unittest.TestCase):
                 uh.vocab_partitions(listing, lambda offset, count: {**tables, **broken}[offset], 2)
         with self.assertRaisesRegex(uh.HarnessError, "no vocabulary-weighted head"):
             uh.vocab_partitions("output.weight bf16", lambda offset, count: [], 2)
-
-    def test_overlay_selftest_alias_uses_explicit_origin_row(self):
-        from bigcherry.patch import compose_check
-        components = PATH.parents[3] / "engines/radiance/components"
-        spec = uh.overlays()["iqr_gemm_m64"]
-        inventory = {"r4d_gemm_iqr": "gemm", "r4d_gemm_iqr_p1": "gemm"}
-        with patch.object(compose_check, "affected_units", return_value=list(inventory)):
-            for arch in ("gfx1100", "gfx1201"):
-                result = uh.overlay_origins(Path("."), components, arch, inventory,
-                                            {"m64": spec})["m64"]
-                self.assertEqual(result["selftest_case"], "gemm_iqr")
-                self.assertIn("gemm_iqr_nt_m64", result["base_rows"])
-                self.assertEqual(set(result["units"]), set(inventory))
-                plan = uh.resolve_group_plan(inventory, set(inventory), {}, {"m64": result},
-                                             [], list(inventory))
-                self.assertEqual(set(plan["runs"][0]["other_rows_need_evidence"]),
-                                 set(result["base_rows"]))
-                _, rows = uh.resolve_rows(["bc_gemm_iqr_nt_m64"], {}, {"m64": result})
-                self.assertEqual(rows[0]["status"], "uncovered")
-            with self.assertRaises(uh.HarnessError):
-                uh.overlay_origins(Path("."), components, "gfx1100", inventory,
-                                   {"m64": {**spec, "origin-row": "not_a_row"}})
 
     def test_vocab_partition_overlay_entry(self):
         env = uh.overlays()["iqr_vocab_parts"]["env"]
@@ -245,36 +194,6 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(k % 256, 0, case)
             self.assertEqual(n % (16 if m <= 64 else 128), 0, case)
 
-    def test_group_manifest_is_complete_and_unique(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "r3_groups.tsv"
-            path.write_text("group\tunit\nnew_group\tr4d_one\n")
-            actual = uh.read_group_manifest(path)
-            expected = {"r4d_one": "new_group", "r4d_two": "other"}
-            uh.verify_group_manifest(actual, expected, {"r4d_two"})
-            with self.assertRaises(uh.HarnessError):
-                uh.verify_group_manifest(actual, expected, set())
-            with self.assertRaises(uh.HarnessError):
-                uh.verify_group_manifest(actual, {"r4d_one": "wrong"}, set())
-            path.write_text("group\tunit\nnew_group\tr4d_one\nother\tr4d_one\n")
-            with self.assertRaises(uh.HarnessError):
-                uh.read_group_manifest(path)
-
-    def test_group_routes_do_not_count_support_or_substitute_base(self):
-        inventory = {"r4d_a": "new", "r4d_b": "new", "r4d_c": "new", "r4d_d": "other"}
-        families = {"custom": {"units": ["r4d_a"], "support_units": ["r4d_b"], "case": "row_a"}}
-        origins = {"custom_overlay": {"units": ["r4d_c"], "base_rows": ["row_c", "row_d"],
-                                      "overlay_rows": ["new_c", "new_d"], "selftest_case": "row_c"}}
-        plan = uh.resolve_group_plan(inventory, {"r4d_c"}, families, origins, ["new"], [])
-        self.assertEqual(plan["uncovered_units"], ["r4d_b"])
-        self.assertEqual(plan["runs"][1]["other_rows_need_evidence"], ["row_d"])
-        plan = uh.resolve_group_plan(inventory, set(), families, origins, ["new"], [])
-        self.assertEqual(plan["uncovered_units"], ["r4d_b", "r4d_c"])
-        plan = uh.resolve_group_plan(inventory, {"r4d_a", "r4d_c"}, families, origins, ["new"], [])
-        self.assertEqual(plan["uncovered_units"], ["r4d_a", "r4d_b"])
-        with self.assertRaises(uh.HarnessError):
-            uh.resolve_group_plan(inventory, set(), families, origins, ["typo"], [])
-
     def test_outcome_requires_positive_complete_converged_evidence(self):
         point = {"row": "row", "N": 16, "K": 64, "M": 1, "B": 4,"mode":"cold"}
         base = {"hash": uh.compare_hashes({"a": "1"}, {"a": "1"}), "selftest_failures": {"ref": 0, "cand": 0},
@@ -295,26 +214,6 @@ class HarnessTests(unittest.TestCase):
                 "replay_configured": False, "required_replay": [], "replay": []}
         self.assertEqual(uh.configured_measurement_outcome({**base, "code_changed": []})[0], "checks_passed")
         self.assertEqual(uh.configured_measurement_outcome({**base, "code_changed": ["k"]})[0], "inconclusive")
-
-    def test_compiler_dependency_scope(self):
-        log = ("CMakeFiles/libr3.dir/units/r4d_a.hip.o: #deps 3, deps mtime 1 (VALID)\n"
-               "    units/r4d_a.hip\n    r4d-src/r4d_a.hip\n    r4d-src/r4d_shared.h\n\n"
-               "CMakeFiles/libr3.dir/units/r4d_b.hip.o: #deps 2, deps mtime 1 (VALID)\n"
-               "    r4d-src/r4d_b.hip\n    ../../src/abi/rad_abi.h\n\n"
-               "CMakeFiles/other.dir/x.cpp.o: #deps 1, deps mtime 1 (VALID)\n    r4d-src/r4d_shared.h\n\n")
-        inventory = {"r4d_a": "g", "r4d_b": "g", "r4d_c": "g"}
-        done = SimpleNamespace(returncode=0, stdout=log, stderr="")
-        with patch.object(uh.subprocess, "run", return_value=done):
-            one = uh.compiler_selection(Path("/b"), inventory, ["libr4d/r4d_shared.h"])
-            abi = uh.compiler_selection(Path("/b"), inventory, ["abi/rad_abi.h"])
-            build = uh.compiler_selection(Path("/b"), inventory, ["libr4d/CMakeLists.txt"])
-        self.assertEqual((one["scope"], one["units"]), ("compiler_dependencies", ["r4d_a"]))
-        self.assertEqual(abi["units"], ["r4d_b"])
-        self.assertEqual((build["scope"], build["units"], build["unrecorded"]),
-                         ("full_inventory_conservative", ["r4d_a", "r4d_b", "r4d_c"], ["libr4d/CMakeLists.txt"]))
-        stale = SimpleNamespace(returncode=0, stdout=log.replace("(VALID)", "(STALE)", 1), stderr="")
-        with patch.object(uh.subprocess, "run", return_value=stale), self.assertRaises(uh.HarnessError):
-            uh.compiler_selection(Path("/b"), inventory, ["libr4d/r4d_shared.h"])
 
     def test_only_named_skips_are_expected(self):
         _, fails = uh.parse_hashes("  skip  x -- no run map past 512 experts, so no aligned launch\n  skip  y -- other\n")
@@ -342,23 +241,6 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(uh.consistent_round_hashes([line, ""])[1])
         self.assertTrue(uh.consistent_round_hashes([line, line + "FAIL test\n"])[1])
 
-    def test_canonical_groups_use_cmake_classifier(self):
-        import shutil
-        if not shutil.which("cmake"):
-            self.skipTest("cmake not installed")
-        with tempfile.TemporaryDirectory() as tmp:
-            tree = Path(tmp)
-            (tree / "libr4d").mkdir()
-            cmake = tree / "libr4d/CMakeLists.txt"
-            cmake.write_text('  "r4d_dflash_example|flags"\n  "r4d_ar_Nrank|flags"\n  "r4d_new_unit|"\n')
-            with patch.object(uh, "work_root", return_value=tree):
-                component = uh.ROOT / "engines/radiance/components/libr3"
-                self.assertEqual(uh.canonical_groups(tree, component),
-                                 {"r4d_dflash_example": "speculation", "r4d_ar_Nrank": "collectives", "r4d_new_unit": "core"})
-                cmake.write_text(cmake.read_text() + '  "r4d_new_unit|"\n')
-                with self.assertRaises(uh.HarnessError):
-                    uh.canonical_groups(tree, component)
-
     def test_duplicate_and_malformed_hash_records(self):
         line="UNITHASH case 0123456789abcdef\n"
         self.assertEqual(uh.parse_hashes(line)[1],[])
@@ -366,48 +248,6 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(uh.parse_hashes(line+"UNITHASH malformed\n")[1])
         self.assertTrue(uh.parse_hashes(line+"  skip  required row\n")[1])
         self.assertTrue(uh.parse_hashes(line+"0 failure(s), 1 skipped\n")[1])
-
-    def test_affected_paths_widen_for_headers_removed_or_external(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tree=Path(tmp)
-            (tree/"libr4d").mkdir()
-            for n in ("r4d_a","r4d_b"):
-                (tree/"libr4d"/(n+".hip")).write_text("")
-            inventory={"r4d_a":"g","r4d_b":"g"}
-            with patch("bigcherry.patch.compose_check.affected_units",return_value=["r4d_a"]):
-                self.assertEqual(uh.affected_selection(tree,inventory,["libr4d/r4d_a.hip"])["units"],["r4d_a"])
-                for path in ("libr4d/common.h","libr4d/removed.hip","abi/rad_abi.h"):
-                    result=uh.affected_selection(tree,inventory,[path])
-                    self.assertEqual(result["units"],sorted(inventory))
-                    self.assertEqual(result["scope"],"full_inventory_conservative")
-                with self.assertRaises(uh.HarnessError):
-                    uh.affected_selection(tree,inventory,["../outside"])
-
-    def test_exact_row_selection_does_not_grant_other_overlay_rows(self):
-        fam={"f":{"units":["r4d_a"],"case":"base","replay":{"rows":["other"]}}}
-        ov={"o":{"units":["r4d_a"],"base_rows":["base","other"],"overlay_rows":["bc_base","bc_other"],"selftest_case":"base"}}
-        units,rows=uh.resolve_rows(["bc_base","bc_other","missing","base","other"],fam,ov)
-        self.assertEqual(units,["r4d_a"])
-        self.assertEqual([r["status"] for r in rows],["configured_route","uncovered","uncovered","configured_route","uncovered"])
-        with self.assertRaises(uh.HarnessError):
-            uh.resolve_rows(["base","base"],fam,ov)
-
-    def test_model_graph_scope_uses_declared_rows_and_checks_order(self):
-        import json
-        with tempfile.TemporaryDirectory() as tmp:
-            path=Path(tmp)/"graph.json"
-            graph={"model":{"rank":0,"world":2},"counts":{"ops":2},
-                   "plugins":[{"name":"libbciqr"}],"order":[0,0],"misses":[],
-                   "ops":[{"op":"gemm","count":2,"geometry":"M=1","bands":[
-                       {"span":"1","device":{"kernel":"bc_gemm_iqr_tiled","plugin":"libbciqr","geometry":"M=1"}}]}]}
-            path.write_text(json.dumps(graph))
-            scope=uh.model_graph_scope(path)
-            self.assertEqual(scope["declared"][0]["row"],"bc_gemm_iqr_tiled")
-            self.assertIn("other ranks require their own graph",scope["gaps"])
-            graph["order"]=[0]
-            path.write_text(json.dumps(graph))
-            with self.assertRaises(uh.HarnessError):
-                uh.model_graph_scope(path)
 
     def test_overlay_timing_and_layout_every_round(self):
         text="UNITHASH a 0123456789abcdef\nUNITTIME a 100\nUNITLAYOUT plain_bf16 rc=-2\n"

@@ -3,8 +3,8 @@
 
   unit_harness.py run --family iqr --arch gfx1201 [--patch ID ...] [--release bc-radiance-2020.11.4]
 
-builds only the named units (a gfx1100 plugin through the libr3 component, a gfx1201 plugin through libr4d's own build
-with the other units left out), in minutes instead of a lane build, then checks four things against the shipped release:
+builds only the named units (a gfx1201 plugin through libr4d's own build with the other units left out; gfx1100 is the
+whole libr3d-bc plugin and goes through bc_plugin_ab.py), in minutes instead of a lane build, then checks four things against the shipped release:
 
   resources  the compiled kernels' VGPR / SGPR / spill / private / LDS / workgroup records, kernel by kernel: added,
              removed, changed (no card);
@@ -18,7 +18,6 @@ The card stages hold the `gpu` lease: `run` takes it for them (`agent-lease acqu
 resource check never hold it. The selftest binary does not depend on the units, so it is built once per selftest source
 and architecture and kept in the work root.
 
-  unit_harness.py plan ...      resolve build groups into configured routes without a card
   unit_harness.py build ...     only build and the resource check
   unit_harness.py measure OUT   the card stages, on a build made by `build` (what `run` calls under the lease)
 """
@@ -44,8 +43,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 FAMILIES_FILE = Path(__file__).with_name("unit_families.toml")
 ENGINE = "radiance"
-PLUGIN = {"gfx1100": "libr3.so", "gfx1201": "libr4d.so"}
-SELFTEST_TARGET = {"gfx1100": "r3_selftest", "gfx1201": "r4d_selftest"}
+PLUGIN = {"gfx1201": "libr4d.so"}
+SELFTEST_TARGET = {"gfx1201": "r4d_selftest"}
 RESOURCE_KEYS = ("vgpr_count", "sgpr_count", "vgpr_spill_count", "sgpr_spill_count",
                  "private_segment_fixed_size", "group_segment_fixed_size", "max_flat_workgroup_size")
 
@@ -126,370 +125,6 @@ def release_plugin(tag: str | None, arch: str) -> Path:
     if not path.is_file():
         raise HarnessError(f"{path} is missing")
     return path
-
-
-# ------------------------------------------------------------------------------------------------------- group planning
-
-def read_group_manifest(path: Path) -> dict[str, str]:
-    """Read the existing CMake TSV as unit -> group, refusing ambiguous inventory."""
-    rows = path.read_text(encoding="utf-8").splitlines()
-    if not rows or rows[0] != "group\tunit":
-        raise HarnessError(f"invalid group manifest header: {path}")
-    result = {}
-    for line in rows[1:]:
-        fields = line.split("\t")
-        if len(fields) != 2:
-            raise HarnessError(f"invalid group manifest row: {line!r}")
-        group, unit = fields
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", group) or not re.fullmatch(r"r4d_[A-Za-z0-9_]+", unit):
-            raise HarnessError(f"invalid group/unit: {line!r}")
-        if unit in result:
-            raise HarnessError(f"duplicate group assignment: {unit}")
-        result[unit] = group
-    if not result:
-        raise HarnessError("empty group inventory")
-    return result
-
-
-def canonical_groups(tree: Path, component: Path) -> dict[str, str]:
-    """Ask the build's existing classifier, including units excluded from libr3."""
-    with tempfile.TemporaryDirectory(prefix="r3-group-plan-", dir=work_root()) as tmp:
-        manifest = Path(tmp) / "r3_groups.tsv"
-        done = subprocess.run(["cmake", f"-DR3_GROUP_SOURCE={tree}", f"-DR3_GROUP_OUTPUT={manifest}",
-                               "-P", str(component.parents[1] / "shim" / "r3_groups.cmake")],
-                              capture_output=True, text=True, check=False)
-        if done.returncode != 0:
-            raise HarnessError(f"group inventory failed: {done.stderr}")
-        return read_group_manifest(manifest)
-
-
-def excluded_units(component: Path, arch: str, inventory: dict[str, str]) -> set[str]:
-    meta = tomllib.loads((component / "component.toml").read_text(encoding="utf-8"))
-    if arch not in meta["targets"]:
-        return set()
-    entries = [line for line in (component / "exclude.txt").read_text(encoding="utf-8").splitlines()
-               if line.startswith("r4d_")]
-    if len(entries) != len(set(entries)) or not set(entries) <= inventory.keys():
-        raise HarnessError("invalid or stale component exclusions")
-    return set(entries)
-
-
-def verify_group_manifest(actual: dict[str, str], inventory: dict[str, str], excluded: set[str]) -> None:
-    expected = {unit: group for unit, group in inventory.items() if unit not in excluded}
-    missing = sorted(expected.keys() - actual.keys())
-    extra = sorted(actual.keys() - expected.keys())
-    wrong = sorted(unit for unit in actual.keys() & expected.keys() if actual[unit] != expected[unit])
-    if missing or extra or wrong:
-        raise HarnessError(f"not a full matching group inventory: missing={missing}; extra={extra}; wrong={wrong}")
-
-
-def overlay_origins(tree: Path, components: Path, arch: str, inventory: dict[str, str], specs: dict) -> dict:
-    """Map qualification cases to origins, not to another hand-maintained unit roster."""
-    from bigcherry.patch import compose_check
-
-    result = {}
-    for name, spec in sorted(specs.items()):
-        component = components / spec["component"]
-        meta = tomllib.loads((component / "component.toml").read_text(encoding="utf-8"))
-        if arch not in meta["targets"]:
-            continue
-        if f"kernels/{spec['plugin']}.so" not in meta["outputs"]:
-            raise HarnessError(f"overlay {name}: plugin not declared by component")
-        units = tomllib.loads((component / "origins.toml").read_text(encoding="utf-8"))["unit"]
-        # A selftest selector can be a suite alias, not a registry row.
-        origin_row = spec.get("origin-row", spec["case"])
-        origins = [u for u in units if origin_row in u.get("base-rows", ()) and arch in u.get("architectures", ())]
-        if len(origins) != 1:
-            raise HarnessError(f"overlay {name}: expected one target origin for row {origin_row} (case {spec['case']})")
-        origin = origins[0]
-        base_rows, overlay_rows = origin["base-rows"], origin["overlay-rows"]
-        if len(base_rows) != len(overlay_rows) or len(set(base_rows)) != len(base_rows) or len(set(overlay_rows)) != len(overlay_rows):
-            raise HarnessError(f"overlay {name}: ambiguous origin row mapping")
-        if not (component / origin["owned-source"]).is_file():
-            raise HarnessError(f"overlay {name}: owned source absent")
-        # The same include-closure helper used by compose_check includes wrappers
-        # (e.g. part units) without guessing their names. A header origin alone
-        # cannot stand for runtime row ownership.
-        related = set(compose_check.affected_units(tree, [origin["upstream-path"]]))
-        if origin["name"] not in related or not related <= inventory.keys():
-            raise HarnessError(f"overlay {name}: origin not in composed unit inventory")
-        result[name] = {"units": sorted(related), "base_rows": base_rows, "overlay_rows": overlay_rows,
-                        "selftest_case": spec["case"]}
-    return result
-
-
-def resolve_group_plan(inventory: dict[str, str], excluded: set[str], family_specs: dict, origin_specs: dict,
-                       groups: list[str], units: list[str]) -> dict:
-    """Resolve the selection. Coverage means a configured test route, never a pass."""
-    if not groups and not units:
-        raise HarnessError("select at least one group or unit")
-    unknown_groups = set(groups) - set(inventory.values())
-    unknown_units = set(units) - inventory.keys()
-    if unknown_groups or unknown_units:
-        raise HarnessError(f"unknown groups={sorted(unknown_groups)}; units={sorted(unknown_units)}")
-    selected = set(units) | {u for u, g in inventory.items() if g in groups}
-    covered = set()
-    runs = []
-    for name, spec in sorted(family_specs.items()):
-        primary = set(spec["units"])
-        support = set(spec.get("support_units", ()))
-        if not primary or primary & support:
-            raise HarnessError(f"family {name}: invalid primary/support units")
-        if not primary & selected:
-            continue
-        if (primary | support) - inventory.keys():
-            raise HarnessError(f"family {name}: stale configured unit")
-        # Do not compile an excluded base in place of the production overlay.
-        if (primary | support) & excluded:
-            continue
-        runs.append({"kind": "family", "name": name, "units": sorted(primary),
-                     "support_units": sorted(support), "selftest_case": spec["case"]})
-        covered.update(primary)
-    for name, origin in sorted(origin_specs.items()):
-        primary = set(origin["units"])
-        if not primary & selected:
-            continue
-        runs.append({"kind": "overlay", "name": name, **origin,
-                     "other_rows_need_evidence": sorted(set(origin["base_rows"]) - {origin["selftest_case"]})})
-        covered.update(primary & excluded)
-    return {"selected_units": sorted(selected), "excluded_from_base": sorted(selected & excluded),
-            "runs": runs, "uncovered_units": sorted(selected - covered)}
-
-
-def ninja_unit_deps(build: Path, inventory: dict[str, str]) -> dict[str, list[str]]:
-    """Per inventory unit, the files its object depends on, from a libr3 build's own Ninja dependency log
-    (`ninja -t deps`: what the compiler reported reading, not an include scan)."""
-    done = subprocess.run(["ninja", "-C", str(build), "-t", "deps"], capture_output=True, text=True)
-    if done.returncode:
-        raise HarnessError(f"ninja -t deps failed in {build}: {done.stderr.strip()[-300:]}")
-    deps: dict[str, list[str]] = {}
-    current = None
-    for line in done.stdout.splitlines():
-        head = re.match(r"^(\S.*?): #deps \d+, deps mtime \d+ \((\w+)\)$", line)
-        if head:
-            unit = re.search(r"(?:^|/)units/([A-Za-z0-9_]+)\.(?:hip|cpp)\.o$", head.group(1))
-            if unit and head.group(2) != "VALID":
-                raise HarnessError(f"stale dependency record for {head.group(1)}; rebuild before planning")
-            current = unit.group(1) if unit and unit.group(1) in inventory else None
-            if current is not None:
-                deps[current] = []
-        elif line.startswith("    ") and current is not None:
-            deps[current].append(line.strip())
-    if not deps:
-        raise HarnessError(f"{build} has no libr3 unit dependency records")
-    return deps
-
-
-def depends_on(dep: str, touched: str) -> bool:
-    """Whether a recorded dependency is the composed upstream path ``touched``: libr3 compiles libr4d sources as copies
-    under r4d-src/, other upstream files by their path under the source tree."""
-    dep = dep.replace("\\", "/")
-    if touched.startswith("libr4d/"):
-        return dep.endswith("r4d-src/" + touched[len("libr4d/"):])
-    return dep.endswith("/" + touched)
-
-
-def compiler_selection(build: Path, inventory: dict[str, str], touched: list[str]) -> dict:
-    """Affected units from compiler dependency records. A changed path no unit records (a build file, the registry, a
-    removed or new file) cannot be scoped this way and widens to the full inventory."""
-    if not touched or any(not isinstance(f, str) or not f or Path(f).is_absolute() or ".." in Path(f).parts for f in touched):
-        raise HarnessError("invalid/empty affected path inventory")
-    deps = ninja_unit_deps(build, inventory)
-    units, unrecorded = set(), []
-    for path in sorted(set(touched)):
-        hit = {unit for unit, files in deps.items() if any(depends_on(d, path) for d in files)}
-        units |= hit
-        if not hit:
-            unrecorded.append(path)
-    widen = bool(unrecorded) or not units
-    return {"touched": sorted(set(touched)), "compiler_units": sorted(units), "unrecorded": unrecorded,
-            "units": sorted(inventory if widen else units),
-            "scope": "full_inventory_conservative" if widen else "compiler_dependencies"}
-
-
-def affected_selection(tree: Path, inventory: dict[str,str], touched: list[str]) -> dict:
-    """Conservative pin/compose scope. Local includes are a lower bound, not a compiler depfile."""
-    from bigcherry.patch import compose_check
-    if not touched or any(not isinstance(f,str) or not f or Path(f).is_absolute()
-                          or ".." in Path(f).parts for f in touched):
-        raise HarnessError("invalid/empty affected path inventory")
-    known = set(compose_check.affected_units(tree,touched))
-    if not known <= inventory.keys():
-        raise HarnessError("affected units absent from canonical inventory")
-    # Without compiler dependency evidence, headers, registry, build flags,
-    # removed files and even unrecognized paths can affect every unit.
-    direct={f"libr4d/{u}{suffix}" for u in inventory for suffix in (".hip",".cpp")
-            if (tree/"libr4d"/(u+suffix)).is_file()}
-    widen=any(f not in direct for f in touched)
-    if not known:
-        widen=True
-    return {"touched":sorted(set(touched)),"local_include_units":sorted(known),
-            "units":sorted(inventory if widen else known),
-            "scope":"full_inventory_conservative" if widen else "local_include_closure"}
-
-
-def resolve_rows(rows, family_specs, origin_specs):
-    """Select exact configured row names, never guess from model/quant names.
-
-    A requested runtime row is an input claim, not proof of actual dispatch.
-    """
-    if len(rows)!=len(set(rows)) or any(not re.fullmatch(r"[A-Za-z0-9_]+",r) for r in rows):
-        raise HarnessError("duplicate or invalid requested row")
-    result=[]
-    units=set()
-    for row in rows:
-        matches=[]
-        for name,spec in sorted(family_specs.items()):
-            if row==spec["case"] or row in spec.get("rows",[]) or row in spec.get("replay",{}).get("rows",[]):
-                matches.append({"kind":"family","name":name,"units":spec["units"],
-                                "oracle_case":spec["case"]})
-        for name,origin in sorted(origin_specs.items()):
-            if row in origin["overlay_rows"]:
-                index=origin["overlay_rows"].index(row)
-                base=origin["base_rows"][index]
-                matches.append({"kind":"overlay","name":name,"units":origin["units"],
-                                "oracle_case":origin["selftest_case"],"base_row":base})
-        for m in matches:
-            units.update(m["units"])
-        # Other rows in the same translation unit do not inherit its oracle.
-        covered=len(matches)==1 and (matches[0].get("base_row",row)==matches[0]["oracle_case"])
-        result.append({"row":row,"routes":matches,"status":"configured_route" if covered else "uncovered"})
-    return sorted(units),result
-
-
-def model_graph_scope(path: Path) -> dict:
-    """Read the existing Radiance /graph export, not a runtime execution trace."""
-    raw=path.read_bytes()
-    graph=json.loads(raw)
-    model=graph["model"]
-    rank,world=model["rank"],model["world"]
-    if type(rank) is not int or type(world) is not int or not 0<=rank<world:
-        raise HarnessError("invalid graph rank/world")
-    ops,order=graph["ops"],graph["order"]
-    if not isinstance(ops,list) or not ops or not isinstance(order,list) or any(
-            type(i) is not int or not 0<=i<len(ops) for i in order):
-        raise HarnessError("invalid graph operation inventory")
-    if len(order)!=graph["counts"]["ops"]:
-        raise HarnessError("incomplete graph declaration order")
-    from collections import Counter
-    counts=Counter(order)
-    plugins={p["name"]:p for p in graph["plugins"]}
-    if len(plugins)!=len(graph["plugins"]):
-        raise HarnessError("ambiguous graph plugin identity")
-    declared=[]
-    for i,op in enumerate(ops):
-        if counts[i]<=0 or counts[i]!=op["count"] or not isinstance(op["bands"],list) or not op["bands"]:
-            raise HarnessError("incomplete graph band inventory")
-        for band in op["bands"]:
-            for domain in ("device","host"):
-                entry=band.get(domain)
-                if entry is None:
-                    continue
-                row,plugin=entry["kernel"],entry["plugin"]
-                if plugin not in plugins or not isinstance(row,str) or not re.fullmatch(r"[A-Za-z0-9_]+",row):
-                    raise HarnessError("invalid graph row or plugin")
-                declared.append({"row":row,"plugin":plugin,"domain":domain,
-                                 "op":op["op"],"geometry":entry.get("geometry",op["geometry"]),
-                                 "span":band["span"],"count":op["count"]})
-    if not declared:
-        raise HarnessError("graph has no resolved rows")
-    misses=graph["misses"]
-    if not isinstance(misses,list):
-        raise HarnessError("invalid graph misses")
-    return {"sha256":hashlib.sha256(raw).hexdigest(),"model":model,
-            "plugins":graph["plugins"],"declared":declared,"misses":misses,
-            "gaps":["declared bands are not physical execution evidence"]
-                   +(["other ranks require their own graph"] if world>1 else [])
-                   +(["unresolved graph bands"] if misses else [])}
-
-
-def stage_plan(args) -> int:
-    tree = Path(args.tree).resolve(strict=True)
-    components = ROOT / "engines" / ENGINE / "components"
-    component = components / "libr3"
-    inventory = canonical_groups(tree, component)
-    excluded = excluded_units(component, args.arch, inventory)
-    if args.manifest:
-        targets = tomllib.loads((component / "component.toml").read_text(encoding="utf-8"))["targets"]
-        if args.arch not in targets:
-            raise HarnessError("r3_groups.tsv is only an actual build inventory for the libr3 component's targets")
-        verify_group_manifest(read_group_manifest(Path(args.manifest)), inventory, excluded)
-    # The reference must exist for the requested architecture. A plan is not
-    # proof of matched compiler flags or source/build identities.
-    release_plugin(args.release, args.arch)
-    origins = overlay_origins(tree, components, args.arch, inventory, overlays())
-    specs=families()
-    touched=list(args.touched or [])
-    triage=None
-    if args.pin_triage:
-        source=Path(args.pin_triage).read_bytes()
-        triage=json.loads(source)
-        if triage.get("engine")!=ENGINE or not isinstance(triage.get("changed_files"),list):
-            raise HarnessError("invalid existing pin-triage report")
-        touched.extend(triage["changed_files"])
-    if touched and args.deps_build:
-        affected=compiler_selection(Path(args.deps_build),inventory,touched)
-    else:
-        affected=affected_selection(tree,inventory,touched) if touched else None
-    graph_scope=model_graph_scope(Path(args.model_graph)) if args.model_graph else None
-    requested=set(args.row or [])
-    if len(requested)!=len(args.row or []):
-        raise HarnessError("duplicate requested row")
-    if graph_scope:
-        requested.update(r["row"] for r in graph_scope["declared"])
-    row_units,row_scope=resolve_rows(sorted(requested),specs,origins)
-    selected=sorted(set(args.unit or [])|set(row_units)|set(affected["units"] if affected else []))
-    # An entirely unknown row selection is still useful as explicit nonpass.
-    result = (resolve_group_plan(inventory,excluded,specs,origins,args.group or [],selected)
-              if selected or args.group else
-              {"selected_units":[],"excluded_from_base":[],"runs":[],"uncovered_units":[]})
-    if not selected and not args.group and not row_scope:
-        raise HarnessError("select at least one group, unit, affected path or row")
-    result["affected_scope"]=affected
-    planned={(r["kind"],r["name"]) for r in result["runs"]}
-    for row in row_scope:
-        if row["status"]=="configured_route" and not all((m["kind"],m["name"]) in planned for m in row["routes"]):
-            row["status"]="uncovered"
-    if graph_scope:
-        for row in row_scope:
-            providers={r["plugin"] for r in graph_scope["declared"] if r["row"]==row["row"]}
-            if providers:
-                expected={Path(PLUGIN[args.arch]).stem if r["kind"]=="family"
-                          else overlays()[r["name"]]["plugin"] for r in row["routes"]}
-                if not providers<=expected or any(r["domain"]!="device" for r in graph_scope["declared"]
-                                                  if r["row"]==row["row"]):
-                    row["status"]="uncovered"
-        result["model_graph"]=graph_scope
-    result["requested_rows"]=row_scope
-    if triage is not None:
-        result["pin_triage"]={"sha256":hashlib.sha256(source).hexdigest(),
-                             "current_sha":triage.get("current_sha"),"target_sha":triage.get("target_sha")}
-    # This records the reference bytes, not a claim that the composed tree
-    # or actual loaded model route matches the installed build.
-    result["reference_sha256"]=file_sha256(release_plugin(args.release,args.arch))
-    result["family_policy_sha256"]=file_sha256(FAMILIES_FILE)
-    result.update(arch=args.arch, release=args.release, tree=str(tree), inventory_units=len(inventory),
-                  inventory_kind="matching_libr3_membership" if args.manifest else "canonical_source_only",
-                  outcome="diagnostic", qualification="not_run")
-    for item in result["runs"]:
-        common = ["--arch", args.arch, "--tree", str(tree), "--release", args.release]
-        if item["kind"] == "family":
-            item["build_args"] = ["build", "--family", item["name"], *common]
-            item["measure_args"] = ["measure", "<build-output>","--bdf","<physical-bdf>"]
-        else:
-            # The installed base can intentionally omit the overlay's rows.
-            # Require an explicit compatible base reference for these cases.
-            if set(item["units"]) & excluded:
-                item["reference_required"] = True
-                if args.overlay_reference:
-                    item["reference_required"] = False
-                    common += ["--reference", str(Path(args.overlay_reference).resolve(strict=True))]
-                else:
-                    common += ["--reference", "<compatible-base-plugin>"]
-            item["build_args"] = ["overlay-build", "--overlay", item["name"], *common]
-            item["measure_args"] = ["overlay-measure", "<build-output>","--bdf","<physical-bdf>"]
-    print(json.dumps(result, indent=2, sort_keys=True))
-    return 1 if graph_scope or result["uncovered_units"] or any(r["status"]!="configured_route" for r in row_scope) or any(r.get("other_rows_need_evidence") or r.get("reference_required") for r in result["runs"]) else 0
 
 
 # ------------------------------------------------------------------------------------------------------- composition
@@ -786,7 +421,7 @@ def _edit_function(text: str, function: str, anchor: str, replacement: str) -> s
 
 
 # A plugin that carries only some units has no entry point for the rest: the loader notes the absence and goes on
-# (the rows without a kernel then return "unsupported", like libr3's own stubbed rows).
+# (the rows without a kernel then return "unsupported").
 SYM_ANCHOR = '    if (e || !p) { std::printf("  FAIL  dlsym(%s): %s\\n", n, e ? e : "null"); ++g_fail; return false; }\n'
 SYM_TOLERANT = ('    if ((e || !p) && std::getenv("UH_TOLERATE_ABSENT")) { *out = nullptr; return true; }\n')
 
@@ -1239,20 +874,13 @@ def cmake_build(source: Path, build: Path, options: list[str], targets: list[str
     run(["cmake", "--build", str(build), "--target", *targets, "-j", str(max(1, (os.cpu_count() or 2) // 2))], log, env=env)
 
 
-def build_plugin(arch: str, tree: Path, units: list[str], out: Path, reference: Path, libr3: Path | None = None) -> Path:
+def build_plugin(arch: str, tree: Path, units: list[str], out: Path, reference: Path) -> Path:
     """Build ``units`` for ``arch`` into a plugin; returns the plugin file."""
     log = out / "build.log"
     prefix = out / "prefix"
     write_prefix(tree, arch, prefix)
     build = out / "build"
-    if arch == "gfx1100":
-        options = ["-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_PREFIX_PATH={prefix}", f"-DRADIANCE_SRC={tree}", "-DR3_TARGETS=gfx1100", "-DR3_NATIVE=ON",
-                   "-DR3_ONLY=" + ";".join(units)]
-        if libr3 is None:
-            raise HarnessError("gfx1100 unit builds go through the libr3 component, which left the tree: check out the tag "
-                               "rcs29-libr3-restore and pass its engines/radiance/components/libr3 as --libr3")
-        cmake_build(libr3, build, options, ["libr3"], log)
-    elif arch == "gfx1201":
+    if arch == "gfx1201":
         cmakefile = tree / "libr4d" / "CMakeLists.txt"
         text = cmakefile.read_text(encoding="utf-8")
         match = UNIT_BLOCK.search(text)
@@ -1267,28 +895,19 @@ def build_plugin(arch: str, tree: Path, units: list[str], out: Path, reference: 
         cmakefile.write_text(text, encoding="utf-8")
         cmake_build(tree / "libr4d", build, ["-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_PREFIX_PATH={prefix}", "-DRAD_GPU_TARGETS=gfx1201"], ["libr4d"], log)
     else:
-        raise HarnessError(f"architecture {arch}: gfx1100 or gfx1201")
+        raise HarnessError(f"architecture {arch}: only gfx1201 builds unit plugins here; gfx1100 goes through bc_plugin_ab.py")
     found = sorted(build.rglob(PLUGIN[arch]))
     if not found:
         raise HarnessError(f"{PLUGIN[arch]} was not built; see {log}")
     return found[0]
 
 
-def selftest_binary(arch: str, tree: Path, out: Path, libr3: Path | None = None) -> Path:
+def selftest_binary(arch: str, tree: Path, out: Path) -> Path:
     """The selftest with the harness's edits, built once per (architecture, edited source) and kept."""
-    if arch == "gfx1100":
-        # the rewritten copy libr3 runs on gfx11; configure makes it, one cheap unit is enough
-        scratch = out / "selftest-build"
-        prefix = out / "prefix"
-        probe = scratch / "r4d-src" / "r4d_selftest.cpp"
-        run(["cmake", "-S", str(libr3 or ROOT / "engines/radiance/components/libr3"), "-B", str(scratch), "-G", "Ninja",
-             "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_PREFIX_PATH={prefix}", f"-DRADIANCE_SRC={tree}",
-             "-DR3_TARGETS=gfx1100", "-DR3_NATIVE=ON", "-DR3_ONLY=r4d_prefetch"], out / "selftest.log")
-        source = probe
-        target_build = scratch
-    else:
-        source = tree / "libr4d" / "r4d_selftest.cpp"
-        target_build = out / "build"
+    if arch not in SELFTEST_TARGET:
+        raise HarnessError(f"architecture {arch} has no selftest binary")
+    source = tree / "libr4d" / "r4d_selftest.cpp"
+    target_build = out / "build"
     edited = inject_selftest(source.read_text(encoding="utf-8"))
     key = hashlib.sha256(edited.encode()).hexdigest()[:16]
     cached = work_root() / "unit-harness" / f"selftest-{arch}-{key}"
@@ -1717,10 +1336,9 @@ def stage_build(args) -> Path:
     tree_key = out / "tree"
     tree_key.write_text(str(tree), encoding="utf-8")
     ref_plugin = Path(args.reference).resolve(strict=True) if args.reference else release_plugin(args.release, args.arch)
-    plugin = build_plugin(args.arch, tree, units + [u for u in (fam or {}).get("support_units", []) if u not in units], out, ref_plugin,
-                         Path(args.libr3) if args.libr3 else None)
+    plugin = build_plugin(args.arch, tree, units + [u for u in (fam or {}).get("support_units", []) if u not in units], out, ref_plugin)
     built = time.monotonic() - started
-    binary = selftest_binary(args.arch, tree, out, Path(args.libr3) if args.libr3 else None)
+    binary = selftest_binary(args.arch, tree, out)
     ref = kernel_records(ref_plugin, args.arch)
     cand = kernel_records(plugin, args.arch)
     pattern = re.compile(fam["kernels"]) if fam else None
@@ -1982,9 +1600,8 @@ def stage_overlay_build(args) -> Path:
     # The base the overlay runs over is a minimal build of the same source (one unit; every other row's entry point is a stub, the
     # embed launch included), so a launch that reaches the base's kernel fails and a hash that matches the real base's proves
     # that the overlay's own kernel ran.
-    minimal = build_plugin(args.arch, tree, list(ov.get("base-units", ["r4d_prefetch"])), out, ref_plugin,
-                           Path(args.libr3) if args.libr3 else None)
-    binary = selftest_binary(args.arch, tree, out, Path(args.libr3) if args.libr3 else None)
+    minimal = build_plugin(args.arch, tree, list(ov.get("base-units", ["r4d_prefetch"])), out, ref_plugin)
+    binary = selftest_binary(args.arch, tree, out)
     so = build_overlay(tree, ROOT / "engines" / ENGINE / "components" / ov["component"], ov["plugin"], out)
     stage = out / "stage"
     stage.mkdir(exist_ok=True)
@@ -2163,7 +1780,6 @@ def add_build_arguments(sp) -> None:
     sp.add_argument("--arch", required=True, choices=sorted(PLUGIN))
     sp.add_argument("--patch", action="append", help="a patch id added to the production composition")
     sp.add_argument("--reference", help="a plugin file to compare against instead of an installed release (e.g. an earlier harness build)")
-    sp.add_argument("--libr3", help="the libr3 component directory to build (gfx1100; from a checkout of the tag rcs29-libr3-restore)")
     sp.add_argument("--without", action="append", help="a production patch id left out of the composition")
     sp.add_argument("--tree", help="an already composed source tree instead of the production composition")
     sp.add_argument("--release", help="the installed release to compare against (default: the newest)")
@@ -2173,20 +1789,6 @@ def add_build_arguments(sp) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    plan_p = commands.add_parser("plan", help="resolve existing build groups into configured qualification routes (no GPU)")
-    plan_p.add_argument("--tree", required=True, help="the actual composed Radiance source tree")
-    plan_p.add_argument("--manifest", help="verify a full configured libr3 r3_groups.tsv against the source and exclusions")
-    plan_p.add_argument("--arch", required=True, choices=sorted(PLUGIN))
-    plan_p.add_argument("--release", required=True, help="explicit installed reference release")
-    plan_p.add_argument("--overlay-reference", help="explicit compatible base plugin for excluded overlay rows; not a qualification proof")
-    plan_p.add_argument("--group", action="append", help="select a build group; repeat to select several")
-    plan_p.add_argument("--unit", action="append", help="select an affected upstream unit; repeat as needed")
-    plan_p.add_argument("--touched",action="append",help="composed upstream changed path; unknown/header scope widens")
-    plan_p.add_argument("--pin-triage",help="existing pin-triage --json report; imports changed_files")
-    plan_p.add_argument("--deps-build",help="a libr3 build of the same composed source: scope changed paths by its compiler "
-                                           "dependency records instead of the local include scan")
-    plan_p.add_argument("--model-graph",help="saved Radiance /graph JSON (declared bands, not execution proof)")
-    plan_p.add_argument("--row",action="append",help="exact observed/model-selected runtime row name; repeat, no inferred coverage")
     build_p = commands.add_parser("build", help="build the units and check resource records (no card)")
     add_build_arguments(build_p)
     measure_p = commands.add_parser("measure", help="hash and replay on a build (holds the card: run under the gpu lease)")
@@ -2251,8 +1853,6 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--no-replay", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.command == "plan":
-            return stage_plan(args)
         if args.command == "build":
             stage_build(args)
             return 0
