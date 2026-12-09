@@ -51,3 +51,7 @@ both builds.
 
 27B KLD against the stored reference and the three-launch Flash-Next parity: the owner's rule is canary first,
 full test only on a signal, and the canaries show none (27B text identical, own rows identical).
+
+## gfx1100 decode -1%: accepted with reason (2026-12-09)
+
+The -0.8% (27B) and -1.1% (Qwen4 XTX pair) on gfx1100 1-stream decode are accepted for 2.7.0. Reason: dispatch-timestamp ABBA (docs/evidence/2026-12-09-gfx1100-decode-follow-up) shows the extra pass time (+0.7 to +1.1%) spread thinly over memory-bound kernels whose code did not change, with unchanged dispatch gaps and no change in our rows; 2.7.0 brings other gains (gfx1201 Qwen4 +77%). Per-kernel table for comparing a later pin (us per decode pass, Qwen4 XTX pair, card 0, mean of two launches): hc_read_g_down 3745.8 -> 3892.2; hc_up_w 4578.3 -> 4705.8; gemm_i8_kpar 6952.6 -> 7064.3; ar_hc_write 1789.5 -> 1864.4; gdn_recurrent_update 864.8 -> 925.6; moe_iqr 5434.9 -> 5416.1.
