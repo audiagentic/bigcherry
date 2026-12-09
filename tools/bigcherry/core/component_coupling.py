@@ -96,7 +96,8 @@ def problems(component, *, upstream_paths: set[str] | None = None,
         if header not in declared_names:
             faults.append(f"{component.name}: header {header} has no upstream-file declaration")
     if upstream_paths is not None:
-        for file in sorted(source_files):
+        # A header a managed patch creates is declared here too, because the component compiles it; upstream never has it.
+        for file in sorted(source_files - set(declared["patch-provided-files"])):
             if file not in upstream_paths:
                 faults.append(f"{component.name}: upstream file no longer exists: {file}")
         for pattern in declared["upstream-source-globs"]:
