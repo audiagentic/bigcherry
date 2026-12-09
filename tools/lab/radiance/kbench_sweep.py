@@ -46,6 +46,8 @@ def library_ops(path: Path) -> dict[str, list[str]]:
 def kbench_env(kbench: Path, card_free: bool) -> dict[str, str]:
     env = dict(os.environ)
     env["LD_LIBRARY_PATH"] = ":".join(filter(None, [env.get("LD_LIBRARY_PATH"), str(kbench.parent.parent / "lib")]))
+    # Radiance 2.6.0 stamps its queue packets only with queue profiling on; without it rad-kbench withholds every timing.
+    env["RADIANCE_AQL_PROFILE"] = "1"
     if card_free:
         env["ROCR_VISIBLE_DEVICES"] = env["HIP_VISIBLE_DEVICES"] = ""
     return env
