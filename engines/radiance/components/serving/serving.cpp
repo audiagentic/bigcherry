@@ -124,6 +124,9 @@ const std::vector<Field>& schema_fields() {
             "launcher COMMON R3_MOE_WORKER_MOE_DOWN_TILE=1");
         add("handoff.skip_owned", "boolean", true,
             "launcher COMMON R3_MOE_WORKER_SKIP_OWNED=1");
+        add("handoff.prequeue", "string", "auto",
+            "RUM47: the helper's native IQ8R prequeue, auto where it qualifies or off; spec.processes.helper_common.runtime.prequeue",
+            "policy", "startup-only", 0, 0, {"auto", "off"});
         add_optional("handoff.heat", "string", "required with helpers: config bundle seed or site override", 0, 0);
         add_optional("handoff.histogram", "string", "required with helpers outside a session: run-dir/heat.live or off", 0, 0);
         add("handoff.histogram_period_s", "integer", 60,

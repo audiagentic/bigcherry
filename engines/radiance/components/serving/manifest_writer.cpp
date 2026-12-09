@@ -413,6 +413,7 @@ const std::map<std::string, std::string>& leaf_of_key() {
         {"helper.combine_min_rows", "/spec/processes/helper_common/combine/min_rows"},
         {"helper.combine_threads", "/spec/processes/helper_common/combine/threads"},
         {"helper.power_save", "/spec/processes/helper_common/runtime/power_save"},
+        {"handoff.prequeue", "/spec/processes/helper_common/runtime/prequeue"},
     };
     static const bool extended = [] {
         for (const auto& o : engine_option_fields()) m.emplace(o.key, o.path);

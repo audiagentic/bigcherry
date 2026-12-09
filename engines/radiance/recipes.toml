@@ -145,11 +145,6 @@ description = "radiance's own release build of the engine binary."
 options = {}
 needs = []
 
-[build.qwen4-native-prequeue]
-description = "Explicit build-time IQ8R M16 prequeue experiment; pair with native-device-weight-tables patch selection."
-options = { R3MOE_NATIVE_PREQUEUE = "ON" }
-needs = []
-
 # The diagnostic build: defines BC_MOE_REMOTE_DIAG for the engine core and the arch plugins (rad0004's call sites and
 # the extension point's diagnostic answers are compiled out without it). Pair it with source.radiance-diag.
 [build.moe-diag]

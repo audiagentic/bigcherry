@@ -2764,6 +2764,14 @@
             "queue_warm": {
               "description": "Keep the helper's queues warm.",
               "type": "boolean"
+            },
+            "prequeue": {
+              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never.",
+              "enum": [
+                "auto",
+                "off"
+              ],
+              "default": "auto"
             }
           }
         },
@@ -2947,6 +2955,13 @@
             "queue_warm": {
               "description": "Keep the helper's queues warm.",
               "type": "boolean"
+            },
+            "prequeue": {
+              "description": "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never.",
+              "enum": [
+                "auto",
+                "off"
+              ]
             }
           },
           "minProperties": 1

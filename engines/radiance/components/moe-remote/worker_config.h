@@ -15,6 +15,7 @@ struct WorkerConfig {
     bool cpu, power_save, queue_warm, combine;
     uint32_t combine_min_rows, combine_threads;
     bool cpu_set_auto;
+    bool prequeue_auto;   /* helper_common.runtime.prequeue = auto */
     /* The no-op placement epoch cycle (RHP11 validation): helper 0 closes, drains, recommits the same placement and reopens
      * every N seconds of burst; 0 = off. */
     uint32_t epoch_cycle_s = 0;
@@ -26,7 +27,8 @@ struct WorkerConfig {
         : helper_count(s.helper.count), helper_index(s.helper.index), engine_ranks(s.helper.engine_ranks),
           cpu(s.helper.cpu), power_save(s.helper.power_save), queue_warm(s.helper.queue_warm),
           combine(s.helper.combine), combine_min_rows(s.helper.combine_min_rows),
-          combine_threads(s.helper.combine_threads), cpu_set_auto(s.helper.cpu_set_auto) {}
+          combine_threads(s.helper.combine_threads), cpu_set_auto(s.helper.cpu_set_auto),
+          prequeue_auto(s.helper.prequeue_auto) {}
 
     /* The live placement policy, the forced schedule and the epoch cycle of the manifest. False with *err naming the member
      * when an invariant the policy relies on does not hold. */

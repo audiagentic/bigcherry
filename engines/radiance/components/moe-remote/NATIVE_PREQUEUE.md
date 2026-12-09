@@ -1,15 +1,13 @@
 # Experimental native IQ8R prequeue caller (ENG11)
 
-This is a **default-off** helper build option, not a production serving
-profile or a measured throughput result. Use the explicit
-`build.qwen4-native-prequeue` recipe with the separately selected
-`experiment.native-device-weight-tables` managed source patch
-(`rad0102_native_device_weight_tables`). The CMake option
-`R3MOE_NATIVE_PREQUEUE` defaults to OFF and refuses to configure against
-a native core without the device-table claim API. Stock builds retain
-the original non-prequeued native helper path.
+The prequeue compiles into the helper whenever the core carries the managed device weight-table ownership patch
+(`rad0102_native_device_weight_tables`, selected through `experiment.native-device-weight-tables`); a stock core
+compiles it out and retains the original non-prequeued native helper path. There is no build option. Whether a helper
+uses it is the manifest field `spec.processes.helper_common.runtime.prequeue` (`auto` or `off`), set with
+`x-bigcherry.handoff.prequeue` (default `auto`): `auto` takes the prequeue where the helper qualifies (below) and the
+original path otherwise, and logs which; `off` never takes it.
 
-The opt-in worker is restricted to a single static-placement IQ8R helper
+The prequeue is restricted to a single static-placement IQ8R helper
 with power-save enabled, without warm queues, combine, forced moves,
 placement policy or epoch cycling. The native MoeQ program still chooses
 existing registered device rows. Only the mailbox front/finish and

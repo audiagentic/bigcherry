@@ -42,6 +42,12 @@ row:
     value: false
     basis: "unset_means"
 
+  - leaf: "runtime/prequeue"
+    setting: "R3_MOE_WORKER_PREQUEUE"
+    value: "auto"
+    basis: "resolved"
+    from: "handoff.prequeue"
+
   - leaf: "gemv/mode"
     setting: "R3_MOE_WORKER_GEMV"
     value: 1

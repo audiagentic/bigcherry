@@ -524,15 +524,20 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "%s\n", boot_timer.line(helper_index).c_str());
     const auto lanes_served = served_lanes(helper_count, helper_index, engine_ranks, lane_classes.count);
 #if R3MOE_NATIVE_PREQUEUE
-    // A claimed Ctx table has no host rebinding. Until generation pinning is
-    // integrated with live moves, only a static single-helper experiment may use it.
-    if (gpu && gpu->weight_format() == MOE_FMT_IQ8R) {
-        if (helper_count != 1 || !cfg.power_save || cfg.queue_warm || cfg.combine ||
-            cfg.policy.enabled || cfg.force_enabled || cfg.epoch_cycle_s ||
-            !gpu->prepare_prequeue(map, lanes_served)) {
-            std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue requires static placement and dedicated small lanes\n");
+    // A claimed Ctx table has no host rebinding. Until generation pinning is integrated with live moves, only a static
+    // single-helper IQ8R configuration may use it: runtime/prequeue = auto takes the prequeue where the helper qualifies
+    // and the stock path otherwise; off never takes it.
+    if (gpu && gpu->weight_format() == MOE_FMT_IQ8R && cfg.prequeue_auto) {
+        const bool qualifies = helper_count == 1 && cfg.power_save && !cfg.queue_warm && !cfg.combine &&
+                               !cfg.policy.enabled && !cfg.force_enabled && !cfg.epoch_cycle_s;
+        if (!qualifies) {
+            std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue not used (needs static placement and dedicated small lanes)\n");
+        } else if (!gpu->prepare_prequeue(map, lanes_served)) {
+            std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue refused on a qualifying helper\n");
             raise_fault(h);
             return 1;
+        } else {
+            std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue on\n");
         }
     }
 #endif
