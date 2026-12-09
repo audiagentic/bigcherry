@@ -29,3 +29,19 @@ Not measured here: whether the 27B decode step moves (about 0.1 ms of a pass), a
 
 Limits of the tool: kbench replays the recorded fixture only, so an op or geometry with no recorded case is reported unproven, never passed;
 identity means verdict ok on both sides and equal rel_l2 (the correctness run, since `kbench_ab.py run` is timing-only).
+
+## Follow-up: rad0108 narrows the scalar bound to the spilling variants
+
+Per-variant records (reference = lane build before rad0107, 248 gdn recurrent update variants): spills occur only where the norm and
+the conv are both fused (NORM != 0, CV != 0, anchor form): 1256 -> 892 with rad0107. The variants without both never spill; there
+rad0107 changed registers only. rad0108 (`rad0108_gdn_update_scalar_bound_fused_norm`) keeps the scalar bound for the spilling variants and the 2.7.0
+vector bound elsewhere.
+
+| build | vector spills (sum) | VGPRs (sum) | `_bc` row, candidate / reference at q_len 1, 2, 4, 8, 16 | output |
+|---|---|---|---|---|
+| rad0107 | 892 | 59,836 | 1.14, 1.18, 1.26, 1.11, 1.04 (repeat: 1.25, 1.17, 1.26, 1.11, 1.07) | identical |
+| rad0108 (norm only) | 892 | 59,684 | 1.14, 1.16, 1.23, 1.10, 1.06 | identical |
+| rad0108 (norm and conv) | 892 | 59,680 | 1.05, 1.04, 0.99, 0.94, 1.01 | identical |
+
+The first narrowing (norm only) removed the VGPR growth but not the slowdown, so the cost sat in the non-spilling norm variants without the conv; gating on both
+removes it. The spilling variants are unchanged against rad0107 (spill sum identical). The control op `gdn_chunk_scan`: 0.98 .. 1.03.
