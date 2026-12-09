@@ -264,6 +264,9 @@ jobs:
             radiance-ccache-${{ needs.probe.outputs.pin }}-
             radiance-ccache-
       - name: Build the stage in the ROCm image
+        # measured 2026-12-09 pin bump: engine and libr3d-bc about 27 minutes, libr2 17, the rest 11 or less; a hung compile
+        # fails here, not at the 120 minute job limit. A forced cold run keeps the job limit.
+        timeout-minutes: ${{ inputs.cold && 120 || ((matrix.stage == 'engine' || matrix.stage == 'component:libr3d-bc') && 40 || (matrix.stage == 'component:libr2,libr2d-bc' && 30 || 20)) }}
         env:
           BC_LANE_STAGE: ${{ matrix.stage }}
         run: |
@@ -335,15 +338,26 @@ jobs:
       # Release builds use the cache too: a cold-built 2020.17.0 overlay and the cache-assisted 2020.13.0 library carry identical
       # resource records for the 1,015 IQR kernels they share (0 differ), so the cache cannot change generated code (BU03).
       - name: Restore ccache
+        id: restored_ccache
         uses: actions/cache/restore@v4
         with:
           path: work/.ccache
           key: radiance-ccache-${{ needs.probe.outputs.pin }}-${{ github.run_id }}
-          # this pin's cache first (the pull request's own, then main's), then any newest one
+          # this pin's cache only (the pull request's own, then main's). GitHub searches the pull request's scope before
+          # main's, so any wider fallback would restore an older pin's pull request cache ahead of this pin's main cache.
           restore-keys: |
             radiance-ccache-${{ needs.probe.outputs.pin }}-pr${{ github.event.pull_request.number }}-
             radiance-ccache-${{ needs.probe.outputs.pin }}-
-            radiance-ccache-
+      - name: Refuse a cold single-runner build
+        if: needs.probe.outputs.fan_out != 'true'
+        env:
+          MATCHED: ${{ steps.restored_ccache.outputs.cache-matched-key }}
+          PIN: ${{ needs.probe.outputs.pin }}
+        run: |
+          case "$MATCHED" in
+            "radiance-ccache-${PIN}-"*) ;;
+            *) echo "::error::this pin's cache is gone since the probe; rerun so the stages fan out"; exit 1 ;;
+          esac
 
       - name: Fetch the stages' compiler cache
         if: needs.probe.outputs.fan_out == 'true'
@@ -361,6 +375,8 @@ jobs:
           du -sh work/.ccache
 
       - name: Build in the ROCm image
+        # a warm final build takes about 9 minutes, a PR that invalidates part of the cache more; 60 bounds a hang well under the 150 job limit
+        timeout-minutes: ${{ inputs.cold && 150 || 60 }}
         env:
           BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
           CI_COMPILE_JOBS: ${{ inputs.compile_jobs || 'default' }}
@@ -449,7 +465,7 @@ jobs:
       # Only main writes the shared caches (one entry per main build, found by the restore-keys prefix above); a PR
       # run restores them and never adds its own copy, which is what filled the repository's cache budget.
       - name: Save ccache (main only)
-        if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: success() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/cache/save@v4
         with:
           path: work/.ccache
