@@ -313,7 +313,9 @@ class CollectiveRows(unittest.TestCase):
             used = len(re.findall(r"s_wait_storecnt\b", text))
             sites += used
             self.assertEqual(used, text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), f.name)
-            self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [], f.name)
+            # a gfx12 branch under its own #if has its gfx11 form beside it (r4d_chain.h, 2.7.0): never compiled for gfx11
+            ungated = re.sub(r"^#if defined\(__GFX12__\)\n.*?(?=^#(?:elif|else|endif))", "", text, flags=re.S | re.M)
+            self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", ungated), [], f.name)
         self.assertGreater(sites, 0)
 
 
