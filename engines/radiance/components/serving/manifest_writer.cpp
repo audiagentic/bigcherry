@@ -1,4 +1,5 @@
 #include "manifest_writer.h"
+#include "expert_split.h"
 #include "admission.h"
 #include "v2/p1_live_room.h"
 #include "data_files.h"
@@ -533,7 +534,13 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
     // The expert container is read only to place experts on helpers. An engine-only configuration places none, so a dense
     // model (no routed experts, which Container::open refuses) is a valid engine-only model.
     bc::experts::Container container;
-    if (!engine_only && !container.open(model.c_str())) fail("cannot open the model container " + model);
+    const bool split_stated = values.contains("tuning") && values.at("tuning").contains("expert_split");
+    if ((!engine_only || split_stated) && !container.open(model.c_str())) fail("cannot open the model container " + model);
+    if (split_stated) {   // an explicit whole-expert split is checked against the container here, not after the engine loads
+        const std::string list = values.at("tuning").at("expert_split");
+        const std::string why = bc::serving::expert_split_refusal(list, values.at("engine").at("tp"), container.experts);
+        if (!why.empty()) fail("expert-split: " + why);
+    }
     if (engine_only && (!in.live_policy.is_null() || (!in.experiment.is_null() && in.experiment.contains("shape"))))
         fail("an engine-only configuration has no helpers: no live placement policy or helper shape applies");
     Json live_policy = in.live_policy;
