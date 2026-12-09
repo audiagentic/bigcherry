@@ -23,6 +23,18 @@ Histogram, shadow and mask-only runs force mailbox nodes in every layer, because
 
 ## Detailed Solution & Technical Design
 
+Findings (2026-12-09, Radiance 2.7.0 tree and moe-remote).
+1. Where heat is counted: mailbox_publish_kernel (moe_mailbox_ops.hip) adds each step's routes to an LDS histogram and then to the pinned host histogram, before helper-owned routes are masked. It exists only in layers that declare the mailbox ops. The hook turns the pruning off whenever settings.histogram_file is set (moe_remote_hook.cpp, open_mailbox), and the launcher sets that file for every helper layout with a heat file (handoff.histogram defaults on; "off" disables it), so today a run that records heat can never prune, and a pruned run cannot feed the live policy.
+2. Who owns the node declaration: the MoE block (arch/common/bc_moe_remote_block.h, upstream tree) declares publish/add/inject when the plugin's layer_needed answers yes. A pruned layer therefore runs the plain MoeQ path and the plugin sees nothing of it. A collector at the router output on a pruned layer needs the block to declare one small counting op there, which is an ABI extension (a second per-layer callback, for example layer_observed) plus an engine patch, not a plugin-only change. That is the part to settle with upstream first (an extension point, not a local patch), per the slim-patch rule.
+3. Counting op: reads the layer's top-k id buffer after the router (before the sort that the publish op rewrites), adds one count per routed expert to a device histogram indexed by model-global expert id, one launch per layer, no publish, no ticket, no helper wait.
+
+Design.
+- Coverage: count every routed MoE layer, including local-only ones. One policy for TP ranks (rank 0 of a replicated layer counts; replicas do not), for speculative rows (count the rows that were verified, not the drafted-and-rejected branches, as the publish path does today) and for prefill versus decode (both counted, as today).
+- Export: accumulate on the device, publish at a completed-step boundary through heat_publication.h with the existing file format, period and counter-reset detection (worker_heat_source.h, worker_credited_heat_source.h). The format does not change.
+- Live policy input: the live policy reads HistogramFileSource and today only sees passes admitted by the remote row policy. Full-router coverage changes its input, so validation compares placement decisions as well as counts.
+- Gate removal: drop the telemetry term from the pruning decision only after the collector matches the publish-path counts on a recorded trace. Shadow and mask-only keep their own gates. The launcher coupling (a heat file implies a histogram file) is replaced by a typed setting: the histogram is on when live placement or heat recording is asked for, not because a heat seed is present.
+
+Interim, no code: a layout that does not need live heat can set x-bigcherry.handoff.histogram: "off" and prune (with RHP23 for any helper count).
 
 
 ## Code Samples & Guidance
@@ -35,7 +47,7 @@ Histogram, shadow and mask-only runs force mailbox nodes in every layer, because
 
 ## Validation
 
-Card-free test comparing counts with a recorded routing trace; one hardware ABBA of histogram on and off on the Qwen4 helper setup.
+Card-free test comparing counts with a recorded routing trace; one hardware ABBA of histogram on and off on the Qwen4 helper setup. Gates are chosen token IDs and chosen-token logprobs only: the top-20 tail is not bit-stable across launches, even on one build (2026-12-09 canary: two base launches differ by up to 2.5 nats at logprob -15, chosen token at most 0.06).
 
 ## Effort & Risk
 
