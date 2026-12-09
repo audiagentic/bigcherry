@@ -1206,15 +1206,6 @@ PATCHES = (
                 rationale="engine_priv.h is the bring-up's unique first include line.",
             ),
             Edit(
-                id="bc-remote-publish-placeholder",
-                anchor=r"^[ \t]*if \(\(w\.tier == Tier::Mapped && \(!direct \|\| !e\)\) \|\|$",
-                mode="insert_before",
-                text="            if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), r->program.ctx.rank, cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;\n",
-                guard=r"if \(bc_moe_remote_publish_placeholder\(bc_moe_remote_lookup\(rad_build_slot\(&r->program\.ctx\)\), r->program\.ctx\.rank, cfg_\.max_tok, w, e, \*file_, r->mover, \(rad_weight\)i\)\) continue;",
-                expect_matches=1,
-                rationale="The single tier / stored-form check in the weight publish loop; a helper-owned placeholder is published before it, since nothing reads its bytes and its relayouted form would fail the check.",
-            ),
-            Edit(
                 id="bc-remote-open-generation",
                 anchor=r"^        reg_->set_tp_group\(base\);\n    \}$",
                 text=(
@@ -1344,6 +1335,62 @@ PATCHES = (
         ),
     ),
     FilePatch(
+        path="core/engine_load.cpp",
+        description="Publish helper-owned expert units as never-read placeholders instead of loading them.",
+        edits=(
+            Edit(
+                id="include-bc-moe-remote-place-load",
+                anchor=r'^#include "engine_priv\.h"$',
+                text='\n#include "place/bc_moe_remote_place.h"',
+                guard=r'^#include "place/bc_moe_remote_place\.h"$',
+                expect_matches=1,
+                rationale="engine_priv.h is the weight loader's unique first include line.",
+            ),
+            Edit(
+                id="bc-remote-publish-placeholder",
+                anchor=r"^[ \t]*if \(\(w\.tier == Tier::Mapped && \(!direct \|\| !e\)\) \|\|$",
+                mode="insert_before",
+                text="            if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), r->program.ctx.rank, cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;\n",
+                guard=r"if \(bc_moe_remote_publish_placeholder\(bc_moe_remote_lookup\(rad_build_slot\(&r->program\.ctx\)\), r->program\.ctx\.rank, cfg_\.max_tok, w, e, \*file_, r->mover, \(rad_weight\)i\)\) continue;",
+                expect_matches=1,
+                rationale="The single tier / stored-form check in the weight publish loop; a helper-owned placeholder is published before it, since nothing reads its bytes and its relayouted form would fail the check.",
+            ),
+        ),
+    ),
+    FilePatch(
+        path="core/engine_server.cpp",
+        description="Prove the remote-MoE terminal state before the server and the ranks are torn down.",
+        edits=(
+            Edit(
+                id="bc-remote-finish-before-server-destruction",
+                anchor=r"^    srv\.retire\(\);\n    if \(live\) live->stop\(\);\n    const int st = loop_status_\.load\(std::memory_order_acquire\);$",
+                mode="insert_before",
+                text="""    if (!gen_ && loop_status_.load(std::memory_order_acquire) >= 0 &&
+        bc_remote_admission_.finish()) {
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::milliseconds(bc_remote_admission_.stop_budget_ms());
+        if (!bc_remote_admission_.wait_stepper_finished(deadline)) {
+            bc_remote_admission_.fault();
+            fatal("model %s: remote MoE stepper did not finish within its shutdown deadline",
+                  cfg_.served_model_name.c_str());
+        }
+        const int stepper_status = loop_status_.load(std::memory_order_acquire);
+        if (stepper_status < 0) return stepper_status;
+        const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - std::chrono::steady_clock::now()).count();
+        if (bc_remote_admission_.wait_finished(std::max<int64_t>(0, remaining)) < 0)
+            return fail_loop(RAD_E_STATE);
+        bc_remote_admission_.engine_idle();
+    }
+""",
+                guard=r"bc_remote_admission_\.wait_finished\(std::max<int64_t>",
+                applies_if=r"front_->detach\(cfg_\.served_model_name",
+                expect_matches=1,
+                rationale="Use the bound parents' existing terminal proof before server and rank teardown.",
+            ),
+        ),
+    ),
+    FilePatch(
         path="core/engine.cpp",
         description="Thin scheduler admission, terminal completion and burst hooks.",
         edits=(
@@ -1441,46 +1488,19 @@ PATCHES = (
                 rationale="Let the live Server frame wait for the stepper before rank teardown.",
             ),
             Edit(
-                id="bc-remote-finish-before-server-destruction",
-                anchor=r"^    srv\.retire\(\);\n    if \(live\) live->stop\(\);\n    const int st = loop_status_\.load\(std::memory_order_acquire\);$",
-                mode="insert_before",
-                text="""    if (!gen_ && loop_status_.load(std::memory_order_acquire) >= 0 &&
-        bc_remote_admission_.finish()) {
-        const auto deadline = std::chrono::steady_clock::now() +
-                              std::chrono::milliseconds(bc_remote_admission_.stop_budget_ms());
-        if (!bc_remote_admission_.wait_stepper_finished(deadline)) {
-            bc_remote_admission_.fault();
-            fatal("model %s: remote MoE stepper did not finish within its shutdown deadline",
-                  cfg_.served_model_name.c_str());
-        }
-        const int stepper_status = loop_status_.load(std::memory_order_acquire);
-        if (stepper_status < 0) return stepper_status;
-        const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
-            deadline - std::chrono::steady_clock::now()).count();
-        if (bc_remote_admission_.wait_finished(std::max<int64_t>(0, remaining)) < 0)
-            return fail_loop(RAD_E_STATE);
-        bc_remote_admission_.engine_idle();
-    }
-""",
-                guard=r"bc_remote_admission_\.wait_finished\(std::max<int64_t>",
-                applies_if=r"front_->detach\(cfg_\.served_model_name",
-                expect_matches=1,
-                rationale="Use the bound parents' existing terminal proof before server and rank teardown.",
-            ),
-            Edit(
                 id="bc-remote-after-server-interrupt",
-                anchor=r"^    stopping_\.store\(true, std::memory_order_release\);\n(?:    wake_hold\(\);\n)?    barrier_->abort\(\);$",
+                anchor=r"^    stopping_\.store\(true, std::memory_order_release\);\n    wake_hold\(\);\n    if \(!gen_\) sched_\.wake\(\);$",
                 mode="insert_before",
                 text="    if (!bc_remote_admission_.clean()) bc_remote_admission_.fault();\n",
-                guard=r"if \(!bc_remote_admission_\.clean\(\)\) bc_remote_admission_\.fault\(\);\n    stopping_\.store\(true, std::memory_order_release\);\n(?:    wake_hold\(\);\n)?    barrier_->abort\(\);",
+                guard=r"if \(!bc_remote_admission_\.clean\(\)\) bc_remote_admission_\.fault\(\);\n    stopping_\.store\(true, std::memory_order_release\);\n    wake_hold\(\);",
                 expect_matches=1,
                 rationale="A clean stop (every bound ticket proven by wait_finished) never interrupts the ledger; anything else is a fault stop and wakes every remaining wait.",
             ),
             Edit(
                 id="bc-remote-close-generation",
-                anchor=r"^    ranks_\.clear\(\);$",
+                anchor=r"^        ranks_\.clear\(\);$",
                 mode="insert_after",
-                text="\n    bc_remote_admission_.close();",
+                text="\n        bc_remote_admission_.close();",
                 guard=r"bc_remote_admission_\.close\(\);",
                 expect_matches=1,
                 rationale="The ranks (and every consumer of the generation) are gone here and the plugin library is still loaded: the one place the generation can close.",
