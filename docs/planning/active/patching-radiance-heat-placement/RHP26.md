@@ -61,6 +61,8 @@ Depends on RHP23 (envelope), RHP24 (heat without full graph), RHP25 (per-node co
 
 Step 1 (card-free, 2026-12-10): layer_tier_table.py and docs/evidence/2026-12-10-rhp26-layer-tier-table. Qwen4 layers are uniform in bytes and heat mass; heat-only placement leaves remote work in all 40 layers (iq4r 1.94 % remote heat, iq8r 10.89 %); making 18 whole layers local at the iq4r budget cuts the layers with remote work to 22 at 39 % remote heat. The cost model (step 2) prices that trade.
 
+Step 2 (card-free table plus one plan measure, 2026-12-10): docs/evidence/2026-12-10-rhp26-frontier-price. iq8r's own planner answer gives a 15.23 GiB experts plane (iq4r 7.62), so step 1's iq8r row was wrong: at its own budget iq8r holds 19/40 layers whole and heat-only leaves 1.36 % remote heat (iq4r 1.94 %). Each whole layer saves 45 us a pass; the first 8 cost 2-3 points of remote heat (iq8r 2.2, iq4r 3.2), past 16 it grows 4-10 points a layer. Context does not change at a fixed experts plane.
+
 ## Change Log
 
 - 2026-12-09T09:48:40.108487+00:00 (created-by): Created by bigcherry-1

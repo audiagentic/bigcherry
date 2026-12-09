@@ -35,5 +35,5 @@ Findings:
   cheap (about 0.26 points of remote heat each up to 8), then steep. The planner has to price that against the helper
   latency per remote-routed token. This is the table step 2 (cost model) consumes.
 
-Caveats: the budget is the one manifest's (iq4r, 2 cards); the iq8r row uses it for comparison, not as iq8r's own planner
-answer. The heat is one recorded run, not a served mix. KV context shown is the plane the planner resolved, not a trade yet.
+Caveats: the budget is the one manifest's (iq4r, 2 cards); the iq8r row above uses it for comparison, not as iq8r's own planner
+answer (step 2 corrects this: `docs/evidence/2026-12-10-rhp26-frontier-price`). The heat is one recorded run, not a served mix. KV context shown is the plane the planner resolved, not a trade yet.

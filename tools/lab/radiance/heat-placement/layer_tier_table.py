@@ -14,6 +14,12 @@ For an MoE model this prints, with no card and no literal sizes:
 Inputs are `rad-info -v` listings (run here from a release's rad-info), a heat snapshot and a native manifest JSON.
 
   layer_tier_table.py --rad-info BIN --tier NAME=PATH [--tier NAME=PATH ...] --heat H --manifest M.json [--json]
+                      [--tier-manifest NAME=M.json ...] [--idle-us US]
+
+Step 2 prices the frontier: each fully local layer stops costing its mailbox graph nodes (`--idle-us` per layer per pass, the
+RHP25 idle-layer measurement) against the remote heat it gives up, and each tier is judged against its own planner answer
+(`--tier-manifest`; a tier without one uses `--manifest`). The context equivalent of a layer is the KV tokens its expert bytes
+would hold if the planner could trade expert bytes for KV bytes one for one (an upper bound: the planes are sized together).
 """
 from __future__ import annotations
 
@@ -112,7 +118,8 @@ def heat_only_placement(layer_bytes: dict[int, dict[int, int]], heat: list[list[
             "layers_with_remote": len(layers_remote), "layers": len(layer_bytes)}
 
 
-def pruned_frontier(layer_bytes: dict[int, dict[int, int]], heat: list[list[int]], budget: int) -> list[dict]:
+def pruned_frontier(layer_bytes: dict[int, dict[int, int]], heat: list[list[int]], budget: int,
+                    idle_us: float = 0.0, kv_bytes_per_token: int = 0) -> list[dict]:
     """For p = 0.. fully local layers (highest heat mass first), the rest of the budget placed heat-only over the other
     layers: remote heat fraction and layers that still hold remote work. Layers that are local whole cost no mailbox
     nodes; this is the trade the layer-aware planner has to price."""
@@ -129,11 +136,23 @@ def pruned_frontier(layer_bytes: dict[int, dict[int, int]], heat: list[list[int]
         h = heat_only_placement(rest, heat, budget - used) if rest else {"remote_heat_fraction": 0.0, "layers_with_remote": 0}
         rest_mass = sum(sum(heat[l]) for l in rest)
         rows.append({"pruned_layers": p, "remote_heat_fraction": h["remote_heat_fraction"] * rest_mass / total if total else 0.0,
-                     "layers_with_remote": h["layers_with_remote"]})
+                     "layers_with_remote": h["layers_with_remote"], "pruned_bytes": used})
+    base = rows[0] if rows else None
+    for i, r in enumerate(rows):
+        prev = rows[i - 1] if i else None
+        r["layers_saved"] = base["layers_with_remote"] - r["layers_with_remote"]
+        r["saved_us_per_pass"] = r["layers_saved"] * idle_us
+        r["extra_remote_heat"] = r["remote_heat_fraction"] - base["remote_heat_fraction"]
+        r["context_equiv_tokens"] = r["pruned_bytes"] // kv_bytes_per_token if kv_bytes_per_token else 0
+        # what this one more fully local layer buys and costs
+        r["step_us_saved"] = r["saved_us_per_pass"] - prev["saved_us_per_pass"] if prev else 0.0
+        r["step_tokens_equiv"] = r["context_equiv_tokens"] - prev["context_equiv_tokens"] if prev else 0
+        r["step_extra_remote_heat"] = r["remote_heat_fraction"] - prev["remote_heat_fraction"] if prev else 0.0
     return rows
 
 
-def tier_report(layer_bytes: dict[int, dict[int, int]], heat: list[list[int]], budget: int) -> dict:
+def tier_report(layer_bytes: dict[int, dict[int, int]], heat: list[list[int]], budget: int,
+                idle_us: float = 0.0, kv_bytes_per_token: int = 0) -> dict:
     totals = {layer: sum(per.values()) for layer, per in layer_bytes.items()}
     used, full = 0, 0
     for b in sorted(totals.values()):
@@ -143,7 +162,7 @@ def tier_report(layer_bytes: dict[int, dict[int, int]], heat: list[list[int]], b
         full += 1
     return {"layer_bytes": totals, "total_bytes": sum(totals.values()), "layers_fully_local_at_budget": full,
             "heat_only": heat_only_placement(layer_bytes, heat, budget),
-            "frontier": pruned_frontier(layer_bytes, heat, budget)}
+            "frontier": pruned_frontier(layer_bytes, heat, budget, idle_us, kv_bytes_per_token)}
 
 
 def run_rad_info(binary: str, rad: str) -> str:
@@ -154,8 +173,14 @@ def run_rad_info(binary: str, rad: str) -> str:
     return p.stdout
 
 
-def build(tiers: dict[str, str], heat_path: Path, manifest: Path, rad_info: str | None, listings: dict[str, str] | None = None) -> dict:
+def build(tiers: dict[str, str], heat_path: Path, manifest: Path, rad_info: str | None, listings: dict[str, str] | None = None,
+          tier_manifests: dict[str, Path] | None = None, idle_us: float = 45.0) -> dict:
     budget = budget_from_manifest(manifest)
+    tier_manifests = tier_manifests or {}
+    for name in tier_manifests:
+        if name not in tiers:
+            raise TableError(f"--tier-manifest {name}: no such tier")
+    budgets = {n: budget_from_manifest(tier_manifests[n]) if n in tier_manifests else budget for n in tiers}
     parsed = {}
     for name, rad in tiers.items():
         text = listings[name] if listings else run_rad_info(rad_info, rad)
@@ -171,7 +196,12 @@ def build(tiers: dict[str, str], heat_path: Path, manifest: Path, rad_info: str 
     report = {"budget": budget, "experts_per_layer": n_experts, "layers": len(layers),
               "heat_mass_by_layer": mass,
               "max_context_tokens": budget["kv_plane_bytes"] // budget["kv_bytes_per_token"],
-              "tiers": {n: tier_report(p, heat, budget["experts_plane_bytes"]) for n, p in parsed.items()}}
+              "idle_us_per_layer_pass": idle_us,
+              "tiers": {n: tier_report(p, heat, budgets[n]["experts_plane_bytes"], idle_us, budgets[n]["kv_bytes_per_token"])
+                        for n, p in parsed.items()}}
+    for n in parsed:
+        report["tiers"][n]["budget"] = budgets[n]
+        report["tiers"][n]["max_context_tokens"] = budgets[n]["kv_plane_bytes"] // budgets[n]["kv_bytes_per_token"]
     return report
 
 
@@ -187,10 +217,14 @@ def render(report: dict) -> str:
                    f"{h['local_experts']} experts local ({h['local_bytes'] / 2**30:.2f} GiB), remote heat "
                    f"{h['remote_heat_fraction'] * 100:.2f}%, layers with remote work {h['layers_with_remote']}/{h['layers']}")
     for name, t in report["tiers"].items():
-        out.append(f"frontier {name} (fully local layers: remote heat %, layers with remote work):")
+        tb = t["budget"]
+        out.append(f"frontier {name}: budget experts {tb['experts_plane_bytes'] / 2**30:.2f} GiB, KV {tb['kv_plane_bytes'] / 2**30:.2f} GiB "
+                   f"({tb['kv_bytes_per_token']} B/token, {t['max_context_tokens']} tokens), idle {report['idle_us_per_layer_pass']:g} us/layer/pass")
+        out.append("  local layers  remote heat  extra   layers w/ remote  saved us/pass  tokens-equiv of local bytes")
         step = max(1, len(t["frontier"]) // 8)
         for r in t["frontier"][::step] + ([t["frontier"][-1]] if (len(t["frontier"]) - 1) % step else []):
-            out.append(f"  {r['pruned_layers']:>3}: {r['remote_heat_fraction'] * 100:6.2f}%  {r['layers_with_remote']:>3}")
+            out.append(f"  {r['pruned_layers']:>11}  {r['remote_heat_fraction'] * 100:9.2f}%  {r['extra_remote_heat'] * 100:+5.2f}%  "
+                       f"{r['layers_with_remote']:>16}  {r['saved_us_per_pass']:>13.0f}  {r['context_equiv_tokens']:>12}")
     out.append("layer " + " ".join(f"{n:>12}" for n in report["tiers"]) + "   heat share")
     total = sum(report["heat_mass_by_layer"].values()) or 1
     for layer in sorted(report["heat_mass_by_layer"]):
@@ -205,11 +239,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tier", action="append", required=True, metavar="NAME=PATH")
     ap.add_argument("--heat", required=True, type=Path, help="raw uint32[128][experts] heat snapshot")
     ap.add_argument("--manifest", required=True, type=Path, help="a native manifest JSON carrying the planner's resolved budget")
+    ap.add_argument("--tier-manifest", action="append", default=[], metavar="NAME=M.json",
+                    help="the planner answer of one tier, when it differs from --manifest")
+    ap.add_argument("--idle-us", type=float, default=45.0, help="idle-layer cost per layer per pass (RHP25 measured 45)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     try:
         tiers = dict(t.split("=", 1) for t in args.tier)
-        report = build(tiers, args.heat, args.manifest, args.rad_info)
+        tm = {k: Path(v) for k, v in (t.split("=", 1) for t in args.tier_manifest)}
+        report = build(tiers, args.heat, args.manifest, args.rad_info, tier_manifests=tm, idle_us=args.idle_us)
     except (TableError, ValueError) as exc:
         print(f"layer_tier_table: {exc}", file=sys.stderr)
         return 2
