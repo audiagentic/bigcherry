@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.56.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.55.0...bc-platform-2.56.0) (2026-12-09)
+
+
+### New and changed
+
+* **radiance:** route observer extension point as an experiment (rad0106, RHP24) ([#2547](https://github.com/audiagentic/bigcherry/issues/2547)) ([073b7ca](https://github.com/audiagentic/bigcherry/commit/073b7ca63c97a45d0e1a0b48c48208a528a4a92b))
+
 ## [2.55.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.54.3...bc-platform-2.55.0) (2026-12-09)
 
 
