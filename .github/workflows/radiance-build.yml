@@ -430,7 +430,6 @@ jobs:
             # How much of the restored cache this build used: ccache refreshes the modification time of every entry it
             # hits or writes, so the bytes of the files newer than this marker are the touched working set.
             touch /src/work/.ccache-start-marker
-            ccache_start=$(date +%s)
             ccache_touched() { find "$CCACHE_DIR" -type f -newer /src/work/.ccache-start-marker -printf "%s\n" | awk "{s+=\$1} END {print s+0}"; }
             trap "ccache -s; echo ccache-touched-bytes=\$(ccache_touched); echo ccache-total-bytes=\$(du -sb \$CCACHE_DIR | cut -f1)" EXIT
             if [ -d work/upstream/radiance.git ]; then
@@ -468,13 +467,13 @@ jobs:
               --output /tmp/host-scheduler --jobs "$(nproc)" || { tail -n 60 /tmp/host-scheduler/*.log; exit 1; }
             # Fingerprint the successful build inside the CI compiler image.
             python3 tools/lab/radiance/ci_ccache.py fingerprint --output work/ci-ccache-artifact/compiler.json
-            # The cache keeps exactly what this build touched (hit or wrote) and nothing else. The ccache cleanup command is not
-            # used: it trims each small hash directory to a share of the limit, so it also removes entries this build just
-            # used (a limit of twice the touched bytes still dropped about a quarter of them), so the same ~135 compiles
-            # missed on every run. Leftover temporary files (a fifth of the saved cache) are dropped too.
+            # The saved cache is the restored one plus what this build wrote: entries it did not touch stay. Keeping only
+            # the touched set made the cache of every build the subset that build compiled, and the next build restores the
+            # newest cache, so a small build (a workflow-only change compiles little) erased the libr3d-bc entries and
+            # the next release recompiled them (46 minutes with 96 percent hits by count, all misses the slowest units).
+            # The cache is keyed by pin, so it is dropped with the pin. Leftover temporary files are removed.
             # Only a successful build gets here, so a failed one never shrinks the cache. Main saves the result.
             if [ "$CI_FORCE_COLD" != "true" ]; then
-              find "$CCACHE_DIR" -type f ! -newermt "@$ccache_start" -delete
               rm -rf "$CCACHE_DIR/tmp"
             fi
             ccache --max-size 0
