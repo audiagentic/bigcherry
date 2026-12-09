@@ -59,6 +59,8 @@ The planner reports maximum context and session count for every layout and can s
 
 Depends on RHP23 (envelope), RHP24 (heat without full graph), RHP25 (per-node cost). The 27B is dense and not affected. First step is a card-free table of how many Qwen4 layers each precision choice could make fully local.
 
+Step 1 (card-free, 2026-12-10): layer_tier_table.py and docs/evidence/2026-12-10-rhp26-layer-tier-table. Qwen4 layers are uniform in bytes and heat mass; heat-only placement leaves remote work in all 40 layers (iq4r 1.94 % remote heat, iq8r 10.89 %); making 18 whole layers local at the iq4r budget cuts the layers with remote work to 22 at 39 % remote heat. The cost model (step 2) prices that trade.
+
 ## Change Log
 
 - 2026-12-09T09:48:40.108487+00:00 (created-by): Created by bigcherry-1
