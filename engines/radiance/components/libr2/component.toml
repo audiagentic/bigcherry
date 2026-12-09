@@ -7,7 +7,7 @@ name = "libr2"
 engine = "radiance"
 targets = ["gfx1030"]
 # the rewrite rules and units.txt are written against this revision's libr4d and refuse any other.
-built-against = "d6be929d0909c6ef37e20951bf8b53e0c6a8d6b4"
+built-against = "ac71a0538be072024d22ee0847165c34c3335b47"
 outputs = ["kernels/libr2.so", "kernels/libr2_generic.so"]
 
 # How the build lane builds it: CMake against the engine installed from the lane's own build (CMAKE_PREFIX_PATH) and the lane's
