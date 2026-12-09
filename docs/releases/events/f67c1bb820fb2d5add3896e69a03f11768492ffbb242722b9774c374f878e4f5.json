@@ -1,0 +1,11 @@
+{
+  "change-class": "performance",
+  "event-id": "chg_20261209_123500_one-dispatch-prepares-the-fused-gather-in_4412",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The remote-MoE fused-gather inject op prepares in one block and one dispatch (wait, route mark, injection counter) instead of four dispatches and a memset; outputs unchanged.",
+  "timestamp-utc": "2026-12-09T12:35:00.000000Z",
+  "user-summary-candidate": "Remote-expert layers on tensor-parallel engines spend fewer GPU launches per layer."
+}
