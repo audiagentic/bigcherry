@@ -1,0 +1,460 @@
+{
+  "A": "num-speculative-tokens=3",
+  "B": "num-speculative-tokens=7, draft-short-from=2, 4-row short block from 2 decoding streams",
+  "model": "qwen27b-tp3-long-q8",
+  "new_tokens_requested_per_stream": 160,
+  "ports_in_temporary_window": true,
+  "release": "bc-radiance-2060.8.2",
+  "repetitions_per_launch": 2,
+  "sequence": "A-B-B-A",
+  "stream_counts": {
+    "2": {
+      "arms": {
+        "A1": [
+          {
+            "accepted_per_step": 4.6122,
+            "decode_step_ms": 21.023,
+            "draft_accepted": 226.0,
+            "draft_proposed": 270.0,
+            "engine_decode_steps": 49.0,
+            "engine_decode_tok_s": 306.754,
+            "output_token_sha256": [
+              "1c85f11c65de361a9df299befb1f083f377416429390573603259468be9fe292",
+              "de2a9303b9a7c805fc847715b657b62d6da8376c0178dd465af7b79c9765eaef"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 4.0179,
+            "decode_step_ms": 20.915,
+            "draft_accepted": 225.0,
+            "draft_proposed": 291.0,
+            "engine_decode_steps": 56.0,
+            "engine_decode_tok_s": 274.918,
+            "output_token_sha256": [
+              "cb87d62c29dae576f2bbca5302d3370f5fcdb6d3951b8131a1e385aaee96dcbe",
+              "884350321bd9df53d955a3682c5137d07fc63a6cc28f4a245d9e1080ab84d522"
+            ],
+            "rep": 1
+          }
+        ],
+        "A2": [
+          {
+            "accepted_per_step": 4.7083,
+            "decode_step_ms": 21.031,
+            "draft_accepted": 226.0,
+            "draft_proposed": 270.0,
+            "engine_decode_steps": 48.0,
+            "engine_decode_tok_s": 313.023,
+            "output_token_sha256": [
+              "1c85f11c65de361a9df299befb1f083f377416429390573603259468be9fe292",
+              "de2a9303b9a7c805fc847715b657b62d6da8376c0178dd465af7b79c9765eaef"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 4.3019,
+            "decode_step_ms": 20.965,
+            "draft_accepted": 228.0,
+            "draft_proposed": 282.0,
+            "engine_decode_steps": 53.0,
+            "engine_decode_tok_s": 289.798,
+            "output_token_sha256": [
+              "cb87d62c29dae576f2bbca5302d3370f5fcdb6d3951b8131a1e385aaee96dcbe",
+              "99752738a7f882cfe5a9354b50050f7b0760ad7bc623cd78d86b1f4ccc5639cc"
+            ],
+            "rep": 1
+          }
+        ],
+        "B1": [
+          {
+            "accepted_per_step": 4.8125,
+            "decode_step_ms": 21.292,
+            "draft_accepted": 231.0,
+            "draft_proposed": 291.0,
+            "engine_decode_steps": 48.0,
+            "engine_decode_tok_s": 313.112,
+            "output_token_sha256": [
+              "1c85f11c65de361a9df299befb1f083f377416429390573603259468be9fe292",
+              "de2a9303b9a7c805fc847715b657b62d6da8376c0178dd465af7b79c9765eaef"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 4.2941,
+            "decode_step_ms": 21.465,
+            "draft_accepted": 219.0,
+            "draft_proposed": 319.0,
+            "engine_decode_steps": 51.0,
+            "engine_decode_tok_s": 284.999,
+            "output_token_sha256": [
+              "cb87d62c29dae576f2bbca5302d3370f5fcdb6d3951b8131a1e385aaee96dcbe",
+              "55eb5b4ca64b6c72a6bce17ab93731aed5da442ae33b1206553a118a52870db0"
+            ],
+            "rep": 1
+          }
+        ],
+        "B2": [
+          {
+            "accepted_per_step": 4.8125,
+            "decode_step_ms": 21.367,
+            "draft_accepted": 231.0,
+            "draft_proposed": 291.0,
+            "engine_decode_steps": 48.0,
+            "engine_decode_tok_s": 312.009,
+            "output_token_sha256": [
+              "1c85f11c65de361a9df299befb1f083f377416429390573603259468be9fe292",
+              "de2a9303b9a7c805fc847715b657b62d6da8376c0178dd465af7b79c9765eaef"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 4.3725,
+            "decode_step_ms": 21.476,
+            "draft_accepted": 223.0,
+            "draft_proposed": 324.0,
+            "engine_decode_steps": 51.0,
+            "engine_decode_tok_s": 291.244,
+            "output_token_sha256": [
+              "cb87d62c29dae576f2bbca5302d3370f5fcdb6d3951b8131a1e385aaee96dcbe",
+              "55eb5b4ca64b6c72a6bce17ab93731aed5da442ae33b1206553a118a52870db0"
+            ],
+            "rep": 1
+          }
+        ]
+      },
+      "summary": {
+        "A1_vs_B1_output_matches": "3/4",
+        "A_median_accepted_per_decode_step": 4.457,
+        "A_median_engine_tok_s": 298.276,
+        "A_median_step_ms": 20.994,
+        "B_median_accepted_per_decode_step": 4.5925,
+        "B_median_engine_tok_s": 301.6265,
+        "B_median_step_ms": 21.416,
+        "B_relative_percent": 1.123,
+        "B_self_output_matches": "4/4",
+        "baseline_self_output_matches": "3/4"
+      }
+    },
+    "4": {
+      "arms": {
+        "A1": [
+          {
+            "accepted_per_step": 7.7069,
+            "decode_step_ms": 25.186,
+            "draft_accepted": 447.0,
+            "draft_proposed": 636.0,
+            "engine_decode_steps": 58.0,
+            "engine_decode_tok_s": 451.12,
+            "output_token_sha256": [
+              "55d7dd578fadccc64bbbdd6105109a1796fbc8484aff5a0edfa4bfd9cdd6b3eb",
+              "969c66bd7096e5ee650b3ec97ca4df4b96729b48098f588d4660018cdaa52f41",
+              "d2b544bc5158c3ffd380efdfae8172688343c1ae8ab1e50d8f4d1090941d8d6b",
+              "fb4b30640c87e22881e16b5ff12515b7bb7d9db3dd39b202a5669af350529bdd"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 6.4776,
+            "decode_step_ms": 24.03,
+            "draft_accepted": 434.0,
+            "draft_proposed": 633.0,
+            "engine_decode_steps": 67.0,
+            "engine_decode_tok_s": 400.611,
+            "output_token_sha256": [
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "0c2d66414a6ce407beaf1d3c91bc889b1fc1f969f966ab3d2044833681461cb3",
+              "0787db812662a84bad1cc36933e216991658b0ee0f9d8acfdec18026ad47d054",
+              "4cdddc03aa634e39182039f06d33bcf335784bb8f86f64d7e83aeb726cb26015"
+            ],
+            "rep": 1
+          }
+        ],
+        "A2": [
+          {
+            "accepted_per_step": 7.5,
+            "decode_step_ms": 25.113,
+            "draft_accepted": 450.0,
+            "draft_proposed": 639.0,
+            "engine_decode_steps": 60.0,
+            "engine_decode_tok_s": 440.002,
+            "output_token_sha256": [
+              "55d7dd578fadccc64bbbdd6105109a1796fbc8484aff5a0edfa4bfd9cdd6b3eb",
+              "969c66bd7096e5ee650b3ec97ca4df4b96729b48098f588d4660018cdaa52f41",
+              "d2b544bc5158c3ffd380efdfae8172688343c1ae8ab1e50d8f4d1090941d8d6b",
+              "fb4b30640c87e22881e16b5ff12515b7bb7d9db3dd39b202a5669af350529bdd"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 6.4776,
+            "decode_step_ms": 24.017,
+            "draft_accepted": 434.0,
+            "draft_proposed": 633.0,
+            "engine_decode_steps": 67.0,
+            "engine_decode_tok_s": 400.833,
+            "output_token_sha256": [
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "0c2d66414a6ce407beaf1d3c91bc889b1fc1f969f966ab3d2044833681461cb3",
+              "0787db812662a84bad1cc36933e216991658b0ee0f9d8acfdec18026ad47d054",
+              "4cdddc03aa634e39182039f06d33bcf335784bb8f86f64d7e83aeb726cb26015"
+            ],
+            "rep": 1
+          }
+        ],
+        "B1": [
+          {
+            "accepted_per_step": 7.8621,
+            "decode_step_ms": 25.459,
+            "draft_accepted": 456.0,
+            "draft_proposed": 649.0,
+            "engine_decode_steps": 58.0,
+            "engine_decode_tok_s": 451.701,
+            "output_token_sha256": [
+              "55d7dd578fadccc64bbbdd6105109a1796fbc8484aff5a0edfa4bfd9cdd6b3eb",
+              "969c66bd7096e5ee650b3ec97ca4df4b96729b48098f588d4660018cdaa52f41",
+              "d2b544bc5158c3ffd380efdfae8172688343c1ae8ab1e50d8f4d1090941d8d6b",
+              "fb4b30640c87e22881e16b5ff12515b7bb7d9db3dd39b202a5669af350529bdd"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 6.5373,
+            "decode_step_ms": 24.511,
+            "draft_accepted": 438.0,
+            "draft_proposed": 693.0,
+            "engine_decode_steps": 67.0,
+            "engine_decode_tok_s": 395.192,
+            "output_token_sha256": [
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "0c2d66414a6ce407beaf1d3c91bc889b1fc1f969f966ab3d2044833681461cb3",
+              "0787db812662a84bad1cc36933e216991658b0ee0f9d8acfdec18026ad47d054",
+              "4cdddc03aa634e39182039f06d33bcf335784bb8f86f64d7e83aeb726cb26015"
+            ],
+            "rep": 1
+          }
+        ],
+        "B2": [
+          {
+            "accepted_per_step": 7.7069,
+            "decode_step_ms": 25.172,
+            "draft_accepted": 447.0,
+            "draft_proposed": 630.0,
+            "engine_decode_steps": 58.0,
+            "engine_decode_tok_s": 447.276,
+            "output_token_sha256": [
+              "55d7dd578fadccc64bbbdd6105109a1796fbc8484aff5a0edfa4bfd9cdd6b3eb",
+              "969c66bd7096e5ee650b3ec97ca4df4b96729b48098f588d4660018cdaa52f41",
+              "d2b544bc5158c3ffd380efdfae8172688343c1ae8ab1e50d8f4d1090941d8d6b",
+              "fb4b30640c87e22881e16b5ff12515b7bb7d9db3dd39b202a5669af350529bdd"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 6.6154,
+            "decode_step_ms": 24.618,
+            "draft_accepted": 430.0,
+            "draft_proposed": 679.0,
+            "engine_decode_steps": 65.0,
+            "engine_decode_tok_s": 399.34,
+            "output_token_sha256": [
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "0c2d66414a6ce407beaf1d3c91bc889b1fc1f969f966ab3d2044833681461cb3",
+              "0787db812662a84bad1cc36933e216991658b0ee0f9d8acfdec18026ad47d054",
+              "4cdddc03aa634e39182039f06d33bcf335784bb8f86f64d7e83aeb726cb26015"
+            ],
+            "rep": 1
+          }
+        ]
+      },
+      "summary": {
+        "A1_vs_B1_output_matches": "8/8",
+        "A_median_accepted_per_decode_step": 6.9888,
+        "A_median_engine_tok_s": 420.4175,
+        "A_median_step_ms": 24.5715,
+        "B_median_accepted_per_decode_step": 7.1612,
+        "B_median_engine_tok_s": 423.308,
+        "B_median_step_ms": 24.895,
+        "B_relative_percent": 0.688,
+        "B_self_output_matches": "8/8",
+        "baseline_self_output_matches": "8/8"
+      }
+    },
+    "8": {
+      "arms": {
+        "A1": [
+          {
+            "accepted_per_step": 12.0139,
+            "decode_step_ms": 32.294,
+            "draft_accepted": 865.0,
+            "draft_proposed": 1251.0,
+            "engine_decode_steps": 72.0,
+            "engine_decode_tok_s": 551.365,
+            "output_token_sha256": [
+              "e0a193ddb4daabd4554eedf041a32acda72ed3480fca487a8f180a542f31d351",
+              "957e677442533f8cf3c32175538d5f3b14925e9848156d656314fc5da7e79fde",
+              "1e92fc6ec0a36392ecf7c1da43b96598bb092861835ede275f2878c3c40c0210",
+              "10311dca46de6390504c2b464ce3b25b230ac7979efe858b86bd211de5bfb8fd",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "8085a062f1a812dbc8e1ff5ba53bbc966adbdc6ef46266bafbe4f8833070e2cc",
+              "481756179290a7645991e5fb83d51bae69cdf3d26d9d78b5a2fac15bb10d2f4c",
+              "846c4633ab314af43b0759b92ddbc2607aff7a54a49385f70e5bc96befc77715"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 12.9701,
+            "decode_step_ms": 33.115,
+            "draft_accepted": 869.0,
+            "draft_proposed": 1227.0,
+            "engine_decode_steps": 67.0,
+            "engine_decode_tok_s": 576.018,
+            "output_token_sha256": [
+              "03412ce9fcefb1b5486ed673b51a5c1a3a9372da77a4f0c061e08a192a5ee81d",
+              "5fef05232e56171f916b79408d661596badc03a02272ec0f96c6057648e6f5e2",
+              "64d9d50e3580a460e7ee3b0c6a22bda6a660ed168374a9b8af1ef3774be0fe88",
+              "2b6abce2b165b4b101c77a1326a94f916a9982b43c71258756c5423852af2257",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "2a05b80bfe734e7248fe96c7db19a0f83c6bcf9e504e89acd8ce24b7887d3804",
+              "78c2ff25f1262e1804059cf8e39ca85167e125c11b0fe2d072c449df5e022e0e",
+              "aad188c6f183e4d263d78a117428d55b59a74d93a831e849fdceaa807bc92cda"
+            ],
+            "rep": 1
+          }
+        ],
+        "A2": [
+          {
+            "accepted_per_step": 12.0278,
+            "decode_step_ms": 32.223,
+            "draft_accepted": 866.0,
+            "draft_proposed": 1251.0,
+            "engine_decode_steps": 72.0,
+            "engine_decode_tok_s": 552.998,
+            "output_token_sha256": [
+              "e0a193ddb4daabd4554eedf041a32acda72ed3480fca487a8f180a542f31d351",
+              "957e677442533f8cf3c32175538d5f3b14925e9848156d656314fc5da7e79fde",
+              "32c3d380b999cf1c117cc7ff5c36e6cd1dd0b724ce2886b2847a0285df41292f",
+              "10311dca46de6390504c2b464ce3b25b230ac7979efe858b86bd211de5bfb8fd",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "8085a062f1a812dbc8e1ff5ba53bbc966adbdc6ef46266bafbe4f8833070e2cc",
+              "481756179290a7645991e5fb83d51bae69cdf3d26d9d78b5a2fac15bb10d2f4c",
+              "846c4633ab314af43b0759b92ddbc2607aff7a54a49385f70e5bc96befc77715"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 12.8971,
+            "decode_step_ms": 32.686,
+            "draft_accepted": 877.0,
+            "draft_proposed": 1215.0,
+            "engine_decode_steps": 68.0,
+            "engine_decode_tok_s": 576.789,
+            "output_token_sha256": [
+              "03412ce9fcefb1b5486ed673b51a5c1a3a9372da77a4f0c061e08a192a5ee81d",
+              "de2a9303b9a7c805fc847715b657b62d6da8376c0178dd465af7b79c9765eaef",
+              "64d9d50e3580a460e7ee3b0c6a22bda6a660ed168374a9b8af1ef3774be0fe88",
+              "2b6abce2b165b4b101c77a1326a94f916a9982b43c71258756c5423852af2257",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "2a05b80bfe734e7248fe96c7db19a0f83c6bcf9e504e89acd8ce24b7887d3804",
+              "78c2ff25f1262e1804059cf8e39ca85167e125c11b0fe2d072c449df5e022e0e",
+              "aad188c6f183e4d263d78a117428d55b59a74d93a831e849fdceaa807bc92cda"
+            ],
+            "rep": 1
+          }
+        ],
+        "B1": [
+          {
+            "accepted_per_step": 12.3429,
+            "decode_step_ms": 32.899,
+            "draft_accepted": 864.0,
+            "draft_proposed": 1285.0,
+            "engine_decode_steps": 70.0,
+            "engine_decode_tok_s": 555.382,
+            "output_token_sha256": [
+              "e0a193ddb4daabd4554eedf041a32acda72ed3480fca487a8f180a542f31d351",
+              "957e677442533f8cf3c32175538d5f3b14925e9848156d656314fc5da7e79fde",
+              "32c3d380b999cf1c117cc7ff5c36e6cd1dd0b724ce2886b2847a0285df41292f",
+              "10311dca46de6390504c2b464ce3b25b230ac7979efe858b86bd211de5bfb8fd",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "8085a062f1a812dbc8e1ff5ba53bbc966adbdc6ef46266bafbe4f8833070e2cc",
+              "481756179290a7645991e5fb83d51bae69cdf3d26d9d78b5a2fac15bb10d2f4c",
+              "846c4633ab314af43b0759b92ddbc2607aff7a54a49385f70e5bc96befc77715"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 13.303,
+            "decode_step_ms": 33.417,
+            "draft_accepted": 878.0,
+            "draft_proposed": 1246.0,
+            "engine_decode_steps": 66.0,
+            "engine_decode_tok_s": 582.17,
+            "output_token_sha256": [
+              "03412ce9fcefb1b5486ed673b51a5c1a3a9372da77a4f0c061e08a192a5ee81d",
+              "0cb18cc2bbfc582f1f26f2861baf71fffbd245ffbe1d6f4b086646bd0f6976ea",
+              "64d9d50e3580a460e7ee3b0c6a22bda6a660ed168374a9b8af1ef3774be0fe88",
+              "2b6abce2b165b4b101c77a1326a94f916a9982b43c71258756c5423852af2257",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "2a05b80bfe734e7248fe96c7db19a0f83c6bcf9e504e89acd8ce24b7887d3804",
+              "78c2ff25f1262e1804059cf8e39ca85167e125c11b0fe2d072c449df5e022e0e",
+              "aad188c6f183e4d263d78a117428d55b59a74d93a831e849fdceaa807bc92cda"
+            ],
+            "rep": 1
+          }
+        ],
+        "B2": [
+          {
+            "accepted_per_step": 12.2394,
+            "decode_step_ms": 32.746,
+            "draft_accepted": 869.0,
+            "draft_proposed": 1292.0,
+            "engine_decode_steps": 71.0,
+            "engine_decode_tok_s": 552.702,
+            "output_token_sha256": [
+              "e0a193ddb4daabd4554eedf041a32acda72ed3480fca487a8f180a542f31d351",
+              "957e677442533f8cf3c32175538d5f3b14925e9848156d656314fc5da7e79fde",
+              "32c3d380b999cf1c117cc7ff5c36e6cd1dd0b724ce2886b2847a0285df41292f",
+              "10311dca46de6390504c2b464ce3b25b230ac7979efe858b86bd211de5bfb8fd",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "8085a062f1a812dbc8e1ff5ba53bbc966adbdc6ef46266bafbe4f8833070e2cc",
+              "481756179290a7645991e5fb83d51bae69cdf3d26d9d78b5a2fac15bb10d2f4c",
+              "846c4633ab314af43b0759b92ddbc2607aff7a54a49385f70e5bc96befc77715"
+            ],
+            "rep": 0
+          },
+          {
+            "accepted_per_step": 13.3182,
+            "decode_step_ms": 33.338,
+            "draft_accepted": 879.0,
+            "draft_proposed": 1241.0,
+            "engine_decode_steps": 66.0,
+            "engine_decode_tok_s": 582.637,
+            "output_token_sha256": [
+              "03412ce9fcefb1b5486ed673b51a5c1a3a9372da77a4f0c061e08a192a5ee81d",
+              "de2a9303b9a7c805fc847715b657b62d6da8376c0178dd465af7b79c9765eaef",
+              "64d9d50e3580a460e7ee3b0c6a22bda6a660ed168374a9b8af1ef3774be0fe88",
+              "2b6abce2b165b4b101c77a1326a94f916a9982b43c71258756c5423852af2257",
+              "4e3dcec408e924f0d6d16659a2a9c6fa9aa1e13c0efe573ac43a4d8e7547dd2d",
+              "2a05b80bfe734e7248fe96c7db19a0f83c6bcf9e504e89acd8ce24b7887d3804",
+              "78c2ff25f1262e1804059cf8e39ca85167e125c11b0fe2d072c449df5e022e0e",
+              "aad188c6f183e4d263d78a117428d55b59a74d93a831e849fdceaa807bc92cda"
+            ],
+            "rep": 1
+          }
+        ]
+      },
+      "summary": {
+        "A1_vs_B1_output_matches": "14/16",
+        "A_median_accepted_per_decode_step": 12.4625,
+        "A_median_engine_tok_s": 564.508,
+        "A_median_step_ms": 32.49,
+        "B_median_accepted_per_decode_step": 12.823,
+        "B_median_engine_tok_s": 568.776,
+        "B_median_step_ms": 33.1185,
+        "B_relative_percent": 0.756,
+        "B_self_output_matches": "15/16",
+        "baseline_self_output_matches": "14/16"
+      }
+    }
+  }
+}

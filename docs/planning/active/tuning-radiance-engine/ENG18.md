@@ -68,6 +68,8 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 
 2026-12-09 supplemental Stage 1 confirmation: repeated eight-stream throughput 674.121 tok/s at depth3 versus 626.865 tok/s at depth7+draft-short-from2; candidate concurrent token parity 6/8. A separate 26007-token prompt generated 40 identical greedy tokens at 157.28 versus 214.33 tok/s, but candidate TTFT worsened. For the 13-node bf16 tree at eight streams, default 598.536, draft-short-from1 627.659, draft-max-lanes4 364.598, draft-min-accept2 378.83 tok/s; no combination beat both production and matched bf16 three-token control without losses. The settings-only gates were therefore not promoted. Stage 2 remains pending.
 
+2026-12-09 ENG18 Stage 2 verified on the installed release(Radiance 2.6.0 source): source/default/effective verdicts and GPU evidence at docs/evidence/2026-12-09-eng18-memory/README.md; all 15 cache/checkpoint/prefill arms completed in independent queued leases, including repeat controls. The upstream prefix tier is already active; BigCherry overlap remains a distinct policy on the same tier, early publication and the admission governor are separate upstream gaps; no code deletion is justified. Qwen TP row splitting/shard attention unsupported; state-f16 changes 2/4 isolated outputs; checkpoint bf16/tip-only save pinned host RAM but degrade eight-stream throughput and/or branch retention. Span2 improves cold prefill against the matched 8192-batch control but reduces KV capacity by 8.7% and degrades eight-stream decode against production. Busy-prefill-chunk1024 caps 18 mixed chunks and helps decoding beside a cold long prompt, but its repeat eight-stream decode falls from ~635 to 597.82 tok/s with parity 6/8. Copy-all ABBA at low pressure improves the decode step from ~39.8 to 36.8-37.0 ms, with 651-684 vs ~635 tok/s eight-stream decode; it does not prove overlap code redundant under long-session eviction and restores. The depth3 vs depth7/four-row-shortening ABBA at 2/4/8 streams found +1.12/+0.69/+0.76% only, with baseline concurrent-output noise, so does not reproduce Stage 1's eight-stream loss and cannot justify promotion. No production config or source changed, and no serving canary was triggered. Next: only if prioritized, full 262K and high-pressure restore A/B, in-flight early-publication proof, and explicitly funded TTL/durable restart validation.
+
 ## Change Log
 
 - 2026-12-08T22:52:24.721438+00:00 (created-by): Created by agent
@@ -78,3 +80,9 @@ Every option listed has a recorded verdict; accepted changes show a gain with no
 - RV9829
 - 2026-12-08T23:17:19.470698+00:00 (updated-by): Updated: section:notes
 - 2026-12-08T23:24:03.391607+00:00 (updated-by): Updated: section:notes
+- RV9830
+- 2026-12-09T00:26:25.365007+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T00:26:45.081547+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T00:27:13.884493+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T00:28:19.611112+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T00:29:07.139838+00:00 (updated-by): Updated: section:notes
