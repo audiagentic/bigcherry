@@ -1483,7 +1483,6 @@ PATCHES = (
                 anchor=r"^        if \(gen_\) gen_loop\(\); else step_loop\(\);$",
                 text="\n        bc_remote_admission_.note_stepper_finished();",
                 guard=r"bc_remote_admission_\.note_stepper_finished\(\);",
-                applies_if=r"front_->detach\(cfg_\.served_model_name",
                 expect_matches=1,
                 rationale="Let the live Server frame wait for the stepper before rank teardown.",
             ),
