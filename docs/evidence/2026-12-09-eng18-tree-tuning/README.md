@@ -1,5 +1,7 @@
 # ENG18 tree tuning: per-rank profile (2026-12-09)
 
+**Stage map:** This file covers per-rank profiling. Continue with [row provenance and benchmark audit](KERNEL_TUNING.md), [settings-first A/B screen](TUNING_AB.md), and [matched one/eight-stream and long-prompt remeasurement](STAGE4.md). The detailed metric files are linked from those reports. The production profile remains unchanged.
+
 ## Stage 1: matched one-stream per-op profile
 
 **Status: measured; no runtime tuning claimed yet.** On the mixed TP3 layout, the two gfx1100 cards bound the expensive **target verification**, not the tree selector. The gfx1201 card spends much more time inside synchronization collectives, consistent with waiting for the gfx1100 ranks. The incremental cost of the 13-node BF16 tree over the 7-token chain is concentrated in **GDN tree verification** and **collectives**; the selector is negligible.
