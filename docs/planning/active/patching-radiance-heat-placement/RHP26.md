@@ -17,9 +17,13 @@ priority: P1
 
 On an MoE model the engine's VRAM budget decides which experts are local. Remote experts cost helper latency in proportion to how often they are picked (heat), and every layer that holds any remote expert also keeps its mailbox graph nodes (about 1.7 ms a step over 35 pruned layers on Qwen4, 8.6% decode with the histogram on). Today placement (expert_tiered, heat file) picks experts by heat only, ignoring which layers they fall in, and precision is one format for the whole model. Choose layout and precision together: per layer a precision tier and a local expert set, to minimise remote heat mass plus a per-layer cost for layers with any remote expert, within the derived VRAM budget and a measured quality limit.
 
+Context is the third objective (owner 2026-12-09). Every byte of expert weight kept local is a byte not available to the KV cache, so VRAM splits three ways: local experts, precision, and context. The planner takes a target context (or maximises it) as well as speed: for a layout it reports the maximum context and sessions that fit (KV bytes per token from the KV format, e.g. i8 or bf16_i8, over the cards that hold KV) beside remote heat, pruned layers and step time. Moving cold experts to helpers or squashing them is how Qwen4 gains context; pruning is how it keeps the speed.
+
 ## Steps
 
 1. Card-free data: per-layer expert bytes at each available format, the heat distribution per layer (heat file), and the free VRAM budget after weights, KV and arch reserve derived from the real planner (no literals). 2. Cost model from measurements: per-layer remote-node cost from the RHP25 profile; remote latency per remote-routed token from existing helper timings. 3. Planner: for given budget, solve (greedy with a knapsack bound is enough to start) per layer: which experts local, which tier; report remote heat mass, layers pruned and predicted step time. 4. Quality: KLD of the chosen mixed-precision layout against the current format; reject layouts past a limit set from the existing noise floor, not a literal. 5. Emit the layout as the existing heat file and a per-layer format map the converter and loader already understand or a typed extension of them. 6. Validate one layout on Qwen4: ABBA against the current helper setup, chosen IDs and chosen-token logprobs, decode and prefill separately.
+
+7. Context accounting: from the same derived budget, KV bytes per token and session for the chosen KV format; give the maximum context and sessions each layout leaves, and let a context target act as a constraint (find the fastest layout that holds it) or as the objective (largest context within a speed floor). 8. Show the three-way frontier (speed, context, quality) for Qwen4 as a table from the planner; pick shipped points from it, e.g. the long-context config.
 
 ## Detailed Solution & Technical Design
 
@@ -49,6 +53,8 @@ Card-free unit tests of the planner on recorded heat and byte tables; KLD run; o
 
 A planner command that, for a model and a budget, prints per-layer local set and tier, remote heat mass, pruned layer count and predicted step time; one Qwen4 layout built from it measured against the current setup with no regression; mixed-precision quality recorded.
 
+The planner reports maximum context and session count for every layout and can solve for a given context target; the Qwen4 frontier table (decode speed against context) is recorded; any shipped Qwen4 point has measured context and speed.
+
 ## Notes
 
 Depends on RHP23 (envelope), RHP24 (heat without full graph), RHP25 (per-node cost). The 27B is dense and not affected. First step is a card-free table of how many Qwen4 layers each precision choice could make fully local.
@@ -57,3 +63,4 @@ Depends on RHP23 (envelope), RHP24 (heat without full graph), RHP25 (per-node co
 
 - 2026-12-09T09:48:40.108487+00:00 (created-by): Created by bigcherry-1
 - 2026-12-09T09:48:52.613156+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-09T09:52:39.999051+00:00 (updated-by): Updated: section:description, section:steps, section:acceptance_criteria
