@@ -111,6 +111,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2060.7.0 | 981dc6eb | 213 s | 30 s | PASS. Opt-in IQ8R prequeue caller and candidate-recall diagnostic; 2060.5.0 shared the 2060.4.0 archive. |
 | 2060.8.0 | 3660a2a0 | 194 s | 23 s | PASS. First release without libr3 (RCS29 S14). |
 | 2060.8.1 | b0d096ad | 213 s | 26 s | PASS. Opt-in prequeue claim fix. |
+| 2060.8.2 | 47b0733d | 203 s | 23 s | PASS. Opt-in local-layer graph pruning; two int8 MoE rows restored in libr3d-bc. |
 
 ## How to read this, and when Gate E need not be run again
 
