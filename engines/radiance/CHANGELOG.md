@@ -1,5 +1,12 @@
 # Changelog
 
+## [2070.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.2.0...bc-radiance-2070.3.0) (2026-12-09)
+
+
+### New and changed
+
+* **radiance:** drop a derived route histogram nothing consumes (RHP24) ([#2556](https://github.com/audiagentic/bigcherry/issues/2556)) ([3213918](https://github.com/audiagentic/bigcherry/commit/321391815b0b9a4a77c8753a2aba49bfdff02c82))
+
 ## [2070.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.1.0...bc-radiance-2070.2.0) (2026-12-09)
 
 
