@@ -23,6 +23,13 @@ Qwen4's helper setup (whole-expert split, rad0101; native device weight tables a
 
 ## Detailed Solution & Technical Design
 
+Inventory (step 1, 2026-12-09, Radiance 2.7.0 pin).
+
+rad0101_qwen4_whole_expert_split (untested, requires rad0002; 82 lines of patch script, one file, arch/qwen4exp_fp8/qwen4exp_fp8.cpp). It lets a native --expert-split list select disjoint whole routed experts per TP rank instead of the width-sharded layout, reusing the engine's expert-split validator, replicated router and local scatter/gather. What is generic: the engine's expert-split ABI and validator already exist; the patch only opts one architecture into them. What is model-specific: the edit sits in the Qwen4 architecture file, and its checks (IQ8R or IQR weights only, remote hand-off only for normal IQ8R TP2) are the narrow qualification of one format and topology. Capability to settle: an architecture-independent partition contract (which model families and weight formats may be split by whole expert, per TP size) checked at plan time, not a Qwen4 branch in the architecture file.
+
+rad0102_native_device_weight_tables (untested; 80 lines, three generic files, core/runtime/ctx.h, ctx.cpp, issue.cpp). A device-only native helper may claim its prepared pointer tables once after a warm step and quiescence; the context keeps the allocation and kernels and the caller owns stream-ordered table updates. Already model-independent. Missing before it can ship: safe turnover of claimed tables across placement generations (a claimed table must not be rebound or destroyed while a prequeued GPU operation references it), memory accounting for the claimed tables in worker_footprint.h and the resource planner, and the refusals of the native prequeue (several helpers, live policy, forced movement, epoch cycling, combine, warm queues) turned into a capability-selected strategy per topology.
+
+Plan. (1) rad0101 becomes a typed placement mode next to expert_tiered in x-bigcherry (whole-expert), validated against a per-architecture capability the architecture declares through its existing extension point; the patch is then archived unchanged once the engine takes the capability, or reduced to that declaration. (2) rad0102 becomes a helper setting derived from model and layout (native prequeue and device tables selected by capability, not by environment option), after the generation-turnover contract is written and tested card-free. (3) Neither is a slim-patch win by size (162 lines together); the win is that the shipped build then contains the feature and the two experiments go. Ordering: RHP24 and RUM16 first, because both settings read the same typed handoff definition.
 
 
 ## Code Samples & Guidance
