@@ -111,11 +111,17 @@ def stage_fixture(tree: Path) -> None:
     register_cases(cmake, "config_test", CONFIG_CASES)
 
 
+# Radiance 2.8.0 groups the native tests into one runner binary per domain; a test file is a suite of it, chosen with
+# `--suite <file>`, and a case is selected by name pattern.
+SUITE_BINARY = {"sched_test": "rad_suite_sched", "config_test": "rad_suite_core"}
+
+
 def register_cases(cmake: Path, target: str, cases: tuple[str, ...]) -> None:
+    binary = SUITE_BINARY[target]
     with cmake.open("a") as f:
         for case in cases:
             name = "bc_host_" + case
-            f.write(f'\nadd_test(NAME {name} COMMAND {target} {case})\n')
+            f.write(f'\nadd_test(NAME {name} COMMAND {binary} --suite {target} {case})\n')
             f.write(f'set_tests_properties({name} PROPERTIES LABELS "unit;fast;bc_host" '
                     'TIMEOUT 60 ENVIRONMENT "${RAD_TEST_ENV}")\n')
 
@@ -213,7 +219,7 @@ def main() -> None:
     try:
         receipt["configure_s"] = run_logged(configure, root / "configure.log", env)
         receipt["build_s"] = run_logged(["cmake", "--build", str(build), "--target",
-                                         "sched_test", "config_test", "--parallel", str(args.jobs)],
+                                         "rad_suite_sched", "rad_suite_core", "--parallel", str(args.jobs)],
                                         root / "build.log", env)
         receipt["test_s"] = run_logged(["ctest", "--test-dir", str(build), "-L", "^bc_host$",
                                         "--no-tests=error", "--output-on-failure",
@@ -221,8 +227,8 @@ def main() -> None:
                                         "--output-junit", str(root / "tests.xml")],
                                        root / "test.log", env)
         validate_results(root / "tests.xml")
-        receipt["test_binary_sha256"] = digest(build / "tests/sched_test")
-        receipt["config_binary_sha256"] = digest(build / "tests/config_test")
+        receipt["test_binary_sha256"] = digest(build / "tests/rad_suite_sched")
+        receipt["config_binary_sha256"] = digest(build / "tests/rad_suite_core")
         receipt["core_archive_sha256"] = digest(build / "core/librad_core.a")
         receipt["junit_sha256"] = digest(root / "tests.xml")
         receipt["status"] = "passed"
