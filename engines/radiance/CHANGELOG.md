@@ -1,5 +1,12 @@
 # Changelog
 
+## [2060.8.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.3...bc-radiance-2060.8.4) (2026-12-09)
+
+
+### Performance
+
+* **radiance:** remote MoE always prunes local-only layers from the graph (+12.8% Qwen4 decode) ([#2530](https://github.com/audiagentic/bigcherry/issues/2530)) ([5296b71](https://github.com/audiagentic/bigcherry/commit/5296b71c3a3f84165ae06cc0d3d2a77346c794cd))
+
 ## [2060.8.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.2...bc-radiance-2060.8.3) (2026-12-09)
 
 
