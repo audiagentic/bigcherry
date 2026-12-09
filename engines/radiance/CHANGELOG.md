@@ -1,5 +1,12 @@
 # Changelog
 
+## [2070.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.3.1...bc-radiance-2070.4.0) (2026-12-09)
+
+
+### New and changed
+
+* **patch:** promote rad0107_gdn_update_scalar_bound ([#2572](https://github.com/audiagentic/bigcherry/issues/2572)) ([6de15ff](https://github.com/audiagentic/bigcherry/commit/6de15ff1971c9cb759f73530a50a2d4e74ed9d0e))
+
 ## [2070.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.3.0...bc-radiance-2070.3.1) (2026-12-09)
 
 
