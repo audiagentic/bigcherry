@@ -1,0 +1,13 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261209_100000_route-histogram-counts-pruned-layers_7107",
+  "files": [
+    "engines/radiance/components/moe-remote/moe_mailbox_ops.hip",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp",
+    "engines/radiance/patches/rad0106_moe_route_observer/patch.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0106_moe_route_observer is validated and in the production patch set; the moe-remote collector counts routes of layers the graph drops, so a run with the route histogram on prunes layers and still counts every one.",
+  "timestamp-utc": "2026-12-09T10:00:00.000000Z",
+  "user-summary-candidate": "Runs that record the route histogram now keep the pruned graph and count every layer (Qwen4 helper layout: +8.6% decode with identical output)."
+}
