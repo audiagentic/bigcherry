@@ -618,7 +618,8 @@ def execute_op(args, side, op, report, manifest, max_cases):
     cmd += ["--report", str(attempt_report)]
     env = {key: os.environ[key] for key in ENV_BASE if key in os.environ}
     env.update(side["env"])
-    env.update(HIP_VISIBLE_DEVICES=args.device, RADIANCE_HOME=side["home"])
+    # Radiance 2.6.0 stamps its queue packets only with queue profiling on; without it rad-kbench withholds every timing.
+    env.update(HIP_VISIBLE_DEVICES=args.device, RADIANCE_HOME=side["home"], RADIANCE_AQL_PROFILE="1")
     started_at = datetime.now(timezone.utc).isoformat()
     start = time.monotonic()
     timed_out = False
