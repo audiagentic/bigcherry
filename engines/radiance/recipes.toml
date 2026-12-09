@@ -148,11 +148,6 @@ description = "Explicit build-time IQ8R M16 prequeue experiment; pair with nativ
 options = { R3MOE_NATIVE_PREQUEUE = "ON" }
 needs = []
 
-[build.qwen4-native-prequeue-graph-prune]
-description = "ENG11 diagnostic: prequeue plus startup owner-map local-layer graph pruning."
-options = { R3MOE_NATIVE_PREQUEUE = "ON", R3MOE_LAYER_GRAPH_PRUNE = "ON" }
-needs = []
-
 # The diagnostic build: defines BC_MOE_REMOTE_DIAG for the engine core and the arch plugins (rad0004's call sites and
 # the extension point's diagnostic answers are compiled out without it). Pair it with source.radiance-diag.
 [build.moe-diag]
