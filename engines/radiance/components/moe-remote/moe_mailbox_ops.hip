@@ -533,7 +533,7 @@ __global__ void mailbox_mask_ref_kernel(
  * slot index k of the helper that computed the slot (0 when none; checked against the router's weight),
  * inv[flat] is the engine's sorted row for a slot it computed locally (-1 otherwise). Linear in the step,
  * so a 4096-row prefill step costs the same per row as a decode step. */
-__global__ void mailbox_route_mark_kernel(
+__device__ __forceinline__ void route_mark_body(
     uint8_t* base, const uint32_t* sequence,
     const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
     const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k) {
@@ -571,6 +571,45 @@ __global__ void mailbox_route_mark_kernel(
             if (__float_as_uint(r.weight) != __float_as_uint(router_weight(ew, ew_f32, flat))) __builtin_trap();
             if (atomicCAS(rmask + flat, 0u, k + 1u) != 0u) __builtin_trap();   /* two routes for one slot */
         }
+    }
+}
+
+__global__ void mailbox_route_mark_kernel(
+    uint8_t* base, const uint32_t* sequence,
+    const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
+    const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k) {
+    route_mark_body(base, sequence, published, rank, world, helpers, ew, ew_f32, rmask, rows, hidden, top_k);
+}
+
+/* The fused gather's whole preparation in ONE block, one dispatch (RHP25: an ordered dispatch costs about 3 us of chain gap
+ * whatever it does, and a layer paid it four times here, plus a memset): the helpers' wait (thread 0, as
+ * mailbox_add_wait_kernel), the rmask clear (was a memset dispatch), the route mark (route_mark_body: the one block's threads
+ * stride the routes) and the injection counter's start (was mailbox_inject_init_kernel, the first spare sorted row: the
+ * scatter's live count, eoff[n_expert]; every row past it is -1). The order inside is the order of the dispatches it replaces,
+ * each step behind a block barrier, and a block-wide acquire fence after the wait stands in for the kernel boundary the
+ * helpers' rows used to be read after. A fused step has at most 1 + max_spec rows, so one block strides all of its slots. */
+__global__ void mailbox_inject_prepare_kernel(
+    uint8_t* base, const uint32_t* sequence, const uint32_t* published, uint32_t rank, uint32_t world, uint32_t helpers,
+    uint32_t trace_every, const void* ew, uint32_t ew_f32, uint32_t* rmask, uint32_t rows, uint32_t hidden, uint32_t top_k,
+    uint32_t* next, const int32_t* eoff, uint32_t n_expert, uint32_t slots) {
+    auto* h = reinterpret_cast<Header*>(base);
+    extern __shared__ uint64_t scratch[];
+    if (threadIdx.x == 0 && !published[h->slot_count]) {
+        auto** traced = reinterpret_cast<Request**>(scratch + helpers);
+        mailbox_wait_helpers(base, sequence, published, rank, world, helpers, traced, scratch, trace_every);
+    }
+    __syncthreads();
+    __builtin_amdgcn_fence(__ATOMIC_ACQUIRE, "agent");
+    for (uint32_t j = threadIdx.x; j < rows * top_k; j += blockDim.x) rmask[j] = 0u;
+    __syncthreads();
+    route_mark_body(base, sequence, published, rank, world, helpers, ew, ew_f32, rmask, rows, hidden, top_k);
+    if (threadIdx.x == 0) {
+        const int32_t live = eoff[n_expert];
+        if (live < 0) __builtin_trap();
+        /* The fused step's publish never asks for the combine (its `fused` param), so no combine generation is live and the
+         * wait has seen every helper finish; a generation here means the publish and the merge disagree. */
+        if (published[slots] != 0u) __builtin_trap();
+        *next = (uint32_t)live;
     }
 }
 
@@ -684,18 +723,6 @@ __global__ void mailbox_add_rows_kernel(
         out[(uint64_t)token * hidden + col] =
             f32_to_bf16_rn(bf16_to_f32(part) + bf16_to_f32(gathered));
     }
-}
-
-/* RAD49 fused gather. The first spare sorted row: the scatter's live count, eoff[n_expert] (every row past it is -1). */
-__global__ void mailbox_inject_init_kernel(uint32_t* next, const int32_t* eoff, uint32_t n_expert,
-                                           const uint32_t* published, uint32_t slots) {
-    if (blockIdx.x || threadIdx.x) return;
-    const int32_t live = eoff[n_expert];
-    if (live < 0) __builtin_trap();
-    /* The fused step's publish never asks for the combine (its `fused` param), so no combine generation is live and the
-     * add's wait has seen every helper finish; a generation here means the publish and the merge disagree. */
-    if (published[slots] != 0u) __builtin_trap();
-    *next = (uint32_t)live;
 }
 
 /* One block a token. For each helper with a row of this token: its injection slot (inject_slot, the first slot of the token
@@ -1194,21 +1221,13 @@ int inject_launch(const RadArgs* a, RadStream stream) {
         return RAD_E_STATE;
     }
     const uint32_t consumer = consumer_of((uint32_t)layer, d->world);
-    const uint32_t slots = (uint32_t)rows * (uint32_t)top_k;
     /* the helpers' completion and the requests' identity, as the add checks them (the route-mark reads the router weights
-     * before the inject overwrites the injected slots' weights). A fused step has no combine (inject_init checks), so the
+     * before the inject overwrites the injected slots' weights). A fused step has no combine (the prepare kernel checks), so the
      * wait sees every helper done and there is no combine tail to wait for. */
-    hipLaunchKernelGGL(mailbox_add_wait_kernel, dim3(1), dim3(1), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
-                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers, d->trace_every);
-    if (hipMemsetAsync(d->rmask, 0, (size_t)slots * sizeof(uint32_t), (hipStream_t)stream) != hipSuccess)
-        return RAD_E_DEVICE;
-    hipLaunchKernelGGL(mailbox_route_mark_kernel, dim3((slots + 255u) / 256u), dim3(256), 0,
-                       (hipStream_t)stream, static_cast<uint8_t*>(d->mailbox),
-                       d->sequence, d->published, d->rank, d->world, d->helpers,
-                       a->t[2].data, a->t[2].dtype == RAD_F32, d->rmask, (uint32_t)rows, (uint32_t)hidden,
-                       (uint32_t)top_k);
-    hipLaunchKernelGGL(mailbox_inject_init_kernel, dim3(1), dim3(1), 0, (hipStream_t)stream,
-                       d->inject_next, static_cast<const int32_t*>(a->t[3].data), (uint32_t)n_expert, d->published, d->slots);
+    hipLaunchKernelGGL(mailbox_inject_prepare_kernel, dim3(1), dim3(256), 2u * sizeof(uint64_t) * d->helpers, (hipStream_t)stream,
+                       static_cast<uint8_t*>(d->mailbox), d->sequence, d->published, d->rank, d->world, d->helpers,
+                       d->trace_every, a->t[2].data, a->t[2].dtype == RAD_F32, d->rmask, (uint32_t)rows, (uint32_t)hidden,
+                       (uint32_t)top_k, d->inject_next, static_cast<const int32_t*>(a->t[3].data), (uint32_t)n_expert, d->slots);
     hipLaunchKernelGGL(mailbox_inject_kernel, dim3((uint32_t)rows), dim3(256), sizeof(uint32_t) * d->helpers, (hipStream_t)stream,
                        static_cast<uint8_t*>(d->mailbox), d->published, d->rank, d->world, d->helpers, consumer,
                        d->rmask, static_cast<int32_t*>(a->t[0].data), static_cast<uint16_t*>(a->t[1].data),
