@@ -1,5 +1,12 @@
 # Changelog
 
+## [2070.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.4...bc-radiance-2070.0.0) (2026-12-09)
+
+
+### New and changed
+
+* **radiance:** pin v2.7.0 ([#2531](https://github.com/audiagentic/bigcherry/issues/2531)) ([dae7bbd](https://github.com/audiagentic/bigcherry/commit/dae7bbd944687f9cc17e77a2fa880edfbb05f039))
+
 ## [2060.8.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2060.8.3...bc-radiance-2060.8.4) (2026-12-09)
 
 
