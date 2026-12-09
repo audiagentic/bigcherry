@@ -489,6 +489,24 @@ std::string new_instance_id() {
 
 std::string file_sha256(const fs::path& file) { return sha256_hex(slurp(file)); }
 
+/* The route histogram is on only when something consumes it. A session derives heat.live when no layer, profile or CLI
+ * states a histogram (serving.cpp), before anyone knows whether the live policy or the auto-calibration will exist; both
+ * are decided from the measured plan. With neither, the derived histogram has no reader, and keeping it only adds
+ * counting work to every layer. An explicit path, or "off", is never touched. A layout that turns auto-calibration on
+ * after a start gets its histogram at the next start (the manifest is written again then). */
+bool drop_unconsumed_histogram(Json& spec, Json& derived_provenance, const Json& resolved_provenance, bool live_policy) {
+    if (live_policy || spec.at("handoff").at("placement").contains("live_calibration")) return false;
+    if (!resolved_provenance.contains("handoff.histogram") ||
+        resolved_provenance.at("handoff.histogram").value("origin", "") != "derived" ||
+        spec.at("handoff").at("telemetry").at("histogram_file").is_null())
+        return false;
+    spec["handoff"]["telemetry"] = {{"histogram_file", nullptr}, {"period_s", 0}};
+    derived_provenance["/spec/handoff/telemetry"] =
+        record("derived", "histogram dropped: nothing consumes it (no live policy, no auto-calibration)", "policy", "exact",
+               Json::array({"/spec/handoff/placement"}));
+    return true;
+}
+
 BuiltManifest build_manifest(const ManifestInputs& in) {
     if (!in.native_config)
         fail("the serving manifest requires an admitted native fleet YAML snapshot");
@@ -595,6 +613,9 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
             }
         }
     }
+
+    if (!engine_only && in.measured)
+        drop_unconsumed_histogram(spec, derived_provenance, in.resolved.provenance, !live_policy.is_null());
 
     if (!in.experiment.is_null()) {
         if (in.profile != "lab") fail("an experiment needs the lab profile");

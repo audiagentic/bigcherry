@@ -111,7 +111,37 @@ void run_engine_consumer(const fs::path& consumer, const fs::path& root,
 }
 } // namespace
 
+void check_unconsumed_histogram() {
+    auto spec = [](bool calibration) {
+        Json placement = Json::object();
+        if (calibration) placement["live_calibration"] = Json::object();
+        return Json{{"handoff", {{"placement", placement},
+                                 {"telemetry", {{"histogram_file", "/run/heat.live"}, {"period_s", 1}}}}}};
+    };
+    const Json derived = {{"handoff.histogram", {{"origin", "derived"}}}};
+    const Json explicit_path = {{"handoff.histogram", {{"origin", "profile"}}}};
+    Json s = spec(false), prov = Json::object();
+    check(sv::drop_unconsumed_histogram(s, prov, derived, false), "a derived histogram nobody consumes was kept");
+    check(s.at("handoff").at("telemetry").at("histogram_file").is_null() && s.at("handoff").at("telemetry").at("period_s") == 0 &&
+              prov.at("/spec/handoff/telemetry").at("origin") == "derived",
+          "the dropped histogram left a file, a period or no provenance");
+    s = spec(false); prov = Json::object();
+    check(!sv::drop_unconsumed_histogram(s, prov, derived, true) && !s.at("handoff").at("telemetry").at("histogram_file").is_null(),
+          "a live policy's histogram was dropped");
+    s = spec(true);
+    check(!sv::drop_unconsumed_histogram(s, prov, derived, false) && !s.at("handoff").at("telemetry").at("histogram_file").is_null(),
+          "an auto-calibration's histogram was dropped");
+    s = spec(false);
+    check(!sv::drop_unconsumed_histogram(s, prov, explicit_path, false) && !s.at("handoff").at("telemetry").at("histogram_file").is_null(),
+          "an explicit histogram was dropped");
+    s = spec(false);
+    check(!sv::drop_unconsumed_histogram(s, prov, Json::object(), false), "a histogram with no recorded origin was dropped");
+    s["handoff"]["telemetry"]["histogram_file"] = nullptr;
+    check(!sv::drop_unconsumed_histogram(s, prov, derived, false), "an absent histogram was reported dropped");
+}
+
 int main(int argc, char** argv) {
+    check_unconsumed_histogram();
     try {
         check(argc == 1 || argc == 2, "expected an optional engine consumer executable");
         TempDirectory temporary;
