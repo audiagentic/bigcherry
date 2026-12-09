@@ -72,3 +72,7 @@ GPT review correction: histogram counting happens in mailbox_publish_kernel (moe
 - 2026-12-09T05:42:33.110627+00:00 (created-by): Created by bigcherry-1
 - 2026-12-09T05:43:34.950680+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-09T05:49:25.142940+00:00 (updated-by): Updated: section:notes
+
+## Status 2026-12-09
+
+Implemented as rad0106_moe_route_observer (the extension point, promoted with evidence docs/evidence/2026-12-09-rhp24-route-observer) plus the moe-remote `moe_route_observe` op, which counts the layers the graph drops into the same histogram. The telemetry gate is gone: a histogram run now prunes and counts every layer (Qwen4 5/40 layers, ids identical, +8.6% decode with the histogram on). The launcher's "a heat file implies a histogram file" coupling stays harmless but is to be replaced by a typed handoff setting for the histogram, as a follow-up; until then `handoff.histogram: "off"` still disables it. Open: counts of verified speculative rows only (all rows are counted, as the publish kernel does), and the live policy's changed input (compare placement decisions).

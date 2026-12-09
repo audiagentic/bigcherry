@@ -1,6 +1,6 @@
 # rad0106_moe_route_observer
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RHP24
 
 ## Summary

@@ -99,6 +99,7 @@ struct EnginePlugin {
     int64_t stop_budget_ms;   /* the protocol's quiesce bound: how long the engine waits to drain at stop */
     uint64_t owner;           /* the generation's never-reused serial: the engine puts it in every mailbox op */
     int (*layer_needed)(void* self, int layer); /* immutable startup graph admission */
+    const char* (*route_observer)(void* self, int layer); /* the counting op of a dropped layer, or NULL */
 };
 
 /* Each admission owns its events; never reuse one global step-end event
@@ -723,12 +724,11 @@ bool open_mailbox(HookState& g, uint32_t capacity_limit) {
      * in particular R3_MOE_REMOTE_MAX_ROWS=0 must disable hand-off without disabling the helper. */
     uint32_t owned = 0;
     const uint32_t active = placement_control(g.map)->active_slot;
-    // Single-helper initial ownership only: helper bootstrap can drop
-    // owned entries, but cannot add any. Diagnostics must keep all layers.
-    const auto settings = bc_engine_settings_snapshot();
-    const bool telemetry = (settings.histogram_file && *settings.histogram_file) ||
-                           shadow_env() || mask_only_env();
-    if (g.hdr->helper_count == 1 && !telemetry && !load(&g.hdr->helper_fault))
+    // The envelope comes from the published helper ownership, for any helper count (layer_map_wait.h graph_layers).
+    // Diagnostics that compare every layer against the engine must keep all layers.
+    // The route histogram no longer needs every layer: a dropped layer counts through the route observer (RHP24).
+    const bool telemetry = shadow_env() || mask_only_env();
+    if (!telemetry && !load(&g.hdr->helper_fault))
         g.layer_graph = r3::layer_map::graph_layers(g.map, active);
     if (!g.layer_graph.empty())
         std::fprintf(stderr, "libr3moe: remote graph layers %zu/%zu\n",
@@ -992,6 +992,12 @@ int cb_owns_expert(void* self, int layer, int expert) { return owner_query(hook(
 int cb_layer_needed(void* self, int layer) {
     return r3::layer_map::graph_layer_needed(hook(self).layer_graph, layer);
 }
+/* A layer the graph dropped keeps counting its routes when the histogram is on (RHP24): the engine declares this op
+ * there, reading the routed ids, and moe_route_observe adds them to the same pinned histogram the publish kernel fills. */
+const char* cb_route_observer(void* self, int layer) {
+    const char* hp = bc_engine_settings_snapshot().histogram_file;
+    return hp && *hp && !r3::layer_map::graph_layer_needed(hook(self).layer_graph, layer) ? "moe_route_observe" : nullptr;
+}
 void cb_burst(void* self, int active) { burst_transition(hook(self), active); }
 int cb_before_pass(void* self, int rank, StepTicket t, void* stream) { return before_pass(hook(self), rank, t, stream); }
 int cb_admit(void* self, StepTicket* out, int try_only, int world) { return admit_ticket(hook(self), out, try_only, world); }
@@ -1038,7 +1044,7 @@ extern "C" int bc_moe_remote_plugin_open(const EngineOpenArgs* args, EnginePlugi
                         cb_bind, cb_cancel, cb_host_done, cb_rank_done, cb_fault, cb_finish_admission,
                         cb_wait_finished,
                         (int64_t)(r3::epoch::Deadlines{}.quiesce_ns / 1000000ull),
-                        h->serial, cb_layer_needed};
+                        h->serial, cb_layer_needed, cb_route_observer};
     return 0;
 }
 
