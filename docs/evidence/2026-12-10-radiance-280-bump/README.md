@@ -28,9 +28,27 @@ ANC/NORM/CV variants) and 3 r4dchain all-reduce gather kernels.
 
 No loss on gfx1100 or on the 27B.
 
-## Not run / open
+## Per-call canary, one 7900 XTX (rad-kbench --bench, old/new/new/old, <work-root> scratch)
 
-Per-call timing of the new gdn variants and the HC rows, the TP3 collective band names at 8192/8193, 27B KLD, and
-greedy text comparison were not run: the end-to-end decode canaries show no signal. Seven experimental patches outside
-the build (rad0055, rad0077, rad0085, rad0086, rad0090, rad0092, rad0095) still need re-anchoring to the 2.8.0 file
-split; the stock lane does not select them.
+`gdn_recurrent_update`, k128/v128, 48 value heads, the ten recorded cases (bc and generic rows, q_len 1 to 16): all 15
+checked cases pass, worst rel_l2 6.0e-05 on both sides; per-call device time old against new -0.6% to +1.6% (31.55 to
+31.68, 8.09 to 8.22, 9.21 to 9.20, 12.26 to 12.25, 20.26 to 20.38 us on the bc row). The new spilling variants are not
+selected by these cases. The recorded fixture is from the 27B, so it has no HC case: the HC rows are covered end to end
+by the Qwen4 decode above (+0.4%), not per call.
+
+## TP3 collective band names
+
+The owned collective rows and band cuts equal libr4d's (the gfx1201 side) on the patched 2.8.0 tree, including the cut
+at 8192/8193 elements: `test_collective_rows_in_libr3d_bc` (names, band cuts, three-rank exact rows, tunables) passes
+with the checked-in fixture unchanged from 2.7.0.
+
+## Not run
+
+27B KLD against the stored reference, draft acceptance counters per cell, long-session 262K resume, remote-MoE helper
+lifecycle on gfx1201. The decode canaries show no signal.
+
+## Experimental patches
+
+rad0055, rad0077, rad0085, rad0086, rad0092, rad0095 and rad0102 are re-anchored to the 2.8.0 file split (rad0077's
+freed-history ordering edit is dropped: upstream now answers live pageable ownership first; rad0102 reads
+`wtab_acc_.patch.n`). `patch-rebase-check --all`: 45 clean, 0 failed. Their hardware behaviour was not re-measured.
