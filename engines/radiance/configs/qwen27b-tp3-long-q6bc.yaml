@@ -58,7 +58,7 @@ x-bigcherry:
   schema: 1
   description: "qwen27b-tp3-long-q8 with the IQR-V4 container: about 5% more pageable tokens than IQ8R"
   variant-of: "qwen27b-tp3-long-q8"
-  differs: ["models.qwen27b.model"]
+  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.model"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

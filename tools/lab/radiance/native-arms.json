@@ -55,6 +55,7 @@
    "set": [
     "models.qwen27b.max-num-seqs=1",
     "models.qwen27b.num-speculative-tokens=0",
+    "models.qwen27b.draft-short-from=0",
     "x-bigcherry.kernels.attn-native=false",
     "x-bigcherry.kernels.moe-native=false"
    ]
