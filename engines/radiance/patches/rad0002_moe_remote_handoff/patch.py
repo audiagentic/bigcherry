@@ -1063,9 +1063,9 @@ PATCHES = (
             ),
             Edit(
                 id="bc-remote-issues-ar",
-                anchor=r"^[ \t]*return op_ar && !ar_taken\(g, ar_out_take != kArOutNorm \? T : rows, ar_out, ar_out_take\);$",
+                anchor=r"^[ \t]*return op_ar && !ar_taken\(g, T, ar_out, ar_out_take\);$",
                 mode="replace",
-                text="        return op_ar && (bc_remote.forces_ar(*this, T) || !ar_taken(g, ar_out_take != kArOutNorm ? T : rows, ar_out, ar_out_take));",
+                text="        return op_ar && (bc_remote.forces_ar(*this, T) || !ar_taken(g, T, ar_out, ar_out_take));",
                 guard=r"return op_ar && \(bc_remote\.forces_ar\(\*this, T\) \|\|",
                 expect_matches=1,
                 rationale="issues_ar is the one place every caller (pass and the pipelined prefill callers) asks whether the block runs its own all-reduce; a handed-off step that does not fuse must when a HyperConn write follows, since that write then leaves the reduction (RAD49).",

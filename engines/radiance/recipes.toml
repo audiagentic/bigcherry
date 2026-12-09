@@ -52,7 +52,6 @@ patches = [
   "rad0082_kv_cache_method",
   "rad0083_prefix_early_publish",
   "rad0098_explicit_rank_arch",
-  "rad0100_dflash2_fold_kv_rows",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
