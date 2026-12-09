@@ -37,9 +37,33 @@ of the draft block does not change that cost.
   with request boundaries.
 - Arm D rests on one launch. Its 44K range does not overlap any drafting arm's.
 
-## Follow-up lead, not tested
+## Where the drafting cost goes (canary, same day)
 
-The drafter's context pass runs on every prefill row (`Scheduler::block_begin` copies each trunk entry's row count),
-while the DFlash2 attention window is 2,048 tokens. The D result is the upper bound on what skipping unread rows could
-save. With `checkpoint-draft-window` on, the rows before each saved checkpoint are still needed, so the real saving
-would be smaller.
+**The drafter's context pass is not most of it, so skipping rows outside the 2,048-token window is not worth building.**
+
+One `--profile-ops` launch each of A and D with one 44K prompt: all kernels declared with the drafter, context pass
+included, total about 0.29 s on each gfx1100 rank and 0.18 s on the gfx1201 rank over the whole launch (warm-ups
+included). Profiling adds synchronisations, so this is kernel time, not a wall-clock share.
+
+Then one unprofiled launch each, four cold 44K prompts, with arm E = A with `checkpoint-draft-window: false`:
+
+| Arm | Setting | Median s | Each prompt, s |
+| --- | --- | ---: | --- |
+| A | 3 draft tokens (shipped) | 19.16 | 18.13, 19.11, 19.20, 19.27 |
+| E | A without checkpoint-draft-window | 18.06 | 18.61, 18.08, 18.02, 18.05 |
+| D | drafting off | 17.62 | 17.66, 17.62, 17.61, 17.62 |
+
+- E is 0.45 s above D: that is the most that everything else about drafting, the context pass included, adds.
+- A is above E by about 1.1 s here, and by about 0.6 s against the earlier A launch (18.71 s). So A moves between
+  launches, and the size of this part is not settled. It points at saving the drafter's window with each checkpoint
+  (11 saves for this prompt).
+- Upper bound for skipping context rows: checkpoints are 4,096 tokens apart and each needs its 2,048-row window, so at
+  most about half the rows could be skipped, which is at most about 0.2 s of 18 s.
+- `checkpoint-draft-window` stays on: it takes about 1.5 s off the first token of a small turn on a long session
+  (`docs/evidence/2026-11-29-rsc21-draft-window-long`).
+
+## Untested lead
+
+With the drafter's window in the snapshot, `Engine` does the whole checkpoint save, trunk state included, behind the
+drafter's context pass instead of right after the step (`core/engine.cpp`, `save_checkpoints`). Saving the trunk state
+at its usual point and only the drafter's window after the context pass might recover the A-to-E part. Not measured.
