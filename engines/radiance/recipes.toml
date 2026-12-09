@@ -160,7 +160,7 @@ needs = []
 # patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
 
 [experiment.gdn-scalar-bound-fused-norm]
-description = "RUM48: rad0107's scalar anchor bound only in the variants with the norm fused in (the ones that spill)."
+description = "RUM48: rad0107's scalar anchor bound only in the variants with the norm and the conv fused in (the ones that spill)."
 patches = ["rad0108_gdn_update_scalar_bound_fused_norm"]
 
 [experiment.qwen4-whole-expert]
