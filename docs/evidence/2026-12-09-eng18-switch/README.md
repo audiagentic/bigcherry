@@ -19,3 +19,6 @@ same way on every launch; each depth reproduces itself. The other 9 are identica
 Larger lone-stream gains on other prompts (152 to 189 tok/s short, 157 to 214 at 26K) and the 2/4/8 stream ABBA:
 `../2026-12-09-eng18-drafting/`, `../2026-12-09-eng18-memory/`. Prefill ABBA: `../2026-12-09-eng18-prefill/`. KV
 capacity changes by -0.09 %; a checkpoint slot grows by about 1.4 MiB of pinned host memory.
+
+The other TP3 layouts (q4bc, q6, q6bc, bf16, fp8, capacity) are not measured with 7 drafts and stay at 3; each lists the
+two keys under `x-bigcherry.differs`.
