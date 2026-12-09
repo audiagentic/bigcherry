@@ -1,0 +1,62 @@
+---
+id: RUM47
+order: 0
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-09T05:42:43.305500+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-1
+work: L
+priority: P1
+---
+
+# Qwen4 whole-expert split and device-table patches (rad0101, rad0102) become generic helper and placement options on any MoE model config
+
+## Description
+
+Qwen4's helper setup (whole-expert split, rad0101; native device weight tables and prequeue, rad0102 with R3MOE_NATIVE_PREQUEUE) sits outside the shipped build and is named for one model. Turn it into generic helper and placement options on a model config so any MoE model can use whole-expert placement and device tables, and so the shipped build can include it.
+
+## Steps
+
+1. Inventory what each patch changes and which parts are model-specific (Qwen4 shapes) versus generic. 2. Express whole-expert placement as a placement mode next to expert_tiered (x-bigcherry placement keys). 3. Express device tables and prequeue as helper settings derived from model and layout, not constants. 4. Move the code onto the extension points (RUM16 contraction) or archive the patch unchanged. 5. Add the options to the config schema and migrate the Qwen4 config in the same change; delete the experiment recipes.
+
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
+## Validation
+
+Config schema tests; card-free helper tests already covering prequeue; one Qwen4 ABBA against the experimental build.
+
+## Effort & Risk
+
+
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+A Qwen4 config selects whole-expert placement and device tables through generic keys; the same keys validate on another MoE model; patches rad0101 and rad0102 are archived unchanged; the shipped release contains the feature; Qwen4 decode matches the helper-setup baseline (200 tok/s, identical output).
+
+## Notes
+
+Related RUM16, RUM36, RSC34, RSC35, RUM17.
+
+GPT review: this is not mainly a config change. Three separate capabilities. (a) Whole-expert TP partition (rad0101, one-file edit of arch/qwen4exp_fp8, about 90 lines of patch): needs an architecture-independent partition contract with explicit model and format capability checks; today remote handoff is restricted to normal IQ8R TP2. (b) Device-owned native weight tables (rad0102, three generic core/runtime files, about 90 lines): already model-independent; missing safe turnover of claimed tables across placement generations (a claimed table cannot be rebound or destroyed while a prequeued GPU operation references it); state is still untested. (c) Native prequeue (R3MOE_NATIVE_PREQUEUE, default off): the worker refuses it with several helpers, live policy, forced movement, epoch cycling, combine or warm queues; needs a capability-selected execution strategy qualified per topology. Configuration: one typed placement definition in the serving manifest fed from x-bigcherry.handoff, checked against model and device capabilities, no per-model switches or plugin environment options; unsupported combinations fail explicitly; migrate producers and consumers together and delete the experiment recipes. Budgets come from worker_footprint.h and the serving resource planner, not MiB literals. Slim-patch view: rad0101 and rad0102 are already small; the heavy one is rad0002 (17 files, about 1500 lines of patch script), whose contraction onto extension points belongs to RUM16, RUM20, RUM26. NOTE: moving experts between helpers cannot free engine VRAM. Freeing VRAM for context needs engine-local residency changes (engine-first ownership, RUM36), which placement_candidate_valid() forbids today.
+
+## Change Log
+
+- 2026-12-09T05:42:43.305500+00:00 (created-by): Created by bigcherry-1
+- 2026-12-09T05:43:45.149541+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
+- 2026-12-09T05:49:35.283389+00:00 (updated-by): Updated: section:notes
