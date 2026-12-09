@@ -154,7 +154,7 @@ struct R3MoeHook {
     bool burst_draining = false;
     std::atomic<bool> placement_stop{false};
     std::mutex mu;
-    MapWaitStats map_wait;            /* startup-only: engine wait per layer for helper map consumption (under mu) */
+    PendingMaps maps;                 /* startup-only: the published layer maps and the engine's wait for the helpers to consume them */
     bool map_wait_logged = false;     /* the summary is logged once, when the first rank attaches after the bootstrap seal (under mu) */
     std::thread snapshotter;          /* R3_MOE_WORKER_HISTOGRAM_PERIOD_S: writes the live route histogram */
     std::atomic<bool> snapshot_stop{false};
@@ -362,6 +362,21 @@ bool helper_drained(HookState& g, uint64_t closure) {
     return true;
 }
 
+/* The wait for the helpers to consume every published layer map, bounded by the helper protocol's readiness deadline
+ * (layer_map_wait.h). The plugin ABI of the callbacks has no error return; a helper that is alive but never consumes
+ * raises the sticky helper fault, so the engine's first remote MoE wait fails and teardown is not blocked. Takes no
+ * hook lock: it is called before the bootstrap lock order of r3_moe_mailbox_device. */
+void settle_layer_maps(HookState& g) {
+    if (!g.hdr || !g.maps.unsettled()) return;
+    for (const auto& r : g.maps.settle(g.hdr, layer_map_bound())) {
+        if (r.wait == MapWait::Timeout)
+            std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %u: helper did not consume its map within the readiness "
+                         "deadline; failing the helper path\n", r.layer);
+        else if (r.wait != MapWait::Consumed)
+            std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %u: helper failed before consuming its map\n", r.layer);
+    }
+}
+
 void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slot_of_expert, const BcMoeRemoteExpert* form) {
     static std::atomic<int> seen{0};
     if (seen.fetch_add(1) == 0)
@@ -402,15 +417,10 @@ void publish_layer_map(HookState& g, int layer, int n_expert, const int32_t* slo
         (void)futex_wake(&g.hdr->layer_map_ready[layer]);
     }
     g.watch.notice();
-    /* The plugin ABI gives this callback no error return. The wait is bounded by the helper protocol's readiness
-     * deadline (layer_map_wait.h); a helper that is alive but never consumes raises the sticky helper fault, so the
-     * engine's first remote MoE wait fails and teardown is not blocked. */
-    const MapWait r = await_layer_consumed_timed(g.hdr, layer, layer_map_bound(), &g.map_wait);   /* under g.mu */
-    if (r == MapWait::Timeout)
-        std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %d: helper did not consume its map within the readiness "
-                     "deadline; failing the helper path\n", layer);
-    else if (r != MapWait::Consumed)
-        std::fprintf(stderr, "libr3: R3_MOE_WORKER layer %d: helper failed before consuming its map\n", layer);
+    /* Only the publication happens here. The wait for the helper to consume the map is settle_layer_maps, at the first
+     * mailbox instance: kernel init runs after the whole graph is declared, and a rank held here for 40 layers of helper
+     * bootstrap would reach its collective rendezvous after its peers' bound (RUM47). */
+    g.maps.published((uint32_t)layer);
 }
 
 /* Begin: wait only for lanes a helper is still draining (Header::burst; normally none, so no sleep), so nothing is
@@ -680,8 +690,8 @@ bool open_mailbox(HookState& g, uint32_t capacity_limit) {
      * ownership for placement (R3_MOE_WORKER_SKIP_OWNED), the helper's bitmap as published before the engine
      * starts. The engine applies the protected-layer and slot tests itself, the same ones the helper uses when
      * it narrows ownership to the runtime maps, so both sides agree on what is never placed here. */
-    /* Watch the helpers before the engine publishes its layer maps: publishing waits for the helpers to consume them, and
-     * a helper that dies there must fail that wait. No watch, no helpers (fail closed). */
+    /* Watch the helpers before the engine publishes its layer maps: the wait for the helpers to consume them (settle_layer_maps)
+     * must fail when a helper dies there. No watch, no helpers (fail closed). */
     if (!g.watch.start(g.hdr)) {
         abandon_mailbox(g);
         return false;
@@ -1206,6 +1216,8 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
         rank < 0 || rank >= world_size)
         return RAD_E_INVAL;
 
+    settle_layer_maps(g);   // the declare published the maps without waiting; the first instance init waits for them
+
     // The shared production lock-order boundary waits for the sealed
     // generation BEFORE taking g.mu; layer-map publication needs that lock.
     timespec deadline{};
@@ -1392,7 +1404,7 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, R3Moe
     s.ready = true;
     if (!g.map_wait_logged) {   /* g.mu is held: the declare-time waits are all recorded, the bootstrap is sealed */
         g.map_wait_logged = true;
-        std::fprintf(stderr, "%s\n", g.map_wait.line().c_str());
+        std::fprintf(stderr, "%s\n", g.maps.line().c_str());
     }
     attaching.release();
     g.bootstrap_ready_ranks.fetch_or(1u << rank, std::memory_order_release);
