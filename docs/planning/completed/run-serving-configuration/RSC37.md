@@ -2,7 +2,7 @@
 id: RSC37
 order: 0
 plan: run-serving-configuration
-state: pending
+state: deprecated
 created-at: '2026-12-08T11:41:55.129206+00:00'
 breadth: ''
 skill: basic
@@ -55,3 +55,4 @@ Programme acceptance owner for ENG11–ENG17. Required prerequisites: ENG11 mana
 
 - 2026-12-08T11:41:55.129206+00:00 (created-by): Created by agent
 - 2026-12-08T11:45:37.597028+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T05:54:34.458831+00:00 (state-transition): State: pending → deprecated

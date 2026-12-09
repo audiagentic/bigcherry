@@ -51,7 +51,10 @@ Measured improvement beyond baseline; no checkpoint publication or serving activ
 
 Programme: ENG11–ENG17 / RSC37. Prerequisites: ENG13 matched-context tracing; compare ENG14/ENG15 where applicable. Independent offline research may overlap. Optional research, not a blocker for RSC37 unless its changes are selected.
 
+Parked 2026-12-09: tree speculation showed +2% on the 27B at a fixed 1.5 ms step cost, and ENG12-16 and RSC37 are deprecated. Reopen only with a harness-measurable expected gain.
+
 ## Change Log
 
 - 2026-12-08T11:38:55.677443+00:00 (created-by): Created by agent
 - 2026-12-08T11:45:29.468220+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T05:54:49.160901+00:00 (updated-by): Updated: section:notes
