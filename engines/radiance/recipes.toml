@@ -267,7 +267,3 @@ patches = ["rad0095_stream_keepalive"]
 [experiment.qwen4-candidate-recall]
 description = "ENG14: opt-in matched-prefix DFlash2 candidate recall; no production use."
 patches = ["rad0105_candidate_recall"]
-
-[experiment.moe-route-observer]
-description = "RHP24: the route observer extension point (a counting op for layers the graph drops); promotion follows with the moe-remote collector."
-patches = []

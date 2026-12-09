@@ -57,6 +57,39 @@ int main() {
           graph_layer_needed(frozen, 2), "unknown layers retain graph work");
     check(graph_layers(data, 2).empty(), "invalid slot stays conservative");
 
+    // The envelope for any helper count: a layer is kept when any helper (or an id no helper has) owns an expert in it.
+    {
+        constexpr uint32_t kLayers = 4;
+        for (uint32_t helpers : {1u, 2u, 3u}) {
+            const Topology t{helpers, 1};
+            Layout l{};
+            check(wire::layout_for(kShape, kLayers, t, &l) == Refusal::None, "multi-helper layout");
+            void* seg = mmap(nullptr, size_t(l.bytes), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            check(seg != MAP_FAILED, "multi-helper map");
+            check(wire::init(seg, size_t(l.bytes), kShape, kLayers, t, kManifest) == Refusal::None, "multi-helper init");
+            const auto* hh = static_cast<const Header*>(seg);
+            auto* owners = generation_map(seg, 0);
+            const auto set = [&](uint32_t layer, uint32_t expert, uint8_t owner) {
+                owners[size_t(layer) * hh->expert_count + expert] = owner;
+            };
+            check(graph_layers(seg, 0) == std::vector<uint8_t>(kLayers, 0), "no helper-owned expert: every layer prunable");
+            set(1, hh->expert_count - 1, uint8_t(helpers - 1));   /* the last helper alone owns one expert */
+            set(2, 0, 0);                                         /* the first helper owns another layer's expert */
+            for (uint32_t e = 0; e < hh->expert_count; ++e) set(3, e, uint8_t(e % helpers));   /* heterogeneous owners */
+            check(graph_layers(seg, 0) == std::vector<uint8_t>({0, 1, 1, 1}), "owned layers kept for any helper count");
+            const auto frozen = graph_layers(seg, 0);
+            for (uint32_t e = 0; e < hh->expert_count; ++e) set(3, e, kOwnerLocal);   /* every owner dropped after the snapshot */
+            set(1, hh->expert_count - 1, kOwnerLocal);
+            check(graph_layer_needed(frozen, 1) && graph_layer_needed(frozen, 3) && !graph_layer_needed(frozen, 0),
+                  "later drops leave the frozen envelope a valid upper bound");
+            check(graph_layers(seg, 0) == std::vector<uint8_t>({0, 0, 1, 0}), "a re-snapshot shrinks to the remaining owners");
+            set(0, 1, uint8_t(helpers));   /* an owner id no helper has: kept, conservatively */
+            check(graph_layers(seg, 0)[0] == 1, "an unknown owner id keeps its layer");
+            check(graph_layers(seg, 2).empty(), "an invalid slot keeps every layer");
+            munmap(seg, size_t(l.bytes));
+        }
+    }
+
     // Consumed already: returns at once.
     __atomic_store_n(&h->layer_map_consumed[0], 1u, __ATOMIC_RELEASE);
     check(await_layer_consumed(h, 0, milliseconds(1000)) == MapWait::Consumed, "consumed map ends the wait");
