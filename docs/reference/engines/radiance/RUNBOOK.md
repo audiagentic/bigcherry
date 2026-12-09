@@ -26,6 +26,15 @@ radiance_home/bin/bc-release verify --root /path/to/install-root --sdk /path/to/
 
 The native installer verifies tag, manifest, SDK, every runtime file digest and rollback candidates. It does not create source worktrees or use Python. See [RELEASES.md](../../build/RELEASES.md#installing-a-release) for the refusal matrix and rollback.
 
+### Upgrade a custom RDNA3 config
+
+If your config was copied from a bundle older than `bc-radiance-2060.8.0`,
+start with the matching shipped config in the new bundle and reapply your local
+settings. The old `libr3` plugin was removed, and `libr3_generic.so` was renamed
+to `libgeneric_gfx11.so` without an alias. The shipped configs already use the
+updated libraries. Check your revised file offline with `bc-serve explain`
+using `--native-config` before starting the server.
+
 ## Start, inspect and stop
 
 Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `configs/`, `bin/radiance` and runtime home unless overridden; it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed site/model settings):
