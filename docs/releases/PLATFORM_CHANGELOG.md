@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.57.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.56.0...bc-platform-2.57.0) (2026-12-09)
+
+
+### New and changed
+
+* **radiance:** route observer promoted; histogram runs prune and count every layer (RHP24) ([#2550](https://github.com/audiagentic/bigcherry/issues/2550)) ([f58394d](https://github.com/audiagentic/bigcherry/commit/f58394d82ed54645d6f468e8d49757b7a2a2841e))
+
 ## [2.56.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.55.0...bc-platform-2.56.0) (2026-12-09)
 
 
