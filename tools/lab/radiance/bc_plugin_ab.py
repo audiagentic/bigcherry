@@ -12,9 +12,10 @@ unit, and what changed is read from the two plugin ELFs.
 
   resources  per-kernel VGPR / SGPR / spill / private / LDS / workgroup records and the kernel code, reference against
              candidate, scoped by --kernels (no card);
-  replay     rad-kbench through kbench_ab.py on both sides for the named ops: per case, the correctness verdict and its
-             margin against the recorded answer, and the device time. Output is identical only where both sides'
-             verdict is ok and their margins are equal; an op with no case on either side is unproven, never passed.
+  replay     rad-kbench on both sides for the named ops: kbench_ab.py times them (its runs are timing-only), and a
+             correctness run of rad-kbench on each side gives, per case, the verdict and rel_l2 against the recorded
+             answer. Output is identical only where both sides' verdict is ok and their rel_l2 are equal; an op with no
+             case on either side is unproven, never passed.
 """
 from __future__ import annotations
 
@@ -38,8 +39,8 @@ import unit_harness as uh  # noqa: E402  (compose, prefix, cmake, ELF resource r
 ARCH = "gfx1100"
 PLUGIN = "libr3d-bc.so"
 COMPONENT = ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
-# The libraries a gfx1100 serving run loads, first wins: the plugin under test first, then what it falls back to.
-FALLBACK = ("libr3d", "libgeneric_gfx11")
+# Libraries loaded, first wins: the plugin under test first, what it falls back to, then the oracle kbench checks against.
+FALLBACK = ("libr3d", "libgeneric_gfx11", "libref")
 
 
 class AbError(RuntimeError):
@@ -112,21 +113,50 @@ def libraries() -> list[str]:
     return [PLUGIN[:-3], *FALLBACK]
 
 
-def classify(comparison: dict, ops: list[str]) -> dict:
-    """Per requested op: identical / differs / unproven. Unproven means no matched case, never a pass."""
+def correctness(report: Path) -> dict:
+    """case identity -> (verdict, rel_l2) from a rad-kbench report's Correctness table."""
+    from lab.radiance import kbench_ab
+    rows = kbench_ab.section(report.read_text(encoding="utf-8"), "Correctness", kbench_ab.CORRECT)
+    found = {}
+    for row in rows:
+        key = kbench_ab.ident(row)
+        if key in found:
+            raise AbError(f"ambiguous correctness case: {key}")
+        found[key] = (row["verdict"].replace("**", "").replace(" (synth w)", ""), kbench_ab.number(row["rel_l2"], "rel_l2"))
+    return found
+
+
+def classify(a: dict, b: dict, timing: list[dict], ops: list[str]) -> dict:
+    """Per requested op: identical / differs / partial / unproven. Unproven means no case on either side, never a pass."""
     result = {}
     for op in ops:
-        cases = [c for c in comparison["cases"] if c["op"] == op or c["op"].startswith(op)]
-        unmatched = [c for c in comparison["only_a"] + comparison["only_b"] if c["op"] == op or c["op"].startswith(op)]
-        if not cases:
-            result[op] = {"status": "unproven", "cases": 0, "unmatched": len(unmatched)}
+        ka = {k for k in a if k[0] == op}
+        kb = {k for k in b if k[0] == op}
+        if not ka and not kb:
+            result[op] = {"status": "unproven", "cases": 0, "unmatched": 0}
             continue
-        same = all(c["a_verdict"] == c["b_verdict"] == "ok" and c["a_margin"] == c["b_margin"] for c in cases)
-        ratios = [c["ratio_b_over_a"] for c in cases if c["ratio_b_over_a"] is not None]
-        result[op] = {"status": "identical" if same and not unmatched else "differs" if not same else "partial",
-                      "cases": len(cases), "unmatched": len(unmatched),
-                      "worst_ratio": max(ratios) if ratios else None, "best_ratio": min(ratios) if ratios else None}
+        both = sorted(ka & kb)
+        unmatched = len(ka ^ kb)
+        same = bool(both) and all(a[k][0] == b[k][0] == "ok" and a[k][1] == b[k][1] for k in both)
+        ratios = [c["ratio_b_over_a"] for c in timing if c["op"] == op and c["ratio_b_over_a"] is not None]
+        result[op] = {"status": ("partial" if unmatched else "identical") if same else "differs", "cases": len(both),
+                      "unmatched": unmatched, "worst_ratio": max(ratios) if ratios else None,
+                      "best_ratio": min(ratios) if ratios else None}
     return result
+
+
+def run_correctness(side: dict, fixture: Path, op: str, device: str, report: Path, timeout_s: float) -> Path:
+    """One rad-kbench correctness replay (no --timing-only) of an op on a side; returns the report."""
+    report.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [side["binary"], "--fixture", str(fixture), "--home", side["home"], "--kernels", side["kernels"], "--op", op,
+           "--report", str(report)]
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "LD_LIBRARY_PATH", "ROCM_PATH", "HIP_PATH") if k in os.environ}
+    env.update(HIP_VISIBLE_DEVICES=device, RADIANCE_HOME=side["home"])
+    done = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False, timeout=timeout_s)
+    report.with_suffix(".log").write_text(done.stdout + done.stderr, encoding="utf-8")
+    if not report.is_file():
+        raise AbError(f"rad-kbench wrote no report for {op} on {side['name']} (exit {done.returncode}); see {report.with_suffix('.log')}")
+    return report
 
 
 def stage_measure(out: Path, *, bdf: str, ops: list[str], timeout_s: float = 1800) -> dict:
@@ -155,7 +185,15 @@ def stage_measure(out: Path, *, bdf: str, ops: list[str], timeout_s: float = 180
     if done.returncode:
         raise AbError(f"kbench_ab compare exited {done.returncode}")
     comparison = json.loads((out / "compare.json").read_text(encoding="utf-8"))
-    result = {"bdf": bdf, "ops": classify(comparison, ops), "plugin_sha256": state["plugin_sha256"]}
+    from lab.radiance import kbench_ab
+    resolved = kbench_ab.resolve_sides(out / "sides.json")
+    corr = {}
+    for label in ("a", "b"):
+        corr[label] = {}
+        for op in ops:
+            report = run_correctness(resolved[label], ref["fixture"], op, device, out / "correctness" / resolved[label]["name"] / f"{op}.md", timeout_s)
+            corr[label].update(correctness(report))
+    result = {"bdf": bdf, "ops": classify(corr["a"], corr["b"], comparison["cases"], ops), "plugin_sha256": state["plugin_sha256"]}
     (out / "measure.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     for op, r in result["ops"].items():
         print(f"{op}: {r['status']} ({r['cases']} case(s), {r['unmatched']} unmatched"

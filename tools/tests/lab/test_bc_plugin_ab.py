@@ -12,29 +12,36 @@ sys.modules["bc_plugin_ab"] = ab
 spec.loader.exec_module(ab)
 
 
-def case(op, a="ok", b="ok", ma=0.5, mb=0.5, ratio=1.0):
-    return {"op": op, "a_verdict": a, "b_verdict": b, "a_margin": ma, "b_margin": mb, "ratio_b_over_a": ratio}
+def key(op, n=0):
+    return (op, "kern", "lib", ("k", n))
 
 
 class PluginAbTests(unittest.TestCase):
     def test_op_with_no_case_is_unproven_not_passed(self):
-        r = ab.classify({"cases": [case("gemm")], "only_a": [], "only_b": []}, ["gemm", "attn"])
+        r = ab.classify({key("gemm"): ("ok", 0.0)}, {key("gemm"): ("ok", 0.0)}, [], ["gemm", "attn"])
         self.assertEqual(r["gemm"]["status"], "identical")
-        self.assertEqual(r["attn"]["status"], "unproven")
-        self.assertEqual(r["attn"]["cases"], 0)
+        self.assertEqual(r["attn"], {"status": "unproven", "cases": 0, "unmatched": 0})
 
-    def test_equal_margins_and_verdicts_are_identical_otherwise_differs(self):
-        same = ab.classify({"cases": [case("g"), case("g", ratio=0.9)], "only_a": [], "only_b": []}, ["g"])["g"]
-        self.assertEqual((same["status"], same["best_ratio"], same["worst_ratio"]), ("identical", 0.9, 1.0))
-        moved = ab.classify({"cases": [case("g", mb=0.4)], "only_a": [], "only_b": []}, ["g"])["g"]
+    def test_equal_rel_l2_and_ok_verdicts_are_identical_otherwise_differs(self):
+        a = {key("g", 1): ("ok", 0.25), key("g", 2): ("ok", 0.0)}
+        timing = [{"op": "g", "ratio_b_over_a": 0.9}, {"op": "g", "ratio_b_over_a": 1.0}, {"op": "x", "ratio_b_over_a": 5.0}]
+        same = ab.classify(a, dict(a), timing, ["g"])["g"]
+        self.assertEqual((same["status"], same["cases"], same["best_ratio"], same["worst_ratio"]), ("identical", 2, 0.9, 1.0))
+        moved = ab.classify(a, {**a, key("g", 1): ("ok", 0.26)}, [], ["g"])["g"]
         self.assertEqual(moved["status"], "differs")
-        bad = ab.classify({"cases": [case("g", b="FAIL")], "only_a": [], "only_b": []}, ["g"])["g"]
+        bad = ab.classify(a, {**a, key("g", 2): ("FAIL", 0.0)}, [], ["g"])["g"]
         self.assertEqual(bad["status"], "differs")
+        timed_only = ab.classify({key("g"): ("timed", None)}, {key("g"): ("timed", None)}, [], ["g"])["g"]
+        self.assertEqual(timed_only["status"], "differs")   # a timing-only report proves nothing about the output
 
     def test_unmatched_cases_keep_an_op_from_being_identical(self):
-        r = ab.classify({"cases": [case("g")], "only_a": [{"op": "g"}], "only_b": []}, ["g"])["g"]
-        self.assertEqual(r["status"], "partial")
-        self.assertEqual(r["unmatched"], 1)
+        a = {key("g", 1): ("ok", 0.0), key("g", 2): ("ok", 0.0)}
+        r = ab.classify(a, {key("g", 1): ("ok", 0.0)}, [], ["g"])["g"]
+        self.assertEqual((r["status"], r["unmatched"]), ("partial", 1))
+
+    def test_a_prefix_of_another_op_name_is_not_that_op(self):
+        r = ab.classify({key("gdn_x"): ("ok", 0.0)}, {key("gdn_x"): ("ok", 0.0)}, [], ["gdn"])
+        self.assertEqual(r["gdn"]["status"], "unproven")
 
     def test_reference_build_must_carry_its_pieces(self):
         with tempfile.TemporaryDirectory() as t:
