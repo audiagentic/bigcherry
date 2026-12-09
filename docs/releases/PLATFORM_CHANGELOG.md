@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.59.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.58.1...bc-platform-2.59.0) (2026-12-09)
+
+
+### New and changed
+
+* **patch:** promote rad0107_gdn_update_scalar_bound ([#2572](https://github.com/audiagentic/bigcherry/issues/2572)) ([6de15ff](https://github.com/audiagentic/bigcherry/commit/6de15ff1971c9cb759f73530a50a2d4e74ed9d0e))
+
 ## [2.58.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.58.0...bc-platform-2.58.1) (2026-12-09)
 
 
