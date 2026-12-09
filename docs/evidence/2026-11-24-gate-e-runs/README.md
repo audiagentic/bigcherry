@@ -116,6 +116,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2070.0.0 | 1c5289d7 | 212 s | 23 s | PASS. Radiance 2.7.0 pin; first cold build 36 minutes. |
 | 2070.2.0 | e93f5f21 | 207 s | 27 s | PASS. Bundle took 38 minutes in one job: engine patch changed, cache was not warm for it (fan-out rule in #2561). |
 | 2070.3.0 | 9fa531fb | 198 s | 22 s | PASS. Bundle 46 minutes in one job: a small earlier build had saved a cache without the libr3d-bc entries, so the slowest units recompiled (cache now keeps untouched entries). |
+| 2070.3.1 | 669f35ff | 192 s | 24 s | PASS. RHP25 inject prepare fusion. |
 
 ## How to read this, and when Gate E need not be run again
 
