@@ -20,8 +20,9 @@ Replay (rad-kbench through `kbench_ab.py`, plus a correctness run of rad-kbench 
 | gdn_recurrent_update | 15 | identical (verdict ok, rel_l2 equal on every case) | see below |
 
 Finding (not what the tool was built to find): in the fixture's geometry (k128 v128, 48 value heads, anchor state, the
-`_bc` row), the candidate is slower than the reference at q_len 1 to 8: 1.25, 1.17, 1.26, 1.11 in the first run and 1.25, 1.17, 1.26, 1.11 again
-in a second run with an A/A repeat (noise 2-5 %), 1.07 at q_len 16 (indistinguishable). The 5 libr4d-geometry cases of the same op are flat (0.995 .. 1.01).
+`_bc` row), the candidate is slower than the reference at q_len 1, 2, 4, 8, 16: 1.14, 1.18, 1.26, 1.11, 1.04 in the first run;
+1.25, 1.17, 1.26, 1.11, 1.07 in a second run with an A/A repeat (noise 2-8 %; only q_len 16 is indistinguishable there). The
+5 cases of the other kernel family of the same op are flat (0.995 .. 1.04).
 The Qwen4 decode result of RUM48 (gdn row 30.1 -> 27.7 us) is for variants that spilled; rad0107 trades VGPRs for fewer spills and the 48-head anchor row
 does not spill, so there it only adds cost. Per call that is about 1.5 to 3 us at q_len 1 to 4; a 48-layer model pays that once per layer per step.
 Not measured here: whether the 27B decode step moves (about 0.1 ms of a pass), and the Qwen4 geometry in kbench (the fixture has no such case).
