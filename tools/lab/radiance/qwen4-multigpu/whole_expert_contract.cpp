@@ -246,4 +246,54 @@ TEST(qwen4_ep_rejects_remote_diagnostic_modes) {
     }
 }
 
+// The collectives one rank declares, in declaration order, as text. Two ranks of one world must declare the same sequence
+// (every rank reaches every rendezvous); only the rank-owned expert range may differ.
+static bool is_collective(const std::string& op) {
+    for (const char* k : {"all_reduce", "ar_", "mailbox", "gather", "scatter_ar", "barrier", "sync", "reduce"})
+        if (op.find(k) != std::string::npos) return true;
+    return false;
+}
+static std::vector<std::string> collective_sequence(const RadBuilder& b) {
+    std::vector<std::string> seq;
+    for (const auto& op : b.ops) {
+        if (!is_collective(op.op)) continue;
+        std::string s = op.op + "(";
+        for (const auto& p : op.p) {
+            if (p.key == "expert_base") continue;   // rank-owned by construction
+            s += p.key + "=" + std::to_string(p.ival) + "," + std::to_string(p.ihi) + "," + std::to_string(p.dval) + "," + p.sval + ";";
+        }
+        s += ") r" + std::to_string(op.reads.size()) + "w" + std::to_string(op.writes.size());
+        seq.push_back(s);
+    }
+    return seq;
+}
+static size_t first_divergence(const std::vector<std::string>& a, const std::vector<std::string>& c) {
+    size_t i = 0;
+    while (i < a.size() && i < c.size() && a[i] == c[i]) ++i;
+    return i;
+}
+
+TEST(qwen4_tp2_collective_declaration_is_rank_symmetric) {
+    std::vector<const char*> keys, vals; std::string types;
+    auto m = meta(keys, vals, types);
+    for (const char* split : {static_cast<const char*>(nullptr), "128,128"}) {
+        std::vector<std::string> seq[2];
+        for (int rank = 0; rank < 2; ++rank) {
+            RadBuilder b; enc(b); auto c = bc(rank, 2, split);
+            REQUIRE_EQ(qwen4exp_fp8::declare(&b, &m, &c), RAD_OK);
+            seq[rank] = collective_sequence(b);
+        }
+        const size_t at = first_divergence(seq[0], seq[1]);
+        std::printf("  collectives (%s): rank 0 %zu, rank 1 %zu%s\n", split ? "whole-expert split" : "plain TP2",
+                    seq[0].size(), seq[1].size(), at == seq[0].size() && at == seq[1].size() ? ", identical" : ", DIVERGE");
+        if (at < seq[0].size() || at < seq[1].size()) {
+            std::printf("    first divergence at %zu\n      rank 0: %s\n      rank 1: %s\n", at,
+                        at < seq[0].size() ? seq[0][at].c_str() : "(end)", at < seq[1].size() ? seq[1][at].c_str() : "(end)");
+        }
+        CHECK(seq[0].size() > 0);
+        CHECK_EQ(seq[0].size(), seq[1].size());
+        CHECK_EQ(at, seq[0].size());
+    }
+}
+
 RAD_TEST_MAIN()
