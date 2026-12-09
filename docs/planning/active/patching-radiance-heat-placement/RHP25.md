@@ -23,6 +23,7 @@ When experts are spread across all layers (to share load and free VRAM for conte
 
 ## Detailed Solution & Technical Design
 
+Measured 2026-12-09 (docs/evidence/2026-12-09-rhp25-node-cost): every ordered dispatch follows the previous one after 3.16 us whatever the kernel is (kernels as short as 1 us), so a node costs at least 4 us. An idle remote-MoE layer is six dispatches costing 45 us per decode pass (publish 16.1 us, route_mark 2.4, add_wait 3.4, add_finish 1.8, inject_init 1.0, inject 1.2, plus 19 us of gaps); the floor for six dispatches is about 25 us. The dropped-layer counting kernel costs 5.3 us. The 1.1 ms per pass that pruning saves on Qwen4 (28 layers) matches the measured +8.6% decode. Design direction: (1) fuse the add pair, the inject pair and route_mark into fewer dispatches (each fused dispatch saves 3.2 us), keeping outputs bit-identical; (2) read what publish does for a layer whose step has no helper-owned route and early-out what is not the ticket handshake. Both need a card-free equivalence test on recorded mailbox traces before any hardware run.
 
 
 ## Code Samples & Guidance
