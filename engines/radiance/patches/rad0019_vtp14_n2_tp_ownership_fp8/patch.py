@@ -239,21 +239,6 @@ LINEAR = FilePatch(path="arch/common/rad_linear.h", language="none", description
     ),
 ))
 
-_EVEN_DRAFT_GEOMETRY = """    RAD_ARCH_TRY(divide_or_fail(dg.n_head_all, dg.world, "draft num_attention_heads",
-                                &dg.n_head));
-    /* The target's kv_off is the target's; the drafter's is set here or zero. */
-    dg.kv_off = 0;
-    if (kv_repl_ok && dg.world > dg.n_head_kv_all && dg.world % dg.n_head_kv_all == 0) {
-        dg.n_head_kv = 1;   /* world / n_head_kv_all ranks share each KV head */
-        dg.kv_off    = (dg.rank / (dg.world / dg.n_head_kv_all)) * dg.head_dim;
-    } else {
-        RAD_ARCH_TRY(divide_or_fail(dg.n_head_kv_all, dg.world, "draft num_key_value_heads",
-                                    &dg.n_head_kv));
-    }
-    RAD_ARCH_TRY(divide_or_fail(dg.n_ff_all,      dg.world, "draft intermediate_size",   &dg.n_ff));
-"""
-
-
 DRAFT_GEOM = FilePatch(path="arch/common/rad_arch.h", language="none", description="VTP14 N2 drafter ownership", edits=(
     _edit(
         "n2f-vocab-head-sharded",
@@ -274,8 +259,10 @@ DRAFT_GEOM = FilePatch(path="arch/common/rad_arch.h", language="none", descripti
     ),
     _edit(
         "n2f-drafter-geom",
-        _EVEN_DRAFT_GEOMETRY,
-        "    if (target.tp_owned) {\n"
+        # 2.7.0 wraps the even split in `if (repl_layers) {...} else {...}`: ownership becomes a branch between the two.
+        "    } else {\n"
+        "        RAD_ARCH_TRY(divide_or_fail(dg.n_head_all, dg.world, \"draft num_attention_heads\",\n",
+        "    } else if (target.tp_owned) {\n"
         "        /* BC_VTP14_N2F_DRAFTER_GEOM: under --tp-ownership the drafter follows its target's split: its KV\n"
         "         * heads in the target's KV proportions (target.own_kv_split), its query heads whole groups of them,\n"
         "         * and its feed-forward rows in the target's proportions, so every rank's share of each all-reduce\n"
@@ -312,8 +299,8 @@ DRAFT_GEOM = FilePatch(path="arch/common/rad_arch.h", language="none", descripti
         "        dg.kv_off    = dg.own_kv_lo * dg.head_dim;\n"
         "        dg.n_ff      = ff[r];\n"
         "        dg.own_ff_lo = ff_lo;\n"
-        "    } else {\n" + "".join("    " + line for line in _EVEN_DRAFT_GEOMETRY.splitlines(keepends=True))
-        + "    }\n",
+        "    } else {\n"
+        "        RAD_ARCH_TRY(divide_or_fail(dg.n_head_all, dg.world, \"draft num_attention_heads\",\n",
         guard="BC_VTP14_N2F_DRAFTER_GEOM",
     ),
 ))

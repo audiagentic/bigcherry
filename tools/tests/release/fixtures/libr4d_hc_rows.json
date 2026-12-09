@@ -477,7 +477,10 @@
  ],
  "chained": [
   "hc_enter_bf16",
+  "hc_write_bf16",
   "mtp_enter_e4m3",
+  "hc_read_bf16",
+  "hc_write_read_e4m3",
   "hc_read_e4m3"
  ]
 }

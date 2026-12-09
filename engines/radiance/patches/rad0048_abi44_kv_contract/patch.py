@@ -110,7 +110,7 @@ int main(void) {
     const RadKVGroupDecl group = {0};
     const RadArchProbe probe = {0};
     const int64_t hd = 256;
-    CHECK(RAD_ABI_VERSION == 48u);
+    CHECK(RAD_ABI_VERSION == 49u);
     CHECK(bc_kv_group_row_elems(RAD_KVQ_NONE, RAD_I4R, hd) == 260);
     CHECK(bc_kv_group_row_elems(RAD_KVQ_NONE, RAD_I6R, hd) == 388);
     CHECK(!ctx.tp_ownership && ctx.pipelined_prefill == 0 && ctx.pipelined_prefill_min_rows == 0);
@@ -159,12 +159,12 @@ int main(void) {
 
 _CTX_END = "    int64_t pipelined_prefill_min_rows;\n} RadBuildCtx;"
 _GROUP_END = "     * rad_kv_block_size() after declaring the attention op that consumes this group. */\n} RadKVGroupDecl;"
-_PROBE_END = "    int32_t ar_slots_bounded;\n} RadArchProbe;"
+_PROBE_END = "    int32_t gen_filter;\n} RadArchProbe;"
 
 
-_ABI44_LOADER_TESTS = r"""/* ABI48 migration gates: a real ABI44 plugin and an ABI48 plugin without the
+_ABI44_LOADER_TESTS = r"""/* ABI49 migration gates: a real ABI44 plugin and an ABI49 plugin without the
  * required layout export must both be refused by the loader. */
-TEST(an_abi44_plugin_is_refused_by_the_abi48_engine) {
+TEST(an_abi44_plugin_is_refused_by_the_abi49_engine) {
     const char* path = std::getenv("RADTEST_ABI44_PLUGIN");
     if (!path || !*path) return; /* the dedicated migration gate supplies a retained ABI44 DSO */
     Registry r;
@@ -174,10 +174,10 @@ TEST(an_abi44_plugin_is_refused_by_the_abi48_engine) {
     const std::string e = errs(r);
     CHECK(has(e, path));
     CHECK(has(e, "ABI version 44"));
-    CHECK(has(e, "this engine is version 48"));
+    CHECK(has(e, "this engine is version 49"));
 }
 
-TEST(an_abi48_plugin_without_layout_export_is_refused) {
+TEST(an_abi49_plugin_without_layout_export_is_refused) {
     Registry r;
     const std::string path = bad_dir() + "/radtest_nolayout.so";
     const int st = r.load_plugin(path, 0);
@@ -207,7 +207,7 @@ PATCHES = (
                  "    RadKVLayout kv_layout;  /* packed rows keep logical head_dim and use dtype RAD_U8 */\n"
                  "} RadKVGroupDecl;", "RadKVLayout kv_layout;  /* packed rows keep logical head_dim"),
         _replace("abi44-arch-probe", _PROBE_END,
-                 "    int32_t ar_slots_bounded;\n"
+                 "    int32_t gen_filter;\n"
                  "    uint32_t kv_layout_ok;  /* bit (1u << layout) for each supported packed format */\n"
                  "} RadArchProbe;", "uint32_t kv_layout_ok;"),
     )),
@@ -219,55 +219,40 @@ PATCHES = (
         _replace("abi44-layout-group", "ABI_FIELD(RadKVGroupDecl, conv_width)\n",
                  "ABI_FIELD(RadKVGroupDecl, conv_width)\n"
                  "ABI_FIELD(RadKVGroupDecl, kv_layout)\n", "ABI_FIELD(RadKVGroupDecl, kv_layout)"),
-        _replace("abi44-layout-probe", "ABI_FIELD(RadArchProbe, ar_slots_bounded)\n",
-                 "ABI_FIELD(RadArchProbe, ar_slots_bounded)\n"
+        _replace("abi44-layout-probe", "ABI_FIELD(RadArchProbe, gen_filter)\n",
+                 "ABI_FIELD(RadArchProbe, gen_filter)\n"
                  "ABI_FIELD(RadArchProbe, kv_layout_ok)\n", "ABI_FIELD(RadArchProbe, kv_layout_ok)"),
-        _replace("abi44-layout-batch", "ABI_FIELD(RadBatch, mm_aux)\n",
-                 "ABI_FIELD(RadBatch, mm_aux)\n"
+        _replace("abi44-layout-batch", "ABI_FIELD(RadBatch, filt_b)\n",
+                 "ABI_FIELD(RadBatch, filt_b)\n"
                  "ABI_FIELD(RadBatch, cu_seqlens_h)\n", "ABI_FIELD(RadBatch, cu_seqlens_h)"),
     )),
-    FilePatch(path="tests/abi_layout_test.cpp", language="none", description="Check ABI48 layout", edits=(
+    FilePatch(path="tests/abi_layout_test.cpp", language="none", description="Check ABI49 layout", edits=(
         _replace("abi44-test-doc", "taken at RAD_ABI_VERSION 38 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 48 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 48 and RAD_FORMAT_VER 2"),
+                 "taken at RAD_ABI_VERSION 49 and RAD_FORMAT_VER 2",
+                 "taken at RAD_ABI_VERSION 49 and RAD_FORMAT_VER 2"),
         _replace("abi44-test-context-size", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)240);",
                  "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);"),
-        _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)544);",
-                 "CHECK_EQ(sizeof(RadBatch), (size_t)552);", "CHECK_EQ(sizeof(RadBatch), (size_t)552);"),
+        _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)552);",
+                 "CHECK_EQ(sizeof(RadBatch), (size_t)560);", "CHECK_EQ(sizeof(RadBatch), (size_t)560);"),
+        _replace("abi44-test-probe-size", "CHECK_EQ(sizeof(RadArchProbe), (size_t)192);",
+                 "CHECK_EQ(sizeof(RadArchProbe), (size_t)200);", "CHECK_EQ(sizeof(RadArchProbe), (size_t)200);"),
     )),
-    FilePatch(path="tests/abi_layout_table.h", language="none", description="Pin ABI48 layout extensions", edits=(
-        _replace("abi44-table-probe-size", '{ "RadArchProbe", "", 0, 128 },',
-                 '{ "RadArchProbe", "", 0, 192 },', '{ "RadArchProbe", "", 0, 192 },'),
-        _replace("abi44-table-probe", '{ "RadArchProbe", "ckpt_snap_ok", 124, 4 },\n',
-                 '{ "RadArchProbe", "ckpt_snap_ok", 124, 4 },\n'
-                 '{ "RadArchProbe", "trunk_shard_ok", 128, 4 },\n'
-                 '{ "RadArchProbe", "shard_bytes", 136, 8 },\n'
-                 '{ "RadArchProbe", "shard_ar_bytes", 144, 8 },\n'
-                 '{ "RadArchProbe", "shard_ar_hops", 152, 4 },\n'
-                 '{ "RadArchProbe", "attn_shard_ok", 156, 4 },\n'
-                 '{ "RadArchProbe", "attn_shard_bytes", 160, 8 },\n'
-                 '{ "RadArchProbe", "attn_shard_ar_bytes", 168, 8 },\n'
-                 '{ "RadArchProbe", "attn_shard_ar_hops", 176, 4 },\n'
-                 '{ "RadArchProbe", "attn_shard_groups", 180, 4 },\n'
-                 '{ "RadArchProbe", "ar_slots_bounded", 184, 4 },\n'
-                 '{ "RadArchProbe", "kv_layout_ok", 188, 4 },\n',
-                 '{ "RadArchProbe", "kv_layout_ok", 188, 4 },'),
-        _replace("abi44-table-batch-size", '{ "RadBatch", "", 0, 504 },',
-                 '{ "RadBatch", "", 0, 552 },', '{ "RadBatch", "", 0, 552 },'),
-        _replace("abi44-table-batch", '{ "RadBatch", "vl_mask", 496, 8 },\n',
-                 '{ "RadBatch", "vl_mask", 496, 8 },\n'
-                 '{ "RadBatch", "n_mm_aux", 504, 4 },\n'
-                 '{ "RadBatch", "mm_aux", 512, 32 },\n'
-                 '{ "RadBatch", "cu_seqlens_h", 544, 8 },\n',
-                 '{ "RadBatch", "cu_seqlens_h", 544, 8 },'),
-        _replace("abi44-table-context-size", '{ "RadBuildCtx", "", 0, 208 },',
+    FilePatch(path="tests/abi_layout_table.h", language="none", description="Pin ABI49 layout extensions", edits=(
+        _replace("abi44-table-probe-size", '{ "RadArchProbe", "", 0, 192 },',
+                 '{ "RadArchProbe", "", 0, 200 },', '{ "RadArchProbe", "", 0, 200 },'),
+        _replace("abi44-table-probe", '{ "RadArchProbe", "gen_filter", 188, 4 },\n',
+                 '{ "RadArchProbe", "gen_filter", 188, 4 },\n'
+                 '{ "RadArchProbe", "kv_layout_ok", 192, 4 },\n',
+                 '{ "RadArchProbe", "kv_layout_ok", 192, 4 },'),
+        _replace("abi44-table-batch-size", '{ "RadBatch", "", 0, 552 },',
+                 '{ "RadBatch", "", 0, 560 },', '{ "RadBatch", "", 0, 560 },'),
+        _replace("abi44-table-batch", '{ "RadBatch", "filt_b", 544, 8 },\n',
+                 '{ "RadBatch", "filt_b", 544, 8 },\n'
+                 '{ "RadBatch", "cu_seqlens_h", 552, 8 },\n',
+                 '{ "RadBatch", "cu_seqlens_h", 552, 8 },'),
+        _replace("abi44-table-context-size", '{ "RadBuildCtx", "", 0, 240 },',
                  '{ "RadBuildCtx", "", 0, 272 },', '{ "RadBuildCtx", "", 0, 272 },'),
-        _replace("abi44-table-context", '{ "RadBuildCtx", "draft_head_off", 204, 4 },\n',
-                 '{ "RadBuildCtx", "draft_head_off", 204, 4 },\n'
-                 '{ "RadBuildCtx", "expert_split", 208, 8 },\n'
-                 '{ "RadBuildCtx", "dspark_walk", 216, 4 },\n'
-                 '{ "RadBuildCtx", "kv_host_tokens", 224, 8 },\n'
-                 '{ "RadBuildCtx", "trunk_shard", 232, 4 },\n'
+        _replace("abi44-table-context", '{ "RadBuildCtx", "attn_shard", 236, 4 },\n',
                  '{ "RadBuildCtx", "attn_shard", 236, 4 },\n'
                  '{ "RadBuildCtx", "tp_ownership", 240, 8 },\n'
                  '{ "RadBuildCtx", "pipelined_prefill", 248, 4 },\n'
@@ -312,7 +297,7 @@ set_tests_properties(bc_kv_layout_contract_test PROPERTIES LABELS "unit;fast")
         Edit(id="abi44-loader-migration-cases",
              anchor=re.escape("TEST(a_foreign_layout_under_the_right_version_is_refused) {"),
              mode="insert_before", expect_matches=1, text=_ABI44_LOADER_TESTS,
-             guard=re.escape("TEST(an_abi48_plugin_without_layout_export_is_refused)"),
+             guard=re.escape("TEST(an_abi49_plugin_without_layout_export_is_refused)"),
              max_span_lines=2,
              rationale="Prove ABI43 mismatch and missing ABI44 fingerprint refusal"),
     )),

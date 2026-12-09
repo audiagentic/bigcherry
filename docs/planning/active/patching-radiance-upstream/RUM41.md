@@ -64,3 +64,5 @@ A measurement decides whether the row is built; if built, identical output and a
 ## Change Log
 
 - 2026-12-07T05:08:33.938562+00:00 (created-by): Created by agent
+
+Note (2026-12-09): rad0100 is archived at the 2.7.0 pin. Upstream now asks for the fused fold only on a bf16 or int8 cache, so an E4M3 head_dim-128 row would also need the drafter block to ask for it.

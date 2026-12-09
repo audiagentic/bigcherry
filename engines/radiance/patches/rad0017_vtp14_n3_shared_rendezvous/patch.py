@@ -199,9 +199,11 @@ ENGINE_RETIRE = FilePatch(path="core/engine.cpp", language="none",
     ),
     _edit(
         "n3-retire-rank",
-        "    for (auto& r : ranks_) r->ctx.shutdown();\n"
+        "        r->ctx.shutdown();\n"
+        "    }\n"
         "    if (cards_claimed_) {",
-        "    for (auto& r : ranks_) r->ctx.shutdown();\n"
+        "        r->ctx.shutdown();\n"
+        "    }\n"
         "    // BC_VTP14_N3_RETIRE: rank workers have joined, and the library and devices are still live.\n"
         "    bc_shared_slot_retire_owner(owner_);\n"
         "    if (cards_claimed_) {",

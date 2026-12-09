@@ -45,9 +45,9 @@ def _edit(id: str, before: str, after: str, *, guard: str) -> Edit:
 ABI = FilePatch(path="abi/rad_runtime.h", language="none", description="VTP31 host cu_seqlens", edits=(
     _edit(
         "msp-abi",
-        "    const void*    mm_aux[RAD_ENCODER_MAX_AUX];\n"
+        "    const struct RadFilterBatch* filt_b;\n"
         "} RadBatch;\n",
-        "    const void*    mm_aux[RAD_ENCODER_MAX_AUX];\n"
+        "    const struct RadFilterBatch* filt_b;\n"
         "    /* BC_VTP31_MSP_ABI (rad0025): [n_seq + 1] host copy of cu_seqlens, or null (a driver that does\n"
         "     * not fill it), so a plugin can cut a step between sequences without reading the card. */\n"
         "    const int32_t* cu_seqlens_h;\n"
@@ -73,9 +73,9 @@ KEY = FilePatch(path="core/runtime/ctx.cpp", language="none", description="VTP31
                 edits=(
     _edit(
         "msp-key-size",
-        "static_assert(sizeof(void*) != 8 || sizeof(RadBatch) == 544,\n",
-        "/* BC_VTP31_MSP_KEY_SIZE (rad0025): RadBatch::cu_seqlens_h, keyed below. */\n"
         "static_assert(sizeof(void*) != 8 || sizeof(RadBatch) == 552,\n",
+        "/* BC_VTP31_MSP_KEY_SIZE (rad0025): RadBatch::cu_seqlens_h, keyed below. */\n"
+        "static_assert(sizeof(void*) != 8 || sizeof(RadBatch) == 560,\n",
         guard="BC_VTP31_MSP_KEY_SIZE",
     ),
     _edit(
