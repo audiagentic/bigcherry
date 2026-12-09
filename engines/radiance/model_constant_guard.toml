@@ -262,11 +262,6 @@ anchor = "{ RAD_KVQ_V4,    \"fp8_v4\",   400, 256,   0, 384, 32 },"
 category = "A"
 reason = "Packed KV descriptor row widths and scale geometry are the ABI44 format contract itself, not a model default."
 
-[[allow]]
-path = "engines/radiance/patches/rad0048_abi44_kv_contract/patch.py"
-anchor = "{ \"RadArchProbe\", \"attn_shard_bytes\", 160, 8 },"
-category = "A"
-reason = "A byte offset of an upstream ABI struct field (RadArchProbe), checked against the header by the patch's own layout test; not a model default."
 
 [[allow]]
 path = "engines/radiance/patches/rad0049_qwen4exp_e4m3_kv/patch.toml"
@@ -551,3 +546,69 @@ path = "tools/lab/radiance/qwen4-native-expert-contract/contract.cpp"
 anchor = 'selected_load(p,block,root+"/synthetic-layer-"+std::to_string(l)+".rad");'
 category = "B"
 reason = "RSC35/RUM19 synthetic RAD fixture generated in isolated scratch by the host-only selected-load regression; no production model filename or serving selection."
+
+[[allow]]
+path = "engines/radiance/components/bc-iqr/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/libgeneric-gfx11/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/libr2/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/libr2d-bc/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/libr3d/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/libr3d-bc/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/libr4d-bc/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/moe-remote/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/components/serving/component.toml"
+anchor = "abi-version = 49"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/patches/rad0048_abi44_kv_contract/patch.py"
+anchor = "CHECK(has(e, \"this engine is version 49\"));"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."
+
+[[allow]]
+path = "engines/radiance/patches/rad0048_abi44_kv_contract/patch.py"
+anchor = "taken at RAD_ABI_VERSION 49 and RAD_FORMAT_VER 2"
+category = "E"
+reason = "The upstream plugin ABI number (49 from Radiance 2.7.0), which equals a layer count by coincidence."

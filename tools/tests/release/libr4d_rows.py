@@ -279,7 +279,7 @@ def pp_rows(text, array, only=None):
         if only is not None and d["name"] not in only:
             continue
         arr = d["constraints"]
-        d["constraints"] = _pp_constraints(text, arr)
+        d["constraints"] = [] if arr == "0" else _pp_constraints(text, arr)   # a row with no constraint array
         # The declared count is kept apart from the array length: a sizeof(array)/sizeof(array[0]) form is the length by construction, a literal is
         # whatever it says, and anything else is left as text so a comparison fails. d["count_matches_array"] records declared == actual.
         decl = re.sub(r"[\s()]", "", d["n_constraints"])

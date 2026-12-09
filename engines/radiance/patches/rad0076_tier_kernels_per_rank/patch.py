@@ -42,9 +42,9 @@ TIEREXEC_CPP = FilePatch(path="core/runtime/tierexec.cpp", language="none",
 ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none",
                    description="each rank's tier executor is configured with its rank number", edits=(
     _edit("tier-rank-caller",
-          "                                           /*shared=*/r->mover.transfer_stream())\n"
+          "                                               : r->mover.transfer_stream())\n"
           "                            != RAD_OK) {",
-          "                                           /*shared=*/r->mover.transfer_stream(),\n"
+          "                                               : r->mover.transfer_stream(),\n"
           "                                           /*code_rank, BC_RSC21_TIER_RANK_CALL=*/\n"
           "                                           (int)(&r - &ranks_[0]))\n"
           "                            != RAD_OK) {",

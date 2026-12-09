@@ -3,7 +3,7 @@ schema = 1
 name = "libr4d-bc"
 engine = "radiance"
 targets = ["gfx1201"]
-built-against = "63965a4e2c146b131a54d2e28e8e4b3ab8fabc86"
+built-against = "d6be929d0909c6ef37e20951bf8b53e0c6a8d6b4"
 outputs = ["kernels/libr4d-bc.so"]
 
 [build]
@@ -17,4 +17,4 @@ patch-provided-files = []
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 48
+abi-version = 49

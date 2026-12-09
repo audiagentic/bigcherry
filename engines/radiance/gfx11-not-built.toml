@@ -36,3 +36,16 @@ reason = "collective variants no shipped configuration reaches on gfx11; libr3's
 units = [
     "r4d_ar_mhc_pcn", "r4d_ar_twoshot_Nrank_ti8",
 ]
+
+[[group]]
+reason = "new in Radiance 2.7.0 for other models (Hunyuan V4 Flash attention, indexer, engram; iota has a libgeneric row) no shipped configuration serves on gfx11"
+units = [
+    "r4d_attn_kv_sink_h256", "r4d_dfly", "r4d_engram_bf16", "r4d_idx_pool_gated_f32", "r4d_idx_score_bf16", "r4d_idx_util", "r4d_ihc_bf16",
+    "r4d_mla_kv_bf16", "r4d_mla_sink", "r4d_qsa_work_pool_tail_bf16",
+]
+
+[[group]]
+reason = "optional fused forms new in Radiance 2.7.0 (DFlash2 conv junctions, QSA tail gather): probed per device, gfx11 keeps the unfused chain"
+units = [
+    "r4d_dflash_conv_fused", "r4d_qsa_work_bkey_tail_bf16",
+]

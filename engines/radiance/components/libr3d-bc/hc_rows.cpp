@@ -5,7 +5,7 @@
 // 2026-12-08-rcs29-hc-rows), so these rows replace libr3's with no measurement window. The second copy's extern "C" names carry the suffix _p (macros in the wrapper), so it does not
 // clash with hc_read.hip. Constraints, priority (R4D_PRIO_ONLY), strings and operand shapes are libr4d's, field for field (test_hc_rows_in_libr3d_bc.py, with the suffix stripped
 // from the launch and scratch names); there is no tunable, fusion hook or init/fini. libr4d answers concurrent 0 for every hc_ and mtp_enter row (kStateful), so none of these is
-// in registry.cpp's concurrent answer; chain 2 is libr4d's kChained: hc_enter_bf16, mtp_enter_e4m3 and hc_read_e4m3.
+// in registry.cpp's concurrent answer; chain 2 is hc_enter_bf16, mtp_enter_e4m3 and hc_read_e4m3. Radiance 2.7.0 also chains hc_write_bf16, hc_read_bf16 and hc_write_read_e4m3 on gfx12; they are not measured on gfx11 and stay unchained here.
 #include <cstring>
 #include "rad_abi.h"
 #include "r4d_plugin.h"

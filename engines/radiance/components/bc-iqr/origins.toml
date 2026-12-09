@@ -31,7 +31,7 @@ name = "r4d_gemm_iqr"
 upstream-path = "libr4d/r4d_gemm_iqr.hip"
 owned-source = "bc_iqr_gemm.hip"
 base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
-last-integrated = "e96d7d3f0f510e583c915d0cf1e2752199064b24"
+last-integrated = "d6be929d0909c6ef37e20951bf8b53e0c6a8d6b4"
 strategy = "whole-unit"
 # the three part files (bc_iqr_gemm_p1.hip .. p3) are the origin's r4d_gemm_iqr_p1 .. p3 (five-line wrappers); the single-band fused tile
 # is the text of the retired patch rad0065 (archived), so the origin's text here is upstream's plus that tile

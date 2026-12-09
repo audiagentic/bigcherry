@@ -117,7 +117,10 @@ class HcRows(unittest.TestCase):
             self.assertTrue(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), f"libr4d answers concurrent 1 for {n}: it needs an owns term in registry.cpp")
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
-        self.assertEqual(sorted(owned), sorted(("hc_read_e4m3_general" if n == "hc_read_e4m3" else n) for n in self.fx["chained"]))
+        # chained by libr4d from 2.7.0 and not measured on gfx11: left unchained, as the qualified build answered (libr3d_bc_row_answers.json)
+        unmeasured = {"hc_write_bf16", "hc_read_bf16", "hc_write_read_e4m3"}
+        self.assertLessEqual(unmeasured, set(self.fx["chained"]))
+        self.assertEqual(sorted(owned), sorted(("hc_read_e4m3_general" if n == "hc_read_e4m3" else n) for n in self.fx["chained"] if n not in unmeasured))
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertNotIn("bc_hc_owns", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_hc_chain(k)", reg.split("rad_kernel_chain")[1])
