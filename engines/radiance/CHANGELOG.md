@@ -1,5 +1,12 @@
 # Changelog
 
+## [2070.5.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.5.0...bc-radiance-2070.5.1) (2026-12-09)
+
+
+### Fixes
+
+* **radiance:** publish remote-MoE layer maps without holding declare for helper consumption ([#2593](https://github.com/audiagentic/bigcherry/issues/2593)) ([6798c9b](https://github.com/audiagentic/bigcherry/commit/6798c9b4b51ad5249597686102eeaa64bbe27e81))
+
 ## [2070.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.4.0...bc-radiance-2070.5.0) (2026-12-09)
 
 
