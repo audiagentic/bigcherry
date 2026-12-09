@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "97d5b07d04e0f30bb524d074f7a8f8756b116d8b",
+  "bigcherry_revision": "c9e86d46d7a53c89c4ad981a5272c648343b7022",
   "evidence_gate": {
     "failures": [],
     "first_five_patch_ids": [],
@@ -25,7 +25,7 @@
   },
   "first_seen": "2026-12-09T18:48:26.867036+00:00",
   "manifest_hash": "",
-  "notes": "",
+  "notes": "pin-bump lane build: radiance:stock:linux-radiance build_plan_id=0f38856317cf56af07a73378b16ca502 binary_sha256=9f575746d56353569b16dd64a7dd5bbd7657d0c2b0163400184721382be669b0",
   "patches": {
     "applied_cleanly": true,
     "failed_edits": [],
@@ -566,5 +566,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-09T20:40:31.480416+00:00"
+  "updated_at": "2026-12-09T20:40:31.769286+00:00"
 }
