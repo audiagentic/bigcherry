@@ -67,11 +67,11 @@
 @@ end
 
 @@ find 1
-    abase[i] = AT + (size_t)__builtin_amdgcn_readfirstlane(mt * ksteps * 256);
+    abase[i] = AT + (size_t)__builtin_amdgcn_readfirstlane(mt) * (size_t)ksteps * 256;
   }
   const unsigned int aoff = (unsigned int)lane * 8;
 @@ replace
-    abase[i] = AT + (size_t)(((M + 15) / 16) * 16) * K + (size_t)__builtin_amdgcn_readfirstlane(mt * ksteps * 512);
+    abase[i] = AT + (size_t)(((M + 15) / 16) * 16) * K + (size_t)__builtin_amdgcn_readfirstlane(mt) * (size_t)ksteps * 512;
   }
   const unsigned int aoff = (unsigned int)col * 32;  // libr3 native: this lane's row of the bf16 fragment
 @@ end

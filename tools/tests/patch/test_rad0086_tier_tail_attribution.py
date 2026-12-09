@@ -29,7 +29,7 @@ def test_tier_tail_patch_uses_managed_exact_seams_and_no_archive():
         "core/sched/scheduler.h","core/sched/scheduler.cpp",
         "core/engine.h","core/engine.cpp",
         "core/runtime/tierexec.h","core/runtime/tierexec.cpp",
-        "core/server/iface.h","core/server/adapters.h",
+        "core/server/iface.h","core/server/bridges.h",
         "core/server/dashboard.cpp","tests/sched_test.cpp","core/CMakeLists.txt"}
     assert all(not x.startswith(("vendor/","archive/")) for x in touched)
     assert (PATCH/"SUMMARY.md").is_file()

@@ -208,7 +208,7 @@ IFACE = FilePatch(path="core/server/iface.h", language="none", description="expo
           "BC_RSC26_HOST_TOKENS_IFACE_REQ", "RequestStat"),
 ))
 
-ADAPTERS = FilePatch(path="core/server/adapters.h", language="none", description="export the host tokens", edits=(
+ADAPTERS = FilePatch(path="core/server/bridges.h", language="none", description="export the host tokens", edits=(
     # host-tokens-adapter-metric (2.5.0): DROPPED -- bridge_metrics() now copies
     # the whole common struct at once (adapters.h:52
     # `static_cast<rad::SchedMetricsCommon&>(o) = m;`), so a field added to

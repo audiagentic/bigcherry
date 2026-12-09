@@ -45,7 +45,7 @@ IFACE = FilePatch(path="core/server/iface.h", language="none", description="expo
           "BC_RSC26_REBIND_LOST_IFACE", "TierCounters"),
 ))
 
-ADAPTERS = FilePatch(path="core/server/adapters.h", language="none", description="export rebind_lost", edits=(
+ADAPTERS = FilePatch(path="core/server/bridges.h", language="none", description="export rebind_lost", edits=(
     _edit("rebind-lost-adapter",
           "        c.held_back = s.held_back;\n",
           "        c.held_back = s.held_back;\n"

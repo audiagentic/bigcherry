@@ -28,7 +28,7 @@ def test_stage_native_target_once(tmp_path):
     cmake = (tests / "CMakeLists.txt").read_text()
     for case, name in zip(burst.CASES + burst.CONFIG_CASES, burst.TESTS):
         target = "sched_test" if case in burst.CASES else "config_test"
-        assert f"add_test(NAME {name} COMMAND {target} {case})" in cmake
+        assert f"add_test(NAME {name} COMMAND {burst.SUITE_BINARY[target]} --suite {target} {case})" in cmake
     assert "PASS_REGULAR_EXPRESSION" not in cmake
     with pytest.raises(ValueError, match="already staged"):
         burst.stage_fixture(tmp_path)

@@ -94,6 +94,6 @@
  "rewrites": {
   "r4d_gemm_mxfp4a8_decode": "b293aa7c43c4ab2d412315357706be8937315eef6bbf2191bd72ce0309c12c46",
   "r4d_gemm_mxfp4a8_gemv": "0e77d2ce45a8613bf25c9c21b2e95c0ad00da22cce5721701890ca00c2966391",
-  "r4d_gemm_mxfp4a8_tiled": "8e6f04dabae7e4d386c0e4569be21607244b7ab88fb7e5c3fff9820b00410ff9"
+  "r4d_gemm_mxfp4a8_tiled": "cb181bcbcf10e0e0ac3a5789b9dd11e1723ae3497ec80513515c648cc0f88fb0"
  }
 }

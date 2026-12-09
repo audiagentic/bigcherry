@@ -24,6 +24,6 @@ long restore is not measured.
 it was taken for), every rank sums its own part (the leader also the replicated window), a word-wise sum instead of the
 byte-wise FNV, a failed check fails the job after the transfer, and the counts go to `IdleTiers`. `core/rad_core.h`,
 `core/config.cpp` (flag, help, explain), `core/engine_bringup.cpp` (passes the setting to each rank), `core/mem/kvtier.h`,
-`core/server/iface.h`, `core/server/adapters.h`, `core/server/dashboard.cpp` (export), `docs/GUIDE.md`, `spec.md`,
+`core/server/iface.h`, `core/server/bridges.h`, `core/server/dashboard.cpp` (export), `docs/GUIDE.md`, `spec.md`,
 `tests/mem_test.cpp` (a byte of one rank's part changed between copy out and restore, at one, two and three ranks and
 with a replicated group; the sample skips an unsampled slot), `tests/config_test.cpp`.

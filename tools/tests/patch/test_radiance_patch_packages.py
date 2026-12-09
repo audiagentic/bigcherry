@@ -66,9 +66,9 @@ def manifest_library_sources() -> list[Path]:
 PACKAGES = REPO / "engines" / "radiance" / "patches"
 #: the upstream files these tests read, taken from the pinned revision of the radiance checkout
 SOURCE_FILES = (
-    "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/common/rad_block_mtp_hc.h",
+    "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
     "arch/qwen4exp_fp8/qwen4exp_fp8.cpp", "arch/common/rad_block_moe_q.h",
-    "core/CMakeLists.txt", "core/config.cpp", "core/engine.cpp", "core/engine.h", "core/engine_bringup.cpp",
+    "core/CMakeLists.txt", "core/config.cpp", "core/engine.cpp", "core/engine.h", "core/engine_bringup.cpp", "core/engine_load.cpp", "core/engine_server.cpp",
     "core/fleet/fleet.cpp", "core/main.cpp", "core/place/planner.cpp", "core/runtime/ctx.cpp", "core/runtime/ctx.h",
     "core/runtime/issue.cpp",
     "tests/CMakeLists.txt", "tests/arch_fakes.h",
@@ -129,12 +129,14 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 RAD0002_CORE_FILES = (
     "arch/common/rad_arch.h",
     "arch/common/rad_block_hc.h",
-    "arch/common/rad_block_mtp_hc.h",
+    "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
     "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
     "arch/common/rad_block_moe_q.h",
     "core/engine.cpp",
     "core/engine.h",
     "core/engine_bringup.cpp",
+    "core/engine_load.cpp",
+    "core/engine_server.cpp",
     "core/place/planner.cpp",
     "core/runtime/ctx.cpp",
     "core/runtime/ctx.h",
@@ -335,7 +337,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 if not p.create and not p.path.startswith("tests/")
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
-            self.assertEqual(sum(core_edits.values()), 44)
+            self.assertEqual(sum(core_edits.values()), 45)
             self.assertEqual(sum(1 for p in patches if p.create), 5)
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:
@@ -461,7 +463,7 @@ int main() {
             self.assertIn("bool bc_remote_layer = true;", hc)
             block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_top_k > 0 && bc_remote_layer && bc_moe_remote_wanted", block)
-            mtp = (root / "arch/common/rad_block_mtp_hc.h").read_text(encoding="utf-8")
+            mtp = (root / "arch/qwen4exp_fp8/rad_block_mtp_hc.h").read_text(encoding="utf-8")
             self.assertIn("gs.bc_remote_layer = mlp.bc_remote.publish != 0;", mtp)
             qwen4 = (root / "arch/qwen4exp_fp8/qwen4exp_fp8.cpp").read_text(encoding="utf-8")
             self.assertIn("gs.bc_remote_layer = lay.mlp.bc_remote.publish != 0;", qwen4)
@@ -469,7 +471,7 @@ int main() {
             self.assertIn("if (bc_moe_remote_pin_unit(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, mu, in_.config->max_tok)) continue;", planner)
             self.assertIn("bc_moe_remote_mark_footprint(bc_moe_remote_lookup(rad_build_slot(&prog.ctx)), prog.ctx.rank, units);", planner)
             self.assertIn("bc_moe_remote_rank_units(p, order);", planner)
-            bringup = (root / "core/engine_bringup.cpp").read_text(encoding="utf-8")
+            bringup = (root / "core/engine_load.cpp").read_text(encoding="utf-8")
             placeholder = "if (bc_moe_remote_publish_placeholder(bc_moe_remote_lookup(rad_build_slot(&r->program.ctx)), r->program.ctx.rank, cfg_.max_tok, w, e, *file_, r->mover, (rad_weight)i)) continue;"
             self.assertIn(placeholder, bringup)
             self.assertLess(
@@ -770,7 +772,8 @@ int main() {
             # clean stop never interrupts; only the fault paths call the generation's fault wake
             engine = (root / "core/engine.cpp").read_text(encoding="utf-8")
             self.assertIn("if (!bc_remote_admission_.clean()) bc_remote_admission_.fault();", engine)
-            self.assertEqual(engine.count("bc_remote_admission_.fault();"), 3)
+            server = (root / "core/engine_server.cpp").read_text(encoding="utf-8")
+            self.assertEqual(engine.count("bc_remote_admission_.fault();") + server.count("bc_remote_admission_.fault();"), 3)
             self.assertNotIn("bc_remote_admission_.shutdown()", engine)
             for text in ("core/runtime/ctx.cpp", "core/engine.cpp"):
                 self.assertNotIn("bc_moe_remote_current_ticket", (root / text).read_text(encoding="utf-8"))
@@ -853,7 +856,7 @@ int main() {
         self.assertNotIn('rad_moe_remote', hook)
         # The layer-map wait keeps its bound and now also records the wall of every wait (whatever its outcome) in the
         # generation's own stats; the timed wrapper delegates to the bounded wait.
-        self.assertIn('await_layer_consumed_timed(g.hdr, layer, layer_map_bound(), &g.map_wait)', hook)
+        self.assertIn('g.maps.settle(g.hdr, layer_map_bound())', hook)
         wait = (helper / "layer_map_wait.h").read_text(encoding="utf-8")
         timed = wait[wait.index("inline MapWait await_layer_consumed_timed"):]
         self.assertIn("await_layer_consumed(h, layer, bound)", timed)

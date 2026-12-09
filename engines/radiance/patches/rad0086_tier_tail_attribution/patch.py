@@ -49,7 +49,7 @@ PATCHES = (
         _edit("tail-8-0", '    virtual std::string step_time_histogram() const { return {}; }\n', '    virtual std::string step_time_histogram() const { return {}; }\n    virtual std::string restore_landed_histogram() const { return {}; }\n', 1),
         _edit("tail-8-1", '        int64_t copy_batches = 0, copy_ns = 0, copy_ns_max = 0, copy_bytes = 0;   /* IdleTiers::Stats */\n', '        int64_t copy_batches = 0, copy_ns = 0, copy_ns_max = 0, copy_bytes = 0;   /* IdleTiers::Stats */\n        int64_t copy_ns_max_window = 0;\n', 1),
     )),
-    FilePatch(path='core/server/adapters.h', language="none", description="Experimental tier tail attribution", edits=(
+    FilePatch(path='core/server/bridges.h', language="none", description="Experimental tier tail attribution", edits=(
         _edit("tail-9-0", '    std::string step_time_histogram() const override { return s_->step_time_histogram(); }\n', '    std::string step_time_histogram() const override { return s_->step_time_histogram(); }\n    std::string restore_landed_histogram() const override { return s_->restore_landed_histogram(); }\n', 1),
         _edit("tail-9-1", '        c.copy_batches = s.copy_batches; c.copy_ns = s.copy_ns; c.copy_ns_max = s.copy_ns_max;\n', '        c.copy_batches = s.copy_batches; c.copy_ns = s.copy_ns; c.copy_ns_max = s.copy_ns_max;\n        c.copy_ns_max_window = s.copy_ns_max_window;\n', 1),
     )),

@@ -39,7 +39,7 @@ TIEREXEC_CPP = FilePatch(path="core/runtime/tierexec.cpp", language="none",
           "BC_RSC21_TIER_RANK_RESOLVE", "the two kernel lookups"),
 ))
 
-ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none",
+ENGINE = FilePatch(path="core/engine_kv.cpp", language="none",
                    description="each rank's tier executor is configured with its rank number", edits=(
     _edit("tier-rank-caller",
           "                                               : r->mover.transfer_stream())\n"

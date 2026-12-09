@@ -37,7 +37,7 @@ PATCHES = (
              guard=re.escape('struct ServerOptions {\n    /* scheduler.keepalive: Anthropic ping / SSE comment until first content; 0 disables. */\n    int64_t keepalive_ms = RAD_SCHEDULER_KEEPALIVE_MS;\n    std::string model_id = "radiance";'), expect_matches=1, max_span_lines=2,
              rationale='Exact unique pinned source block; changed or duplicate anchors refuse'),
     )),
-    FilePatch(path='core/engine.cpp', language="none", description='Native admitted stream keepalives', edits=(
+    FilePatch(path='core/engine_server.cpp', language="none", description='Native admitted stream keepalives', edits=(
         Edit(id='stream-keepalive-5',
              anchor=re.escape('    server::ServerOptions o{};\n    o.embedding_model = embedding_;'), mode="replace",
              text='    server::ServerOptions o{};\n    o.keepalive_ms = cfg_.keepalive_ms;\n    o.embedding_model = embedding_;',

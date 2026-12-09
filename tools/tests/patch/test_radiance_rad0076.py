@@ -65,7 +65,7 @@ class TierKernelRankTests(unittest.TestCase):
         # every device lookup names the rank; upstream's other lookups are host ones, which have no per-card code
         for call in re.findall(r"reg->resolve\([^;]*;", executor):
             self.assertTrue("code_rank);" in call if "RAD_DOMAIN_DEVICE" in call else "RAD_DOMAIN_HOST" in call, call)
-        engine = self.text("core/engine_bringup.cpp")
+        engine = self.text("core/engine_kv.cpp")
         self.assertEqual(engine.count("tierx.configure("), 1)
         call = engine[engine.index("tierx.configure("):]
         self.assertIn("(int)(&r - &ranks_[0]))", call[:call.index("!= RAD_OK")])
