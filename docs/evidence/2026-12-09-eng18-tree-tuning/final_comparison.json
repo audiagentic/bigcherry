@@ -56,7 +56,9 @@
       "single_compared": 4,
       "single_equal": 2
     },
-    "status": "completed"
+    "owner_rc": 0,
+    "status": "completed",
+    "stop_rc": 0
   },
   "n13-default": {
     "eight": {
@@ -115,7 +117,9 @@
       "single_compared": 4,
       "single_equal": 2
     },
-    "status": "completed"
+    "owner_rc": 0,
+    "status": "completed",
+    "stop_rc": 0
   },
   "n13-split8": {
     "eight": {
@@ -174,7 +178,9 @@
       "single_compared": 4,
       "single_equal": 2
     },
-    "status": "completed"
+    "owner_rc": 0,
+    "status": "completed",
+    "stop_rc": 0
   },
   "n15-default": {
     "eight": {
@@ -233,7 +239,9 @@
       "single_compared": 4,
       "single_equal": 3
     },
-    "status": "completed"
+    "owner_rc": 0,
+    "status": "completed",
+    "stop_rc": 0
   },
   "n3-control": {
     "eight": {
@@ -292,7 +300,9 @@
       "single_compared": 4,
       "single_equal": 4
     },
-    "status": "completed"
+    "owner_rc": 0,
+    "status": "completed",
+    "stop_rc": 0
   },
   "n7-control": {
     "eight": {
@@ -351,7 +361,9 @@
       "single_compared": 4,
       "single_equal": 4
     },
-    "status": "completed"
+    "owner_rc": 0,
+    "status": "completed",
+    "stop_rc": 0
   },
   "n7-short2": {
     "eight": {
@@ -410,6 +422,16 @@
       "single_compared": 4,
       "single_equal": 4
     },
-    "status": "completed"
+    "owner_rc": 1,
+    "status": "completed",
+    "stop_failure": {
+      "reason": "VRAM not fully released within 60000ms after verified child exit",
+      "residual_bytes_per_rank": [
+        32768,
+        32768,
+        28672
+      ]
+    },
+    "stop_rc": 1
   }
 }
