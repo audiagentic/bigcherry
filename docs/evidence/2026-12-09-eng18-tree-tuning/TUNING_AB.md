@@ -1,0 +1,20 @@
+# ENG18 stage 3 — settings-first tuning screen
+
+**Status: screening measurements, not a promoted tune.** The large verified incremental tree cost is in untunable upstream GDN rows, so the first tests kept all libraries and serving code unchanged and used settings only. Every *completed* arm ran four one-stream seeds/prompts, a 26K-token long prefill plus continuation, and eight simultaneous streams, with a separate owned, awaited short GPU lease. `--profile-ops` was **off** for throughput. The common baseline was n13 BF16 tree with the installed release, same TP3 card order, same kernel list, same stock power policy, same prompts and seed schedule.
+
+| n13 BF16 tree case | Four 1-stream median predicted tok/s | 8-stream engine decode tok/s | 8-stream engine step ms | Disposition |
+| --- | ---: | ---: | ---: | --- |
+| Existing defaults: tree attention `splits=0` and current TP ownership | 187.920 | 615.385 | 38.311 | Control |
+| Pin `attn_paged_tree:splits=8` | 189.428 | 599.998 | 39.142 | **Reject**: eight-stream performance regresses 2.5%; single-stream difference <1% |
+| Change only FFN ownership to `6144,6144,5120` (from `6656,6656,4096`), GDN heads unchanged | 173.952 | 593.099 | 39.546 | **Reject**: slower at 1 and 8 streams |
+| Change both FFN and GDN head ownership to `ffn=6144,6144,5120;lk=5,5,6;lv=15,15,18` | — | — | — | **Not admissible**: native shape checker rejects graph before serving |
+
+The raw per-request/seed output fingerprints and step counters (but no host-specific paths) are in [tuning_cases.json](tuning_cases.json). These were not ABBA repetitions; small apparent wins cannot be declared repeatable. The long continuation produces different numbers of generated tokens between arms (and even some repeats of the default arm), so long-context **decode** cannot be compared purely by the overall request rate. Four one-stream greedy IDs agree for only two cases between default and split-8; one of four was already unstable when the unmodified control was repeated from stage 1. Therefore no changed arm meets the output-parity qualification gate, regardless of the statistical throughput result.
+
+The immediate reason not to port a tree attention or selector kernel is quantitative: the gfx1100 `attn_paged_tree` work was only ~0.77 ms/step, and `dflash_tree` only ~0.055 ms/step under profiling. No supported `splits` choice has established a speedup. Attention split selection is already present in owned `libr3d-bc`; adding equivalent tuning code would duplicate upstream functionality. Conversely, the 48-layer GDN tree verify row increases from ~1.78 ms to ~3.14 ms/step between the 7-chain and 13-tree. That row has **no legal `tune-pin` option**, and the current row harness lacks the operand recipe needed to benchmark a replacement correctly. Blindly rewriting it would violate the measured-first requirement.
+
+**Next work:** qualify the current stage with the complete equally configured n3/n7/n13/n15 1-/8-stream and long-prompt set. For a new gfx1100 GDN tree row, first add a checked operand fixture and working device timing calibration to the benchmark harness, then compare M=8/13/15/16 on the two architectures and preserve output IDs against the selected upstream row. Only a verified gain merits an opt-in managed row with its unit harness. Keep the installed runtime and production setting unchanged.
+
+## Native scheduler tuning — measured n7 production-KV candidate
+
+The separately leased matched n7 `draft-short-from=2` run achieved **189.389 tok/s** at one stream and **659.521 tok/s** at eight streams (versus full-length n7 `390.453` tok/s at eight). The single-stream output parity against production n3 was 4/4; eight-stream parity was 6/8, and the runtime's shutdown check also returned nonzero (see Stage 4 VRAM-release evidence), so retain as an **experiment**, not a silent production default. Only two configuration leaves differ from production: `num-speculative-tokens: 7` and `draft-short-from: 2`. The second is an upstream scheduler capability, not a new component. Source: [STAGE4.md](STAGE4.md) and [final_comparison.json](final_comparison.json).
