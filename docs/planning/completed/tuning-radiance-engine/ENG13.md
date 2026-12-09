@@ -2,7 +2,7 @@
 id: ENG13
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: deprecated
 created-at: '2026-12-08T11:38:23.829545+00:00'
 breadth: ''
 skill: basic
@@ -55,3 +55,4 @@ Programme: ENG11–ENG17 / RSC37. Prerequisites: ENG12 tree correctness, ENG11 m
 
 - 2026-12-08T11:38:23.829545+00:00 (created-by): Created by agent
 - 2026-12-08T11:44:49.438306+00:00 (updated-by): Updated: section:notes
+- 2026-12-09T05:54:14.034058+00:00 (state-transition): State: pending → deprecated

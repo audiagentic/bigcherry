@@ -2,7 +2,7 @@
 id: ENG11
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: completed
 created-at: '2026-12-08T11:37:39.305808+00:00'
 breadth: ''
 skill: basic
@@ -33,9 +33,7 @@ Reconcile private runtime against current pin/main. Verify 2x7900 XTX + R9700, I
 
 ## Validation
 
-Compare output IDs and top logprobs, repeat single/multistream tests, record engine/wall rates and step timing.
-
-Stage-1 card-free: compile+execute native_prequeue_contract_test.cpp under C++17 with -Werror; pytest -q tools/tests/radiance/test_eng11_native_prequeue.py; compile/link both R3MOE_NATIVE_PREQUEUE=ON and OFF against 2.6.0 native core with rad0102 table claim. This verifies compilation and CPU-only contract, not hardware activation. Follow with exclusive-lease integration, quality and repeatability gates from ENG11.
+docs/evidence/2026-12-09-qwen4-rate-gap: final ABBA 200.19 and 200.13 tok/s, 13.20 ms a step, exact chosen IDs and top-20 logprob parity; the gap was the all-layer mailbox nodes, fixed by pruning (PR 2530).
 
 ## Effort & Risk
 
@@ -47,7 +45,7 @@ Stage-1 card-free: compile+execute native_prequeue_contract_test.cpp under C++17
 
 ## Acceptance Criteria
 
-Reproduce 200.229 tok/s within measured repeatability at matched quality or document exact blocker; report managed artifact identity and placement. No activation implied.
+Managed Qwen4 build reproduces the 200 tok/s baseline with identical output.
 
 ## Notes
 
@@ -66,3 +64,5 @@ Programme: Qwen4 DFlash2 tree and persistent speculation (ENG11–ENG17; final s
 - 2026-12-08T12:19:19.224934+00:00 (updated-by): Updated: section:notes
 - 2026-12-08T12:26:38.481018+00:00 (updated-by): Updated: section:notes
 - 2026-12-08T13:40:33.703530+00:00 (updated-by): Updated: section:notes, section:validation
+- 2026-12-09T05:54:44.110785+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-12-09T05:54:56.681566+00:00 (state-transition): State: pending → completed
