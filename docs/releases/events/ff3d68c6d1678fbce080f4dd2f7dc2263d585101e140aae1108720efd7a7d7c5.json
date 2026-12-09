@@ -1,0 +1,12 @@
+{
+  "change-class": "performance",
+  "event-id": "chg_20261210_020000_gdn-update-scalar-bound-only-in-spilling-variants_5531",
+  "files": [
+    "engines/radiance/patches/rad0108_gdn_update_scalar_bound_fused_norm/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0108 promoted into serving-core: rad0107's scalar anchor bound now applies only to the gdn recurrent update variants with the norm and conv fused (the ones that spill), so the non-spilling variants return to the 2.7.0 vector bound; vector spills stay at 892, the kbench 48-head row returns to about 1.0 with identical output.",
+  "timestamp-utc": "2026-12-10T02:00:00.000000Z",
+  "user-summary-candidate": "Qwen 27B decode keeps its gdn kernels at 2.7.0 speed while Qwen4 keeps the 2.6.0 spill fix."
+}
