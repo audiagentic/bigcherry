@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0106_moe_route_observer"
 order = 106
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"
