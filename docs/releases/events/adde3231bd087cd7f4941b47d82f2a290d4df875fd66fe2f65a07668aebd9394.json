@@ -1,0 +1,12 @@
+{
+  "change-class": "performance",
+  "event-id": "chg_20261210_000500_gdn-update-anchor-bound-as-a-scalar-check_5530",
+  "files": [
+    "engines/radiance/patches/rad0107_gdn_update_scalar_bound/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0107 promoted into serving-core: the gdn recurrent update's early anchor bound is checked on wave-uniform scalar copies, restoring the 2.6.0 vector-spill count on gfx11 (gdn row 9 percent faster, decode pass span 0.56 percent shorter on Qwen4 over two XTX).",
+  "timestamp-utc": "2026-12-10T00:05:00.000000Z",
+  "user-summary-candidate": "Qwen4 decode on 7900 XTX cards recovers the one percent Radiance 2.7.0 cost."
+}
