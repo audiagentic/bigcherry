@@ -107,7 +107,7 @@ class StreamKeepalivePatchTests(unittest.TestCase):
         self.assertTrue(all(r.ok for r in apply_all(mod.PATCHES, root)))
         self.assertIn('RAD_SCHEDULER_KEEPALIVE_MS = 10000', (root / 'core/rad_core.h').read_text())
         self.assertIn('model.cfg.keepalive_ms = fc.keepalive_ms', (root / 'core/fleet/config.cpp').read_text())
-        self.assertIn('o.keepalive_ms = cfg_.keepalive_ms', (root / 'core/engine.cpp').read_text())
+        self.assertIn('o.keepalive_ms = cfg_.keepalive_ms', (root / 'core/engine_server.cpp').read_text())
 
 
 if __name__ == '__main__':

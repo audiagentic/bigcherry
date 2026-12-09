@@ -88,7 +88,8 @@ class SharedRendezvousTests(unittest.TestCase):
             self.assertEqual(wrapper.count("#define RAD_AR_BC_RENDEZVOUS_rad0017 1"), 1)
             self.assertEqual(wrapper.count("#define RAD_AR_BC_LIFECYCLE_rad0017 1"), 1)
             for other in ("libhalo/halo_ar_entry.hip", "libr3d/r3dh_ar_entry.hip"):
-                self.assertNotIn("RAD_AR_BC_", (root / other).read_text())
+                if (root / other).exists():  # 2.8.0 removed libr3d's r3dh units
+                    self.assertNotIn("RAD_AR_BC_", (root / other).read_text())
             entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
             self.assertEqual(entry.count('#include "bc_ar_rendezvous_impl.h"'), 1)
             self.assertEqual(entry.count('#include "bc_ar_lifecycle_impl.h"'), 1)
@@ -159,6 +160,16 @@ class SharedRendezvousTests(unittest.TestCase):
                 "inline int hipGetDevice(int* out) { *out = fake_hip_device; return hipSuccess; }\n"
                 "inline int hipSetDevice(int dev) { fake_hip_device = dev; return hipSuccess; }\n"
                 "inline int hipDeviceGetPCIBusId(char*, int, int) { return 1; }\n"
+                # r4d_chain.h (2.8.0, included by r4d_ar_entry.hip) is device code that only has to parse here
+                "struct FakeDim { unsigned x = 0, y = 0, z = 0; };\n"
+                "inline FakeDim threadIdx, gridDim;\n"
+                "inline const void* __builtin_amdgcn_kernarg_segment_ptr() { return nullptr; }\n"
+                "inline void __builtin_amdgcn_fence(int, const char*) {}\n"
+                "inline void __builtin_amdgcn_s_sleep(int) {}\n"
+                "inline void __syncthreads() {}\n"
+                "#define __HIP_MEMORY_SCOPE_AGENT 0\n"
+                "#define __hip_atomic_load(p, o, s) __atomic_load_n(p, o)\n"
+                "#define __hip_atomic_fetch_add(p, v, o, s) __atomic_fetch_add(p, v, o)\n"
             )
             # The IPC allocator lives in a HIP kernel translation unit. Compile its
             # actual function body with the fake runtime, alongside the full init shim.
