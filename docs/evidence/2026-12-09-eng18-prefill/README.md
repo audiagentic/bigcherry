@@ -37,33 +37,29 @@ of the draft block does not change that cost.
   with request boundaries.
 - Arm D rests on one launch. Its 44K range does not overlap any drafting arm's.
 
-## Where the drafting cost goes (canary, same day)
+## Where the drafting cost goes
 
-**The drafter's context pass is not most of it, so skipping rows outside the 2,048-token window is not worth building.**
+**Saving the drafter's window at checkpoints costs nothing measurable. What does cost the drafting arms their time is
+not identified.** Arm E = A with `checkpoint-draft-window: false`.
 
-One `--profile-ops` launch each of A and D with one 44K prompt: all kernels declared with the drafter, context pass
-included, total about 0.29 s on each gfx1100 rank and 0.18 s on the gfx1201 rank over the whole launch (warm-ups
-included). Profiling adds synchronisations, so this is kernel time, not a wall-clock share.
+Mirrored run, four cold 44K prompts a launch:
 
-Then one unprofiled launch each, four cold 44K prompts, with arm E = A with `checkpoint-draft-window: false`:
+| Order | Arm | Median s | Each prompt, s |
+| ---: | --- | ---: | --- |
+| 1 | A | 19.16 | 19.21, 19.12, 19.08, 19.25 |
+| 2 | E | 19.18 | 19.28, 19.09, 19.16, 19.20 |
+| 3 | E | 19.14 | 19.15, 19.14, 19.26, 19.13 |
+| 4 | A | 19.09 | 19.03, 19.21, 19.01, 19.16 |
 
-| Arm | Setting | Median s | Each prompt, s |
-| --- | --- | ---: | --- |
-| A | 3 draft tokens (shipped) | 19.16 | 18.13, 19.11, 19.20, 19.27 |
-| E | A without checkpoint-draft-window | 18.06 | 18.61, 18.08, 18.02, 18.05 |
-| D | drafting off | 17.62 | 17.66, 17.62, 17.61, 17.62 |
-
-- E is 0.45 s above D: that is the most that everything else about drafting, the context pass included, adds.
-- A is above E by about 1.1 s here, and by about 0.6 s against the earlier A launch (18.71 s). So A moves between
-  launches, and the size of this part is not settled. It points at saving the drafter's window with each checkpoint
-  (11 saves for this prompt).
-- Upper bound for skipping context rows: checkpoints are 4,096 tokens apart and each needs its 2,048-row window, so at
-  most about half the rows could be skipped, which is at most about 0.2 s of 18 s.
-- `checkpoint-draft-window` stays on: it takes about 1.5 s off the first token of a small turn on a long session
-  (`docs/evidence/2026-11-29-rsc21-draft-window-long`).
-
-## Untested lead
-
-With the drafter's window in the snapshot, `Engine` does the whole checkpoint save, trunk state included, behind the
-drafter's context pass instead of right after the step (`core/engine.cpp`, `save_checkpoints`). Saving the trunk state
-at its usual point and only the drafter's window after the context pass might recover the A-to-E part. Not measured.
+- A and E are the same. The checkpoint save waiting behind the drafter's context pass is not worth changing.
+- An earlier single launch each (E 18.07 s, A 19.16 s) had suggested about 1 s for that save. It did not repeat; the
+  reading taken from it (that the rest of drafting adds at most 0.45 s) is withdrawn.
+- A drafting launch's 44K time has ranged from 18.07 to 19.17 s across sessions, more than the spread inside one
+  launch, so single-launch comparisons of drafting arms here are not reliable. Drafting off gave 17.68 and 17.62 s in
+  its two launches, 1.0 to 1.5 s below the drafting launches run next to it.
+- In a `--profile-ops` launch the kernels declared with the drafter, context pass included, total about 0.29 s on each
+  gfx1100 rank and 0.18 s on the gfx1201 rank, warm-ups included. That is far less than the wall-clock gap to drafting
+  off. Profiling adds synchronisations, so it does not show where the rest is.
+- Skipping context rows outside the 2,048-token window would, with checkpoints 4,096 apart, skip at most about half
+  the rows. By kernel time that is about 0.15 s. Whether it would also remove part of the unexplained time is not known,
+  so it has not been built.
