@@ -1,6 +1,6 @@
 # rad0107_gdn_update_scalar_bound
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RUM48
 
 ## Summary

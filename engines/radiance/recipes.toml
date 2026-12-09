@@ -53,6 +53,7 @@ patches = [
   "rad0083_prefix_early_publish",
   "rad0098_explicit_rank_arch",
   "rad0106_moe_route_observer",
+  "rad0107_gdn_update_scalar_bound",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -160,7 +161,7 @@ needs = []
 
 [experiment.gdn-scalar-bound]
 description = "RUM48: the gdn recurrent update anchor bound as a scalar check (gfx11 spills)."
-patches = ["rad0107_gdn_update_scalar_bound"]
+patches = []
 
 [experiment.qwen4-whole-expert]
 description = "Opt-in Qwen4 whole routed experts; integrated device qualification pending."
