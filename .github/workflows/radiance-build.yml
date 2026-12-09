@@ -430,6 +430,187 @@ jobs:
             # How much of the restored cache this build used: ccache refreshes the modification time of every entry it
             # hits or writes, so the bytes of the files newer than this marker are the touched working set.
             touch /src/work/.ccache-start-marker
+            ccache_touched() { find "$CCACHE_DIR" -type f -newer /src/work/.ccache-start-marker -printf "%s\n" | awk "{s+=\$1} END {print s+0}"; }
+            trap "ccache -s; echo ccache-touched-bytes=\$(ccache_touched); echo ccache-total-bytes=\$(du -sb \$CCACHE_DIR | cut -f1)" EXIT
+            if [ -d work/upstream/radiance.git ]; then
+              git -C work/upstream/radiance.git worktree prune
+              # The restored clone is normally current: fetch (every ref, all tags) only when it lacks the pin, and
+              # a failed fetch (upstream 503) is not fatal -- the build itself refuses a missing pin.
+              pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
+              if git -C work/upstream/radiance.git cat-file -e "$pin^{commit}" 2>/dev/null; then
+                echo "upstream clone already has $pin; skipping fetch"
+              else
+                git -C work/upstream/radiance.git fetch --prune origin "+refs/*:refs/*" || echo "::warning::upstream fetch failed; building from the cached clone"
+              fi
+            else
+              git clone --bare https://codeberg.org/StillDeadcode/radiance.git work/upstream/radiance.git
+            fi
+            case "$BUILD_LANE" in
+              radiance:stock:linux-radiance) ;;
+              *) echo "Invalid Radiance release lane" >&2; exit 2 ;;
+            esac
+            python3 -m bigcherry build --lane "$BUILD_LANE" | tee work/lane-build.log
+            plan=$(grep -oE "ok build_plan_id=[0-9a-f]+" work/lane-build.log | tail -1 | cut -d= -f2)
+            test -n "$plan"
+            # Test the exact build being staged for release.
+            builds=(work/builds/*/"$plan")
+            if [ "${#builds[@]}" -ne 1 ] || [ ! -d "${builds[0]}" ]; then
+              echo "component-tests: want exactly one build directory for plan $plan, found: ${builds[*]}" >&2
+              exit 1
+            fi
+            python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}"
+            # Host-only upstream scheduler cases on a private copy of this build source: the managed build sets
+            # RAD_BUILD_TESTS=OFF, so nothing else runs them (VTP60 burst and interleave-default cases, RSC18/rad0073).
+            engine_source=$(sed -n "s/^CMAKE_HOME_DIRECTORY:INTERNAL=//p" "${builds[0]}/CMakeCache.txt")
+            python3 tools/lab/radiance/scheduler_burst.py --source "$engine_source" \
+              --expected-slice "$(basename "$(dirname "${builds[0]}")")" --component-repo /src \
+              --output /tmp/host-scheduler --jobs "$(nproc)" || { tail -n 60 /tmp/host-scheduler/*.log; exit 1; }
+            # Fingerprint the successful build inside the CI compiler image.
+            python3 tools/lab/radiance/ci_ccache.py fingerprint --output work/ci-ccache-artifact/compiler.json
+            # The saved cache is the restored one plus what this build wrote: entries it did not touch stay. Keeping only
+            # the touched set made every build's cache the subset that build compiled, and the next build restores the
+            # newest cache, so a small build (a workflow-only change compiles little) erased the libr3d-bc entries and
+            # the next release recompiled them (46 minutes with 96 percent hits by count, all misses the slowest units).
+            # The cache is keyed by pin, so it is dropped with the pin. Leftover temporary files are removed.
+            # Only a successful build gets here, so a failed one never shrinks the cache. Main saves the result.
+            if [ "$CI_FORCE_COLD" != "true" ]; then
+              rm -rf "$CCACHE_DIR/tmp"
+            fi
+            ccache --max-size 0
+            touch /src/work/.ccache-stage-marker
+            if [ -d work/upstream/radiance.git ]; then
+              git -C work/upstream/radiance.git worktree prune
+              pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
+              git -C work/upstream/radiance.git cat-file -e "$pin^{commit}" 2>/dev/null \
+                || git -C work/upstream/radiance.git fetch --prune origin "+refs/*:refs/*" || echo "::warning::upstream fetch failed"
+            else
+              git clone --bare https://codeberg.org/StillDeadcode/radiance.git work/upstream/radiance.git
+            fi
+            python3 -m bigcherry build --lane radiance:stock:linux-radiance | tee work/lane-stage.log
+            grep -q "lane stage $BC_LANE_STAGE complete" work/lane-stage.log
+            ccache -s
+            # hand on only what this stage wrote
+            cd work/.ccache && find . -type f -newer /src/work/.ccache-stage-marker ! -path "./tmp/*" -print0 \
+              | tar --null -cf /src/work/ccache-stage.tar --files-from=-
+          '
+      - name: Hand on the stage's compiler cache
+        uses: actions/upload-artifact@v4
+        with:
+          name: ccache-stage-${{ strategy.job-index }}
+          path: work/ccache-stage.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  build:
+    needs: [image, probe, stages]
+    if: ${{ !cancelled() && needs.image.result == 'success' && needs.probe.result == 'success' && (needs.stages.result == 'success' || needs.stages.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 0
+
+      - name: Pull the build image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull '${{ needs.image.outputs.image }}'
+          df -h /
+
+      # The bare upstream clone is pure network/disk I/O with no computation (MEN24): cache it across runs and
+      # fetch incrementally instead of cloning radiance's whole history from scratch every time. Restores on any
+      # prior cache (restore-keys) since a slightly stale clone still makes the fetch below cheap; main re-saves it
+      # (even on build failure) so the cache stays current.
+      - name: Restore the upstream radiance clone
+        uses: actions/cache/restore@v4
+        with:
+          path: work/upstream
+          key: radiance-upstream-${{ github.run_id }}
+          restore-keys: |
+            radiance-upstream-
+
+      # Without this the actual compile (not the clone above) runs from scratch every time regardless of how
+      # small the diff is -- recipes.toml wires every compiler CMake invokes here (host C/C++ and the HIP
+      # device-code compiler) through ccache, so this is what makes that actually pay off across CI runs.
+      # Release builds use the cache too: a cold-built 2020.17.0 overlay and the cache-assisted 2020.13.0 library carry identical
+      # resource records for the 1,015 IQR kernels they share (0 differ), so the cache cannot change generated code (BU03).
+      - name: Restore ccache
+        id: restored_ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: work/.ccache
+          key: radiance-ccache-${{ needs.probe.outputs.pin }}-${{ github.run_id }}
+          # this pin's cache only (the pull request's own, then main's). GitHub searches the pull request's scope before
+          # main's, so any wider fallback would restore an older pin's pull request cache ahead of this pin's main cache.
+          restore-keys: |
+            radiance-ccache-${{ needs.probe.outputs.pin }}-pr${{ github.event.pull_request.number }}-
+            radiance-ccache-${{ needs.probe.outputs.pin }}-
+      - name: Refuse a cold single-runner build
+        if: needs.probe.outputs.fan_out != 'true'
+        env:
+          MATCHED: ${{ steps.restored_ccache.outputs.cache-matched-key }}
+          PIN: ${{ needs.probe.outputs.pin }}
+        run: |
+          case "$MATCHED" in
+            "radiance-ccache-${PIN}-"*) ;;
+            *) echo "::error::this pin's cache is gone since the probe; rerun so the stages fan out"; exit 1 ;;
+          esac
+
+      - name: Fetch the stages' compiler cache
+        if: needs.probe.outputs.fan_out == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ccache-stage-*
+          path: work/ccache-stages
+
+      - name: Merge the stages' compiler cache
+        if: needs.probe.outputs.fan_out == 'true'
+        run: |
+          mkdir -p work/.ccache
+          for t in work/ccache-stages/*/ccache-stage.tar; do tar -xf "$t" -C work/.ccache; done
+          rm -rf work/ccache-stages
+          du -sh work/.ccache
+
+      - name: Build in the ROCm image
+        # a warm final build takes about 9 minutes, a PR that invalidates part of the cache more; 60 bounds a hang well under the 150 job limit
+        timeout-minutes: ${{ inputs.cold && 150 || 60 }}
+        env:
+          BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
+          CI_COMPILE_JOBS: ${{ inputs.compile_jobs || 'default' }}
+          # after a fan-out the build is warm by construction: never disable the cache the stages filled
+          CI_FORCE_COLD: ${{ needs.probe.outputs.fan_out == 'true' && 'false' || inputs.cold || 'false' }}
+        run: |
+          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e CI_COMPILE_JOBS -e CI_FORCE_COLD -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
+            git config --global --add safe.directory /src
+            git config --global --add safe.directory /src/work/upstream/radiance.git
+            export RADIANCE_HOST_CC=gcc-14 RADIANCE_HOST_CXX=g++-14 PYTHONPATH=tools
+            # Leave the hosted runner default untouched for normal PR builds.
+            # Explicit manual 2/6-job cold trials set CMake parallelism; an
+            # experimental cap must not reach main before it is measured.
+            case "$CI_COMPILE_JOBS" in
+              default) unset CMAKE_BUILD_PARALLEL_LEVEL ;;
+              2|6) export CMAKE_BUILD_PARALLEL_LEVEL="$CI_COMPILE_JOBS" ;;
+              *) echo "Invalid CI build concurrency" >&2; exit 2 ;;
+            esac
+            if [ "$CI_FORCE_COLD" = "true" ]; then
+              export CCACHE_DISABLE=1
+            fi
+            echo "CI build concurrency: $CI_COMPILE_JOBS; cold trial: $CI_FORCE_COLD"
+            export CCACHE_DIR=/src/work/.ccache
+            # Absolute paths (include dirs, generated libr3 unit wrappers) are rewritten relative to /src so a
+            # build-tree path that differs between runs cannot turn an unchanged unit into a miss.
+            export CCACHE_BASEDIR=/src CCACHE_NOHASHDIR=true CCACHE_COMPILERCHECK=content
+            mkdir -p work/upstream work/.ccache
+            ccache -z
+            # Build unbounded: a limit that is already reached makes every new object evict the least recently used
+            # entry, which is one this build has not reached yet (the large libr3 HIP units are built late), so they
+            # miss and recompile. The cache is pruned after the build, on what this build touched.
+            ccache --max-size 0
+            # How much of the restored cache this build used: ccache refreshes the modification time of every entry it
+            # hits or writes, so the bytes of the files newer than this marker are the touched working set.
+            touch /src/work/.ccache-start-marker
             ccache_start=$(date +%s)
             ccache_touched() { find "$CCACHE_DIR" -type f -newer /src/work/.ccache-start-marker -printf "%s\n" | awk "{s+=\$1} END {print s+0}"; }
             trap "ccache -s; echo ccache-touched-bytes=\$(ccache_touched); echo ccache-total-bytes=\$(du -sb \$CCACHE_DIR | cut -f1)" EXIT
