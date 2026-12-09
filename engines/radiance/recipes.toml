@@ -13,7 +13,6 @@ patches = [
   "rad0008_hc_upmix_rt_sweep",
   "rad0070_managed_native_entry",
   "rad0002_moe_remote_handoff",
-  "rad0106_moe_route_observer",
   "rad0011_plan_memory",
   "rad0016_vtp14_rank_code_selection",
   "rad0017_vtp14_n3_shared_rendezvous",
@@ -277,3 +276,7 @@ patches = ["rad0095_stream_keepalive"]
 [experiment.qwen4-candidate-recall]
 description = "ENG14: opt-in matched-prefix DFlash2 candidate recall; no production use."
 patches = ["rad0105_candidate_recall"]
+
+[experiment.moe-route-observer]
+description = "RHP24: the route observer extension point; promoted into serving-core after the canary."
+patches = ["rad0106_moe_route_observer"]
