@@ -22,5 +22,5 @@ Card-free: the scheduler and prefix-cache tests pass in a host build. Not run on
 rebound entries as token ranges), `core/sched/scheduler.h`/`scheduler.cpp` (per-request ranges, charged once at
 admission against `n_cached`), `core/sched/metrics_common.h` (2.5.0: the prefix counters moved into
 `SchedMetricsCommon`, which both schedulers' and the server's `SchedMetrics` inherit, and which
-`bridge_metrics` copies whole), `core/server/iface.h`, `core/server/adapters.h` (per-request export),
+`bridge_metrics` copies whole), `core/server/iface.h`, `core/server/bridges.h` (per-request export),
 `core/server/dashboard.cpp` (export), `tests/sched_fakes.h`, `tests/sched_test.cpp`, `tests/mem_test.cpp`.

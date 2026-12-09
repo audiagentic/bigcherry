@@ -117,9 +117,9 @@ CORE_SCHED_SCHEDULER_CPP = FilePatch(path="core/sched/scheduler.cpp", language="
           '    last_prefill_ids_.clear();\n    early_marks_.clear();\n',
           '    last_prefill_ids_.clear();\n    early_marks_.clear();'),
     _edit('early-publish-scheduler-cpp-4',
-          '            else pc_->commit_checkpoint(r, cpos);\n',
-          '            else {\n                pc_->commit_checkpoint(r, cpos);\n                /* A prompt checkpoint of a request still prefilling: its entries up to it can be\n                 * indexed once the step is done (publish_committed_prefill). */\n                if (cfg_.prefix_cache_early_publish && cfg_.prefix_cache && e.is_prefill &&\n                    cpos <= (int64_t)r.prompt.size())\n                    early_marks_.push_back({ e.slot, r.id, cpos });\n            }\n',
-          '                pc_->commit_checkpoint(r, cpos);'),
+          '                pc_->commit_checkpoint(r, cpos);\n            }\n',
+          '                pc_->commit_checkpoint(r, cpos);\n                /* A prompt checkpoint of a request still prefilling: its entries up to it can be\n                 * indexed once the step is done (publish_committed_prefill). */\n                if (cfg_.prefix_cache_early_publish && cfg_.prefix_cache && e.is_prefill &&\n                    cpos <= (int64_t)r.prompt.size())\n                    early_marks_.push_back({ e.slot, r.id, cpos });\n            }\n',
+          '                    early_marks_.push_back({ e.slot, r.id, cpos });'),
     _edit('early-publish-scheduler-cpp-5',
           '    if (pc_) { m.prefix_evictions = pc_->evictions();\n',
           '    if (pc_) { m.prefix_evictions = pc_->evictions();\n               const IPrefixCache::EarlyCounts ec = pc_->early_counts();\n               m.prefix_early_published = ec.published;\n               m.prefix_early_admissions = ec.admissions;\n               m.prefix_early_adopted_tokens = ec.adopted_tokens;\n',
@@ -188,7 +188,7 @@ CORE_MEM_PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", des
 # SchedMetrics) and early-publish-adapters-h-1 (bridge them in bridge_metrics)
 # are DROPPED as whole FilePatches: in 2.5.0 the server's SchedMetrics inherits
 # rad::SchedMetricsCommon (core/server/iface.h:41) and bridge_metrics copies the
-# common half whole (core/server/adapters.h:52
+# common half whole (core/server/bridges.h:52
 # `static_cast<rad::SchedMetricsCommon&>(o) = m;`), so the counters the retargeted
 # early-publish-metrics-h-1 adds to SchedMetricsCommon are exported and bridged
 # with no per-field line -- 2.5.0 already does exactly what those edits did.

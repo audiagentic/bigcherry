@@ -55,7 +55,7 @@ CORE_SERVER_IFACE_H = FilePatch(path="core/server/iface.h", language="none", des
           '    /* Step durations by kind as JSON (StepHistogram, sched/scheduler.h), or empty. */'),
 ))
 
-CORE_SERVER_ADAPTERS_H = FilePatch(path="core/server/adapters.h", language="none", description="the scheduler's histogram through the adapter", edits=(
+CORE_SERVER_ADAPTERS_H = FilePatch(path="core/server/bridges.h", language="none", description="the scheduler's histogram through the adapter", edits=(
     _edit('step-hist-adapters-h-1',
           '        return bridge_metrics(s_->observed_metrics());\n    }\n\n',
           '        return bridge_metrics(s_->observed_metrics());\n    }\n    std::string step_time_histogram() const override { return s_->step_time_histogram(); }\n\n',

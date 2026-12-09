@@ -17,4 +17,4 @@ Card-free: the counter's test passes in a host build. Not run on cards; the engi
 ## Detail
 
 `core/mem/kvtier.h` (field and `note_rebind_lost`), `core/engine.cpp` (the rebind-failure branch), `core/server/iface.h`,
-`core/server/adapters.h`, `core/server/dashboard.cpp` (export), `tests/mem_test.cpp` (counter test).
+`core/server/bridges.h`, `core/server/dashboard.cpp` (export), `tests/mem_test.cpp` (counter test).

@@ -66,7 +66,7 @@ def manifest_library_sources() -> list[Path]:
 PACKAGES = REPO / "engines" / "radiance" / "patches"
 #: the upstream files these tests read, taken from the pinned revision of the radiance checkout
 SOURCE_FILES = (
-    "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/common/rad_block_mtp_hc.h",
+    "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
     "arch/qwen4exp_fp8/qwen4exp_fp8.cpp", "arch/common/rad_block_moe_q.h",
     "core/CMakeLists.txt", "core/config.cpp", "core/engine.cpp", "core/engine.h", "core/engine_bringup.cpp",
     "core/fleet/fleet.cpp", "core/main.cpp", "core/place/planner.cpp", "core/runtime/ctx.cpp", "core/runtime/ctx.h",
@@ -129,7 +129,7 @@ PREREQUISITES = {RAD0004: (RAD0002,)}
 RAD0002_CORE_FILES = (
     "arch/common/rad_arch.h",
     "arch/common/rad_block_hc.h",
-    "arch/common/rad_block_mtp_hc.h",
+    "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
     "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
     "arch/common/rad_block_moe_q.h",
     "core/engine.cpp",
@@ -461,7 +461,7 @@ int main() {
             self.assertIn("bool bc_remote_layer = true;", hc)
             block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_top_k > 0 && bc_remote_layer && bc_moe_remote_wanted", block)
-            mtp = (root / "arch/common/rad_block_mtp_hc.h").read_text(encoding="utf-8")
+            mtp = (root / "arch/qwen4exp_fp8/rad_block_mtp_hc.h").read_text(encoding="utf-8")
             self.assertIn("gs.bc_remote_layer = mlp.bc_remote.publish != 0;", mtp)
             qwen4 = (root / "arch/qwen4exp_fp8/qwen4exp_fp8.cpp").read_text(encoding="utf-8")
             self.assertIn("gs.bc_remote_layer = lay.mlp.bc_remote.publish != 0;", qwen4)

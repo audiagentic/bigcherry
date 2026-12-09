@@ -1112,7 +1112,7 @@ PATCHES = (
         ),
     ),
     FilePatch(
-        path="arch/common/rad_block_mtp_hc.h",
+        path="arch/qwen4exp_fp8/rad_block_mtp_hc.h",
         description="Carry MTP source-layer mailbox declaration to HyperConn so a local layer keeps its reduction.",
         edits=(
             Edit(

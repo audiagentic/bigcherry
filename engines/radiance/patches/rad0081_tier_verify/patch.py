@@ -112,7 +112,7 @@ CORE_RUNTIME_TIEREXEC_H = FilePatch(path='core/runtime/tierexec.h', language="no
           'BC_RSC26_TIER_VERIFY_DECL'),
 ))
 
-CORE_SERVER_ADAPTERS_H = FilePatch(path='core/server/adapters.h', language="none", description="--kv-tier-verify", edits=(
+CORE_SERVER_ADAPTERS_H = FilePatch(path='core/server/bridges.h', language="none", description="--kv-tier-verify", edits=(
     _edit('tier-verify-adapters-1',
           '        c.host_drops = s.host_drops; c.failures = s.failures;\n        c.held_back = s.held_back;\n        c.rebind_lost = s.rebind_lost;   /* BC_RSC26_REBIND_LOST_ADAPTER */\n        c.host_bytes = s.host_bytes;\n        c.restores = s.restores; c.restore_ns = s.restore_ns;\n        c.flushes = s.flushes; c.flush_ns = s.flush_ns;\n',
           '        c.host_drops = s.host_drops; c.failures = s.failures;\n        c.held_back = s.held_back;\n        c.rebind_lost = s.rebind_lost;   /* BC_RSC26_REBIND_LOST_ADAPTER */\n        c.verify_checked = s.verify_checked; c.verify_failed = s.verify_failed;   /* BC_RSC26_TIER_VERIFY_ADAPTER */\n        c.host_bytes = s.host_bytes;\n        c.restores = s.restores; c.restore_ns = s.restore_ns;\n        c.flushes = s.flushes; c.flush_ns = s.flush_ns;\n',
