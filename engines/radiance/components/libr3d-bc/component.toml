@@ -54,4 +54,4 @@ patch-provided-files = ["libr4d/bc_b16_prefill_impl.h", "libr4d/bc_b16_decode_im
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 48
+abi-version = 49
