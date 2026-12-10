@@ -1,5 +1,12 @@
 # Changelog
 
+## [2080.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.0.0...bc-radiance-2080.1.0) (2026-12-10)
+
+
+### New and changed
+
+* **patch:** promote rad0102_native_device_weight_tables ([#2611](https://github.com/audiagentic/bigcherry/issues/2611)) ([b1b3861](https://github.com/audiagentic/bigcherry/commit/b1b3861d643617ccc0cc58c29046161f00e6daa3))
+
 ## [2080.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.6.0...bc-radiance-2080.0.0) (2026-12-10)
 
 

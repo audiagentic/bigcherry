@@ -1,5 +1,5 @@
 {
   "engines/llamacpp": "11552.6.0",
   ".": "2.61.0",
-  "engines/radiance": "2080.0.0"
+  "engines/radiance": "2080.1.0"
 }
