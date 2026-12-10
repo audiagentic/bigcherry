@@ -101,7 +101,7 @@ class Abi49ContractTests(unittest.TestCase):
             fingerprint_probe.write_text(FINGERPRINT_PROBE, encoding="utf-8")
             executable = compile_release_probe(cc, root, fingerprint_probe)
             version, previous_hash = subprocess.check_output([executable], text=True).split()
-            self.assertEqual(version, "49")   # upstream's own number since 2.7.0; the layout hash tells the two apart
+            self.assertEqual(version, "50")   # upstream's own number since 2.9.0; the layout hash tells the two apart
 
             patches = load_patch_files(PACKAGE)
             first = apply_all(patches, root)
@@ -117,7 +117,7 @@ class Abi49ContractTests(unittest.TestCase):
             self.assertEqual(snapshot, {patch.path: (root / patch.path).read_bytes() for patch in patches})
 
             abi_header = (root / "abi/rad_abi.h").read_text()
-            self.assertEqual(re.findall(r"^#define RAD_ABI_VERSION (\d+u)$", abi_header, re.M), ["49u"])
+            self.assertEqual(re.findall(r"^#define RAD_ABI_VERSION (\d+u)$", abi_header, re.M), ["50u"])
             fingerprint_rows = (root / "abi/rad_abi_layout_rows.h").read_text().splitlines()
             for struct, fields in ABI_FIELDS.items():
                 rows = [row for row in fingerprint_rows if row.startswith(f"ABI_FIELD({struct}, ")]
@@ -128,7 +128,7 @@ class Abi49ContractTests(unittest.TestCase):
 
             executable = compile_release_probe(cc, root, fingerprint_probe)
             version, current_hash = subprocess.check_output([executable], text=True).split()
-            self.assertEqual(version, "49")
+            self.assertEqual(version, "50")
             self.assertNotEqual(current_hash, previous_hash)
 
             fixture = root / "tests/bc_kv_layout_contract_test.c"

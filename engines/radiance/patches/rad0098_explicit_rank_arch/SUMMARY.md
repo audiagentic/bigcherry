@@ -5,7 +5,7 @@
 
 ## Summary
 
-Radiance 2.6.0's fleet requires every tensor-parallel group to share one GPU architecture, at four sites: the choice of cards, the card count a parked model may return to, reload validation and startup validation. A model whose own config names its cards (`models.NAME.cards`, used in the listed order) or its ranks (`--rank-devices`, admitted by rad0016) is exempt, as before 2.6.0. Only a model that names neither, so the planner must choose, keeps the one-architecture rule.
+Radiance 2.6.0's fleet requires every tensor-parallel group to share one GPU architecture, at five sites: the choice of cards, the card count a parked model may return to, the room plan, reload validation and startup validation. A model whose own config names its cards (`models.NAME.cards`, used in the listed order) or its ranks (`--rank-devices`, admitted by rad0016) is exempt, as before 2.6.0. Only a model that names neither, so the planner must choose, keeps the one-architecture rule.
 
 ## Outcome
 

@@ -110,7 +110,7 @@ int main(void) {
     const RadKVGroupDecl group = {0};
     const RadArchProbe probe = {0};
     const int64_t hd = 256;
-    CHECK(RAD_ABI_VERSION == 49u);
+    CHECK(RAD_ABI_VERSION == 50u);
     CHECK(bc_kv_group_row_elems(RAD_KVQ_NONE, RAD_I4R, hd) == 260);
     CHECK(bc_kv_group_row_elems(RAD_KVQ_NONE, RAD_I6R, hd) == 388);
     CHECK(!ctx.tp_ownership && ctx.pipelined_prefill == 0 && ctx.pipelined_prefill_min_rows == 0);
@@ -228,8 +228,8 @@ PATCHES = (
     )),
     FilePatch(path="tests/abi_layout_test.cpp", language="none", description="Check ABI49 layout", edits=(
         _replace("abi44-test-doc", "taken at RAD_ABI_VERSION 38 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 49 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 49 and RAD_FORMAT_VER 2"),
+                 "taken at RAD_ABI_VERSION 50 and RAD_FORMAT_VER 2",
+                 "taken at RAD_ABI_VERSION 50 and RAD_FORMAT_VER 2"),
         _replace("abi44-test-context-size", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)240);",
                  "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);"),
         _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)552);",

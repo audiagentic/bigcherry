@@ -150,34 +150,35 @@ TEST(every_rank_must_issue_the_same_collectives) {
 /* ------------------------------------------------------------------ the registry */
 TEST(the_rank_list_is_checked_before_any_library_loads) {
     Registry r;
-    CHECK_EQ(r.set_code_devices({}), RAD_E_INVAL);
-    CHECK_EQ(r.set_code_devices({ 1, -1 }), RAD_E_INVAL);
-    CHECK_EQ(r.set_code_devices({ 1, 2, 1 }), RAD_E_INVAL);
+    CHECK_EQ(r.set_rank_code_devices({}), RAD_E_INVAL);
+    CHECK_EQ(r.set_rank_code_devices({ 1, -1 }), RAD_E_INVAL);
+    CHECK_EQ(r.set_rank_code_devices({ 1, 2, 1 }), RAD_E_INVAL);
     std::vector<int> too_many(33);
     for (size_t i = 0; i < too_many.size(); ++i) too_many[i] = (int)i;
-    CHECK_EQ(r.set_code_devices(too_many), RAD_E_INVAL);
-    CHECK_OK(r.set_code_devices({ 1, 2, 0 }));
+    CHECK_EQ(r.set_rank_code_devices(too_many), RAD_E_INVAL);
+    CHECK_OK(r.set_rank_code_devices({ 1, 2, 0 }));
     CHECK_EQ(r.code_devices().size(), (size_t)3);
 
     /* A loaded set is re-filtered when the list arrives (upstream's per-registry filter). */
     Registry loaded;
     loaded.set_device_code_probe(xtx_only_over);
     CHECK_OK(loaded.load_dir(kernels_dir(), { "radtest_over", "radtest_base" }));
-    CHECK_OK(loaded.set_code_devices({ 1, 2, 0 }));
+    CHECK_OK(loaded.set_rank_code_devices({ 1, 2, 0 }));
     CHECK_EQ(picked(loaded.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, 0)), "t_over_norm");
     CHECK_EQ(picked(loaded.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, 2)),
              "t_norm_specialised");
 
     /* The one-device setter returns to the unchanged path. */
     Registry back;
-    CHECK_OK(back.set_code_devices({ 1, 2, 0 }));
+    CHECK_OK(back.set_rank_code_devices({ 1, 2, 0 }));
     back.set_code_device(1);
-    CHECK(back.code_devices().empty());
+    CHECK_EQ(back.code_devices().size(), (size_t)1);
+    CHECK_EQ(back.code_devices()[0], 1);
 }
 
 TEST(each_rank_selects_a_row_its_own_card_runs) {
     Registry r;
-    CHECK_OK(r.set_code_devices({ 1, 2, 0 }));   /* XTX, XTX, R9700 */
+    CHECK_OK(r.set_rank_code_devices({ 1, 2, 0 }));   /* XTX, XTX, R9700 */
     r.set_device_code_probe(xtx_only_over);
     CHECK_OK(r.load_dir(kernels_dir(), { "radtest_over", "radtest_base" }));
 
@@ -216,7 +217,7 @@ TEST(each_rank_selects_a_row_its_own_card_runs) {
 
 TEST(a_library_no_rank_can_run_loses_its_device_rows) {
     Registry r;
-    CHECK_OK(r.set_code_devices({ 1, 2, 0 }));
+    CHECK_OK(r.set_rank_code_devices({ 1, 2, 0 }));
     r.set_device_code_probe(over_nowhere);
     CHECK_OK(r.load_dir(kernels_dir(), { "radtest_over", "radtest_base" }));
     for (const KernelRow& row : r.rows())
@@ -224,6 +225,21 @@ TEST(a_library_no_rank_can_run_loses_its_device_rows) {
     for (int rank = 0; rank < 3; ++rank)
         CHECK_EQ(picked(r.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, rank)),
                  "t_norm_specialised");
+}
+
+TEST(the_upstream_multi_device_path_still_requires_code_on_every_card) {
+    Registry r;
+    r.set_device_code_probe(xtx_only_over);
+    CHECK_OK(r.load_dir(kernels_dir(), { "radtest_over", "radtest_base" }));
+    r.set_code_devices({ 1, 0 });
+    /* The explicit rank setter permits radtest_over on rank 0; the normal upstream
+     * setter must instead exclude it because device 0 cannot run its code. */
+    for (int rank : { -1, 0, 1 })
+        CHECK_EQ(picked(r.select("t_norm", norm_geom(), RAD_DOMAIN_DEVICE, nullptr, true, nullptr, rank)),
+                 "t_norm_specialised");
+    for (const KernelRow& row : r.rows())
+        if (row.plugin == "radtest_over" && row.info->domain == RAD_DOMAIN_DEVICE)
+            CHECK(!r.row_runs_on_device(row));
 }
 
 TEST(the_one_device_path_is_unchanged) {

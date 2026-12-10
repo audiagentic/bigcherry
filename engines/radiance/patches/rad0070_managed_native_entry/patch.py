@@ -104,9 +104,9 @@ PATCHES = (
             ),
             Edit(
                 id="bc-serving-stock-entry-end",
-                anchor=r'    return 0;\n\}\n?\Z',
+                anchor=r'    std::_Exit\(rc != 0 \? 1 : 0\);\n\}\n?\Z',
                 mode="replace",
-                text='    return 0;\n    });\n}\n',
+                text='    std::_Exit(rc != 0 ? 1 : 0);\n    });\n}\n',
                 guard=r'(?m)^    \}\);$',
                 expect_matches=1, max_span_lines=3,
                 rationale="Close the stock YAML callable and the unique main entry; no copy of upstream startup body",
