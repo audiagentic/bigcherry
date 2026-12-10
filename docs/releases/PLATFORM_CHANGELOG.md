@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.65.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.64.1...bc-platform-2.65.0) (2026-12-10)
+
+
+### New and changed
+
+* **bench:** decode-multiprompt-1stream workload compares builds on median ms/step over eight prompts ([#2645](https://github.com/audiagentic/bigcherry/issues/2645)) ([71e0a61](https://github.com/audiagentic/bigcherry/commit/71e0a61c100689225d16ea2ab12334aa2968dcf3))
+
 ## [2.64.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.64.0...bc-platform-2.64.1) (2026-12-10)
 
 
