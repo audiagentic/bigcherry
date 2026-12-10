@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.2.0...bc-radiance-2090.3.0) (2026-12-10)
+
+
+### New and changed
+
+* **radiance:** lab-experiment takes an observe-mode epoch cycle; evidence for the prequeue under epoch cycles (RHP11) ([#2666](https://github.com/audiagentic/bigcherry/issues/2666)) ([f393652](https://github.com/audiagentic/bigcherry/commit/f3936525a72c2f07b1aaf5c3599418a7b334148e))
+
 ## [2090.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.1.0...bc-radiance-2090.2.0) (2026-12-10)
 
 
