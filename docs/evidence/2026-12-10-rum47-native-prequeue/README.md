@@ -21,9 +21,18 @@ Three 64-token prompts (token-ID prompts), `temperature 0`, `ignore_eos`, `retur
 | after the cancellation rounds below, the three prompts and the 256-token reply again | identical to the pre-cancel IDs in both arms |
 
 Concurrent output differs from the same prompt run alone for two of the three prompts in BOTH arms (batch composition
-changes the engine's numerics; present with the prequeue off). Only the first run's concurrent batch (right after
-start) differed between off and auto in two slots; the second run's four-times-repeated batches did not, so that
-difference is not a stable prequeue effect, but it was not reproduced either way and is open.
+changes the engine's numerics; present with the prequeue off).
+
+The first run's concurrent batch differed between off and auto in two slots. Canary (`run3-interleaved-canary.json`):
+same build, same prompts, four fresh starts interleaved off, auto, off, auto, each with the three sequential requests
+then three concurrent batches of four. Sequential IDs: identical in all four starts. Concurrent batches, per slot over
+the six off batches and the six auto batches: off gives 2, 3, 2 and 2 distinct outputs (so off differs from off), auto
+gives exactly one output in every slot and every batch (both auto starts equal); every auto output is one of the off
+outputs, and in the two slots whose prompt was also run alone (prompt 0) auto equals the solo output where off varies
+between the solo output and another. First differing token: index 0, 2 or 9, 3 and 0 across the off variants, the same
+set that separates off from auto. Reading: the off path's concurrent output varies from batch to batch (pre-existing,
+batch-dependent numerics); the prequeue path is deterministic and lands on one of the same outputs. No difference that
+off against off does not also show, so no prequeue ordering fault is indicated.
 
 ## Cancellation under load
 
