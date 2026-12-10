@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.63.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.62.0...bc-platform-2.63.0) (2026-12-10)
+
+
+### New and changed
+
+* **patch:** promote rad0101_qwen4_whole_expert_split ([#2616](https://github.com/audiagentic/bigcherry/issues/2616)) ([52ad2b5](https://github.com/audiagentic/bigcherry/commit/52ad2b53915a6cb12d9f04e554afa28bbb47e0cf))
+
 ## [2.62.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.61.0...bc-platform-2.62.0) (2026-12-10)
 
 
