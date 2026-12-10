@@ -68,4 +68,30 @@ int main() {
     check(parked.cancel(7));
     parked.stream_drained();
     check(parked.release());
+
+    // Live placement: a drained, idle claim retargets to a newer generation; every other state refuses.
+    Claim live;
+    check(!live.retarget(1, 2, true, true));                  // unarmed
+    check(live.arm(0, 5, true, true));
+    check(live.enqueue(1) && live.enqueue(2));
+    check(!live.retarget(1, 6, true, true));                  // a queued wait is in flight
+    live.stream_drained();
+    check(!live.retarget(1, 5, true, true));                  // the epoch must advance
+    check(!live.retarget(1, 4, true, true));
+    check(!live.retarget(1, 6, false, true));                 // unstable generation
+    check(!live.retarget(1, 6, true, false));                 // invalid bank
+    check(live.matches(0, 5));                                // refusals leave the old generation
+    check(live.retarget(1, 6, true, true));
+    check(live.matches(1, 6) && !live.matches(0, 5));
+    check(live.enqueue(1));                                   // the sequence restarts for the new generation
+    check(!live.retarget(0, 7, true, true));                  // not drained again
+    live.cancel(0);
+    live.stream_drained();
+    check(!live.retarget(0, 7, true, true));                  // cancelling: resume first
+    check(live.resume());
+    check(live.retarget(0, 7, true, true));
+    check(live.matches(0, 7) && live.limit() == std::numeric_limits<uint32_t>::max());
+    live.stream_drained();
+    check(live.release());
+    check(!live.retarget(1, 8, true, true));                  // released
 }

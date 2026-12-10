@@ -35,6 +35,11 @@ is present. Device compilation/link and these card-free tests do **not**
 qualify GPU arithmetic, interprocess ordering, cancellation under load,
 quality, or the historic 200.229 tok/s result.
 
+**Live placement (RHP11, contract only):** `Claim::retarget(bank, epoch, stable, valid_bank)` moves a drained, idle claim to
+a newer generation (epoch must advance; refused while a wait is queued, while cancelling, unstable, or released), restarting
+the sequence as `arm` does. The worker does not call it yet: a move must park and drain the lanes, commit, rebuild the
+claimed tables and retarget before reopening; until that is wired the prequeue still refuses non-static placement.
+
 **Remaining ENG11 gates:** compose and rebuild from the current
 managed Radiance pin with this build selection and rad0102; validate
 live-generation lifetime and fail-closed admission (or retain the
