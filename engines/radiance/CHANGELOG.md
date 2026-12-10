@@ -1,5 +1,17 @@
 # Changelog
 
+## [2090.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.1.0...bc-radiance-2090.2.0) (2026-12-10)
+
+
+### New and changed
+
+* **radiance:** the native prequeue follows a committed placement epoch (RHP11) ([#2662](https://github.com/audiagentic/bigcherry/issues/2662)) ([d52e6f9](https://github.com/audiagentic/bigcherry/commit/d52e6f903d00e19839fe9f3aa4b8a73b5ddedfdf))
+
+
+### Reverts
+
+* **radiance:** restore single-pass planning, the RUM36 two-pass breaks Flash-Next ([#2660](https://github.com/audiagentic/bigcherry/issues/2660)) ([5d5bc88](https://github.com/audiagentic/bigcherry/commit/5d5bc88712194805d7e043ec7e0abfe6326cedb8))
+
 ## [2090.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.0.0...bc-radiance-2090.1.0) (2026-12-10)
 
 
