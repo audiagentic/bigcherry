@@ -1,5 +1,12 @@
 # Changelog
 
+## [2080.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.1.0...bc-radiance-2080.2.0) (2026-12-10)
+
+
+### New and changed
+
+* **patch:** promote rad0101_qwen4_whole_expert_split ([#2616](https://github.com/audiagentic/bigcherry/issues/2616)) ([52ad2b5](https://github.com/audiagentic/bigcherry/commit/52ad2b53915a6cb12d9f04e554afa28bbb47e0cf))
+
 ## [2080.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.0.0...bc-radiance-2080.1.0) (2026-12-10)
 
 
