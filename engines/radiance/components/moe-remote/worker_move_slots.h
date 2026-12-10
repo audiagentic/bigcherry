@@ -22,6 +22,9 @@ struct Operations {
     virtual bool drain_upload() = 0;
     virtual void forget(uint32_t expert) = 0;
     virtual void activate_bank(uint32_t generation) = 0;
+    // After activate_bank at the commit, with every lane parked and drained: tables a helper caches per generation (the
+    // native prequeue's claimed weight tables) follow the new generation. False fails the commit.
+    virtual bool retarget_bank(uint32_t /*generation*/, uint64_t /*epoch*/) { return true; }
     // Immutable engine-defined runtime index, shared by both generations.
     virtual int32_t preferred_local(uint32_t expert) const = 0;
 };
@@ -36,7 +39,7 @@ class Participant : public r3::epoch::HelperMigration {
     uint64_t transaction_ = 0, candidate_epoch_ = 0;
     uint32_t candidate_slot_ = UINT32_MAX, old_slot_ = UINT32_MAX;
     size_t uploaded_ = 0;
-    bool copying_ = false, bank_built_ = false, committed_ = false;
+    bool copying_ = false, bank_built_ = false, committed_ = false, retargeted_ = false;
     bool initialized_ = false;
     FaultCode staging_fault_ = FaultCode::NONE;
     static constexpr int32_t none = -1;
@@ -46,7 +49,7 @@ class Participant : public r3::epoch::HelperMigration {
     }
     void reset() {
         gained_.clear(); lost_.clear(); reserved_.clear();
-        uploaded_ = 0; copying_ = bank_built_ = committed_ = false;
+        uploaded_ = 0; copying_ = bank_built_ = committed_ = retargeted_ = false;
         transaction_ = candidate_epoch_ = 0;
         staging_fault_ = FaultCode::NONE;
         candidate_slot_ = old_slot_ = UINT32_MAX;
@@ -191,7 +194,7 @@ public:
             c.transaction_id!=transaction_ || c.active_slot!=candidate_slot_ ||
             c.active_epoch!=candidate_epoch_ ||
             c.state < uint32_t(PlacementState::COMMIT)) return false;
-        if (committed_) return true;
+        if (committed_) return retargeted_ || (retargeted_ = operations_.retarget_bank(candidate_slot_, candidate_epoch_));
         for (uint32_t id : reserved_)
             if (ledger_.activate(id,candidate_epoch_)!=residency::Result::OK) return false;
         for (uint32_t i : lost_) {
@@ -200,7 +203,7 @@ public:
         }
         operations_.activate_bank(candidate_slot_);
         committed_=true;
-        return true;
+        return retargeted_ = operations_.retarget_bank(candidate_slot_, candidate_epoch_);
     }
 
     // Caller must provide the genuine post-all-ranks-consumed REOPENED ACK,
