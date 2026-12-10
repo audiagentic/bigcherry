@@ -1,0 +1,53 @@
+{
+ "first": {
+  "cached": 0,
+  "ttft_ms": 25249.794740999998
+ },
+ "row_before_reset": {
+  "id": 2,
+  "model": "qwen35",
+  "tokens": 60063,
+  "bytes": 3012968448,
+  "idle_s": 114.384748078,
+  "age_s": 114.384748078,
+  "on_device": 3753,
+  "on_host": 0,
+  "moving": false,
+  "snapshots": 15,
+  "snap_bytes": 2729410560,
+  "resume_tokens": 59968
+ },
+ "row_after_reset": null,
+ "before": {
+  "to_host": 3754,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0
+ },
+ "restores_before": 0,
+ "resend": {
+  "cached": 0,
+  "ttft_ms": 26554.393889,
+  "identical": true
+ },
+ "after": {
+  "to_host": 3754,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0
+ },
+ "restores_after": 0,
+ "after_5s": {
+  "to_host": 7507,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0
+ },
+ "restores_after_5s": 0
+}
