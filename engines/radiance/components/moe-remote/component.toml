@@ -208,7 +208,7 @@ manifest = "/spec/processes/helper_common/runtime/queue_warm"
 [setting.R3_MOE_WORKER_PREQUEUE]
 default = "auto"
 status = "experimental"
-summary = "Native IQ8R prequeue (ENG11): auto uses the device-side mailbox front and finish where the helper qualifies (a core built with the rad0102 device weight-table ownership patch, one static-placement IQ8R helper with power save, no warm queues, combine, forced moves, placement policy or epoch cycling); off never. Not qualified for GPU arithmetic, cancellation under load or throughput until the RUM47 step B proof."
+summary = "Native IQ8R prequeue (ENG11): auto uses the device-side mailbox front and finish where the helper qualifies (a core built with the rad0102 device weight-table ownership patch, one static-placement IQ8R helper with power save, no warm queues, combine, forced moves, placement policy or epoch cycling); off never. RUM47 step B checked greedy tokens and cancellation on one static Qwen4 layout; managed DFlash2 throughput and live placement are outside that result."
 activation = "r3_moe_worker: native prequeue"
 manifest = "/spec/processes/helper_common/runtime/prequeue"
 
