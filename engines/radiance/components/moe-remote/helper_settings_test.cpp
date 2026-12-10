@@ -36,7 +36,7 @@ using bc::serving::v2::ConfigErrorCode;
 HelperSettings populated() {
     HelperSettings s = load("example.flashnext-4gpu.json", "helper1");   // a real live_policy and real budgets
     s.measuring = true;
-    s.helper = {4, 1, 2, true, false, true, true, 77, 5, false};
+    s.helper = {4, 1, 2, true, false, true, true, 77, 5, false, false};
     s.handoff = {"/r3-serve-roundtrip", "/h/heat", "/h/hist", "tail", 123, 9, 33, 17, 2, false, 6};
     s.model = "/m/model.rad";
     s.radiance_home = "/runtime";
@@ -145,7 +145,7 @@ int main() {
         assert(h0.role == "helper0" && !h0.measuring);
         assert(h0.helper.count == 3 && h0.helper.index == 0 && h0.helper.engine_ranks == 1);
         assert(h0.helper.combine && h0.helper.combine_min_rows == 256 && h0.helper.combine_threads == 8);
-        assert(h0.helper.cpu_set_auto && h0.helper.power_save && !h0.helper.queue_warm && !h0.helper.cpu);
+        assert(h0.helper.cpu_set_auto && h0.helper.power_save && !h0.helper.queue_warm && h0.helper.prequeue_auto && !h0.helper.cpu);
         assert(h0.handoff.shm == "/r3-moe-helper-example-001" && h0.handoff.max_rows == 4096 && h0.handoff.small_rows == 8);
         assert(h0.handoff.gemv_large_rows == 32 && h0.handoff.moe_down_tile == 1 && h0.handoff.skip_owned);
         assert(h0.handoff.placement == "tail" && h0.handoff.heat == "/models/flash-next.heat");

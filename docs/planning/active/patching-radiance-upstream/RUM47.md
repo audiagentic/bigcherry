@@ -80,6 +80,8 @@ Blocker found 2026-12-09 (RHP24 validation): the Qwen4 whole-helper layout (rad0
 
 Cause found 2026-12-10: docs/evidence/2026-12-10-rum47-start-failure. Rank 1's declare waits 62.8 s in total on 40 remote-MoE layer-map consumes by the helper (rank 0 publishes none), so rank 0 reaches the collective rendezvous 62.8 s early and its 60 s barrier fails first. Fixed in #2593 (2026-12-10): publish_layer_map no longer waits; the wait for helper consumption moved to the first mailbox instance init. The whole-helper layout starts and its greedy ids equal the width-sharded arm (docs/evidence/2026-12-10-rum47-defer-layer-map-wait). The blocker is cleared; step A (plan-time expert-split check) is #2595.
 
+Radiance v2.8.0 bump triage (2026-12-10, pin-bump #2602): verdict patches-affected. 926 changed files, 71 patch target files, 4 rewrite-anchor files; the only failures outside patch anchors were the libr3d-bc mxfp4a8 A-base rewrite (now overflow-safe) and the deleted `libr3d/r3dh_i8_layout.cpp` (libr3d-bc now includes upstream `libhalo/halo_fp8_layout.cpp`). rad0101/rad0102 apply on 2.8.0; rad0102 needed `wtab_acc_.patch.n`. Contained ABBA showed no decode loss (docs/evidence/2026-12-10-radiance-280-bump).
+
 ## Change Log
 
 - 2026-12-09T05:42:43.305500+00:00 (created-by): Created by bigcherry-1

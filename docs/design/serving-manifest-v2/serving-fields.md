@@ -407,6 +407,7 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/runtime` | object `HelperRuntime` | yes | policy |  | Helper runtime behaviour. |
 | `$defs/helperCommon/runtime/power_save` | boolean; default `true` (setting:R3_MOE_WORKER_POWER_SAVE) | yes | policy |  | Let the helper idle its GPU between requests. |
 | `$defs/helperCommon/runtime/queue_warm` | boolean | yes | policy |  | Keep the helper's queues warm. |
+| `$defs/helperCommon/runtime/prequeue` | one of `"auto"`, `"off"`; default `"auto"` (setting:R3_MOE_WORKER_PREQUEUE) |  | policy |  | Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never. |
 | `$defs/helperCommon/gemv` | object `HelperGemv` | yes | policy |  | GEMV kernels. |
 | `$defs/helperCommon/gemv/mode` | one of `0`, `1`, `2` | yes | policy |  | GEMV mode (0, 1 or 2). |
 | `$defs/helperCommon/gemv/w4h2` | boolean; default `true` (setting:R3_MOE_WORKER_GEMV_W4H2) | yes | policy |  | Use the W4 H2 kernel. |

@@ -327,6 +327,16 @@ kind = "boolean"
 doc = "Keep the helper's queues warm."
 
 [[field]]
+path = "$defs/helperCommon/runtime/prequeue"
+kind = "enum"
+values = ["auto", "off"]
+cpp_type = "Prequeue"
+default = "auto"
+default_source = "setting:R3_MOE_WORKER_PREQUEUE"
+optional = true
+doc = "Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, one static IQ8R helper), `off` never."
+
+[[field]]
 path = "$defs/helperCommon/gemv"
 kind = "object"
 cpp = "HelperGemv"

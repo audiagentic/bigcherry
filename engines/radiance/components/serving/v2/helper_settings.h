@@ -22,6 +22,7 @@ struct WorkerHelper {
     bool cpu = false, power_save = true, queue_warm = false, combine = false;
     uint32_t combine_min_rows = 256, combine_threads = 8;
     bool cpu_set_auto = true;
+    bool prequeue_auto = true;   /* helper_common.runtime.prequeue: auto (use the native prequeue where it qualifies) or off */
 };
 struct WorkerHandoff {
     std::string shm, heat, histogram, placement;

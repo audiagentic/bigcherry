@@ -38,14 +38,11 @@ add_executable(r3_moe_worker ${CMAKE_CURRENT_LIST_DIR}/r3_moe_worker.cpp)
 set_property(TARGET r3_moe_worker PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
 target_include_directories(r3_moe_worker PRIVATE ${CMAKE_CURRENT_LIST_DIR} $ENV{ROCM_PATH}/include ${RADIANCE_SRC}/libr4d)   # libr4d r4d_q8.h, r4d_fwht.h for moe_lane_quant.h
 target_compile_definitions(r3_moe_worker PRIVATE __HIP_PLATFORM_AMD__ RAD_ARCH_HAVE_GGML=1)
-# The native IQ8R prequeue caller is a build-time experiment, not a production default.
-# It requires the managed single-stream device weight-table ownership patch.
-option(R3MOE_NATIVE_PREQUEUE "Enable static-generation IQ8R native prequeue experiment" OFF)
-if(R3MOE_NATIVE_PREQUEUE)
-  file(STRINGS "${RADIANCE_SRC}/core/runtime/ctx.h" _native_claim REGEX "claim_device_weight_tables")
-  if(NOT _native_claim)
-    message(FATAL_ERROR "R3MOE_NATIVE_PREQUEUE requires rad0102_native_device_weight_tables")
-  endif()
+# The native IQ8R prequeue caller compiles in whenever the core carries the managed device weight-table ownership patch
+# (rad0102: ctx.h declares claim_device_weight_tables). Whether a helper uses it is the manifest's
+# helper_common/runtime/prequeue (auto or off); there is no separate build selection.
+file(STRINGS "${RADIANCE_SRC}/core/runtime/ctx.h" _native_claim REGEX "claim_device_weight_tables")
+if(_native_claim)
   target_compile_definitions(r3_moe_worker PRIVATE R3MOE_NATIVE_PREQUEUE=1)
 else()
   target_compile_definitions(r3_moe_worker PRIVATE R3MOE_NATIVE_PREQUEUE=0)

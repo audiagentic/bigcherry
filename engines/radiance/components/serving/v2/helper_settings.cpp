@@ -49,7 +49,7 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     s.radiance_home = p.engine.runtime.radiance_home;
     s.helper = {u32(p.helpers.size()), u32(v.index), u32(p.engine.scheduler.tp), c.cpu.reference, c.runtime.power_save,
                 c.runtime.queue_warm, c.combine.enabled, u32(c.combine.min_rows), u32(c.combine.threads),
-                c.cpu.affinity == v2::Affinity::kAuto};
+                c.cpu.affinity == v2::Affinity::kAuto, !c.runtime.prequeue || *c.runtime.prequeue == v2::Prequeue::kAuto};
     s.handoff = {h.transport.shm,
                  h.placement.heat_file,
                  h.telemetry.histogram_file.value_or(""),
@@ -140,7 +140,8 @@ Json helper_settings_to_json(const HelperSettings& s) {
     o["helper"] = {{"count", s.helper.count}, {"index", s.helper.index}, {"engine_ranks", s.helper.engine_ranks},
                    {"cpu", s.helper.cpu}, {"power_save", s.helper.power_save}, {"queue_warm", s.helper.queue_warm},
                    {"combine", s.helper.combine}, {"combine_min_rows", s.helper.combine_min_rows},
-                   {"combine_threads", s.helper.combine_threads}, {"cpu_set_auto", s.helper.cpu_set_auto}};
+                   {"combine_threads", s.helper.combine_threads}, {"cpu_set_auto", s.helper.cpu_set_auto},
+                   {"prequeue_auto", s.helper.prequeue_auto}};
     o["handoff"] = {{"shm", s.handoff.shm}, {"heat", s.handoff.heat}, {"histogram", s.handoff.histogram},
                     {"placement", s.handoff.placement}, {"max_rows", s.handoff.max_rows},
                     {"small_rows", s.handoff.small_rows}, {"gemv_large_rows", s.handoff.gemv_large_rows},
@@ -208,6 +209,7 @@ v2::Result<HelperSettings> helper_settings_from_json(const Json& j) {
             s.helper.combine_min_rows = h.u32("combine_min_rows");
             s.helper.combine_threads = h.u32("combine_threads");
             s.helper.cpu_set_auto = h.boolean("cpu_set_auto");
+            s.helper.prequeue_auto = h.boolean("prequeue_auto");
             h.done();
         }
         {
