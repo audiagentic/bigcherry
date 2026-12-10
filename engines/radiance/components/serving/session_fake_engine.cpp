@@ -608,28 +608,9 @@ int main(int argc, char** argv) {
                       {"resident_other_bytes", resident_other_bytes}};
         if (requested_ngram == "auto")
             ranks["ngram_placement"] = ngram;
-        // RUM36: emit the rank contract on every measure. TEST_FAKE_EXPERT_ROOM overrides
-        // rank bytes; TEST_FAKE_OMIT_EXPERT_ROOM tests a missing-contract refusal.
-        // TEST_FAKE_MEASURE_LOG counts actual measuring cycles.
-        if (const char* log = std::getenv("TEST_FAKE_MEASURE_LOG")) std::ofstream(log, std::ios::app) << "measure\n";
-        std::vector<int64_t> room;
-        if (const char* rooms = std::getenv("TEST_FAKE_EXPERT_ROOM"))
-            for (std::stringstream list(rooms); list.good();) {
-                std::string item;
-                std::getline(list, item, ',');
-                if (!item.empty()) room.push_back(std::stoll(item));
-            }
-        size_t rank_index = 0;
-        for (const auto& bdf : cards) {
-            json row = {{"bdf", bdf}, {"required_bytes", 10}, {"fixed_bytes", 1},
-                        {"claimable_bytes", 10}, {"evidence", "rad0011 fake measurement"}};
-            if (!std::getenv("TEST_FAKE_OMIT_EXPERT_ROOM")) {
-                row["expert_plane_bytes"] = rank_index < room.size() ? room[rank_index] : 0;
-                row["expert_unit_bytes"] = fake_env("TEST_FAKE_EXPERT_UNIT", 1);
-            }
-            ranks["gpu"].push_back(row);
-            ++rank_index;
-        }
+        for (const auto& bdf : cards)
+            ranks["gpu"].push_back({{"bdf", bdf}, {"required_bytes", 10}, {"fixed_bytes", 1},
+                                    {"claimable_bytes", 10}, {"evidence", "rad0011 fake measurement"}});
         std::ofstream(plan) << plan_doc.dump(2) << '\n';
         std::ofstream(arg_after(argc, argv, "--plan-memory-ranks")) << ranks.dump(2) << '\n';
         std::printf("I --plan-memory: wrote %s; engine start-up took %lld MiB of MemAvailable; done\n", plan.c_str(),

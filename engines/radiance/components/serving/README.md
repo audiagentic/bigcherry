@@ -427,12 +427,3 @@ explain` against a synthetic KFD/
 PCI/proc filesystem, real named configs, and producer-shaped route heat,
 checking provenance, manifest fields and typed refusal cases. The test's
 unmeasured manifest is not serving authorization. GPU parity remains S15.
-
-## Expert ownership: engine first
-
-The heat file is read as a smaller-first key. A max-count file (the shipped `*.hot-first` seeds) makes a helper take the
-hottest experts first; a raw-count histogram makes it take the coldest first. The session measures the engine's expert
-room first (one slot per helper), derives how many experts the engine keeps resident (`engine_resident_units`, the
-minimum over TP ranks of room divided by the largest padded unit), and seals it in the manifest. Those hottest experts
-are reserved to the engine; the helpers rank the rest in the order above (the tail helper takes the coldest of what is
-left). A missing rank expert-room record is a planning refusal requiring remeasurement, never a helper-first plan.
