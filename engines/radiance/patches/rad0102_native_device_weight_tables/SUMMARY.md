@@ -1,6 +1,6 @@
 # rad0102_native_device_weight_tables
 
-**Status:** untested
+**Status:** validated
 **Plan item:** none
 
 ## Summary

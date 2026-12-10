@@ -10,9 +10,8 @@ def test_prequeue_compiles_in_with_the_owned_tables_and_is_a_typed_manifest_fiel
     recipes = tomllib.loads((ROOT / "engines/radiance/recipes.toml").read_text())
     assert "qwen4-native-prequeue" not in recipes["build"]
     assert "R3MOE_NATIVE_PREQUEUE" not in recipes["build"]["stock"]["options"]
-    assert recipes["experiment"]["native-device-weight-tables"]["patches"] == [
-        "rad0102_native_device_weight_tables"
-    ]
+    assert "native-device-weight-tables" not in recipes["experiment"]
+    assert "rad0102_native_device_weight_tables" in (ROOT / "engines/radiance/recipes.toml").read_text().split("[source.radiance-native]")[0]
     cmake = (MOE / "CMakeLists.txt").read_text()
     assert "option(R3MOE_NATIVE_PREQUEUE" not in cmake
     assert 'file(STRINGS "${RADIANCE_SRC}/core/runtime/ctx.h" _native_claim REGEX "claim_device_weight_tables")' in cmake

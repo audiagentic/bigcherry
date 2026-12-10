@@ -55,6 +55,7 @@ patches = [
   "rad0106_moe_route_observer",
   "rad0107_gdn_update_scalar_bound",
   "rad0108_gdn_update_scalar_bound_fused_norm",
+  "rad0102_native_device_weight_tables",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -161,11 +162,7 @@ patches = ["rad0101_qwen4_whole_expert_split"]
 
 [experiment.qwen4-whole-expert-device-tables]
 description = "Opt-in composition of Qwen4 whole-expert split and device-owned weight tables; no integrated serving qualification."
-patches = ["rad0101_qwen4_whole_expert_split", "rad0102_native_device_weight_tables"]
-
-[experiment.native-device-weight-tables]
-description = "Opt-in native helper pointer-table ownership prerequisite; caller qualification remains separate."
-patches = ["rad0102_native_device_weight_tables"]
+patches = ["rad0101_qwen4_whole_expert_split"]
 
 [experiment.f1-native-routed]
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
