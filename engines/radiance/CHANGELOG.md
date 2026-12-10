@@ -1,5 +1,12 @@
 # Changelog
 
+## [2080.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.2.0...bc-radiance-2080.2.1) (2026-12-10)
+
+
+### Fixes
+
+* **radiance:** rad0082 dead sweep removes both sites through the subtree removal (RUM49) ([#2621](https://github.com/audiagentic/bigcherry/issues/2621)) ([165fa89](https://github.com/audiagentic/bigcherry/commit/165fa8912c44d165c675a23ca5a606b880e15526))
+
 ## [2080.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.1.0...bc-radiance-2080.2.0) (2026-12-10)
 
 
