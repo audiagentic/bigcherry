@@ -2,7 +2,7 @@
 id: RUM43
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-07T23:00:12.685094+00:00'
 breadth: ''
 skill: advanced
@@ -19,10 +19,10 @@ Owner rule: a named start reuses the last good plan; cheap identity; admission i
 
 ## Steps
 
-- [ ] 1. Message with numbers (PR #2413): rank, bdf, live available/total/used, stored free. No behaviour change.
-- [ ] 2. One probe on a card window with the new message to name the cause (live figure, when its snapshot is taken).
-- [ ] 3. Fix what the numbers show: compare against the same quantity the measurement used, or take the facts snapshot at admission; any tolerance derived from measured quantities (no hand-picked slack). Regression through plan_engine_only with a fake host whose VRAM used changes between two plans.
-- [ ] 4. Card check: two consecutive starts of the 27B q8 config, the second a byte replay (no "sealing its measurement again").
+- [x] 1. Message with numbers (PR #2413).
+- [x] 2. Probe on a card window (2026-12-08): the replay check raced the previous stop's VRAM release.
+- [x] 3. Fix: the stop answers only after the engine's cards released (PR #2417); card-free regression with the fake host's VRAM used full then restored between two replays (PR #2658). Slice 3 (required-allocation threshold) skipped: it would not remove the race.
+- [x] 4. Card check on installed 2090.1.0, 27B tp3 q8, stock power, fresh work root: start 1 measured; start 2 right after start 1's stop logged 'stored plan reused', no 'not replayable', no 'sealing its measurement again' (2026-12-11).
 
 ## Detailed Solution & Technical Design
 
@@ -38,7 +38,7 @@ Owner rule: a named start reuses the last good plan; cheap identity; admission i
 
 ## Validation
 
-Step 3 regression test; step 4: the second start of a config on clean cards logs "stored plan reused", not "not replayable", and starts without measuring.
+Step 3 regression (PR #2658) and the step 4 card check on installed bc-radiance 2090.1.0 (two consecutive starts, the second a stored-plan replay on clean cards).
 
 ## Effort & Risk
 
@@ -75,3 +75,5 @@ Slice 2 = PR #2417 (stop owns the release). Probe: 27B tp3 q8, 3 consecutive sta
 - 2026-12-07T23:30:00.856721+00:00 (updated-by): Updated: section:notes
 - 2026-12-07T23:30:48.788394+00:00 (updated-by): Updated: section:notes
 - 2026-12-08T00:15:51.836281+00:00 (updated-by): Updated: section:notes
+- 2026-12-10T21:29:54.348685+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-10T21:29:59.660745+00:00 (state-transition): State: pending → completed
