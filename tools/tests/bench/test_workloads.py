@@ -15,7 +15,7 @@ class WorkloadsTest(unittest.TestCase):
     def test_catalog_and_canonical_ids(self):
         entries = w.catalog()
         self.assertEqual(set(entries), {
-            "prefill-doc-44k", "cold-27k-ttft", "decode-1stream", "decode-multiprompt-1stream",
+            "prefill-doc-44k", "cold-27k-ttft", "cold-8k-ttft", "decode-1stream", "decode-multiprompt-1stream",
             "decode-4stream", "decode-6stream", "pwr-phases", "reuse-below-pressure", "reuse-pressure", "reuse-pressure-72",
         })
         self.assertTrue(all(v["version"] == (2 if k == "reuse-pressure" else 1) for k, v in entries.items()))

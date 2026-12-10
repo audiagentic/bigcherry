@@ -18,6 +18,15 @@ bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-r
 
 The line has the Gate E evidence table's columns (release, archive id, flashnext start seconds, qwen27b-tp3-q8 start seconds, PASS or FAIL with reasons). See `gate-e.sh` for the checks.
 
+## bump-sweep: OLD against NEW after a release bump
+
+```sh
+python3 tools/lab/radiance/bump_sweep.py --old <root>/releases/bc-radiance-A --new <root>/releases/bc-radiance-B \
+    --out docs/evidence/<date>-bump-sweep-A-B --work-root <work-root> --qwen4-arm <arm.yaml>   # --dry-run prints the plan
+```
+
+Two installed release roots, stock power, one `gpu` lease. `27b` (qwen27b-tp3-q8): decode-1stream tok/s and cold-8k-ttft, one start per slot. `qwen4`: the whole-helper arm with the heat from `measure_heat.py`'s store, decode-multiprompt-1stream ms/step. Slots run A B B A; a group inside its noise band after the first pair skips the second. Writes `sweep.json` and a `README.md` table; verdicts (inside noise / better / worse) are readings, not a gate. Bands are stated in the script (decode 2.2 tok/s, ms/step 0.5%, TTFT 5% until measured).
+
 ## CI-seeded ccache (BU01)
 
 A successful **main** Radiance CI build publishes a two-day `radiance-ccache-main` artifact. It includes a compiler fingerprint, compressed ccache entries and `SHA256SUMS`. To use it before a branch kernel edit/build:
