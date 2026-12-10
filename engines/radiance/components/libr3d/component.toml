@@ -5,7 +5,7 @@ schema = 1
 name = "libr3d"
 engine = "radiance"
 targets = ["gfx1100"]
-built-against = "ac71a0538be072024d22ee0847165c34c3335b47"
+built-against = "acd90986892f8c6da16342989a24fc4850191d2a"
 outputs = ["kernels/libr3d.so"]
 
 [build]
