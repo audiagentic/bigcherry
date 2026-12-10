@@ -121,6 +121,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2070.5.0 | 4b316791 | 239 s | 23 s | PASS. rad0108 gdn bound only in spilling variants; bundle 29 minutes. |
 | 2070.5.1 | 6f4e5bd5 | 255 s | 27 s | PASS. RUM47 layer-map publish fix; bundle 30 minutes. |
 | 2070.6.0 | e2bac714 | 249 s | 24 s | PASS. Plan-time expert-split validation; bundle 34 minutes. |
+| 2080.0.0 | a47a2a68 | 188 s | 24 s | PASS. Radiance 2.8.0 engine; typed handoff.prequeue; bundle 31 minutes. |
 
 ## How to read this, and when Gate E need not be run again
 
