@@ -49,7 +49,7 @@ v2::Result<HelperSettings> helper_settings(const v2::Manifest& m, std::string_vi
     s.radiance_home = p.engine.runtime.radiance_home;
     s.helper = {u32(p.helpers.size()), u32(v.index), u32(p.engine.scheduler.tp), c.cpu.reference, c.runtime.power_save,
                 c.runtime.queue_warm, c.combine.enabled, u32(c.combine.min_rows), u32(c.combine.threads),
-                c.cpu.affinity == v2::Affinity::kAuto, c.runtime.prequeue == v2::Prequeue::kAuto};
+                c.cpu.affinity == v2::Affinity::kAuto, !c.runtime.prequeue || *c.runtime.prequeue == v2::Prequeue::kAuto};
     s.handoff = {h.transport.shm,
                  h.placement.heat_file,
                  h.telemetry.histogram_file.value_or(""),
