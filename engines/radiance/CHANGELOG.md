@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.0.0...bc-radiance-2090.1.0) (2026-12-10)
+
+
+### New and changed
+
+* **radiance:** engine-first expert ownership, two-pass session on per-rank room facts (RUM36) ([#2651](https://github.com/audiagentic/bigcherry/issues/2651)) ([8aeeb5f](https://github.com/audiagentic/bigcherry/commit/8aeeb5ffe7775931e8411007753ff71ba9fe238c))
+
 ## [2090.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.3.1...bc-radiance-2090.0.0) (2026-12-10)
 
 
