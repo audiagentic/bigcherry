@@ -16,11 +16,23 @@ blocks, snapshots 6, resume_tokens 59,968. Resend of A:
 | first token | 26,520 ms | 356 ms |
 | reply | - | identical to the first |
 
-Tier failures 0, host drops 0, verify failures 0 (`to_host` 33,754 entries by then). **Discrepancy**: the engine's
-`moved.promoted`, `moved.restored_tokens`, `verify_checked` and `stall.restores` counters did not move across the
-resend (0 before and after), although the prefix hit and the 0.36 s first token show the history came back from the
-host copy. Either the counters were read before the restore accounted (the snapshot was taken right after the reply) or
-they no longer count this path; not settled here.
+Tier failures 0, host drops 0, verify failures 0 (`to_host` 33,754 entries by then). **Counters (chased card-free, then two more runs).** `moved.promoted` is counted when a host-to-device promotion
+completes (`kvtier.cpp`, ToDevice), `stall.restores` where the engine times a restore (`engine.cpp`, `note_restore`),
+`moved.restored_tokens` at admission from the restored ranges (`scheduler.cpp`, `host_runs`); all three are live reads of
+the engine's own counters, with no cache between them and `/sessions`. `verify_checked` is 0 because `kv-tier-verify`
+defaults to off in this config (expected, not a defect). So the promotion path did not run for this hit.
+
+Two follow-up runs on the same config, same prompt: (a) pushing past the pool (A plus four 240K competitors, 1.02M tokens
+against 939,856): A's row again on_device 0, on_host 3,753, resume_tokens 59,968; resend cached 59,968, first token
+334 ms, identical reply, and still promoted 0, restores 0, restored_tokens 0 (`result-pushed-past-pool.json`);
+(b) a probe with `/reset_prefix_cache` between the send and the resend (`result-reset-probe.json`): the reset also drops
+the host copy (A's row disappears), the resend recomputed (cached 0, 26.6 s), so a reset is not a way to force a host
+restore. Reading, not proven: after the tier "gives up" a session's VRAM its blocks are free but not overwritten while
+the pool still has other free blocks, and the next hit takes them back without a host copy; `on_device 0` in the
+sessions row means given up, not overwritten. What would settle it: a run where the competitors overwrite A's blocks
+(more pressure than the pool, repeatedly, until a resend shows cached 0 and then a hit that moves `promoted`), or a
+per-request line in the engine log for how a hit was taken. Until then this canary shows the tier keeps a resumable
+session whose first token is 334 to 356 ms against 26.5 s cold; it does not show the host restore path itself.
 
 ## qwen27b-tp3-q8 (max-model-len 8192): cannot show a restore
 
