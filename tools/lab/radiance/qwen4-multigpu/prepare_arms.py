@@ -15,7 +15,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="new directory")
     parser.add_argument("--model", required=True, help="Model path relative to the model root")
-    parser.add_argument("--heat", type=Path, required=True, help="Qwen4 model's measured heat seed")
+    parser.add_argument("--heat", type=Path, help="Qwen4 model's measured heat seed")
+    parser.add_argument("--heat-from-store", type=Path, metavar="WORK_ROOT",
+                        help="use the heat measure_heat.py stored in this work root for the model and split")
+    parser.add_argument("--model-root", type=Path, default=Path("/work/models"), help="with --heat-from-store")
     parser.add_argument("--split", required=True, help="native expert counts in rank order")
     parser.add_argument("--host-pool-mib", type=int, required=True)
     parser.add_argument("--helper-budget-mib", type=int, help="optional measured helper budget for both helper arms")
@@ -37,6 +40,16 @@ def main():
         args.helper_small_rows is not None and args.helper_small_rows <= 0
     ):
         parser.error("invalid context, helper rows or budget")
+    if (args.heat is None) == (args.heat_from_store is None):
+        parser.error("give exactly one of --heat and --heat-from-store")
+    if args.heat_from_store is not None:
+        import measure_heat
+        stored = measure_heat.heat_path(
+            args.heat_from_store,
+            measure_heat.store_key(args.model_root / args.model, ",".join(map(str, counts))))
+        if not stored.is_file():
+            parser.error(f"no stored heat at {stored}; run measure_heat.py first")
+        args.heat = stored
     heat = args.heat.resolve(strict=True)
     if not heat.is_file() or heat.stat().st_size == 0:
         parser.error("heat must be a nonempty file")
