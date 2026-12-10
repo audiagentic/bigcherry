@@ -29,8 +29,8 @@ then three concurrent batches of four. Sequential IDs: identical in all four sta
 the six off batches and the six auto batches: off gives 2, 3, 2 and 2 distinct outputs (so off differs from off), auto
 gives exactly one output in every slot and every batch (both auto starts equal); every auto output is one of the off
 outputs, and in the two slots whose prompt was also run alone (prompt 0) auto equals the solo output where off varies
-between the solo output and another. First differing token: index 0, 2 or 9, 3 and 0 across the off variants, the same
-set that separates off from auto. Reading: the off path's concurrent output varies from batch to batch (pre-existing,
+between the solo output and another. The off variants of a slot first differ at token 0 (slots 0 and 3), 2 and 9 (slot 1), 3 (slot 2); the off-against-auto differences are at exactly those positions.
+Reading: the off path's concurrent output varies from batch to batch (pre-existing,
 batch-dependent numerics); the prequeue path is deterministic and lands on one of the same outputs. No difference that
 off against off does not also show, so no prequeue ordering fault is indicated.
 
