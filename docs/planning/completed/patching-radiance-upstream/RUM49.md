@@ -2,7 +2,7 @@
 id: RUM49
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-10T03:54:15.025267+00:00'
 breadth: ''
 skill: ''
@@ -35,7 +35,7 @@ The engine process dies with SIGSEGV (si_addr 0x78) after about 10 distinct long
 
 ## Validation
 
-Fix: edit kv-cache-prefix-cpp-6 becomes replace_all (both sites use remove_subtree, which unlinks). Proof on a lane build of the fixed patch: 25 distinct 20K-token /v1/completions prompts (Qwen4 IQ8R whole-helper, 65536 context) all 200; the same repro died on the 11th request on the old build in 4 of 4 launches. tools/tests/patch 1552 OK. Not yet run: 44K-token repro and the 27B production layout on the fixed build.
+Fix: edit kv-cache-prefix-cpp-6 becomes replace_all. Proof on a lane build of the fix: Qwen4 whole-helper 25/25 distinct 20K-token prompts and 12/12 distinct 44K-token prompts all 200 (old build died on the 11th/6th, 4 of 4 launches); 27B production layout (qwen27b-2xtx, 45 distinct 6-6.5K prompts) 45/45 200 (old build died after request 16). tools/tests/patch 1552 OK plus a pin test. Release 2080.2.1 carries the fix, Gate E PASS (lead).
 
 ## Effort & Risk
 
@@ -47,7 +47,7 @@ Fix: edit kv-cache-prefix-cpp-6 becomes replace_all (both sites use remove_subtr
 
 ## Acceptance Criteria
 
-The 11-prompt repro passes 25 prompts on the fixed build; the 27B production layout is run with the same repro to see if prod was exposed; a card-free test pins that both dead-sweep removal sites go through remove_subtree.
+Met: repro passes beyond the failing count on Qwen4 (20K and 44K prompts) and on the 27B production layout; both dead-sweep removal sites go through remove_subtree (pin test).
 
 ## Notes
 
@@ -57,3 +57,5 @@ The 11-prompt repro passes 25 prompts on the fixed build; the 27B production lay
 
 - 2026-12-10T03:54:15.025267+00:00 (created-by): Created by bigcherry-2
 - 2026-12-10T03:54:25.640247+00:00 (updated-by): Updated: section:description, section:validation, section:acceptance_criteria
+- 2026-12-10T05:46:22.379526+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-12-10T05:46:27.621244+00:00 (state-transition): State: pending → completed
