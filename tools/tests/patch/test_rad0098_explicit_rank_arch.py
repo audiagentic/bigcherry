@@ -43,7 +43,7 @@ class ExplicitRankArchTests(unittest.TestCase):
         root = self.fixture()
         first = apply_all(mod.PATCHES, root)
         self.assertTrue(all(r.ok for r in first), first)
-        self.assertEqual([e.status for r in first for e in r.results], ['applied'] * 6)
+        self.assertEqual([e.status for r in first for e in r.results], ['applied'] * 7)
         before = (root / FLEET).read_bytes()
         second = apply_all(mod.PATCHES, root)
         self.assertTrue(all(e.status == 'already-applied' for r in second for e in r.results))
@@ -75,11 +75,11 @@ class ExplicitRankArchTests(unittest.TestCase):
                 self.assertTrue(any(not r.ok for r in results), results)
                 self.assertEqual(before, (root / FLEET).read_bytes())
 
-    def test_all_four_sites_pass_the_model_config_and_stock_partition_remains(self):
+    def test_all_five_sites_pass_the_model_config_and_stock_partition_remains(self):
         root = self.fixture()
         apply_all(mod.PATCHES, root)
         text = (root / FLEET).read_text()
-        self.assertEqual(len(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\)), (?:m\.entry|e)\)', text)), 4)
+        self.assertEqual(len(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\)), (?:m\.entry|e)\)', text)), 5)
         self.assertEqual(len(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\))\)', text)), 0)
         self.assertIn('if (e.cards.empty() && e.cfg.rank_devices.empty()) return group_by_arch(cards);', text)
 
@@ -105,15 +105,15 @@ class ExplicitRankArchTests(unittest.TestCase):
             hits = [m.group() for m in re.finditer(r'group_by_arch\([^)]*\)\)?', text)]
             if hits:
                 calls[rel] = hits
-            n = len(re.findall(r'of one architecture', text))
+            n = len(re.findall(r'of one GPU family', text))
             if n:
                 refusals[rel] = n
-        # The definition plus the four callers, all in the fleet; each one has an edit in rad0098.
+        # The definition plus the five callers (choose, restore, room, reload, startup), all in the fleet; each has an edit in rad0098.
         self.assertEqual(list(calls), [FLEET], calls)
         self.assertEqual(sorted(calls[FLEET]), sorted([
             'group_by_arch(const std::vector<int>& cards)', 'group_by_arch(may)', 'group_by_arch(cards_of(m))',
-            'group_by_arch(avail))', 'group_by_arch(avail))']), calls[FLEET])
-        # Mentions: four in the fleet (the choose, reload and startup refusals and one comment; the restore site has none) and the engine's own
+            'group_by_arch(cards_of(m))', 'group_by_arch(avail))', 'group_by_arch(avail))']), calls[FLEET])
+        # Mentions (2.9.0 words the rule as 'of one GPU family'): four in the fleet (the choose, reload and startup refusals and one comment; the restore and room sites have none) and the engine's own
         # device check, which rad0016's explicit rank list replaces before it runs (engine_bringup.cpp, rank-devices).
         self.assertEqual(refusals, {FLEET: 4, 'core/engine_bringup.cpp': 1}, refusals)
         root = self.fixture()
@@ -121,7 +121,7 @@ class ExplicitRankArchTests(unittest.TestCase):
         patched = (root / FLEET).read_text()
         self.assertEqual(re.findall(r'group_by_arch\((?:may|avail|cards_of\(m\))\)', patched), [])
         bringup = (root / 'core/engine_bringup.cpp').read_text()
-        self.assertLess(bringup.index('cfg_.rank_devices.empty()'), bringup.index('devices of one architecture'))
+        self.assertLess(bringup.index('cfg_.rank_devices.empty()'), bringup.index('devices of one GPU family'))
 
     @unittest.skipUnless(shutil.which('g++-14') or shutil.which('g++'), 'no C++ compiler')
     def test_admitted_config_combinations(self):

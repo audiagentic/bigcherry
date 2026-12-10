@@ -27,7 +27,7 @@ def test_tier_tail_patch_uses_managed_exact_seams_and_no_archive():
     assert touched=={
         "core/mem/kvtier.h","core/mem/kvtier.cpp",
         "core/sched/scheduler.h","core/sched/scheduler.cpp",
-        "core/engine.h","core/engine.cpp",
+        "core/engine.h","core/engine.cpp","core/engine_server.cpp",
         "core/runtime/tierexec.h","core/runtime/tierexec.cpp",
         "core/server/iface.h","core/server/bridges.h",
         "core/server/dashboard.cpp","tests/sched_test.cpp","core/CMakeLists.txt"}

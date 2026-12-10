@@ -19,7 +19,7 @@ Release 2060.0.0 (Radiance 2.6.0) failed Gate E on `qwen27b-tp3-q8`: `models.qwe
 
 ### What
 
-`Fleet::group_by_arch(cards, entry)`: with `entry.cards` or `entry.cfg.rank_devices` non-empty, the cards are one group (the listed order); otherwise the stock partition. The four sites call it with the model's entry, and where cards of different architectures were chosen from a `cards:` list the fleet fills `rank_devices` from them so the engine takes the rad0016 path:
+`Fleet::group_by_arch(cards, entry)`: with `entry.cards` or `entry.cfg.rank_devices` non-empty, the cards are one group (the listed order); otherwise the stock partition. The five sites call it with the model's entry, and where cards of different architectures were chosen from a `cards:` list the fleet fills `rank_devices` from them so the engine takes the rad0016 path:
 
 | site | stock behaviour | with cards: or a rank list |
 |---|---|---|
