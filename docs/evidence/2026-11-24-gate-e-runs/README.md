@@ -125,6 +125,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2080.2.0 | de22698c | 266 s | 25 s | PASS. rad0101 and rad0102 promoted; RHP11 claim retarget. |
 | 2080.2.1 | ff884938 | 192 s | 23 s | PASS. rad0082 prefix-cache dead-sweep crash fix (RUM49). |
 | 2080.3.0 | 3b01c798 | 225 s | 27 s | PASS. Kernel tune pin as a typed launcher env export (rad0022 retired). |
+| 2080.3.1 | c32d78a7 | 192 s | 24 s | PASS. Plan-mismatch retry fix; rad0031 timeline diagnostic retired. |
 
 ## How to read this, and when Gate E need not be run again
 
