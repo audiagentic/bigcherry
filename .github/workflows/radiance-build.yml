@@ -230,7 +230,7 @@ jobs:
           else
             files=UNKNOWN
           fi
-          if [ "$files" = UNKNOWN ] || echo "$files" | grep -Eq '^(engines/radiance/(patches/|recipes\.toml|rewrites)|tools/bigcherry/(campaign|build|patch|engine_adapters)/)'; then engine=true; fi
+          if [ "$files" = UNKNOWN ] || echo "$files" | grep -Eq '^(engines/radiance/(patches/|recipes\.toml|rewrites)|tools/bigcherry/(campaign|build|patch|engine_adapters)/|tools/bigcherry/bin/bc-ccache$)'; then engine=true; fi
           echo "engine inputs changed: $engine"
           echo "engine=$engine" >> "$GITHUB_OUTPUT"
       - id: decide
