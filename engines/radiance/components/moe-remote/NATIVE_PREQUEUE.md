@@ -1,7 +1,7 @@
 # Experimental native IQ8R prequeue caller (ENG11)
 
 The prequeue compiles into the helper whenever the core carries the managed device weight-table ownership patch
-(`rad0102_native_device_weight_tables`, selected through `experiment.native-device-weight-tables`); a stock core
+(`rad0102_native_device_weight_tables`, promoted and composed into the managed Radiance source); a stock core
 compiles it out and retains the original non-prequeued native helper path. There is no build option. Whether a helper
 uses it is the manifest field `spec.processes.helper_common.runtime.prequeue` (`auto` or `off`), set with
 `x-bigcherry.handoff.prequeue` (default `auto`): `auto` takes the prequeue where the helper qualifies (below) and the

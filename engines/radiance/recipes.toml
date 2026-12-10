@@ -164,10 +164,6 @@ patches = ["rad0101_qwen4_whole_expert_split"]
 description = "Opt-in composition of Qwen4 whole-expert split and device-owned weight tables; no integrated serving qualification."
 patches = ["rad0101_qwen4_whole_expert_split"]
 
-[experiment.native-device-weight-tables]
-description = "Opt-in native helper pointer-table ownership prerequisite; caller qualification remains separate."
-patches = []
-
 [experiment.f1-native-routed]
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
 patches = ["rad0091_f1_native_routed_test"]
