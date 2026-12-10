@@ -509,6 +509,30 @@ int main(int argc, char** argv) {
         no_room.run_owner(false);
         check(no_room.refused_with("live MemAvailable/cgroup room"), "a stored plan must be refused without live room");
 
+        // RUM43. The replay's live VRAM check reads the fake host's "used" counters when the start detects the host: the cards
+        // still holding a previous engine's VRAM (the stop's release not finished) refuse the stored plan with the live
+        // figures named; the same plan replays once the counters fall back, with no other change between the two starts.
+        {
+            const uint64_t mib = uint64_t{1024} * 1024;
+            const fs::path devices = world.host / "sys/bus/pci/devices";
+            std::vector<std::pair<fs::path, std::string>> before;
+            for (const auto& card : fs::directory_iterator(devices)) {
+                const fs::path used = card.path() / "mem_info_vram_used";
+                if (!fs::exists(used)) continue;
+                before.emplace_back(used, read(used));
+                const uint64_t total = std::stoull(read(card.path() / "mem_info_vram_total"));
+                std::ofstream(used, std::ios::trunc) << total << "\n";   // full: a release in progress
+            }
+            check(!before.empty(), "the fake host must have cards with a VRAM used counter");
+            Case mid_release(world, next_root());
+            mid_release.run_owner(false);
+            const bool named = mid_release.refused_with("replay.live.vram") && mid_release.refused_with("in this start's host snapshot");
+            for (const auto& [used, text] : before) std::ofstream(used, std::ios::trunc) << text;   // the release finished
+            check(named, "a replay on cards still holding VRAM must be refused with the live figures");
+            Case released(world, next_root());
+            released.run_owner(true);
+        }
+
         Case power_refused(world, next_root(), false, false, /*refuse_power=*/true);
         power_refused.run_owner(false);
         check(power_refused.refused_with("injected power preflight refusal"),
