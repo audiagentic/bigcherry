@@ -94,7 +94,6 @@ models:
 {helper_section}"""
             (args.output / f"{name}.yaml").write_text(text, encoding="utf-8")
     receipt = {
-        "experiment": "qwen4-whole-expert",
         "model": args.model,
         "heat": str(heat),
         "heat_sha256": heat_sha256,

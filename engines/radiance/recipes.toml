@@ -157,14 +157,6 @@ needs = []
 # Experiments contain only unpromoted patches; promotion retires their memberships. Earlier experiments'
 # patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
 
-[experiment.qwen4-whole-expert]
-description = "Opt-in Qwen4 whole routed experts; integrated device qualification pending."
-patches = []
-
-[experiment.qwen4-whole-expert-device-tables]
-description = "Opt-in composition of Qwen4 whole-expert split and device-owned weight tables; no integrated serving qualification."
-patches = []
-
 [experiment.f1-native-routed]
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
 patches = ["rad0091_f1_native_routed_test"]

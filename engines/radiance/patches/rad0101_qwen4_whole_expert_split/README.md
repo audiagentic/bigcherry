@@ -13,7 +13,7 @@ Radiance 2.6.0 composition: 44/44 patches clean; recording builder with real eng
 
 ## Detail
 
-Select experiment `qwen4-whole-expert` over source `radiance`. Run `tools/lab/radiance/qwen4-multigpu/check_whole_expert.py --source COMPOSED --scratch SCRATCH` against the selected composed source. The typed expert_split binding separates width-sharded and whole-expert plan keys. Native prequeued helper integration and GPU qualification remain separate; no shipped profile selects the experiment.
+Composed in the managed `radiance` source; the model config opts in with `expert-split`. Run `tools/lab/radiance/qwen4-multigpu/check_whole_expert.py --source COMPOSED --scratch SCRATCH` against the selected composed source. The typed expert_split binding separates width-sharded and whole-expert plan keys. Native prequeued helper integration and GPU qualification remain separate; no shipped profile selects the experiment.
 
 ### Promotion record
 
