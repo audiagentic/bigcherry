@@ -903,7 +903,7 @@ void report_shadow(uint32_t rank, RankState& s) {
 }
 
 /* R3_MOE_WORKER_HISTOGRAM=<path>: this rank's route counts, uint32[kMaxLayers][Header::expert_count], written at shutdown
- * to <path>.rank<r>. A helper given it as R3_MOE_WORKER_HEAT owns the coldest experts first. With R3_MOE_WORKER_HISTOGRAM_PERIOD_S
+ * to <path>.rank<r>. A helper given it as R3_MOE_WORKER_HEAT owns the coldest experts first (raw counts are a smaller-first key; a max-count file, as the shipped seeds, makes it the hottest first), after any experts the manifest reserves to the engine. With R3_MOE_WORKER_HISTOGRAM_PERIOD_S
  * the same cumulative file is also rewritten while the engine runs (RHP02): a reader differences two snapshots to get the routes in
  * between. The file is replaced by rename, so a reader never sees a half-written one. `final`: the engine is shutting down
  * (sync first, report the file). */

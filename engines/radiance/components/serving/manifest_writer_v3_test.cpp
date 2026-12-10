@@ -249,6 +249,7 @@ int main(int argc, char** argv) {
             {"schema_version", 1}, {"kind", "radiance_p1_rank_demand"},
             {"gpu", Json::array({{{"bdf", "0000:09:00.0"}, {"required_bytes", 10},
                                   {"fixed_bytes", 1}, {"claimable_bytes", 10},
+                                  {"expert_plane_bytes", 0}, {"expert_unit_bytes", 1},
                                   {"evidence", "rad0011 v3 writer fixture rank split"}}})},
             {"resident_other_bytes", 0}};
         // RUM05 B: the native YAML's omitted ngram-placement ("auto")
@@ -300,7 +301,10 @@ int main(int argc, char** argv) {
                 check(sv::engine_resident_units(sv::decode_engine_rank_demand(rich, two, "plane fixture")) == 6,
                       "the engine reservation is not the smallest whole-unit count over the ranks");
                 bool refused_plain = false, refused_half = false, refused_over = false;
-                try { (void)sv::engine_resident_units(sv::decode_engine_rank_demand(rank_demand, bdfs, "plain")); }
+                Json missing = rank_demand;
+                missing["gpu"][0].erase("expert_plane_bytes");
+                missing["gpu"][0].erase("expert_unit_bytes");
+                try { (void)sv::decode_engine_rank_demand(missing, bdfs, "missing"); }
                 catch (const std::runtime_error& e) { refused_plain = std::string(e.what()).find("remeasure") != std::string::npos; }
                 Json half = rich; half["gpu"][0].erase("expert_unit_bytes");
                 try { (void)sv::decode_engine_rank_demand(half, two, "half"); }

@@ -98,7 +98,7 @@ manifest = "/spec/processes/helpers"
 [setting.R3_MOE_WORKER_HEAT]
 default = ""
 status = "experimental"
-summary = "a R3_MOE_WORKER_HISTOGRAM file: the helper owns the coldest experts first, so the engine keeps the hot ones and decode hands off less"
+summary = "a heat file read as a smaller-first key: a max-count file (hot-first, the shipped seeds) makes the helper own the HOTTEST experts first, a raw-count R3_MOE_WORKER_HISTOGRAM file the COLDEST first; the manifest may reserve the engine its hottest experts (engine_resident_units) before any helper takes its share"
 manifest = "/spec/handoff/placement/heat_file"
 
 [setting.R3_MOE_WORKER_GEMV]
