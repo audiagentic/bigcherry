@@ -33,10 +33,13 @@ before a drain. Set `x-bigcherry.handoff.prequeue: off` to compare with the
 original path on the same build. Qwen4 whole-expert splitting is a separate
 model opt-in; `prequeue: auto` does not select it.
 
-**Live placement (RHP11, contract only):** `Claim::retarget(bank, epoch, stable, valid_bank)` moves a drained, idle claim to
+**Live placement (RHP11):** `Claim::retarget(bank, epoch, stable, valid_bank)` moves a drained, idle claim to
 a newer generation (epoch must advance; refused while a wait is queued, while cancelling, unstable, or released), restarting
-the sequence as `arm` does. The worker does not call it yet: a move must park and drain the lanes, commit, rebuild the
-claimed tables and retarget before reopening; until that is wired the prequeue still refuses non-static placement.
+the sequence as `arm` does. At a placement commit the migration participant calls `Operations::retarget_bank` right after
+`activate_bank`; every lane is then parked and drained (the helper acknowledged the drain before COMMIT), so the runner
+rebuilds each prequeue lane's source and live tables for the new resident generation and retargets its claim. A claim that
+refuses fails the commit: the helper does not acknowledge COMMITTED and a retry repeats only the retarget. The prequeue now
+qualifies with epoch cycling; the placement policy and forced moves still disable it until a card run covers them.
 
 ## Hardware evidence and limits
 
