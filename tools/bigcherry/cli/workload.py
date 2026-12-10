@@ -3,6 +3,7 @@ with the build's bc-serve, runs, and stops. Both publish one run record unless -
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import sys
@@ -99,6 +100,9 @@ def _measure_served(args: argparse.Namespace, cfg: dict) -> int:
         model_root=args.model_root.resolve(), work_root=(args.serve_work_root or args.work_root).resolve(),
         allow_power_apply=args.allow_power_apply)
     run = _run_folder(args).resolve()
+    if args.power_profile != "default":
+        arm = dataclasses.replace(arm, native_config=served_run.pin_power_profile(
+            arm.native_config, args.power_profile, run / "native-config.yaml"))
     with served_run.served(arm, run, start_timeout_s=args.start_timeout) as (url, manifest):
         return measure(args, cfg, url, manifest, run, session_dir=run / served_run.RUN_SUBDIR)
 
@@ -158,6 +162,10 @@ def register(sub) -> None:
     served.add_argument("--serve-work-root", type=Path, help="bc-serve's work root (default: --work-root)")
     served.add_argument("--allow-power-apply", action="store_true",
                         help="let bc-serve apply the config's power profile")
+    served.add_argument("--power-profile", default="stock",
+                        help="named power profile of the work root's power-profiles.yaml pinned into the arm's native "
+                             "config (default: stock, so arms never differ by the root's default; `default` leaves "
+                             "the profile the config and the root choose)")
     served.add_argument("--lease", default="gpu")
     served.add_argument("--ttl", default="1h")
     served.add_argument("--wait", action="store_true", help="queue for the lease")

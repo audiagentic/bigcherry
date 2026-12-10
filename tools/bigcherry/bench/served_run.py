@@ -65,6 +65,28 @@ class Arm:
                 "--run-dir", str(run_dir), *(["--allow-power-apply"] if self.allow_power_apply else [])]
 
 
+def pin_power_profile(native_config: Path, profile: str, dest: Path) -> Path:
+    """A copy of the arm's native YAML whose x-bigcherry.power.profile is `profile`.
+
+    The profile otherwise comes from the work root's power-profiles.yaml `default`, so two arms with different work
+    roots, or one root edited between runs, differ by power setting. The named profile is resolved from the same file;
+    `stock` writes nothing to the cards."""
+    import yaml
+    doc = yaml.safe_load(native_config.read_text())
+    if not isinstance(doc, dict):
+        raise ServeError(f"{native_config}: not a mapping")
+    section = doc.setdefault("x-bigcherry", {})
+    if not isinstance(section, dict):
+        raise ServeError(f"{native_config}: x-bigcherry is not a mapping")
+    power = section.setdefault("power", {})
+    if not isinstance(power, dict):
+        raise ServeError(f"{native_config}: x-bigcherry.power is not a mapping")
+    power["profile"] = profile
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(yaml.safe_dump(doc, sort_keys=False))
+    return dest
+
+
 def _status(arm: Arm, run_dir: Path) -> str | None:
     done = subprocess.run([str(arm.bc_serve), "status", "--run-dir", str(run_dir), "--json"],
                           capture_output=True, text=True, timeout=60)
