@@ -116,6 +116,38 @@ class StableSlotTests(unittest.TestCase):
         subprocess.run([str(LAUNCHER), "true", "-I/r/sources/AAA/core"], env=env, check=True)   # no slot: unchanged
         self.assertEqual(log.read_text().strip(), "true -I/r/sources/AAA/core")
 
+    def test_hip_cuid_is_stable_for_each_unit_across_build_plan_ids(self) -> None:
+        # CMake's HIP -cuid changes when the same generated unit moves between build plans.
+        # The launcher must retain uniqueness between objects without hashing the plan directory.
+        log = self.root / "hip-args.log"
+        bindir = _fake_ccache(self.root, log)
+        env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}")
+        originals = []
+        for name, unit in (("a" * 32, "gemm"), ("b" * 32, "gemm"), ("c" * 32, "attention")):
+            source, build_dir = self._tree(name)
+            wrapper = build_dir / "components" / "libr3d-bc" / "units" / f"{unit}.hip"
+            wrapper.parent.mkdir(parents=True)
+            wrapper.write_text("int placeholder;\n")
+            original = name[:16]
+            originals.append(original)
+            with ccache_paths.stable_paths(self.root, source, build_dir):
+                subprocess.run(
+                    [str(LAUNCHER), "true", f"-cuid={original}",
+                     "-o", f"CMakeFiles/libr3d-bc.dir/units/{unit}.hip.o",
+                     "-c", str(wrapper)],
+                    env={**env, **{k: os.environ[k] for k in ccache_paths.VARIABLES}},
+                    cwd=build_dir, check=True,
+                )
+        self.assertEqual(len(set(originals)), len(originals))
+        lines = log.read_text().splitlines()
+        self.assertEqual(len(lines), 3)
+        ids = [next(arg.split("=", 1)[1] for arg in line.split() if arg.startswith("-cuid=")) for line in lines]
+        self.assertTrue(all(len(value) == len(originals[0]) for value in ids))
+        self.assertEqual(ids[0], ids[1], "an unchanged HIP unit must have the same ccache command across plans")
+        self.assertNotEqual(ids[1], ids[2], "different HIP objects must retain distinct compilation identities")
+        self.assertNotIn(str(self.root / "builds"), lines[0])
+        self.assertNotIn(str(self.root / "builds"), lines[1])
+
     @unittest.skipUnless(CC and shutil.which("nm"), "needs a C compiler and nm")
     def test_concurrent_builds_with_different_sources_never_compile_each_others_headers(self) -> None:
         """Eight 'builds' at once, four slots: each has its own header value. An object must carry its own build's value in

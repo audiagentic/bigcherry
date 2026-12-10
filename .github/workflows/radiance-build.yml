@@ -295,6 +295,7 @@ jobs:
             # the same cache settings as the build job, so its commands hit what this stage writes
             export CCACHE_DIR=/src/work/.ccache CCACHE_BASEDIR=/src CCACHE_NOHASHDIR=true CCACHE_COMPILERCHECK=content
             mkdir -p work/upstream work/.ccache
+            ccache -z
             ccache --max-size 0
             touch /src/work/.ccache-stage-marker
             if [ -d work/upstream/radiance.git ]; then
