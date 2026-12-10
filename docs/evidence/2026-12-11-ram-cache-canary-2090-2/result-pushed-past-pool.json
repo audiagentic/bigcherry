@@ -1,0 +1,56 @@
+{
+ "pool_tokens": 939856,
+ "start": {
+  "to_host": 1,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0,
+  "verify_failed": 0
+ },
+ "first": {
+  "cached": 0,
+  "ttft_ms": 26568.746918999997,
+  "reply_sha": "c0481309fd6f790d7cadf60348c6ebe3796d5a402f4d1be492de4efae7275907"
+ },
+ "pushed": 4,
+ "precondition_row": {
+  "id": 2,
+  "model": "qwen35",
+  "tokens": 60063,
+  "bytes": 3012968448,
+  "idle_s": 577.26744343,
+  "age_s": 577.26744343,
+  "on_device": 0,
+  "on_host": 3753,
+  "moving": false,
+  "snapshots": 6,
+  "snap_bytes": 1091764224,
+  "resume_tokens": 59968
+ },
+ "resend": {
+  "cached": 59968,
+  "ttft_ms": 334.30472299999997,
+  "identical": true
+ },
+ "before_resend": {
+  "to_host": 45851,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0,
+  "verify_failed": 0
+ },
+ "after_resend": {
+  "to_host": 45851,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0,
+  "verify_failed": 0
+ },
+ "restores_delta": 0
+}
