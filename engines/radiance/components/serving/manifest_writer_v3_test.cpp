@@ -358,10 +358,7 @@ int main(int argc, char** argv) {
                 fs::remove(path);
                 return sv::plan_key_inputs(inputs.resolved.values, facts, model_identity, "", &snapshot);
             };
-            const std::string with_pin = yaml + "    tune-pin: \"all_reduce:nblocks=4\"\r\n";
-            const std::string other_pin = yaml + "    tune-pin: \"all_reduce:nblocks=8\"\r\n";
-            check(key_for(with_pin, "pin-a.yaml") != key_for(other_pin, "pin-b.yaml"),
-                  "two YAMLs differing only in tune-pin gave the same native plan key");
+            const std::string with_pin = yaml + "    expert-split: \"128,128\"\r\n";
             check(key_for(with_pin, "pin-c.yaml") == key_for(with_pin, "pin-d.yaml"),
                   "the same YAML bytes gave different native plan keys");
             const std::string split_a = yaml + "    expert-split: \"128,128\"\r\n";

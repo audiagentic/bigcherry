@@ -32,7 +32,7 @@ PATCHES = (
     )),
     FilePatch(path="core/rad_core.h", language="none",
               description="Native opt-in Config field", edits=(
-        _before("probe-config", "    std::string tune_pin;\n",
+        _before("probe-config", "    int   p2p = RAD_P2P_AUTO;         /* --p2p auto|on|off */\n",
                 "    std::string step_probe; /* RSC30_STEP_PROBE_CONFIG: empty means disabled */\n",
                 "RSC30_STEP_PROBE_CONFIG"),
     )),

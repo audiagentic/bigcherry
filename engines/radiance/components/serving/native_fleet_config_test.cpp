@@ -296,7 +296,6 @@ int main() {
               report.at("engine").at("cards") == Json::array({2, 0}) &&
               report.at("engine").at("model") == "tiny.rad" &&
               report.at("engine").at("x_bigcherry").is_null() && report.at("engine").at("tp_wire").is_null() &&
-              report.at("engine").at("tuning").at("tune_pin").is_null() &&
               report.at("engine").at("tuning").at("step_probe").is_null() &&
               report.at("engine").at("tuning").at("attn_prefill_fp8") == "qk" &&
               report.at("engine").at("tuning").at("busy_prefill_chunk") == "512" &&
@@ -310,7 +309,6 @@ int main() {
               report.at("engine").at("options").at("--attn-prefill-fp8") == Json::array({"qk"}) &&
               report.at("engine").at("options").at("--busy-prefill-chunk") == Json::array({"512"}) &&
               report.at("engine").at("options").at("--tp-wire-min-kb") == Json::array({"256"}) &&
-              !report.at("engine").at("options").contains("--tune-pin") &&
               report.at("engine").at("scheduler") == Json({
                   {"interleave_authored", false}, {"interleave_steps", 0}, {"interleave_share", nullptr},
                   {"mixed_step_target_ms", 17}, {"mixed_step_target_authored", true},

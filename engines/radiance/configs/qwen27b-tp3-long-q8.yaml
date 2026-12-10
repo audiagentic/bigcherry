@@ -56,10 +56,11 @@ models:
     prefill-governor: "kind=budget;factor=1.5;long_tokens=16384;order=remaining;age_ms=120000"
     prefill-interleave: 2
     tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
+x-bigcherry:
+  tuning:
     # The all-reduce grid and two-shot form (rad0022, rad0032, rad0033): time to first token -13 / -24 / -22% at 512 / 2048 /
     # 6144 tokens, 4/6/8 streams +7.6 / +10.9 / +13.9%, bit-identical output (VTP31, VTP36).
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
-x-bigcherry:
   schema: 1
   description: "qwen27b-tp3-q8 at 262,144 tokens a session with the prefill governor: about 942 K tokens of cache"
   recommended: true

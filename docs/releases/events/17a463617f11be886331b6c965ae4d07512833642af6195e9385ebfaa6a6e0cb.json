@@ -1,0 +1,13 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261210_120000_retired-the-tune-pin-patch_2201",
+  "files": [
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/recipes.toml",
+    "engines/radiance/components/serving/contract/serving.toml"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0022_tune_pin is archived unchanged: the launcher exports RADIANCE_TUNE from x-bigcherry.tuning.tune-pin (typed contract env binding, string kind), engine process only. User YAML moved: models.<id>.tune-pin is now x-bigcherry.tuning.tune-pin; the old key is refused by the engine.",
+  "timestamp-utc": "2026-12-10T12:00:00.000000Z",
+  "user-summary-candidate": "Kernel tune pins now live under x-bigcherry.tuning.tune-pin in serving configs."
+}

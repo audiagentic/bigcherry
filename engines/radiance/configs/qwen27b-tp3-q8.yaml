@@ -60,10 +60,11 @@ models:
     # 71.7 against 65.4 tok/s; 8 streams 91.2 against 88.1 tok/s; first token for a 4.2k prompt 1.93 s against 1.86 s; 2.8
     # against 2.3 full-length 262k sessions resident in the capacity config. 4,4,8 has KLD mean 0.00123, top-1 97.51%.
     tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
+x-bigcherry:
+  tuning:
     # The all-reduce grid and two-shot form (rad0022, rad0032, rad0033): time to first token -13 / -24 / -22% at 512 / 2048 /
     # 6144 tokens, 4/6/8 streams +7.6 / +10.9 / +13.9%, bit-identical output (VTP31, VTP36).
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
-x-bigcherry:
   schema: 1
   description: "Qwen3.8-27B IQ8R over XTX, XTX, R9700 (native TP3): delta-net 6/6/4, feed-forward 6656/6656/4096"
   ranks:

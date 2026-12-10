@@ -5,7 +5,7 @@ namespace bc::serving {
 struct NativeTuningField { const char* name; bool integer; };
 inline constexpr NativeTuningField kNativeTuningFields[] = {
     {"p2p", false}, {"pipelined_prefill", false}, {"pipelined_prefill_min_rows", true},
-    {"prefill_governor", false}, {"tp_ownership", false}, {"expert_split", false}, {"tune_pin", false},
+    {"prefill_governor", false}, {"tp_ownership", false}, {"expert_split", false},
     {"step_probe", false},
     {"attn_prefill_fp8", false}, {"busy_prefill_chunk", false},
     {"state_cache_dtype", false}, {"tp_wire_min_kb", true},

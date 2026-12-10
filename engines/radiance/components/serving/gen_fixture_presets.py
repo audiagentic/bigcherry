@@ -26,7 +26,7 @@ NATIVE = {
     "prefix-resume": "engine.prefix_resume", "rope-scaling": "engine.rope_scaling",
     "p2p": "tuning.p2p", "pipelined-prefill": "tuning.pipelined_prefill",
     "pipelined-prefill-min-rows": "tuning.pipelined_prefill_min_rows", "prefill-governor": "tuning.prefill_governor",
-    "prefill-interleave": "tuning.prefill_interleave", "tp-ownership": "tuning.tp_ownership", "expert-split": "tuning.expert_split", "tune-pin": "tuning.tune_pin", "step-probe": "tuning.step_probe",
+    "prefill-interleave": "tuning.prefill_interleave", "tp-ownership": "tuning.tp_ownership", "expert-split": "tuning.expert_split", "step-probe": "tuning.step_probe",
     "attn-prefill-fp8": "tuning.attn_prefill_fp8", "busy-prefill-chunk": "tuning.busy_prefill_chunk",
     "state-cache-dtype": "tuning.state_cache_dtype", "tp-wire-min-kb": "tuning.tp_wire_min_kb",
 }
@@ -62,6 +62,9 @@ def preset(path: Path) -> str:
                 value = str(value)
             lines.append(f'        p.sets.push_back({cpp(NATIVE[key] + "=" + json.dumps(value))});')
     lines += ["        return p;", "    }"]
+    # x-bigcherry.tuning keys are resolver settings (the kernel tune pin: an env binding, not an engine option)
+    for key, value in x.get("tuning", {}).items():
+        lines.insert(len(lines) - 2, f'        p.sets.push_back({cpp("tuning." + key.replace("-", "_") + "=" + json.dumps(value))});')
     return "\n".join(lines)
 
 

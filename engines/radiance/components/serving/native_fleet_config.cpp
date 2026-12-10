@@ -270,7 +270,6 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                       {"prefill_governor", stated("--prefill-governor", cfg.prefill_governor)},
                                       {"tp_ownership", stated("--tp-ownership", cfg.tp_ownership)},
                                       {"expert_split", stated("--expert-split", cfg.expert_split)},
-                                      {"tune_pin", stated("--tune-pin", cfg.tune_pin)},
                                       {"step_probe", stated("--step-probe", authored_step_probe(cfg))},
                                       {"attn_prefill_fp8", stated("--attn-prefill-fp8",
                                           cfg.attn_prefill_fp8 == RAD_ATTN_FP8_QK ? "qk" :

@@ -116,7 +116,7 @@ Json inspected_as_layout(const InspectedConfig& c, const fs::path& model_root) {
     };
     const std::pair<const char*, const Json*> tables[] = {{"service", &x.service}, {"memory", &x.memory},
                                                            {"handoff", &x.handoff}, {"helper", &x.helper},
-                                                           {"kernels", &x.kernels}};
+                                                           {"kernels", &x.kernels}, {"tuning", &x.tuning}};
     for (const auto& [name, table] : tables) {
         if (table->empty()) continue;
         Json out = Json::object();
