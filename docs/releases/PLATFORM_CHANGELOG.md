@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.67.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.67.0...bc-platform-2.67.1) (2026-12-10)
+
+
+### Reverts
+
+* **radiance:** restore single-pass planning, the RUM36 two-pass breaks Flash-Next ([#2660](https://github.com/audiagentic/bigcherry/issues/2660)) ([5d5bc88](https://github.com/audiagentic/bigcherry/commit/5d5bc88712194805d7e043ec7e0abfe6326cedb8))
+
 ## [2.67.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.66.0...bc-platform-2.67.0) (2026-12-10)
 
 
