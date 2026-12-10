@@ -1,4 +1,4 @@
-# Experimental native IQ8R prequeue caller (ENG11)
+# Native IQ8R helper prequeue (ENG11)
 
 The prequeue compiles into the helper whenever the core carries the managed device weight-table ownership patch
 (`rad0102_native_device_weight_tables`, promoted and composed into the managed Radiance source); a stock core
@@ -29,25 +29,24 @@ after stream synchronization.
 
 The CPU-only Claim contract checks generation matching, monotonically
 queued requests, cancellation limits, and refusal to re-arm or release
-before a drain. The Python contract checks that the stock build is off,
-the experimental build is opt-in, and the explicit managed patch gate
-is present. Device compilation/link and these card-free tests do **not**
-qualify GPU arithmetic, interprocess ordering, cancellation under load,
-quality, or the historic 200.229 tok/s result.
+before a drain. Set `x-bigcherry.handoff.prequeue: off` to compare with the
+original path on the same build. Qwen4 whole-expert splitting is a separate
+model opt-in; `prequeue: auto` does not select it.
 
 **Live placement (RHP11, contract only):** `Claim::retarget(bank, epoch, stable, valid_bank)` moves a drained, idle claim to
 a newer generation (epoch must advance; refused while a wait is queued, while cancelling, unstable, or released), restarting
 the sequence as `arm` does. The worker does not call it yet: a move must park and drain the lanes, commit, rebuild the
 claimed tables and retarget before reopening; until that is wired the prequeue still refuses non-static placement.
 
-**Remaining ENG11 gates:** compose and rebuild from the current
-managed Radiance pin with this build selection and rad0102; validate
-live-generation lifetime and fail-closed admission (or retain the
-static-only restriction); exercise real queued cancel/drain, reopen and
-invalid-route conditions with a GPU lease; compare exact token IDs/top
-logprobs against the non-prequeued build; reproduce the fully managed
-DFlash2 d3 run and record engine/wall rates and repeatability. Until
-these gates pass, leave the selection experimental and ENG11 pending.
+## Hardware evidence and limits
+
+[RUM47 step B](../../../../docs/evidence/2026-12-10-rum47-native-prequeue/README.md)
+compared `off` and `auto` on one static Qwen4 IQ8R whole-expert helper layout.
+Greedy token IDs matched in sequential runs. In the interleaved concurrent
+canary, each `auto` output matched one already seen with `off`. All six
+cancellation rounds completed the remaining streams, and subsequent requests
+returned the same IDs as before cancellation. This does not cover live
+placement, a second helper, 262K sessions or managed DFlash2 throughput.
 
 ## Card-free receipt (2026-12-09)
 
@@ -55,4 +54,4 @@ these gates pass, leave the selection experimental and ENG11 pending.
 - The C++17 native prequeue contract passed with -Werror and -DNDEBUG.
 - Existing cancellation and completion host contracts passed (60 and 23 checks).
 - The two Python default-off/opt-in admission tests passed.
-- The helper HIP translation unit compiled and linked ON and OFF for gfx1201, gfx1100 and gfx1030 against a preexisting device-table-patched core. A full clean managed composition build and GPU qualification remain pending.
+- The helper HIP translation unit compiled and linked ON and OFF for gfx1201, gfx1100 and gfx1030 against a preexisting device-table-patched core. This was the card-free check before the hardware run above.
