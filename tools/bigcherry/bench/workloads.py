@@ -40,7 +40,7 @@ def catalog(path: Path = CATALOG) -> dict:
     for key, cfg in data.items():
         if not re.fullmatch(r"[a-z][a-z0-9-]+", key) or int(cfg["version"]) < 1:
             raise WorkloadError(f"invalid workload id/version: {key}")
-        if cfg["kind"] not in ("doc", "cold", "stream", "power", "reuse"):
+        if cfg["kind"] not in ("doc", "cold", "stream", "stream-multi", "power", "reuse"):
             raise WorkloadError(f"unknown kind for {key}")
     return data
 
@@ -278,6 +278,40 @@ def _run_reuse(cfg: dict, url: str, extra: dict) -> tuple[dict, dict]:
     return metrics, detail
 
 
+def _run_stream_multi(cfg: dict, url: str) -> tuple[dict, dict]:
+    """One stream per fixed prompt seed, engine step counters read for each: a build is compared on the median
+    decode_ms_per_step (the step cost), never on one prompt's tok/s, because a prompt's greedy trajectory moves the
+    tokens a step accepts by tens of percent (mtp-acceptance-multi-prompt rule). Refuses a run that lacks any prompt's counters."""
+    per_prompt = []
+    for seed in cfg["seeds"]:
+        record = stream_bench.run(url, served_model(url), [1], cfg["target_tokens"], cfg["max_tokens"], 1, temperature=0,
+                                  timeout=900, seed=seed, shared_prefix=False, allow_estimate=False, calibrate=True)
+        if not record["ok"]:
+            raise WorkloadError("stream-bench failed: refusing partial result")
+        rnd = record["rounds"][0]
+        engine = rnd.get("engine") or {}
+        missing = [k for k in ("decode_ms_per_step", "decode_tokens_per_step", "decode_tps_engine") if k not in engine]
+        if missing:
+            raise WorkloadError(f"seed {seed}: the engine reported no {', '.join(missing)} (needs a pure decode window)")
+        per_prompt.append({"seed": seed, "prompt_tokens": rnd["per_stream"][0]["prompt_tokens"],
+                           "decode_ms_per_step": engine["decode_ms_per_step"],
+                           "decode_tokens_per_step": engine["decode_tokens_per_step"],
+                           "decode_engine_tps": engine["decode_tps_engine"],
+                           "draft_acceptance": engine.get("draft_acceptance"),
+                           "engine_steps_decode_total": engine.get("engine_steps_decode_total")})
+
+    def med(key: str, unit: str) -> dict:
+        vals = [p[key] for p in per_prompt]
+        return {"median": statistics.median(vals), "per_rep": per_prompt, "unit": unit}
+
+    metrics = {"decode_ms_per_step": med("decode_ms_per_step", "ms"),
+               "decode_tokens_per_step": med("decode_tokens_per_step", "tok/step"),
+               "decode_engine_tps": med("decode_engine_tps", "tok/s")}
+    return metrics, {"completed_prompts": len(per_prompt), "streams": 1,
+                     "compare_on": "decode_ms_per_step (median over prompts); tokens per step differs by prompt trajectory",
+                     "throughput_definition": "engine pure-decode counters per prompt; prefill excluded"}
+
+
 def _run_kind(cfg: dict, url: str, repo_root: Path, extra: dict) -> tuple[dict, dict]:
     kind = cfg["kind"]
     if kind == "reuse":
@@ -288,6 +322,8 @@ def _run_kind(cfg: dict, url: str, repo_root: Path, extra: dict) -> tuple[dict, 
         return _stream_reps(cfg, url, cold=True)
     if kind == "stream":
         return _stream_reps(cfg, url, cold=False)
+    if kind == "stream-multi":
+        return _run_stream_multi(cfg, url)
     if kind == "power":
         return _run_power(cfg, url)
     raise WorkloadError(kind)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import statistics
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,7 +15,7 @@ class WorkloadsTest(unittest.TestCase):
     def test_catalog_and_canonical_ids(self):
         entries = w.catalog()
         self.assertEqual(set(entries), {
-            "prefill-doc-44k", "cold-27k-ttft", "decode-1stream",
+            "prefill-doc-44k", "cold-27k-ttft", "decode-1stream", "decode-multiprompt-1stream",
             "decode-4stream", "decode-6stream", "pwr-phases", "reuse-below-pressure", "reuse-pressure", "reuse-pressure-72",
         })
         self.assertTrue(all(v["version"] == (2 if k == "reuse-pressure" else 1) for k, v in entries.items()))
@@ -126,6 +127,33 @@ class WorkloadsTest(unittest.TestCase):
         with patch.object(w.urllib.request, "urlopen", return_value=FakeResponse()), patch.object(w, "served_model", return_value="m"), \
                 self.assertRaisesRegex(w.WorkloadError, "exact usage"):
             w.request("http://host", "hello", 1)
+
+    def test_multiprompt_reports_per_prompt_counters_and_median_ms_per_step(self):
+        cfg = w.catalog()["decode-multiprompt-1stream"]
+        ms = {s: 13.0 + (i % 3) for i, s in enumerate(cfg["seeds"])}   # a step cost; tokens/step moves with the prompt
+
+        def fake_run(url, model, counts, target, max_tokens, reps, **kw):
+            seed = kw["seed"]
+            engine = {"decode_ms_per_step": ms[seed], "decode_tokens_per_step": 2.0 + seed / 100,
+                      "decode_tps_engine": 150.0 + seed, "draft_acceptance": 0.5, "engine_steps_decode_total": 190.0}
+            return {"ok": True, "rounds": [{"engine": engine, "per_stream": [{"prompt_tokens": 450}]}]}
+
+        with patch.object(w.stream_bench, "run", side_effect=fake_run) as run, patch.object(w, "served_model", return_value="m"):
+            metrics, detail = w._run_kind(cfg, "http://h", Path("."), {})
+        self.assertEqual(run.call_count, len(cfg["seeds"]))
+        self.assertEqual(metrics["decode_ms_per_step"]["median"], statistics.median(ms.values()))
+        self.assertEqual([p["seed"] for p in metrics["decode_ms_per_step"]["per_rep"]], cfg["seeds"])
+        self.assertEqual(metrics["decode_ms_per_step"]["unit"], "ms")
+        self.assertIn("decode_tokens_per_step", metrics)
+        self.assertEqual(detail["completed_prompts"], len(cfg["seeds"]))
+        self.assertTrue(all(w._metric_phase(k) == "decode" for k in metrics))
+
+    def test_multiprompt_refuses_a_prompt_without_engine_counters(self):
+        cfg = w.catalog()["decode-multiprompt-1stream"]
+        rec = {"ok": True, "rounds": [{"engine": {"decode_tps_engine": 1.0}, "per_stream": [{"prompt_tokens": 450}]}]}
+        with patch.object(w.stream_bench, "run", return_value=rec), patch.object(w, "served_model", return_value="m"), \
+                self.assertRaisesRegex(w.WorkloadError, "decode_ms_per_step"):
+            w._run_kind(cfg, "http://h", Path("."), {})
 
 
 if __name__ == "__main__":

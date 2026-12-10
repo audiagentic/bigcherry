@@ -27,6 +27,14 @@ target_tokens = 900
 max_tokens = 256
 seed = 7
 
+[workload.decode-multiprompt-1stream]
+version = 1
+kind = "stream-multi"
+description = "Eight fixed prompts, one stream each, calibrated 450-token prompt, 256 tokens: engine ms/step and tokens/step per prompt, median ms/step."
+target_tokens = 450
+max_tokens = 256
+seeds = [11, 12, 13, 14, 15, 16, 17, 18]
+
 [workload.decode-6stream]
 version = 1
 kind = "stream"
