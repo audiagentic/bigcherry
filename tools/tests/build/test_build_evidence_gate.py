@@ -28,7 +28,7 @@ class EvidenceGateTests(unittest.TestCase):
 engine = "radiance"
 pinned = "v1.17.0"
 [patch-set.valid]
-patches = ["rad0002_moe_remote_handoff", "rad0008_hc_upmix_rt_sweep"]
+patches = ["rad0002_moe_remote_handoff", "rad0011_plan_memory"]
 [patch-set.experimental]
 patches = ["rad0005_mp4_ffmpeg6_writer"]
 required-state = "untested"
@@ -38,7 +38,7 @@ patch-sets = ["valid", "experimental"]
 """, encoding="utf-8")
         self.cfg = config.load(path)
         self.descriptors = {x: SimpleNamespace(patch_id=x) for x in (
-            "rad0002_moe_remote_handoff", "rad0008_hc_upmix_rt_sweep"
+            "rad0002_moe_remote_handoff", "rad0011_plan_memory"
         )}
 
     def _evaluate(self, responses, mode="enforced"):
@@ -65,13 +65,13 @@ patch-sets = ["valid", "experimental"]
         missing = gates.GateResult(gates.GateId.G4, gates.GateStatus.BLOCKED,
                                    "evidence", "patch.catalog", ("no record",))
         outcome = self._evaluate(dict.fromkeys(self.descriptors, bad) |
-                                 {"rad0008_hc_upmix_rt_sweep": missing})
+                                 {"rad0011_plan_memory": missing})
         self.assertEqual(len(outcome.failed), 2)
         self.assertEqual(outcome.skipped, (("experimental", "untested"),))
         error = build_evidence.failure_text(outcome)
         self.assertIn("rad0002_moe_remote_handoff", error)
         self.assertIn("stale record: wrong pin", error)
-        self.assertIn("rad0008_hc_upmix_rt_sweep", error)
+        self.assertIn("rad0011_plan_memory", error)
         self.assertIn("no record", error)
         self.assertIn("patch-gates --intent build", error)
         self.assertIn("bigcherry-patch-qualification", error)

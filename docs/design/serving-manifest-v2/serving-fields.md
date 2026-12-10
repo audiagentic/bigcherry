@@ -352,7 +352,6 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/experiment/engine/debug_selection` | one of `"on"` |  | diagnostic | `--debug-selection` / Config.debug_selection | Present means the engine prints its selection table (`--debug-selection`). |
 | `/spec/experiment/engine/deterministic` | one of `"on"` |  | diagnostic | `--deterministic` / Config.deterministic | Present pins placement to the plan the loader made (`--deterministic`). |
 | `/spec/experiment/engine/kv_resident` | `positive` |  | diagnostic | `--kv-resident` / Config.kv_resident | Stream the sparse attention group's KV from host memory, resident tokens (`--kv-resident`). |
-| `/spec/experiment/engine/hc_pf2_upmix_rt` | one of `128`, `256`, `384` |  | diagnostic | env `RAD_HC_UPMIX_RT` | PF2 wide hyper-convolution up-mix row tile (`RAD_HC_UPMIX_RT`, patch rad0008). |
 | `/spec/experiment/engine/routing_evidence` | boolean |  | diagnostic | env `RAD_ROUTING_EVIDENCE` | Record routing evidence (`RAD_ROUTING_EVIDENCE`, patch rad0010). |
 | `/spec/experiment/engine/shadow` | boolean |  | diagnostic | env `R3_MOE_WORKER_SHADOW` | Publish owned routes and compare the helper's rows against the engine's (`R3_MOE_WORKER_SHADOW`, diagnostic build, patches rad0002 and rad0004). |
 | `/spec/experiment/engine/mask_only` | one of `0`, `1`, `2` |  | diagnostic | env `R3_MOE_WORKER_MASK_ONLY` | Mask and rescatter owned routes: 1 adds the engine's captured rows, 2 adds the helper's (`R3_MOE_WORKER_MASK_ONLY`, diagnostic build, patches rad0002 and rad0004). |
