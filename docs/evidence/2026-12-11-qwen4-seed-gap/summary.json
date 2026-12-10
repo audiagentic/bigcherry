@@ -1,0 +1,72 @@
+{
+ "hot-first": [
+  {
+   "decode_tps_engine": 164.783,
+   "decode_ms_per_step": 14.8085,
+   "engine_steps_decode_total": 209.0,
+   "decode_tokens_per_step": 2.4402,
+   "draft_acceptance": 0.4801,
+   "draft_accepted_total": 301.0,
+   "draft_tokens_total": 627.0,
+   "decode_tokens_total": 510.0,
+   "text_sha256": null
+  },
+  {
+   "decode_tps_engine": 164.938,
+   "decode_ms_per_step": 14.7946,
+   "engine_steps_decode_total": 209.0,
+   "decode_tokens_per_step": 2.4402,
+   "draft_acceptance": 0.4801,
+   "draft_accepted_total": 301.0,
+   "draft_tokens_total": 627.0,
+   "decode_tokens_total": 510.0,
+   "text_sha256": null
+  },
+  {
+   "decode_tps_engine": 164.896,
+   "decode_ms_per_step": 14.7983,
+   "engine_steps_decode_total": 209.0,
+   "decode_tokens_per_step": 2.4402,
+   "draft_acceptance": 0.4801,
+   "draft_accepted_total": 301.0,
+   "draft_tokens_total": 627.0,
+   "decode_tokens_total": 510.0,
+   "text_sha256": null
+  }
+ ],
+ "measured-heat": [
+  {
+   "decode_tps_engine": 191.031,
+   "decode_ms_per_step": 13.7615,
+   "engine_steps_decode_total": 194.0,
+   "decode_tokens_per_step": 2.6289,
+   "draft_acceptance": 0.543,
+   "draft_accepted_total": 316.0,
+   "draft_tokens_total": 582.0,
+   "decode_tokens_total": 510.0,
+   "text_sha256": null
+  },
+  {
+   "decode_tps_engine": 191.161,
+   "decode_ms_per_step": 13.7521,
+   "engine_steps_decode_total": 194.0,
+   "decode_tokens_per_step": 2.6289,
+   "draft_acceptance": 0.543,
+   "draft_accepted_total": 316.0,
+   "draft_tokens_total": 582.0,
+   "decode_tokens_total": 510.0,
+   "text_sha256": null
+  },
+  {
+   "decode_tps_engine": 191.236,
+   "decode_ms_per_step": 13.7467,
+   "engine_steps_decode_total": 194.0,
+   "decode_tokens_per_step": 2.6289,
+   "draft_acceptance": 0.543,
+   "draft_accepted_total": 316.0,
+   "draft_tokens_total": 582.0,
+   "decode_tokens_total": 510.0,
+   "text_sha256": null
+  }
+ ]
+}
