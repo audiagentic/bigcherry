@@ -105,7 +105,7 @@ class ProvenanceTests(unittest.TestCase):
             "bin/radiance": b"engine",
             "radiance_home/bin/bc-serve": b"owner",
             "radiance_home/helpers/r3_moe_worker": b"worker",
-            "radiance_home/kernels/libr3.so": b"kernels",
+            "radiance_home/kernels/libr3d-bc.so": b"kernels",
             "bigcherry-build-metadata-radiance.json": b'{"build_id":"checkpoint","runtime_artifacts":{}}\n',
         }
         for name, content in files.items():

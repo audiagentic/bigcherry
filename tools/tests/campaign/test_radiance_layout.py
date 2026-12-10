@@ -61,7 +61,7 @@ class EnvLinesTests(unittest.TestCase):
 
         archs = rl.load_archs()
         helper = rl.HelperCard(2, archs["gfx1201"], 32624, 30000, "head", 1)
-        r = rl.Resolved("t", (0, 1), "gfx1100", "libr3.so", "m.rad", "exact", (), (helper,),
+        r = rl.Resolved("t", (0, 1), "gfx1100", "libr3d-bc.so", "m.rad", "exact", (), (helper,),
                         {"R3_MOE_WORKER_COUNT": "1", "R3_MOE_WORKER_ENGINE_RANKS": "2"})
         lines = "\n".join(_env_lines(r))
         for want in ("LAYOUT_ENGINE_DEVICES=0,1", "LAYOUT_ENGINE_RANKS=2", "LAYOUT_TP_WIRE=exact", "LAYOUT_HELPER_COUNT=1"):
@@ -89,7 +89,7 @@ class FileRuleTests(unittest.TestCase):
     ARCHS = '''schema: 1
 arch:
   gfx1100:
-    plugins: ["libr3.so"]
+    plugins: ["libr3d-bc.so"]
     formats: ["w4nl64"]
     reserve-mib: 1024
     roles: ["helper"]
@@ -111,7 +111,7 @@ arch:
         self.assertEqual(rl.topology_refusal(1, 32), "ParticipantMask")
 
     def test_archs_file_rules(self):
-        for why, archs in {"plugins must be": self.ARCHS.replace("libr3.so", "../libr3.so"), "plugins must be a non-empty list of distinct": self.ARCHS.replace('plugins: ["libr3.so"]', 'plugins: ["libr3.so", "libr3.so"]'), "formats must be": self.ARCHS.replace('formats: ["w4nl64"]', 'formats: ["fp9"]', 1),
+        for why, archs in {"plugins must be": self.ARCHS.replace("libr3d-bc.so", "../libr3d-bc.so"), "plugins must be a non-empty list of distinct": self.ARCHS.replace('plugins: ["libr3d-bc.so"]', 'plugins: ["libr3d-bc.so", "libr3d-bc.so"]'), "formats must be": self.ARCHS.replace('formats: ["w4nl64"]', 'formats: ["fp9"]', 1),
                            "roles must be": self.ARCHS.replace('roles: ["helper"]', 'roles: []', 1), "required": self.ARCHS.replace("    reserve-mib: 1024\n", "", 1),
                            "not a gfx": self.ARCHS.replace("  gfx1100:", "  card:")}.items():
             with self.subTest(why=why):
