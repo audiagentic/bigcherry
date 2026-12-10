@@ -230,7 +230,7 @@ jobs:
           else
             files=UNKNOWN
           fi
-          if [ "$files" = UNKNOWN ] || echo "$files" | grep -Eq '^(engines/radiance/(patches/|recipes\.toml|rewrites)|tools/bigcherry/(campaign|build|patch|engine_adapters)/)'; then engine=true; fi
+          if [ "$files" = UNKNOWN ] || echo "$files" | grep -Eq '^(engines/radiance/(patches/|recipes\.toml|rewrites)|tools/bigcherry/(campaign|build|patch|engine_adapters)/|tools/bigcherry/bin/bc-ccache$)'; then engine=true; fi
           echo "engine inputs changed: $engine"
           echo "engine=$engine" >> "$GITHUB_OUTPUT"
       - id: decide
@@ -295,6 +295,7 @@ jobs:
             # the same cache settings as the build job, so its commands hit what this stage writes
             export CCACHE_DIR=/src/work/.ccache CCACHE_BASEDIR=/src CCACHE_NOHASHDIR=true CCACHE_COMPILERCHECK=content
             mkdir -p work/upstream work/.ccache
+            ccache -z
             ccache --max-size 0
             touch /src/work/.ccache-stage-marker
             if [ -d work/upstream/radiance.git ]; then

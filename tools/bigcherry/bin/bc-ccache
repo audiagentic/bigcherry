@@ -7,9 +7,19 @@
 if [ -n "${BC_CCACHE_REAL_SRC:-}" ] && [ -n "${BC_CCACHE_REAL_BLD:-}" ]; then
   args=()
   keep=0
+  previous=
+  source=
+  object=
+  cuid_position=
+  cuid_original=
   for a in "$@"; do
     # The value after -o, -MF, -MT or -MQ names an output (an object whose source lies outside its target's directory has
     # the source's whole path inside its own name): it keeps the real path, or the compiler writes where nothing made a directory.
+    case "$previous" in
+      -o) object=$a ;;
+      -c) source=$a ;;
+    esac
+    previous=$a
     if [ "$keep" = 1 ]; then
       keep=0
     else
@@ -17,8 +27,35 @@ if [ -n "${BC_CCACHE_REAL_SRC:-}" ] && [ -n "${BC_CCACHE_REAL_BLD:-}" ]; then
       a=${a//"$BC_CCACHE_REAL_BLD"/"$BC_CCACHE_LINK_BLD"}
       a=${a//"$BC_CCACHE_REAL_SRC"/"$BC_CCACHE_LINK_SRC"}
     fi
+    case "$a" in
+      -cuid=*)
+        cuid_position=${#args[@]}
+        cuid_original=${a#-cuid=}
+        ;;
+    esac
     args+=("$a")
   done
+
+  # CMake's HIP -cuid changes with the build-plan directory of file(GENERATE) units.
+  # That invalidates their cache even when the wrapper
+  # and every included file are unchanged. A per-source-and-object digest instead keeps the required
+  # uniqueness between HIP units and targets without incorporating the ephemeral build-plan path.
+  # Ccache still hashes all compilation flags and actual source/header contents.
+  if [ -n "$cuid_position" ]; then
+    if [ -z "$source" ] || [ -z "$object" ] || [ -z "$cuid_original" ]; then
+      echo "bc-ccache: HIP -cuid requires a source, an object and a nonempty identifier" >&2
+      exit 2
+    fi
+    source=${source//"$BC_CCACHE_REAL_BLD"/"$BC_CCACHE_LINK_BLD"}
+    source=${source//"$BC_CCACHE_REAL_SRC"/"$BC_CCACHE_LINK_SRC"}
+    source=${source//"$BC_CCACHE_LINK_BLD"/build}
+    source=${source//"$BC_CCACHE_LINK_SRC"/source}
+    object=${object//"$BC_CCACHE_REAL_BLD"/build}
+    object=${object//"$BC_CCACHE_LINK_BLD"/build}
+    digest=$(printf '%s\0%s' "$source" "$object" | sha256sum)
+    digest=${digest%% *}
+    args[cuid_position]="-cuid=${digest:0:${#cuid_original}}"
+  fi
   set -- "${args[@]}"
 fi
 exec ccache "$@"
