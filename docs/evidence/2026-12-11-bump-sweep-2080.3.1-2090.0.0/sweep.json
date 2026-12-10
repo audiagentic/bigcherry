@@ -1,0 +1,157 @@
+{
+ "schema": "bigcherry.bump-sweep.v1",
+ "old": "bc-radiance-2080.3.1",
+ "new": "bc-radiance-2090.0.0",
+ "order": [
+  "old",
+  "new",
+  "new",
+  "old"
+ ],
+ "slots": {
+  "27b": [
+   {
+    "group": "27b",
+    "slot": 1,
+    "build": "old",
+    "pair": 1,
+    "metrics": {
+     "decode-1stream": 201.0005,
+     "cold-8k-ttft": 3006.56
+    }
+   },
+   {
+    "group": "27b",
+    "slot": 2,
+    "build": "new",
+    "pair": 1,
+    "metrics": {
+     "decode-1stream": 200.71699999999998,
+     "cold-8k-ttft": 3016.22
+    }
+   },
+   {
+    "group": "27b",
+    "slot": 3,
+    "build": "new",
+    "pair": 2,
+    "skipped": "first pair inside the noise band"
+   },
+   {
+    "group": "27b",
+    "slot": 4,
+    "build": "old",
+    "pair": 2,
+    "skipped": "first pair inside the noise band"
+   }
+  ],
+  "qwen4": [
+   {
+    "group": "qwen4",
+    "slot": 1,
+    "build": "old",
+    "pair": 1,
+    "metrics": {
+     "decode-multiprompt-1stream": 13.51425
+    }
+   },
+   {
+    "group": "qwen4",
+    "slot": 2,
+    "build": "new",
+    "pair": 1,
+    "metrics": {
+     "decode-multiprompt-1stream": 13.4239
+    }
+   },
+   {
+    "group": "qwen4",
+    "slot": 3,
+    "build": "new",
+    "pair": 2,
+    "metrics": {
+     "decode-multiprompt-1stream": 13.4073
+    }
+   },
+   {
+    "group": "qwen4",
+    "slot": 4,
+    "build": "old",
+    "pair": 2,
+    "metrics": {
+     "decode-multiprompt-1stream": 13.49745
+    }
+   }
+  ]
+ },
+ "comparison": {
+  "decode-1stream": {
+   "metric": "decode_engine_tps",
+   "unit": "tok/s",
+   "old": 201.0,
+   "new": 200.717,
+   "delta": -0.284,
+   "delta_pct": -0.14,
+   "noise_band": "2.2 tok/s",
+   "verdict": "inside noise",
+   "old_slots": [
+    201.0005
+   ],
+   "new_slots": [
+    200.71699999999998
+   ]
+  },
+  "cold-8k-ttft": {
+   "metric": "ttft_ms",
+   "unit": "ms",
+   "old": 3006.56,
+   "new": 3016.22,
+   "delta": 9.66,
+   "delta_pct": 0.32,
+   "noise_band": "5%",
+   "verdict": "inside noise",
+   "old_slots": [
+    3006.56
+   ],
+   "new_slots": [
+    3016.22
+   ]
+  },
+  "decode-multiprompt-1stream": {
+   "metric": "decode_ms_per_step",
+   "unit": "ms/step",
+   "old": 13.506,
+   "new": 13.416,
+   "delta": -0.09,
+   "delta_pct": -0.67,
+   "noise_band": "0.5%",
+   "verdict": "better",
+   "old_slots": [
+    13.51425,
+    13.49745
+   ],
+   "new_slots": [
+    13.4239,
+    13.4073
+   ]
+  }
+ },
+ "started_at": 1796933112.8960762,
+ "bands": {
+  "decode-1stream": {
+   "metric": "decode_engine_tps",
+   "kind": "abs",
+   "band": 2.2
+  },
+  "cold-8k-ttft": {
+   "metric": "ttft_ms",
+   "kind": "pct",
+   "band": 5.0
+  },
+  "decode-multiprompt-1stream": {
+   "metric": "decode_ms_per_step",
+   "kind": "pct",
+   "band": 0.5
+  }
+ }
+}
