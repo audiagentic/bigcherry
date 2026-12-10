@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.61.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.60.1...bc-platform-2.61.0) (2026-12-10)
+
+
+### New and changed
+
+* **radiance:** typed handoff.prequeue (auto|off) replaces the native prequeue build option ([#2604](https://github.com/audiagentic/bigcherry/issues/2604)) ([5586258](https://github.com/audiagentic/bigcherry/commit/5586258a372ed4f331228b96e8126b93d571dba1))
+
 ## [2.60.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.60.0...bc-platform-2.60.1) (2026-12-09)
 
 
