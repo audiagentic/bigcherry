@@ -45,3 +45,31 @@ class ServedModel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PinPowerProfile(unittest.TestCase):
+    def test_the_profile_is_written_into_the_copy_and_other_keys_survive(self):
+        import tempfile
+        import yaml
+        from pathlib import Path
+        from bigcherry.bench.served_run import pin_power_profile
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "arm.yaml"
+            source.write_text("models: {a: 1}\nx-bigcherry:\n  schema: 1\n  power: {profile: efficient}\n")
+            out = pin_power_profile(source, "stock", Path(tmp) / "run" / "native-config.yaml")
+            doc = yaml.safe_load(out.read_text())
+            self.assertEqual(doc["x-bigcherry"]["power"]["profile"], "stock")
+            self.assertEqual(doc["x-bigcherry"]["schema"], 1)
+            self.assertEqual(doc["models"], {"a": 1})
+            self.assertIn("efficient", source.read_text())
+
+    def test_a_config_without_the_section_gets_one(self):
+        import tempfile
+        import yaml
+        from pathlib import Path
+        from bigcherry.bench.served_run import pin_power_profile
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "arm.yaml"
+            source.write_text("models: {a: 1}\n")
+            out = pin_power_profile(source, "stock", Path(tmp) / "n.yaml")
+            self.assertEqual(yaml.safe_load(out.read_text())["x-bigcherry"], {"power": {"profile": "stock"}})
