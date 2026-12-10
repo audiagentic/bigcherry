@@ -83,26 +83,6 @@ name = "R4D_ARTL_WORDS"
 reason = "predates the naming rule"
 
 [[exception]]
-layer = "patch:rad0031_ts_timeline"
-name = "R4D_TSTL_BLOCKS"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0031_ts_timeline"
-name = "R4D_TSTL_BWORDS"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0031_ts_timeline"
-name = "R4D_TSTL_RING"
-reason = "predates the naming rule"
-
-[[exception]]
-layer = "patch:rad0031_ts_timeline"
-name = "TstlRing"
-reason = "predates the naming rule"
-
-[[exception]]
 layer = "patch:rad0032_ts3_duplex"
 name = "r4d_ts_push_assemble"
 reason = "predates the naming rule"

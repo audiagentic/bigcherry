@@ -23,7 +23,7 @@ its fold (fp32, ascending rank), so every setting gives the bits of the default.
 launch is the one rad0021/rad0024 make. The axes are declared on every all-reduce tunable table, as `ts_min` is, so
 one pin is legal for every row the op resolves to; other world sizes do not read them.
 
-Source-pinned to radiance v2.5.0 (e96d7d3f), after rad0021, rad0024 and rad0031.
+Source-pinned to radiance v2.5.0 (e96d7d3f), after rad0021 and rad0024.
 """
 from __future__ import annotations
 
@@ -233,22 +233,20 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
     ),
     _edit(
         "ts3p-kparam",
-        "    long long* tlring /* BC_VTP36_TSTL_KPARAM: null unless R4D_AR_TIMELINE */) {\n",
-        "    long long* tlring /* BC_VTP36_TSTL_KPARAM: null unless R4D_AR_TIMELINE */,\n"
+        "    long long* gate, unsigned int* gate_ctr, int pieces_arg, long long* tl_all) {\n",
+        "    long long* gate, unsigned int* gate_ctr, int pieces_arg, long long* tl_all,\n"
         "    int ts_fuse /* BC_VTP36_TS3P_KPARAM (rad0032): in pieces, a step's first hop and assemble as one loop */) {\n",
         guard="BC_VTP36_TS3P_KPARAM",
     ),
     _edit(
         "ts3p-kmacro",
-        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all, long long* tlring\n"
-        "/* BC_VTP36_TSTL_KMACRO: the ring rides behind upstream's timeline */\n"
+        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all\n"
         "#define R4D_ARTS_ARGS in4, peers, my_base, my_flags, out4, seq_ctrs, sh, slot_stride16, rank,    \\\n"
-        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all, tlring\n",
-        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all, long long* tlring, int ts_fuse\n"
-        "/* BC_VTP36_TSTL_KMACRO: the ring rides behind upstream's timeline; BC_VTP36_TS3P_KMACRO: then rad0032's\n"
-        " * fused step */\n"
+        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all\n",
+        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all, int ts_fuse\n"
+        "/* BC_VTP36_TS3P_KMACRO (rad0032): the fused step follows upstream's per-launch timeline */\n"
         "#define R4D_ARTS_ARGS in4, peers, my_base, my_flags, out4, seq_ctrs, sh, slot_stride16, rank,    \\\n"
-        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all, tlring, ts_fuse\n",
+        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all, ts_fuse\n",
         guard="BC_VTP36_TS3P_KMACRO",
     ),
     _edit(
@@ -307,8 +305,8 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
     ),
     _edit(
         "ts3p-launch-arg",
-        "      (unsigned int*)gate_ctr, np, (long long*)timeline, tlring)\n",
-        "      (unsigned int*)gate_ctr, np, (long long*)timeline, tlring,                      \\\n"
+        "      (unsigned int*)gate_ctr, np, (long long*)timeline)\n",
+        "      (unsigned int*)gate_ctr, np, (long long*)timeline,                          \\\n"
         "      (int)ts_fuse /* BC_VTP36_TS3P_LAUNCH_ARG */)\n",
         guard="BC_VTP36_TS3P_LAUNCH_ARG",
     ),

@@ -108,17 +108,15 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
     ),
     _edit(
         "ts3o-kmacro",
-        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all, long long* tlring, int ts_fuse\n"
-        "/* BC_VTP36_TSTL_KMACRO: the ring rides behind upstream's timeline; BC_VTP36_TS3P_KMACRO: then rad0032's\n"
-        " * fused step */\n"
+        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all, int ts_fuse\n"
+        "/* BC_VTP36_TS3P_KMACRO (rad0032): the fused step follows upstream's per-launch timeline */\n"
         "#define R4D_ARTS_ARGS in4, peers, my_base, my_flags, out4, seq_ctrs, sh, slot_stride16, rank,    \\\n"
-        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all, tlring, ts_fuse\n",
-        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all, long long* tlring, int ts_fuse,   \\\n"
+        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all, ts_fuse\n",
+        "    unsigned int* gate_ctr, int pieces_arg, long long* tl_all, int ts_fuse,    \\\n"
         "    int4* ts_self\n"
-        "/* BC_VTP36_TSTL_KMACRO: the ring rides behind upstream's timeline; BC_VTP36_TS3P_KMACRO: then rad0032's\n"
-        " * fused step; BC_VTP36_TS3O_KMACRO: then the rank's own scratch (rad0033) */\n"
+        "/* BC_VTP36_TS3P_KMACRO (rad0032); BC_VTP36_TS3O_KMACRO (rad0033): rank's own scratch */\n"
         "#define R4D_ARTS_ARGS in4, peers, my_base, my_flags, out4, seq_ctrs, sh, slot_stride16, rank,    \\\n"
-        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all, tlring, ts_fuse, ts_self\n",
+        "    drain, acq, pub, gate, gate_ctr, pieces_arg, tl_all, ts_fuse, ts_self\n",
         guard="BC_VTP36_TS3O_KMACRO",
     ),
     _edit(

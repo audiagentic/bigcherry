@@ -58,7 +58,7 @@ lengths. The int8 12-run stress is in VTP36.md.
   `ts_pieces` applies from the piece floor, `ts_fuse` from three pieces.
 - `r4d_rows.cpp`, `r4d_args.h`: the axes on every all-reduce tunable table (as `ts_min`), so one pin is legal for every
   row the op resolves to.
-- Source-pinned to radiance v1.17.0 (19d4e8fe); after rad0021, rad0024 and rad0031.
+- Source-pinned to radiance v1.17.0 (19d4e8fe); after rad0021 and rad0024. The rad0031 diagnostic used to collect historical phase evidence is archived, not a serving dependency.
 
 ### Promotion record
 

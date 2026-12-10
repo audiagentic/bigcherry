@@ -2,7 +2,7 @@
 # Region overlap inside a shared unit is gate 1's check (bigcherry patch-compose-check); this file records the decision.
 
 [unit.r4d_ar_twoshot_Nrank_exact]
-layers = ["patch:rad0021_vtp14_weighted_twoshot_3rank", "patch:rad0031_ts_timeline", "patch:rad0032_ts3_duplex", "patch:rad0033_ts3_once"]
+layers = ["patch:rad0021_vtp14_weighted_twoshot_3rank", "patch:rad0032_ts3_duplex", "patch:rad0033_ts3_once"]
 reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
 
 [unit.r4d_attn_paged_gqa8]
