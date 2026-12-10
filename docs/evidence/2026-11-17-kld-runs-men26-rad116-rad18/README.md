@@ -9,7 +9,7 @@ reference per measurement).
 |---|---|---|
 | `men26-kld` | Helper offload on the two XTX helpers against the R9700-alone control, 8,240 positions | `docs/planning/active/run-multi-engine/MEN26.md` |
 | `rad116-kld` | Placement policy off, repeat and forced-churn arms against a BF16 reference | `docs/planning/active/patching-radiance-heat-placement/RHP22.md`, `RHP16.md` |
-| `rad18-kld` | Combine off and on, bf16 row (failed) and fp16 row (passed) | `docs/planning/completed/patching-radiance-rdna3/RAD18.md`, `engines/radiance/patches/rad0008_hc_upmix_rt_sweep/SUMMARY.md` |
+| `rad18-kld` | Combine off and on, bf16 row (failed) and fp16 row (passed) | `docs/planning/completed/patching-radiance-rdna3/RAD18.md`, `engines/radiance/patches/archive/rad0008_hc_upmix_rt_sweep/SUMMARY.md` |
 
 Contents per run: `kld*.json` and `*.kld.json.rows` (scored results), `run.json` (the run manifest), logs.
 Absolute paths in the logs were replaced by placeholders: `<work-root>`, `<models-root>`, `<dev-root>`, `<data-root>`. Nothing

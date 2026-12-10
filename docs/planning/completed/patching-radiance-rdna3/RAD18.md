@@ -37,7 +37,7 @@ Two prefill levers for Qwen3.8-Flash-Next in the working layout (R9700 runs the 
 
 ## Files
 
-engines/radiance/patches/rad0008_hc_upmix_rt_sweep/ (merged)
+engines/radiance/patches/archive/rad0008_hc_upmix_rt_sweep/ (merged)
 engines/radiance/components/moe-remote/r3_moe_worker.cpp, moe_lane_common.h, moe_remote_gpu.h (combine, branch feat/moe-remote-combine)
 tools/lab/radiance/helper-ab.json, helper-kld.json, combine control config (branch)
 docs/reference/engines/radiance/models/qwen3.8-flash-next.md (results)

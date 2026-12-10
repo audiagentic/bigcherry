@@ -22,4 +22,4 @@ No-regression: decode cannot change (the PF2 form runs only for large prefill st
 Scope: profile-scoped. Only Qwen4Exp hyper-connection reads at the PF2 shape reach this launch.
 Off switch: RAD_HC_UPMIX_RT=256 restores the original launch.
 
-Plan items: RAD17, RAD18. Patch SUMMARY: engines/radiance/patches/rad0008_hc_upmix_rt_sweep/SUMMARY.md.
+Plan items: RAD17, RAD18. Patch SUMMARY: engines/radiance/patches/archive/rad0008_hc_upmix_rt_sweep/SUMMARY.md.

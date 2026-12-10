@@ -10,7 +10,6 @@ pinned-version = "2.8.0"
 # Validated serving patches, including the production remote-MoE hand-off.
 [patch-set.serving-core]
 patches = [
-  "rad0008_hc_upmix_rt_sweep",
   "rad0070_managed_native_entry",
   "rad0002_moe_remote_handoff",
   "rad0011_plan_memory",
