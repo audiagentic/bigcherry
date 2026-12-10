@@ -2,10 +2,9 @@
 
 ## Summary
 
-Radiance v1.17.0 serves one card architecture per process:
-
-- `usable_devices` drops every card whose architecture differs from the first card's.
-- The kernel registry checks each library's device code against that first card only (`set_code_device(devs[0])`).
+Radiance v2.9.0 automatically groups cards by GPU family, not necessarily by exact architecture.
+Its `set_code_devices` checks every selected card against each library (all-card intersection).
+Cross-family tensor-parallel worlds still need explicit per-rank library eligibility.
 
 A tensor-parallel world of two RX 7900 XTX cards (gfx1100, served by libr3) and one R9700 (gfx1201, served by
 libr4d) needs each rank to select the rows its own card runs. This managed patch adds that. It does nothing unless
@@ -20,12 +19,12 @@ On cards (with rad0017), mixed XTX+R9700 TP2 serves Qwen3.8-27B fp8 correctly. E
 ### What it changes
 
 - **Registry** (`core/plugin/registry.h`, `loader.cpp`)
-  - `set_code_devices(ordered ordinals)` must be called before any library loads. It refuses an empty list, a list
-    longer than 32, a negative or repeated device, and any call made after rows exist.
-  - Each device row carries `KernelRow::code_ranks`: bit r is set when rank r's card runs the library's code
-    objects. The mask is read from the fat binaries the dlopen registered (`dev_code_runs`), not from
-    `build_target`.
-  - The mask is fixed at load and the rank threads only read it.
+  - `set_rank_code_devices(ordered ordinals)` refuses an empty list, more than 32 ranks, or a negative
+    or repeated device. The list is applied before selection; re-filtering already loaded rows is supported.
+    Upstream's `set_code_devices` retains its all-card intersection without an explicit rank list.
+  - `plugin_rank_mask_` carries bit r for each library whose code runs on rank r's card, obtained from
+    the code object probe (`dev_code_runs`) rather than `build_target`.
+  - The mask is fixed before rank threads select rows; they only read it.
   - A library that no rank's card runs loses its device rows, as upstream does.
 - **Selection** (`select.cpp`, `bands.cpp`, `core/build`)
   - `select`, `resolve` and `build_bands` take the rank. The Builder passes `RadBuildCtx.rank` through.
@@ -34,7 +33,7 @@ On cards (with rad0017), mixed XTX+R9700 TP2 serves Qwen3.8-27B fp8 correctly. E
 - **Engine** (`config.cpp`, `engine_bringup.cpp`)
   - `--rank-devices BDF,BDF,...` puts rank i on the i-th card, named by PCI address. The list must name exactly
     `--tp` cards, each unique, discrete and visible.
-  - This list is the only way to get a world that spans architectures.
+  - This list permits crossing GPU families (upstream itself admits different gfx targets within a family).
   - After declare:
     - The reference-kernel gate runs on every rank; upstream checks rank 0 only.
     - Every rank must issue the same collective kernels in the same order. Otherwise startup stops, naming the
@@ -66,7 +65,7 @@ On cards (with rad0017), mixed XTX+R9700 TP2 serves Qwen3.8-27B fp8 correctly. E
   - that guards are unique and recognise their own text;
   - idempotence;
   - fail-closed behaviour on drift;
-  - that the patch applies to the real pinned v1.17.0 source (19d4e8fe) when a checkout is reachable.
+  - that the patch applies to the pinned v2.9.0 source (acd90986) when a checkout or bare mirror is reachable.
 - The ROCm lane build (stock, linux-radiance, ROCm 7.2.4: libr4d for gfx1201, libr3 for gfx1100) succeeds.
 - In the HIP test build of the same tree, `bc_rank_devices_test`, `plugin_test` and `config_test` pass. Every other
   failure also occurs on the production source.

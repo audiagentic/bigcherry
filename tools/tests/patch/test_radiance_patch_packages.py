@@ -440,7 +440,8 @@ int main() {
             self.assertEqual(moe.count("bc_remote.after_route("), 1)
             after_route = moe.index("bc_remote.after_route(c_, *this, T, r0, rows, ecnt,")
             self.assertIn("scatter_inv ? brows(w.inv, rows * k) : RAD_NONE", moe[after_route:after_route + 160])
-            n4 = moe.index("const int64_t n4[4]")
+            # the first grouped GEMM's weight table after the route (2.9.0 builds it per cohort; it was `n4[4]` before)
+            n4 = moe.index("RAD_WTAB(", after_route)
             hq = moe.index("RAD_ISSUE_N(c_, op_hq, rows")
             self.assertLess(hq, after_route)
             self.assertLess(after_route, n4)
@@ -955,14 +956,14 @@ class TestManagedNativeEntryPatch(unittest.TestCase):
             patched = (root / "core/main.cpp").read_text(encoding="utf-8")
             self.assertEqual(patched.count("bc_serving_engine_entry("), 1)
             self.assertIn('return bc_serving_engine_entry(argc, argv, [](int argc, char** argv) -> int {', patched)
-            self.assertIn('    return 0;\n    });\n}', patched)
+            self.assertIn('    std::_Exit(rc != 0 ? 1 : 0);\n    });\n}', patched)
             self.assertIn("if (const int managed = bc_serving_managed_bind(&fleet)) return managed;", patched)
-            self.assertIn("return rad::fleet::run(fleet);", patched)
+            self.assertIn("const int rc = rad::fleet::run(fleet);", patched)
             # Restore only the narrow hooks: vendor startup remains byte-for-byte identical rather than copied.
             restored = patched.replace('#include "bc_serving_engine.h"\n#include "bc_serving_managed.h"\n', "", 1)
             restored = restored.replace(
                 "    return bc_serving_engine_entry(argc, argv, [](int argc, char** argv) -> int {\n", "", 1)
-            restored = restored.replace("    return 0;\n    });\n}", "    return 0;\n}", 1)
+            restored = restored.replace("    std::_Exit(rc != 0 ? 1 : 0);\n    });\n}", "    std::_Exit(rc != 0 ? 1 : 0);\n}", 1)
             restored = re.sub(r"    /\* BigCherry rad0070[^\n]*\n    if \(const int managed[^\n]*\n", "", restored, count=1)
             self.assertEqual(restored, original)
         finally:

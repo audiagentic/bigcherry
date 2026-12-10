@@ -42,7 +42,10 @@ def radiance_checkout() -> Path | None:
     for parent in REPO.parents:
         candidates.append(str(parent / "vendor" / "radiance"))
     for c in candidates:
-        if not c or not (Path(c) / ".git").exists():
+        if not c:
+            continue
+        path = Path(c)
+        if not ((path / ".git").exists() or ((path / "HEAD").is_file() and (path / "objects").is_dir())):
             continue
         r = subprocess.run(["git", "-C", c, "rev-parse", "--verify", "-q", PIN + "^{commit}"],
                            capture_output=True, text=True)
@@ -135,16 +138,16 @@ class NativeRankCodeEligibilityTests(unittest.TestCase):
             loader = (root / "core/plugin/loader.cpp").read_text()
             select = (root / "core/plugin/select.cpp").read_text()
             # Inert without the flag: the upstream calls survive on the legacy branch.
-            self.assertIn("reg_->set_code_device(devs[0]);", engine)
+            self.assertIn("reg_->set_code_devices(std::vector<int>(devs.begin(), devs.begin() + (ptrdiff_t)n_ranks));", engine)
             self.assertIn("rad_gate_reference_kernels(ranks_[0]->program", engine)
-            self.assertIn("runs = probe_plugin_device_(p, code_device_, &why);", loader)
+            self.assertIn("if (!probe_plugin_device_(p, dev, &why))", loader)
             self.assertIn("rad::dev_code_runs(p.code_from, p.code_to, device, why) != 0;", loader)
             # The rank bodies live in the owned sources; upstream files carry only the typed calls.
             self.assertIn("plugin_rank_mask_[i] = rank_plugin_mask(p, &why);", loader)
             self.assertNotIn("probe_plugin_device_(p, code_devices_[", loader)
             owned = (root / "core/plugin/bc_rank_engine.cpp").read_text()
             self.assertIn("if (probe_plugin_device_(p, code_devices_[i], &why_i))", owned)
-            self.assertIn("int Registry::set_code_devices(", owned)
+            self.assertIn("int Registry::set_rank_code_devices(", owned)
             self.assertIn("RAD_TRY(bc_admit_rank_devices(cfg_, &admitted));", engine)
             self.assertIn("bc_report_rank_program(r.program, r.index, r.device)", engine)
             self.assertNotIn("bc_rank_devices_plan(", engine)

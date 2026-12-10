@@ -33,7 +33,7 @@ def test_managed_package_and_native_build_identity_inputs():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert {f.path for f in module.PATCHES} == {
-        "core/CMakeLists.txt", "core/engine.cpp", "core/server/server.h",
+        "core/CMakeLists.txt", "core/engine_server.cpp", "core/server/server.h",
         "core/server/server.cpp", "core/server/front.cpp",
         "tests/front_test.cpp", "tests/CMakeLists.txt",
     }

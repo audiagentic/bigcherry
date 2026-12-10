@@ -1042,7 +1042,7 @@ PATCHES = (
             ),
             Edit(
                 id="bc-remote-after-route-inverse",
-                anchor=r"^[ \t]*const int64_t n4\[4\] = \{",
+                anchor=r"^    const bool sh_first = shared && gu_trellis && rows \* k >= kSharedFirstRows;$",
                 mode="insert_before",
                 text=(
                     "    bc_remote.after_route(c_, *this, T, r0, rows, ecnt,\n"
