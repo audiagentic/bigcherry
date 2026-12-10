@@ -31,6 +31,5 @@ Reading:
   prompt, which is why builds are compared on ms/step.
 - This eight-prompt median is 2.3% above the 2026-12-08 screen's 13.20 ms/step; that screen was one prompt, so it neither
   confirms nor contradicts a gap of this size. Future builds are compared against 13.50 ms/step, same arm and heat key.
-- Tokens per step here (2.67-2.98) brackets the screen's 2.64: its prompt was not unusually good, the other 459-token
-  prompt in the earlier seed-gap runs was not unusually bad. Engine tok/s from this workload is therefore not comparable with
-  the 200.229 figure; use ms/step.
+- Tokens per step here (2.67-2.98) brackets the screen's 2.64, so its prompt was not unusual. Engine tok/s from this workload
+  (206.7) is not comparable with the 200.229 figure, which was one prompt at a different step count; compare on ms/step.
