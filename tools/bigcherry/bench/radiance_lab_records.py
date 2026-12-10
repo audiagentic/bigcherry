@@ -241,7 +241,7 @@ def _verify_live_context(context: dict, url: str) -> None:
 
 # Capture only performance configuration, never the diagnostic environment or host.
 TUNING_DIAGNOSTIC_OPTIONS = frozenset({
-    "--tp", "--tp-wire", "--tp-wire-min-kb", "--tp-ownership", "--tune-pin",
+    "--tp", "--tp-wire", "--tp-wire-min-kb", "--tp-ownership",
     "--pipelined-prefill", "--pipelined-prefill-min-rows", "--prefill-interleave",
     "--mixed-step-target-ms", "--max-num-batched-tokens", "--max-num-seqs",
     "--kv-cache-dtype", "--state-cache-dtype", "--attn-prefill-fp8",
@@ -284,7 +284,7 @@ def _manifest_tuning_expectations(manifest: dict) -> dict[str, str]:
     for section, keys in (
         ("scheduler", ("tp", "max_num_batched_tokens")),
         ("execution", ("kv_cache_dtype", "tp_wire")),
-        ("tuning", ("tp_ownership", "tune_pin", "tp_wire_min_kb",
+        ("tuning", ("tp_ownership", "tp_wire_min_kb",
                     "pipelined_prefill", "pipelined_prefill_min_rows")),
     ):
         for key in keys:

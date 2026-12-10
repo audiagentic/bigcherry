@@ -2540,11 +2540,10 @@ doc = "The narrowest pipelined prefill step, rows; 0 is the plugin's own (`--pip
 [[field]]
 path = "/spec/processes/engine/tuning/tune_pin"
 optional = true
-radiance_option = "--tune-pin"
-radiance_config = "Config.tune_pin"
+env_setting = "RADIANCE_TUNE"
 kind = "string"
 min_length = 1
-doc = "Kernel tune pin, radiance's `RADIANCE_TUNE` text: `op:key=value[,key=value][;op:...]` (`--tune-pin`, BigCherry rad0022; amendment 20). The engine refuses an axis or value a kernel does not offer."
+doc = "Kernel tune pin, radiance's own `RADIANCE_TUNE` text: `op:key=value[,key=value][;op:...]`, stated as `x-bigcherry.tuning.tune-pin` and exported to the engine process only. The engine refuses an axis or value a kernel does not offer."
 
 [[field]]
 path = "/spec/processes/engine/tuning/step_probe"

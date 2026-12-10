@@ -219,6 +219,8 @@ v2::Result<EngineAdmission> engine_admission_from_manifest(const v2::Manifest& m
             a.env.emplace(std::string(b.env), v.get<bool>() ? "1" : "0");
         else if ((b.kind == "integer" || b.kind == "int_enum") && v.is_number_integer())
             a.env.emplace(std::string(b.env), std::to_string(v.get<long long>()));
+        else if (b.kind == "string" && v.is_string() && !v.get_ref<const std::string&>().empty())
+            a.env.emplace(std::string(b.env), v.get<std::string>());
     }
     return a;
 }

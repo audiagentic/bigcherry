@@ -34,7 +34,7 @@ struct XBigcherry {
     // Validated sections: closed key sets, typed values, dashed key names as authored.
     nlohmann::json power = nlohmann::json::object(), service = nlohmann::json::object(), memory = nlohmann::json::object(),
                    handoff = nlohmann::json::object(), helper = nlohmann::json::object(),
-                   kernels = nlohmann::json::object();
+                   kernels = nlohmann::json::object(), tuning = nlohmann::json::object();
 
     std::int64_t rank_count() const;
     // The named power profile of the work root's power-profiles.yaml this config selects; "default" when absent.

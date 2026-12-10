@@ -1697,7 +1697,7 @@ void session_engine_plan(Fixture& t) {
                 pre.native_admission->runtime_overrides["TEST_NATIVE_INSPECT_TUNING"] =
                     Json{{"tp_ownership", "kv=1,1,2;ffn=5632,5632,6144;lk=5,5,6;lv=15,15,18"},
                          {"expert_split", "128,128"},
-                         {"tune_pin", "all_reduce:nblocks=4"}, {"p2p", "off"}, {"pipelined_prefill_min_rows", 256},
+                         {"p2p", "off"}, {"pipelined_prefill_min_rows", 256},
                          {"attn_prefill_fp8", "off"}, {"busy_prefill_chunk", "512"},
                          {"state_cache_dtype", "f32"}, {"tp_wire_min_kb", 128}}
                         .dump();
@@ -1707,7 +1707,7 @@ void session_engine_plan(Fixture& t) {
                 const Json& tuning = tuned.native_preflight_values.at("tuning");
                 assert(tuning.at("tp_ownership") == "kv=1,1,2;ffn=5632,5632,6144;lk=5,5,6;lv=15,15,18");
                 assert(tuning.at("expert_split") == "128,128");
-                assert(tuning.at("tune_pin") == "all_reduce:nblocks=4" && tuning.at("p2p") == "off");
+                assert(tuning.at("p2p") == "off");
                 assert(tuning.at("pipelined_prefill_min_rows") == 256 && !tuning.contains("prefill_governor"));
                 assert(tuning.at("attn_prefill_fp8") == "off" && tuning.at("busy_prefill_chunk") == "512");
                 assert(tuning.at("state_cache_dtype") == "f32" && tuning.at("tp_wire_min_kb") == 128);
@@ -1747,8 +1747,6 @@ void session_engine_plan(Fixture& t) {
                 e["TEST_NATIVE_INSPECT_TUNING"] = Json{{"tp_ownership", 5}}.dump(); });
             refused_for("ill-typed tuning expert_split", [](ss::Env& e) {
                 e["TEST_NATIVE_INSPECT_TUNING"] = Json{{"expert_split", ""}}.dump(); });
-            refused_for("ill-typed tuning tune_pin", [](ss::Env& e) {
-                e["TEST_NATIVE_INSPECT_TUNING"] = Json{{"tune_pin", ""}}.dump(); });
             refused_for("ill-typed tuning pipelined_prefill_min_rows", [](ss::Env& e) {
                 e["TEST_NATIVE_INSPECT_TUNING"] = Json{{"pipelined_prefill_min_rows", "256"}}.dump(); });
             // Strict JSON safe-integer bound is also INT64_MAX / 1024, the native wire-byte limit.

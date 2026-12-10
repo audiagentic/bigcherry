@@ -22,7 +22,6 @@ patches = [
   "rad0026_mixed_pipelined_prefill",
   "rad0027_mixed_one_pipelined_prefill",
   "rad0021_vtp14_weighted_twoshot_3rank",
-  "rad0022_tune_pin",
   "rad0024_ts3_decode",
   "rad0031_ts_timeline",
   "rad0032_ts3_duplex",
