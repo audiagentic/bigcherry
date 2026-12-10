@@ -53,6 +53,7 @@ class EngineScopeTests(unittest.TestCase):
                     "patch-gates": ["patch-gates", "x", "--intent", "validate"],
                     "patch-promote": ["patch-promote", "x", "--evidence", "@e"],
                     "patch-doc": ["patch-doc", "--all"],
+                    "patch-footprint": ["patch-footprint", "--out-dir", "o"],
                     "patch-rebase-check": ["patch-rebase-check", "--all"],
                     "pin-bump": ["pin-bump", "b1"],
                     "pin-triage": ["pin-triage", "v1.17.0"],
