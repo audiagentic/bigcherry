@@ -1,5 +1,12 @@
 # Changelog
 
+## [2080.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.2.1...bc-radiance-2080.3.0) (2026-12-10)
+
+
+### New and changed
+
+* **radiance:** the kernel tune pin is a typed launcher env export (x-bigcherry.tuning.tune-pin -&gt; RADIANCE_TUNE); rad0022 retired ([#2629](https://github.com/audiagentic/bigcherry/issues/2629)) ([f66526c](https://github.com/audiagentic/bigcherry/commit/f66526cf1f1055f6053abe26b2ee92268afa3eb3))
+
 ## [2080.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.2.0...bc-radiance-2080.2.1) (2026-12-10)
 
 
