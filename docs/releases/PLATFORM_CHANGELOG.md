@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.64.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.64.0...bc-platform-2.64.1) (2026-12-10)
+
+
+### Performance
+
+* **build:** HIP -cuid is derived from the unit, so a new build plan reuses cached device compiles ([#2635](https://github.com/audiagentic/bigcherry/issues/2635)) ([b441845](https://github.com/audiagentic/bigcherry/commit/b4418453a8f1c36765ec793be47827a25e563750))
+
 ## [2.64.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.63.1...bc-platform-2.64.0) (2026-12-10)
 
 
