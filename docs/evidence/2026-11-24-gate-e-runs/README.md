@@ -129,6 +129,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.0.0 | 4a073fd3 | 191 s | 23 s | PASS. Radiance 2.9.0 pin; rad0002, rad0016, rad0070, rad0092 and rad0098 re-anchored. |
 | 2090.1.0 | 26ed4f13 | 6 s | 26 s | FAIL. flashnext-4gpu refused admission (RAD_E_NOMEM) in the RUM36 provisional measure; reverted. |
 | 2090.2.0 | 5fe2737c | 192 s | 24 s | PASS. RUM36 two-pass reverted; native prequeue follows a committed placement epoch (RHP11). |
+| 2090.3.0 | 296fe5a3 | 188 s | 26 s | PASS. bc-serve lab-experiment takes an observe-mode epoch cycle. |
 
 ## How to read this, and when Gate E need not be run again
 
