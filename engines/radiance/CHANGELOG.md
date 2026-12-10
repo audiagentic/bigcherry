@@ -1,5 +1,12 @@
 # Changelog
 
+## [2080.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.6.0...bc-radiance-2080.0.0) (2026-12-10)
+
+
+### New and changed
+
+* **radiance:** typed handoff.prequeue (auto|off) replaces the native prequeue build option ([#2604](https://github.com/audiagentic/bigcherry/issues/2604)) ([5586258](https://github.com/audiagentic/bigcherry/commit/5586258a372ed4f331228b96e8126b93d571dba1))
+
 ## [2070.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2070.5.1...bc-radiance-2070.6.0) (2026-12-09)
 
 
