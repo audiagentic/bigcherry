@@ -56,6 +56,7 @@ patches = [
   "rad0107_gdn_update_scalar_bound",
   "rad0108_gdn_update_scalar_bound_fused_norm",
   "rad0102_native_device_weight_tables",
+  "rad0101_qwen4_whole_expert_split",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -155,14 +156,6 @@ needs = []
 
 # Experiments contain only unpromoted patches; promotion retires their memberships. Earlier experiments'
 # patches are qualified (serving-core, or the diagnostic sets below) or retired into engines/radiance/patches/archive/.
-
-[experiment.qwen4-whole-expert]
-description = "Opt-in Qwen4 whole routed experts; integrated device qualification pending."
-patches = ["rad0101_qwen4_whole_expert_split"]
-
-[experiment.qwen4-whole-expert-device-tables]
-description = "Opt-in composition of Qwen4 whole-expert split and device-owned weight tables; no integrated serving qualification."
-patches = ["rad0101_qwen4_whole_expert_split"]
 
 [experiment.f1-native-routed]
 description = "RUM19 F1 slice 1: experimental native BF16 routed host test."
