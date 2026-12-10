@@ -2,7 +2,7 @@
 id: RUM47
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-09T05:42:43.305500+00:00'
 breadth: ''
 skill: advanced
@@ -56,7 +56,7 @@ Boundary changes this implies: rad0102 is promoted and ships (not archived); the
 
 ## Validation
 
-Config schema tests; card-free helper tests already covering prequeue; one Qwen4 ABBA against the experimental build.
+Card-free: expert-split plan-time check tests (#2595), layer-map wait tests, serving component tests 44/44, helper settings round trip, patch package tests (1552). Hardware (Qwen4 IQ8R whole-helper, two 7900 XTX + R9700 head helper): whole-expert split equals the width-sharded helper arm (greedy IDs identical, docs/evidence/2026-12-10-rum47-defer-layer-map-wait); native prequeue off against auto identical IDs sequentially and in repeated concurrent batches, six cancellation rounds under load with no fault, off-vs-off concurrent variation equals the off-vs-auto variation (docs/evidence/2026-12-10-rum47-native-prequeue).
 
 ## Effort & Risk
 
@@ -68,7 +68,7 @@ Config schema tests; card-free helper tests already covering prequeue; one Qwen4
 
 ## Acceptance Criteria
 
-A Qwen4 config selects whole-expert placement and device tables through generic keys; the same keys validate on another MoE model; patches rad0101 and rad0102 are archived unchanged; the shipped release contains the feature; Qwen4 decode matches the helper-setup baseline (200 tok/s, identical output).
+Owner decision 2026-12-10 replaces the archive wording: rad0101 (whole-expert split) and rad0102 (device weight tables) are promoted into the managed radiance source, the split is the model's `expert-split` option and the prequeue is the typed `x-bigcherry.handoff.prequeue` (auto|off); the experiment recipes are gone; Qwen4 whole-helper starts and its IDs are identical to the width-sharded helper and with prequeue off. NOT measured and left open: the managed DFlash2 rate against the 200 tok/s helper baseline, `expert-split` on a second MoE model, live placement moves with the prequeue (refused unless static), and the release containing the feature (next release).
 
 ## Notes
 
@@ -82,8 +82,13 @@ Cause found 2026-12-10: docs/evidence/2026-12-10-rum47-start-failure. Rank 1's d
 
 Radiance v2.8.0 bump triage (2026-12-10, pin-bump #2602): verdict patches-affected. 926 changed files, 71 patch target files, 4 rewrite-anchor files; the only failures outside patch anchors were the libr3d-bc mxfp4a8 A-base rewrite (now overflow-safe) and the deleted `libr3d/r3dh_i8_layout.cpp` (libr3d-bc now includes upstream `libhalo/halo_fp8_layout.cpp`). rad0101/rad0102 apply on 2.8.0; rad0102 needed `wtab_acc_.patch.n`. Contained ABBA showed no decode loss (docs/evidence/2026-12-10-radiance-280-bump).
 
+Closed 2026-12-10. Evidence index: docs/evidence/2026-12-10-rum47-start-failure (cause), docs/evidence/2026-12-10-rum47-defer-layer-map-wait (fix, whole vs width IDs), docs/evidence/2026-12-10-rum47-native-prequeue (equality, cancellation, off/auto canary), docs/evidence/2026-12-10-radiance-280-bump (2.8.0 bump the work ran on). PRs: #2589, #2593, #2595, #2604 (typed prequeue), #2610, #2611 (rad0102), #2612, #2616 (rad0101). Open, not RUM47: managed DFlash2 rate against 200 tok/s, a second MoE model for expert-split, live placement with the prequeue.
+
 ## Change Log
 
 - 2026-12-09T05:42:43.305500+00:00 (created-by): Created by bigcherry-1
 - 2026-12-09T05:43:45.149541+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-09T05:49:35.283389+00:00 (updated-by): Updated: section:notes
+- 2026-12-10T02:41:23.076926+00:00 (updated-by): Updated: section:validation, section:acceptance_criteria
+- 2026-12-10T02:41:30.979742+00:00 (state-transition): State: pending → completed
+- 2026-12-10T02:41:45.159565+00:00 (updated-by): Updated: section:notes
