@@ -532,7 +532,8 @@ void a_refused_stored_measurement_is_measured_in_the_same_start() {
         if (pid == 0) std::_Exit(ss::serve_measuring_again(make));
         g_owners.push_back(pid);
         const bool serves = !second_refuses && allowed && !restore_fails && exit_with == 2 &&
-                            printed.find("plan_mismatch") != std::string::npos;
+                            (printed.find("plan_mismatch") != std::string::npos ||
+                             printed.find("BC_CFG_PLAN_MISMATCH") != std::string::npos);
         if (serves) {
             first.wait_state({"running"});
             assert(ss::control(first.run, "stop", 10s)->value("ok", false));
@@ -545,6 +546,12 @@ void a_refused_stored_measurement_is_measured_in_the_same_start() {
     const auto ok = run("remeasure", refusal, 2, false, true, false);
     assert(ok.code == 0 && ok.makes == 2 && ok.entry_removed && ok.record.at("state") == "stopped");
     assert(ok.previous.at("state") == "restarting");
+    // The engine prints the typed code, not the lower-case name; the same start must still measure again.
+    const auto typed = run("remeasure-typed",
+                           "radiance: config: BC_CFG_PLAN_MISMATCH (RAD_E_SCHEMA, -9)\n  spec.plan.engine_memory.expected.vram."
+                           "expert_ceiling: VRAM expert_ceiling: live 11 differ from the planned 10\n",
+                           2, false, true, false);
+    assert(typed.code == 0 && typed.makes == 2 && typed.entry_removed && typed.record.at("state") == "stopped");
     const auto twice = run("remeasure-twice", refusal, 2, true, true, false);
     assert(twice.code != 0 && twice.makes == 2 && twice.record.at("state") == "failed");
     const auto lost = run("remeasure-refused", refusal, 2, false, false, false);
@@ -563,7 +570,7 @@ void a_stop_between_the_two_attempts_prevents_the_second() {
     Case first("stop-gap-first");
     Case second("stop-gap-second");
     first.behaviour["exit_at_start"] = 2;
-    first.behaviour["stderr_at_start"] = "radiance: config: plan_mismatch (INVALID_ARGUMENT, 3)\n  statics differ\n";
+    first.behaviour["stderr_at_start"] = "radiance: config: BC_CFG_PLAN_MISMATCH (RAD_E_SCHEMA, -9)\n  statics differ\n";
     second.port = first.port;
     first.prepare();
     second.prepare();

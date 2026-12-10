@@ -2297,11 +2297,14 @@ class Owner {
     bool engine_config_refused_ = false;
     std::string refused_stored_plan_; // what the engine's plan check named; "" = no such refusal
 
-    // The line after "radiance: config: plan_mismatch" in the engine log (the field and what differed), else "".
+    // The line after the engine's plan-mismatch refusal in the engine log (the field and what differed), else "". The
+    // engine prints the typed code ("radiance: config: BC_CFG_PLAN_MISMATCH (RAD_E_SCHEMA, -9)"); the older lower-case
+    // name is still accepted.
     static std::string plan_mismatch_in(const fs::path& log) {
         std::ifstream in(log);
         for (std::string line; std::getline(in, line);)
-            if (line.rfind("radiance: config: plan_mismatch", 0) == 0) {
+            if (line.rfind("radiance: config: BC_CFG_PLAN_MISMATCH", 0) == 0 ||
+                line.rfind("radiance: config: plan_mismatch", 0) == 0) {
                 std::string what;
                 std::getline(in, what);
                 const size_t at = what.find_first_not_of(' ');
