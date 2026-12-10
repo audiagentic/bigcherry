@@ -1,6 +1,6 @@
 # rad0101_qwen4_whole_expert_split
 
-**Status:** untested
+**Status:** validated
 **Plan item:** none
 
 ## Summary
