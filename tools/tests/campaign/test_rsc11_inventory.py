@@ -20,12 +20,6 @@ FACTS = {"gpus": [
     {"bdf": BDFS[2], "hip_ordinal": 2, "arch": "gfx1201", "vram_total_mib": 32624},
     {"bdf": BDFS[3], "hip_ordinal": 6, "arch": "gfx1030", "vram_total_mib": 16368},
 ]}
-HELPER = {
-    "bdf": BDFS[2], "hip_ordinal": 2, "arch": "gfx1201",
-    "budget_mib": 30000, "plugins": ["libr3.so"],
-    "formats": ["w4nl64", "iq2_xxs"],
-    "placement": "head", "share": 1,
-}
 
 
 def explained(*, engines=(BDFS[0], BDFS[1]), helpers=(BDFS[2],), facts=None):
