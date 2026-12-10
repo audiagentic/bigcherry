@@ -13,8 +13,8 @@ Current lane build, same build for both arms, three requests per arm on one laun
 | 2026-12-08 screen (historical) | 200.2 | 193 | 2.6425 | 54.75% | 13.20 |
 
 Findings:
-- Steps and acceptance follow the owner map: the output text differs between maps (sha256 differs), as the screen's did
-  not match either. A measured heat lands within one step of the historical count (194 vs 193); the hot-first seed needs 209.
+- Steps and acceptance follow the owner map: the output text differs between maps (sha256 differs, and neither
+  matches the screen's). A measured heat lands within one step of the historical count (194 vs 193); the hot-first seed needs 209.
   Hot-first is a poor seed for this prompt, although it measured 189.7 tok/s on the 905-token `decode-1stream` workload.
 - The historical `layer-cold-control.heat` (sha256 c7bd580a...) was a temporary file, is gone, and no recipe for it is in
   the repository. The measured heat above is a stand-in, so the exact 200.229 case is still not reproduced.
