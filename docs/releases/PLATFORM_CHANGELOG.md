@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.62.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.61.0...bc-platform-2.62.0) (2026-12-10)
+
+
+### New and changed
+
+* **patch:** promote rad0102_native_device_weight_tables ([#2611](https://github.com/audiagentic/bigcherry/issues/2611)) ([b1b3861](https://github.com/audiagentic/bigcherry/commit/b1b3861d643617ccc0cc58c29046161f00e6daa3))
+
 ## [2.61.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.60.1...bc-platform-2.61.0) (2026-12-10)
 
 
