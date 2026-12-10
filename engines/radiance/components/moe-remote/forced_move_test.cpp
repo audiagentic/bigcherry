@@ -74,6 +74,14 @@ struct FakeGpu:r3::worker_moves::Operations {
     bool drain_upload() override {busy=false;return true;}
     void forget(uint32_t) override {}
     void activate_bank(uint32_t slot) override {active=slot;}
+    // RHP11: what a helper's claimed prequeue tables see at the commit.
+    uint32_t retargets=0, retarget_slot=UINT32_MAX;
+    uint64_t retarget_epoch=0;
+    bool retarget_fails=false;
+    bool retarget_bank(uint32_t slot,uint64_t epoch) override {
+        if(retarget_fails)return false;
+        ++retargets;retarget_slot=slot;retarget_epoch=epoch;return true;
+    }
 };
 struct Selected {std::vector<std::pair<uint32_t,uint32_t>> expert;};
 
@@ -320,8 +328,22 @@ static void full_budget_swaps(bool production_budgets) {
               "full quiescence and commit");
         pending->state=uint32_t(GenerationState::ACTIVE);
         clock.step(); driver.observe(controller,clock.now_ns());
+        uint32_t before_retargets[helpers]{};
+        for(uint32_t i=0;i<helpers;++i) before_retargets[i]=gpu[i]->retargets;
         for(uint32_t i=0;i<helpers;++i) {
+            // A claim that cannot follow the new generation fails the commit and the helper must not ACK; the same
+            // call later retries only the retarget (the ledger and the bank were already committed once).
+            gpu[i]->retarget_fails=true;
+            check(!participant[i]->commit(controller.control()),"a refused retarget fails the commit");
+            check(gpu[i]->active==controller.control().active_slot && gpu[i]->retargets==before_retargets[i],
+                  "the bank switched and no retarget was counted");
+            gpu[i]->retarget_fails=false;
             check(participant[i]->commit(controller.control()),"full bank commit");
+            check(participant[i]->commit(controller.control()),"a repeated commit is idempotent");
+            check(gpu[i]->retargets==before_retargets[i]+1 &&
+                  gpu[i]->retarget_slot==controller.control().active_slot &&
+                  gpu[i]->retarget_epoch==controller.control().active_epoch,
+                  "the commit retargets once, to the new generation and epoch");
             publish_ack(map,i,controller.control(),AckPhase::COMMITTED);
         }
         publish_ack(map,static_cast<const Header*>(map)->helper_count,controller.control(),AckPhase::COMMITTED);

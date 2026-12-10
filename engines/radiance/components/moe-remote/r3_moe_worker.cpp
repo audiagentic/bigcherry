@@ -524,14 +524,15 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "%s\n", boot_timer.line(helper_index).c_str());
     const auto lanes_served = served_lanes(helper_count, helper_index, engine_ranks, lane_classes.count);
 #if R3MOE_NATIVE_PREQUEUE
-    // A claimed Ctx table has no host rebinding. Until generation pinning is integrated with live moves, only a static
-    // single-helper IQ8R configuration may use it: runtime/prequeue = auto takes the prequeue where the helper qualifies
-    // and the stock path otherwise; off never takes it.
+    // A claimed Ctx table has no host rebinding: a committed placement epoch retargets each claim (Runner::retarget_bank,
+    // called by the migration participant at the commit, lanes parked and drained). Only a single-helper IQ8R
+    // configuration may use it, with epoch cycling but not yet the placement policy or forced moves (RHP11): runtime/
+    // prequeue = auto takes the prequeue where the helper qualifies and the stock path otherwise; off never takes it.
     if (gpu && gpu->weight_format() == MOE_FMT_IQ8R && cfg.prequeue_auto) {
         const bool qualifies = helper_count == 1 && cfg.power_save && !cfg.queue_warm && !cfg.combine &&
-                               !cfg.policy.enabled && !cfg.force_enabled && !cfg.epoch_cycle_s;
+                               !cfg.policy.enabled && !cfg.force_enabled;
         if (!qualifies) {
-            std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue not used (needs static placement and dedicated small lanes)\n");
+            std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue not used (needs one helper, no placement policy or forced moves, and dedicated small lanes)\n");
         } else if (!gpu->prepare_prequeue(map, lanes_served)) {
             std::fprintf(stderr, "r3_moe_worker: native IQ8R prequeue refused on a qualifying helper\n");
             raise_fault(h);

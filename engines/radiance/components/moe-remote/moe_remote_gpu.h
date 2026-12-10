@@ -40,13 +40,7 @@ public:
         if (!placement_snapshot(map, &c) || !r3::worker_tables::valid_generation(c.active_slot) ||
             !c.active_epoch || c.fault_code)
             return false;
-        const Expert *inert = nullptr;
-        for (uint32_t l = 0; l < model_.layers && !inert; ++l)
-            for (const auto &v : native_views_[r3::worker_tables::table_index(c.active_slot, l, model_.layers)])
-                if (v.live) {
-                    inert = &v;
-                    break;
-                }
+        const Expert *inert = prequeue_inert(c.active_slot);
         if (!inert)
             return false;
         size_t bytes = 0;
@@ -96,25 +90,10 @@ public:
                 }
             std::vector<void *> values;
             std::vector<uint8_t> live;
-            for (uint32_t l = 0; l < model_.layers; ++l) {
-                const auto &views = native_views_[r3::worker_tables::table_index(q->bank, l, model_.layers)];
-                if (views.size() != experts())
-                    return false;
-                for (const auto &v : views)
-                    live.push_back(v.live);
-                for (auto [e, p] : indices) {
-                    const auto &v = views[e].live ? views[e] : *inert;
-                    void *data = p == 0 ? v.gu.code : p == 1 ? v.gu.scale : p == 2 ? v.dn.code : v.dn.scale;
-                    if (!data)
-                        return false;
-                    values.push_back(data);
-                }
-            }
-            auto upload = [](Buffer &b, const auto &v) {
-                size_t bytes = v.size() * sizeof(v[0]);
-                return b.ensure(bytes) && hip_ok(hipMemcpy(b.p, v.data(), bytes, hipMemcpyHostToDevice),
-                                                 "native prequeue table upload");
-            };
+            if (!prequeue_values(q->bank, inert, indices, values, live))
+                return false;
+            q->indices = indices;
+            const auto upload = [](Buffer &b, const auto &v) { return upload_prequeue_buffer(b, v); };
             if (!upload(q->dst, dst) || !upload(q->src, values) || !upload(q->live, live) ||
                 !q->state.ensure(sizeof(uint32_t)))
                 return false;
@@ -135,6 +114,63 @@ public:
         std::fprintf(stderr, "r3_moe_worker: native prequeue static tables %zu device bytes (experimental)\n",
                      bytes);
         return bytes != 0;
+    }
+    /* A live view of the generation, whose weights stand in for every unrouted expert (an inert pointer is never read). */
+    const Expert *prequeue_inert(uint32_t bank) const {
+        for (uint32_t l = 0; l < model_.layers; ++l)
+            for (const auto &v : native_views_[r3::worker_tables::table_index(bank, l, model_.layers)])
+                if (v.live)
+                    return &v;
+        return nullptr;
+    }
+    /* The claimed tables' source pointers and live flags for one resident generation, in the order of `indices`. */
+    bool prequeue_values(uint32_t bank, const Expert *inert, const std::vector<std::pair<uint32_t, uint32_t>> &indices,
+                         std::vector<void *> &values, std::vector<uint8_t> &live) const {
+        values.clear();
+        live.clear();
+        for (uint32_t l = 0; l < model_.layers; ++l) {
+            const auto &views = native_views_[r3::worker_tables::table_index(bank, l, model_.layers)];
+            if (views.size() != experts())
+                return false;
+            for (const auto &v : views)
+                live.push_back(v.live);
+            for (auto [e, p] : indices) {
+                const auto &v = views[e].live ? views[e] : *inert;
+                void *data = p == 0 ? v.gu.code : p == 1 ? v.gu.scale : p == 2 ? v.dn.code : v.dn.scale;
+                if (!data)
+                    return false;
+                values.push_back(data);
+            }
+        }
+        return true;
+    }
+    template <class V> static bool upload_prequeue_buffer(Buffer &b, const V &v) {
+        const size_t bytes = v.size() * sizeof(v[0]);
+        return b.ensure(bytes) && hip_ok(hipMemcpy(b.p, v.data(), bytes, hipMemcpyHostToDevice),
+                                         "native prequeue table upload");
+    }
+    /* RHP11: a committed move. Every prequeue lane is parked and drained (the helper acknowledged the drain before the
+     * commit), so each claim is idle; rebuild its source tables for the new resident generation and move the claim to
+     * it. A claim that refuses (a wait still queued, a stale epoch, an incomplete generation) fails the commit: the
+     * helper must not acknowledge COMMITTED with tables that name the previous generation. */
+    bool retarget_prequeue(uint32_t bank, uint64_t epoch) {
+        const Expert *inert = prequeue_inert(bank);
+        for (uint32_t lane = 0; lane < native_lanes_.size(); ++lane) {
+            if (!native_prequeue(lane))
+                continue;
+            auto &q = *native_lanes_[lane].prequeue;
+            if (!inert || !sync_lane(lane))
+                return false;
+            std::vector<void *> values;
+            std::vector<uint8_t> live;
+            if (!prequeue_values(bank, inert, q.indices, values, live) ||
+                !upload_prequeue_buffer(q.src, values) || !upload_prequeue_buffer(q.live, live) ||
+                !q.claim.retarget(bank, epoch, true, r3::worker_tables::valid_generation(bank)))
+                return false;
+            q.bank = bank;
+            q.epoch = epoch;
+        }
+        return true;
     }
     int enqueue_prequeue(void *host_map, void *device_map, uint32_t lane, uint32_t seq, uint32_t rows) {
         using namespace r3::moe_shm;
@@ -586,6 +622,14 @@ public:
         return expert<fixed_locals_.size() ? fixed_locals_[expert] : -1;
     }
     void activate_bank(uint32_t slot) override { active_generation_=slot; }
+    bool retarget_bank(uint32_t slot, uint64_t epoch) override {
+#if R3MOE_NATIVE_PREQUEUE
+        return retarget_prequeue(slot, epoch);
+#else
+        (void)slot; (void)epoch;
+        return true;
+#endif
+    }
     bool start_upload(uint32_t expert, uint32_t physical, uint32_t local) override {
         if (!slots_ || copy_pending_ || staging_upload_ || expert>=experts_.size() ||
             local>=experts() || preferred_local(expert)!=int32_t(local) ||
@@ -1486,6 +1530,7 @@ private:
 #if R3MOE_NATIVE_PREQUEUE
     struct Prequeue {
         Buffer dst, src, live, state;
+        std::vector<std::pair<uint32_t, uint32_t>> indices;   /* (expert, plane) of each claimed table entry */
         r3::native_prequeue::Claim claim;
         uint32_t entries = 0, bank = 0;
         uint64_t epoch = 0;
