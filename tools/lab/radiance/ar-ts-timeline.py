@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarise rad0031's two-shot all-reduce timelines (R4D_AR_TIMELINE=DIR): where an exact two-shot's time goes.
+"""Read historical two-shot timelines from the archived rad0031 diagnostic (no composed producer).
 
 Usage: ar-ts-timeline.py DIR [--pid PID] [--row-bytes N] [--md]
 

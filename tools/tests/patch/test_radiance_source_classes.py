@@ -53,6 +53,8 @@ class RadianceSourceClassesTests(unittest.TestCase):
         self.assertEqual(states["rad0004_moe_remote_diagnostics"], "diagnostic")
         self.assertEqual(states["rad0010_routing_evidence"], "diagnostic")
         self.assertNotIn("rad0006_heat_freeze_diagnostic", states)    # archived, never loaded
+        self.assertNotIn("rad0031_ts_timeline", states)  # archived, never loaded
+        self.assertTrue((_PATCHES / "archive/rad0031_ts_timeline/patch.toml").is_file())
         self.assertEqual(patches.get("rad0010_routing_evidence").kind, "diagnostic")
         self.assertEqual(recipes.patch_sets["moe-remote-diag"].patches, ("rad0004_moe_remote_diagnostics",))
         self.assertEqual(recipes.patch_sets["moe-remote-diag"].required_state, "diagnostic")
@@ -70,8 +72,10 @@ class RadianceSourceClassesTests(unittest.TestCase):
             self.assertEqual(profile_evidence.problems(record), ())
         for patch_set in recipes.patch_sets.values():
             self.assertNotIn("rad0006_heat_freeze_diagnostic", patch_set.patches)
+            self.assertNotIn("rad0031_ts_timeline", patch_set.patches)
         for experiment in recipes.experiments.values():
             self.assertNotIn("rad0006_heat_freeze_diagnostic", experiment.patches)
+            self.assertNotIn("rad0031_ts_timeline", experiment.patches)
 
     def test_production_rejects_every_nonvalidated_state(self):
         _, recipes, _, states, records = _data()

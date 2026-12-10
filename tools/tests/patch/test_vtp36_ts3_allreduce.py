@@ -1,4 +1,4 @@
-"""VTP36 (rad0031-rad0033): the exact two-shot's timeline; the three-rank two-shot's pieces, fused step and duplex
+"""VTP36 (rad0032-rad0033): the three-rank two-shot's pieces, fused step and duplex
 weights; its second hop written once through the host mailbox.
 
 Card-free. The pinned-source test applies the production serving-core chain up to rad0033 to the pinned Radiance source when a checkout
@@ -19,7 +19,7 @@ from _vtp_promotion_support import assert_promoted_recipe, serving_chain_to, loa
 from test_vtp14_n1_rank_code_selection import radiance_checkout
 
 PATCHES = REPO / "engines/radiance/patches"
-TL = PATCHES / "rad0031_ts_timeline"
+ARCHIVED_TL = PATCHES / "archive/rad0031_ts_timeline"
 DX = PATCHES / "rad0032_ts3_duplex"
 ONCE = PATCHES / "rad0033_ts3_once"
 
@@ -38,10 +38,10 @@ def texts(pkg: Path):
 
 class Ts3AllReduceTests(unittest.TestCase):
     def test_metadata_and_recipe(self):
-        assert_promoted_recipe(self, TL.name, DX.name, ONCE.name)
+        assert_promoted_recipe(self, DX.name, ONCE.name)
+        self.assertTrue((ARCHIVED_TL / "patch.toml").is_file())
         for pkg, order, kind, requires in (
-                (TL, 31, "diagnostic", ["rad0021_vtp14_weighted_twoshot_3rank"]),
-                (DX, 32, "enhancement", ["rad0024_ts3_decode", "rad0031_ts_timeline"]),
+                (DX, 32, "enhancement", ["rad0024_ts3_decode"]),
                 (ONCE, 33, "enhancement", ["rad0032_ts3_duplex"])):
             with (pkg / "patch.toml").open("rb") as f:
                 meta = tomllib.load(f)
@@ -50,21 +50,10 @@ class Ts3AllReduceTests(unittest.TestCase):
             self.assertEqual(meta["requires"], requires)
             self.assertIn("**Plan item:** VTP36", (pkg / "SUMMARY.md").read_text())
         names = chain()
-        for earlier in ("rad0021_vtp14_weighted_twoshot_3rank", "rad0024_ts3_decode", TL.name):
+        self.assertNotIn("rad0031_ts_timeline", names)
+        for earlier in ("rad0021_vtp14_weighted_twoshot_3rank", "rad0024_ts3_decode"):
             self.assertLess(names.index(earlier), names.index(DX.name))
         self.assertLess(names.index(DX.name), names.index(ONCE.name))
-
-    def test_timeline_is_inert_without_the_variable(self):
-        t = texts(TL)
-        self.assertIn('std::getenv("R4D_AR_TIMELINE")', t["tstl-host"])
-        self.assertIn("if (!tstl_dir()) return nullptr;", t["tstl-host"])
-        # upstream's own per-launch timeline wins; the ring is taken only without it
-        self.assertIn("timeline ? nullptr : tstl_ring(seq_ctrs, (int)rank, WS)", t["tstl-launch"])
-        self.assertIn("if (!tl && tlring && b < R4D_TSTL_BLOCKS", t["tstl-kstart"])
-        # the entry comes from the device sequence number, not a host counter (replay-safe)
-        self.assertIn("(s_seq % R4D_TSTL_RING)", t["tstl-kstart"])
-        # one ring file name per rank, apart from rad0023's one-shot rings
-        self.assertIn("ar-ts-r%d-ws%d-p%d-i%zu.bin", t["tstl-host"])
 
     def test_axes_default_to_the_current_launch(self):
         t = texts(DX)
@@ -121,12 +110,12 @@ class Ts3AllReduceTests(unittest.TestCase):
         self.assertIn("for (int p = 0; p < NPEERS; ++p) pa[p][sh_max + k] = o;  // region B", t["ts3o-kstore"])
 
     def test_guards_are_unique_and_not_prefixes(self):
-        mine = [e.guard for pkg in (TL, DX, ONCE) for f in load(pkg) for e in f.edits]
+        mine = [e.guard for pkg in (DX, ONCE) for f in load(pkg) for e in f.edits]
         self.assertEqual(len(mine), len(set(mine)))
         for a in mine:
             for b in mine:
                 self.assertFalse(a != b and b.startswith(a), (a, b))
-        others = [e.guard for name in chain(ONCE) if name not in (TL.name, DX.name, ONCE.name) for f in load(PATCHES / name) for e in f.edits]
+        others = [e.guard for name in chain(ONCE) if name not in (DX.name, ONCE.name) for f in load(PATCHES / name) for e in f.edits]
         for a in mine:
             for b in others:
                 self.assertFalse(a == b or a.startswith(b) or b.startswith(a), (a, b))
@@ -143,17 +132,18 @@ class Ts3AllReduceTests(unittest.TestCase):
             kernel = (root / "libr4d/r4d_ar_twoshot_Nrank_exact.hip").read_text()
             entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
             rows = (root / "libr4d/r4d_rows.cpp").read_text()
-            # the kernel body, its parameter macro and its one launch macro all carry the ring
-            self.assertEqual(kernel.count("long long* tl_all, long long* tlring, int ts_fuse,"), 1)
-            self.assertEqual(kernel.count("pieces_arg, tl_all, tlring, ts_fuse, ts_self\n"), 1)
-            self.assertEqual(kernel.count("(long long*)timeline, tlring,"), 1)
+            # the kernel signature and launch no longer carry the diagnostic ring
+            self.assertEqual(kernel.count("long long* tl_all, int ts_fuse,"), 1)
+            self.assertEqual(kernel.count("pieces_arg, tl_all, ts_fuse, ts_self\n"), 1)
+            self.assertEqual(kernel.count("(long long*)timeline, tlring"), 0)
+            self.assertNotIn("BC_VTP36_TSTL_", kernel)
             # the split form keeps upstream's reduce; the lockstep form's two branches take the chooser
             self.assertEqual(kernel.count("ts_reduce(j);"), 2)
             self.assertEqual(kernel.count("      reduce2(j);\n"), 1)
             self.assertEqual(kernel.count("pieces, 0L, 0L, false, fuse, once"), 1)
             # both readers of a peer's reduced shard take the owner's scratch under the once form
             self.assertEqual(kernel.count("(ts_once ? (const int4*)peers.scratch[p] : my_base) +"), 2)
-            for guard in ("BC_VTP36_TSTL_KSTART", "BC_VTP36_TSTL_HOST", "BC_VTP36_TS3P_KSTEP", "BC_VTP36_TS3P_KFUSED",
+            for guard in ("BC_VTP36_TS3P_KSTEP", "BC_VTP36_TS3P_KFUSED",
                           "BC_VTP36_TS3P_KHELPER", "BC_VTP36_TS3O_KSTEP", "BC_VTP36_TS3O_KSTORE", "BC_VTP36_TS3O_KLOAD",
                           "BC_VTP36_TS3O_KFUSED"):
                 self.assertEqual(kernel.count(guard), 1, guard)
@@ -166,7 +156,7 @@ class Ts3AllReduceTests(unittest.TestCase):
             self.assertEqual(rows.count('{ "ts_pieces",'), rows.count('{ "ts_min",'))
             for axis in ("ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"):
                 self.assertEqual(rows.count('{ "%s",' % axis), rows.count('{ "ts_min",'), axis)
-            for pkg in (TL, DX, ONCE):
+            for pkg in (DX, ONCE):
                 again = apply_all(load(pkg), root)
                 self.assertTrue(all(e.status == "already-applied" for f in again for e in f.results))
 
