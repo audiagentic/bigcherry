@@ -1438,12 +1438,17 @@ class Owner {
             if (!event("planned") && s_.publish_feature_states)
                 throw PlanFailed("cannot persist the feature-state snapshot in the owner record");
             if (s_.lab_run) {
-                if (plan_.forced_transactions == 0)
+                if (plan_.forced_transactions == 0 && plan_.epoch_cycle_s == 0)
                     throw PlanFailed("serve: the lab run's plan carries no forced placement schedule");
-                event("lab_run", {{"forced_transactions", plan_.forced_transactions}});
-                std::cerr << "bc-serve: LAB RUN: forced placement schedule of " << plan_.forced_transactions
-                          << " transactions; the plan was measured afresh and is not stored; stop checks that all "
-                             "committed\n";
+                event("lab_run", {{"forced_transactions", plan_.forced_transactions}, {"epoch_cycle_s", plan_.epoch_cycle_s}});
+                if (plan_.epoch_cycle_s)
+                    std::cerr << "bc-serve: LAB RUN: same-placement epoch cycle every " << plan_.epoch_cycle_s
+                              << " s of burst; the plan was measured afresh and is not stored; the helper log carries "
+                                 "the completed cycle count\n";
+                else
+                    std::cerr << "bc-serve: LAB RUN: forced placement schedule of " << plan_.forced_transactions
+                              << " transactions; the plan was measured afresh and is not stored; stop checks that all "
+                                 "committed\n";
             }
             if (stop_requested())
                 throw Stop{};
@@ -1525,7 +1530,7 @@ class Owner {
                 }
                 event("stop_requested", {{"by", stop_reason()}});
                 // Before the children are stopped: the helper only answers while it runs.
-                if (s_.lab_run)
+                if (s_.lab_run && plan_.forced_transactions != 0)   // an epoch-cycle run has no schedule to verify
                     verify_forced_placement();
             }
         } catch (const Stop&) {
@@ -4140,7 +4145,12 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         if (in.lab_experiment) {
             const auto& experiment = final_spec.experiment;
             const auto forced = experiment && experiment->placement ? experiment->placement->forced : std::nullopt;
-            if (final_spec.intent.service.profile != v2::Profile::kLab || !forced ||
+            const auto cycle = experiment && experiment->placement ? experiment->placement->epoch_cycle_s : std::nullopt;
+            if (in.lab_experiment->epoch_cycle_s) {
+                if (final_spec.intent.service.profile != v2::Profile::kLab || forced || !cycle ||
+                    uint64_t(*cycle) != in.lab_experiment->epoch_cycle_s)
+                    throw PlanFailed("native v3 measured manifest does not carry the requested epoch cycle period");
+            } else if (final_spec.intent.service.profile != v2::Profile::kLab || !forced ||
                 uint64_t(forced->steps.size()) * uint64_t(forced->repeat) != in.lab_experiment->transactions)
                 throw PlanFailed("native v3 measured manifest does not carry the requested forced placement schedule");
         }
@@ -4233,6 +4243,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         out.summary["manifest_digest"] = final_snapshot.parsed.metadata.content_digest;
         if (in.lab_experiment) {
             out.forced_transactions = in.lab_experiment->transactions;
+            out.epoch_cycle_s = in.lab_experiment->epoch_cycle_s;
             out.summary["lab_experiment"] = {{"file", experiment_file.string()},
                                              {"transactions", in.lab_experiment->transactions}};
         }

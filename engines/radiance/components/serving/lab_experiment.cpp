@@ -27,9 +27,16 @@ LabPlacementExperiment read_lab_placement_experiment(const std::filesystem::path
     v2::ExperimentPlacement placement;
     if (const auto e = v2::decode(out.document.at("placement"), "placement", &placement))
         throw std::runtime_error("--lab-experiment: " + name + ": " + e->path + ": " + e->message);
+    if (placement.mode == v2::PlacementMode::kObserve && placement.epoch_cycle_s && !placement.forced) {
+        if (const auto e = v2::check_placement_experiment(placement, size_t{INT64_MAX}))
+            throw std::runtime_error("--lab-experiment: " + name + ": " + e->path + ": " + e->message);
+        out.epoch_cycle_s = uint64_t(*placement.epoch_cycle_s);
+        return out;
+    }
     if (placement.mode != v2::PlacementMode::kForcedChurn || !placement.forced || placement.epoch_cycle_s)
         throw std::runtime_error("--lab-experiment: " + name +
-                                 ": placement must be mode forced_churn with `forced` steps and no epoch_cycle_s");
+                                 ": placement must be mode forced_churn with `forced` steps and no epoch_cycle_s, "
+                                 "or mode observe with epoch_cycle_s and no `forced`");
     if (const auto e = v2::check_placement_experiment(placement, size_t{INT64_MAX}))
         throw std::runtime_error("--lab-experiment: " + name + ": " + e->path + ": " + e->message);
     out.transactions = uint64_t(placement.forced->steps.size()) * uint64_t(placement.forced->repeat);
@@ -47,6 +54,7 @@ LabPlacementExperiment read_lab_placement_experiment(const std::filesystem::path
 }
 
 void require_experiment_helpers(const LabPlacementExperiment& experiment, size_t helper_count) {
+    if (experiment.epoch_cycle_s) return;   // a same-placement cycle needs no second helper
     if (helper_count < 2)
         throw std::runtime_error("--lab-experiment: a forced placement schedule needs a layout with at least two helpers");
     if (experiment.helper_limit > static_cast<int64_t>(helper_count))

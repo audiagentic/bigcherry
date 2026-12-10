@@ -1,0 +1,30 @@
+[
+ {
+  "slot": 1,
+  "arm": "A-cycle",
+  "ms_per_step": 13.43645,
+  "tok_per_step": 2.7846,
+  "engine_tps": 207.9625
+ },
+ {
+  "slot": 2,
+  "arm": "B-off",
+  "ms_per_step": 13.43125,
+  "tok_per_step": 2.7846,
+  "engine_tps": 207.8515
+ },
+ {
+  "slot": 3,
+  "arm": "B-off",
+  "ms_per_step": 13.407150000000001,
+  "tok_per_step": 2.7846,
+  "engine_tps": 208.11849999999998
+ },
+ {
+  "slot": 4,
+  "arm": "A-cycle",
+  "ms_per_step": 13.44915,
+  "tok_per_step": 2.7846,
+  "engine_tps": 207.7755
+ }
+]

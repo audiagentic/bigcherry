@@ -1491,6 +1491,12 @@ void quality_lab_experiment_file(Fixture& t) {
         throw std::runtime_error("lab experiment: a schedule naming helper 2 was accepted for " +
                                  std::to_string(too_few) + " helpers");
     }
+    // The diagnostic same-placement epoch cycle (RHP11): observe mode, a period, no schedule; one helper is enough.
+    const auto cycle = read("lab-epoch-cycle.json", R"({"placement":{"mode":"observe","epoch_cycle_s":2}})");
+    if (cycle.epoch_cycle_s != 2 || cycle.transactions != 0 || cycle.helper_limit != 0)
+        throw std::runtime_error("lab experiment: the epoch cycle form was not read");
+    for (const size_t helpers : {size_t{0}, size_t{1}, size_t{3}}) bc::serving::require_experiment_helpers(cycle, helpers);
+    refused("lab-cycle-zero.json", R"({"placement":{"mode":"observe","epoch_cycle_s":0}})", "epoch_cycle_s");
     refused("lab-not-json.json", "{", "is not a JSON object");
     refused("lab-array.json", "[]", "is not a JSON object");
     refused("lab-shape.json", R"({"shape":{"helper_common":{"gemv":{"mode":2}}}})", "must hold exactly `placement`");
