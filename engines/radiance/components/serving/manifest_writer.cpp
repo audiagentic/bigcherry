@@ -739,6 +739,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     in.plan_engine_args = request.plan_extra;
     const std::string model = v.at("engine").at("model").get<std::string>();
     in.instance_id = new_instance_id();
+    in.engine_resident_units = request.engine_resident_units;
     in.producer_sha256 = request.producer_sha256;
     in.calibration_cache = opts.calibration_cache;
     in.calibration_refusal = opts.calibration_refusal;

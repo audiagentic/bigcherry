@@ -80,6 +80,8 @@ Medium-high. The provisional pass adds one measuring cycle to a cold start (the 
 
 Design written 2026-12-07 by bigcherry-2 from the helper-share-rule review and a read of vram_budget.cpp, session.cpp measuring flow and the rad0011 rank record. Open points to settle before delegating: the provisional minimum owner map, and where unit bytes per rank are first known (provider init) so the report can carry them.
 
+2026-12-11 implementation note: The active `rad0011_plan_memory` patch now emits each rank's post-split expert room and aligned routed-unit size from the measured ledger. The native session refuses missing rank facts, makes a provisional one-slot-per-helper measurement only for derived budgets, then seals a limiting-rank engine reservation in the final manifest; explicit budgets remain single-pass. Stored replay carries that sealed reservation without measuring again. This is a card-free implementation and does not constitute the Qwen4 or Flash-Next throughput acceptance evidence. The item's state is unchanged.
+
 ## Change Log
 
 - 2026-12-06T18:52:44.231513+00:00 (created-by): Created by bigcherry-1

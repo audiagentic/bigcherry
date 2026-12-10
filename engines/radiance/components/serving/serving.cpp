@@ -1058,6 +1058,24 @@ std::optional<std::string> layered_string(const Options& options, const std::str
     return std::nullopt;
 }
 
+std::vector<uint64_t> provisional_helper_budgets_mib(const Json& values) {
+    const std::string model = value_at(values, "engine.model").get<std::string>();
+    bc::experts::Container container;
+    MoeShape shape{};
+    if (!container.open(model.c_str()) || !bc::experts::container_shape(container, &shape))
+        throw std::runtime_error("provisional helper budgets: cannot read the model container " + model);
+    uint64_t largest = 0;
+    for (uint32_t l = 0; l < container.layers; ++l)
+        for (uint32_t e = 0; e < container.experts; ++e)
+            if (container.weight(l, e, 0) && container.weight(l, e, 1)) {
+                const int64_t b = bc::experts::laid_out_bytes(container, true, l, e);
+                if (b <= 0) throw std::runtime_error("provisional helper budgets: an expert has no device layout size");
+                largest = std::max(largest, uint64_t(b));
+            }
+    const uint64_t mib = 1ull << 20, slot = r3::worker_footprint::stride_bound(largest);
+    return std::vector<uint64_t>(value_at(values, "memory.helper_budgets_mib").size(), (slot + mib - 1) / mib);
+}
+
 Resolved resolve(const Options& options, const Json& facts, const NativeEngineSettings* native) {
     Json values = Json::object(), provenance = Json::object();
     for (const auto& f : schema_fields())

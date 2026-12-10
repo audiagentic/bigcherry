@@ -105,6 +105,8 @@ struct World {
     fs::path stored;    // the durable manifest, with its replay index and producer evidence beside it
     std::string bytes;
     std::string power_profile;   // a non-stock observing profile of the config, or empty for stock
+    std::map<std::string, std::string> env;   // TEST_FAKE_* settings of the fake engine's measuring runs
+    bool derive_budgets = false;              // drop the fixture's explicit 1 MiB helper budgets so the plan derives them
 
     fs::path runtime_home() const {
         return g_installed_engine ? g_installed_engine->parent_path().parent_path() / "radiance_home"
@@ -119,6 +121,11 @@ struct World {
         Json settings = Json::parse(inspected);
         settings["ngram_placement"] = "auto";
         inspected = settings.dump();
+        for (const auto& [name, value] : env) native.inputs.native_admission->runtime_overrides[name] = value;
+        if (derive_budgets) {   // an engine-first case: the helper budgets are derived, not the fixture's explicit 1 MiB
+            auto& sets = native.inputs.options.sets;
+            sets.erase(std::remove(sets.begin(), sets.end(), "memory.helper_budgets_mib=[1,1]"), sets.end());
+        }
         if (!power_profile.empty()) {
             auto& env = native.inputs.native_admission->runtime_overrides;
             Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
@@ -355,9 +362,12 @@ struct Case {
 };
 
 // One fresh native plan with both helpers, measured (the fake engine) and stored under the world's run directory.
-World make_world(const fs::path& root, const std::string& power_profile = {}) {
+World make_world(const fs::path& root, const std::string& power_profile = {},
+                 const std::map<std::string, std::string>& env = {}, bool derive_budgets = false) {
     World world;
     world.power_profile = power_profile;
+    world.env = env;
+    world.derive_budgets = derive_budgets;
     world.host = root / "host";
     bc::test::write_fake_host(world.host, /*unlimited_memlock=*/true);
     world.scratch = root / "plan";
@@ -399,6 +409,83 @@ int main(int argc, char** argv) {
 
         Temp tmp;
         const World world = make_world(tmp.root);
+        {
+            // RUM36. A derived-budget cold start measures the provisional one-slot owner map
+            // once more than an explicit-budget start. Missing engine rank facts refuse either start.
+            auto cycles_of = [&](const std::string& name, bool derive, const std::string& room,
+                                 bool omit = false, const std::string& unit = "1") {
+                const fs::path log = tmp.root / (name + "-cycles");
+                std::map<std::string, std::string> env = {{"TEST_FAKE_MEASURE_LOG", log.string()}};
+                if (!room.empty()) env.insert({{"TEST_FAKE_EXPERT_ROOM", room}, {"TEST_FAKE_EXPERT_UNIT", unit}});
+                if (omit) env["TEST_FAKE_OMIT_EXPERT_ROOM"] = "1";
+                const World made = make_world(tmp.root / name, {}, env, derive);
+                const std::string text = read(log);
+                return std::make_pair(std::count(text.begin(), text.end(), '\n'), made.bytes);
+            };
+            const auto explicit_budgets = cycles_of("eb-explicit", false, "7");
+            const auto engine_first = cycles_of("eb-derived", true, "7");
+            const auto zero_room = cycles_of("eb-zero", true, "");
+            check(engine_first.first == explicit_budgets.first + 1 && zero_room.first == explicit_budgets.first + 1,
+                  "derived helper budgets must cost exactly one provisional measuring cycle");
+            check(explicit_budgets.second.find("engine_resident_units") == std::string::npos &&
+                      zero_room.second.find("engine_resident_units") == std::string::npos,
+                  "explicit budgets and measured zero room must not create an engine reservation");
+            check(engine_first.second.find("\"engine_resident_units\": 7") != std::string::npos,
+                  "the sealed manifest must record the derived engine resident units");
+            {
+                // Authenticated replay reads the sealed reservation, never pays another provisional or final measure.
+                const fs::path log = tmp.root / "eb-replay-cycle-log";
+                const World stored_derived = make_world(
+                    tmp.root / "eb-replay-source", {},
+                    {{"TEST_FAKE_MEASURE_LOG", log.string()},
+                     {"TEST_FAKE_EXPERT_ROOM", "7"}, {"TEST_FAKE_EXPERT_UNIT", "1"}}, true);
+                const auto cycles = [&] {
+                    const std::string text = read(log);
+                    return std::count(text.begin(), text.end(), '\n');
+                };
+                const auto before = cycles();
+                check(before == engine_first.first, "derived cold start must use the same two-pass cycle count");
+                check(stored_derived.bytes.find("\"engine_resident_units\": 7") != std::string::npos,
+                      "the stored plan must seal the measured reservation");
+                Case replay(stored_derived, tmp.root / "eb-replay-case");
+                replay.run_owner(true);
+                check(cycles() == before, "stored engine-first replay must perform zero measuring cycles");
+            }
+            // Explicit budgets preserve the operator's cap: measured room is validated but
+            // does not change the owner map or demand a provisional cycle.
+            const auto owner_map_of = [](const std::string& text) {
+                return Json::parse(text).at("spec").at("plan").at("owner_map").dump();
+            };
+            const auto explicit_plain = cycles_of("eb-explicit-plain", false, "");
+            const auto explicit_no_local_unit = cycles_of("eb-explicit-zero-unit", false, "7", false, "0");
+            check(explicit_no_local_unit.first == explicit_budgets.first &&
+                      owner_map_of(explicit_no_local_unit.second) == owner_map_of(explicit_budgets.second),
+                  "explicit helper budgets must accept measured zero local routed units without deriving a reservation");
+            check(owner_map_of(explicit_budgets.second) == owner_map_of(explicit_plain.second),
+                  "an explicit-budget plan must keep the same owner map whether or not the engine reports expert room");
+            check(owner_map_of(engine_first.second) != owner_map_of(zero_room.second),
+                  "the engine-first owner map must leave the engine its hottest experts");
+            for (bool derived : {false, true}) {
+                bool refused = false;
+                try {
+                    (void)cycles_of(derived ? "eb-missing-derived" : "eb-missing-explicit",
+                                    derived, "7", true);
+                } catch (const std::exception& e) {
+                    refused = std::string(e.what()).find("remeasure") != std::string::npos;
+                }
+                check(refused, "missing engine expert-room facts must refuse regardless of helper budget provenance");
+            }
+            // Stale or inconsistent rank facts fail closed.
+            {   // room beyond the claimable bytes (the fake reports 10)
+                bool refused = false;
+                try {
+                    (void)cycles_of("eb-bad-room", true, "50");
+                } catch (const std::exception& e) {
+                    refused = std::string(e.what()).find("expert plane exceeds measured claimable room") != std::string::npos;
+                }
+                check(refused, "stale expert-room facts must refuse the plan");
+            }
+        }
         int id = 0;
         const auto next_root = [&] { return tmp.root / ("case-" + std::to_string(++id)); };
 

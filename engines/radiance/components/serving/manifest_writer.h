@@ -96,6 +96,7 @@ struct NativeWriterRequest {
     nlohmann::json experiment;            // null = none
     std::string experiment_from;
     bool auto_calibrate = false;
+    uint64_t engine_resident_units = 0;   // derived from the engine's rank receipt; zero seals no reservation
     bool want_s8_replay_evidence = false; // measured only: also return the exact P1/P2 record S8 consumed
 };
 

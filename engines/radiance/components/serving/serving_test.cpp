@@ -1160,6 +1160,7 @@ void measured_plan_cache(Fixture& t) {
     Json native_ranks = ranks;
     native_ranks["gpu"].push_back({{"bdf", r.values.at("layout").at("engine_cards").at(0)},
                                    {"required_bytes", 10}, {"fixed_bytes", 1}, {"claimable_bytes", 10},
+                                   {"expert_plane_bytes", 0}, {"expert_unit_bytes", 1},
                                    {"evidence", "rad0011 test rank"}});
     auto refuse_owned_ranks = [&](Json bad_ranks, const std::string& expected) {
         try {

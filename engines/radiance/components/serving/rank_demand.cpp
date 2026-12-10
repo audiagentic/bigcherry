@@ -46,10 +46,10 @@ uint64_t engine_resident_units(const EngineRankDemand& measured) {
     if (measured.gpu.empty()) throw std::runtime_error("engine expert reservation: no rank facts; remeasure");
     uint64_t units = UINT64_MAX;
     for (const EngineRankGpuDemand& gpu : measured.gpu) {
-        if (!gpu.expert_plane_bytes || !gpu.expert_unit_bytes)
+        if (gpu.expert_unit_bytes <= 0)
             throw std::runtime_error("engine expert reservation: rank " + gpu.bdf +
-                                     " has no expert-plane facts; remeasure");
-        units = std::min<uint64_t>(units, static_cast<uint64_t>(*gpu.expert_plane_bytes / *gpu.expert_unit_bytes));
+                                     " has no routed expert unit; remeasure");
+        units = std::min<uint64_t>(units, static_cast<uint64_t>(gpu.expert_plane_bytes / gpu.expert_unit_bytes));
     }
     return units;
 }
@@ -79,12 +79,10 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
     for (size_t i = 0; i < ordered_bdfs.size(); ++i) {
         const auto& row = record.at("gpu").at(i);
         const std::string row_where = where + ".gpu[" + std::to_string(i) + "]";
-        const bool has_plane = row.is_object() && (row.contains("expert_plane_bytes") || row.contains("expert_unit_bytes"));
-        if (has_plane)
-            exact_fields(row, {"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "expert_plane_bytes",
-                               "expert_unit_bytes", "evidence"}, row_where);
-        else
-            exact_fields(row, {"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "evidence"}, row_where);
+        if (row.is_object() && (!row.contains("expert_plane_bytes") || !row.contains("expert_unit_bytes")))
+            throw std::runtime_error(row_where + ": engine expert-room facts missing; remeasure");
+        exact_fields(row, {"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "expert_plane_bytes",
+                           "expert_unit_bytes", "evidence"}, row_where);
         if (!row.at("bdf").is_string() || row.at("bdf").get<std::string>().empty() ||
             row.at("bdf").get<std::string>() != ordered_bdfs[i])
             throw std::runtime_error(row_where + ".bdf: differs from selected ordered engine devices");
@@ -96,12 +94,10 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
         gpu.required_bytes = measured_integer(row.at("required_bytes"), row_where + ".required_bytes", true);
         gpu.fixed_bytes = measured_integer(row.at("fixed_bytes"), row_where + ".fixed_bytes", true);
         gpu.claimable_bytes = measured_integer(row.at("claimable_bytes"), row_where + ".claimable_bytes", true);
-        if (has_plane) {
-            gpu.expert_plane_bytes = measured_integer(row.at("expert_plane_bytes"), row_where + ".expert_plane_bytes", false);
-            gpu.expert_unit_bytes = measured_integer(row.at("expert_unit_bytes"), row_where + ".expert_unit_bytes", true);
-            if (*gpu.expert_plane_bytes > gpu.claimable_bytes)
-                throw std::runtime_error(row_where + ": expert plane exceeds measured claimable room");
-        }
+        gpu.expert_plane_bytes = measured_integer(row.at("expert_plane_bytes"), row_where + ".expert_plane_bytes", false);
+        gpu.expert_unit_bytes = measured_integer(row.at("expert_unit_bytes"), row_where + ".expert_unit_bytes", false);
+        if (gpu.expert_plane_bytes > gpu.claimable_bytes - gpu.fixed_bytes)
+            throw std::runtime_error(row_where + ": expert plane exceeds measured claimable room");
         gpu.evidence = row.at("evidence").get<std::string>();
         if (gpu.fixed_bytes > gpu.required_bytes || gpu.required_bytes > gpu.claimable_bytes)
             throw std::runtime_error(row_where + ": fixed/required demand exceeds measured claimable room");
