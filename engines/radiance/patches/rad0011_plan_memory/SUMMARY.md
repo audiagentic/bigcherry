@@ -62,8 +62,6 @@ counts, from that rank's own facts: activation arena, step staging, hardware que
 prefetch ring, unified-memory host pool, prefill staging, and (in `required_bytes`) the two pools of its own split.
 `claimable_bytes` stays the card's measured free memory, which the stored plan's per-card `free` must equal.
 
-For routed models the rank receipt also records `expert_plane_bytes` (this rank's usable ledger less non-expert fixed costs and resolved KV, independent of the provisional helper-owned expert ceiling) and `expert_unit_bytes` (the rank's largest laid-out routed unit). These are measured after rank split and let the session derive a common engine reservation from the limiting rank. Dense models report a zero routed unit; only an MoE engine with positive per-rank units can supply expert ownership.
-
 The start-up log gets one `rank ledger` line per rank and one naming the limiting rank. Usable memory follows the
 budget's rules (`core/mem/vram_budget.cpp`): free, plus the engine's held-out allocation, less the driver drift and the
 rank's reserve (the larger of its headroom and the host's share on integrated graphics), and never more than free. A
