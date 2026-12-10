@@ -224,6 +224,21 @@ int main(int argc, char** argv) {
         if (back.ok() && bc::serving::engine_admission_to_json(back.value()) != wire) std::cerr << wire.dump(1) << "\n" << bc::serving::engine_admission_to_json(back.value()).dump(1) << "\n";
         if (!back.ok()) std::cerr << v3::render_human("admission", back.error());
         check(back.ok() && bc::serving::engine_admission_to_json(back.value()) == wire, "the admission wire lost or invented a member");
+        {   // Slice A: the kernel tune pin is the engine process's RADIANCE_TUNE, from the typed field, and nothing else
+            const std::string pin = "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1";
+            check(!serving.value().env.contains("RADIANCE_TUNE"), "an unpinned manifest exported RADIANCE_TUNE");
+            v3::Manifest pinned = measured;
+            if (!pinned.spec.processes.engine.tuning) pinned.spec.processes.engine.tuning = v3::EngineTuning{};
+            pinned.spec.processes.engine.tuning->tune_pin = pin;
+            const auto with_pin = bc::serving::engine_admission_from_manifest(pinned, false);
+            check(with_pin.ok() && with_pin.value().env.contains("RADIANCE_TUNE") &&
+                      with_pin.value().env.at("RADIANCE_TUNE") == pin,
+                  "the tune pin did not reach the engine environment as RADIANCE_TUNE");
+            const Json pinned_wire = bc::serving::engine_admission_to_json(with_pin.value());
+            const auto pinned_back = bc::serving::engine_admission_from_json(pinned_wire);
+            check(pinned_back.ok() && pinned_back.value().env.at("RADIANCE_TUNE") == pin,
+                  "the tune pin env did not survive the admission wire");
+        }
         {   // RSC26: the tier's verify setting crosses the wire; anything but a known value is refused
             Json checked = wire; checked["host"]["kv_tier_verify"] = "sample";
             const auto taken = bc::serving::engine_admission_from_json(checked);

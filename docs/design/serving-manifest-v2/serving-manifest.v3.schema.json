@@ -1677,7 +1677,7 @@
                       "$ref": "#/$defs/uint"
                     },
                     "tune_pin": {
-                      "description": "Kernel tune pin, radiance's `RADIANCE_TUNE` text: `op:key=value[,key=value][;op:...]` (`--tune-pin`, BigCherry rad0022; amendment 20). The engine refuses an axis or value a kernel does not offer.",
+                      "description": "Kernel tune pin, radiance's own `RADIANCE_TUNE` text: `op:key=value[,key=value][;op:...]`, stated as `x-bigcherry.tuning.tune-pin` and exported to the engine process only. The engine refuses an axis or value a kernel does not offer.",
                       "type": "string",
                       "minLength": 1
                     },
