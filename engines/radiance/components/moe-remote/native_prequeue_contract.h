@@ -19,6 +19,17 @@ public:
         armed_ = true;
         return true;
     }
+    // Live placement: after a move commits, the same claim serves the new resident generation. Only a drained, idle
+    // claim may retarget (nothing queued against the old tables is still in flight, nothing is cancelling), the epoch
+    // must advance, and the new generation must be stable and name a valid bank. The queue sequence restarts, as it
+    // does on arm. Anything else leaves the old generation armed and unchanged.
+    bool retarget(uint32_t bank, uint64_t epoch, bool stable, bool valid_bank) {
+        if (!armed_ || cancelling_ || !drained_ || !stable || !valid_bank || epoch <= epoch_) return false;
+        bank_ = bank;
+        epoch_ = epoch;
+        last_queued_ = 0;
+        return true;
+    }
     bool enqueue(uint32_t sequence) {
         if (!armed_ || cancelling_ || !sequence ||
             (last_queued_ && sequence <= last_queued_)) return false;
