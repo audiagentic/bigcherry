@@ -1,5 +1,12 @@
 # Changelog
 
+## [2080.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.3.0...bc-radiance-2080.3.1) (2026-12-10)
+
+
+### Fixes
+
+* **serving:** bc-serve measures again when the engine refuses a stored plan with the typed BC_CFG_PLAN_MISMATCH ([#2640](https://github.com/audiagentic/bigcherry/issues/2640)) ([b3e443c](https://github.com/audiagentic/bigcherry/commit/b3e443c298fda09279f57728a552e06de5480d0f))
+
 ## [2080.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2080.2.1...bc-radiance-2080.3.0) (2026-12-10)
 
 
