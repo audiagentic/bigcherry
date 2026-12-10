@@ -18,7 +18,7 @@ CLAIM = """int Ctx::resolve_weight_table(rad_op h, int operand, rad_weight first
 CLAIM_NEW = """int Ctx::claim_device_weight_tables(std::vector<DeviceWeightTable>& out) {
     out.clear();
     if (device_weight_tables_owned() || !residency_ || !program_ || wtabs_.empty() ||
-        stager_ || ct_ || xp_ || lane1_ || wtab_acc_.n || !residency_->changes().empty())
+        stager_ || ct_ || xp_ || lane1_ || wtab_acc_.patch.n || !residency_->changes().empty())
         return RAD_E_STATE;
     for (uint8_t direct : w_direct_) if (direct) return RAD_E_STATE;
     for (const auto& op : program_->ops) {

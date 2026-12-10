@@ -15,7 +15,7 @@ PATCHES = (
         _edit('recorder-cmake', 'include("${BC_KV_CACHE_CMAKE}")\n',
               'include("${BC_KV_CACHE_CMAKE}")\n# BigCherry MRC09: opt-in native recorder, compiled into the same core.\nif(NOT DEFINED BC_RECORDER_CMAKE)\n  message(FATAL_ERROR "MRC09: BC_RECORDER_CMAKE must name the recorder CMakeLists.txt")\nendif()\ninclude("${BC_RECORDER_CMAKE}")\n', 'MRC09: opt-in native recorder'),
     )),
-    FilePatch(path='core/engine.cpp', language="none", description="MRC09 recorder integration", edits=(
+    FilePatch(path='core/engine_server.cpp', language="none", description="MRC09 recorder integration", edits=(
         _edit('recorder-include', '#include "server/liveview.h"\n',
               '#include "server/liveview.h"\n#include "session.h"\n', '#include "session.h"'),
         _edit('recorder-lifecycle', '    server::Deps d{};\n',
