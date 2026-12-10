@@ -1,25 +1,25 @@
 """rad0016 (VTP14 N1): per-rank kernel code eligibility and an explicit ordered rank -> card list.
 
-Radiance v1.17.0 keeps one architecture per process: usable_devices drops every card whose arch differs
-from the first, and the registry checks each kernel library's code against that first card only
-(Registry::set_code_device(devs[0])). A tensor-parallel world of two RX 7900 XTX (gfx1100, libr3) and one
-R9700 (gfx1201, libr4d) needs each rank to select rows its own card runs.
+Radiance v2.9.0 groups automatic device selection by GPU family and checks each library against
+all selected devices (an intersection). An explicitly mixed-family tensor-parallel world still
+needs each rank to select rows its own card runs.
 
 This patch, inert unless `--rank-devices` is given:
-- registry: `set_code_devices(ordered ordinals)` on the engine's registry view, extending upstream's per-view
-  device-code filter (rebuild_device_filter_) from one card to the ordered list: each plugin carries the mask of
+- registry: `set_rank_code_devices(ordered ordinals)` on the engine's registry view, extending upstream's per-view
+  device-code filter (rebuild_device_filter_) for explicit ranks: each plugin carries the mask of
   ranks whose card runs its code (the probe or dev_code_runs), fixed when the list is set and never mutated by
-  rank threads; a library no rank runs loses its device rows as upstream.
+  rank threads; a library no rank runs loses its device rows as upstream. The ordinary upstream
+  `set_code_devices` retains its all-card intersection.
 - selection: `select`/`resolve`/`build_bands` take the rank (from RadBuildCtx.rank through the Builder); a
   device row the rank's card cannot run is refused by name and the next library answers. A question asked
   for no rank gets only rows every rank's card runs.
 - engine: `--rank-devices BDF,BDF,...` assigns rank i to the i-th card (stable PCI address, unique, discrete,
-  exactly --tp); only this list admits cards of different architectures. After declare: the reference-kernel
+  exactly --tp); this list admits card sets crossing GPU families. After declare: the reference-kernel
   gate on every rank (upstream checks rank 0 only), the collectives every rank issues must be the same
   kernels in the same order, and a per-rank receipt (card, arch, libraries, collectives) is logged.
 Without `--rank-devices` the engine, registry and selection behave exactly as upstream.
 
-Source-pinned to radiance v2.6.0 (63965a4e); every anchor is exact upstream text.
+Source-pinned to radiance v2.9.0 (acd90986); every anchor is exact upstream text.
 """
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ SRC = Path(__file__).resolve().parent / "src"
 SRC_SHA256 = {
     "bc_rank_devices.cpp": "dc61d14169d95ec7910f989ba2a395a662a7e0f355ad5563839fa108dc907038",
     "bc_rank_devices.h": "f0f3ceb08a03929d42ca5bcb0b9101a606356ea3f305854a79baa0f9a3112e69",
-    "bc_rank_devices_test.cpp": "cfdd110c997e72a2c57619de91d4286a965f44d9bfb8eaa0c4a3f377086e5b42",
-    "bc_rank_engine.cpp": "d1f997a2f779cba38279f776457ef0f0d630ea401668994aa4ed9028bad47f74",
+    "bc_rank_devices_test.cpp": "b77791e285cfc28a77cf4d7e4559c287ee908908cd8c44b83e4242f594290a03",
+    "bc_rank_engine.cpp": "5cc3f2de83c1da254d72b35c48ced5640c71571c0ee4ec8572dcaa94a4dd5173",
     "bc_rank_engine.h": "8e3f422affb9a7686e937399bb5e51b17b2997849edc6fa89f893141f7473093",
 }
 
@@ -104,23 +104,20 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="VTP14
 REGISTRY_H = FilePatch(path="core/plugin/registry.h", language="none", description="VTP14 N1 registry API", edits=(
     _edit(
         "n1-set-devices",
-        "    void set_code_device(int device);\n"
-        "    int  code_device() const { return code_device_; }",
-        "    void set_code_device(int device);\n"
-        "    int  code_device() const { return code_device_; }\n"
-        "    /* BC_VTP14_N1_DEVICE_LIST: rank r runs on devices[r]; this registry view filters device rows per\n"
-        "     * rank. Each library's device code is checked against every rank's card (the device code probe\n"
-        "     * when set), a library no rank runs loses its device rows as on the one-device path, and a\n"
-        "     * device row is offered only to the ranks whose card runs it (row_rank_mask). RAD_E_INVAL for an\n"
-        "     * empty or over-long list (32 ranks) or a negative or repeated device. set_code_device returns to\n"
-        "     * the one-device path. */\n"
-        "    int set_code_devices(const std::vector<int>& devices);\n"
-        "    const std::vector<int>& code_devices() const { return code_devices_; }\n"
-        "    /* The mask bits a device row needs to be offered to `rank`: 0 without a rank list (no filter),\n"
-        "     * every rank's bit for rank < 0, and a bit no row has for a rank outside the list. */\n"
-        "    uint32_t rank_bits(int rank) const;\n"
-        "    /* The ranks (bit r) whose card runs device row `r`; all ones for host rows and without a list. */\n"
-        "    uint32_t row_rank_mask(const KernelRow& r) const;",
+        '    void set_code_device(int device);\n'
+        '    void set_code_devices(const std::vector<int>& devices);\n'
+        '    int  code_device() const { return code_device_; }',
+        '    void set_code_device(int device);\n'
+        '    void set_code_devices(const std::vector<int>& devices);\n'
+        '    int  code_device() const { return code_device_; }\n'
+        "    /* BC_VTP14_N1_DEVICE_LIST: unlike upstream's all-device intersection,\n"
+        '     * this explicit rank list permits a library on any rank that runs its code.\n'
+        '     * A device row is offered only to such ranks. Reject empty, repeated,\n'
+        '     * negative and over-32-rank lists before changing the registry. */\n'
+        '    int set_rank_code_devices(const std::vector<int>& devices);\n'
+        '    const std::vector<int>& code_devices() const { return code_devices_; }\n'
+        '    uint32_t rank_bits(int rank) const;\n'
+        '    uint32_t row_rank_mask(const KernelRow& r) const;',
         guard="BC_VTP14_N1_DEVICE_LIST",
     ),
     _edit(
@@ -156,13 +153,14 @@ REGISTRY_H = FilePatch(path="core/plugin/registry.h", language="none", descripti
     ),
     _edit(
         "n1-storage",
-        "    std::vector<int8_t> plugin_runs_;\n"
-        "    bool      device_filter_active_ = false;",
-        "    std::vector<int8_t> plugin_runs_;\n"
-        "    /* BC_VTP14_N1_STORAGE: with a rank list, the ranks (bit r) whose card runs each plugin. */\n"
-        "    std::vector<int>      code_devices_;\n"
-        "    std::vector<uint32_t> plugin_rank_mask_;\n"
-        "    bool      device_filter_active_ = false;",
+        '    std::vector<int8_t> plugin_runs_;\n'
+        '    bool      device_filter_active_ = false;',
+        '    std::vector<int8_t> plugin_runs_;\n'
+        '    /* BC_VTP14_N1_STORAGE: rank masks only for the explicit rank-code path.\n'
+        "     * Upstream's ordinary multi-card filter remains an intersection. */\n"
+        '    bool rank_code_filter_ = false;\n'
+        '    std::vector<uint32_t> plugin_rank_mask_;\n'
+        '    bool      device_filter_active_ = false;',
         guard="BC_VTP14_N1_STORAGE",
     ),
     _edit(
@@ -177,81 +175,105 @@ REGISTRY_H = FilePatch(path="core/plugin/registry.h", language="none", descripti
 ))
 
 # ---------------------------------------------------------------- core/plugin/loader.cpp
-# v2.6.0 keeps the device-code filter per registry view (rebuild_device_filter_ against code_device_), so the rank
-# masks live there too: with a rank list the filter probes every rank's card, keeps a plugin when any rank runs it, and
-# records which ranks do.
+# v2.9.0 filters a list of devices by their intersection. Explicit rank-code selection instead
+# carries the eligible ranks as a mask, and keeps a plugin when at least one rank runs it.
 LOADER = FilePatch(path="core/plugin/loader.cpp", language="none", description="VTP14 N1 per-rank code masks", edits=(
     _edit(
         "n1-filter-reset",
-        "    if (code_device_ < 0) return;\n"
-        "\n"
-        "    plugin_runs_.assign(set_->plugins.size(), 1);\n",
-        "    plugin_rank_mask_.clear();\n"
-        "    if (code_device_ < 0) return;\n"
-        "\n"
-        "    plugin_runs_.assign(set_->plugins.size(), 1);\n"
-        "    plugin_rank_mask_.assign(set_->plugins.size(), ~0u); /* BC_VTP14_N1_FILTER_RESET */\n",
+        '    if (code_devices_.empty()) return;\n'
+        '\n'
+        '    plugin_runs_.assign(set_->plugins.size(), 1);\n',
+        '    plugin_rank_mask_.clear();\n'
+        '    if (code_devices_.empty()) return;\n'
+        '\n'
+        '    plugin_runs_.assign(set_->plugins.size(), 1);\n'
+        '    plugin_rank_mask_.assign(set_->plugins.size(), ~0u); /* BC_VTP14_N1_FILTER_RESET */\n',
         guard="BC_VTP14_N1_FILTER_RESET",
         max_span=8,
     ),
     _edit(
         "n1-filter-probe",
-        "        std::string why;\n"
-        "        if (!probe_plugin_device_(p, code_device_, &why)) {\n",
-        "        std::string why;\n"
-        "        /* BC_VTP14_N1_FILTER_PROBE: with a rank list every rank's card is asked; the plugin stays when\n"
-        "         * any rank runs it, carrying the mask selection offers its device rows by. */\n"
-        "        bool runs = true;\n"
-        "        if (!code_devices_.empty()) {\n"
-        "            plugin_rank_mask_[i] = rank_plugin_mask(p, &why);\n"
-        "            runs = plugin_rank_mask_[i] != 0;\n"
-        "            if (runs && log_absent && !why.empty())\n"
-        "                RAD_INFO(\"kernel plugin '%s': its device kernels are offered only to the ranks whose card \"\n"
-        "                         \"runs them; not to %s\", p.name.c_str(), why.c_str());\n"
-        "        } else {\n"
-        "            runs = probe_plugin_device_(p, code_device_, &why);\n"
-        "        }\n"
-        "        if (!runs) {\n",
+        '        for (int dev : code_devices_) {\n'
+        '            why.clear();\n'
+        '            if (!probe_plugin_device_(p, dev, &why)) {\n'
+        '                failed_dev = dev;\n'
+        '                break;\n'
+        '            }\n'
+        '        }\n',
+        '        if (rank_code_filter_) { /* BC_VTP14_N1_FILTER_PROBE */\n'
+        '            plugin_rank_mask_[i] = rank_plugin_mask(p, &why);\n'
+        '            if (!plugin_rank_mask_[i]) {\n'
+        '                failed_dev = code_device_;\n'
+        '            } else if (log_absent && !why.empty()) {\n'
+        '                RAD_INFO("kernel plugin \'%s\': its device kernels are offered only to the ranks whose "\n'
+        '                         "cards run them; not to %s", p.name.c_str(), why.c_str());\n'
+        '            }\n'
+        '        } else {\n'
+        '            for (int dev : code_devices_) {\n'
+        '                why.clear();\n'
+        '                if (!probe_plugin_device_(p, dev, &why)) {\n'
+        '                    failed_dev = dev;\n'
+        '                    break;\n'
+        '                }\n'
+        '            }\n'
+        '        }\n',
         guard="BC_VTP14_N1_FILTER_PROBE",
-        max_span=4,
+        max_span=10,
     ),
     _edit(
         "n1-commit-probe",
-        "        if (!probe_plugin_device_(set_->plugins[new_idx], code_device_, &why)) {\n",
-        "        if (code_devices_.empty()   /* BC_VTP14_N1_COMMIT_PROBE */\n"
-        "                ? !probe_plugin_device_(set_->plugins[new_idx], code_device_, &why)\n"
-        "                : rank_plugin_mask(set_->plugins[new_idx], &why) == 0) {\n",
+        '        for (int dev : code_devices_) {\n'
+        '            if (!probe_plugin_device_(set_->plugins[new_idx], dev, &why)) {\n'
+        '                failed_dev = dev;\n'
+        '                break;\n'
+        '            }\n'
+        '        }\n',
+        '        if (rank_code_filter_) { /* BC_VTP14_N1_COMMIT_PROBE */\n'
+        '            if (!rank_plugin_mask(set_->plugins[new_idx], &why))\n'
+        '                failed_dev = code_device_;\n'
+        '        } else {\n'
+        '            for (int dev : code_devices_) {\n'
+        '                if (!probe_plugin_device_(set_->plugins[new_idx], dev, &why)) {\n'
+        '                    failed_dev = dev;\n'
+        '                    break;\n'
+        '                }\n'
+        '            }\n'
+        '        }\n',
         guard="BC_VTP14_N1_COMMIT_PROBE",
-        max_span=4,
+        max_span=10,
     ),
     _edit(
         "n1-set-device-reset",
-        "void Registry::set_code_device(int device) {\n"
-        "    if (code_device_ != device) {\n",
-        "void Registry::set_code_device(int device) {\n"
-        "    code_devices_.clear(); /* BC_VTP14_N1_SET_DEVICE: back to the one-device path */\n"
-        "    if (code_device_ != device) {\n",
+        'void Registry::set_code_devices(const std::vector<int>& devices) {\n'
+        '    std::vector<int> clean;',
+        'void Registry::set_code_devices(const std::vector<int>& devices) {\n'
+        "    rank_code_filter_ = false; /* BC_VTP14_N1_SET_DEVICE: preserve upstream's intersection */\n"
+        '    std::vector<int> clean;',
         guard="BC_VTP14_N1_SET_DEVICE",
         max_span=4,
     ),
     _edit(
         "n1-share-devices",
-        "    r->code_device_ = code_device_;\n",
-        "    r->code_device_ = code_device_;\n"
-        "    r->code_devices_ = code_devices_; /* BC_VTP14_N1_SHARE */\n",
+        '    r->code_device_ = code_device_;\n'
+        '    r->code_devices_ = code_devices_;\n',
+        '    r->code_device_ = code_device_;\n'
+        '    r->code_devices_ = code_devices_;\n'
+        '    r->rank_code_filter_ = rank_code_filter_; /* BC_VTP14_N1_SHARE */\n',
         guard="BC_VTP14_N1_SHARE",
-        max_span=3,
+        max_span=4,
     ),
     _edit(
         "n1-close-devices",
-        "    code_device_ = -1;\n"
-        "    plugin_runs_.clear();\n",
-        "    code_device_ = -1;\n"
-        "    code_devices_.clear(); /* BC_VTP14_N1_CLOSE */\n"
-        "    plugin_rank_mask_.clear();\n"
-        "    plugin_runs_.clear();\n",
+        '    code_device_ = -1;\n'
+        '    code_devices_.clear();\n'
+        '    plugin_runs_.clear();\n',
+        '    code_device_ = -1;\n'
+        '    code_devices_.clear();\n'
+        '    rank_code_filter_ = false; /* BC_VTP14_N1_CLOSE */\n'
+        '    plugin_rank_mask_.clear();\n'
+        '    plugin_runs_.clear();\n',
         guard="BC_VTP14_N1_CLOSE",
-        max_span=4,
+        max_span=5,
     ),
 ))
 
@@ -470,14 +492,15 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
     ),
     _edit(
         "n1-engine-native-code-device",
-        "        reg_->set_code_device(devs[0]);",
-        "        if (cfg_.rank_devices.empty()) { /* BC_VTP14_N1_NATIVE_CODE_DEVICE */\n"
-        "            reg_->set_code_device(devs[0]);\n"
-        "        } else {\n"
-        "            const std::vector<int> rank_devs(devs.begin(), devs.begin() + cfg_.tp);\n"
-        "            RAD_TRY(reg_->set_code_devices(rank_devs));\n"
-        "        }",
+        '        reg_->set_code_devices(std::vector<int>(devs.begin(), devs.begin() + (ptrdiff_t)n_ranks));',
+        '        if (cfg_.rank_devices.empty()) { /* BC_VTP14_N1_NATIVE_CODE_DEVICE */\n'
+        '            reg_->set_code_devices(std::vector<int>(devs.begin(), devs.begin() + (ptrdiff_t)n_ranks));\n'
+        '        } else {\n'
+        '            const std::vector<int> rank_devs(devs.begin(), devs.begin() + cfg_.tp);\n'
+        '            RAD_TRY(reg_->set_rank_code_devices(rank_devs));\n'
+        '        }',
         guard="BC_VTP14_N1_NATIVE_CODE_DEVICE",
+        max_span=6,
     ),
     _edit(
         "n1-engine-gate",

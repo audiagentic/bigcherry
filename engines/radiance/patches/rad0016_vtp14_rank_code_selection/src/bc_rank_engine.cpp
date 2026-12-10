@@ -10,7 +10,7 @@ namespace rad {
 
 /* The rank list belongs to this registry view and is set before the engine's first selection, so the masks selection reads
  * never change while rank threads select (rebuild_device_filter_ runs here, on the caller's thread). */
-int Registry::set_code_devices(const std::vector<int>& devices) {
+int Registry::set_rank_code_devices(const std::vector<int>& devices) {
     if (devices.empty() || devices.size() > 32) return RAD_E_INVAL;
     for (size_t i = 0; i < devices.size(); ++i) {
         if (devices[i] < 0) return RAD_E_INVAL;
@@ -19,6 +19,7 @@ int Registry::set_code_devices(const std::vector<int>& devices) {
     }
     code_device_ = devices[0];
     code_devices_ = devices;
+    rank_code_filter_ = true;
     /* As set_code_device: a shared registry keeps its own tuning rows for its card. */
     if (shared()) {
         own_tune_ = TuneCache{};
@@ -29,7 +30,7 @@ int Registry::set_code_devices(const std::vector<int>& devices) {
 }
 
 uint32_t Registry::rank_bits(int rank) const {
-    if (code_devices_.empty()) return 0;
+    if (!rank_code_filter_) return 0;
     const size_t n = code_devices_.size();
     const uint32_t all = n >= 32 ? ~0u : ((1u << n) - 1u);
     if (rank < 0) return all;
@@ -38,7 +39,7 @@ uint32_t Registry::rank_bits(int rank) const {
 }
 
 uint32_t Registry::row_rank_mask(const KernelRow& r) const {
-    if (code_devices_.empty() || !r.info || r.info->domain != RAD_DOMAIN_DEVICE) return ~0u;
+    if (!rank_code_filter_ || !r.info || r.info->domain != RAD_DOMAIN_DEVICE) return ~0u;
     auto it = set_->plugin_idx.find(r.plugin);
     if (it == set_->plugin_idx.end() || it->second >= plugin_rank_mask_.size()) return ~0u;
     return plugin_rank_mask_[it->second];
