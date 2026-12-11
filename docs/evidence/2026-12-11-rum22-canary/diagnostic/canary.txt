@@ -1,0 +1,6 @@
+[02:41:32Z] release <work-root>/installed-radiance/releases/bc-radiance-2090.3.1
+8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90  <dev-root>/tmp/bigcherry/rum22/uniform.hot-first
+[02:41:34Z] explain rc=0
+[02:42:36Z] start rc=1 (96 canary, 97 plan, 98 busy)
+[02:42:36Z] STOP: start refused, see first-failure.txt
+[02:42:36Z] stop rc=0
