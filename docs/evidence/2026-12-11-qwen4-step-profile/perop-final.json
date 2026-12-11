@@ -1,0 +1,26 @@
+{
+ "0. Not comparable with an unprofiled run:": {
+  "logits GEMM": 0.331,
+  "dense projections GEMM": 4.185,
+  "MoE expert GEMM (engine rank)": 6.123,
+  "hc kernels": 3.996,
+  "attention (+qkv/norm/rope/qsa)": 1.174,
+  "all-reduce + ar_gather_hc_write": 3.233,
+  "other (quant/prefetch/misc)": 2.118,
+  "GDN / linear attention": 1.537,
+  "MoE route/mailbox/router": 0.951,
+  "embedding": 0.068
+ },
+ "1. Not comparable with an unprofiled run:": {
+  "logits GEMM": 0.332,
+  "dense projections GEMM": 4.144,
+  "all-reduce + ar_gather_hc_write": 3.785,
+  "MoE expert GEMM (engine rank)": 5.706,
+  "hc kernels": 3.953,
+  "MoE route/mailbox/router": 0.972,
+  "attention (+qkv/norm/rope/qsa)": 1.161,
+  "other (quant/prefetch/misc)": 2.134,
+  "GDN / linear attention": 1.516,
+  "embedding": 0.054
+ }
+}
