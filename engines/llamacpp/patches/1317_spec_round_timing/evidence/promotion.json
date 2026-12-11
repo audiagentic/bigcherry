@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1317_spec_round_timing",
-  "pinned": "b11474",
-  "subject-digest": "61a359f164476c2e48b8247c4bfc7bbcefd4ec75347e095bb38102f0ff39cf66",
   "default-on": false,
   "models": [
     "Qwen3.8 Flash-Next UD-IQ4_XS"

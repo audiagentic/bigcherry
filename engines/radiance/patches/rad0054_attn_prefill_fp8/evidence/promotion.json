@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0054_attn_prefill_fp8",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "cfb38205baab573e64742a568d856e67bf5b4a33f6b943fefab05f9e1d9aad3b",
   "default-on": false,
   "models": [
     "Qwen3.8-27B MXFP4 on two R9700s at TP2, H256/GQA6/page16"

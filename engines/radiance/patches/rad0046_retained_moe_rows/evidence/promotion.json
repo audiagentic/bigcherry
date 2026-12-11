@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0046_retained_moe_rows",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "4658a926d59404a84d21bbafa1bd4a5d68963ef32d8a39332b8f9384cfee98d4",
   "default-on": false,
   "models": [
     "Qwen3.8-Next-Flash FP8/IQ4R, gfx1201 engine with gfx1100 and gfx1030 remote helpers"

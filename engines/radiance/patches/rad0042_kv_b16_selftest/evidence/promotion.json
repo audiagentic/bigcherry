@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "diagnostic",
   "patch-id": "rad0042_kv_b16_selftest",
-  "pinned": "v1.17.0",
-  "subject-digest": "09000942376b3e1b742bf448613e4d24f1afda88a5094d5b3815521cc789fc29",
   "default-on": false,
   "models": [],
   "checks": {

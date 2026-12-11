@@ -85,8 +85,7 @@ campaign evidence satisfies the full G3-G5 contract path.
 The gates model this tier through a **profile-evidence record**, `<patch package>/evidence/promotion.json`
 (`tools/bigcherry/patch/profile_evidence.py`), written by `patch-promote` from the evidence file:
 
-- it names the pin and the patch implementation it was taken for (the same subject digest the campaign records use);
-  both are provenance: a later pin or an edited patch leaves the record qualifying, with a note naming the change;
+- it carries no pin or patch digest: a later pin or an edited patch leaves the record qualifying;
 - it carries one line each for `mechanics`, `activation`, `identity` and `ab`, and at least one named model;
 - a patch whose runtime flag is on by default also needs a `no-regression` line and a second named model.
 

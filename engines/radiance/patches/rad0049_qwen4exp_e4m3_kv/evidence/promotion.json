@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0049_qwen4exp_e4m3_kv",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "fd904b06c35dd0d5d6d1253582428b879edd4d1e83fbe86e3b7cf6b65fcf90fe",
   "default-on": false,
   "models": [
     "Qwen3.8-Next-Flash HCBF16 on two RX 7900 XTX at TP2"

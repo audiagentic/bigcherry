@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0030_int8_pipelined_prefill",
-  "pinned": "v1.17.0",
-  "subject-digest": "aa98f5be17b4701a312dbf097b3478a3cd88d84df942b8d8a39471649a516375",
   "default-on": false,
   "models": [
     "Qwen3.8-27B w8a8 int8 (.rad), qwen27b-tp3-int8 (TP3 over two RX 7900 XTX and an R9700)",

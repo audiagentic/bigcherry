@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1359_prefill_pipeline",
-  "pinned": "b11474",
-  "subject-digest": "89900591c87064804e30256d0e86e1b102ae942068d3443e157ae86dfe85ba9c",
   "default-on": false,
   "models": [
     "Qwen3.8-Flash-Next UD-IQ4_XS (production profile: 2x RX 7900 XTX + R9700 tensor split, MTP drafter on the RX 6900 XT, ctx 245760, f16 KV, ub512)",

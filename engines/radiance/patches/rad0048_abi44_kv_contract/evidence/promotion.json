@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0048_abi44_kv_contract",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "905c5a788ca75986d3deb01ab5b0c21a067db982a5b8a17e2e4e2115b043fd58",
   "default-on": false,
   "models": [
     "Qwen3.8-27B W8A8 on TP3 (two RX 7900 XTX and an R9700)",

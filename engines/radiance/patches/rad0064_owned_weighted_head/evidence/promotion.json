@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0064_owned_weighted_head",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "4a248a956eb2b28a4a6fc9015a2df9134e1840b6e05b5bac4e17584ff8e7057f",
   "default-on": false,
   "models": [
     "Qwen3.8-27B IQR-V4 container with the three-rank vocabulary-weighted head (.rad), tensor parallel over two RX 7900 XTX and an R9700 (TP3)"

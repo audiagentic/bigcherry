@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0083_prefix_early_publish",
-  "pinned": "fe12b49a610b6b7f57f747a84369441a258fabe3",
-  "subject-digest": "4dc63d88915c24913f33ab15db6daf9a065ef6e878da9ee26cb95127e24948d0",
   "default-on": false,
   "models": [
     "Qwen3.8-27B IQ8R (.rad), qwen27b-tp3-long-q8: TP3 over two RX 7900 XTX and an R9700; the scheduler hook is model-independent."

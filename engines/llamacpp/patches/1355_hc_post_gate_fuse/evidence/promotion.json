@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1355_hc_post_gate_fuse",
-  "pinned": "b11474",
-  "subject-digest": "c3b6e1724f1aad15ab259c2867aa417deea5fe7d253f0b3be4c34c241f24da20",
   "default-on": true,
   "models": [
     "Qwen3.8-Flash-Next UD-IQ4_XS (production profile: 2x RX 7900 XTX + R9700 tensor split, MTP drafter on the RX 6900 XT, ctx 245760, f16 KV, ub512)",

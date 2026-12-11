@@ -11,7 +11,6 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from bigcherry.core import engines  # noqa: E402
-from bigcherry.patch import evidence as patch_evidence  # noqa: E402
 from bigcherry.patch import profile_evidence  # noqa: E402
 from bigcherry.release import patch_promote as pp  # noqa: E402
 
@@ -355,7 +354,6 @@ class PatchPromoteTests(unittest.TestCase):
                 )
         self.assertEqual(seen["state"], "untested")
         self.assertEqual(seen["record"].models, ("model-a",))
-        self.assertEqual(seen["record"].pinned, "b11474")
         self.assertFalse(seen["record"].default_on)
         self.assertFalse((self.root / "engines/llamacpp/patches/1348_demo/evidence").exists())
 
@@ -376,12 +374,10 @@ class PatchPromoteTests(unittest.TestCase):
                 pp.promote(self.root, "llamacpp", ("1348_demo",), "@" + str(thin))
         start.assert_not_called()
 
-    def test_profile_record_records_pin_and_implementation_and_survives_changes(self):
+    def test_profile_record_survives_changes(self):
         info = pp._load_patch(self.root, self.layout, "1348_demo")
         record = pp._profile_evidence(self.root, self.layout, info, self.evidence.read_text(encoding="utf-8"))
         profile_evidence.write(info.root, record)
-        recorded = patch_evidence.patch_validation_subject_digest(info.root / "patch.py")
-        self.assertEqual((record.pinned, record.subject_digest), ("b11474", recorded))
 
         def verify():
             return profile_evidence.verify(info.root, patch_id="1348_demo")
@@ -499,7 +495,6 @@ class PatchPromoteTests(unittest.TestCase):
         self.assertEqual(recipes["experiment"]["rad-demo"]["patches"], [])
         self.assertNotIn("validated-enhancements", recipes["patch-set"])
         record = pp._profile_evidence(self.root, layout, info, self.evidence.read_text(encoding="utf-8"))
-        self.assertEqual(record.pinned, "v1.9.0")
         llama = tomllib.loads((self.root / "config" / "recipes.toml").read_text(encoding="utf-8"))
         self.assertEqual(llama["patch-set"]["validated-enhancements"]["patches"], ["1000_base"])
 
