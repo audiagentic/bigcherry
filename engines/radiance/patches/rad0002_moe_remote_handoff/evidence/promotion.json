@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0002_moe_remote_handoff",
-  "pinned": "v1.14.0",
-  "subject-digest": "663b0856fbc4da97703a059711349be1c5c3cd0373211e701f6e8864f215c947",
   "default-on": false,
   "models": [
     "Qwen3.8-Flash-Next fp8-iq4r-moe (.rad), R9700 engine with RX 7900 XTX expert helpers."

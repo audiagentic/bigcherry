@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0106_moe_route_observer",
-  "pinned": "d6be929d0909c6ef37e20951bf8b53e0c6a8d6b4",
-  "subject-digest": "6b1d50f1ea7619897e071ae7babca34a39a76db580e2c46f3de4ba1726ac3a0d",
   "default-on": false,
   "models": [
     "Qwen4-35B-A3B IQ8R width-helper (2 x 7900 XTX engine, R9700 head helper, 5 of 40 layers owned)"

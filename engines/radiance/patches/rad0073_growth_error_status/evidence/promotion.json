@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0073_growth_error_status",
-  "pinned": "3b13fd32663ef52252a7f0be255523480aa22ffe",
-  "subject-digest": "1d05d4ec7425c5af41e95cb884709e39de8f83fc4460d8c31e3eb9f77f217301",
   "default-on": false,
   "models": [
     "Qwen3.8-Next-Flash FP8 IQ4R MoE (flashnext-4gpu: gfx1201 engine, gfx1100 pair head helper, gfx1030 tail helper)."

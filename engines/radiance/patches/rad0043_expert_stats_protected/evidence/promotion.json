@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "diagnostic",
   "patch-id": "rad0043_expert_stats_protected",
-  "pinned": "v1.17.0",
-  "subject-digest": "c1714eacf33a8e8032574bc05d5247a6dc37fa7f257462afc8d27c6cce5c13d1",
   "default-on": false,
   "models": [],
   "checks": {

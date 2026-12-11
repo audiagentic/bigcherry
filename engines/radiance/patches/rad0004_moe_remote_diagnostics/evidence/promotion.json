@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "diagnostic",
   "patch-id": "rad0004_moe_remote_diagnostics",
-  "pinned": "v1.17.0",
-  "subject-digest": "00b5c387dcd20c1a1ba6d8b8340c4664e2f999e4f7c9633e63e7aa6302f6607b",
   "default-on": false,
   "models": [],
   "checks": {

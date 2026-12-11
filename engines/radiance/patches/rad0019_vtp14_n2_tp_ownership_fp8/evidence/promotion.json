@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0019_vtp14_n2_tp_ownership_fp8",
-  "pinned": "v1.17.0",
-  "subject-digest": "1ad5cb38df513361f850a2071c9345b1363ed0b14b63d67d4e4f887330240e17",
   "default-on": false,
   "models": [
     "Qwen3.8-27B MXFP4 and w8a8 (.rad), tensor parallel over two RX 7900 XTX and an R9700 (TP3)"

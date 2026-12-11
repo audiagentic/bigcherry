@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0053_v4_kv_layouts",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "7ff58497249aef8d8c2f26c3a4c7b86d1871a0d2d27deaa9fdd4afd0f9d825ca",
   "default-on": false,
   "models": [
     "Qwen3.8-27B on two R9700s, H256/GQA6 with V4 and K6V4 cache"

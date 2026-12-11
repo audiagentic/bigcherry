@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0101_qwen4_whole_expert_split",
-  "pinned": "ac71a0538be072024d22ee0847165c34c3335b47",
-  "subject-digest": "2e005ec822534fb53e083a77291bd0623c148c139b64761af5415f43e4a318ab",
   "default-on": false,
   "models": [
     "Qwen4-35B-A3B IQ8R whole-helper (expert-split 128,128, two gfx1100 ranks TP2 exact, one gfx1201 head helper, p2p off), lane build of main with rad0101 and rad0102 composed."

@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1331_alloc_peak_live",
-  "pinned": "b11474",
-  "subject-digest": "b78e51924824aa528ebc8040f3a940ee53fccccd4c4c9cf09dee90a0fb730d1c",
   "default-on": false,
   "models": [
     "Qwen3.8 Flash-Next UD-IQ4_XS"

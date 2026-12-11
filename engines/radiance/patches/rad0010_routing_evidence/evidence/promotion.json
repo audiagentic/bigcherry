@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "diagnostic",
   "patch-id": "rad0010_routing_evidence",
-  "pinned": "v1.17.0",
-  "subject-digest": "080f96a5634dd363cc92956dad53c361c95265edeb6c02919b0728df85005fc9",
   "default-on": false,
   "models": [],
   "checks": {

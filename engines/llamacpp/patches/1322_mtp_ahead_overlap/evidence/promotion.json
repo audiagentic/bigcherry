@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1322_mtp_ahead_overlap",
-  "pinned": "b11474",
-  "subject-digest": "bb43d516571793c9a928cc8e491f1c18b45de18ed9a75980609c5ad1ca2a279f",
   "default-on": false,
   "models": [
     "Qwen3.8 Flash-Next UD-IQ4_XS"

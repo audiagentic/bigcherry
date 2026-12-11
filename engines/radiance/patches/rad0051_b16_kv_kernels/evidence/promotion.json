@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0051_b16_kv_kernels",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "719fd8b906fd794e7f3875124ed641abf7ed05a89149d51592983b1163074cf9",
   "default-on": false,
   "models": [
     "Qwen3.8-27B W8A8 on TP3 (two RX 7900 XTX and an R9700)",

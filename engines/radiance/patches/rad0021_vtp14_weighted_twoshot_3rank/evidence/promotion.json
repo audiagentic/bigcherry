@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0021_vtp14_weighted_twoshot_3rank",
-  "pinned": "v1.17.0",
-  "subject-digest": "ded6097adcd48433ab8f4571e00f4cb869d4f6654014ee6a68f13c34fae6115c",
   "default-on": false,
   "models": [
     "Qwen3.8-27B MXFP4 and w8a8 (.rad), TP3 over two RX 7900 XTX and an R9700"

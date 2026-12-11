@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0023_ar_timeline",
-  "pinned": "v1.17.0",
-  "subject-digest": "951a196775458de4838dc5c0ca64d4209e95e4a24461ea9b477dd372674892a1",
   "default-on": false,
   "models": [
     "Qwen3.8-27B MXFP4 (.rad), TP3 over two RX 7900 XTX and an R9700 (host-staged transport, no peer access)"

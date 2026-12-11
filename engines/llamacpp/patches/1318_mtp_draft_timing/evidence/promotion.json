@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1318_mtp_draft_timing",
-  "pinned": "b11474",
-  "subject-digest": "038e96e75986f4f664eec873ae4998a4881c76981aa59935da7719ecffc962da",
   "default-on": false,
   "models": [
     "Qwen3.8 Flash-Next UD-IQ4_XS"

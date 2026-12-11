@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0012_helper_kernel_config",
-  "pinned": "v1.17.0",
-  "subject-digest": "62259d79ffcb49911608110b32c31a428b825a8cf597b23f72f3907de7a3c01f",
   "default-on": false,
   "models": [
     "Qwen3.8-Flash-Next fp8-iq4r-moe (.rad), flashnext-4gpu (R9700 engine, two RX 7900 XTX and one RX 6900 XT helpers) and flashnext-2xtx"

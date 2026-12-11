@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0055_step_phase_trace",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "dc6326fa3802471605b3582a42d8343e8c1a7c8e6052a25c57d38612397f2bbd",
   "default-on": false,
   "models": [
     "Flash-Next (flashnext-r9700 layout, one R9700, gfx1201)"

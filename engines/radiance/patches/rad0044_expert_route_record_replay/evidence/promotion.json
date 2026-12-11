@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "diagnostic",
   "patch-id": "rad0044_expert_route_record_replay",
-  "pinned": "v2.9.0",
-  "subject-digest": "02cf822b87b026c359b3c403619d5d219ffb889b2efff29d157fdd0bc3526764",
   "default-on": false,
   "models": [],
   "checks": {

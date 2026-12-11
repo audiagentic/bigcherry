@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0036_prefill_governor",
-  "pinned": "v1.17.0",
-  "subject-digest": "88a0d3bfef92d08b2aee32aa10c04205e79c2759169adf9f41889aa85f7f4fa9",
   "default-on": false,
   "models": [
     "Qwen3.8-27B w8a8 int8 (.rad), qwen27b-tp3-int8 (TP3 over two RX 7900 XTX and an R9700)",
