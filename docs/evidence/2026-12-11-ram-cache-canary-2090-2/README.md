@@ -41,3 +41,28 @@ on_host 379), but the store holds 24 linear-state snapshot slots and the competi
 resume_tokens 0), so the resend recomputed (cached 0, 2,354 ms; reply identical). At 8K per session a hybrid session
 cannot be both pushed out of the pool and kept resumable: the slot count, not the host KV, is the limit. This is the
 expected shape from the RSC30 slot model, not a regression.
+
+## Overwrite probe on a small-pool variant (bc-radiance-2090.3.0, `small-pool/`)
+
+Lab variant of `qwen27b-2xtx` (two 7900 XTX): max-model-len 32,768, max-num-seqs 8 / 16 / 20 (the snapshot store holds
+max-num-seqs x 9 slots), prompts of 28,000 tokens, stock power. One prompt A, then 28,000-token competitors; pool 262,144 /
+248,288 / 221,872 tokens (it moves with max-num-seqs).
+
+| run | seqs (slots) | competitors | A at the resend | resend | promoted | stall.restores |
+|---|---|---|---|---|---|---|
+| 1 | 8 (72) | 16 | snapshots evicted (resume_tokens 0) | cached 0, 11.1 s, identical | +1,749 | +1 |
+| 2 | 16 (144) | 11 (1.35 x pool) | on_device 0, resume 27,968 | cached 27,968, 155 ms, identical | 0 | 0 |
+| 3 | 20 (180) | 14 (1.9 x pool) | on_device 0, resume 27,968 | cached 27,968, 140 ms, identical | 0 | 0 |
+
+Run 1 shows the host promotion path and its counters work: A's whole 1,754-entry host copy was promoted back to the card
+(`promoted` +1,749, `stall.restores` +1), but the 72-slot store had evicted every snapshot of A, so nothing could resume
+and the prompt was recomputed (cached 0, `restored_tokens` stays 0 because nothing of the restored range was reused). That
+is the RSC30 candidate defect again, observed: host KV copied back past the deepest surviving snapshot, then recomputed.
+Runs 2 and 3 have enough slots to keep A's snapshots, and the hit then costs 140 to 155 ms with no promotion even though
+the competitors' tokens exceed the pool 1.9 times: A's given-up VRAM blocks are still intact at the resend. So the hits in
+this evidence page are device hits; the counters read 0 because no host restore ran, not because they are dead.
+
+Not shown: a hit that restores from host and resumes (promoted and restored_tokens both moving). Producing it needs the
+competitors to overwrite A's blocks while its snapshots survive; with this model the snapshots of A (LRU) go before its
+blocks are overwritten. A per-request engine log line saying how a hit was taken (device blocks, host run, none) would
+settle each case without inference; it is not added here (it is a patch to the managed engine, a separate change).
