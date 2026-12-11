@@ -1,0 +1,43 @@
+{
+ "pool_tokens": 262144,
+ "start": {
+  "to_host": 1,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0,
+  "verify_failed": 0
+ },
+ "first": {
+  "cached": 0,
+  "ttft_ms": 10824.173307,
+  "reply_sha": "d4c6812e8935a812bb199b833464a888568e585877fc3d1a3702a9018449f571"
+ },
+ "pushed": 16,
+ "precondition_row": null,
+ "resend": {
+  "cached": 0,
+  "ttft_ms": 11104.243102,
+  "identical": true
+ },
+ "before_resend": {
+  "to_host": 24579,
+  "promoted": 0,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0,
+  "verify_failed": 0
+ },
+ "after_resend": {
+  "to_host": 24579,
+  "promoted": 1749,
+  "restored_tokens": 0,
+  "failures": 0,
+  "host_drops": 0,
+  "verify_checked": 0,
+  "verify_failed": 0
+ },
+ "restores_delta": 1
+}
