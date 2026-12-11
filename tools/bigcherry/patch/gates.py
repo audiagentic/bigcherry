@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from ..campaign import resolution as campaign_resolution
-from ..core import config as recipes_config
 from ..core import engines, paths
 from . import catalog as patch_catalog
 from . import docs as patch_docs
@@ -370,25 +369,7 @@ def evaluate_repository_lint_gates(
             if scoped_result.result.status is GateStatus.BLOCKED:
                 problems.extend(scoped_result.result.detail)
 
-    if engines.load(paths.REPO_ROOT, engine).promotion_source_states == "enforced":
-        # PRQ05: one source-class/state authority, including inherited patch sets.
-        recipes = recipes_config.load(engines.load(paths.REPO_ROOT, engine).recipes_path(paths.REPO_ROOT))
-        records = {}
-        for descriptor in registry.descriptors:
-            if descriptor.state != "diagnostic":
-                continue
-            try:
-                record = profile_evidence.load(registry.root / descriptor.package_root)
-            except (OSError, ValueError) as exc:
-                problems.append(f"{descriptor.patch_id}: invalid diagnostic promotion record: {exc}")
-                continue
-            if record is not None:
-                records[descriptor.patch_id] = record
-        problems.extend(source_policy.source_state_problems(
-            recipes,
-            {descriptor.patch_id: descriptor.state for descriptor in registry.descriptors},
-            diagnostic_records=records,
-        ))
+    problems.extend(source_policy.repository_source_problems(engine, registry))
     return LintGateReport(
         tuple(results), tuple(problems), grandfathered, tuple(anchor_warnings)
     )

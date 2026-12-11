@@ -2051,7 +2051,7 @@ def _run_phases(
     platform_name: str | None,
     build_name: str | None,
 ) -> PinBumpResult:
-    from ..patch import catalog as patch_catalog
+    from ..patch import catalog as patch_catalog, source_policy
     from ..source import audit as source_audit
 
     context = ProjectContext.resolve(engine=engine)
@@ -2192,6 +2192,7 @@ def _run_phases(
 
         if state.next_phase == "patch-lint":
             problems = patch_catalog.cross_check(engine, allow_legacy_grandfather=True)
+            problems.extend(source_policy.repository_source_problems(engine))
             if problems:
                 raise PinBumpStop(
                     "patch-lint",
@@ -2212,13 +2213,13 @@ def _run_phases(
                 selector_kind=selector_kind,
                 selector_name=selector_name,
             )
-            all_report = patch_rebase.run_rebase_check(engine, vendor_root, all_patches=True)
             recipe_report = patch_rebase.run_rebase_check(
                 engine,
                 vendor_root,
                 source_name=selector_name,
             )
             stop_on_recipe_failures(phase="coverage", recipe_report=recipe_report)
+            all_report = patch_rebase.run_rebase_check(engine, vendor_root, all_patches=True)
             catalog_states = {
                 patch_id: entry.state
                 for patch_id, entry in patch_catalog.load_catalog(engine).items()
