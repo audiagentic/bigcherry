@@ -1342,6 +1342,120 @@ def _entry(patch_id, status, *, failed=()):
     }
 
 
+class PinBumpProductionLintTests(unittest.TestCase):
+    def test_diagnostic_kind_failure_blocks_before_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state = pin_bump.PinBumpState(
+                schema_version=3, run_id="lint", from_ref="old",
+                from_sha="a" * 40, to_ref="new", to_sha="b" * 40,
+                transition_commit="c" * 40, tree_name="local", tree_path=str(root),
+                completed_phases=["preflight", "declare", "pull", "drift", "audit"],
+                next_phase="patch-lint",
+            )
+            problem = "source radiance (production): rad0023_ar_timeline kind diagnostic not allowed"
+            with (
+                patch.object(pin_bump, "acquire_maintenance_lock", return_value=nullcontext()),
+                patch("bigcherry.patch.catalog.cross_check", return_value=[]) as catalog,
+                patch("bigcherry.patch.source_policy.repository_source_problems",
+                      return_value=(problem,)) as source_gate,
+                patch.object(pin_bump.patch_rebase, "run_rebase_check") as probe,
+            ):
+                with self.assertRaises(pin_bump.PinBumpStop) as stopped:
+                    pin_bump._run_phases(
+                        state=state, engine="radiance", target_ref="new",
+                        selector_kind="source", selector_name="radiance",
+                        repo_root=root, vendor_root=root, dispositions_dir=root,
+                        report_dir=root, cpu_smoke_build=None, skip_cpu_smoke=True,
+                        accept=False, platform_name=None, build_name=None,
+                    )
+            self.assertEqual((stopped.exception.phase, stopped.exception.code),
+                             ("patch-lint", "PATCH_LINT_FAILED"))
+            self.assertEqual(stopped.exception.evidence["problems"], [problem])
+            catalog.assert_called_once_with("radiance", allow_legacy_grandfather=True)
+            source_gate.assert_called_once_with("radiance")
+            probe.assert_not_called()
+
+
+class CoverageProbeOrderTests(unittest.TestCase):
+    def _exercise(self, selected_status):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report_dir = root / "report"
+            report_dir.mkdir()
+            dispositions = root / "dispositions"
+            dispositions.mkdir()
+            state = pin_bump.PinBumpState(
+                schema_version=3, run_id="probe", from_ref="old",
+                from_sha="a" * 40, to_ref="new", to_sha="b" * 40,
+                transition_commit="c" * 40, tree_name="local", tree_path=str(root),
+                completed_phases=["preflight", "declare", "pull", "drift", "audit", "patch-lint"],
+                next_phase="coverage", selector_kind="source",
+                selector_name="bigcherry", selector_patch_ids=("0300_x",),
+            )
+            selected = {"patches": [_entry(
+                "0300_x", selected_status,
+                failed=("anchor",) if selected_status != "CLEAN" else (),
+            )]}
+            all_report = {"patches": [
+                _entry("0300_x", "CLEAN"),
+                _entry("0400_y", "FAILED_NEEDS_RECONCILIATION", failed=("advisory",)),
+            ]}
+            calls = []
+
+            def probe(*args, **kwargs):
+                calls.append("focal" if kwargs.get("focal_overlay_patch_id") else ("all" if kwargs.get("all_patches") else "selected"))
+                return all_report if kwargs.get("all_patches") else selected
+
+            with (
+                patch.object(pin_bump, "acquire_maintenance_lock", return_value=nullcontext()),
+                patch.object(pin_bump, "_require_selector_membership_unchanged"),
+                patch.object(pin_bump.patch_rebase, "run_rebase_check", side_effect=probe),
+                patch("bigcherry.patch.catalog.load_catalog", return_value={
+                    "0300_x": SimpleNamespace(state="validated"),
+                    "0400_y": SimpleNamespace(state="untested"),
+                }),
+                patch.object(pin_bump, "run_patch_tests", return_value=[]),
+                patch.object(pin_bump.patch_rebase, "apply_known_good",
+                             side_effect=pin_bump.PinBumpStop("apply", "TEST_DONE", "stop after coverage")),
+            ):
+                with self.assertRaises(pin_bump.PinBumpStop) as stopped:
+                    pin_bump._run_phases(
+                        state=state, engine="llamacpp", target_ref="new",
+                        selector_kind="source", selector_name="bigcherry",
+                        repo_root=root, vendor_root=root,
+                        dispositions_dir=dispositions, report_dir=report_dir,
+                        cpu_smoke_build=None, skip_cpu_smoke=True, accept=False,
+                        platform_name=None, build_name=None,
+                    )
+            artifacts = {
+                name: json.loads((report_dir / name).read_text())
+                for name in ("coverage.json", "patch-failures.json", "rebase-recipe.json")
+                if (report_dir / name).exists()
+            }
+            return calls, stopped.exception, state, artifacts
+
+    def test_selected_failure_skips_all_patches_probe_and_retains_failure_evidence(self):
+        calls, stopped, state, artifacts = self._exercise("FAILED_NEEDS_RECONCILIATION")
+        self.assertEqual(calls, ["selected"])
+        self.assertEqual((stopped.phase, stopped.code), ("coverage", "RECIPE_PATCHES_FAILED"))
+        self.assertEqual(stopped.evidence["patch_failures"][0]["failed_edits"][0]["edit_id"], "anchor")
+        self.assertEqual(state.next_phase, "coverage")
+        self.assertEqual(artifacts, {})
+
+    def test_selected_success_runs_all_probe_and_preserves_advisory_artifacts(self):
+        calls, stopped, state, artifacts = self._exercise("CLEAN")
+        self.assertEqual(calls, ["selected", "all", "focal"])
+        self.assertEqual(stopped.code, "TEST_DONE")
+        self.assertEqual(state.next_phase, "apply")
+        self.assertTrue(state.coverage_report_sha256)
+        self.assertEqual(artifacts["coverage.json"]["outstanding"][0]["patch_id"], "0400_y")
+        self.assertEqual(artifacts["coverage.json"]["outstanding"][0]["probe"], "all-patches")
+        self.assertEqual(artifacts["patch-failures.json"]["patches"],
+                         artifacts["coverage.json"]["outstanding"])
+        self.assertEqual(artifacts["rebase-recipe.json"]["patches"][0]["patch_id"], "0300_x")
+
+
 class RecipeFailureStopTests(unittest.TestCase):
     def test_clean_recipe_does_not_stop(self):
         pin_bump.stop_on_recipe_failures(

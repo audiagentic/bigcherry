@@ -118,6 +118,22 @@ class PatchLintCliTests(unittest.TestCase):
         legacy_packages.assert_not_called()
         legacy_performance.assert_not_called()
 
+    def test_production_diagnostic_kind_is_a_cli_error(self) -> None:
+        problem = "source radiance (production): rad0023_ar_timeline kind diagnostic not allowed"
+        report = gates.LintGateReport(results=(), problems=(problem,), grandfathered=())
+        with (
+            mock.patch("bigcherry.cli.patch.patch_catalog.cross_check", return_value=[]),
+            mock.patch(
+                "bigcherry.cli.patch.patch_gates.evaluate_repository_lint_gates",
+                side_effect=lambda engine: report if engine == "radiance" else _EMPTY,
+            ),
+        ):
+            output = StringIO()
+            with redirect_stdout(output):
+                code = cmd_patch_lint(self._args(json_output=True))
+        self.assertEqual(code, 1)
+        self.assertIn("radiance: " + problem, json.loads(output.getvalue())["problems"])
+
     def test_human_failure_preserves_problem_order_and_grandfather_text(self) -> None:
         report = gates.LintGateReport(
             results=(),

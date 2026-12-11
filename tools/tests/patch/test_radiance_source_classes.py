@@ -32,7 +32,10 @@ def _data():
 
 
 def _problems(recipes, states, records):
-    return source_policy.source_state_problems(recipes, states, diagnostic_records=records)
+    kinds = {d.patch_id: d.kind for d in registry.load_registry("radiance", _PATCHES).descriptors}
+    return source_policy.source_state_problems(
+        recipes, states, diagnostic_records=records, kinds=kinds,
+    )
 
 
 class RadianceSourceClassesTests(unittest.TestCase):
@@ -92,6 +95,25 @@ class RadianceSourceClassesTests(unittest.TestCase):
                     "source radiance (production)" in error and "rad0004" in error
                     for error in errors
                 ), errors)
+
+    def test_production_rejects_validated_diagnostic_kind(self):
+        _, recipes, patches, states, records = _data()
+        for patch_id in ("rad0023_ar_timeline", "rad0004_moe_remote_diagnostics"):
+            with self.subTest(patch_id=patch_id):
+                broken = copy.deepcopy(recipes)
+                core = broken.patch_sets["serving-core"]
+                broken.patch_sets["serving-core"] = replace(
+                    core, patches=(*core.patches, patch_id),
+                )
+                self.assertEqual(patches.get(patch_id).kind, "diagnostic")
+                errors = _problems(broken, {**states, patch_id: "validated"}, records)
+                self.assertTrue(any(
+                    "source radiance (production)" in error
+                    and patch_id in error and "kind diagnostic" in error
+                    for error in errors
+                ), errors)
+        self.assertEqual(patches.get("rad0002_moe_remote_handoff").kind, "enhancement")
+        self.assertEqual(_problems(recipes, states, records), ())
 
     def test_diagnostic_source_rejects_untested_and_requires_own_activation(self):
         _, recipes, _, states, records = _data()
