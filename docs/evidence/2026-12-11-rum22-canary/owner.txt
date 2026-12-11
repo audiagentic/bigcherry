@@ -1,0 +1,12 @@
+bc-serve: wrote <dev-root>/tmp/bigcherry/rum22/canary-20261211T023845Z/work/power-profiles.yaml (profiles stock and default, which extends it: nothing is written to the cards)
+bc-serve: power profile default -> stock; no settings: nothing is written to the cards
+bc-serve: no stored plan reused (no stored entry); measuring
+r3_moe_worker: owning the smallest keys of <dev-root>/tmp/bigcherry/rum22/uniform.hot-first first (max-count form: the hottest experts first)
+r3_moe_worker: tail placement: helper 0 of 2 owns 3331 of 15360 ranked experts, 28.30 GiB of its 28.31 GiB
+r3_moe_worker: owning the smallest keys of <dev-root>/tmp/bigcherry/rum22/uniform.hot-first first (max-count form: the hottest experts first)
+r3_moe_worker: tail placement: helper 1 of 2 owns 1580 of 15360 ranked experts, 13.43 GiB of its 13.43 GiB
+r3_moe_worker: owning the smallest keys of <dev-root>/tmp/bigcherry/rum22/uniform.hot-first first (max-count form: the hottest experts first)
+r3_moe_worker: tail placement: helper 0 of 2 owns 3331 of 15360 ranked experts, 28.30 GiB of its 28.31 GiB
+r3_moe_worker: owning the smallest keys of <dev-root>/tmp/bigcherry/rum22/uniform.hot-first first (max-count form: the hottest experts first)
+r3_moe_worker: tail placement: helper 1 of 2 owns 1580 of 15360 ranked experts, 13.43 GiB of its 13.43 GiB
+bc-serve: callback failed: session.plan: injected callable threw: helper1: measuring helper exited before the whole set was ready; log <dev-root>/tmp/bigcherry/rum22/canary-20261211T023845Z/run/helper1-measuring-20261211T023850Z-2662405.log

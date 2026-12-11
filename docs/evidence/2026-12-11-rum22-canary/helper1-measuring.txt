@@ -1,0 +1,19 @@
+r3_moe_worker: role helper1, segment /r3-serve-64c8410e-27df-4bf5-8d73-6b2fb50e55e2
+r3_moe_worker: R3_MOE_FP16 on - f16 WMMA MoE GEMM
+r3_moe_worker: R3_MOE_AHALF on - activation tile widened to half at staging
+r3_moe_worker: R3_MOE_WORKER_VECIO on - 16-byte lane I/O
+r3_moe_worker: R3_MOE_WORKER_LANE_QUANT on - gated quantise bounded by the route count
+r3_moe_worker: R3_MOE_WORKER_SPARSE_ACT on - sparse large-lane activation copy
+r3_moe_worker: R3_MOE_WORKER_FUSEROUTE on - fused small-lane front end
+r3_moe_worker: large-lane requests up to 32 rows take the GEMV
+r3_moe_worker: R3_MOE_WORKER_MOE_DOWN_TILE=1 applied
+I device: AQL backend, 1 device(s) [0:gfx1030]
+I arena: 1.18 MiB device + 192 B scratch = 1.19 MiB, charged to the VRAM budget before it was split
+I device: the kernel driver offers no SVM API, so a pinned host range is one allocation of the host pool rather than locked in pieces of 1.00 GiB
+I arena: 1.18 MiB device + 192 B scratch = 1.19 MiB, charged to the VRAM budget before it was split
+I arena: 604.28 MiB device + 144.00 KiB scratch = 604.43 MiB, charged to the VRAM budget before it was split
+I arena: 604.28 MiB device + 144.00 KiB scratch = 604.43 MiB, charged to the VRAM budget before it was split
+r3_moe_worker: owning the smallest keys of <dev-root>/tmp/bigcherry/rum22/uniform.hot-first first (max-count form: the hottest experts first)
+r3_moe_worker: tail placement: helper 1 of 2 owns 1580 of 15360 ranked experts, 13.43 GiB of its 13.43 GiB
+r3_moe_worker: insufficient free VRAM for unchanged expert selection: shortfall 427320960 bytes, required 17401669248 (arena 14415667200 + lanes 2975858688 + pointer banks 988800 + slot map 30720 + incoming 9123840), free before lanes 16974348288, free now 13998489600, future need 14425810560
+r3_moe_worker: failed to prepare expert arena/pool for 1580 selected experts

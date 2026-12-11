@@ -10,7 +10,7 @@ bc-serve start: the session failed:
   callback failed: session.plan: injected callable threw: helper1: measuring helper exited before the whole set was ready
 ```
 
-The helper's own log (`helper1-measuring.log`, the 6900 XT, gfx1030 tail helper):
+The helper's own log (`helper1-measuring.txt`, the 6900 XT, gfx1030 tail helper):
 
 ```
 r3_moe_worker: tail placement: helper 1 of 2 owns 1580 of 15360 ranked experts, 13.43 GiB of its 13.43 GiB
@@ -28,7 +28,7 @@ r3_moe_worker: failed to prepare expert arena/pool for 1580 selected experts
 - `memory.helper_budgets_mib` is a derived value in the schema; whether `--set` can lower the tail helper's budget
   is untested. One retry with a lower tail budget (about 13000 MiB) would move the refusal to the next stage.
 
-Files: `canary.sh`, `dsB.yaml` (the config), `canary.log`, `owner.log`, `helper1-measuring.log`. Paths are placeholders.
+Files: `canary.sh`, `dsB.yaml` (the config), `canary.txt`, `owner.txt`, `helper1-measuring.txt`. Paths are placeholders.
 
 ## Diagnostic retry (explicit tail budget, not config)
 
