@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.69.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.68.1...bc-platform-2.69.0) (2026-12-11)
+
+
+### New and changed
+
+* **radiance:** build native libr2d for gfx1030 (RUM32 D2-1) ([#2698](https://github.com/audiagentic/bigcherry/issues/2698)) ([c07bc36](https://github.com/audiagentic/bigcherry/commit/c07bc3615538aba12b8c6a4325e4aaf4efb6d3c9))
+* **radiance:** serve DeepSeek rows on gfx1100 through libr3d-bc ([#2693](https://github.com/audiagentic/bigcherry/issues/2693)) ([ad4530b](https://github.com/audiagentic/bigcherry/commit/ad4530b0deace84d38688907ea68abfedd926e20))
+
 ## [2.68.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.68.0...bc-platform-2.68.1) (2026-12-11)
 
 
