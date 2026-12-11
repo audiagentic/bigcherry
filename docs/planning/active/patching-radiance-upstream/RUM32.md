@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for gfx11, libr4d for gfx12) and put BigCherry's faster or missing kernels in our own library listed ahead of them in --kernels. To change a kernel, include the upstream code and override, or write our own optimised kernel; do not patch or rewrite the native libraries. Upstream rows serve everything we do not beat. Today: libr3 rebuilds libr4d units for gfx11 with text rewrites and libr3d is not used; rad0046, rad0049 and rad0051-54 add rows into libr4d; libbcgfx12 is listed by no config.
+Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for gfx11, libr4d for gfx12) and put BigCherry's faster or missing kernels in our own library listed ahead of them in --kernels. To change a kernel, include the upstream code and override, or write our own optimised kernel; do not patch or rewrite the native libraries. Upstream rows serve everything we do not beat. Historical baseline (2026-12-06): libr3 rebuilds libr4d units for gfx11 with text rewrites and libr3d is not used; rad0046, rad0049 and rad0051-54 add rows into libr4d; libbcgfx12 is listed by no config.
 
 ## Steps
 
@@ -28,13 +28,80 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 - [ ] 6. rad0054 FP8 prefill products as qualified owned rows.
 - [ ] 7. rad0049 page-4 attention as qualified owned rows and callbacks.
 - [ ] 8. rad0051/52/53 packed KV after symbol reuse and physical-layout check.
-- [ ] 9. Helper ordered-library load merged (#2299), W4 selection merged (#2285): add -bc names to archs.yaml, migrate IQ8R/IQ2 name lookups and remove private exports.
-- [ ] 10. libr2d-bc row built (#2283): list ahead of libr2 in gfx1030 helper, card parity/selection then retirement of redundant rewrites.
-- [ ] 11. Remove active libr3/libr2 .rw trees, renamed registries and consumers once each native or -bc row wins; no aliases or shims; use the naming rule.
+- [ ] 9. Ordered load (#2299) and W4 selection (#2285) merged; D2-2 below removes remaining IQ8R/IQ2 exact-name/last-library lookups, generic filename synthesis and private exports before changing library lists.
+- [ ] 10. RDNA2 native handoff D2-0 through D2-4 below: ship native libr2d, remove private helper lookup, move missing/winning rows to libr2d-bc, qualify and delete libr2 and libr2_generic.
+- [x] 11a. Old libr3 component and live migration checks removed (#2490, #2500).
+- [ ] 11b. Contract inherited libr3d-bc rows and its seven .rw files against pristine libr3d, family by family; no aliases or old libraries. RDNA2 retirement is step 10.
 
 ## Detailed Solution & Technical Design
 
 
+
+### Current pin reconciliation (2026-12-11; main 443ce8ad9; Radiance 2.9.0, ABI 50)
+
+RCS29 S14 (#2490, 9cccc5003) removed libr3; #2500 (a24051c63) removed live comparison and migration checks. The S14 receipt in docs/evidence/2026-12-09-rcs29-s14-removal/README.md accounts for 591 rows (129 moved, 462 dropped), 546 byte-equal cases and eight logits cases within tolerance. Serving gate used greedy equality, not KL. Do not resurrect libr3; use saved fixtures/current same-pin controls/native references.
+
+| Architecture | Current provider | Residual |
+|---|---|---|
+| gfx1030 | libr2.so + libr2_generic.so, helper only | native libr2d exists at v2.8/v2.9; libr2d-bc built but not selected |
+| gfx1100 | libr3d-bc + libgeneric_gfx11; stock libr3d built separately | no shipped config or helper selects native libr3d; seven .rw files remain in libr3d-bc |
+| gfx1201 | native libr4d, libbciqr where configured | libr4d-bc built but not selected by helper; qualify remaining overrides |
+
+Goal: native primary plus narrowly eligible owned override, not a rename of a full derived library. libbciqr and libr3moe are active separate providers, not the removed libr3; their consolidation is not a prerequisite to RDNA2 retirement.
+
+### RDNA2 D2-0: freeze baseline and row disposition (card-free inventory, leased baseline)
+
+Inspect components/libr2/{CMakeLists.txt,units.txt,r2_registry.cpp,component.toml,r2_w4_rows*,r2_i8_tile*,r3_mma16.h,rewrites.txt,native/}. Six libr4d units are built: r4d_moe, r4d_fused_quant, r4d_quant_act_fp8, r4d_ds41_ggml, r4d_ggml_wmma, r4d_model_bf16. Two .rw files (moe, ds41_ggml) and instruction rewrites; CMake renames registry exports to r4d_up_*, then r2_registry.cpp filters/augments. Unit names are not proof of coverage. Capture built registry, selected AND issued rows, per admitted w4nl64/iq8r/iq2_xxs format, small/prequeued and large lanes. Inventory op, geometry/M bands, domain, row/library, priority, code/scale dtype, rotation/group, layout/relayout bytes and alignment, scratch, launch chain and refusals. Classify each old row: native equivalent, necessary owned, or unreachable/drop. Record baseline receipts before deletion; follow RCS29 S14 disposition approach, not a permanent dual-reader.
+
+### D2-1: ship native libr2d and correct generic (card-free)
+
+Upstream libr2d/CMakeLists.txt filters ^gfx103 and ^gfx10-3; r2d_rows.cpp exports rad_plugin_uses_generic()=1. Stock engine build targets gfx12; mirror components/libr3d/CMakeLists.txt with minimal standalone native component for gfx1030 (or choose existing multi-target build if cheaper). Register output, pin/ABI coupling, CI stage, release membership, configure/build identity and composition checks. Upstream libgeneric/CMakeLists.txt targets all RAD_GPU_TARGETS: prefer one native libgeneric build covering gfx1030 as well as gfx1201 if compatible; otherwise uniquely named architecture-specific native generic component. Never overwrite gfx1201 libgeneric.so with single-target binary. Inspect code objects/admission, no copy of upstream source. Build-only slice, no serving selection change.
+
+### D2-2: remove helper last-library coupling (shared with gfx1100/1201)
+
+moe_remote_gpu.h:1631-1805: plugin_paths() supports ordered libraries but plugin_path() returns last; load_native_plugins() synthesizes a generic filename (libr4d, libr3d-bc exceptions, otherwise *_generic). load_plugin() dlopens last separately, ABI/layout checks, substring build_target check, scans moe_gemm_ggml there, calls private r4d_moe_gemm_pin_prefill and r4d_moe_gemm_pin_down_tile (latter mandatory even at default). IQ2 layout/relayout (~1923/2018) use cached moe_ggml_. Native libr2d lacks quantised expert rows and private exports; simply changing archs.yaml fails.
+
+Use existing Registry selection path, public ABI/options and upstream generic marker/discovery (or explicit manifest-validated generic output). Match architecture family, including gfx10-3-generic, not substring. Resolve IQ2 callbacks from the selected compatible provider; hold lifetime from layout/materialisation through issue. Migrate pins to supported typed options or delete proven dead controls; nondefault unsupported requests fail at admission, providers without tuning need no private exports. Inspect option application order and open/close/error paths before removing duplicate dlopen. No private lookup fallback or second executor.
+
+D2-2 tests: ordered mock providers, correct generic, ABI/layout/arch refusal, missing rows, nondefault unsupported options, same callback and launch provider, and cleanup on partial load failure. Preserve all three arch paths. See core/plugin/loader.cpp (generic marker, target_covers, hierarchy), rad_abi.h, helper_settings_test.cpp. Do not broaden supported formats just to get startup to pass.
+
+Additional helper blockers: set_weight_format() (moe_remote_gpu.h:310-334) selects IQ8R by exact row name moe_gemm_i8a8 and last matching entry, bypassing library order; migrate to actual geometry selection and callback identity, preserving group128 and native_helper_executor. W4 select_w4_rows() (~1708-1729) currently loads without generic and requires GU and down resolve to the same row at protocol capacity; changing to native gather requires loading the generic provider before selection and preserving this contract or explicitly splitting row/callback ownership with tests. IQ2/IQ8R use native_helper_executor, W4 uses private lane GEMV as well as plugin rows; do not conflate lane kernels with plugin rows. Preserve registry's missing/duplicate/stub INT8 refusal and concurrency/chain/collective semantics using explicit owned descriptors, not r4d_up_* forwarding.
+
+### D2-3: implement only missing or winning RDNA2 rows
+
+Upstream libr2d/r2d_rows.cpp explicitly excludes moe_gemm_q/parts stacking from BF16 moe_gemm. Native BF16 expert GEMM, gather/scatter/router, dense i8a8h group128/256, INT8 Hadamard, attention/GDN exist; dense INT8 is NOT an IQ8R expert replacement. No native W4/IQ2 quantised expert or had_quant_act_fp8 equivalent identified. Specific dispositions to prove:
+- W4NL64: preserve grouped moe_gemm_w4a8 and measured moe_gemm_w4a8_rows (r2_w4_rows.hip, contract.cpp/tests). Optimised row wraps grouped schema/layout/relayout/scratch and delegates unsupported parts/split/pitch. Move both as needed, no delegate to libr2, no recursion; compare stored bytes. Evidence docs/evidence/2026-12-06-rum26-w4-anchor.
+
+- IQ8R: r2_i8_tile.h and moe rewrite implement signed dot4/lane exchange. Prove current admission/issued selection (README calls this unqualified), exact i32, group128 BF16 scales, fwht128, parts and routing. Keep tile oracle if retained. R2_EXPERIMENTAL_I8=OFF fails config; R2_I8_TILE_REUSE_B experimental: audit callers/receipts before choosing measured form or deleting knobs.
+- IQ2_XXS: identify actual moe_gemm_ggml layout/relayout and r4d_ds41_ggml/r4d_ggml_wmma issued forms, including lane GEMV. Keep only necessary owned kernels; no implicit BF16 replacement.
+- Activation: qualify shared had_quant_act_fp8 in libr2d-bc and gated/ordinary FP8/INT8 separately. Match actual expert schemas, rounding/layout; use RUM46 numeric oracle. libr2d-bc/CMakeLists.txt includes ../libr2 for r3_mma16.h: move needed tile to true owner or remove unused include before deleting libr2.
+- Generic: qualify native gather and libgeneric geometry/numerics incl. clamping; remove libr2_generic only when covered.
+
+Use rad_add_plugin with explicit schemas/launch callbacks; include upstream body unchanged when contract sufficient, otherwise minimal owned kernel with provenance and declared coupling. No wholesale copies or build-tree rewrites. Precise eligibility, no magic crossover constants or broad override hiding faster native rows.
+
+### D2-4: qualify new list then delete old component
+
+Rehearse scratch release home with only libr2d-bc.so, libr2d.so and chosen generic provider. Final archs.yaml list [libr2d-bc.so, libr2d.so] if generic is discovered; otherwise explicitly name actual generic output. Retain helper-only role and current admitted formats. Compare same-pin baseline: selected AND issued rows, relayout bytes/alignment/scratch, independent libref/CPU numerical oracle; W4 parts, IQ8R group128, IQ2, changed routes, repeated/empty experts, M=1/2/4/8/16/32/64/128/129 and real GU/down widths; small/large lane, generation, MTP, mixed-helper ownership, no-route-first-token. Existing helper-ab/helper-kld and RUM19/RUM36 whole-expert gates where applicable. ABBA warm/cold and model decode/prefill/TTFT with identical clocks, inputs, model, settings, context; compare greedy output and KL. No skipped cases, no invented throughput threshold; existing gate and control repeatability. If required row fails keep migration open, fix it rather than land compatibility path.
+
+After qualification migrate all active consumers in deletion PR: engine.toml components/repo-inputs, radiance-build.yml/pr-ci, composition/bump/ownership/coupling, archs.yaml, experiments/radiance/RUM22-deepseek, helper_settings_test.cpp, tools/tests/campaign/test_radiance_layout.py, tools/tests/core/test_component_coupling.py, tools/tests/release/test_libr4d_bc_rows.py, tools/lab/radiance/kernel_catalog.py and remaining exact-name hits. Remove components/libr2 including registry and two .rw files, rewrites.txt and obsolete tests (move useful contracts). Remove libr2.so and libr2_generic.so outputs. No aliases, shims, old registry or loader path. Search exact names excluding historical evidence/changelog/archive; fresh release membership, old names fail admission. Patch packages are never deleted: archive unchanged with ARCHIVE.md entry and remove all composition references. Do not retire rad0046 just because quantiser moves; audit its remaining weight/rotation/alignment consumers on every arch.
+
+### RDNA3 contraction after libr3 removal (independent D3 slices)
+
+Remaining libr3d-bc/native rewrites: r4d_attn_paged_h256_gqa6.hip, r4d_gemm_8a8_prefill.h, r4d_gemm_i8a8.hip, three r4d_gemm_mxfp4a8 (decode/gemv/tiled), r4d_moe.hip. Component still compiles many upstream libr4d units; this is the real exposure, not a live libr3.
+
+D3 cleanup: production libr3 removal is complete but exact-name lab references remain: tools/lab/radiance/iq6r_v4_convert_experimental.py:73 fingerprints libr3.so; native-mixed-ar/run_mixed_ar.py:38 loads libr3.so, mixed_ar_test.cpp usage and README are stale. Audit actual callers; migrate to the current provider if still relevant or delete the obsolete tool, never add old-name fallback. kernel_catalog.py OURS also names libr3; remove it and migrate docs/metadata, retaining historical evidence and intentionally synthetic tests only.
+
+D3-0: Build current native-vs-owned coverage matrix from shipped graphs/actual per-rank selections; inspect dense_gdn_rows.cpp, fused_quant_rows.cpp, quant_vit_rows.cpp, hc_rows.cpp, i8a8_rows.cpp, moe_*_rows.cpp, collectives_rows.cpp, attn_*_rows.cpp, kv_store_rows.cpp and wfmt_rows.cpp. Match ABI, output, layout/scratch, chain and timing in every selected band. Keep missing quantised MoE, proven specialisations and mixed-card collectives until qualified. No blanket libr3d-first: 2026-12-07 slice 1 showed generic band displacement, Qwen4 KL and Flash-Next regressions. Narrow owned eligibility or remove redundant row; use RUM34 upstream selection if ordering cannot express winner without hand-set cutoffs.
+
+D3-1: start HC and narrow GEMM equivalence. docs/evidence/2026-12-11-qwen4-kbench-rows: ours/stock HC inject=1 time ratio 1.14-1.36 M1-4, inject=0 2.5-2.7; N2048 K6144 quant GEMM ratio 1.17-1.18. Our N2048 K10240 faster (28.1 vs 65.3 us); stock lacks IQ8R moe_gemm_q. Timing-only, not proof of compatible layout or model correctness. Engine HC 48us vs kbench 24us includes predecessor chain wait; not kernel headroom.
+
+D3-2: substitute equivalent native dense/quant/GDN/attention and HC rows family by family. Qualify same-pin mixed TP3 27B/DFlash, Qwen4/Flash-Next helper and MTP, rank orders and collective wire/rendezvous parity. No new private selector or broad overrides. Remove redundant rows and units; update coupling/fixtures and delete each .rw once last consumer is gone. RUM21 tracks anchor/byte reductions, RUM46 pin-bump numerical oracle. Keep libr3d-bc only for justified gaps/wins.
+
+### Execution and closure
+
+RUM16 is the programme-level acceptance owner. Current rewrite census includes two additional rewrites.txt rule files: nine native .rw plus two rule files, 11 files / 1,028 physical lines (libr2 3/68; libr3d-bc 8/960). RUM42 owns the eight gfx1100 files; RUM26 owns the shared helper selection changes.
+
+PR order: inventory -> native build/generic identity -> shared helper API tests -> owned RDNA2 rows/build -> leased qualification -> deletion and caller sweep. RDNA3 family work may proceed independently after shared helper changes. Record pin/ABI, row delta, changed upstream dependencies, active rewrite files/blocks, copied/rewritten units, anchors and same-cache build time. Use existing component, composition and release gates; no new orchestrator. GPU work only with lease. Close RDNA2 only with zero old runtime assets/live lookups/rewrites, no missing admitted forms or quality/speed regression. Close RDNA3 contraction only when each remaining owned row is a measured win or needed gap; remaining rewrite each has named issued consumer/reason until removed. Native libraries remain unmodified; retained core seam explicitly justified. Historical names in evidence are not runtime compatibility.
 
 ## Code Samples & Guidance
 
@@ -58,13 +125,13 @@ Unit harness and rad-kbench per row: output hashes or reference error, time and 
 
 ## Acceptance Criteria
 
-Native kernel libraries remain unchanged; every required owned override is loaded ahead of a matching primary and actually wins at its eligible geometries. Zero active libr3/libr2 .rw files after family-by-family parity, no unselected or unneeded -bc rows in a shipped config, no regression on served cards. Match native/plugin row semantics, outputs, ABI, layout and A/A speed; describe any irreducible core hook and retain fallback until qualification. Selection does not assume a manually set M band.
+Native kernel libraries remain unchanged; libr2/libr2_generic and libr3 are absent from active build, release and callers; the D2/D3 row dispositions and measured gates above pass. Every required owned override is loaded ahead of a matching primary and actually wins at its eligible geometries. Zero active libr2 rewrites and target zero inherited libr3d-bc .rw files after family-by-family parity; any temporary exception remains an explicit open item, no unselected or unneeded -bc rows in a shipped config, no regression on served cards. Match native/plugin row semantics, outputs, ABI, layout and A/A speed; describe any irreducible core hook; qualify in isolated candidate releases before replacing the live provider, then remove the old path. Selection does not assume a manually set M band.
 
 ## Notes
 
-The November 2026 non-adoption of libr3d (RCS15-RCS18, RCS23) was measured at Radiance 2.2 and 2.3: its IQR rows were far slower or limited to 3-5 bit and it required scale group 128 against our 256. Those rows stay ours under this design. Re-check everything else at 2.5.0, including collectives, which the 2.2 assessment found missing. libr3d may store weights in different layouts from libr3, so a library swap is not drop-in. Supersedes the order in RUM21 for kernel families.
+The November 2026 non-adoption of libr3d (RCS15-RCS18, RCS23) was measured at Radiance 2.2 and 2.3: its IQR rows were far slower or limited to 3-5 bit and it required scale group 128 against our 256. Those rows stay ours under this design. Re-check everything else at the current pin, including collectives, which the 2.2 assessment found missing. libr3d may store weights in different layouts from libr3, so a library swap is not drop-in. Supersedes the order in RUM21 for kernel families.
 
-Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream library name with a -bc postfix: libr3d-bc (replaces libr3), libr4d-bc (replaces libbcgfx12 and takes the rows now patched into libr4d), libr2d-bc (replaces libr2; upstream has no gfx10.3 library). Proposed, to confirm: libbciqr's rows fold into libr3d-bc and libr4d-bc; the remote-MoE plugin libr3moe becomes libmoe-bc. Entry points follow upstream r<family>_<op>_<dtype>[_geometry]; rows are named as upstream names them with a _bc postfix so they never collide. Renames migrate every config, component and caller in the same change: no aliases. Radiance's loader strips only the lib prefix and .so suffix, so a hyphenated name is a distinct library (core/plugin/loader.cpp stem_of).
+Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream library name with a -bc postfix: libr3d-bc (replaces libr3), libr4d-bc (replaces libbcgfx12 and takes the rows now patched into libr4d), libr2d-bc (replaces libr2; upstream libr2d now exists). Proposed, to confirm: libbciqr's rows fold into libr3d-bc and libr4d-bc; the remote-MoE plugin libr3moe becomes libmoe-bc. Entry points follow upstream r<family>_<op>_<dtype>[_geometry]; rows are named as upstream names them with a _bc postfix so they never collide. Renames migrate every config, component and caller in the same change: no aliases. Radiance's loader strips only the lib prefix and .so suffix, so a hyphenated name is a distinct library (core/plugin/loader.cpp stem_of).
 
 
 2026-12-06 measurement (docs/evidence/2026-12-06-rum32-libr3d-iq8r): on one XTX with the production 27B IQ8R weights, native libr3d is equal at decode (1-16 rows) and 19.8% faster at 17+ rows; libr3 is faster in 15 of 54 narrow geometries (small N or long K, 19-62%). Plan: list libr3d for IQ8R after per-rank qualification; keep a narrow K-parallel override only through an upstream-body hook (owner: possible patch) or a kernel of our own. Libr3 rewrite classes (136 blocks): 45 MXFP4 (default forms still serve the q4bc drafter), 22 on our own rad0017/rad0051 files (fold in), 19 selftest cases, 50 real kernel edits (moe 23, i8a8 12, switches 7, logits 4, other 4). Deleted: switched-off MXFP4 forms and the unused bc-gfx12 library.

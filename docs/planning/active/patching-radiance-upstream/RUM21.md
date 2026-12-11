@@ -20,9 +20,10 @@ Split out of RUM16 (owner direction 2026-12-02). Delivery C of the native-first 
 ## Steps
 
 - [ ] Classify every live patch as plugin, partial plugin/core seam, required core hook or proved deletion. The A1/A2 tables are a work list, not completed retirements; record actual composed anchors and consumers.
-- [ ] With RUM32, retire rad0046 once -bc Hadamard quantisers are selected and byte-equal on gfx1201/1100/1030; then move rad0054, rad0049 and rad0051/52/53 by qualified kernel family, keeping required mode/layout contracts.
+- [ ] With RUM32, retire rad0046 only after all remaining row/rotation/alignment dependencies are removed or separately retained, and -bc Hadamard quantisers are selected and byte-equal on gfx1201/1100/1030; then move rad0054, rad0049 and rad0051/52/53 by qualified kernel family, keeping required mode/layout contracts.
 - [ ] One all_reduce provider for rad0017/21/24/32/33; separate rad0045 replay schema from its lifecycle hook; migrate rad0008/0012/0022 to native selection/tune where equivalent.
-- [ ] Replace 17 libr3 and 2 libr2 active .rw files, registry renaming and custom kernel dispatch with unpatched upstream plus owned winning rows. Keep native-shelved until bc-iqr origins/tests and every consumer are migrated.
+- [x] Retire old libr3 component and live comparisons (RCS29 S14, #2490/#2500).
+- [ ] RUM32 D2/D3: retire libr2 and its two rewrites; contract the seven remaining libr3d-bc rewrites and copied units. Use native libr2d/libr3d plus qualified owned rows; track actual anchor/coupling/compile savings here.
 - [ ] Retire optional rad0004/23/31/42/55 only with no missing trace/test consumer, and keep needed diagnostics in the correct composition.
 - [ ] Write smallest generic upstream proposals for retained core changes, especially KV tier mechanism/policy (RUM35), early publication, routed handoff, heterogeneous ranks and packed storage. One ABI change at a time.
 
@@ -52,9 +53,11 @@ Unit harness per moved kernel (resources, output hashes, replay of changed rows)
 
 ## Acceptance Criteria
 
-Actual recomposed upstream exposure at most 530 anchors/72 files standard and 579/73 union if parity proves eligible; record exceptions rather than infer a saving. No upstream kernel or registry patch kept solely for a BigCherry row; 19 active .rw -> 0 without speed loss. Every remaining core change has a named upstream facility or justified retention. Row, layout, numerical-mode, collective, memory and replay proofs use same-pin A/B, selected and issued rows, with no added framework or release gate.
+Actual recomposed upstream exposure at most 530 anchors/72 files standard and 579/73 union if parity proves eligible; record exceptions rather than infer a saving. No upstream kernel or registry patch kept solely for a BigCherry row; 9 current native .rw (2 libr2 + 7 libr3d-bc; historical baseline 19), plus 2 rewrites.txt files (11 files / 1,028 physical lines total), -> 0 without speed loss. Every remaining core change has a named upstream facility or justified retention. Row, layout, numerical-mode, collective, memory and replay proofs use same-pin A/B, selected and issued rows, with no added framework or release gate.
 
 ## Notes
+
+2026-12-11 reconciliation (Radiance 2.9.0): older native-shelved and 19-rewrite counts below are historical. Current component trees contain 2 libr2 and 7 libr3d-bc .rw files. RUM32 now owns ordered D2/D3 execution, including generic and private helper dependency removal and row-level acceptance. Count actual remaining rewrite blocks, patch anchors and copied units each slice; do not credit a rename as contraction. rad0046 retirement remains separate, requiring all residual weight/rotation/alignment and activation consumers to qualify.
 
 2026-12-06 code audit: libr3/native-shelved (1,983 lines) is not built. The IQR embed, vocabulary logits and IQR GEMM files (about 510 lines) are taken over by bc-iqr and can be deleted (update bc-iqr/origins.toml); the others were shelved for stated reasons (wrong in serving, slower, unqualified) and are to be classified before any deletion. Unchecked small items: libr2's R2_EXPERIMENTAL_I8 cannot be switched off, R2_I8_TILE_REUSE_B is set by nothing, libr3's R3_NATIVE=OFF mode may have no consumer.
 

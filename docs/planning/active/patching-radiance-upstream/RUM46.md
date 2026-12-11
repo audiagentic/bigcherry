@@ -56,6 +56,8 @@ A pin bump cannot qualify the libr3d-bc rows without the check having run, and a
 
 ## Notes
 
+2026-12-11: RUM32 D2/D3 retirement depends on independent numerical evidence for moved rows, not just saved bytes or timing. Extend the quantiser/transform oracle to gfx1030 and gfx1201 wherever the shared had_quant_act_fp8 row is selected. Include activation codes/scales, BF16 rounding, group and rotation boundaries, signed/extreme/zero inputs; test a deliberate wrong-scale mutation. Use matched libref or an independent host oracle where no libref recipe exists. Keep no-skip selected-and-issued receipts with pin/ABI, input hash and row/provider identity. RUM32 owns library deletion; this item owns recurring numerical gate, not a second migration.
+
 ## Change Log
 
 - 2026-12-08T10:32:17.715423+00:00 (created-by): Created by bigcherry-2

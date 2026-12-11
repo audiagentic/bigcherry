@@ -34,6 +34,8 @@ Today only part of that holds. IQ8R and IQ2 run the engine's MoE block, but the 
 
 ## Detailed Solution & Technical Design
 
+RUM16/RUM32 D2-2 is the concrete shared provider-selection delivery for this item: remove last-library dlopen/private pins, synthetic generic filenames, IQ8R exact-name lookup and IQ2 callback from arbitrary last library; use one public Registry/typed-option path for all arches. D2-2 is owned here for helper code; RUM32 owns component builds, row disposition, leased cutover and old library deletion. W4 same-row GU/down and native IQ8R/IQ2 executor contracts must survive; no second loader or compatibility path. See RUM32 for exact source locations and tests.
+
 1. Operand types, shared-gate form, top-k and expert layout come from what the engine graph declares and travel with the hand-off. No per-model or per-type branches.
 2. A combination with no kernel is refused by name at load, by selector miss.
 3. Accepted formats follow from what the selector resolves.

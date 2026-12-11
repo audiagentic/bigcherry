@@ -56,6 +56,8 @@ native/r4d_moe.hip.rw, native/r4d_attn_paged_h256_gqa6.hip.rw, the attention acc
 
 ## Notes
 
+2026-12-11: RUM16 is the programme and RUM32 D3 owns native row substitution; this item owns remaining upstream/owned-unit rewrite exits, not a second migration. Current libr3d-bc inventory is 7 native/*.rw (956 lines) plus rewrites.txt (4 lines). Reconcile each consumer with D3; if a native row qualifies and removes the last consumer, delete its rewrite rather than request an unnecessary upstream hook. S14 libr3 removal is complete (#2490/#2500); no live old comparator. Use current fixtures/native reference and same-pin measured parity. Track all eight files until zero, including the instruction rule.
+
 RUM37 exit (2026-12-08): rad0002 now skips the remote-MoE ticket setter for an encoder pass by reading b->enc in its own ctx.cpp/engine.cpp edits (the bridge infers 'outside a scheduler parent' from the batch). Permanent form: the engine declares the execution scope of every pass to the extension (scheduler parent / encoder pass outside a parent / child pass of a parent), the engine classifies, the helper plugin owns the policy; a core-side 'encoder pass needs no admission' marker, so the bridge needs no inference from b->enc. Also the permanent exit for the libr3 row-subset idea: an upstream row-subset mechanism.
 
 
