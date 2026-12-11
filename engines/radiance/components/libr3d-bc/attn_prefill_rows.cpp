@@ -36,36 +36,6 @@ const RadConstraint kP_fp8_qk8pv8[] = {
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_e4m3"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_QK | RAD_ATTN_FP8_PV),
 };
 
-const RadConstraint kP_fp8v4_qk8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_v4"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_QK),
-};
-
-const RadConstraint kP_fp8v4_pv8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_v4"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_PV),
-};
-
-const RadConstraint kP_fp8v4_qk8pv8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "fp8_v4"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_QK | RAD_ATTN_FP8_PV),
-};
-
-const RadConstraint kP_k6v4_qk8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "k6_v4"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_QK),
-};
-
-const RadConstraint kP_k6v4_pv8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "k6_v4"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_PV),
-};
-
-const RadConstraint kP_k6v4_qk8pv8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "k6_v4"), RAD_CEQ("prefill_fp8", RAD_ATTN_FP8_QK | RAD_ATTN_FP8_PV),
-};
-
 const RadConstraint kP_bf16kv[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
     RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "bf16"),
@@ -102,42 +72,6 @@ const RadKernelInfo kRows[] = {
      "fp8_e4m3, qk8pv8",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_fp8_qk8pv8, (int)(sizeof(kP_fp8_qk8pv8) / sizeof(kP_fp8_qk8pv8[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_attn_prefill_h256_fp8_qk8pv8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_fp8v4_qk8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "fp8_v4, qk8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_fp8v4_qk8, (int)(sizeof(kP_fp8v4_qk8) / sizeof(kP_fp8v4_qk8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_fp8v4_qk8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_fp8v4_pv8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "fp8_v4, pv8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_fp8v4_pv8, (int)(sizeof(kP_fp8v4_pv8) / sizeof(kP_fp8v4_pv8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_fp8v4_pv8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_fp8v4_qk8pv8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "fp8_v4, qk8pv8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_fp8v4_qk8pv8, (int)(sizeof(kP_fp8v4_qk8pv8) / sizeof(kP_fp8v4_qk8pv8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_fp8v4_qk8pv8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_k6v4_qk8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "k6_v4, qk8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_k6v4_qk8, (int)(sizeof(kP_k6v4_qk8) / sizeof(kP_k6v4_qk8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_k6v4_qk8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_k6v4_pv8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "k6_v4, pv8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_k6v4_pv8, (int)(sizeof(kP_k6v4_pv8) / sizeof(kP_k6v4_pv8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_k6v4_pv8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_k6v4_qk8pv8_bc", "attn_paged", "attn",
-     "Opt-in unsplit E4M3 prefill products",
-     "H256/GQA6/page16",
-     "k6_v4, qk8pv8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL_FP8, kP_k6v4_qk8pv8, (int)(sizeof(kP_k6v4_qk8pv8) / sizeof(kP_k6v4_qk8pv8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_k6v4_qk8pv8, nullptr, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
     {"attn_prefill_h256_gqa6_bf16kv_bc", "attn_paged", "attn",
      "paged causal attention, query-tiled (prefill / chunked prefill)",
      "head_dim 256, 6 queries per kv head, paged block 16, varlen",

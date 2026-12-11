@@ -1065,7 +1065,7 @@ void measured_plan_cache(Fixture& t) {
             {"service.max_context", "131072"},
             {"engine.max_num_batched_tokens", "1024"},
             {"engine.checkpoint_interval", "2048"},
-            {"engine.kv_cache_dtype", "fp8_v4"},
+            {"engine.kv_cache_dtype", "bf16"},
             {"engine.num_speculative_tokens", "2"},
             {"engine.rope_scaling", "yarn:4"},
             {"engine.ngram_placement", "disk"},

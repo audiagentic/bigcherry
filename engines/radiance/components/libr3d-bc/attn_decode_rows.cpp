@@ -1,5 +1,5 @@
-// The remaining attention rows of the units libr3d-bc already builds from libr4d (RCS29 S08c): the gqa-6 page-16 prefill and decode rows (bf16 queries over f8, i8, fp8v4 and
-// k6v4 caches), the gqa-6 / gqa-4 / gqa-2 / windowed gqa-2 and gqa-8 split-KV decode, tree-decode and query-row rows. Their launchers are defined by units/attn.hip
+// The remaining attention rows of the units libr3d-bc already builds from libr4d (RCS29 S08c): the gqa-6 page-16 prefill and decode rows (bf16 queries over f8 and i8
+// caches), the gqa-6 / gqa-4 / gqa-2 / windowed gqa-2 and gqa-8 split-KV decode, tree-decode and query-row rows. Their launchers are defined by units/attn.hip
 // (libr4d's r4d_attn_paged_h256_gqa6.hip, S08a), so this adds no compile unit and no rewrite. Descriptors are libr4d's, field for field, after macro expansion
 // (strings, constraints, priority, tunable, launch, scratch, operand shape, capabilities); tAttnSplit is the shared table of attn_tunables.h. Concurrent 1 is libr4d's answer
 // (no stateful prefix matches); chain 2 for the rows libr4d's kChained and the KV registry's BC_KV_CHAIN (bc_kv_rows.h) name, 0 otherwise.
@@ -11,16 +11,6 @@
 
 namespace {
 
-const RadConstraint k_attn_prefill_h256_gqa6_b16f8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"),
-    RAD_CIN("kv_dtype", "bf16_fp8"), RAD_CEQ("causal", 1),
-};
-
-const RadConstraint k_attn_decode_h256_gqa6_b16f8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"),
-    RAD_CIN("kv_dtype", "bf16_fp8"), RAD_CGE("causal", 0), RAD_CLE("q_len", 10),
-};
-
 const RadConstraint k_attn_prefill_h256_gqa6_b16i8[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"),
     RAD_CIN("kv_dtype", "bf16_i8"), RAD_CEQ("causal", 1),
@@ -29,26 +19,6 @@ const RadConstraint k_attn_prefill_h256_gqa6_b16i8[] = {
 const RadConstraint k_attn_decode_h256_gqa6_b16i8[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"),
     RAD_CIN("kv_dtype", "bf16_i8"), RAD_CGE("causal", 0), RAD_CLE("q_len", 10),
-};
-
-const RadConstraint k_attn_prefill_h256_gqa6_fp8v4[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"),
-    RAD_CIN("kv_dtype", "fp8_v4"), RAD_CEQ("causal", 1),
-};
-
-const RadConstraint k_attn_decode_h256_gqa6_fp8v4[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"),
-    RAD_CIN("kv_dtype", "fp8_v4"), RAD_CGE("causal", 0), RAD_CLE("q_len", 10),
-};
-
-const RadConstraint k_attn_prefill_h256_gqa6_k6v4[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "k6_v4"),
-    RAD_CEQ("causal", 1),
-};
-
-const RadConstraint k_attn_decode_h256_gqa6_k6v4[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "k6_v4"),
-    RAD_CGE("causal", 0), RAD_CLE("q_len", 10),
 };
 
 const RadConstraint k_attn_decode_h128_gqa4_fp8kv[] = {
@@ -152,18 +122,6 @@ const RadConstraint k_attn_qrow_h128_gqa8_bf16kv[] = {
 };
 
 const RadKernelInfo kRows[] = {
-    {"attn_prefill_h256_gqa6_b16f8_bc", "attn_paged", "attn",
-     "Resident packed KV prefill attention",
-     "H256/GQA6/page16",
-     "bf16_fp8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, k_attn_prefill_h256_gqa6_b16f8, (int)(sizeof(k_attn_prefill_h256_gqa6_b16f8) / sizeof(k_attn_prefill_h256_gqa6_b16f8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_gqa6_page16_b16f8, r4d_rad_attn_prefill_h256_gqa6_page16_b16f8_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
-    {"attn_decode_h256_gqa6_b16f8_bc", "attn_paged", "attn",
-     "Resident packed KV decode attention",
-     "H256/GQA6/page16",
-     "bf16_fp8",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h256_gqa6_b16f8, (int)(sizeof(k_attn_decode_h256_gqa6_b16f8) / sizeof(k_attn_decode_h256_gqa6_b16f8[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_attn_decode_h256_gqa6_page16_b16f8, r4d_rad_attn_decode_h256_gqa6_page16_b16f8_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
     {"attn_prefill_h256_gqa6_b16i8_bc", "attn_paged", "attn",
      "Resident packed KV prefill attention",
      "H256/GQA6/page16",
@@ -176,30 +134,6 @@ const RadKernelInfo kRows[] = {
      "bf16_i8",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h256_gqa6_b16i8, (int)(sizeof(k_attn_decode_h256_gqa6_b16i8) / sizeof(k_attn_decode_h256_gqa6_b16i8[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
      r4d_rad_attn_decode_h256_gqa6_page16_b16i8, r4d_rad_attn_decode_h256_gqa6_page16_b16i8_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_fp8v4_bc", "attn_paged", "attn",
-     "Resident packed KV prefill attention",
-     "H256/GQA6/page16",
-     "fp8_v4",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, k_attn_prefill_h256_gqa6_fp8v4, (int)(sizeof(k_attn_prefill_h256_gqa6_fp8v4) / sizeof(k_attn_prefill_h256_gqa6_fp8v4[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_gqa6_page16_fp8v4, r4d_rad_attn_prefill_h256_gqa6_page16_fp8v4_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
-    {"attn_decode_h256_gqa6_fp8v4_bc", "attn_paged", "attn",
-     "Resident packed KV decode attention",
-     "H256/GQA6/page16",
-     "fp8_v4",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h256_gqa6_fp8v4, (int)(sizeof(k_attn_decode_h256_gqa6_fp8v4) / sizeof(k_attn_decode_h256_gqa6_fp8v4[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_attn_decode_h256_gqa6_page16_fp8v4, r4d_rad_attn_decode_h256_gqa6_page16_fp8v4_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
-    {"attn_prefill_h256_gqa6_k6v4_bc", "attn_paged", "attn",
-     "Resident packed KV prefill attention",
-     "H256/GQA6/page16",
-     "k6_v4",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, k_attn_prefill_h256_gqa6_k6v4, (int)(sizeof(k_attn_prefill_h256_gqa6_k6v4) / sizeof(k_attn_prefill_h256_gqa6_k6v4[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_gqa6_page16_k6v4, r4d_rad_attn_prefill_h256_gqa6_page16_k6v4_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
-    {"attn_decode_h256_gqa6_k6v4_bc", "attn_paged", "attn",
-     "Resident packed KV decode attention",
-     "H256/GQA6/page16",
-     "k6_v4",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_DECODE, k_attn_decode_h256_gqa6_k6v4, (int)(sizeof(k_attn_decode_h256_gqa6_k6v4) / sizeof(k_attn_decode_h256_gqa6_k6v4[0])), tAttnSplit, (int)(sizeof(tAttnSplit) / sizeof((tAttnSplit)[0])), nullptr, nullptr, nullptr,
-     r4d_rad_attn_decode_h256_gqa6_page16_k6v4, r4d_rad_attn_decode_h256_gqa6_page16_k6v4_scratch, nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, 0},
     {"attn_decode_h128_gqa4_fp8kv_bc", "attn_paged", "attn",
      "Native E4M3 windowed split-KV for the Qwen35 DFlash2 drafter",
      "H128/GQA4/page16, query length <= 16, window optional",
@@ -323,10 +257,7 @@ const RadKernelInfo kRows[] = {
 };
 
 const char* const kChainedRows[] = {
-    "attn_decode_h256_gqa6_b16f8_bc",
     "attn_decode_h256_gqa6_b16i8_bc",
-    "attn_decode_h256_gqa6_fp8v4_bc",
-    "attn_decode_h256_gqa6_k6v4_bc",
     "attn_decode_h128_gqa4_fp8kv_bc",
     "attn_decode_h256_gqa6_fp8kv_bc",
     "attn_decode_h256_gqa6_i8_bc",

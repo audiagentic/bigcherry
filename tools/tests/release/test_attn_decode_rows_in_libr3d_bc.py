@@ -1,6 +1,6 @@
 """RCS29 S08c: the remaining attention rows whose launchers libr3d-bc's units/attn.hip already defines (libr4d's r4d_attn_paged_h256_gqa6 unit, S08a) are served by libr3d-bc.
 
-The 28 rows: gqa-6 page-16 prefill/decode (f8, i8, fp8v4, k6v4 caches), gqa-6/-4/-2 split-KV decode and tree decode, windowed gqa-2 / gqa-8 decode, and the gqa-2 / gqa-8 query-row
+The 22 rows: gqa-6 page-16 prefill/decode (f8 and i8 caches), gqa-6/-4/-2 split-KV decode and tree decode, windowed gqa-2 / gqa-8 decode, and the gqa-2 / gqa-8 query-row
 rows. Pinned: the owned table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_decode_rows.json; refresh after a pin bump with
 `PYTHONPATH=tools python tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py --refresh <radiance source tree>`); the shared tunable table; libr4d's concurrent and chain
 answers; and that the only compile units added are the four geometry wrappers, each built once from libr4d's text, with no rewrite block or fusion hook."""
@@ -23,8 +23,8 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_decode_rows.json"
-ROWS = ("attn_prefill_h256_gqa6_b16f8 attn_decode_h256_gqa6_b16f8 attn_prefill_h256_gqa6_b16i8 attn_decode_h256_gqa6_b16i8 attn_prefill_h256_gqa6_fp8v4 attn_decode_h256_gqa6_fp8v4 "
-        "attn_prefill_h256_gqa6_k6v4 attn_decode_h256_gqa6_k6v4 attn_decode_h128_gqa4_fp8kv attn_decode_h256_gqa6_fp8kv attn_decode_h256_gqa6_i8 attn_decode_h256_gqa6_bf16kv "
+ROWS = ("attn_prefill_h256_gqa6_b16i8 attn_decode_h256_gqa6_b16i8 "
+        "attn_decode_h128_gqa4_fp8kv attn_decode_h256_gqa6_fp8kv attn_decode_h256_gqa6_i8 attn_decode_h256_gqa6_bf16kv "
         "attn_tree_decode_h256_gqa6_i8 attn_tree_decode_h256_gqa6_bf16kv attn_decode_h128_gqa4_i8 attn_decode_h128_gqa4_bf16kv attn_decode_h256_gqa2_i8 attn_decode_h256_gqa2_bf16kv "
         "attn_decode_h128_gqa2w_i8 attn_decode_h128_gqa2w_bf16kv attn_decode_h128_gqa8w_i8 attn_decode_h128_gqa8w_bf16kv attn_qrow_decode_h256_gqa2_i8 attn_qrow_decode_h256_gqa2_bf16kv "
         "attn_qrow_tree_decode_h256_gqa2_i8 attn_qrow_tree_decode_h256_gqa2_bf16kv attn_qrow_h128_gqa8_i8 attn_qrow_h128_gqa8_bf16kv").split()
@@ -48,7 +48,7 @@ class DecodeRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 28)
+        self.assertEqual(len(owned), 22)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
@@ -60,10 +60,10 @@ class DecodeRows(unittest.TestCase):
             "constraint count": ('RAD_CEQ("window", 0), ', ""),
             "constraint value": ('RAD_CEQ("gqa", 6)', 'RAD_CEQ("gqa", 7)'),
             "constraint dtype": ('RAD_CIN("q_dtype", "bf16")', 'RAD_CIN("q_dtype", "f16")'),
-            "declared count": ("(int)(sizeof(k_attn_prefill_h256_gqa6_b16f8) / sizeof(k_attn_prefill_h256_gqa6_b16f8[0]))", "6"),
-            "declared count form": ("(int)(sizeof(k_attn_prefill_h256_gqa6_b16f8) / sizeof(k_attn_prefill_h256_gqa6_b16f8[0]))", "(int)(sizeof(k_attn_prefill_h256_gqa6_b16i8) / sizeof(k_attn_prefill_h256_gqa6_b16i8[0]))"),
+            "declared count": ("(int)(sizeof(k_attn_prefill_h256_gqa6_b16i8) / sizeof(k_attn_prefill_h256_gqa6_b16i8[0]))", "6"),
+            "declared count form": ("(int)(sizeof(k_attn_prefill_h256_gqa6_b16i8) / sizeof(k_attn_prefill_h256_gqa6_b16i8[0]))", "(int)(sizeof(k_attn_prefill_h256_gqa6_b16i8) / sizeof(k_attn_decode_h256_gqa6_b16i8[0]))"),
             "string inner whitespace": ("H256/GQA6/page16", "H256/ GQA6/page16"),
-            "launch callback": ("r4d_rad_attn_prefill_h256_gqa6_page16_b16f8,", "r4d_rad_attn_prefill_h256_gqa6_page16_b16i8,"),
+            "launch callback": ("r4d_rad_attn_prefill_h256_gqa6_page16_b16i8,", "r4d_rad_attn_decode_h256_gqa6_page16_b16i8,"),
             "scratch callback": ("r4d_rad_attn_decode_h128_scratch", "r4d_rad_attn_decode_h256_scratch"),
             "operand shape": ("r4d_shape_attn_paged,", "nullptr,"),
             "capabilities": ("RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT", "0"),
@@ -94,7 +94,7 @@ class DecodeRows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)_bc",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
         self.assertEqual(owned, self.fx["chained"])
-        self.assertEqual(len(owned), 18)
+        self.assertEqual(len(owned), 15)
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         self.assertIn("bc_attn_decode_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_attn_decode_chain(k)", reg.split("rad_kernel_chain")[1])
