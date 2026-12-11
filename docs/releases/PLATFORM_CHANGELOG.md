@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.68.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.68.0...bc-platform-2.68.1) (2026-12-11)
+
+
+### Fixes
+
+* **release:** pin-bump checks the selected recipe first; production rejects diagnostic patches ([#2689](https://github.com/audiagentic/bigcherry/issues/2689)) ([1c48d90](https://github.com/audiagentic/bigcherry/commit/1c48d90ab9d53b7e2815d465a41013ca9e6d64f0))
+
 ## [2.68.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.67.1...bc-platform-2.68.0) (2026-12-10)
 
 
