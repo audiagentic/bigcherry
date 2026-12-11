@@ -1,0 +1,20 @@
+# ninja log v7
+1	272	1796952631977843461	CMakeFiles/r4d_hsimd_lvl0.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_hsimd_kernels.cpp.o	b23c7068ce864e84
+272	452	1796952632250173333	CMakeFiles/libbciqr.dir/bc_8a8_host.cpp.o	9cc843cc266addef
+2	1709	1796952631980669778	CMakeFiles/r4d_hsimd_lvl4.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_hsimd_kernels.cpp.o	914b3cb5d296ad5e
+2	1842	1796952631980361921	CMakeFiles/r4d_hsimd_lvl3.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_hsimd_kernels.cpp.o	d4b0fdbe5ce7e6c1
+1	2202	1796952631979206198	CMakeFiles/r4d_hsimd_lvl1.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_hsimd_kernels.cpp.o	b40cd6e0fd3f2c5d
+1	2513	1796952631979438433	CMakeFiles/r4d_hsimd_lvl2.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_hsimd_kernels.cpp.o	fd54dabcea62bad4
+2202	2734	1796952634178863697	CMakeFiles/libbciqr.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_hsimd.cpp.o	52bda16c2e0ca99d
+452	5642	1796952632428847063	CMakeFiles/libbciqr.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_iqr_layout.cpp.o	9e7492c9d64f1eb0
+1842	6057	1796952633818860182	CMakeFiles/libbciqr.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_fuse.cpp.o	47e31f000342f777
+1711	11020	1796952633687858903	CMakeFiles/libbciqr.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_shapes.cpp.o	f549ea6a929ba8d1
+2513	14127	1796952634489866733	CMakeFiles/libbciqr.dir/bc_iqr_embed.hip.o	496181bd5afed60b
+2735	56012	1796952634711868901	CMakeFiles/libbciqr.dir/bc_iqr_vocab.hip.o	ab4737071b5d5ff2
+56012	64762	1796952687989349049	CMakeFiles/libbciqr.dir/src/work/sources/7f6c32714ed6aa43a9667a471f634c9e/libr4d/r4d_keyed.hip.o	2f071390087819c3
+5	277011	1796952631981843493	CMakeFiles/libbciqr.dir/bc_iqr_plugin.cpp.o	e5ca5bc16a4e8d8b
+5642	450640	1796952637618897282	CMakeFiles/libbciqr.dir/bc_iqr_gemm.hip.o	c4f7e1dd0565dbe9
+14127	465900	1796952646103975489	CMakeFiles/libbciqr.dir/bc_iqr_gemm_p3.hip.o	b56c07782e979787
+6057	472361	1796952638033901334	CMakeFiles/libbciqr.dir/bc_iqr_gemm_p1.hip.o	8e6afccf08924f4a
+11020	484525	1796952642996947816	CMakeFiles/libbciqr.dir/bc_iqr_gemm_p2.hip.o	e222319c41c3602
+484525	484605	1796953116501995760	radiance_home/kernels/libbciqr.so	380a0fae6eed0e60
