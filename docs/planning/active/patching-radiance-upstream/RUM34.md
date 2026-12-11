@@ -57,6 +57,8 @@ Radiance picks a kernel row once per op, M band and domain at plan time, by abso
 
 ## Notes
 
+2026-12-11: RUM32 D3 native handoff is now the consumer of this work. Old libr3 is gone; use same-pin libr3d-bc versus pristine libr3d, not historical libr3 as a live comparator. Qwen4 kbench evidence docs/evidence/2026-12-11-qwen4-kbench-rows shows both native wins and owned wins plus missing quantised MoE. Absolute library order remains unsafe across all ops; first use precise row eligibility and remove proved redundant overrides. Only propose the upstream per-op/cost seam if needed to express a measured winner; do not add a private parallel selector or hard-coded M crossovers. D2 does not depend on cross-library cost selection.
+
 Managed patch for the in-plugin slice (rad0016 already patches the same selector code); upstream first for the cross-library slice. Depends on nothing; informs RUM32's deletion of hand-set bounds.
 
 ## Change Log
