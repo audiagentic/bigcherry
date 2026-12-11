@@ -26,7 +26,7 @@ units = [
 [[group]]
 reason = "other models' operations (DeepSeek, MLA, media, adapters) no shipped configuration serves on gfx11; libr3's rows were dropped"
 units = [
-    "r4d_attn_dense_rope_h64", "r4d_attn_rel", "r4d_attn_window_small_h64", "r4d_audio", "r4d_conv2d_nhwc", "r4d_ds41_elem", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ds41_sparse", "r4d_ds41_walk",
+    "r4d_attn_dense_rope_h64", "r4d_attn_rel", "r4d_attn_window_small_h64", "r4d_audio", "r4d_conv2d_nhwc", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ds41_walk",
     "r4d_dsa", "r4d_ernie_dsa", "r4d_gram_accum", "r4d_inkling", "r4d_logits_vocab", "r4d_lora_bf16", "r4d_mla", "r4d_nemotron_bf16",
     "r4d_rmsnorm_quant_i8", "r4d_sam_attn_bf16", "r4d_upscaler", "r4d_vsa",
 ]
