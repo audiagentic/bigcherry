@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.3.0...bc-radiance-2090.3.1) (2026-12-11)
+
+
+### Fixes
+
+* **radiance:** host restore plan stops before the deepest surviving snapshot ([#2673](https://github.com/audiagentic/bigcherry/issues/2673)) ([b320098](https://github.com/audiagentic/bigcherry/commit/b3200986f47d3d81c31ac3b10f8082fca075e9d2))
+
 ## [2090.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.2.0...bc-radiance-2090.3.0) (2026-12-10)
 
 
