@@ -382,7 +382,9 @@ void kv_cache_dtype_parser_guard(const bc::contract::Registry& reg) {
     // omits them. Qwen35 refuses both, while the owner plugin opts in through a separate geometry-qualified path.
     // Record the current discrepancy pending a managed policy decision (RUM19 KV audit); parser admission alone
     // establishes neither model support nor a reason to widen the managed enum.
-    const std::set<std::string> kDocumentedOmissions = {"i6r", "i4r"};
+    // fp8_v4, k6_v4, bf16_fp8: retired packed formats (owner direction 2026-11-30, MEN24 check 2026-12-11,
+    // docs/evidence/2026-12-11-men24-packed-kv-retirement). The engine still parses them; bc-serve refuses them.
+    const std::set<std::string> kDocumentedOmissions = {"i6r", "i4r", "fp8_v4", "k6_v4", "bf16_fp8"};
 
     std::set<std::string> undocumented;
     for (const auto& v : parser)
@@ -403,7 +405,7 @@ void kv_cache_dtype_parser_guard(const bc::contract::Registry& reg) {
 
     std::set<std::string> dropped;
     for (const auto& v : packed)
-        if (!managed.count(v)) dropped.insert(v);
+        if (!managed.count(v) && !kDocumentedOmissions.count(v)) dropped.insert(v);
     check(dropped.empty(), "managed packed additions missing from the enum: " + join_names(dropped));
 
     std::set<std::string> omitted;

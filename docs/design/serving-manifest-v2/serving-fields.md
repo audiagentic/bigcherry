@@ -137,7 +137,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/engine/execution` | object `EngineExecution` | yes | policy |  | Execution choices. |
 | `/spec/processes/engine/execution/placement` | one of `"expert_tiered"`, `"all_vram"`, `"layer_offload"`, `"auto"` | yes | policy | `--placement` / native placement mode | Weight placement mode (`--placement`). |
 | `/spec/processes/engine/execution/ngram_placement` | one of `"ram"`, `"disk"`, `"vram"`, `"auto"` | yes | policy | `--ngram-placement` / native table placement | N-gram table placement (`--ngram-placement`). |
-| `/spec/processes/engine/execution/kv_cache_dtype` | one of `"bf16"`, `"fp8"`, `"fp8_v4"`, `"k6_v4"`, `"bf16_fp8"`, `"bf16_i8"`, `"i8"` | yes | policy | `--kv-cache-dtype` / native dtype | KV cache data type (`--kv-cache-dtype`). |
+| `/spec/processes/engine/execution/kv_cache_dtype` | one of `"bf16"`, `"fp8"`, `"bf16_i8"`, `"i8"` | yes | policy | `--kv-cache-dtype` / native dtype | KV cache data type (`--kv-cache-dtype`). |
 | `/spec/processes/engine/execution/num_speculative_tokens` | `uint` | yes | policy | `--num-speculative-tokens` / Config.n_spec | Speculative tokens per step (`--num-speculative-tokens`). |
 | `/spec/processes/engine/execution/rope_scaling` | string, length ≥ 1 | yes | policy | `--rope-scaling` / Config.rope_scaling | RoPE scaling specification (`--rope-scaling`). |
 | `/spec/processes/engine/execution/prefix_resume` | one of `"nearest"`, `"exact"` | yes | policy | `--prefix-resume` / Config.prefix_exact | Prefix resume policy (`--prefix-resume`). |

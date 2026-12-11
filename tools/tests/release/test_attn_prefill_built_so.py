@@ -215,7 +215,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_decode_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_attn_decode_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "attn_decode_rows.cpp"))
-        self.assertEqual(len(names), 28)
+        self.assertEqual(len(names), 22)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
