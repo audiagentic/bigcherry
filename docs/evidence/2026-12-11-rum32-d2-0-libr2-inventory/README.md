@@ -136,49 +136,23 @@ The zero-rewrite target is therefore **68 to 0 physical lines** and **four to ze
 mutations**, after reverified ownership/selection in D2-3/4. No old library or
 source rewrite is removed in D2-1, and no compatibility reader or alias is added.
 
-## D2-1 stop gate: generic auto-inclusion is not inert
+## D2-1: native libr2d is built, selected by nothing
 
-**Do not register or release the new generic plugin yet.** In pinned Radiance
-`core/plugin/loader.cpp` (`Registry::load_dirs`, lines 873–1010), a nonempty
-`--kernels` list excludes *ordinary* unnamed kernels, but if any named kernel
-exports `rad_plugin_uses_generic()=1` it automatically **keeps all staged
-unnamed generic kernel plugins** exporting `rad_plugin_generic()=1`. This
-is an exception to the exclusive hierarchy, not a mere scan of unused names.
-The loader also calls `stage_`/`dlopen` on all files before excluding
-unnamed non-generic ones. The native `libr4d` exports
-`rad_plugin_uses_generic()=1` (`libr4d/r4d_rows.cpp`); `libr3d-bc`
-also exports this marker. Shipped serving configs name at least one of these
-providers; none would name the new generic explicitly.
+`components/libr2d` builds pristine upstream `libr2d` for gfx1030 with no source
+rewrite (compile evidence: 22/22 steps, 63.1 s, 34 rows; no card run). It changes
+no shipped selection:
 
-Therefore packaging `libgeneric_gfx1030.so` in
-`radiance_home/kernels/` **could change already-shipped runtime selection,
-startup, option/schema admission or fallback behavior** on gfx11/gfx12,
-despite not appearing in any config. That fails D2-1's required
-zero-shipped-behavior-change proof. Do **not** infer safety from the absence
-of the plugin name in `archs.yaml` or YAML `server.kernels`.
+- Every shipped configuration names its kernel libraries. In the pinned loader
+  (`core/plugin/loader.cpp`, `Registry::load_dirs`) an unnamed non-generic library is
+  unstaged before it registers a row, and `libr2d` is not a generic provider
+  (it only declares `rad_plugin_uses_generic`, which counts for named libraries).
+- The helper loads the libraries `archs.yaml` names, not the kernel directory; its
+  gfx1030 selection stays `libr2.so` and `libr2_generic.so`.
 
-For build feasibility only, standalone unmodified pinned-upstream
-`libr2d` was configured and compiled for gfx1030, 22/22 Ninja steps,
-producing `libr2d.so` in 63.1 seconds. Using the existing generic
-component builder against unchanged upstream `libgeneric/` produced a
-separately named `libgeneric_gfx1030.so`, 65/65 Ninja steps, 64.7 seconds.
-Both .so files contain gfx1030 HIP offload bundles, and the native
-`libr2d.so` exports 34 rows. This is **compile evidence only**, never
-a selection, card or safe-release receipt.
-
-The attempted component/CI/engine registrations were **reverted** after
-the loader finding. Only this D2-0 evidence file is retained uncommitted;
-`libr2`, `libr2_generic`, source rewrites, shipped configs and production
-component membership remain unchanged. No new release bundle contains
-these experimental outputs.
-
-Unblock D2-1 only with an upstream-native, architecture-correct generic
-selection contract that demonstrably excludes the gfx1030 provider on
-unrelated existing configurations (including plugin staging and schema
-registration), or a proven inert release location with deliberate activation
-later. Avoid fallback aliases, compatibility readers and source rewrites.
-Rerun the component/coupling/composition/release tests, lint and card-free
-gfx1030 builds after that design is resolved.
+No new generic library is needed. `libr2_generic` is already unmodified upstream
+`libgeneric` built for gfx1030 (`bc_add_generic` in `components/libr2/CMakeLists.txt`);
+that one call moves to a gfx1030 home when libr2 is deleted (D2-4). A fourth generic
+would be loaded on other architectures too, with no gain.
 
 ## Open gates
 
