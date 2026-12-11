@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.69.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.69.0...bc-platform-2.69.1) (2026-12-11)
+
+
+### Fixes
+
+* **radiance:** recheck host room after the helpers are up ([#2701](https://github.com/audiagentic/bigcherry/issues/2701)) ([631f4f3](https://github.com/audiagentic/bigcherry/commit/631f4f3159e46fd8782ca22cf9d85ed5e140270d))
+
 ## [2.69.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.68.1...bc-platform-2.69.0) (2026-12-11)
 
 
