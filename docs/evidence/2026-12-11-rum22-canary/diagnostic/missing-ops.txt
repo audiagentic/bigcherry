@@ -1,0 +1,17 @@
+    804 gemm_nt_ggml
+    272 ds41_rope_rows
+    192 quant_roundtrip
+    162 mhc_collapse
+    160 moe_gemm_ggml
+    160 mhc_mix
+     80 router_scored_topk
+     80 attn_sparse_sink
+     16 index_topk
+     16 index_score
+     16 entry_store
+      6 softmax_pool
+      4 stream_gate_add
+      2 token_map
+      2 logits_gemm_ggml
+      2 index_candidates
+      2 embed_lookup_ggml

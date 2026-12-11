@@ -29,3 +29,21 @@ r3_moe_worker: failed to prepare expert arena/pool for 1580 selected experts
   is untested. One retry with a lower tail budget (about 13000 MiB) would move the refusal to the next stage.
 
 Files: `canary.sh`, `dsB.yaml` (the config), `canary.log`, `owner.log`, `helper1-measuring.log`. Paths are placeholders.
+
+## Diagnostic retry (explicit tail budget, not config)
+
+`diagnostic/canary2.sh` repeats the canary with `--set memory.helper_budgets_mib=[28985,12496]` (12496 MiB = 16368 total
+- 1024 reserve - the measured 2848 MiB lanes). Both helpers now prepare. The start then stops in the measuring engine:
+
+```
+E rank 0: 988 device band(s) resolved to no kernel -- a request that lands in one of them cannot run:
+E startup stopped: unsupported (the reason is said above the startup report)
+E model deepseek: not loaded: startup failed with unsupported (see the log)
+```
+
+Rank 1 reports the same 988 bands. The bands resolve to 17 ops, no device kernel in any plugin on the gfx1100 ranks
+(`diagnostic/missing-ops.txt`, bands per op): gemm_nt_ggml 804, ds41_rope_rows 272, quant_roundtrip 192, mhc_collapse 162,
+moe_gemm_ggml 160, mhc_mix 160, router_scored_topk 80, attn_sparse_sink 80, index_topk 16, index_score 16, entry_store 16,
+softmax_pool 6, stream_gate_add 4, token_map 2, logits_gemm_ggml 2, index_candidates 2, embed_lookup_ggml 2.
+This confirms that the gfx1100 ranks have no DeepSeek rows in the 2090.3.1 library set: the rows are the ones the libr3
+retirement dropped (docs/design/radiance-libr3-row-disposition.md). No weights were served; clean stop, cards free.
