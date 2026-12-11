@@ -1,4 +1,4 @@
-"""RUM22: DeepSeek-V4.1's element and sparse-attention rows are served on gfx1100 by libr3d-bc from libr4d's own row text.
+"""RUM22: DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows are served on gfx1100 by libr3d-bc from libr4d's own row text.
 
 ds41_rows.cpp does not copy descriptors: it includes libr4d's r4d_ds41_elem.inc and r4d_ds41_sparse.inc inside its own table, so every field is libr4d's by
 construction. Pinned here: that structure, the "_bc" naming, that the two units are built through the compat header alone, that the rows are registered
@@ -12,7 +12,8 @@ from bigcherry.core import paths
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 SRC = paths.REPO_ROOT / "vendor" / "radiance" / "libr4d"
-UNITS = ("r4d_ds41_elem", "r4d_ds41_sparse")
+UNITS = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ggml_wmma")
+ROW_FILES = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml")
 
 
 class Ds41Rows(unittest.TestCase):
@@ -23,7 +24,7 @@ class Ds41Rows(unittest.TestCase):
         cls.registry = (BC / "registry.cpp").read_text(encoding="utf-8")
 
     def test_rows_are_libr4d_text_not_a_copy(self):
-        for unit in UNITS:
+        for unit in ROW_FILES:
             inc = f'#include "{unit}.inc"'
             self.assertEqual(self.rows.count(inc), 2, inc)  # once for the specs, once inside the table
         self.assertIn("#define R4D_DS41_SPECS", self.rows)
@@ -35,8 +36,12 @@ class Ds41Rows(unittest.TestCase):
         self.assertIn("RAD_DOMAIN_DEVICE, (prio), ROW(cons), __VA_ARGS__", self.rows)
 
     def test_units_are_built_through_the_compat_header_alone(self):
-        for unit in UNITS:
+        for unit in UNITS[:2]:
             self.assertIn(unit, self.cmake)
+        for unit in UNITS[2:]:
+            self.assertIn(unit, self.cmake)  # the ggml group, with its one prefetch define
+        self.assertIn("#define __builtin_amdgcn_s_prefetch_data(p, n) ((void)(p), (void)(n))\\n#include", self.cmake)
+        self.assertNotIn(".rw", "".join(l for l in self.cmake.splitlines() if "ds41" in l))
         self.assertIn('#include \\"bc_gfx11_compat.h\\"\\n#include \\"../r4d-src/${u}.hip\\"', self.cmake)
         self.assertIn("${ds41_wrappers}", self.cmake)
         self.assertIn("ds41_rows.cpp", self.cmake)
@@ -55,11 +60,11 @@ class Ds41Rows(unittest.TestCase):
         if not (SRC / "r4d_ds41_elem.inc").is_file():
             self.skipTest("no radiance source")
         names = set()
-        for unit in UNITS:
+        for unit in ROW_FILES:
             text = (SRC / f"{unit}.inc").read_text(encoding="utf-8")
             rows = text[text.index("#elif defined(R4D_DS41_ROWS)"):]
             names |= set(re.findall(r'^(?:ROW_DEV(?:_NOTUNE)?\()?\{? ?"([a-z0-9_]+)"', rows, re.M))
-        for expected in ("ds41_attn_sparse_sink_d512_bf16", "ds41_index_topk", "mhc_mix_bf16", "token_map_i32", "router_scored_topk_f32"):
+        for expected in ("gemm_nt_ggml_qk256_gemv", "ds41_attn_sparse_sink_d512_bf16", "ds41_index_topk", "mhc_mix_bf16", "token_map_i32", "router_scored_topk_f32"):
             self.assertIn(expected, names)
 
 

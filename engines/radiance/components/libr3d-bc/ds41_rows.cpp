@@ -1,4 +1,4 @@
-// DeepSeek-V4.1's element and sparse-attention rows for gfx1100 (RUM22): libr4d's own row text, not a copy. r4d_ds41_elem.inc and
+// DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows for gfx1100 (RUM22): libr4d's own row text, not a copy. r4d_ds41_elem.inc and
 // r4d_ds41_sparse.inc hold the constraints and the RadKernelInfo entries of those two units and are written to be included into a
 // table (R4D_DS41_SPECS at file scope, R4D_DS41_ROWS inside the array); libr4d's r4d_rows.cpp includes them the same way. Including them
 // here makes every descriptor field libr4d's by construction. Only the row names differ: ROW_DEV below appends "_bc", as the other
@@ -13,9 +13,11 @@
 
 namespace {
 
+#define R4D_HAVE_GGML 1  // the native-block rows (libquant sits beside libr4d in the source tree this plugin builds against)
 #define R4D_DS41_SPECS
 #include "r4d_ds41_elem.inc"
 #include "r4d_ds41_sparse.inc"
+#include "r4d_ds41_ggml.inc"
 #undef R4D_DS41_SPECS
 
 #undef ROW_DEV
@@ -26,6 +28,7 @@ const RadKernelInfo kRows[] = {
 #define R4D_DS41_ROWS
 #include "r4d_ds41_elem.inc"
 #include "r4d_ds41_sparse.inc"
+#include "r4d_ds41_ggml.inc"
 #undef R4D_DS41_ROWS
 };
 

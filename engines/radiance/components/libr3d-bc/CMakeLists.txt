@@ -152,6 +152,15 @@ foreach(u r4d_ds41_elem r4d_ds41_sparse)
   file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"../r4d-src/${u}.hip\"\n")
   list(APPEND ds41_wrappers ${w})
 endforeach()
+# The native-block GEMM units of the same table (RUM22 family 1): r4d_ds41_ggml, its multi-row decode form r4d_ds41_ggml_mr and the WMMA form r4d_ggml_wmma, again unchanged.
+# The one accepted exception: ds41_ggml issues s_prefetch_data (a gfx12 instruction, gfx11 has none), so the builtin is defined away before the include, in the wrapper; nothing
+# of the unit's text is edited. The layout (planes -> llama.cpp's blocks) is libr4d's r4d_ds41_ggml_layout.cpp over libquant's blocks, compiled as they are.
+foreach(u r4d_ds41_ggml r4d_ds41_ggml_mr r4d_ggml_wmma)
+  set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${u}.hip)
+  file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#define __builtin_amdgcn_s_prefetch_data(p, n) ((void)(p), (void)(n))\n#include \"../r4d-src/${u}.hip\"\n")
+  list(APPEND ds41_wrappers ${w})
+endforeach()
+set(ds41_ggml_layout "${r4d}/r4d_ds41_ggml_layout.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_planes.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_dequant.cpp" "${RADIANCE_SRC}/libquant/lq_ggml_tables.cpp")
 set(fused_quant_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/fused_quant.hip)
 file(GENERATE OUTPUT ${fused_quant_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_fused_quant.hip\"\n")
 # libr4d's all-reduce units behind the host-mailbox collective rows (RCS29 collectives): the entry (rendezvous, inits, fini), the two-rank gather, exact and WHT6 all-reduce units, the fused rmsnorm / Hadamard / int8 quantiser and the
@@ -187,7 +196,7 @@ rad_add_plugin(libr3d-bc kernels
   SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_helper_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/wfmt_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/helper_config.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/i8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fp8a8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_iqr_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_bf16_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/collectives_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fused_quant_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/moe_w4i8_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_prefill_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa8_bs4_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_gqa12_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/quant_vit_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/dense_gdn_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/kv_store_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/attn_decode_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp"
-              "${CMAKE_CURRENT_SOURCE_DIR}/ds41_rows.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
+              "${CMAKE_CURRENT_SOURCE_DIR}/ds41_rows.cpp" ${ds41_ggml_layout} "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
               "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
