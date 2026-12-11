@@ -24,7 +24,7 @@ On Qwen4 (hyper-connection layers, 40 per token) the 7900 XTX (gfx1100) reads th
 - [x] 3. (done 2026-12-07) Unit harness: 30 of 30 kbench correctness cases pass at the stated tolerance (worst rel_l2 1.28e-2, the same as libr3's row; the exact conversion differs only on the NaN code the quantisers never write).
 - [x] 4. (done 2026-12-07, one shape above target) kbench on the XTX: 1 row 20.2 us (1.12 times gfx1201), 2 rows 23.9 (1.28), 4 rows 29.2 (1.48, just above the 1.4 target); the remaining gap is the hc_up_w register use (226 VGPRs, 6 waves a SIMD), tracked in step 6.
 - [x] 5. (done for the tp2 XTX pair, ABBA) Engine window: 13.19 to 11.16 ms a decode step, text identical, hc_read 70.5 to 52.8 us a call. Not run: the single-XTX arm and a KLD score; optional now that the text hash is identical and the row is listed in the shipped tp2 config.
-- [ ] 6. Follow-up only if a model needs it: the n 2560 and inject 0 forms (they spill more under the cheap conversion and stay on libr3), and the 52.8 vs 39 us gap to the R9700; at the libr3 cutover (RCS29 S13) the row's launch answers (concurrent, chain) are compared with libr3's.
+- [x] 6. (closed 2026-12-11, card-free) No further lever in our wrapper: Qwen4's LR 256 hc_up_w forms use 197-199 VGPRs (7 waves a SIMD) and a wave cap only reaches 8; the plan's 226 VGPR / 6 wave figure belongs to the LR 320 (n 2560) forms. Open question left: the in-engine hc_read gap (about 48 us against 24 us in kbench) is launch/contention, not registers. Evidence: docs/evidence/2026-12-11-rum39-hc-up-w-vgpr.
 
 ## Detailed Solution & Technical Design
 

@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0011_plan_memory",
-  "pinned": "v1.17.0",
-  "subject-digest": "e596bc827e08ed34398da419f0441c2f9dd3ca6272eed0a446290f1dc32b9d34",
   "default-on": false,
   "models": [
     "Qwen3.8-Flash-Next fp8-iq4r-moe (.rad), R9700 engine with two RX 7900 XTX expert helpers and an RX 6900 XT tail (flashnext-4gpu)"

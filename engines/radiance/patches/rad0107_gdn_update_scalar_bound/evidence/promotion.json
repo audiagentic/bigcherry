@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0107_gdn_update_scalar_bound",
-  "pinned": "d6be929d0909c6ef37e20951bf8b53e0c6a8d6b4",
-  "subject-digest": "d3d741eebf0f1acac30a14a16667d2def6d98756d5c46a241f05d3ff9063dfff",
   "default-on": false,
   "models": [
     "Qwen4-35B-A3B IQ4R over two 7900 XTX (gfx1100), qwen4-tp2-xtx-iq4r, one 192-token greedy request per launch"

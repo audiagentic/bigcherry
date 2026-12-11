@@ -87,7 +87,7 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="VTP14
 # pipe-explain's show logic lives in the entries' show lambdas (no separate edit remains for it).
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 --pipelined-prefill", edits=(
     _edit(
-        "pipe-help",
+        "pipe-options",
         "        opt_custom(\"--p2p\", \"MODE\",\n",
         "        opt_custom(\"--pipelined-prefill\", \"MODE\",\n"
         "                \"BigCherry VTP14: pipeline a wide one-sequence prefill step\\n\"\n"
@@ -102,13 +102,6 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 -
         "                },\n"
         "                [](const Config& c) { /* BC_VTP14_PIPE_HELP */\n"
         "                    return std::string(c.pipelined_prefill == 1 ? \"on\" : c.pipelined_prefill == 2 ? \"off\" : \"auto\"); }),\n"
-        "        opt_custom(\"--p2p\", \"MODE\",\n",
-        guard="BC_VTP14_PIPE_HELP",
-        max_span=2,
-    ),
-    _edit(
-        "pipe-parse",
-        "        opt_custom(\"--p2p\", \"MODE\",\n",
         "        opt_custom(\"--pipelined-prefill-min-rows\", \"N\",\n"
         "                \"BigCherry VTP14: the narrowest pipelined prefill step, at least\\n\"\n"
         "                \"128 rows; 0 (default) is the plugin's own\",\n"
@@ -127,7 +120,7 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 -
         "                    return c.pipelined_prefill_min_rows ? num_s(c.pipelined_prefill_min_rows)\n"
         "                                                       : std::string(\"the plugin's own\"); }),\n"
         "        opt_custom(\"--p2p\", \"MODE\",\n",
-        guard="BC_VTP14_PIPE_PARSE",
+        guard="BC_VTP14_PIPE_HELP",
         max_span=2,
     ),
 ))

@@ -14,7 +14,7 @@ _PATCH_ID = "rad0004_moe_remote_diagnostics"
 
 def _record(*, activation: str = "own counter incremented"):
     return profile_evidence.ProfileEvidence(
-        _PATCH_ID, "pin", "digest", False, (),
+        _PATCH_ID, False, (),
         {"mechanics": "patch tests and lint pass", "activation": activation},
         profile_evidence.DIAGNOSTIC_TIER,
     )
@@ -44,7 +44,7 @@ class DiagnosticPromotionTests(unittest.TestCase):
             ).problems)
             self.assertTrue(profile_evidence.problems(_record(activation="")))
             self.assertTrue(profile_evidence.problems(
-                profile_evidence.ProfileEvidence(_PATCH_ID, "pin", "digest", False, (),
+                profile_evidence.ProfileEvidence(_PATCH_ID, False, (),
                     {"mechanics": "pass", "activation": "seen", "ab": "forbidden"}, "diagnostic")
             ))
 

@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0098_explicit_rank_arch",
-  "pinned": "63965a4e2c146b131a54d2e28e8e4b3ab8fabc86",
-  "subject-digest": "60ecb45eefd5821e02c8d21ecf3dd147c0619c1905f38b968dc75aa2c52a1d58",
   "default-on": false,
   "models": [
     "Qwen3.8-27B IQ8R (.rad), qwen27b-tp3-q8: TP3 over two RX 7900 XTX and an R9700 with an explicit ordered rank list; the fleet grouping is model-independent."

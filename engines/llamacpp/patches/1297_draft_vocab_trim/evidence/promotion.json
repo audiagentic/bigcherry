@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1297_draft_vocab_trim",
-  "pinned": "0504396",
-  "subject-digest": "6e4aa2dd180b566932e6c47af66f43890e3f4d6775f9f409d4837743d825e4bc",
   "default-on": false,
   "models": [
     "Qwen3.8 Flash-Next UD-IQ4_XS"

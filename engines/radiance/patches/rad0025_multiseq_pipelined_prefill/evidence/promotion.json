@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0025_multiseq_pipelined_prefill",
-  "pinned": "v1.17.0",
-  "subject-digest": "5a0e47f549c7e59379ca94d712e7aeebab99ba0d8d567448dc2ea5262d484a4d",
   "default-on": false,
   "models": [
     "Qwen3.8-27B MXFP4 (.rad), TP3 over two RX 7900 XTX and an R9700"

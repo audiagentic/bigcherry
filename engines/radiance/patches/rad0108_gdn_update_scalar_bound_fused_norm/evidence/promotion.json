@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0108_gdn_update_scalar_bound_fused_norm",
-  "pinned": "d6be929d0909c6ef37e20951bf8b53e0c6a8d6b4",
-  "subject-digest": "59dc3b82debbad2e7ac268ee6330089d2b902fbc32bbe62a280ee9b03d55cff2",
   "default-on": false,
   "models": [
     "Qwen4 libr3d-bc gdn recurrent update, gfx1100 (one 7900 XTX), rad-kbench fixture rows of the op (k128 v128, 48 value heads, anchor state) and the 248 compiled variants' resource records"

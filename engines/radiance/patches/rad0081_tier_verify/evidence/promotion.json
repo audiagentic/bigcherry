@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0081_tier_verify",
-  "pinned": "fe12b49a610b6b7f57f747a84369441a258fabe3",
-  "subject-digest": "159a1dae8af1cc7fbe7c5f123d12046b169750475836aa51d2d1e9e216e5a3f8",
   "default-on": false,
   "models": [
     "Qwen3.8-27B IQ8R (.rad), qwen27b-tp3-long-q8: TP3 over two RX 7900 XTX and an R9700, max-model-len 262144, bf16/int8 KV, drafter on, shipped power (R9700 210 W, -75 mV, -300 MHz; XTX -125 mV, 2500 MHz); the same layout scaled to max-model-len 32768 with a 58,448-token VRAM pool for the soak."

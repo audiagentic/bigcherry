@@ -48,8 +48,8 @@ class Tp3PipelinedPrefillTests(unittest.TestCase):
         self.assertIn("m.pipe_on = pipe_want && g.max_tok >= m.pipe_min_rows && !m.b_proj_on;", edits["pipe-on"])
         self.assertIn("T < m.pipe_min_rows", edits["pipe-ready-rows"])
         for word in ('"auto"', '"on"', '"off"'):
-            self.assertIn(word, edits["pipe-help"])
-        self.assertIn("n != 0 && n < 128", edits["pipe-parse"])
+            self.assertIn(word, edits["pipe-options"])
+        self.assertIn("n != 0 && n < 128", edits["pipe-options"])
 
     def test_applies_to_pinned_radiance_source(self):
         checkout = radiance_checkout()

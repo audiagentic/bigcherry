@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Iterable
 
 from ..core import engines
-from ..patch import evidence as patch_evidence
 from ..patch import profile_evidence
 from ..patch.registry import is_reserved_part
 from . import notes as release_notes
@@ -543,15 +542,9 @@ def _is_default_on(info: PatchInfo) -> bool:
 
 def _profile_evidence(root: Path, layout: engines.EngineLayout, info: PatchInfo,
                       evidence: str, *, diagnostic: bool = False) -> profile_evidence.ProfileEvidence:
-    """The lightweight promotion record for a patch, recording the current pin and its implementation's digest.
-
-    Built after any default flip, so the digest is the one of the implementation that is promoted.
-    """
-    pinned = str(tomllib.loads(layout.recipes_path(root).read_text(encoding="utf-8"))["pinned"])
+    """The lightweight promotion record for a patch, built after any default flip."""
     record = profile_evidence.ProfileEvidence(
         patch_id=info.patch_id,
-        pinned=pinned,
-        subject_digest=patch_evidence.patch_validation_subject_digest(info.root / "patch.py"),
         default_on=False if diagnostic else _is_default_on(info),
         models=() if diagnostic else _model_names(evidence),
         checks=({key: value for key, value in _evidence_checks(evidence).items()

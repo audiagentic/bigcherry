@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0028_rank_consistent_block_drafts",
-  "pinned": "v1.17.0",
-  "subject-digest": "acd1afc5ab5945b606f27f520cba7b967000cf382c7c8d832afbf77be895bd22",
   "default-on": false,
   "models": [
     "Qwen3.8-27B MXFP4 and int8 (.rad), TP3 over two RX 7900 XTX and an R9700, DFlash2 drafter for rad0028"

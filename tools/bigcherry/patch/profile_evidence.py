@@ -5,9 +5,8 @@ offline mechanics, an activation marker from the run that produced the numbers, 
 greedy output, on the current pin. A patch that is on by default additionally needs a no-regression run on a second
 model.
 
-The record is ``<patch package>/evidence/promotion.json``. It records the pin and the patch implementation's subject
-digest (the same digest HI83 records use) as provenance. Neither binds it: a later pin or an edited patch leaves the
-record qualifying, with a note naming what changed. A rerun is requested deliberately, by demoting the patch.
+The record is ``<patch package>/evidence/promotion.json``. It carries no pin or patch digest: a later pin or an edited
+patch leaves the record qualifying. A rerun is requested deliberately, by demoting the patch.
 
 This module holds the record's shape and its checks. ``evidence.verify_validated_patch`` consults it when no HI83
 record qualifies; ``release.patch_promote`` writes it.
@@ -35,8 +34,6 @@ DEFAULT_ON_CHECK = "no-regression"
 @dataclass(frozen=True)
 class ProfileEvidence:
     patch_id: str
-    pinned: str
-    subject_digest: str
     default_on: bool
     models: tuple[str, ...]
     checks: dict[str, str]
@@ -47,8 +44,6 @@ class ProfileEvidence:
             "schema": SCHEMA,
             "tier": self.tier,
             "patch-id": self.patch_id,
-            "pinned": self.pinned,
-            "subject-digest": self.subject_digest,
             "default-on": self.default_on,
             "models": list(self.models),
             "checks": dict(sorted(self.checks.items())),
@@ -119,8 +114,6 @@ def load(package_dir: Path) -> ProfileEvidence | None:
         raise ValueError(f"{path}: checks, models and default-on are required")
     return ProfileEvidence(
         patch_id=str(raw.get("patch-id", "")),
-        pinned=str(raw.get("pinned", "")),
-        subject_digest=str(raw.get("subject-digest", "")),
         default_on=raw["default-on"],
         models=tuple(str(m) for m in models),
         checks={str(k): str(v) for k, v in checks.items()},
@@ -131,12 +124,11 @@ def load(package_dir: Path) -> ProfileEvidence | None:
 def verify(package_dir: Path, *, patch_id: str, tier: str = TIER) -> Verdict | None:
     """None when the package has no record; otherwise its verdict (no problems = it qualifies).
 
-    ``pinned_ref`` and ``subject_digest`` are the current pin and patch digest; a record taken at another pin or
-    against an earlier form of the patch still qualifies and says so in ``notes``."""
+    A record taken at another pin or against an earlier form of the patch still qualifies."""
     try:
         evidence = load(package_dir)
     except ValueError as exc:
-        return Verdict((str(exc),), ())
+        return Verdict((str(exc),))
     if evidence is None:
         return None
     found = list(problems(evidence))
@@ -144,6 +136,4 @@ def verify(package_dir: Path, *, patch_id: str, tier: str = TIER) -> Verdict | N
         found.append(f"record tier {evidence.tier!r} does not qualify for {tier!r}")
     if evidence.patch_id != patch_id:
         found.append(f"record is for {evidence.patch_id!r}")
-    if not evidence.pinned.strip() or not evidence.subject_digest.strip():
-        found.append("record must name the pin and patch digest it was taken at")
     return Verdict(tuple(found))

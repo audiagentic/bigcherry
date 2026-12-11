@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1303_attn_kv_tensor_split",
-  "pinned": "0504396",
-  "subject-digest": "fb6f4618986b0997858692b97d081e78b7646d9adcb05eb3431ebd244e6def27",
   "default-on": false,
   "models": [
     "Qwen3.8 Flash-Next UD-IQ4_XS"

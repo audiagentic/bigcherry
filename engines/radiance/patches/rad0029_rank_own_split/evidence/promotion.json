@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0029_rank_own_split",
-  "pinned": "v1.17.0",
-  "subject-digest": "f02b25d53edbcff26ac091f06ea79d839ed744f9307834eab7d5a3eb5ab52f1f",
   "default-on": false,
   "models": [
     "Qwen3.8-27B MXFP4 and int8 (.rad), TP3 over two RX 7900 XTX and an R9700, DFlash2 drafter for rad0028"

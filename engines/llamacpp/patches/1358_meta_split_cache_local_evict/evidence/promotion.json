@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "1358_meta_split_cache_local_evict",
-  "pinned": "b11474",
-  "subject-digest": "c4304292f629b2089f1766fbedeb5b42bedc51f917b9db7481b0330a869662c1",
   "default-on": true,
   "models": [
     "Qwen3.8-Flash-Next UD-IQ4_XS",

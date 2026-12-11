@@ -2,8 +2,6 @@
   "schema": 1,
   "tier": "profile-evidence",
   "patch-id": "rad0070_managed_native_entry",
-  "pinned": "b6b8751cccb0e834a13ae9e5afca824ee9a487aa",
-  "subject-digest": "3a4f647efa1e176863e52b69a4302cef060078bbc04d0e8a6fef091acb5fcbbc",
   "default-on": false,
   "models": [
     "Qwen3.8 27B iq8r dflash (qwen27b-tp3: two gfx1100 and one gfx1201, mixed-architecture TP3, no helpers)",
