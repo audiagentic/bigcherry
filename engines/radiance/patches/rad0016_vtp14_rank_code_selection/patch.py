@@ -422,7 +422,7 @@ BUILDER = FilePatch(path="core/build/rad_builder.cpp", language="none", descript
 # show logic lives in the entries' show lambdas (no separate edit remains for it).
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 N1 --rank-devices", edits=(
     _edit(
-        "n1-config-help",
+        "n1-config-options",
         "        opt_custom(\"--p2p\", \"MODE\",\n",
         "        opt_custom(\"--rank-devices\", \"BDFS\",\n"
         "                \"BigCherry VTP14: rank i on the i-th card, by PCI address\\n\"\n"
@@ -438,13 +438,6 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 N
         "                },\n"
         "                [](const Config& c) { /* BC_VTP14_N1_HELP */\n"
         "                    return joined_vec(c.rank_devices, \"radiance's own choice, one architecture\"); }),\n"
-        "        opt_custom(\"--p2p\", \"MODE\",\n",
-        guard="BC_VTP14_N1_HELP",
-        max_span=2,
-    ),
-    _edit(
-        "n1-config-parse",
-        "        opt_custom(\"--p2p\", \"MODE\",\n",
         "        opt_flag(\"--tp-wire-unvalidated\",\n"
         "                 \"BigCherry VTP14, lab only: allow the lossy --tp-wire across\\n\"\n"
         "                 \"--rank-devices ranks it is not validated on (fault diagnosis)\",\n"
@@ -452,7 +445,7 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 N
         "                 [](const Config& c) { /* BC_VTP14_N1_PARSE */\n"
         "                     return std::string(c.tp_wire_unvalidated ? \"on (lab diagnosis)\" : \"off\"); }),\n"
         "        opt_custom(\"--p2p\", \"MODE\",\n",
-        guard="BC_VTP14_N1_PARSE",
+        guard="BC_VTP14_N1_HELP",
         max_span=2,
     ),
     _edit(
