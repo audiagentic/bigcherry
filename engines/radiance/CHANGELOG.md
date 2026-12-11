@@ -1,5 +1,17 @@
 # Changelog
 
+## [2090.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.4.0...bc-radiance-2090.5.0) (2026-12-11)
+
+
+### New and changed
+
+* **radiance:** serve DeepSeek rows on gfx1100 through libr3d-bc ([#2693](https://github.com/audiagentic/bigcherry/issues/2693)) ([ad4530b](https://github.com/audiagentic/bigcherry/commit/ad4530b0deace84d38688907ea68abfedd926e20))
+
+
+### Fixes
+
+* **radiance:** recheck host room after the helpers are up ([#2701](https://github.com/audiagentic/bigcherry/issues/2701)) ([631f4f3](https://github.com/audiagentic/bigcherry/commit/631f4f3159e46fd8782ca22cf9d85ed5e140270d))
+
 ## [2090.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.3.1...bc-radiance-2090.4.0) (2026-12-11)
 
 
