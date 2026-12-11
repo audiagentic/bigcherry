@@ -131,6 +131,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.2.0 | 5fe2737c | 192 s | 24 s | PASS. RUM36 two-pass reverted; native prequeue follows a committed placement epoch (RHP11). |
 | 2090.3.0 | 296fe5a3 | 188 s | 26 s | PASS. bc-serve lab-experiment takes an observe-mode epoch cycle. |
 | 2090.3.1 | 52cc64e2 | 204 s | 24 s | PASS. Host restore plan stops before the deepest surviving snapshot. |
+| 2090.5.0 | 6bfd3c82 | 194 s | 24 s | PASS. Serving host-room recheck after helpers; packed KV formats retired; DeepSeek rows on gfx1100. |
 
 ## How to read this, and when Gate E need not be run again
 
