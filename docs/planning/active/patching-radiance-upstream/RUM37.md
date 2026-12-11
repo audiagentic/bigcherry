@@ -19,10 +19,10 @@ A request with an image on a layout that uses a remote-MoE helper (Qwen4 on the 
 
 ## Steps
 
-- [ ] 1. Card-free: trace the encoder pass in the engine and the helper admission contract; name the missing ticket and who should issue it (engine core or the remote-MoE plugin); decide whether it is a generic core seam proposal or a plugin-side fix.
-- [ ] 2. Reproduce on a card: image request as the first request on the Qwen4 helper layout (the image probe tool tools/lab/radiance/image_probe.py, red disc and green square, answer must name both); record the engine's failing step and state.
-- [ ] 3. Fix by an extension or plugin if possible, a managed patch only if upstream cannot be changed in time; no flag, no shim.
-- [ ] 4. Verify: image probe answers on the helper layout; text-only requests unchanged (text hash, decode, KLD against a stock reference); a vision-capable layout without a helper still answers.
+- [x] 1. (2026-12-08) Card-free: trace the encoder pass in the engine and the helper admission contract; name the missing ticket and who should issue it (engine core or the remote-MoE plugin); decide whether it is a generic core seam proposal or a plugin-side fix.
+- [x] 2. (2026-12-08, on the Flash-Next helper layout; same admission path and tower) Reproduce on a card: image request as the first request on the Qwen4 helper layout (the image probe tool tools/lab/radiance/image_probe.py, red disc and green square, answer must name both); record the engine's failing step and state.
+- [x] 3. (PR #2400, option B inside rad0002) Fix by an extension or plugin if possible, a managed patch only if upstream cannot be changed in time; no flag, no shim.
+- [ ] 4. (Flash-Next helper layout and no-helper Qwen4 verified 2026-12-08; the Qwen4 helper layout itself is not run) Verify: image probe answers on the helper layout; text-only requests unchanged (text hash, decode, KLD against a stock reference); a vision-capable layout without a helper still answers.
 
 ## Detailed Solution & Technical Design
 
@@ -69,6 +69,8 @@ Vision tower in the 27B tp3 long plans (2060.0.4, docs/evidence/2026-12-08-visio
 Option B built and verified on cards (2026-12-08, PR #2400, evidence docs/evidence/2026-12-08-rum37-encoder-pass-ticket): Ctx::run_step skips before_pass only for b->enc != 0 and the rank thread publishes an empty ticket for an encoder batch. Encoder graph audit: the 27B, Qwen4 and Flash-Next vision tower is the shared VisionTower, replicated per rank, no MoE/mailbox/collective/remote experts. Card result on the Flash-Next helper layout (same admission path and tower): control 2060.0.3 reproduces the failure (image first -> HTTP 500, 'encoder pass failed: called in the wrong phase'); the candidate answers image-first, text-then-image and image/text/image, text hashes equal to the control before and after an image, decode time within 1%, clean shutdown (outstanding 0, no helper fault). The no-helper Qwen4 layout answers images on both runtimes (0.19 s). Image-probe latency on the helper layout 0.30-0.46 s. The tower costs 856.68 MiB a rank of VRAM (placement vram default).
 
 Finding (no fix now): the Qwen4 R9700 helper config in the lab dir (qwen4-iq4r-tp2-xtx-helper.yaml) is refused at plan time by bc-serve on the installed 2060.0.3 and on the 12-07 evidence build alike: 'r3_moe_worker: expert (0,0): incompatible or unsupported pair/format unrecognised on gfx1201' -> 'owned-expert selection refused'. The config is stale or needs a launch path I do not have; the Qwen4 helper layout was therefore not run, Flash-Next stood in.
+
+2026-12-11 refresh: steps 1-3 done and merged; acceptance is not met only because the Qwen4 helper layout was never run (Flash-Next stood in). The config named in the last finding (qwen4-iq4r-tp2-xtx-helper.yaml) is not tracked anywhere in the repository, so nothing ships it; the follow-up is to write a current Qwen4 helper config when a card window exists and run the image probe once on it. Item stays open for that single run.
 
 ## Change Log
 
