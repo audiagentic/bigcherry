@@ -1,8 +1,7 @@
 // DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows for gfx1100 (RUM22): libr4d's own row text, not a copy. r4d_ds41_elem.inc and
 // r4d_ds41_sparse.inc hold the constraints and the RadKernelInfo entries of those two units and are written to be included into a
 // table (R4D_DS41_SPECS at file scope, R4D_DS41_ROWS inside the array); libr4d's r4d_rows.cpp includes them the same way. Including them
-// here makes every descriptor field libr4d's by construction. Only the row names differ: ROW_DEV below appends "_bc", as the other
-// rows of this plugin do. The launchers are the units' own, built in units/ds41_elem.hip and units/ds41_sparse.hip through the shim.
+// here makes every descriptor field libr4d's by construction, the row names included (no "_bc" suffix: they are libr4d's rows, as in libr2). The launchers are the units' own, built in units/ds41_elem.hip and units/ds41_sparse.hip through the shim.
 // Concurrent 1 is libr4d's answer for a row that touches only its operands and scratch; none of these launches is chained.
 // tools/tests/release/test_ds41_rows_in_libr3d_bc.py pins the row names and the include structure.
 #include <cstring>
@@ -19,10 +18,6 @@ namespace {
 #include "r4d_ds41_sparse.inc"
 #include "r4d_ds41_ggml.inc"
 #undef R4D_DS41_SPECS
-
-#undef ROW_DEV
-#define ROW_DEV(name, op, fam, comp, shp, dt, prio, cons, ...)                                     \
-    { (name "_bc"), (op), (fam), (comp), (shp), (dt), RAD_DOMAIN_DEVICE, (prio), ROW(cons), __VA_ARGS__ }
 
 const RadKernelInfo kRows[] = {
 #define R4D_DS41_ROWS
