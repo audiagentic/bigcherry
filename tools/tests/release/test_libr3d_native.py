@@ -1,4 +1,4 @@
-"""RUM34: the release carries upstream's libr3d, built unchanged, inside its verified bundle membership."""
+"""The release carries native upstream RDNA libraries unchanged."""
 import fnmatch
 import tomllib
 import unittest

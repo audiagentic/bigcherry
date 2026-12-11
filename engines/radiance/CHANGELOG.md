@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.3.1...bc-radiance-2090.4.0) (2026-12-11)
+
+
+### New and changed
+
+* **radiance:** build native libr2d for gfx1030 (RUM32 D2-1) ([#2698](https://github.com/audiagentic/bigcherry/issues/2698)) ([c07bc36](https://github.com/audiagentic/bigcherry/commit/c07bc3615538aba12b8c6a4325e4aaf4efb6d3c9))
+
 ## [2090.3.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.3.0...bc-radiance-2090.3.1) (2026-12-11)
 
 
