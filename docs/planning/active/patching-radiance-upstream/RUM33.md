@@ -58,7 +58,7 @@ Each step: the ladder rung it adds has a card-free test, and one device run show
 
 ## Acceptance Criteria
 
-- No name lookup of a kernel row remains in the helper
+- RUM26 owns removal of all remaining name lookups; this item supplies the W4 fixture, replay and prefill qualification tools.
 - A W4 row can be checked with `rad-kbench` without per-library test code
 - A replay that falls back to another kernel is reported, not only hash-compared
 - A prefill-only parity run exists and is used by the ladder
