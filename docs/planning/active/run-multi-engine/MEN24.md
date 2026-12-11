@@ -168,3 +168,5 @@ the REL02 carry review: 51 catalogue, stock34 and tier38 rebase clean; exact sto
 - 2026-11-30T04:38:05.279697+00:00 (updated-by): Updated: section:acceptance_criteria
 - 2026-11-30T04:38:12.965418+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T10:39:41.321051+00:00 (updated-by): Updated: section:notes
+
+2026-12-11 packed-KV reachability check (card-free; docs/evidence/2026-12-11-men24-packed-kv-retirement): no shipped config, graph band, helper selection or experiment uses fp8_v4, k6_v4 or bf16_fp8. bc-serve now refuses them and libr3d-bc drops their 12 gfx1100 rows (restore point b19ca67a2). The core still parses them; refusing there is an upstream proposal for RUM21.
