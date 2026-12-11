@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0044_expert_route_record_replay"
+order = 44
+state = "diagnostic"
+kind = "diagnostic"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["VTP44"]
+requires = []
+conflicts = []
+tags = ["moe-routing"]
