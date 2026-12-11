@@ -312,6 +312,8 @@ jobs:
             # hand on only what this stage wrote
             cd work/.ccache && find . -type f -newer /src/work/.ccache-stage-marker ! -path "./tmp/*" -print0 \
               | tar --null -cf /src/work/ccache-stage.tar --files-from=-
+            # the stage's ninja build logs (start and end ms of every output), kept to see which compile units start late
+            cd /src/work/builds && find . -name .ninja_log -print0 | tar --null -cf /src/work/ninja-log-stage.tar --files-from=-
           '
       - name: Hand on the stage's compiler cache
         uses: actions/upload-artifact@v4
@@ -320,6 +322,15 @@ jobs:
           path: work/ccache-stage.tar
           if-no-files-found: error
           retention-days: 1
+          compression-level: 0
+      - name: Keep the stage's ninja build log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ninja-log-stage-${{ strategy.job-index }}
+          path: work/ninja-log-stage.tar
+          if-no-files-found: ignore
+          retention-days: 7
           compression-level: 0
 
   build:
