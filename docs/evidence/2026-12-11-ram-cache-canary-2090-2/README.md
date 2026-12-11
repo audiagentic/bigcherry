@@ -66,3 +66,11 @@ Not shown: a hit that restores from host and resumes (promoted and restored_toke
 competitors to overwrite A's blocks while its snapshots survive; with this model the snapshots of A (LRU) go before its
 blocks are overwritten. A per-request engine log line saying how a hit was taken (device blocks, host run, none) would
 settle each case without inference; it is not added here (it is a patch to the managed engine, a separate change).
+
+## Restore cap confirmed on 2090.3.1 (PR 2673)
+
+Same lab case (qwen27b-2xtx, max-model-len 32768, max-num-seqs 8, pool 262144 tokens, 28K-token conversation, 21 competitors), stock power,
+bc-radiance 2090.3.1. Resend of the first conversation with no surviving snapshot: cached 0, identical reply (same sha as the first
+reply), `promoted` +0 (was +1749 on 2090.2.0), `stall.restores` +0 (was +1), `restored_tokens` 0, failures 0, verify 0.
+The host copy is no longer copied to the card for a recompute. The 11 s recompute stays. `small-pool/result-confirm-2090.3.1.json`.
+Not run on a card: the partial-snapshot host resume (covered by the mem_test cases of rad0080).
