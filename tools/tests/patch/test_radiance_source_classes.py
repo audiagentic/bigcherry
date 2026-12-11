@@ -62,7 +62,7 @@ class RadianceSourceClassesTests(unittest.TestCase):
         self.assertEqual(set(records), {
             "rad0004_moe_remote_diagnostics", "rad0010_routing_evidence",
             "rad0042_kv_b16_selftest", "rad0043_expert_stats_protected",
-            "rad0044_expert_route_record", "rad0045_expert_route_replay",
+            "rad0044_expert_route_record_replay",
         })
         for patch_id in records:
             self.assertEqual(states[patch_id], "diagnostic")

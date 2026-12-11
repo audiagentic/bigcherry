@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "tier": "diagnostic",
+  "patch-id": "rad0044_expert_route_record_replay",
+  "pinned": "v2.9.0",
+  "subject-digest": "02cf822b87b026c359b3c403619d5d219ffb889b2efff29d157fdd0bc3526764",
+  "default-on": false,
+  "models": [],
+  "checks": {
+    "activation": "Historical diagnostic activation (v1.17.0): the Flash-Next record histogram matched --expert-stats in all 48 layers; replay consumed the recorded routes, matched their per-layer expert counts, and self-replay achieved KLD 0. These are the original separately qualified packages' archived immutable records, not a new GPU run. The merged diagnostic composition on pinned v2.9.0 is byte-identical to record followed by replay (recursive diff empty), so it preserves the historical activated implementation. See docs/evidence/2026-11-16-vtp44-generic-kv-layouts/FLASHNEXT-REPLAY.md and both archived promotion.json records.",
+    "mechanics": "Card-free check at v2.9.0: compose the original diagnostic source and merged source into separate scratch trees, run recursive diff -r -q with zero differences, then run anchored patch tests, rebase checks, lint, and the diagnostic syntax compile. The new package reduces 49 edits to 38 without changing any source bytes."
+  }
+}

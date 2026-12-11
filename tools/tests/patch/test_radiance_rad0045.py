@@ -1,7 +1,7 @@
-"""VTP44: rad0045 expert route replay (pinned source, hardware-free mechanics).
+"""VTP44: merged expert route record and replay (pinned source, hardware-free mechanics).
 
 The replay itself is shown on the card (a replayed run's expert counts equal the record's histogram; KLD drops to the
-cache's own). These tests cover the transform on the pinned source, on top of rad0044 which it requires: it applies, replays
+cache's own). These tests cover the transform on the pinned source, with its record half in the same package: it applies, replays
 idempotently and fails closed."""
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ CHECKED = ("core/runtime/ctx.h", "core/runtime/ctx.cpp", "core/engine.cpp")   # 
 BEGIN_ANCHOR = "    step_fail_.clear();\n"
 
 
-NAMES = ("rad0044_expert_route_record", "rad0045_expert_route_replay")
+NAMES = ("rad0044_expert_route_record_replay",)
 
 
 def _patches(name: str):
@@ -46,23 +46,18 @@ def _fixture(dst: Path) -> dict:
     return {rel: (dst / rel).read_text(encoding="utf-8") for rel in paths}
 
 
-def _with_record(root: Path):
-    first = apply_all(_load("rad0044_expert_route_record"), root)
-    assert all(p.ok for p in first), first
-    paths = sorted({p.path for name in NAMES for p in _patches(name)})
-    return {rel: (root / rel).read_text(encoding="utf-8") for rel in paths}
-
-
-def test_requires_the_record_patch():
-    assert 'requires = ["rad0044_expert_route_record"]' in (PATCHES / "rad0045_expert_route_replay/patch.toml").read_text()
+def test_single_diagnostic_package():
+    metadata = (PATCHES / (NAMES[0] + "/patch.toml")).read_text()
+    assert 'requires = []' in metadata
+    assert 'kind = "diagnostic"' in metadata
+    assert any(p.path == "libgeneric/gen_router.hip" for p in _load(NAMES[0]))
 
 
 def test_applies_adds_lines_only_and_is_idempotent():
     with tempfile.TemporaryDirectory(dir=REPO) as temp:
         root = Path(temp)
-        _fixture(root)
-        before = _with_record(root)
-        ps = _load("rad0045_expert_route_replay")
+        before = _fixture(root)
+        ps = _load(NAMES[0])
         first = apply_all(ps, root)
         assert all(p.ok for p in first), first
         assert all(e.status == "applied" for p in first for e in p.results), first
@@ -105,12 +100,11 @@ def test_applies_adds_lines_only_and_is_idempotent():
 
 
 def test_anchor_drift_and_duplicate_fail_closed():
-    ps = _load("rad0045_expert_route_replay")
+    ps = _load(NAMES[0])
     for how in ("drift", "duplicate"):
         with tempfile.TemporaryDirectory(dir=REPO) as temp:
             root = Path(temp)
-            _fixture(root)
-            src = _with_record(root)["core/runtime/ctx.cpp"]
+            src = _fixture(root)["core/runtime/ctx.cpp"]
             assert src.count(BEGIN_ANCHOR) == 1
             bad = src.replace(BEGIN_ANCHOR, BEGIN_ANCHOR.replace("clear", "reset") if how == "drift" else BEGIN_ANCHOR * 2)
             (root / "core/runtime/ctx.cpp").write_text(bad, encoding="utf-8")

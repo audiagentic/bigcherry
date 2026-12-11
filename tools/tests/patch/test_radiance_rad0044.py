@@ -1,4 +1,4 @@
-"""VTP44: rad0044 expert route record (pinned source, hardware-free mechanics).
+"""VTP44: merged expert route record and replay (pinned source, hardware-free mechanics).
 
 The recorded ids are checked on the card (a recorded run's histograms equal --expert-stats'). These tests cover the
 transform on the pinned source: it applies, replays idempotently and fails closed."""
@@ -20,7 +20,7 @@ CHECKED = ("core/runtime/ctx.h", "core/runtime/ctx.cpp", "core/engine.cpp")   # 
 DRAIN_ANCHOR = "        const int rf = route_flush();\n        if (rf < 0 && step_status_ >= 0) step_status_ = rf;\n    }\n"
 
 
-NAMES = ("rad0044_expert_route_record",)
+NAMES = ("rad0044_expert_route_record_replay",)
 
 
 def _patches(name: str):
@@ -36,7 +36,7 @@ def patches():
 
 
 def _fixture(dst: Path) -> dict:
-    """The pinned files either patch of the pair touches, copied to `dst`; their text."""
+    """The pinned files the merged patch touches, copied to `dst`; their text."""
     pin = pinned_checkout("radiance")
     paths = sorted({p.path for name in NAMES for p in _patches(name)})
     for rel in paths:
@@ -62,7 +62,7 @@ def test_applies_adds_lines_and_is_idempotent():
             if removed:
                 assert "tape_on_ = record_passes_" in removed[0] and rel == "core/runtime/ctx.cpp"
         ctx = after["core/runtime/ctx.cpp"]
-        assert "&& !taps && route_rec_cap_ == 0;" in ctx
+        assert "&& !taps && route_rec_cap_ == 0 && !route_rp_;" in ctx
         # Copy at the report, drain after the pass's flush, free with the other staging.
         report = ctx.index("route_record_copy(layer, r)")
         assert ctx.index("s.reported = step;") < report

@@ -89,12 +89,8 @@ required-state = "diagnostic"
 patches = ["rad0043_expert_stats_protected"]
 required-state = "diagnostic"
 
-[patch-set.rad0044-diagnostic]
-patches = ["rad0044_expert_route_record"]
-required-state = "diagnostic"
-
-[patch-set.rad0045-diagnostic]
-patches = ["rad0045_expert_route_replay"]
+[patch-set.route-record-replay-diagnostic]
+patches = ["rad0044_expert_route_record_replay"]
 required-state = "diagnostic"
 
 # LT3 C01 is a diagnostic-only builder staging patch for the frozen 2.2/ABI44
@@ -135,8 +131,7 @@ patch-sets = [
   "serving-core",
   "rad0042-diagnostic",
   "rad0043-diagnostic",
-  "rad0044-diagnostic",
-  "rad0045-diagnostic",
+  "route-record-replay-diagnostic",
 ]
 
 [build.stock]
