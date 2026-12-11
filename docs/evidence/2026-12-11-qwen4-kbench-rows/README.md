@@ -32,3 +32,23 @@ Headroom, with the stated assumptions:
   about 560 GB/s at M=1 and 480 GB/s at M=4 if routing is spread, against 700 GB/s read ceiling measured on this card (cold, 256 MiB
   rotation): 70 to 80% of the ceiling, so at most 1.3x to 1.5x from tile choice on the 6.1 ms category (about 1.5 to 2 ms profiled),
   an upper bound that depends on the routing spread and on what `parts` means in the byte count.
+
+## Follow-up: what not to chase
+
+- **moe_gemm_i8a8_bc tile sweep: not done, on purpose.** The decode kernel is upstream's fixed instantiation
+  `moe_gemm_q_kernel<MT=1, NTL=4, WGM=1, WGN=4, ...>` (16 rows x 64 columns, 4 waves). Its one alternative, two K blocks a pass
+  (FK 256), is static-asserted off for the int8 plane (it needs the fold to sum scale groups, W4 2 to 5 only), so no knob exists
+  for i8a8; any other tile is a new instantiation in upstream `r4d_moe.hip` (an engine patch on a hot file, whole-unit rebuild per
+  variant). Bound from the rows above: dense `gemm_nt_q` N=12288 reaches 760 GB/s, the cold ceiling on this card. The moe row,
+  counting top_k x M distinct experts (random routing assumed) x 2 x 1024 x 2048 bytes, reaches about 563 GB/s at M=1 (74%), 450 at
+  M=4 (59%), 610 at M=8 (81%), 700 at M=16 (92%). A decode step verifies up to 8 tokens, so M=8 is the relevant band: at most
+  1.2x of 6.1 profiled ms, under 1 ms profiled and about 0.6 ms of the 13.4 ms real step (under 5%), and only if a tile change
+  reached the ceiling; upstream's tuning notes measured the 16- and 64-row and 128-column variants as slower. It fails the
+  "beats ours on every M band" bar in expectation.
+- **hc_read 48 us in the engine against 24 us here is the chain wait, not the kernel.** The engine launches `hc_read_e4m3` in its
+  chained form (`chain 2`): the packet processor's barrier bit is dropped and the kernel itself waits, in `r4d_chain_wait`, for
+  the queue's completion counter to reach the work in front of it (`r4d_chain.h`). `--profile-ops` times the event pair around
+  the launch, so the chained row's time includes the wait for the preceding collective or the helper's reply; `rad-kbench` calls
+  the plain form, which never waits. The ops' time sum in the profile (23.7 ms) exceeds the profiled step (22.3 ms) for the same
+  reason. The gap is therefore time the step spends waiting on its predecessor, already counted there, and not a launch-chain
+  or operand cost of hc_read. Nothing to tune in the row; the only hc_read headroom is the 5 to 7 us against stock above.
