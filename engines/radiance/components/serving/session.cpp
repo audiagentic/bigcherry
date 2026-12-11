@@ -1464,12 +1464,15 @@ class Owner {
             if (s_.before_gpu_start)
                 require_callback(s_.before_gpu_start.invoke("session.before_gpu_start", plan_),
                                  "pre-exec process boundary");
-            recheck_native_host_room();
+            recheck_native_host_room(plan_.native_helper_resident_mib);
             {
                 const auto helpers_began = std::chrono::steady_clock::now();
                 start_helpers();
                 record_phase("helper_start", helpers_began);
             }
+            // Ready helpers are already charged against live host room.
+            if (!plan_.helpers.empty())
+                recheck_native_host_room(0);
             if (s_.quality) {
                 score_quality(*s_.quality);
             } else {
@@ -2009,7 +2012,7 @@ class Owner {
         stop_clients_.clear();
     }
 
-    void recheck_native_host_room() {
+    void recheck_native_host_room(uint64_t helper_resident_mib) {
         if (!plan_.native_launch || !plan_.pinned_manifest)
             throw PlanFailed("native serving pre-exec requires admitted launch inputs and a sealed manifest");
         const auto manifest = plan_.admitted_manifest();
@@ -2031,7 +2034,7 @@ class Owner {
         inputs.pin_available_bytes = live.value().pin_available_bytes;
         if (const auto refusal = v2::require_measured_host_room(
                 spec.resources.host, spec.processes.engine.scheduler.tp,
-                spec.plan.engine_memory->expected.checkpoints.slot_bytes, inputs, plan_.native_helper_resident_mib))
+                spec.plan.engine_memory->expected.checkpoints.slot_bytes, inputs, helper_resident_mib))
             throw PlanFailed(v2::render_human("native serving pre-exec room", *refusal));
     }
 

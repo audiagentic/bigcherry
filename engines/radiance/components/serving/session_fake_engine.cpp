@@ -492,6 +492,10 @@ int main(int argc, char** argv) {
         CreatedSegment segment(shm);
         if (role == "helper0" && !shm.empty() && !h.value("no_shm", false) && !segment.create())
             return 8;
+        // Replay-only helper growth is resident before the readiness sample.
+        std::vector<char> extra_helper_memory;
+        if (const char* extra_mib = std::getenv("TEST_FAKE_HELPER_EXTRA_MIB"))
+            extra_helper_memory.assign(std::stoull(extra_mib) * 1024 * 1024, char{1});
         std::signal(SIGINT, h.value("ignore_sigint", false) ? SIG_IGN : on_stop);
         std::signal(SIGTERM, on_stop);
         std::signal(SIGUSR1, [](int) { g_report = 1; });
@@ -505,6 +509,8 @@ int main(int argc, char** argv) {
             const auto elapsed = Clock::now() - up;
             if (die_after.count() >= 0 && elapsed >= die_after) return 7;
             if (!ready && Clock::now() >= ready_at && !h.value("never_ready", false)) {
+                if (const char* room = std::getenv("TEST_FAKE_HELPER_MEMINFO"); role == "helper1" && room)
+                    std::ofstream(room) << std::getenv("TEST_FAKE_HELPER_MEMINFO_AFTER");
                 std::printf("r3_moe_worker: %s helper is ready\n",
                             h.value("waiting_for_maps", false) ? "waiting for engine runtime expert maps" : "ready");
                 std::fflush(stdout);
