@@ -82,15 +82,28 @@ MEM_IFACE = FilePatch(path="core/sched/mem_iface.h", language="none", descriptio
           "BC_RSC26_HOST_TOKENS_PLAN", "restore_plan's signature"),
     _edit("host-tokens-plan-first",
           "        std::vector<BlockHash> want = m->restorable_from(r.prompt, mm_);\n",
-          "        std::vector<BlockHash> want = m->restorable_from(r.prompt, mm_, INT64_MAX, nullptr, at);   /* BC_RSC26_HOST_TOKENS_P1 */\n",
+          "        /* BC_RSC26_HOST_TOKENS_ELIGIBLE: restore only blocks an admission could reuse. probe() is the deepest\n"
+          "         * surviving snapshot on a hybrid model (the matched prefix otherwise); host blocks past it would be\n"
+          "         * promoted and then recomputed, so the plan stops before the entry that snapshot ends at. */\n"
+          "        auto eligible = [&](int64_t fit, bool* cut_out) -> std::vector<BlockHash> {\n"
+          "            std::vector<int64_t> pos;\n"
+          "            std::vector<BlockHash> keys = m->restorable_from(r.prompt, mm_, fit, cut_out, &pos);\n"
+          "            const int64_t depth = keys.empty() ? 0 : m->probe(r.prompt, mm_, (int64_t)r.prompt.size(), nullptr);\n"
+          "            const int64_t last_entry = depth / std::max<int64_t>(m->block_size(), 1);\n"
+          "            const size_t n = (size_t)(std::lower_bound(pos.begin(), pos.end(), last_entry) - pos.begin());\n"
+          "            if (n < keys.size()) { keys.resize(n); pos.resize(n); }\n"
+          "            if (at) *at = std::move(pos);\n"
+          "            return keys;\n"
+          "        };\n"
+          "        std::vector<BlockHash> want = eligible(INT64_MAX, nullptr);   /* BC_RSC26_HOST_TOKENS_P1 */\n",
           "BC_RSC26_HOST_TOKENS_P1", "the first chain read"),
     _edit("host-tokens-plan-whole",
           "            want = m->restorable_from(r.prompt, mm_);\n",
-          "            want = m->restorable_from(r.prompt, mm_, INT64_MAX, nullptr, at);   /* BC_RSC26_HOST_TOKENS_P2 */\n",
+          "            want = eligible(INT64_MAX, nullptr);   /* BC_RSC26_HOST_TOKENS_P2 */\n",
           "BC_RSC26_HOST_TOKENS_P2", "the whole_only re-read"),
     _edit("host-tokens-plan-cut",
           "        want = m->restorable_from(r.prompt, mm_, m->restore_room(), &cut);\n",
-          "        want = m->restorable_from(r.prompt, mm_, m->restore_room(), &cut, at);   /* BC_RSC26_HOST_TOKENS_P3 */\n",
+          "        want = eligible(m->restore_room(), &cut);   /* BC_RSC26_HOST_TOKENS_P3 */\n",
           "BC_RSC26_HOST_TOKENS_P3", "the cut re-read"),
 ))
 
@@ -331,6 +344,78 @@ TEST(restorable_from_names_each_entrys_block) {
 
 """, guard=re.escape("BC_RSC26_HOST_TOKENS_MEM_TEST"), expect_matches=1, max_span_lines=1,
          rationale="a new test before the drop test it builds on"),
+    Edit(id="restore-cap-mem-test",
+         anchor=re.escape("TEST(a_restored_hybrid_conversation_resumes_at_its_tip_snapshot) {"),
+         mode="insert_before", text="""/* BC_RSC26_RESTORE_CAP: a host restore promotes only blocks a hit can use. On a hybrid model that is the blocks
+ * before the deepest surviving snapshot; with none surviving nothing is promoted (the copy stays on the host). */
+static std::vector<int32_t> cap_prompt() { return tok_run(7700, 336); }   /* 21 published entries, 20 restorable */
+
+TEST(a_hybrid_restore_with_no_surviving_snapshot_promotes_nothing) {
+    TierFixture x(/*with_linear=*/true, /*ckpt_slots=*/32);
+    const auto prompt = cap_prompt();
+    publish_hybrid(x, 1, prompt, {});
+    x.f.kv.free_sequence(1);
+    CHECK_EQ(copy_now(x.t).size(), 21u);
+    CHECK_EQ(x.f.pc.drop_clean(), 21);
+    REQUIRE_EQ(x.f.pc.restorable_from(prompt, {}).size(), 20u);   /* the chain is on the host */
+    PCBinding<PrefixCache> b(&x.f.pc);
+    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
+    const int64_t promoted = x.t.stats().promoted;
+    CHECK_EQ(b.restore_plan(turn(3, prompt, {}), 0).size(), 0u);
+    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 0);
+    CHECK_EQ(x.t.stats().promoted, promoted);
+    CHECK_EQ(x.f.pc.restorable_from(prompt, {}).size(), 20u);     /* the host copy is kept */
+    CHECK_EQ(x.f.pc.lookup(prompt, {}).n_attn_tokens, 0);
+}
+
+TEST(a_hybrid_restore_stops_before_the_deepest_surviving_snapshot) {
+    TierFixture x(/*with_linear=*/true, /*ckpt_slots=*/32);
+    const auto prompt = cap_prompt();
+    publish_hybrid(x, 1, prompt, {128});
+    x.f.kv.free_sequence(1);
+    CHECK_EQ(copy_now(x.t).size(), 21u);
+    CHECK_EQ(x.f.pc.drop_clean(), 21);
+    REQUIRE_EQ(x.f.pc.restorable_from(prompt, {}).size(), 20u);
+    PCBinding<PrefixCache> b(&x.f.pc);
+    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
+    std::vector<int64_t> at;
+    const auto plan = b.restore_plan(turn(3, prompt, {}), 0, false, nullptr, &at);
+    CHECK_EQ(plan.size(), 8u);                                    /* entries 0..7, the 128 tokens the snapshot covers */
+    CHECK_EQ(at.size(), 8u);
+    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 8);
+    const CacheHit hit = x.f.pc.lookup(prompt, {});
+    CHECK_EQ(hit.n_linear_tokens, 128);
+    CHECK_EQ(x.f.pc.restorable_from(prompt, {}).size(), 12u);     /* the rest stays on the host */
+}
+
+TEST(a_hybrid_restore_with_its_tip_snapshot_still_restores_the_whole_chain) {
+    TierFixture x(/*with_linear=*/true, /*ckpt_slots=*/32);
+    const auto prompt = cap_prompt();
+    publish_hybrid(x, 1, prompt, {128, 320});
+    x.f.kv.free_sequence(1);
+    CHECK_EQ(copy_now(x.t).size(), 21u);
+    CHECK_EQ(x.f.pc.drop_clean(), 21);
+    PCBinding<PrefixCache> b(&x.f.pc);
+    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
+    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 20);
+    CHECK_EQ(x.f.pc.lookup(prompt, {}).n_linear_tokens, 320);
+}
+
+TEST(a_pure_attention_restore_is_not_capped) {
+    TierFixture x;
+    CHECK_OK(x.build());
+    const auto prompt = cap_prompt();
+    publish(x.f, 1, prompt, 320);
+    x.f.kv.free_sequence(1);
+    CHECK_EQ(copy_now(x.t).size(), 20u);
+    CHECK_EQ(x.f.pc.drop_clean(), 20);
+    PCBinding<PrefixCache> b(&x.f.pc);
+    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
+    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 20);
+}
+
+""", guard=re.escape("BC_RSC26_RESTORE_CAP"), expect_matches=1, max_span_lines=1,
+         rationale="new tests beside the hybrid restore tests, after the helpers they use"),
 ))
 
 PATCHES = (PREFIX_H, PREFIX_CPP, MEM_IFACE, ENGINE, SCHED_H, SCHED_CPP, METRICS_H, IFACE, ADAPTERS, DASHBOARD,
