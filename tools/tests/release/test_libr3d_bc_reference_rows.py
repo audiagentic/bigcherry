@@ -47,15 +47,15 @@ EXPECTED_ROWS = frozenset({
     "hc_enter_bf16_bc", "hc_write_bf16_bc", "mtp_enter_e4m3_bc", "hc_read_bf16_bc", "hc_write_read_e4m3_bc", "hc_read_e4m3_general_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_scatter_i32_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
     "gdn_kkt_solve_k128_c64_bf16_bc", "gdn_chunk_scan_k128_v128_c64_bf16_bc", "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_bias_tiled_bc", "gemm_bf16_nt_m16_bc", "gemm_bf16_nt_m64_bc", "gemm_bf16_nt_tiled_bc", "gemm_w2a8_nt_bc", "qsa_score_bf16_bc", "prefetch_bc",
-    # RUM22: libr4d's DeepSeek rows (ds41_rows.cpp), under libr4d's names.
-    "ds41_attn_sparse_sink_d512_bf16", "ds41_index_candidates", "ds41_index_score_d128_bf16", "ds41_index_topk", "ds41_pack3x3_bf16",
-    "ds41_rope_rows_bf16", "ds41_span_rows_bf16", "ds41_vit_rope2d_bf16", "embed_lookup_ggml_qk256", "embed_lookup_ggml_qk32",
-    "embed_lookup_planes_bf16", "entry_store_bf16", "gemm_nt_ggml_qk256_gemv", "gemm_nt_ggml_qk256_tiled", "gemm_nt_ggml_qk32_gemv",
-    "gemm_nt_ggml_qk32_tiled", "logits_gemm_ggml_qk256_gemv", "logits_gemm_ggml_qk256_tiled", "logits_gemm_ggml_qk32_gemv", "logits_gemm_ggml_qk32_tiled",
-    "mhc_collapse_bf16", "mhc_collapse_rmsnorm_bf16", "mhc_mix_bf16", "mhc_post_collapse_rmsnorm_bf16", "moe_gemm_ggml_qk256_gemv",
-    "moe_gemm_ggml_qk256_tiled", "moe_gemm_ggml_qk32_gemv", "moe_gemm_ggml_qk32_tiled", "quant_roundtrip_fp4_bf16", "quant_roundtrip_fp8_bf16",
-    "rmsnorm_rope_roundtrip_fp4_bf16", "rmsnorm_rope_roundtrip_fp8_bf16", "rope_rows_roundtrip_fp4_bf16", "rope_rows_roundtrip_fp8_bf16", "router_scored_topk_f32",
-    "router_scored_topk_vl_f32", "softmax_pool_bf16", "stream_gate_add_bf16", "token_map_i32",
+    # RUM22: libr4d's DeepSeek rows (ds41_rows.cpp), under their "_bc" names.
+    "ds41_attn_sparse_sink_d512_bf16_bc", "ds41_index_candidates_bc", "ds41_index_score_d128_bf16_bc", "ds41_index_topk_bc", "ds41_pack3x3_bf16_bc",
+    "ds41_rope_rows_bf16_bc", "ds41_span_rows_bf16_bc", "ds41_vit_rope2d_bf16_bc", "embed_lookup_ggml_qk256_bc", "embed_lookup_ggml_qk32_bc",
+    "embed_lookup_planes_bf16_bc", "entry_store_bf16_bc", "gemm_nt_ggml_qk256_gemv_bc", "gemm_nt_ggml_qk256_tiled_bc", "gemm_nt_ggml_qk32_gemv_bc",
+    "gemm_nt_ggml_qk32_tiled_bc", "logits_gemm_ggml_qk256_gemv_bc", "logits_gemm_ggml_qk256_tiled_bc", "logits_gemm_ggml_qk32_gemv_bc", "logits_gemm_ggml_qk32_tiled_bc",
+    "mhc_collapse_bf16_bc", "mhc_collapse_rmsnorm_bf16_bc", "mhc_mix_bf16_bc", "mhc_post_collapse_rmsnorm_bf16_bc", "moe_gemm_ggml_qk256_gemv_bc",
+    "moe_gemm_ggml_qk256_tiled_bc", "moe_gemm_ggml_qk32_gemv_bc", "moe_gemm_ggml_qk32_tiled_bc", "quant_roundtrip_fp4_bf16_bc", "quant_roundtrip_fp8_bf16_bc",
+    "rmsnorm_rope_roundtrip_fp4_bf16_bc", "rmsnorm_rope_roundtrip_fp8_bf16_bc", "rope_rows_roundtrip_fp4_bf16_bc", "rope_rows_roundtrip_fp8_bf16_bc", "router_scored_topk_f32_bc",
+    "router_scored_topk_vl_f32_bc", "softmax_pool_bf16_bc", "stream_gate_add_bf16_bc", "token_map_i32_bc",
 })
 NO_TWIN = {"gemm_nt_q_iq8r_halo_tiled_bc"}
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).

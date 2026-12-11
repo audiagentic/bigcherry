@@ -1,7 +1,7 @@
 """RUM22: DeepSeek-V4.1's element, sparse-attention and native-block GEMM rows are served on gfx1100 by libr3d-bc from libr4d's own row text.
 
 ds41_rows.cpp does not copy descriptors: it includes libr4d's r4d_ds41_elem.inc and r4d_ds41_sparse.inc inside its own table, so every field is libr4d's by
-construction. Pinned here: that structure, libr4d's row names unchanged, that the two units are built through the compat header alone, that the rows are registered
+construction. Pinned here: that structure, the "_bc" names of the served copy, that the two units are built through the compat header alone, that the rows are registered
 (and answer concurrent 1), and that the units are no longer listed as unbuilt on gfx11."""
 import re
 import tomllib
@@ -30,7 +30,7 @@ class Ds41Rows(unittest.TestCase):
         self.assertIn("#define R4D_DS41_SPECS", self.rows)
         self.assertIn("#define R4D_DS41_ROWS", self.rows)
         self.assertNotIn("RadConstraint k_", self.rows)  # no hand-written descriptor
-        self.assertNotIn("#define ROW_DEV", self.rows)  # libr4d's names, unchanged
+        self.assertIn('std::string(r.name) + "_bc"', self.rows)  # the served copy is renamed, the descriptors are not touched
 
     def test_units_are_built_through_the_compat_header_alone(self):
         for unit in UNITS[:2]:
