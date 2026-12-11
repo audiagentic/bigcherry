@@ -312,7 +312,7 @@ jobs:
             # hand on only what this stage wrote
             cd work/.ccache && find . -type f -newer /src/work/.ccache-stage-marker ! -path "./tmp/*" -print0 \
               | tar --null -cf /src/work/ccache-stage.tar --files-from=-
-            # the stage's ninja build logs (start and end ms of every output), kept to see which compile units start late
+            # the ninja build logs of this stage (start and end ms of every output): which compile units start late
             cd /src/work/builds && find . -name .ninja_log -print0 | tar --null -cf /src/work/ninja-log-stage.tar --files-from=-
           '
       - name: Hand on the stage's compiler cache
