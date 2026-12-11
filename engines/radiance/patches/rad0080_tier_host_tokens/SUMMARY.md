@@ -11,6 +11,10 @@ brought back and rebound; the scheduler keeps them with the request (across refu
 admitted, counts the part inside the tokens it reused. GET /sessions shows the total as `moved.restored_tokens` and
 each request's share as `cached_host` (a subset of `cached`; the rest of `cached` was VRAM-resident).
 
+The restore plan also stops before the deepest surviving recurrent snapshot (`PrefixCache::probe`; none surviving gives an
+empty plan, the host copy stays): on a hybrid model a hit resumes only from a snapshot, so blocks promoted past it were
+copied to the card and then recomputed.
+
 ## Outcome
 
 Card-free: the scheduler and prefix-cache tests pass in a host build. Not run on cards.
