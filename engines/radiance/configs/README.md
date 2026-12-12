@@ -134,6 +134,25 @@ not a claim of effective bring-up policy. The owner rejects malformed or
 inconsistent receipts; effective-value reconciliation remains under RSC19.
 
 
+### Engine diagnostics
+
+From `bc-radiance-2090.6.4`, set diagnostics in the managed YAML rather than
+exporting `RADIANCE_LOG` or `RADIANCE_DUMP_BUF` in the shell. Add this under the
+existing `x-bigcherry` mapping:
+
+```yaml
+x-bigcherry:
+  diagnostics:
+    log-level: trace
+    probe-buffers: "pre_attn,logits"
+```
+
+Buffer probes print only at `trace` level. Choose comma-separated buffer names
+declared by your model's graph; each name can optionally end in `:rows` to
+request a row count. After-pass dumps can show reused memory when buffers
+share storage at different points in the pass. Don't use a dump alone to
+identify the first failing layer.
+
 ### Tuning qualification and configuration evidence
 
 VTP59/VTP60 tune native YAML arms using the existing arm_yaml writer, not
