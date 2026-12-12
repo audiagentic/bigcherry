@@ -10,6 +10,7 @@
 #include "worker_plugin_config.h"
 #include "plugin/registry.h"
 #include <cstring>
+#include <dlfcn.h>
 #include <string>
 #include <vector>
 
@@ -130,7 +131,9 @@ inline bool load_helper_plugins(rad::Registry& registry, const HelperPluginPlan&
     }
     for (const rad::Plugin& p : registry.plugins()) {
         if (p.kind != RAD_PLUGIN_KERNEL) continue;
-        if (!names_plugin(plan, p)) continue;   // an imported shared-kernel build takes no helper configuration
+        // An imported shared-kernel build may export no helper configuration (the engine's generic builds do not); a library the
+        // configuration names must take it.
+        if (!names_plugin(plan, p) && !dlsym(p.handle, "bc_r4d_configure_helper")) continue;
         if (!configure_plugin(p.handle, settings)) {
             if (why) *why = "kernel library " + p.name + " refused the helper configuration";
             return false;
