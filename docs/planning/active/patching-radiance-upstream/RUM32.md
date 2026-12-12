@@ -152,6 +152,8 @@ D2-3 reach check (2026-12-13, card-free): the gfx1030 helper issues moe_gemm_q a
 
 D2-3 window 3 (2026-12-13): the Flash-Next fp8/IQ4R-MoE recording exited 0 but yielded no moe_gemm_q case for any libr2d-bc or libr2 row, so there is no W4 comparison on gfx1030 and the owner wants no further long window for it. Decision: moe_gemm_w4a8_bc and moe_gemm_w4a8_rows_bc are UNQUALIFIED against libr2 on gfx1030. Their basis is the unchanged libr4d unit (r4d_moe) through the shim plus the owned many-row kernel's own host test, and moe_gemm_i8a8_bc, which shares the unit and launch path, is identical to libr2 (time ratio 0.976). libr2 deletion (D2-4) therefore rests on that analysis, not on a W4 card comparison; the first served Flash-Next RDNA2 run after D2-4 is the check, and libr2 stays recoverable from the archive.
 
+D3 DeepSeek reach (2026-12-13, docs/evidence/2026-12-13-rum32-d3-deepseek-reach): the recorded ds41-all fixture reaches 18 libr3d-bc rows; the replay's one failure is stream_gate_add_bf16_bc against libref (rel 0.43), open for the DeepSeek owner. No DeepSeek row is deleted on this evidence.
+
 ## Change Log
 
 - 2026-12-06T01:03:40.794258+00:00 (created-by): Created by agent

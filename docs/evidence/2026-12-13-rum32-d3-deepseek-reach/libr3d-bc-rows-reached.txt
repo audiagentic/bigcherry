@@ -1,0 +1,21 @@
+# Kernel rows a replay of this fixture reaches (rad-kbench --coverage).
+# A row listed here and not reached fails the replay; regenerate with
+# --coverage-write when a row is added or deliberately retired.
+ds41_attn_sparse_sink_d512_bf16_bc
+ds41_index_candidates_bc
+ds41_index_score_d128_bf16_bc
+ds41_index_topk_bc
+ds41_rope_rows_bf16_bc
+embed_lookup_ggml_qk256_bc
+entry_store_bf16_bc
+gemm_bf16_nt_m16_bc
+gemm_nt_ggml_qk256_gemv_bc
+gemm_nt_ggml_qk32_gemv_bc
+logits_gemm_ggml_qk256_gemv_bc
+mhc_mix_bf16_bc
+moe_gather_bf16_bc
+moe_scatter_i32_bc
+router_scored_topk_f32_bc
+softmax_pool_bf16_bc
+stream_gate_add_bf16_bc
+token_map_i32_bc
