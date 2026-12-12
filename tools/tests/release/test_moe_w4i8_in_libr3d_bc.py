@@ -27,7 +27,8 @@ BC = COMPS / "libr3d-bc"
 SHIM = paths.REPO_ROOT / "engines" / "radiance" / "shim"
 REWRITE = paths.REPO_ROOT / "engines" / "radiance" / "rewrite" / "r3_rewrite.py"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_w4i8_rows.json"
-ROWS = {'moe_gemm_w4a8i8_bc': 'moe_gemm_w4a8i8', 'moe_gemm_i8a8_bc': 'moe_gemm_i8a8'}
+ROWS = {"moe_gemm_w4a8i8_bc": "moe_gemm_w4a8i8", "moe_gemm_w4a8i8_mod4_bc": "moe_gemm_w4a8i8_mod4",
+        "moe_gemm_i8a8_bc": "moe_gemm_i8a8", "moe_gemm_i8a8_mod4_bc": "moe_gemm_i8a8_mod4"}
 HAVE_SRC = lr.R4D.is_file()
 UNIT = lr.SRC / "libr4d" / "r4d_moe.hip"
 

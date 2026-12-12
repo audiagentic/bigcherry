@@ -101,7 +101,7 @@ class DeclarationTests(unittest.TestCase):
         tables = "\n".join(p.read_text() for p in COMP.glob("*.cpp"))
         # The coverage matrix reads helper selections from the shipped helper lists; the W4 grouped GEMM is asked for by the recorded
         # helper starts (test_libr3d_bc_op_schemas: every helper list with libr3 swapped declares what its recordings use), so it stays.
-        recorded_by_helper_starts = {"moe_gemm_w4a8_bc"}
+        recorded_by_helper_starts = {"moe_gemm_w4a8_bc", "moe_gemm_i8a8_mod4_bc", "moe_gemm_w4a8i8_mod4_bc"}
         for row in coverage["rows"]:
             if row["row"] in recorded_by_helper_starts:
                 continue
