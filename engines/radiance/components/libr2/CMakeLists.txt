@@ -1,7 +1,7 @@
 # libr2: radiance's device kernels for RDNA2 (gfx10.3, the RX 6000 series), built from libr4d's own sources.
 #
 # The same method as libr3: libr4d's units are compiled through the compatibility layer r3_compat.h, which is shared. What is
-# RDNA2's own is the 16x16x16 tile (r3_mma16.h here: gfx10.3 has no WMMA) and the list of units it builds (units.txt: the ones the remote-MoE
+# RDNA2's own is the 16x16x16 tile (r3_mma16.h, in ../libr2d-bc: gfx10.3 has no WMMA) and the list of units it builds (units.txt: the ones the remote-MoE
 # helper needs; the units that use integer WMMA or attention do not build for gfx10.3 yet). libr4d's row table is compiled in unchanged
 # and rows whose unit is left out are dropped at load (r2_registry.cpp).
 #
@@ -31,6 +31,8 @@ if(NOT EXISTS "${RADIANCE_SRC}/libr4d/CMakeLists.txt")
   message(FATAL_ERROR "libr2: -DRADIANCE_SRC must name a radiance source tree (no ${RADIANCE_SRC}/libr4d)")
 endif()
 set(SHIM ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)
+# The gfx10.3 16x16x16 tile (r3_mma16.h) is libr2d-bc's: libr2 reads it from there until libr2 is deleted (RUM32 D2-4).
+set(R2_TILE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc)
 
 # libr4d's sources, copied into the build tree with rewrites.txt applied (the shared rewriter; r3_compat.h is in ../../shim).
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -86,12 +88,12 @@ include(${SHIM}/r4d_declaration.cmake)
 set_source_files_properties(${r4d}/r4d_rows.cpp PROPERTIES COMPILE_DEFINITIONS
   "rad_plugin_open=r4d_up_plugin_open;rad_plugin_info=r4d_up_plugin_info;rad_kernel_schema_count=r4d_up_kernel_schema_count;rad_kernel_schema_at=r4d_up_kernel_schema_at;rad_kernel_count=r4d_up_kernel_count;rad_kernel_at=r4d_up_kernel_at;rad_kernel_concurrent=r4d_up_kernel_concurrent;rad_kernel_collective=r4d_up_kernel_collective;rad_kernel_chain=r4d_up_kernel_chain")
 
-# r3_mma16.h is looked up with <>: libr2's directory first, so its tile replaces libr3's WMMA one; r3_compat.h itself is the shared one in ../../shim.
+# r3_mma16.h is looked up with <> on ${R2_TILE_DIR} (libr2d-bc's directory), so its tile replaces libr3's WMMA one; r3_compat.h itself is the shared one in ../../shim.
 rad_add_plugin(libr2 kernels
   SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r2_registry.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
   HIP_SOURCES ${device} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS ${R2_TARGETS}
-  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${SHIM} ${RADIANCE_SRC}/kernelcommon)
+  INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${R2_TILE_DIR} ${SHIM} ${RADIANCE_SRC}/kernelcommon)
 target_compile_definitions(libr2 PRIVATE R2_TARGETS="${R2_TARGETS}")
 if(r4d_have_ggml)
   target_compile_definitions(libr2 PRIVATE R4D_HAVE_GGML=1)
@@ -101,7 +103,7 @@ if(R2_EXPERIMENTAL_I8)
   target_compile_definitions(libr2 PRIVATE R2_EXPERIMENTAL_I8=1)
   target_compile_options(libr2 PRIVATE $<$<COMPILE_LANGUAGE:HIP>:-mno-wavefrontsize64>)
   add_executable(r2_i8_tile_test EXCLUDE_FROM_ALL r2_i8_tile_test.hip)
-  target_include_directories(r2_i8_tile_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SHIM})
+  target_include_directories(r2_i8_tile_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${R2_TILE_DIR} ${SHIM})
   target_compile_definitions(r2_i8_tile_test PRIVATE R2_EXPERIMENTAL_I8=1)
   target_compile_options(r2_i8_tile_test PRIVATE -mno-wavefrontsize64)
   set_target_properties(r2_i8_tile_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON HIP_ARCHITECTURES "gfx1030")

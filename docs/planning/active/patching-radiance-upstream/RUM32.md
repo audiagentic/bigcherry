@@ -28,6 +28,7 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 - [ ] 6. rad0054 FP8 prefill products as qualified owned rows.
 - [ ] 7. rad0049 page-4 attention as qualified owned rows and callbacks.
 - [ ] 8. rad0051/52/53 packed KV after symbol reuse and physical-layout check.
+- [ ] 9. Route the gfx1201 helper to libr4d-bc: list libr4d-bc ahead of libr4d.so in archs.yaml for gfx1201, with qualified overrides only (item 1). Prerequisite of D2-2 part B (typed options replace the private pin exports on all three architectures in one change; gfx1030 needs libr2d-bc routed first, D2-3/D2-4).
 - [ ] 9. Ordered load (#2299) and W4 selection (#2285) merged; D2-2 below removes remaining IQ8R/IQ2 exact-name/last-library lookups, generic filename synthesis and private exports before changing library lists.
 - [ ] 10. RDNA2 native handoff D2-0 through D2-4 below: ship native libr2d, remove private helper lookup, move missing/winning rows to libr2d-bc, qualify and delete libr2 and libr2_generic.
 - [x] 11a. Old libr3 component and live migration checks removed (#2490, #2500).
@@ -80,6 +81,8 @@ Upstream libr2d/r2d_rows.cpp explicitly excludes moe_gemm_q/parts stacking from 
 - Generic: qualify native gather and libgeneric geometry/numerics incl. clamping; remove libr2_generic only when covered.
 
 Use rad_add_plugin with explicit schemas/launch callbacks; include upstream body unchanged when contract sufficient, otherwise minimal owned kernel with provenance and declared coupling. No wholesale copies or build-tree rewrites. Precise eligibility, no magic crossover constants or broad override hiding faster native rows.
+
+D2-3 slice a (2026-12-12, card-free): the gfx10.3 16x16x16 tile r3_mma16.h moved from libr2 to libr2d-bc (git mv, bytes unchanged). libr2d-bc no longer includes ../libr2; libr2 reads the tile from ../libr2d-bc until libr2 is deleted in D2-4. libr2d-bc.so is byte-identical before and after. Remaining D2-3 slices need a gfx1030 window for stored-byte and timing proofs and are not started: W4 rows (moe_gemm_w4a8, moe_gemm_w4a8_rows), IQ8R tile, IQ2 forms (r4d_ds41_ggml, r4d_ggml_wmma), activation rows, generic.
 
 ### D2-4: qualify new list then delete old component
 

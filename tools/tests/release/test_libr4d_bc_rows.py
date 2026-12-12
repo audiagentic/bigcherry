@@ -80,7 +80,7 @@ class Libr2dBcDeclarationTests(unittest.TestCase):
         spec = tomllib.loads((comp / "component.toml").read_text())
         self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
-        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml"])
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "r3_mma16.h"])
         cmake = (comp / "CMakeLists.txt").read_text()
         for shared in ("registry.cpp", "shapes.cpp", "had_quant_act_fp8.hip"):
             self.assertIn("${shared}/" + shared, cmake)
