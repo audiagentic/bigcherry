@@ -58,3 +58,14 @@ So the prefill graph runs correctly end to end and the decode step's logits are 
 (decode attention and indexer rows, the compressed-KV update, the helper decode path) are the candidates.
 Next: dump the decode step's buffers in a step where they are persistent (a PERSIST buffer is never shared) or bisect by kernel list (the new gfx1100 ds41 rows removed) to name the op, then replay that op's
 rows with rad-kbench against the reference once a DeepSeek-capable fixture exists.
+
+## Sixth and seventh runs, 2090.6.4
+
+- Persistent KV and indexer buffers dumped at trace level: they print NaN at step 0 as well (comp_kv_score, index_score, expert_weights), where the sampled
+  logits are valid, so a dump after the pass does not show a buffer's state during it. No op is named by this probe.
+- Kernel order with the generic gfx11 build ahead of libr3d-bc: step 0 logits are identical to the digit (top 11111 = 23.9296) and steps 1 and 2 are
+  NaN again. Either the order does not change which rows the DeepSeek ops select (priority, not list order, decides) or the NaN is not in the libr3d-bc rows.
+  Not shown: which op produces the NaN.
+
+What is left is an op-level replay (rad-kbench with a DeepSeek fixture, or a selftest of the decode attention, indexer and compressed-KV rows against the
+reference), which needs a fixture recorder that declares the IQ2 container.
