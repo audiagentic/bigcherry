@@ -297,6 +297,20 @@ void test_edges() {
         "  handoff: {histogram: *label}\n", "variant-alias");
     require(bc::serving::decode_x_bigcherry(alias.at("x-bigcherry")).handoff.at("histogram") == "alias",
             "native YAML alias not resolved by typed extension");
+    {   // x-bigcherry.diagnostics: the buffer probe and the log level are typed keys; any other key is refused
+        const auto diag = bc::serving::yaml_document_json(
+            "x-bigcherry:\n  schema: 1\n  description: d\n  ranks: [{arch: gfx1100, count: 1}]\n"
+            "  diagnostics: {probe-buffers: \"pre_attn,post,logits\", log-level: trace}\n", "variant-diagnostics");
+        const auto x = bc::serving::decode_x_bigcherry(diag.at("x-bigcherry"));
+        require(x.diagnostics.at("probe-buffers") == "pre_attn,post,logits" && x.diagnostics.at("log-level") == "trace",
+                "x-bigcherry.diagnostics did not decode");
+        const auto stray = bc::serving::yaml_document_json(
+            "x-bigcherry:\n  schema: 1\n  description: d\n  ranks: [{arch: gfx1100, count: 1}]\n"
+            "  diagnostics: {env: RADIANCE_LOG}\n", "variant-diagnostics-stray");
+        bool refused = false;
+        try { (void)bc::serving::decode_x_bigcherry(stray.at("x-bigcherry")); } catch (const std::exception&) { refused = true; }
+        require(refused, "x-bigcherry.diagnostics accepted a key that is not a typed diagnostic");
+    }
     Json list = {{"x-bigcherry", {{"ranks", Json::array({1, 2})}}}};
     Json reversed = {{"x-bigcherry", {{"ranks", Json::array({2, 1})}}}};
     require(changed(authored(list), authored(reversed)).contains("x-bigcherry.ranks"),

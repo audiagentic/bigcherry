@@ -12,7 +12,7 @@ using Json = nlohmann::json;
 
 namespace {
 // The settings tables: the resolver's key prefixes a config may set.
-const std::set<std::string> kSettingsTables = {"service", "engine", "tuning", "memory", "helper", "handoff", "kernels"};
+const std::set<std::string> kSettingsTables = {"service", "engine", "tuning", "memory", "helper", "handoff", "kernels", "diagnostics"};
 }  // namespace
 
 std::filesystem::path config_yaml_for(const std::string& name, const std::vector<std::filesystem::path>& given) {
@@ -116,7 +116,7 @@ Json inspected_as_layout(const InspectedConfig& c, const fs::path& model_root) {
     };
     const std::pair<const char*, const Json*> tables[] = {{"service", &x.service}, {"memory", &x.memory},
                                                            {"handoff", &x.handoff}, {"helper", &x.helper},
-                                                           {"kernels", &x.kernels}, {"tuning", &x.tuning}};
+                                                           {"kernels", &x.kernels}, {"tuning", &x.tuning}, {"diagnostics", &x.diagnostics}};
     for (const auto& [name, table] : tables) {
         if (table->empty()) continue;
         Json out = Json::object();

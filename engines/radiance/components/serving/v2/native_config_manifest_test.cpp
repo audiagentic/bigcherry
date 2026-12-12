@@ -239,6 +239,29 @@ int main(int argc, char** argv) {
             check(pinned_back.ok() && pinned_back.value().env.at("RADIANCE_TUNE") == pin,
                   "the tune pin env did not survive the admission wire");
         }
+        {   // the buffer probe and the log level are the engine process's RADIANCE_DUMP_BUF and RADIANCE_LOG, from the typed fields
+            check(!serving.value().env.contains("RADIANCE_DUMP_BUF") && !serving.value().env.contains("RADIANCE_LOG"),
+                  "an undiagnosed manifest exported the probe or the log level");
+            v3::Manifest probed = measured;
+            if (!probed.spec.processes.engine.diagnostics) probed.spec.processes.engine.diagnostics = v3::EngineDiagnostics{};
+            probed.spec.processes.engine.diagnostics->probe_buffers = "pre_attn,post,comb,router_logits,expert_ids,final_hidden,logits";
+            probed.spec.processes.engine.diagnostics->log_level = "trace";
+            const auto with_probe = bc::serving::engine_admission_from_manifest(probed, false);
+            check(with_probe.ok() && with_probe.value().env.contains("RADIANCE_DUMP_BUF") &&
+                      with_probe.value().env.at("RADIANCE_DUMP_BUF") == "pre_attn,post,comb,router_logits,expert_ids,final_hidden,logits" &&
+                      with_probe.value().env.contains("RADIANCE_LOG") && with_probe.value().env.at("RADIANCE_LOG") == "trace",
+                  "the probe and the log level did not reach the engine environment");
+            const auto probed_back = bc::serving::engine_admission_from_json(bc::serving::engine_admission_to_json(with_probe.value()));
+            check(probed_back.ok() && probed_back.value().env.at("RADIANCE_DUMP_BUF") == with_probe.value().env.at("RADIANCE_DUMP_BUF") &&
+                      probed_back.value().env.at("RADIANCE_LOG") == "trace",
+                  "the probe env did not survive the admission wire");
+            v3::Manifest only_level = measured;
+            if (!only_level.spec.processes.engine.diagnostics) only_level.spec.processes.engine.diagnostics = v3::EngineDiagnostics{};
+            only_level.spec.processes.engine.diagnostics->log_level = "debug";
+            const auto level = bc::serving::engine_admission_from_manifest(only_level, false);
+            check(level.ok() && level.value().env.at("RADIANCE_LOG") == "debug" && !level.value().env.contains("RADIANCE_DUMP_BUF"),
+                  "a log level alone exported the probe, or not the level");
+        }
         {   // RSC26: the tier's verify setting crosses the wire; anything but a known value is refused
             Json checked = wire; checked["host"]["kv_tier_verify"] = "sample";
             const auto taken = bc::serving::engine_admission_from_json(checked);

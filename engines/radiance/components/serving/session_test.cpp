@@ -346,7 +346,8 @@ void serve_status_stop() {
            env.find("BIGCHERRY_CONFIGS") == std::string::npos &&
            env.find("RADIANCE_TUNE") == std::string::npos &&
            env.find("RADIANCE_KERNELS") == std::string::npos &&
-           env.find("RADIANCE_OP_ORACLE") == std::string::npos);
+           env.find("RADIANCE_OP_ORACLE") == std::string::npos &&
+           env.find("RADIANCE_DUMP_BUF") == std::string::npos && env.find("RADIANCE_LOG") == std::string::npos);
     // the admitted plan's own device visibility replaces the inherited choice; the runtime home is the build's
     assert(env.find("HIP_VISIBLE_DEVICES=0,1,2\n") != std::string::npos &&
            env.find("HIP_VISIBLE_DEVICES=2,3") == std::string::npos);
@@ -356,7 +357,7 @@ void serve_status_stop() {
     assert(env.find("RSC02_TEST_KEEP=yes\n") != std::string::npos); // the runtime's own environment stays
     for (const char* v :
          {"R3_MOE_FP16", "BC_MODEL_ROOT", "BIGCHERRY_CONFIGS", "HIP_VISIBLE_DEVICES", "RSC02_TEST_KEEP",
-          "RADIANCE_TUNE", "RADIANCE_KERNELS", "RADIANCE_OP_ORACLE"})
+          "RADIANCE_TUNE", "RADIANCE_KERNELS", "RADIANCE_OP_ORACLE", "RADIANCE_DUMP_BUF", "RADIANCE_LOG"})
         ::unsetenv(v);
     // the engine runs in its own process group (stop signals the group, never the owner's)
     const int engine = c.engine_pid();
