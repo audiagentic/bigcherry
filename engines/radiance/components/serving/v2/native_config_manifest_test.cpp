@@ -261,6 +261,16 @@ int main(int argc, char** argv) {
             const auto level = bc::serving::engine_admission_from_manifest(only_level, false);
             check(level.ok() && level.value().env.at("RADIANCE_LOG") == "debug" && !level.value().env.contains("RADIANCE_DUMP_BUF"),
                   "a log level alone exported the probe, or not the level");
+            v3::Manifest oracle = measured;
+            if (!oracle.spec.processes.engine.diagnostics) oracle.spec.processes.engine.diagnostics = v3::EngineDiagnostics{};
+            oracle.spec.processes.engine.diagnostics->op_oracle = "*";
+            oracle.spec.processes.engine.diagnostics->op_oracle_from = "120";
+            oracle.spec.processes.engine.diagnostics->op_oracle_max = "400";
+            const auto with_oracle = bc::serving::engine_admission_from_manifest(oracle, false);
+            check(with_oracle.ok() && with_oracle.value().env.at("RADIANCE_OP_ORACLE") == "*" &&
+                      with_oracle.value().env.at("RADIANCE_OP_ORACLE_FROM") == "120" &&
+                      with_oracle.value().env.at("RADIANCE_OP_ORACLE_MAX") == "400",
+                  "the op oracle did not reach the engine environment");
         }
         {   // RSC26: the tier's verify setting crosses the wire; anything but a known value is refused
             Json checked = wire; checked["host"]["kv_tier_verify"] = "sample";

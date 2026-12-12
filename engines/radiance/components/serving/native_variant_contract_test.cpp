@@ -304,6 +304,11 @@ void test_edges() {
         const auto x = bc::serving::decode_x_bigcherry(diag.at("x-bigcherry"));
         require(x.diagnostics.at("probe-buffers") == "pre_attn,post,logits" && x.diagnostics.at("log-level") == "trace",
                 "x-bigcherry.diagnostics did not decode");
+        const auto oracle = bc::serving::yaml_document_json(
+            "x-bigcherry:\n  schema: 1\n  description: d\n  ranks: [{arch: gfx1100, count: 1}]\n"
+            "  diagnostics: {op-oracle: \"*\", op-oracle-from: \"120\", op-oracle-max: \"400\"}\n", "variant-oracle");
+        require(bc::serving::decode_x_bigcherry(oracle.at("x-bigcherry")).diagnostics.at("op-oracle-max") == "400",
+                "x-bigcherry.diagnostics.op-oracle-max did not decode");
         const auto stray = bc::serving::yaml_document_json(
             "x-bigcherry:\n  schema: 1\n  description: d\n  ranks: [{arch: gfx1100, count: 1}]\n"
             "  diagnostics: {env: RADIANCE_LOG}\n", "variant-diagnostics-stray");

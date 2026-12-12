@@ -2603,6 +2603,36 @@ pattern = "^(error|warn|info|debug|trace)$"
 doc = "Engine log level (`error`, `warn`, `info`, `debug` or `trace`), stated as `x-bigcherry.diagnostics.log-level` and exported to the engine process only as `RADIANCE_LOG`. An absent member leaves the engine's own default (`info`)."
 
 [[field]]
+path = "/spec/processes/engine/diagnostics/op_oracle"
+optional = true
+env_setting = "RADIANCE_OP_ORACLE"
+kind = "string"
+min_length = 1
+max_length = 256
+pattern = "^(\\*|[A-Za-z_][A-Za-z0-9_]*(,[A-Za-z_][A-Za-z0-9_]*)*)$"
+doc = "Op oracle: compare the device ops the engine issues against libref on the issued shapes, as `*` for every op or comma-separated op names, stated as `x-bigcherry.diagnostics.op-oracle` and exported to the engine process only as `RADIANCE_OP_ORACLE`. A step takes minutes. An absent member leaves the oracle off."
+
+[[field]]
+path = "/spec/processes/engine/diagnostics/op_oracle_from"
+optional = true
+env_setting = "RADIANCE_OP_ORACLE_FROM"
+kind = "string"
+min_length = 1
+max_length = 9
+pattern = "^[0-9]+$"
+doc = "First issue index the op oracle considers (`x-bigcherry.diagnostics.op-oracle-from`, engine `RADIANCE_OP_ORACLE_FROM`). Meaningful only with `op_oracle`."
+
+[[field]]
+path = "/spec/processes/engine/diagnostics/op_oracle_max"
+optional = true
+env_setting = "RADIANCE_OP_ORACLE_MAX"
+kind = "string"
+min_length = 1
+max_length = 9
+pattern = "^[0-9]+$"
+doc = "The most checks the op oracle makes (`x-bigcherry.diagnostics.op-oracle-max`, engine `RADIANCE_OP_ORACLE_MAX`). Meaningful only with `op_oracle`."
+
+[[field]]
 path = "/spec/processes/engine/kernels"
 optional = true
 kind = "object"

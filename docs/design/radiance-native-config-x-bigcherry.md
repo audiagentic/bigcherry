@@ -74,10 +74,10 @@ tail-budget-mib, helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, h
 moe-down-tile, skip-owned, gemv-large-rows, small-rows, max-rows, placement, shm}, `helper` {combine,
 combine-min-rows, combine-threads, cpu, cpu-set-auto, power-save, queue-warm, count, engine-ranks, index},
 `kernels` {all-reduce-wire4, attn-native, dec11, fuse-stage, gemv, gfx12-moe-gemv, moe-ahalf, moe-fp16,
-moe-native}, `tuning` {tune-pin}, `diagnostics` {probe-buffers, log-level}. `diagnostics.probe-buffers` (comma-separated
+moe-native}, `tuning` {tune-pin}, `diagnostics` {probe-buffers, log-level, op-oracle, op-oracle-from, op-oracle-max}. `diagnostics.probe-buffers` (comma-separated
 buffer names, each optionally `name:rows`) and `diagnostics.log-level` (`error|warn|info|debug|trace`) are the engine
 process's `RADIANCE_DUMP_BUF` and `RADIANCE_LOG`, set by the owner from the typed field and from nothing else: the
-owner still strips every `RADIANCE_*` from the environment it inherits. The probe prints only at `trace`. Keys whose class is `derived` or `discovered` in the resolver schema are accepted only as explicit,
+owner still strips every `RADIANCE_*` from the environment it inherits. The probe prints only at `trace`. `diagnostics.op-oracle` (`*` or comma-separated op names), `op-oracle-from` and `op-oracle-max` (decimal issue indices) are the engine's `RADIANCE_OP_ORACLE`, `RADIANCE_OP_ORACLE_FROM` and `RADIANCE_OP_ORACLE_MAX` on the same terms: they compare each device op against libref on the shapes the run issues, and a step takes minutes. Keys whose class is `derived` or `discovered` in the resolver schema are accepted only as explicit,
 documented overrides (as today) and are named in the launch provenance as overrides. The generated schema
 (`bc-serve --schema`) is regenerated from the same registry, now describing the YAML paths, not TOML tables.
 
