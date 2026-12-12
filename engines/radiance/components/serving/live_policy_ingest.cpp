@@ -205,32 +205,6 @@ LivePolicyTarget live_policy_target_from_manifest(const fs::path& manifest) {
     return target;
 }
 
-void ingest_live_policy_log(const fs::path& log, const fs::path& cache,
-                            const fs::path& manifest,
-                             const std::string& target_store_key) {
-    if (log.empty() || cache.empty() || manifest.empty())
-        invalid("--from-log, --calibration and --manifest are all required");
-    // The lab calibration run: lab profile, an explicit live policy, and no lab experiment, so nothing but the policy
-    // separates it from the production start. These checks belong to this lab entry only; the owner's own running
-    // manifest is ingested through live_policy_target_from_manifest without them.
-    {
-        const auto loaded = v2::load_manifest(manifest, v2::PlanUse::serving);
-        if (!loaded)
-            invalid("strict v1 serving manifest rejected: " + v2::render_human("calibration-ingest", loaded.error()));
-        const auto& m = loaded.value();
-        if (m.spec.intent.service.profile != v2::Profile::kLab || m.spec.experiment ||
-            !m.spec.handoff || !m.spec.handoff->placement.live_policy)
-            invalid("a calibration-run manifest (lab profile, explicit live policy, no experiment) is required");
-    }
-    const LivePolicyTarget target = live_policy_target_from_manifest(manifest);
-    if (target_store_key.size() != 64 || target_store_key.find_first_not_of("0123456789abcdef") != std::string::npos)
-        invalid("missing or invalid validated plan-store key");
-    if (target_store_key != target.store_key)
-        invalid("target policy key differs from the verified measured manifest scope");
-    ingest_live_policy_record(log, cache, target.plan_key, target.layout, target.objective, target_store_key,
-                              target.provenance);
-}
-
 void ingest_live_policy_record(const fs::path& log, const fs::path& cache,
                                const std::string& key, const std::string& layout,
                                 const std::string& objective,
