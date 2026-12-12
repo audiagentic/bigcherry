@@ -40,9 +40,50 @@ class Comparator(unittest.TestCase):
         q = np.zeros((1, 128)); q[0, 7] = 1
         self.assertEqual(hq.compare(out(q, s), out(np.zeros((1, 128)), s)), (1, 0))
 
+    def test_a_zero_code_compares_equal_whatever_its_sign(self):
+        s = np.ones((1, 1), np.float32)
+        self.assertEqual(hq.compare(out(np.zeros((1, 128)), s), out(np.full((1, 128), 0x80), s)), (0, 0))
+
     def test_negative_zero_and_nan_scales_differ_bitwise(self):
         z, nz = np.array([[0.0]], np.float32), np.array([[-0.0]], np.float32)
         self.assertEqual(hq.compare(out(np.zeros((1, 128)), z), out(np.zeros((1, 128)), nz)), (0, 1))
+
+
+class Oracle(unittest.TestCase):
+    def test_every_e4m3_value_roundtrips_and_ties_go_to_even(self):
+        for code in range(127):
+            self.assertEqual(int(hq.e4m3_codes(np.array([hq.E4M3[code]], np.float32))[0]), code, code)
+            self.assertEqual(int(hq.e4m3_codes(np.array([-hq.E4M3[code]], np.float32))[0]), code | 0x80, code)
+        mids = (hq.E4M3[:-1] + hq.E4M3[1:]) / 2
+        for i in (1, 2, 17, 40, 100):
+            got = int(hq.e4m3_codes(np.array([mids[i]], np.float32))[0])
+            self.assertEqual(got, i if i % 2 == 0 else i + 1, i)
+        self.assertEqual(int(hq.e4m3_codes(np.array([1e9, -1e9], np.float32))[0]), 126)
+        self.assertEqual(int(hq.e4m3_codes(np.array([1e9, -1e9], np.float32))[1]), 0xFE)
+
+    def test_hadamard_of_ones_is_one_spike(self):
+        x = hq.bf16_bits(np.ones((1, 128), np.float32))
+        q, s = hq.oracle(x, 1, 128, 128)
+        self.assertEqual(float(s[0, 0]), float(np.float32(128.0) * np.float32(1.0 / 448.0)))
+        self.assertEqual(int(q[0, 0]), 126)                    # 128 / scale = 448, the top code
+        self.assertTrue((q[0, 1:] == 0).all())
+
+    def test_a_zero_group_has_scale_one_and_zero_codes(self):
+        q, s = hq.oracle(hq.bf16_bits(np.zeros((2, 256), np.float32)), 2, 256, 128)
+        self.assertTrue((s == 1.0).all() and (q == 0).all())
+
+    def test_the_transform_matches_a_matrix_product(self):
+        h = np.array([[1.0]])
+        while h.shape[0] < 128:
+            h = np.block([[h, h], [h, -h]])
+        x = np.random.default_rng(3).standard_normal((4, 128)).astype(np.float32)
+        np.testing.assert_allclose(hq.fwht(x), x @ h.astype(np.float32), rtol=1e-5, atol=1e-4)
+
+    def test_the_oracle_scale_is_what_a_wrong_scale_is_not(self):
+        x = hq.make_input(8, 256, 128, 5)
+        q, s = hq.oracle(x, 8, 256, 128)
+        self.assertEqual(hq.compare((0, q, s), (0, q, s)), (0, 0))
+        self.assertGreater(hq.compare((0, q, s * np.float32(1.01)), (0, q, s))[1], 0)
 
 
 class Inputs(unittest.TestCase):

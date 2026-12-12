@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Numeric check of the had_quant_act_fp8 rows against libref (RUM46). rad-kbench has no recipe for this op, so own_rows_output_compare checks 0 cases of it and a
-wrong quantiser scale passes there (the 2026-12-08 scale bug). This check launches the row of a built plugin on a card with made-up operands and compares the
-E4M3 codes and the f32 group scales with libref's own had_quant_act_fp8 on the same bf16 input, byte for byte.
+"""Numeric check of the had_quant_act_fp8 rows against a host oracle (RUM46). rad-kbench has no recipe for this op, so own_rows_output_compare checks 0 cases of it and a
+wrong quantiser scale passes there (the 2026-12-08 scale bug), and libref has no had_quant_act_fp8 to be its oracle either. This check launches the row of a built plugin
+on a card with made-up operands and compares the E4M3 codes and the f32 group scales with a host oracle written here, independently of the kernel: the bf16 input,
+an unnormalised Walsh-Hadamard transform of each group in float32 (butterfly stages by ascending stride), scale amax/448 (1 for a zero group) as float32 times the
+float32 reciprocal of 448, codes the correctly rounded E4M3 (round to nearest even, saturating at 448) of the value times the reciprocal of the scale. A zero code
+compares equal whatever its sign.
 
   agent-lease acquire gpu0 --ttl 20m --purpose "had_quant numeric" -- \\
-    python tools/tests/release/had_quant_fp8_numeric.py --plugin <radiance_home>/kernels/libr3d-bc.so --ref <radiance_home>/kernels/libref.so [--row NAME] [--mutate-scale]
+    python tools/tests/release/had_quant_fp8_numeric.py --plugin <radiance_home>/kernels/libr3d-bc.so [--row NAME] [--mutate-scale]
 
 --mutate-scale multiplies the plugin's scales by 1.01 before the comparison: it must be caught (exit 0 then means the mutant was caught, 1 that it was missed).
-Without it, exit 0 means every case matched exactly. Inputs: Gaussian rows at several magnitudes, an all-zero row, one outlier per group, tiny values, ties at the
+Without it, exit 0 means every case matched the oracle exactly. Inputs: Gaussian rows at several magnitudes, an all-zero row, one outlier per group, tiny values, ties at the
 group maximum, alternating signs at the maximum, over the shapes below (groups of 128; the quantiser's rotation is the group). The row is named by --row
-(default had_quant_act_fp8_bc; libref's is had_quant_act_fp8). Needs numpy, the HIP runtime library and one card of the plugin's architecture."""
+(default had_quant_act_fp8_bc). Needs numpy, the HIP runtime library and one card of the plugin's architecture."""
 import argparse
 import ctypes
 import json
@@ -77,6 +80,53 @@ def make_input(m, n, group, seed):
     return bf16_bits(x)
 
 
+def _e4m3_table():
+    """The 127 finite non-negative E4M3 (OCP, no infinities) values by code 0..126."""
+    vals = []
+    for code in range(127):
+        e, m = code >> 3, code & 7
+        vals.append(m / 8.0 * 2.0 ** -6 if e == 0 else (1 + m / 8.0) * 2.0 ** (e - 7))
+    return np.array(vals, np.float64)
+
+
+E4M3 = _e4m3_table()
+
+
+def e4m3_codes(v):
+    """float32 -> E4M3 codes, round to nearest even, saturating at 448 (codes 0x7E / 0xFE); the sign bit follows the input's."""
+    a = np.minimum(np.abs(v.astype(np.float64)), 448.0)
+    mid = (E4M3[:-1] + E4M3[1:]) / 2.0
+    idx = np.searchsorted(mid, a, side="left")            # the first code whose upper midpoint is >= a
+    tie = np.isin(a, mid)
+    idx = np.where(tie & (idx % 2 == 1), idx + 1, idx)    # a tie goes to the even code
+    idx = np.minimum(idx, 126)
+    return (idx.astype(np.uint8) | (np.signbit(v).astype(np.uint8) << 7))
+
+
+def fwht(x):
+    """Unnormalised Walsh-Hadamard transform along the last axis in float32, stages by ascending stride."""
+    x = x.astype(np.float32).copy()
+    n, h = x.shape[-1], 1
+    while h < n:
+        y = x.reshape(x.shape[:-1] + (n // (2 * h), 2, h))
+        a, b = y[..., 0, :].copy(), y[..., 1, :].copy()
+        y[..., 0, :], y[..., 1, :] = a + b, a - b
+        x = y.reshape(x.shape)
+        h *= 2
+    return x
+
+
+def oracle(x_bits, m, n, group):
+    """The had_quant_act_fp8 answer on bf16 input bits [m, n]: (codes uint8 [m, n], scales float32 [m, n // group])."""
+    v = (x_bits.astype(np.uint32) << 16).view(np.float32).reshape(m, n // group, group)
+    r = fwht(v)
+    amax = np.abs(r).max(axis=-1)
+    sc = np.where(amax > 0, amax * np.float32(1.0 / 448.0), np.float32(1.0)).astype(np.float32)
+    inv = (np.float32(1.0) / sc).astype(np.float32)
+    q = np.clip(r * inv[..., None], np.float32(-448.0), np.float32(448.0)).astype(np.float32)
+    return e4m3_codes(q).reshape(m, n), sc
+
+
 def load_row(path, name):
     lib = ctypes.CDLL(path)
     lib.rad_kernel_at.restype = ctypes.POINTER(Row)
@@ -124,13 +174,12 @@ def launch(row, x_bits, m, n, group, hip=None):
 def compare(plugin_out, ref_out):
     """Number of mismatched codes and scales, bit for bit (NaN-safe)."""
     (_, pq, ps), (_, rq, rs) = plugin_out, ref_out
-    return int(np.count_nonzero(pq != rq)), int(np.count_nonzero(ps.view(np.uint32) != rs.view(np.uint32)))
+    return int(np.count_nonzero((pq != rq) & ~(((pq & 0x7F) == 0) & ((rq & 0x7F) == 0)))), int(np.count_nonzero(ps.view(np.uint32) != rs.view(np.uint32)))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--plugin", type=Path, help="the plugin under test (default: HOME/kernels/libr3d-bc.so)")
-    ap.add_argument("--ref", type=Path, help="libref (default: HOME/kernels/libref.so)")
     ap.add_argument("--home", type=Path, help="a radiance_home (the hardware-check runner passes it)")
     ap.add_argument("--build", type=Path, help="accepted for the hardware-check runner; unused")
     ap.add_argument("--out", type=Path, help="a directory for result.json (the hardware-check runner passes it)")
@@ -138,18 +187,17 @@ def main():
     ap.add_argument("--mutate-scale", action="store_true")
     a = ap.parse_args()
     plugin = a.plugin or (a.home / "kernels" / "libr3d-bc.so" if a.home else None)
-    ref = a.ref or (a.home / "kernels" / "libref.so" if a.home else None)
-    if not plugin or not ref:
-        ap.error("name --home, or both --plugin and --ref")
+    if not plugin:
+        ap.error("name --home or --plugin")
     hip = ctypes.CDLL("libamdhip64.so")
     _plib, prow = load_row(str(plugin), a.row)
-    _rlib, rrow = load_row(str(ref), "had_quant_act_fp8")
     bad = 0
     for i, (m, n, g) in enumerate(SHAPES):
         x = make_input(m, n, g, 100 + i)
-        po, ro = launch(prow, x, m, n, g, hip), launch(rrow, x, m, n, g)
+        po = launch(prow, x, m, n, g, hip)
+        ro = (0, *oracle(x, m, n, g))
         if po[0] != 0 or ro[0] != 0:
-            print(f"M={m} n={n} g={g}: launch status plugin {po[0]} libref {ro[0]}"); bad += 1; continue
+            print(f"M={m} n={n} g={g}: launch status {po[0]}"); bad += 1; continue
         if a.mutate_scale:
             po = (po[0], po[1], (po[2] * np.float32(1.01)).astype(np.float32))
         cq, cs = compare(po, ro)

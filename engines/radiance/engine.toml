@@ -137,8 +137,8 @@ args = []
 name = "libr3d-bc-own-rows"
 script = "tools/tests/release/own_rows_output_compare.py"
 
-# had_quant_act_fp8 has no rad-kbench recipe, so the check above covers none of it (a wrong scale passed, 2026-12-08): its codes and scales are held to libref's
-# on made-up inputs (RUM46). The same script takes --plugin/--row for libr4d-bc (gfx1201) and libr2d-bc (gfx1030) on their cards.
+# had_quant_act_fp8 has no rad-kbench recipe and libref has no row for it, so the check above covers none of it (a wrong scale passed, 2026-12-08): its codes and
+# scales are held to a host oracle written in the check, on made-up inputs (RUM46). The same script takes --plugin/--row for libr4d-bc (gfx1201) and libr2d-bc (gfx1030) on their cards.
 [[hardware-check]]
 name = "libr3d-bc-had-quant-fp8"
 script = "tools/tests/release/had_quant_fp8_numeric.py"
