@@ -1,5 +1,6 @@
 #pragma once
 #include "worker_plugin_config.h"
+#include "helper_plugin_set.h"
 
 #include "moe_lane_common.h"
 #include "moe_lane_front.h"
@@ -311,10 +312,13 @@ public:
     bool native_format() const { return weight_format_ == MOE_FMT_IQ2_XXS || weight_format_ == MOE_FMT_IQ8R; }
     bool set_weight_format(uint32_t fmt) {
         if (fmt == MOE_FMT_IQ2_XXS) {
-            if (!moe_ggml_ || !moe_ggml_->layout || !moe_ggml_->relayout) return false;
+            if (!moe_ggml_) {
+                std::fprintf(stderr, "r3_moe_worker: no IQ2 layout provider: %s\n", moe_ggml_why_.c_str());
+                return false;
+            }
             weight_format_ = fmt;
             gemv_ = false;
-            return load_native_plugins();
+            return true;
         }
         if (fmt == MOE_FMT_W4NL64) {
             if (!select_w4_rows()) return false;
@@ -322,12 +326,17 @@ public:
             return true;
         }
         if (fmt == MOE_FMT_IQ8R) {
-            if (!load_native_plugins()) return false;
-            moe_ = nullptr;
-            for (const auto& row : native_registry_.rows())
-                if (std::strcmp(row.info->name, "moe_gemm_i8a8") == 0) moe_ = row.info;
-            if (!moe_) return false;
+            /* The row the registry's ordinary selection picks at the IQ8R geometry (dtype i8a8h, group 128), as W4 does, for
+             * the gate/up and the down shapes: libraries in order, never a row found by its name. */
             dtype_ = "i8a8h";
+            const uint32_t rows = r3::moe_shm::kMaxRows;
+            const RadKernelInfo* gu = select_row("moe_gemm_q", gemm_params(rows, 2 * mid_w(), shape_.hidden, 2, "token"));
+            const RadKernelInfo* dn = select_row("moe_gemm_q", gemm_params(rows, shape_.hidden, mid_w(), 1, "sorted"));
+            if (!gu || gu != dn || !gu->launch) {
+                std::fprintf(stderr, "r3_moe_worker: the IQ8R gate/up and down shapes do not resolve to one launchable row\n");
+                return false;
+            }
+            moe_ = gu;
             weight_format_ = fmt;
             return true;
         }
@@ -407,7 +416,6 @@ public:
             }
         }
         for (void* p : persistent_) if (p) (void)hipFree(p);
-        if (plugin_opened_ && plugin_close_) plugin_close_();
         if (so_) dlclose(so_);
     }
 
@@ -1549,19 +1557,16 @@ private:
         uint64_t stats[3]{};   /* requests, rows, routes: what lane_stats reports for a native lane */
     };
     rad::Registry native_registry_;
-    bool native_primary_loaded_ = false;
-    int native_plugins_loaded_ = 0;   /* the next library's position in the registry's hierarchy */
     std::vector<NativeLane> native_lanes_;
     r3::moe_shm::ExpertForm form_{};
     bool form_adopted_ = false;
     std::vector<std::vector<Expert>> native_views_;   /* per generation and layer: the owned experts' views */
-    const RadKernelInfo* moe_ggml_ = nullptr;
+    const RadKernelInfo* moe_ggml_ = nullptr;   /* the first provider's moe_gemm_ggml row, with its layout/relayout callbacks */
+    std::string moe_ggml_why_;
     const Container& model_;
     std::string arch_;
     uint32_t block_lds_bytes_ = 0;
     void* so_ = nullptr;
-    void (*plugin_close_)() = nullptr;
-    bool plugin_opened_ = false;
     std::deque<LaneWork> lane_;
     uint32_t gu_code_dtype_ = 0, gu_scale_dtype_ = 0;
     uint32_t dn_code_dtype_ = 0, dn_scale_dtype_ = 0;
@@ -1628,19 +1633,6 @@ private:
     bool trace_ = r3_serving::settings().trace > 0;   /* RAD40 stage stamps */
     bool gemv_debug_ = false;   /* R3_MOE_WORKER_GEMV=2: grouped GEMM AND GEMV gate/up, compared (--compare) */
 
-    template <class T> bool symbol(const char* name, T* out, bool required = true) {
-        dlerror();
-        void* p = dlsym(so_, name);
-        const char* e = dlerror();
-        if (!p || e) {
-            if (required) std::fprintf(stderr, "r3_moe_worker: libr4d missing %s: %s\n",
-                                       name, e ? e : "null");
-            return !required;
-        }
-        std::memcpy(out, &p, sizeof(p));
-        return true;
-    }
-
     // Both the plugin files and installation root are manifest-validated. The kernel libraries in selection order: the first
     // with a matching row supplies it, so an override library is listed ahead of the card's own. A lab override names one path.
     std::vector<std::string> plugin_paths() const {
@@ -1659,29 +1651,6 @@ private:
     std::string plugin_path() const {
         const std::vector<std::string> all = plugin_paths();
         return all.empty() ? std::string() : all.back();
-    }
-
-    /* The listed libraries in order, then (for the formats that run upstream's blocks) the build of upstream's shared
-     * kernels that ships beside the card's own library (the gates a clamping model declares live there): libgeneric.so
-     * beside upstream's own libr4d.so, libgeneric_gfx11.so beside libr3d-bc.so, and
-     * <library>_generic.so beside the other libraries this project builds. */
-    bool load_native_plugins(bool with_generic = true) {
-        if (plugin_path().size() < 3) return false;
-        if (!native_primary_loaded_) {
-            for (const std::string& path : plugin_paths())
-                if (native_registry_.load_plugin(path, native_plugins_loaded_++) != RAD_OK) return false;
-            native_primary_loaded_ = true;
-        }
-        if (!with_generic) return true;
-        std::string generic = plugin_path();
-        const size_t base = generic.find_last_of('/') + 1;   /* 0 without a directory */
-        if (generic.compare(base, std::string::npos, "libr4d.so") == 0)
-            generic.replace(base, std::string::npos, "libgeneric.so");
-        else if (generic.compare(base, std::string::npos, "libr3d-bc.so") == 0)
-            generic.replace(base, std::string::npos, "libgeneric_gfx11.so");
-        else
-            generic.insert(generic.size() - 3, "_generic");
-        return native_registry_.load_plugin(generic, native_plugins_loaded_++) == RAD_OK;
     }
 
     /* The row the registry's ordinary selection picks for `op` at this geometry: libraries in order, then priority,
@@ -1705,7 +1674,6 @@ private:
     /* The four rows a W4 helper launches, chosen at the shapes it serves: row capacity at the protocol's bound, the
      * container's widths. The grouped GEMM must resolve to one row for the gate/up and the down shapes. */
     bool select_w4_rows() {
-        if (!load_native_plugins(false)) return false;
         const uint32_t rows = r3::moe_shm::kMaxRows;
         const uint32_t routes = rows * shape_.top_k;
         const std::vector<RadParam> aq = { pi("M", rows), pi("n", shape_.hidden), pi("group", kGroup), ps("dtype", "bf16") };
@@ -1730,57 +1698,26 @@ private:
         return true;
     }
 
+    /* The libraries as one ordered registry set (helper_plugin_set.h): the registry loads, orders, checks and opens them, takes the
+     * generic build by its marker, and closes them on any refusal. The helper configuration reaches each provider after the set is
+     * loaded and before any callback runs. The IQ2 layout row is the first provider's; the pins below are D2-2 part B. */
     bool load_plugin() {
+        const auto& conf = r3_serving::settings();
+        r3_serving::HelperPluginPlan plan;
+        std::string why;
+        if (!r3_serving::plan_helper_plugins(conf.plugin, conf.plugins, conf.radiance_home, &plan, &why) ||
+            !r3_serving::load_helper_plugins(native_registry_, plan, 0, arch_, conf, &why)) {
+            std::fprintf(stderr, "r3_moe_worker: %s\n", why.c_str());
+            return false;
+        }
+        const rad::KernelRow* ggml = r3_serving::first_layout_row(native_registry_, "moe_gemm_ggml", &moe_ggml_why_);
+        moe_ggml_ = ggml ? ggml->info : nullptr;
         const std::string path = plugin_path();
-        if (path.empty()) return false;
-        so_ = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+        so_ = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);   /* the card's own library, already loaded above: its private pin exports */
         if (!so_) {
             std::fprintf(stderr, "r3_moe_worker: dlopen %s: %s\n", path.c_str(), dlerror());
             return false;
         }
-        uint32_t (*abi)() = nullptr;
-        const RadPluginInfo* (*info)() = nullptr;
-        int (*count)() = nullptr;
-        const RadKernelInfo* (*at)(int) = nullptr;
-        int (*open_fn)() = nullptr;
-        uint64_t (*layout)() = nullptr;
-        if (!symbol("rad_plugin_abi_version", &abi) || !symbol("rad_plugin_abi_layout", &layout) ||
-            !symbol("rad_plugin_info", &info) || !symbol("rad_kernel_count", &count) ||
-            !symbol("rad_kernel_at", &at)) return false;
-        /* rad_plugin_open/close are optional in the ABI (rad_abi.h); libr4d exports neither. */
-        (void)symbol("rad_plugin_open", &open_fn, false);
-        (void)symbol("rad_plugin_close", &plugin_close_, false);
-        if (abi() != RAD_ABI_VERSION) {
-            std::fprintf(stderr, "r3_moe_worker: libr4d ABI %u, helper ABI %u\n",
-                         abi(), (unsigned)RAD_ABI_VERSION);
-            return false;
-        }
-        /* The same version number can name two struct layouts; the engine's loader refuses a plugin whose layout
-         * fingerprint differs, and so does the helper. */
-        if (layout() != rad_abi_layout()) {
-            std::fprintf(stderr, "r3_moe_worker: %s ABI layout %016llx, helper layout %016llx\n", path.c_str(),
-                         (unsigned long long)layout(), (unsigned long long)rad_abi_layout());
-            return false;
-        }
-        const RadPluginInfo* inf = info();
-        if (!inf || !inf->build_target || !std::strstr(inf->build_target, arch_.c_str())) {
-            std::fprintf(stderr, "r3_moe_worker: %s is not a %s plugin\n", path.c_str(), arch_.c_str());
-            return false;
-        }
-        if (!r3_serving::configure_plugin(so_, r3_serving::settings())) return false;
-        if (open_fn && open_fn() != RAD_OK) {
-            std::fprintf(stderr, "r3_moe_worker: libr4d rad_plugin_open refused this device\n");
-            return false;
-        }
-        plugin_opened_ = true;
-        for (int i = 0; i < count(); ++i) {
-            const auto* row = at(i);
-            if (row && row->op && !std::strcmp(row->op, "moe_gemm_ggml") && row->layout && row->relayout) {
-                moe_ggml_ = row;
-                break;
-            }
-        }
-        const auto& conf = r3_serving::settings();
         if (conf.moe_form) {
             auto pin = reinterpret_cast<void (*)(int)>(dlsym(so_, "r4d_moe_gemm_pin_prefill"));
             if (!pin) {
