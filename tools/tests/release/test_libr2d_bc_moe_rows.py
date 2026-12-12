@@ -20,7 +20,7 @@ except ImportError:  # run as a script (--refresh)
 
 BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr2d-bc"
 FIXTURE = Path(__file__).parent / "fixtures" / "libr4d_libr2d_moe_rows.json"
-ROWS = ["moe_gemm_w4a8", "moe_gemm_w4a8_mod4", "moe_gemm_fp8a8", "moe_gemm_i8a8", "moe_gemm_i8a8_mod4"]
+ROWS = ["moe_gemm_w4a8", "moe_gemm_i8a8"]
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR2D_BC_SO")
@@ -43,8 +43,8 @@ class MoeRows(unittest.TestCase):
     def test_row_mutations_are_caught(self):
         text = self.path.read_text(encoding="utf-8")
         for what, (old, new) in {"operation name": ('"moe_gemm_q", "moe"', '"moe_gemm_x", "moe"'), "constraint value": ('RAD_CEQ("group", 128)', 'RAD_CEQ("group", 64)'),
-                                 "constraint dtype": ('"fp8a8"', '"fp8a8 i8a8"'), "scratch callback": ("r4d_rad_moe_gemm_q_scratch", "nullptr"),
-                                 "layout callback": ("r4d_rad_layout_moe_fp8", "r4d_rad_layout_moe_i8"), "operand shape": ("r4d_shape_moe_gemm_q", "nullptr")}.items():
+                                 "constraint dtype": ('"i8a8 i8a8h"', '"i8a8"'), "scratch callback": ("r4d_rad_moe_gemm_q_scratch", "nullptr"),
+                                 "layout callback": ("r4d_rad_layout_moe_i8,", "r4d_rad_layout_moe_w4,"), "operand shape": ("r4d_shape_moe_gemm_i8,", "nullptr,")}.items():
             self.assertIn(old, text, what)
             with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
                 p = Path(td) / "m.cpp"
@@ -55,9 +55,9 @@ class MoeRows(unittest.TestCase):
     def test_flags_follow_libr4d(self):
         for n in ROWS:
             self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), n)
-        self.assertEqual(sorted(self.fx["chained"]), sorted(n for n in ROWS if n != "moe_gemm_fp8a8"))
+        self.assertEqual(sorted(self.fx["chained"]), sorted(ROWS))
         text = self.path.read_text(encoding="utf-8")
-        self.assertIn("i != 2 ? 2 : 0", text)   # kRows[2] is the E4M3 row, the one libr4d does not chain
+        self.assertIn("i < kOwnCount ? 2 : 0", text)   # both rows are in libr4d's kChained
 
     def test_no_w4_integer_activation_rows(self):
         text = self.path.read_text(encoding="utf-8")
@@ -83,8 +83,7 @@ class BuiltPlugin(unittest.TestCase):
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         index = {lib.rad_kernel_at(i)[0].name.decode(): i for i in range(lib.rad_kernel_count())}
         self.assertEqual(len(index), lib.rad_kernel_count(), "row names are unique")
-        want = {"had_quant_act_fp8_bc": (0, 0), "moe_gemm_w4a8_bc": (1, 2), "moe_gemm_w4a8_mod4_bc": (1, 2), "moe_gemm_fp8a8_bc": (1, 0),
-                "moe_gemm_i8a8_bc": (1, 2), "moe_gemm_i8a8_mod4_bc": (1, 2), "moe_gemm_w4a8_rows_bc": (0, 0)}
+        want = {"had_quant_act_fp8_bc": (0, 0), "moe_gemm_w4a8_bc": (1, 2), "moe_gemm_i8a8_bc": (1, 2), "moe_gemm_w4a8_rows_bc": (0, 0)}
         self.assertEqual(set(index), set(want))
         for name, (concurrent, chain) in want.items():
             i = index[name]

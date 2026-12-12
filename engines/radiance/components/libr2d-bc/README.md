@@ -3,7 +3,7 @@
 ## Summary
 
 BigCherry's RDNA2 library for gfx1030, listed ahead of `libr2` in a helper's libraries (RUM32): the rotated FP8 activation quantiser
-(`had_quant_act_fp8`, libr4d-bc's row built for the other card) and the routed-expert GEMM rows `moe_gemm_{w4a8,w4a8_mod4,fp8a8,i8a8,i8a8_mod4}_bc`
+(`had_quant_act_fp8`, libr4d-bc's row built for the other card) and the routed-expert GEMM rows `moe_gemm_{w4a8,i8a8}_bc`
 (`extra_rows.cpp`; libr4d's descriptors, unit `r4d_moe.hip` read from the Radiance tree unchanged and compiled through the compatibility header with
 the owned int8 tile `r2_i8_tile.h`), and the owned many-row W4 row `moe_gemm_w4a8_rows_bc` (`r2_w4_rows.hip`). No unit is copied or rewritten.
 
