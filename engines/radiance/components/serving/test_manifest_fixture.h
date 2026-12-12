@@ -93,7 +93,8 @@ inline void set_measured_manifest_fixture(sv::ManifestInputs& inputs, const sv::
     measured.plan.plan_json = plan;
     measured.plan.resident = {1536, 1024};
     measured.key_inputs = sv::plan_key_inputs(
-        resolved.values, facts, sv::container_identity(resolved.values.at("engine").at("model").get<std::string>()), "");
+        resolved.values, facts, sv::container_identity(resolved.values.at("engine").at("model").get<std::string>()), "",
+        *inputs.native_config);
     inputs.measured = std::move(measured);
     inputs.s10.p1_record =
         p1_record_for(unmeasured.document, pool_mib, 1024,

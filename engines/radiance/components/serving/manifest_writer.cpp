@@ -519,7 +519,7 @@ BuiltManifest build_manifest(const ManifestInputs& in) {
         const std::string model_id = container_identity(in.resolved.values.at("engine").at("model").get<std::string>());
         const fs::path home = in.resolved.values.at("engine").at("radiance_home").get<std::string>();
         const Json expected = plan_key_inputs(in.resolved.values, in.resolved.facts,
-                                              model_id, in.plan_engine_args, &*in.native_config);
+                                              model_id, in.plan_engine_args, *in.native_config);
         if (key != expected)
             fail("the measured plan key differs from the resolved native YAML, root or ordered device identity");
         if (in.measured->plan.key != plan_key(key))
@@ -747,7 +747,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         if (!request.expected_plan_key.empty()) {
             const Json effective_key = plan_key_inputs(v, facts, container_identity(model),
                                                        request.plan_extra,
-                                                       &*request.snapshot);
+                                                       *request.snapshot);
             if (plan_key(effective_key) != request.expected_plan_key)
                 throw std::runtime_error("the effective measuring-manifest inputs differ from the session's frozen plan key");
         }
@@ -771,7 +771,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
     }
     const auto key_inputs = plan_key_inputs(v, facts, container_identity(model),
                                                        request.plan_extra,
-                                            &*request.snapshot);
+                                            *request.snapshot);
     // A v3 owner pins the same native key at draft, measurement and measured-cache read. Check it before touching or
     // publishing any cache entry so a changed resolver input cannot reuse the attempt.
     if (!request.expected_plan_key.empty() && plan_key(key_inputs) != request.expected_plan_key)

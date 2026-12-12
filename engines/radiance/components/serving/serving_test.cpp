@@ -986,18 +986,18 @@ void measured_plan_cache(Fixture& t) {
     // the plan feeds (host KV tier, headroom) nor where the engine listens or lives (port, runtime home, model
     // path).
     const auto r = tresolve(t.standard(), t.facts);
-    const Json k = sv::plan_key_inputs(r.values, t.facts, id, "");
+    const auto native_file = t.file("plan-key-fleet.yaml", "cards: [0]\nmodels: {tiny: {model: tiny.rad}}\n");
+    const auto native = sv::NativeConfigSnapshot::read(native_file, t.root);
+    const Json k = sv::plan_key_inputs(r.values, t.facts, id, "", native);
     assert(k.at("card").at("arch") == "gfx1201" && k.at("card").at("vram_total_mib") == 32624);
     assert(k.at("layout") == "flashnext-4gpu");
     for (const char* absent : {"prefix_cache_mib", "host_headroom_mib", "port", "radiance_home", "model"})
         assert(!k.at("engine").contains(absent));
     assert(k.at("engine").contains("host_pool_mib") && k.at("engine").contains("max_num_seqs"));
-    const auto native_file = t.file("plan-key-fleet.yaml", "cards: [0]\nmodels: {tiny: {model: tiny.rad}}\n");
-    const auto native = sv::NativeConfigSnapshot::read(native_file, t.root);
     const auto worker = t.file("engine/runtime-home/helpers/r3_moe_worker", "helper-binary-v1");
     Json native_values = r.values;
     native_values["engine"]["radiance_home"] = (t.root / "engine/runtime-home").string();
-    const Json native_key = sv::plan_key_inputs(native_values, t.facts, id, "", &native);
+    const Json native_key = sv::plan_key_inputs(native_values, t.facts, id, "", native);
     assert(native_key.at("cache_version") == 5 && native_key.at("native_config").at("sha256") == native.sha256() &&
            native_key.at("native_config").at("resolution_root") == t.root.string());
     assert(native_key.at("native_config").at("rank_devices").size() == r.values.at("layout").at("engine_cards").size() +
@@ -1014,46 +1014,45 @@ void measured_plan_cache(Fixture& t) {
         const Resolved changed = tresolve(t.standard(), live);
         Json changed_native_values = changed.values;
         changed_native_values["engine"]["radiance_home"] = native_values.at("engine").at("radiance_home");
-        assert(sv::plan_key_inputs(changed_native_values, live, id, "", &native) == native_key);
-        assert(sv::plan_key_inputs(changed.values, live, id, "") == k);
+        assert(sv::plan_key_inputs(changed_native_values, live, id, "", native) == native_key);
+        assert(sv::plan_key_inputs(changed.values, live, id, "", native) == k);
         // Physical VRAM capacity, unlike availability, genuinely changes the
         // card's identity and must invalidate this exact key.
         live["gpus"][2]["vram_total_mib"] = live["gpus"][2].at("vram_total_mib").get<int64_t>() - 1;
-        assert(sv::plan_key_inputs(native_values, live, id, "", &native) != native_key);
+        assert(sv::plan_key_inputs(native_values, live, id, "", native) != native_key);
     }
     Json reordered_values = native_values;
     assert(reordered_values.at("layout").at("helper_cards").size() > 1);
     std::swap(reordered_values["layout"]["helper_cards"][0],
               reordered_values["layout"]["helper_cards"][1]);
-    assert(sv::plan_key(sv::plan_key_inputs(reordered_values, t.facts, id, "", &native)) !=
+    assert(sv::plan_key(sv::plan_key_inputs(reordered_values, t.facts, id, "", native)) !=
            sv::plan_key(native_key));
-    assert(sv::plan_key(native_key) != sv::plan_key(k));
     const auto other_root = t.root / "other-root";
     std::filesystem::create_directories(other_root);
     const auto same_bytes_other_root = sv::NativeConfigSnapshot::read(native_file, other_root);
-    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, "", &same_bytes_other_root)) !=
+    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, "", same_bytes_other_root)) !=
            sv::plan_key(native_key));
     write(worker, "helper-binary-v2");   // a rebuilt helper keeps the key: no build is part of it
-    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, "", &native)) ==
+    assert(sv::plan_key(sv::plan_key_inputs(native_values, t.facts, id, "", native)) ==
            sv::plan_key(native_key));
     Json v = r.values;
     for (const char* moved : {"prefix_cache_mib", "host_headroom_mib", "port"}) {
         v = r.values;
         v["engine"][moved] = 1;
-        assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "")) == sv::plan_key(k));
+        assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "", native)) == sv::plan_key(k));
     }
     v = r.values;
     v["engine"]["host_pool_mib"] =
         1; // the plan echoes the pool: a plan measured under another pool is another plan
-    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "")) != sv::plan_key(k));
+    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "", native)) != sv::plan_key(k));
     v = r.values;
     v["engine"]["checkpoint_interval"] = 2048;
-    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "")) != sv::plan_key(k));
+    assert(sv::plan_key(sv::plan_key_inputs(v, t.facts, id, "", native)) != sv::plan_key(k));
     // Engine arguments passed through verbatim can change the plan, so they are part of the key.
-    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536")) !=
+    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536", native)) !=
            sv::plan_key(k));
-    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536")) ==
-           sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536")));
+    assert(sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536", native)) ==
+           sv::plan_key(sv::plan_key_inputs(r.values, t.facts, id, "--kv-resident 65536", native)));
     // Every launcher setting that reaches the engine changes the key (a plan is never found for another
     // configuration); only the port, the runtime-home and model paths and the memory outputs the plan feeds do
     // not.
@@ -1072,15 +1071,13 @@ void measured_plan_cache(Fixture& t) {
             {"engine.prefix_resume", "exact"},
             {"engine.tp", "2"},
             {"memory.helper_budgets_mib", "[22528,22528,7168]"},
-            {"tuning.tp_ownership", "\"kv=1,1,2;ffn=8,8,16\""},
-            {"tuning.expert_split", "\"128,128\""},
-            {"tuning.state_cache_dtype", "\"bf16\""}};
+            };   // tuning options move the key through the native YAML digest, not through the resolved values
         for (const auto& [key, value] : changes) {
             auto opts = t.standard();
             opts.sets = {std::string(key) + "=" + value};
             try {
                 const auto changed = tresolve(opts, t.facts);
-                if (sv::plan_key(sv::plan_key_inputs(changed.values, t.facts, id, "")) == base_key)
+                if (sv::plan_key(sv::plan_key_inputs(changed.values, t.facts, id, "", native)) == base_key)
                     throw std::runtime_error(std::string("the plan key ignores ") + key);
             } catch (const std::exception& e) {
                 // a value the schema refuses is no configuration at all; every other change must move the key
@@ -1093,7 +1090,7 @@ void measured_plan_cache(Fixture& t) {
         for (const auto& [key, value] : same) {
             auto opts = t.standard();
             opts.sets = {std::string(key) + "=" + value};
-            assert(sv::plan_key(sv::plan_key_inputs(tresolve(opts, t.facts).values, t.facts, id, "")) ==
+            assert(sv::plan_key(sv::plan_key_inputs(tresolve(opts, t.facts).values, t.facts, id, "", native)) ==
                    base_key);
         }
     }
@@ -1108,7 +1105,7 @@ void measured_plan_cache(Fixture& t) {
         const auto recorded = tresolve(opts, t.facts, &stated);
         assert(recorded.values.at("engine").at("kv_cache_method") == "copy-all");
         assert(recorded.provenance.at("engine.kv_cache_method").at("origin") == "native");
-        assert(sv::plan_key(sv::plan_key_inputs(recorded.values, t.facts, id, "")) != std::string());
+        assert(sv::plan_key(sv::plan_key_inputs(recorded.values, t.facts, id, "", native)) != std::string());
         opts.sets = {"engine.kv_cache_method=\"copy-all\""};
         for (const char* authored : {"copy-all", ""}) {   // beside the YAML's own, and with the YAML silent
             stated.kv_cache_method = authored;
@@ -1139,19 +1136,7 @@ void measured_plan_cache(Fixture& t) {
                         {"kind", "radiance_p1_rank_demand"},
                         {"gpu", Json::array()},
                         {"resident_other_bytes", 0}};
-    const auto stored = sv::plan_cache_store(dir, k, plan, ranks, sv::HostResident{2304, 1536});
-    const auto found = sv::plan_cache_lookup(dir, k);
-    assert(found && found->key == stored.key && found->plan.checkpoints.want_slots == 72 &&
-           !found->measured_at.empty());
     const auto native_dir = t.root / "native-plan-cache";
-    bool raw_native_refused = false;
-    try {
-        (void)sv::plan_cache_store(native_dir, native_key, plan, ranks, sv::HostResident{2304, 1536});
-    } catch (const std::runtime_error& error) {
-        raw_native_refused = std::string(error.what()).find("require owner measurement provenance") !=
-                             std::string::npos;
-    }
-    assert(raw_native_refused);
     Json native_plan = plan;
     if (r.values.at("engine").at("ngram_placement") == "ram")
         native_plan["host"].push_back({{"name", "ngram_table"}, {"bytes", 1048576},
@@ -1208,10 +1193,12 @@ void measured_plan_cache(Fixture& t) {
     write(native_entry_path, native_entry.dump(2) + "\n");
     try {
         (void)sv::plan_cache_lookup(native_dir, native_key);
-        assert(false && "native cache entry with v2 envelope must be refused");
+        assert(false && "an entry of another cache version must be refused");
     } catch (const std::runtime_error& error) {
         assert(std::string(error.what()).find("cache_version differs from key inputs") != std::string::npos);
     }
+    native_entry["cache_version"] = 5;
+    write(native_entry_path, native_entry.dump(2) + "\n");
     // A plan is stored only for the configuration it belongs to: the host pool it echoes and the expected host
     // consumer list (the n-gram table exactly when it lives in RAM; nothing unknown).
     {
@@ -1248,70 +1235,43 @@ void measured_plan_cache(Fixture& t) {
         unknown["host"][1]["name"] = "mystery";
         refused_for(in_ram, unknown, "unknown host consumer mystery");
     }
-    // The cache entry's own plan is what a manifest carries as the expected plan (the engine reads it from the
-    // manifest, never from a file next to the cache): an entry edited by one byte validates, and the engine's
-    // CHECK is what refuses it.
+    // An owned entry binds its plan, rank demand and resident memory to the owner measurement digest: an entry edited
+    // by one byte, or missing its resident memory, is refused; a record filed under other key inputs is refused too.
     {
-        const auto file = dir / (stored.key + ".json");
+        const auto file = native_dir / (native_stored.key + ".json");
         const std::string original = [&] {
             std::ifstream in(file);
             std::ostringstream t;
             t << in.rdbuf();
             return t.str();
         }();
+        auto refused_with = [&](Json e, const char* expected) {
+            std::ofstream(file, std::ios::trunc) << e.dump();
+            try {
+                (void)sv::plan_cache_lookup(native_dir, native_key);
+            } catch (const std::exception& error) {
+                assert(std::string(error.what()).find(expected) != std::string::npos);
+                return;
+            }
+            assert(false && "a tampered cache entry must be refused");
+        };
         Json e = Json::parse(original);
-        e["plan"]["host"] = Json::array({{{"name", "host_arenas"},
-                                          {"bytes", 100},
-                                          {"residence", "pinned"},
-                                          {"from", "engine plan (test)"},
-                                          {"remedy", ""}}});
-        std::ofstream(file, std::ios::trunc) << e.dump();
-        const auto before = sv::plan_cache_lookup(dir, k);
-        assert(before && before->plan.host.at(0).bytes == 100);
-        e["plan"]["host"][0]["bytes"] = 101;
-        std::ofstream(file, std::ios::trunc) << e.dump();
-        const auto drifted = sv::plan_cache_lookup(dir, k);
-        assert(drifted && drifted->plan.host.at(0).bytes == 101);
-        std::ofstream(file, std::ios::trunc) << original; // restore for the tests below
-    }
-    { // an entry from before the resident host memory was measured is a miss: the configuration is measured
-      // again
-        const auto file = dir / (stored.key + ".json");
-        const std::string original = [&] {
-            std::ifstream in(file);
-            std::ostringstream t;
-            t << in.rdbuf();
-            return t.str();
-        }();
-        Json e = Json::parse(original);
-        assert(e.at("resident").at("helpers_mib") == 2304 && e.at("resident").at("engine_mib") == 1536);
-        e.erase("resident");
-        std::ofstream(file, std::ios::trunc) << e.dump();
-        assert(!sv::plan_cache_lookup(dir, k));
-        e["resident"] = {{"helpers_mib", 5}, {"engine_mib", 0}};
-        std::ofstream(file, std::ios::trunc) << e.dump();
-        bool zero_refused = false;
-        try {
-            (void)sv::plan_cache_lookup(dir, k);
-        } catch (const std::exception&) {
-            zero_refused = true;
-        }
-        assert(zero_refused);
+        Json edited = e;
+        edited["plan"]["host"] = Json::array({{{"name", "host_arenas"}, {"bytes", 100}, {"residence", "pinned"},
+                                               {"from", "engine plan (test)"}, {"remedy", ""}}});
+        refused_with(edited, "owner measurement digest mismatch");
+        Json no_resident = e;
+        no_resident.erase("resident");
+        refused_with(no_resident, "missing resident");
+        Json zero_engine = e;
+        zero_engine["resident"] = {{"helpers_mib", 5}, {"engine_mib", 0}};
+        refused_with(zero_engine, "");
+        Json other_layout = e;
+        other_layout["key_inputs"]["layout"] = "other";
+        refused_with(other_layout, "");
         std::ofstream(file, std::ios::trunc) << original;
+        assert(sv::plan_cache_lookup(native_dir, native_key));
     }
-    {
-        const auto file = dir / (stored.key + ".json");
-        Json e = Json::parse(std::ifstream(file));
-        e["key_inputs"]["layout"] = "other";
-        std::ofstream(file, std::ios::trunc) << e.dump();
-    }
-    bool refused = false;
-    try {
-        (void)sv::plan_cache_lookup(dir, k);
-    } catch (const std::exception& e) {
-        refused = std::string(e.what()).find("key inputs differ") != std::string::npos;
-    }
-    assert(refused);
     // Plans and cache entries are read as the engine reads them: a repeated member is refused before any
     // decoding.
     {
@@ -1338,9 +1298,11 @@ void measured_plan_cache(Fixture& t) {
     }
     Json bad = plan;
     bad.erase("vram");
-    refused = false;
+    bool refused = false;
     try {
-        (void)sv::plan_cache_store(dir, k, bad, ranks, sv::HostResident{2304, 1536});
+        (void)sv::plan_cache_store_owned(
+            native_dir, native_key, bad, native_ranks, r.values, sv::HostResident{2304, 1536},
+            sv::OwnerMeasurementEvidence{"bad-plan-attempt", sv::sha256_hex("measuring-manifest")});
     } catch (const std::exception& e) {
         refused = std::string(e.what()).find("vram: missing required member") != std::string::npos;
     }

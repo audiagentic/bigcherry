@@ -3844,7 +3844,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         throw PlanFailed("native v3 measurement requires durable power admission and the owner stop gate");
     const Json initial_key = plan_key_inputs(
         native_resolved.values, facts, container_identity(v.at("engine").at("model").get<std::string>()),
-        "budgets: default", &snapshot);
+        "budgets: default", snapshot);
     // What every manifest write of this start shares: the config as the inspector parsed it from the sealed YAML bytes, the
     // snapshot, the matched parser's settings and the frozen engine.
     NativeWriterRequest writer_base;
@@ -3916,7 +3916,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("native v3 helper selection changed before measurement");
         const Json frozen_key = plan_key_inputs(
             round_values, round_facts, initial_key.at("model").get<std::string>(),
-            "budgets: default", &snapshot);
+            "budgets: default", snapshot);
         Json static_key = frozen_key;
         static_key["engine"]["host_pool_mib"] = initial_pool;
         static_key["host_kv_tier_staged"] = initial_key.at("host_kv_tier_staged");  // an auto-off round drops it
@@ -4065,7 +4065,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const Json after_key = plan_key_inputs(
             after_resolve.values, after_facts,
             container_identity(after_resolve.values.at("engine").at("model").get<std::string>()),
-            "budgets: default", &snapshot);
+            "budgets: default", snapshot);
         if (plan_key(after_key) != plan_key(frozen_key) ||
             engine_identity(engine, frozen_runtime_home) != matched_engine_identity)
             throw PlanFailed("native v3 plan inputs, native snapshot, model or engine build changed during "

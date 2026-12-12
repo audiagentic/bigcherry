@@ -47,7 +47,7 @@ void set_engine_identity_store(const std::filesystem::path& work_root);
  * helper build that measured is not part of it. */
 nlohmann::json plan_key_inputs(const nlohmann::json& values, const nlohmann::json& facts, const std::string& model_id,
                                const std::string& engine_args,
-                               const NativeConfigSnapshot* native_config = nullptr);
+                               const NativeConfigSnapshot& native_config);
 std::string plan_key(const nlohmann::json& key_inputs);
 // The live-policy calibration key's inputs, from a measured serving manifest: the model identity and each engine and
 // helper card's architecture and VRAM, in role order. Nothing else (policy_measurement_conditions is provenance).
@@ -102,14 +102,8 @@ void check_plan_for_configuration(const nlohmann::json& values, const v2::Engine
  * version is unknown or whose plan fails the shared v1 decode (serving_codec) is refused (an error), never treated as a miss. */
 std::optional<CachedPlan> plan_cache_lookup(const std::filesystem::path& dir, const nlohmann::json& key_inputs);
 
-/* Records a measured plan (rad0011's JSON, decoded by the shared v1 codec first) under its key. Written to a temporary
- * file and renamed into place. */
-CachedPlan plan_cache_store(const std::filesystem::path& dir, const nlohmann::json& key_inputs,
-                            const nlohmann::json& plan_json, const nlohmann::json& rank_demand,
-                            const HostResident& resident);
-
-/* Owned entries can only be published by the session owner after a tracked measuring attempt. Native version 3
- * requires ownership; version 2 also accepts it while preserving legacy seven-member cache entries. */
+/* Records a measured plan. Only the session owner publishes, after a tracked measuring attempt, so every entry carries
+ * its owner measurement evidence. Written to a temporary file and renamed into place. */
 CachedPlan plan_cache_store_owned(const std::filesystem::path& dir, const nlohmann::json& key_inputs,
                                   const nlohmann::json& plan_json, const nlohmann::json& rank_demand,
                                   const nlohmann::json& values, const HostResident& resident,
