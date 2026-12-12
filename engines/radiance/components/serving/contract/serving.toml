@@ -2584,6 +2584,25 @@ cpp_type = "OptDebugPlacement"
 doc = "Engine flag `--debug-placement` (amendment 13). Present means the flag is given."
 
 [[field]]
+path = "/spec/processes/engine/diagnostics/probe_buffers"
+optional = true
+env_setting = "RADIANCE_DUMP_BUF"
+kind = "string"
+min_length = 1
+max_length = 1024
+pattern = "^[A-Za-z_][A-Za-z0-9_.]*(:[0-9]+)?(,[A-Za-z_][A-Za-z0-9_.]*(:[0-9]+)?)*$"
+doc = "Buffer probe: the declared buffers whose first row the engine prints at every step, as comma-separated names, each optionally `name:rows` (`pre_attn,post,comb`), stated as `x-bigcherry.diagnostics.probe-buffers` and exported to the engine process only as `RADIANCE_DUMP_BUF`. It prints only at log level `trace` (`diagnostics.log-level`); at a lower level the engine prints nothing for it."
+
+[[field]]
+path = "/spec/processes/engine/diagnostics/log_level"
+optional = true
+env_setting = "RADIANCE_LOG"
+kind = "string"
+max_length = 5
+pattern = "^(error|warn|info|debug|trace)$"
+doc = "Engine log level (`error`, `warn`, `info`, `debug` or `trace`), stated as `x-bigcherry.diagnostics.log-level` and exported to the engine process only as `RADIANCE_LOG`. An absent member leaves the engine's own default (`info`)."
+
+[[field]]
 path = "/spec/processes/engine/kernels"
 optional = true
 kind = "object"

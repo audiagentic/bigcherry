@@ -2475,7 +2475,7 @@ void session_engine_plan(Fixture& t) {
         }
         assert(selector_refused && power_admit_calls == power_calls_before_invalid_override);
         reserved_override.native_admission->runtime_overrides.erase("CUDA_VISIBLE_DEVICES");
-        for (const char* key : {"RADIANCE_TUNE", "RADIANCE_KERNELS", "RADIANCE_OP_ORACLE"}) {
+        for (const char* key : {"RADIANCE_TUNE", "RADIANCE_KERNELS", "RADIANCE_OP_ORACLE", "RADIANCE_DUMP_BUF", "RADIANCE_LOG"}) {
             reserved_override.native_admission->runtime_overrides[key] = "unmanaged";
             bool refused = false;
             try { (void)ss::plan_engine_only(reserved_override, gated_run, admission_hooks); }

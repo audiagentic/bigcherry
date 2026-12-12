@@ -63,8 +63,9 @@ def preset(path: Path) -> str:
             lines.append(f'        p.sets.push_back({cpp(NATIVE[key] + "=" + json.dumps(value))});')
     lines += ["        return p;", "    }"]
     # x-bigcherry.tuning keys are resolver settings (the kernel tune pin: an env binding, not an engine option)
-    for key, value in x.get("tuning", {}).items():
-        lines.insert(len(lines) - 2, f'        p.sets.push_back({cpp("tuning." + key.replace("-", "_") + "=" + json.dumps(value))});')
+    for table in ("tuning", "diagnostics"):
+        for key, value in x.get(table, {}).items():
+            lines.insert(len(lines) - 2, f'        p.sets.push_back({cpp(table + "." + key.replace("-", "_") + "=" + json.dumps(value))});')
     return "\n".join(lines)
 
 

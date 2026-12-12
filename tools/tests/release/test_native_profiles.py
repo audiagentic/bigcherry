@@ -68,7 +68,7 @@ class NativeProfileTests(unittest.TestCase):
                 self.assertNotIn("power", section)
                 self.assertTrue(section["description"] and section["ranks"])
                 self.assertLessEqual(set(section), {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers",
-                                                    "service", "memory", "handoff", "helper", "kernels", "tuning"})
+                                                    "service", "memory", "handoff", "helper", "kernels", "tuning", "diagnostics"})
                 tp = next(iter(load(name)["models"].values()))["tp"]
                 self.assertEqual(sum(r["count"] for r in section["ranks"]), tp)
                 self.assertEqual("variant-of" in section, "differs" in section)

@@ -34,6 +34,7 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
                     {"power-save", Kind::boolean}, {"queue-warm", Kind::boolean}, {"count", Kind::integer},
                     {"engine-ranks", Kind::integer}, {"index", Kind::integer}}},
         {"tuning", {{"tune-pin", Kind::text}}},
+        {"diagnostics", {{"probe-buffers", Kind::text}, {"log-level", Kind::text}}},
         {"kernels", {{"all-reduce-wire4", Kind::scalar}, {"attn-native", Kind::scalar},
                      {"fuse-stage", Kind::scalar},
                      {"moe-ahalf", Kind::scalar}, {"moe-fp16", Kind::scalar}, {"moe-native", Kind::scalar}}},
@@ -108,7 +109,7 @@ XBigcherry decode_x_bigcherry(const Json& source) {
     require_object(source, "x-bigcherry");
     closed(source, "x-bigcherry",
            {"schema", "description", "variant-of", "recommended", "differs", "ranks", "helpers", "power", "service", "memory",
-            "handoff", "helper", "kernels", "tuning"});
+            "handoff", "helper", "kernels", "tuning", "diagnostics"});
     for (const char* required : {"schema", "description", "ranks"})
         if (!source.contains(required)) refuse(std::string("x-bigcherry.") + required, "is required");
     if (whole(source.at("schema"), "x-bigcherry.schema", 0) != 1)
@@ -167,10 +168,11 @@ XBigcherry decode_x_bigcherry(const Json& source) {
     }
     for (Json XBigcherry::*field : {&XBigcherry::power, &XBigcherry::service, &XBigcherry::memory,
                                     &XBigcherry::handoff, &XBigcherry::helper, &XBigcherry::kernels,
-                                    &XBigcherry::tuning}) {
+                                    &XBigcherry::tuning, &XBigcherry::diagnostics}) {
         const char* key = field == &XBigcherry::power ? "power" : field == &XBigcherry::service ? "service"
                           : field == &XBigcherry::memory ? "memory" : field == &XBigcherry::handoff ? "handoff"
-                          : field == &XBigcherry::helper ? "helper" : field == &XBigcherry::tuning ? "tuning" : "kernels";
+                          : field == &XBigcherry::helper ? "helper" : field == &XBigcherry::tuning ? "tuning"
+                          : field == &XBigcherry::diagnostics ? "diagnostics" : "kernels";
         if (source.contains(key)) out.*field = section(source, key);
     }
     return out;

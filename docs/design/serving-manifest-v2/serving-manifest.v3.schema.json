@@ -1702,6 +1702,19 @@
                       "enum": [
                         "on"
                       ]
+                    },
+                    "probe_buffers": {
+                      "description": "Buffer probe: the declared buffers whose first row the engine prints at every step, as comma-separated names, each optionally `name:rows` (`pre_attn,post,comb`), stated as `x-bigcherry.diagnostics.probe-buffers` and exported to the engine process only as `RADIANCE_DUMP_BUF`. It prints only at log level `trace` (`diagnostics.log-level`); at a lower level the engine prints nothing for it.",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024,
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_.]*(:[0-9]+)?(,[A-Za-z_][A-Za-z0-9_.]*(:[0-9]+)?)*$"
+                    },
+                    "log_level": {
+                      "description": "Engine log level (`error`, `warn`, `info`, `debug` or `trace`), stated as `x-bigcherry.diagnostics.log-level` and exported to the engine process only as `RADIANCE_LOG`. An absent member leaves the engine's own default (`info`).",
+                      "type": "string",
+                      "maxLength": 5,
+                      "pattern": "^(error|warn|info|debug|trace)$"
                     }
                   }
                 },
