@@ -159,7 +159,7 @@ int bc_moe_helper_row_count();
 const RadKernelInfo* bc_moe_helper_row_at(int);
 int bc_moe_helper_owns(const RadKernelInfo*);
 int bc_moe_helper_chain(const RadKernelInfo*);
-// wfmt_rows.cpp: the MXFP4 GEMM and two quantiser rows the S13 graph audit found selected (RCS29).
+// wfmt_rows.cpp: the Hadamard E4M3 quantiser row the gfx1100 MoE helper selects (RCS29).
 int bc_wfmt_row_count();
 const RadKernelInfo* bc_wfmt_row_at(int);
 int bc_wfmt_owns(const RadKernelInfo*);

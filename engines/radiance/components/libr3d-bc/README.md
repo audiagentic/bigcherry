@@ -36,9 +36,7 @@ The form's helper functions are `shim/bc_moe_native.h`. `moe_gemm_w4a8_bc` and `
 selects (`docs/evidence/2026-12-08-rcs29-helper-rows`); the library exports its two form pins and configuration functions.
 `r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `r4d_cfg.cpp`. Exit: RUM42 steps 1 and 5.
 
-`gemm_mxfp4a8_{decode,gemv,tiled}_bc`, `quant_act_fp8_bc` and `rmsnorm_had_quant_i8g_bc` (`wfmt_rows.cpp`) are what the 27B TP3 q4bc, q6 and q6bc
-configurations select beyond the int8 rows (`docs/evidence/2026-12-08-rcs29-wfmt-rows`). The three MXFP4 units carry libr3's native gfx11 loops (`native/*.rw`,
-`shim/bc_mxfp4_native.h`); the decode row ends at 16 rows as in libr3 (RAD47). Exit: RUM42 step 6.
+`had_quant_act_fp8_bc` (`wfmt_rows.cpp`) is the Hadamard-rotated E4M3 quantiser the gfx1100 MoE helper selects (libr4d's descriptor, unit `r4d_quant_act_fp8`; `docs/evidence/2026-12-08-rcs29-wfmt-rows`). The MXFP4 GEMM rows, `quant_act_fp8_bc` and `rmsnorm_had_quant_i8g_bc` left with the 27B q4bc, q6 and q6bc configurations (RUM42; restore point: tag `archive/rum42-27b-mxfp4-configs-20261213`).
 
 The five `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: E4M3, the opt-in qk8/pv8 forms and bf16) are the paged-prefill attention rows of libr4d's unit
 `r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`). The unit is libr4d's text with rad0051's gfx11 native implementation

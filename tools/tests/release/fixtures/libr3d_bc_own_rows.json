@@ -49,9 +49,6 @@
    "qwen27b-2xtx": [
     "logits_gemm_i8"
    ],
-   "qwen27b-tp3-long-q6": [
-    "logits_gemm_i8"
-   ],
    "qwen27b-tp3-long-q8": [
     "logits_gemm_i8"
    ],
