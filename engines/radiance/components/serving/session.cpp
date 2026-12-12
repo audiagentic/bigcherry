@@ -2288,9 +2288,16 @@ class Owner {
                 throw PlanFailed("step-phase trace: cannot create safe run-directory output");
             argv.insert(argv.end(), {"--bc-step-phase-dir", trace_dir.string()});
         }
+        // The typed env bindings of the admission (RADIANCE_TUNE, RADIANCE_LOG, RADIANCE_DUMP_BUF...) are in the engine's
+        // environment at exec: radiance reads some of them in static initialisers, before the engine applies the
+        // admission itself. They come from the admitted manifest's typed fields only; the inherited RADIANCE_* stay stripped.
+        Env engine_env = native_launch->environment;
+        const auto typed = engine_admission_from_manifest(manifest.value(), false);
+        if (!typed) throw PlanFailed(v2::render_human("native engine admission", typed.error()));
+        for (const auto& [name, value] : typed.value().env) engine_env[name] = value;
         plan_.engine_launched_at = std::chrono::system_clock::now();
         return spawn(
-            argv, native_launch->environment, log,
+            argv, engine_env, log,
             [&](pid_t pid) { track("engine", pid, log, &argv); },
             inputs.config->descriptor(), native_launch->root.descriptor(), {inputs.admission->descriptor()});
     }
