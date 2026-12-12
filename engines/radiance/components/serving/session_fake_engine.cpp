@@ -1,5 +1,6 @@
 // Test only (RSC02): a stand-in for the radiance engine, card-free. It takes the engine's command line
-// (--manifest M --role engine [--plan-memory P --plan-memory-ranks R]) and reads its behaviour from M, a JSON object:
+// (--config FILE --bc-admission-fd FD, or --role helperN --behaviour FILE | --settings-fd FD) and reads its behaviour from the
+// native entry's environment or the behaviour file, a JSON object:
 //   port             the HTTP port (/health, /v1/completions)
 //   answer           the completion text (default "Paris.")
 //   health_delay_ms  how long /health answers 503 first
@@ -263,7 +264,7 @@ int main(int argc, char** argv) {
         std::cout << report.dump() << '\n';
         return 0;
     }
-    const std::string manifest = arg_after(argc, argv, "--manifest");
+    const std::string behaviour_file = arg_after(argc, argv, "--behaviour");
     const std::string role = arg_after(argc, argv, "--role");
     const std::string settings_fd_text = arg_after(argc, argv, "--settings-fd");
     const std::string config_path = arg_after(argc, argv, "--config");
@@ -371,86 +372,14 @@ int main(int argc, char** argv) {
             m["forced_transactions"] = settings.at("forced").at("steps").size() *
                                        settings.at("forced").at("repeat").get<size_t>();
     } else {
-        std::ifstream in(manifest);
+        // A fake helper's behaviour: a plain JSON object in the file named by --behaviour.
+        std::ifstream in(behaviour_file);
         std::stringstream s;
         s << in.rdbuf();
         const json parsed = json::parse(s.str(), nullptr, false);
-        // Fresh and measuring launches deliberately pass the manifest as an
-        // inherited sealed descriptor. Fail loudly if spawn omitted it; a
-        // default fake-engine response would otherwise hide the broken handoff.
-        if (manifest.rfind("/proc/self/fd/", 0) == 0 &&
-            (!parsed.is_object() || !parsed.contains("spec"))) {
-            std::fprintf(stderr, "fake engine: inherited manifest descriptor is not readable\n");
-            return 9;
-        }
-        if (parsed.is_object() && !parsed.contains("spec")) {
-            m = parsed;
-        } else if (parsed.is_object() && parsed.contains("spec")) {
-            // The card-free engine uses the manifest's fixture port and mailbox.
-            const auto& spec = parsed.at("spec");
-            bool apply_behaviour = false;   // TEST_FAKE_BEHAVIOUR is for the serving engine, not a measuring run
-            if (parsed.value("apiVersion", std::string()) == "bigcherry/v3") {
-                const auto& native = spec.at("native_config");
-                const char* expected_yaml = std::getenv("TEST_NATIVE_INSPECT_EXPECT_YAML");
-                const char* expected_frozen = std::getenv("TEST_NATIVE_EXPECT_FROZEN");
-                const char* frozen = std::getenv("TEST_NATIVE_FROZEN");
-                const bool helper = role.rfind("helper", 0) == 0;
-                const bool measuring = !arg_after(argc, argv, "--plan-memory").empty() ||
-                    std::find_if(argv + 1, argv + argc, [](const char* arg) {
-                        return std::strcmp(arg, "--measuring") == 0;
-                    }) != argv + argc;
-                if (manifest.rfind("/proc/self/fd/", 0) != 0 ||
-                    (!helper && std::filesystem::current_path() != native.at("resolution_root").get<std::string>()) ||
-                    (expected_yaml && native.at("yaml_utf8") != expected_yaml) ||
-                    (expected_frozen && (!frozen || std::strcmp(frozen, expected_frozen) != 0)) ||
-                    spec.at("plan").contains("engine_memory") == measuring) {
-                    std::fprintf(stderr, "fake engine: v3 manifest, execution root, environment or role mismatch\n");
-                    return 9;
-                }
-                if (helper) {
-                    const auto& helpers = spec.at("processes").at("helpers");
-                    const auto worker = std::find_if(helpers.begin(), helpers.end(),
-                        [&](const json& h) { return h.at("role") == role; });
-                    const auto& gpus = spec.at("facts").at("gpus");
-                    const auto gpu = worker == helpers.end() ? gpus.end() : std::find_if(gpus.begin(), gpus.end(),
-                        [&](const json& card) { return card.at("bdf") == worker->at("gpu"); });
-                    const char* rocr = std::getenv("ROCR_VISIBLE_DEVICES");
-                    const char* hip = std::getenv("HIP_VISIBLE_DEVICES");
-                    if (gpu == gpus.end() || !rocr || !hip || std::strcmp(hip, "0") != 0 ||
-                        std::to_string(gpu->at("hip_ordinal").get<int>()) != rocr) {
-                        std::fprintf(stderr, "fake engine: helper visibility differs from its manifest BDF\n");
-                        return 9;
-                    }
-                }
-                apply_behaviour = !helper && !measuring;
-                std::printf("fake engine: native v3 %s snapshot, root and environment verified\n",
-                            measuring ? "measuring" : "serving");
-            }
-            m["port"] = spec.at("processes").at("engine").at("server").at("port");
-            m["engine_cards"] = spec.at("processes").at("engine").at("device").at("gpus");
-            m["host_pool_mib"] = spec.at("resources").at("host").at("pool_mib");
-            m["max_context"] = spec.at("intent").at("service").at("max_context_tokens");
-            m["ngram_placement"] = spec.at("processes").at("engine").at("execution").at("ngram_placement");
-            if (spec.contains("handoff"))
-                m["shm"] = spec.at("handoff").at("transport").at("shm");
-            // A forced placement schedule in the manifest: helper0 reports it, as the real worker does on SIGUSR1.
-            if (spec.contains("experiment") && spec.at("experiment").contains("placement") &&
-                spec.at("experiment").at("placement").contains("forced")) {
-                const auto& forced = spec.at("experiment").at("placement").at("forced");
-                m["forced_transactions"] = forced.at("steps").size() * forced.at("repeat").get<size_t>();
-            }
-            if (const char* behaviour = apply_behaviour ? std::getenv("TEST_FAKE_BEHAVIOUR") : nullptr) {
-                const json given = json::parse(behaviour, nullptr, false);
-                if (!given.is_object()) {
-                    std::fprintf(stderr, "fake engine: TEST_FAKE_BEHAVIOUR is not a JSON object\n");
-                    return 9;
-                }
-                for (const auto& [key, value] : given.items())
-                    if (key != "port") m[key] = value;   // the port is the manifest's
-            }
-        }
+        if (parsed.is_object()) m = parsed;
     }
-    std::printf("fake engine: pid %d manifest %s\n", int(::getpid()), manifest.c_str());
+    std::printf("fake engine: pid %d\n", int(::getpid()));
     std::fflush(stdout);
     if (m.contains("env_dump")) {
         std::ofstream out(m.at("env_dump").get<std::string>());
