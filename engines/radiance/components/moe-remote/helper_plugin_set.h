@@ -99,16 +99,17 @@ inline bool load_helper_plugins(rad::Registry& registry, const HelperPluginPlan&
         return false;
     }
     // Every named library must have loaded: the registry only warns about a name that matches nothing, and a library that
-    // declines this machine is a skip. The helper needs the set it was configured with, so fewer kernel libraries than names
-    // refuses.
-    size_t kernels = 0;
-    for (const rad::Plugin& p : registry.plugins()) kernels += p.kind == RAD_PLUGIN_KERNEL;
-    if (kernels < plan.hierarchy.size()) {
-        if (why) {
-            *why = "fewer kernel libraries loaded than named (missing, or one declined this machine); named:";
-            for (const std::string& n : plan.hierarchy) *why += " " + n;
+    // declines this machine is a skip. The helper needs the set it was configured with, so each name is matched against a loaded
+    // kernel library (a count would let a library pulled in through a generic marker stand in for a missing named one).
+    for (const std::string& name : plan.hierarchy) {
+        HelperPluginPlan one;
+        one.hierarchy = {name};
+        bool loaded = false;
+        for (const rad::Plugin& p : registry.plugins()) loaded = loaded || (p.kind == RAD_PLUGIN_KERNEL && names_plugin(one, p));
+        if (!loaded) {
+            if (why) *why = "named kernel library " + name + " is missing, or declined this machine";
+            return false;
         }
-        return false;
     }
     bool any = false;
     for (const rad::Plugin& p : registry.plugins()) {
