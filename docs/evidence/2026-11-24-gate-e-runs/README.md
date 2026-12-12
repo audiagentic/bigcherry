@@ -135,6 +135,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.6.3 | 660ba5ad | 189 s | 24 s | PASS. Earlier 2090.6.0-2090.6.2 failed: the three-rank collective pairing row removed (6.0), then the helper refused or configured an imported generic build for another card family (6.1, 6.2); fixed in 6.3. |
 | 2090.6.4 | 7b9f01c9 | 190 s | 24 s | PASS. Typed engine environment bindings reach the engine at exec. |
 | 2090.7.0 | f8116b20 | 198 s | 25 s | PASS. Typed op-oracle diagnostic options (#2730) in bc-serve; the run predates the decode-rate sample, so no decode tok/s. Production moved to this release. |
+| 2090.7.1 | b5f09979 | 201 s | 26 s | PASS. Helper plugin set matches each named library (#2740), libr3d-bc int8 logits head is libr4d's row (#2731). The run used the previous script (the primary checkout had not been updated), so no decode or prefill tok/s and a measuring start; the first run with the persistent plan cache is the next one. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
