@@ -22,8 +22,8 @@ Follow-up to RCS29, not a blocker for the libr3 removal (team lead, 2026-12-08).
 
 ## Steps
 
-- [ ] 1. Decide where the hardware check is mandatory (pin bump landing, helper qualification) and make that path fail without it.
-- [ ] 2. Add a numeric check against libref for the moved quantiser and transform rows, starting with `had_quant_act_fp8`.
+- [x] 1. Decide where the hardware check is mandatory (pin bump landing, helper qualification) and make that path fail without it.
+- [x] 2. Add a numeric check against libref for the moved quantiser and transform rows, starting with `had_quant_act_fp8`.
 - [ ] 3. Show it fails on a plugin with a deliberately wrong scale.
 
 ## Detailed Solution & Technical Design
@@ -61,3 +61,5 @@ A pin bump cannot qualify the libr3d-bc rows without the check having run, and a
 ## Change Log
 
 - 2026-12-08T10:32:17.715423+00:00 (created-by): Created by bigcherry-2
+
+2026-12-13: steps 1 and 2 landed card-free. pin-bump runs an engine's [[hardware-check]] scripts after the CPU smoke whether or not --accept is given (run_phase_hardware_checks; status in the run state), and radiance declares a second check, libr3d-bc-had-quant-fp8 (tools/tests/release/had_quant_fp8_numeric.py: codes and scales against libref, bit for bit, over zero, outlier, tiny, tie and alternating-sign groups; --plugin/--row retargets it to libr4d-bc and libr2d-bc). Step 3 (the card run passing on the real plugin and --mutate-scale caught) waits for a window.

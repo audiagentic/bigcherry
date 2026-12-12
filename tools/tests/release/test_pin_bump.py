@@ -1957,8 +1957,13 @@ class LaneBuildPhaseTests(unittest.TestCase):
             self.assertEqual(kwargs["canonical_build"](), build_dir)
             self.order.append("component-checks")
             return "compiled-tree-oid"
-        result = self._run(engine="radiance", source_name="radiance", compile_phase=compile)
-        self.assertEqual(self.order, ["lane-build", "component-checks", "cpu-smoke"])
+        def hardware_checks(**kwargs):   # RUM46: radiance declares hardware checks; a bump runs them on this build
+            self.order.append("hardware-checks")
+            self.assertEqual(kwargs["state"].lane_build_dir, str(build_dir))
+        with patch.object(pin_bump, "run_phase_hardware_checks", side_effect=hardware_checks):
+            result = self._run(engine="radiance", source_name="radiance", compile_phase=compile)
+        self.assertEqual(self.order, ["lane-build", "component-checks", "cpu-smoke", "hardware-checks"])
+        self.assertEqual(result.state.hardware_checks_status, "passed")
         self.assertEqual(len(self.lane_calls), 1)
         self.assertEqual(self.cpu_mock.call_args.kwargs["build_dir"], build_dir)
         self.assertEqual(result.state.lane_build_status, "passed")
