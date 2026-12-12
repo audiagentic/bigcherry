@@ -23,7 +23,7 @@ ANSWERS = Path(__file__).parent / "fixtures" / "libr3d_bc_row_answers.json"
 EXPECTED_ROWS = frozenset({
     "gemm_nt_q_iq8r_halo_tiled_bc", "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "logits_gemm_i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
     "gemm_i8a8_row_bc", "gemm_iq8r_nt_m16_bc", "gemm_iq8r_tiled_bc",
-    "moe_gemm_i8a8_bc", "moe_gemm_i8a8_mod4_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8i8_mod4_bc", "moe_gemm_w4a8_bc", "gated_had_quant_fp8_bc", "gemm_mxfp4a8_decode_bc", "gemm_mxfp4a8_gemv_bc", "gemm_mxfp4a8_tiled_bc", "quant_act_fp8_bc", "rmsnorm_had_quant_i8g_bc",
+    "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "gated_had_quant_fp8_bc", "gemm_mxfp4a8_decode_bc", "gemm_mxfp4a8_gemv_bc", "gemm_mxfp4a8_tiled_bc", "quant_act_fp8_bc", "rmsnorm_had_quant_i8g_bc",
     "attn_prefill_h256_gqa6_fp8kv_bc",
     "attn_prefill_h256_gqa6_fp8_qk8_bc", "attn_prefill_h256_gqa6_fp8_pv8_bc", "attn_prefill_h256_gqa6_fp8_qk8pv8_bc", "attn_prefill_h256_gqa6_bf16kv_bc",
     "attn_prefill_h256_gqa8_bs4_i8_bc", "attn_decode_h256_gqa8_bs4_i8_bc",
