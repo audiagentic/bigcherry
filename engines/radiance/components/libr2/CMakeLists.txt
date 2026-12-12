@@ -31,7 +31,7 @@ if(NOT EXISTS "${RADIANCE_SRC}/libr4d/CMakeLists.txt")
   message(FATAL_ERROR "libr2: -DRADIANCE_SRC must name a radiance source tree (no ${RADIANCE_SRC}/libr4d)")
 endif()
 set(SHIM ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)
-# The gfx10.3 16x16x16 tile (r3_mma16.h) is libr2d-bc's: libr2 reads it from there until libr2 is deleted (RUM32 D2-4).
+# The gfx10.3 tile (r3_mma16.h), the int8 tile (r2_i8_tile.h) and the owned many-row W4 kernel (r2_w4_rows.*) are libr2d-bc's: libr2 reads them from there until libr2 is deleted (RUM32 D2-4).
 set(R2_TILE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../libr2d-bc)
 
 # libr4d's sources, copied into the build tree with rewrites.txt applied (the shared rewriter; r3_compat.h is in ../../shim).
@@ -90,8 +90,8 @@ set_source_files_properties(${r4d}/r4d_rows.cpp PROPERTIES COMPILE_DEFINITIONS
 
 # r3_mma16.h is looked up with <> on ${R2_TILE_DIR} (libr2d-bc's directory), so its tile replaces libr3's WMMA one; r3_compat.h itself is the shared one in ../../shim.
 rad_add_plugin(libr2 kernels
-  SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r2_registry.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
-  HIP_SOURCES ${device} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
+  SOURCES     ${declaration} ${CMAKE_CURRENT_SOURCE_DIR}/r2_registry.cpp ${R2_TILE_DIR}/r2_w4_rows_contract.cpp
+  HIP_SOURCES ${device} ${R2_TILE_DIR}/r2_w4_rows.hip
   GPU_TARGETS ${R2_TARGETS}
   INCLUDES    ${r4d} ${CMAKE_CURRENT_SOURCE_DIR} ${R2_TILE_DIR} ${SHIM} ${RADIANCE_SRC}/kernelcommon)
 target_compile_definitions(libr2 PRIVATE R2_TARGETS="${R2_TARGETS}")
@@ -102,8 +102,8 @@ endif()
 if(R2_EXPERIMENTAL_I8)
   target_compile_definitions(libr2 PRIVATE R2_EXPERIMENTAL_I8=1)
   target_compile_options(libr2 PRIVATE $<$<COMPILE_LANGUAGE:HIP>:-mno-wavefrontsize64>)
-  add_executable(r2_i8_tile_test EXCLUDE_FROM_ALL r2_i8_tile_test.hip)
-  target_include_directories(r2_i8_tile_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${R2_TILE_DIR} ${SHIM})
+  add_executable(r2_i8_tile_test EXCLUDE_FROM_ALL ${R2_TILE_DIR}/r2_i8_tile_test.hip)
+  target_include_directories(r2_i8_tile_test PRIVATE ${R2_TILE_DIR} ${SHIM})
   target_compile_definitions(r2_i8_tile_test PRIVATE R2_EXPERIMENTAL_I8=1)
   target_compile_options(r2_i8_tile_test PRIVATE -mno-wavefrontsize64)
   set_target_properties(r2_i8_tile_test PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON HIP_ARCHITECTURES "gfx1030")
@@ -136,9 +136,9 @@ target_include_directories(libr2 PRIVATE ${RADIANCE_SRC}/abi)
 include(CTest)
 if(BUILD_TESTING)
   add_executable(r2_w4_rows_contract_test EXCLUDE_FROM_ALL
-    ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_test.cpp)
-  target_include_directories(r2_w4_rows_contract_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${RADIANCE_SRC}/abi)
+    ${R2_TILE_DIR}/r2_w4_rows_contract.cpp
+    ${R2_TILE_DIR}/r2_w4_rows_test.cpp)
+  target_include_directories(r2_w4_rows_contract_test PRIVATE ${R2_TILE_DIR} ${RADIANCE_SRC}/abi)
   set_target_properties(r2_w4_rows_contract_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
   # Keep the design's CTest filter and the component runner's target/name equality.
   add_custom_target(r2_w4_rows_contract DEPENDS r2_w4_rows_contract_test)
@@ -148,7 +148,7 @@ endif()
 # Registry capability preservation, including missing/duplicate/stub refusal.
 if(BUILD_TESTING)
   add_executable(r2_registry_test EXCLUDE_FROM_ALL r2_registry.cpp r2_registry_test.cpp)
-  target_include_directories(r2_registry_test PRIVATE ${RADIANCE_SRC}/abi)
+  target_include_directories(r2_registry_test PRIVATE ${R2_TILE_DIR} ${RADIANCE_SRC}/abi)
   target_compile_definitions(r2_registry_test PRIVATE R2_TARGETS="gfx1030")
   target_compile_options(r2_registry_test PRIVATE -UNDEBUG)
   set_target_properties(r2_registry_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)

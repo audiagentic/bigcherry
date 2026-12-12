@@ -2,7 +2,10 @@
 // operand shape hook is upstream's own r4d_shapes.cpp, compiled into this library.
 #include "rad_abi.h"
 #include "rad_abi_layout.h"
+#include "rad_op_schemas.h"
 #include "r4d_plugin.h"  // R4D_I8_GROUP and upstream R4D_PRIO_ONLY
+
+#include <vector>
 
 // The included upstream r4d_emit.h expects these optional dispatch log slots.
 // No recording is enabled for this override; keep them local to this .so.
@@ -11,6 +14,15 @@ __attribute__((visibility("hidden"))) int r4d_dispatch_cap = 0;
 __attribute__((visibility("hidden"))) int r4d_dispatch_n = 0;
 
 extern "C" int r4d_quant_act_fp8_bc(const RadArgs*, RadStream);
+
+// The rows a component adds beside this one (extra_rows.cpp of the component: none for libr4d-bc), their op names for the schemas they bring, and
+// their concurrent and chain answers by index within the extra rows.
+int bc_extra_row_count();
+const RadKernelInfo* bc_extra_row_at(int);
+int bc_extra_row_concurrent(int);
+int bc_extra_row_chain(int);
+int bc_extra_op_count();
+const char* bc_extra_op_at(int);
 
 namespace {
 
@@ -45,11 +57,24 @@ extern "C" const RadPluginInfo* rad_plugin_info(void) {
     };
     return &info;
 }
-extern "C" int rad_kernel_schema_count(void) { return 0; }
-extern "C" const RadOpSchema* rad_kernel_schema_at(int) { return nullptr; }
-extern "C" int rad_kernel_count(void) { return 1; }
-extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : nullptr; }
-extern "C" int rad_kernel_concurrent(int) { return 0; }
+// Schemas are Radiance's, declared for the ops of the extra rows only (a component with none declares none).
+static const RadKernelSchemaSubset& extra_schemas() {
+    static const RadKernelSchemaSubset sub = [] {
+        std::vector<RadKernelInfo> named;
+        for (int i = 0; i < bc_extra_op_count(); ++i) {
+            RadKernelInfo row{};
+            row.name = row.op = bc_extra_op_at(i);
+            named.push_back(row);
+        }
+        return rad_build_kernel_schema_subset(named.data(), static_cast<int>(named.size()));
+    }();
+    return sub;
+}
+extern "C" int rad_kernel_schema_count(void) { return extra_schemas().count; }
+extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < extra_schemas().count ? extra_schemas().items[i] : nullptr; }
+extern "C" int rad_kernel_count(void) { return 1 + bc_extra_row_count(); }
+extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i > 0 ? bc_extra_row_at(i - 1) : nullptr; }
+extern "C" int rad_kernel_concurrent(int i) { return i > 0 ? bc_extra_row_concurrent(i - 1) : 0; }
 extern "C" int rad_kernel_collective(int) { return 0; }
-extern "C" int rad_kernel_chain(int) { return 0; }
+extern "C" int rad_kernel_chain(int i) { return i > 0 ? bc_extra_row_chain(i - 1) : 0; }
 #pragma GCC visibility pop

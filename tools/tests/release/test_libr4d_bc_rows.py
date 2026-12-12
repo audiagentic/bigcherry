@@ -68,19 +68,19 @@ class DeclarationTests(unittest.TestCase):
             self.assertIn(entry, registry)
         self.assertIn("R4D_PRIO_ONLY", registry)
         self.assertIn("r4d_shape_quant_act_fp8", registry)
-        self.assertIn("return 1; }", registry)  # rad_kernel_count
+        self.assertIn("return 1 + bc_extra_row_count(); }", registry)  # rad_kernel_count: the one row, then a component's extra rows (libr4d-bc has none)
         self.assertIn("return 0; }", registry)  # no separate schemas
 
 
 class Libr2dBcDeclarationTests(unittest.TestCase):
-    """libr2d-bc is libr4d-bc's row built for gfx1030: no sources of its own, no copy of the upstream unit."""
+    """libr2d-bc is libr4d-bc's row built for gfx1030, plus its own routed-expert rows and owned kernels (RUM32 D2-3): no copy of an upstream unit."""
 
     def test_shares_libr4d_bc_sources(self):
         comp = ROOT / "engines/radiance/components/libr2d-bc"
         spec = tomllib.loads((comp / "component.toml").read_text())
         self.assertEqual((spec["name"], spec["targets"], spec["outputs"]),
                          ("libr2d-bc", ["gfx1030"], ["kernels/libr2d-bc.so"]))
-        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "r3_mma16.h"])
+        self.assertEqual(sorted(p.name for p in comp.iterdir()), ["CMakeLists.txt", "README.md", "component.toml", "extra_rows.cpp", "r2_i8_tile.h", "r2_i8_tile_test.hip", "r2_w4_rows.h", "r2_w4_rows.hip", "r2_w4_rows_contract.cpp", "r2_w4_rows_contract.h", "r2_w4_rows_test.cpp", "r3_mma16.h"])
         cmake = (comp / "CMakeLists.txt").read_text()
         for shared in ("registry.cpp", "shapes.cpp", "had_quant_act_fp8.hip"):
             self.assertIn("${shared}/" + shared, cmake)
