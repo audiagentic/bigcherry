@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.4...bc-radiance-2090.7.0) (2026-12-12)
+
+
+### New and changed
+
+* **radiance:** typed diagnostics options set the engine's op oracle (x-bigcherry.diagnostics.op-oracle, op-oracle-from, op-oracle-max) ([#2730](https://github.com/audiagentic/bigcherry/issues/2730)) ([377eced](https://github.com/audiagentic/bigcherry/commit/377eced39edbe174422baf74b651ee05d252f6c8))
+
 ## [2090.6.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.3...bc-radiance-2090.6.4) (2026-12-12)
 
 
