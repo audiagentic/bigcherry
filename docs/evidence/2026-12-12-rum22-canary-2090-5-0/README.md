@@ -20,3 +20,12 @@ token, so there is no control run.
 
 Next (card window, short): the same start with RADIANCE_DUMP_BUF on the logits and first-layer outputs at -vv to find the first non-finite buffer, then
 the same run with the new gfx1100 ds41 rows removed from the kernel list (libr3d-bc replaced by a build without them) as the control.
+
+## Second run, buffer dumps (2026-12-12)
+
+A repeat with `RADIANCE_LOG=debug` and `RADIANCE_DUMP_BUF` (pre_attn, post, comb, router_logits, expert_ids, final_hidden, logits) printed nothing:
+`bc-serve` starts the engine with its own environment, so neither variable reaches it, and the engine's manifest start refuses extra flags. The same
+first-token failure repeated (a second, identical result in a second window). `rad-kbench` cannot exercise the DeepSeek ops either: it needs a declare of
+the container, which refuses the IQ2 container's MXFP4 experts, and no IQ8R DeepSeek container exists in the model store. The remaining ways to localise
+the first non-finite buffer are a debug-environment pass-through in `bc-serve` for diagnostic runs, or a per-op selftest of the ds41 ggml rows against
+libref; both are card-free to build, one short window to run.
