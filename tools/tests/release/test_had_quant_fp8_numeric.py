@@ -7,7 +7,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:   # CI's python has none; the check itself runs on the card host
+    raise unittest.SkipTest("numpy is not installed")
 
 from bigcherry.core import paths
 from bigcherry.release import pin_bump
