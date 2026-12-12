@@ -29,12 +29,6 @@ constexpr int64_t kMax = (int64_t{1} << 53) - 1;
 [[noreturn]] void refuse(const std::string& field, const std::string& why) {
   throw std::runtime_error("P1 native " + field + ": " + why);
 }
-json read_strict(const fs::path& file) {
-  std::ifstream in(file, std::ios::binary);
-  if (!in) refuse(file.string(), "missing measuring-start artifact");
-  const std::string bytes((std::istreambuf_iterator<char>(in)), {});
-  return bc::serving::parse_plan_json(bytes, file.string());
-}
 int64_t integral(const json& j, const char* name, bool positive = false) {
   if (!j.is_number_integer()) refuse(name, "exact integer required");
   const int64_t n = j.get<int64_t>();
@@ -66,19 +60,6 @@ void check_margin_and_run(const json& request) {
   (void)nonempty(request.at("run_id"), "run_id");
 }
 } // namespace
-
-json produce_p1_inputs(const bc::serving::ManifestInputs& manifest_inputs, const json& facts,
-                       const fs::path& sys_root, const json& request) {
-  fields(request, {"engine_plan_file", "rank_demand_file", "engine_binary",
-                   "helper_binary", "retention_target_tokens", "margin", "run_id"}, "request");
-  check_margin_and_run(request);
-  json sources = request;
-  sources["engine_plan"] = read_strict(nonempty(request.at("engine_plan_file"), "engine_plan_file"));
-  sources["rank_demand"] = read_strict(nonempty(request.at("rank_demand_file"), "rank_demand_file"));
-  sources.erase("engine_plan_file");
-  sources.erase("rank_demand_file");
-  return produce_p1(manifest_inputs, facts, sys_root, sources);
-}
 
 json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json& facts,
                 const fs::path& sys_root, const json& request) {
