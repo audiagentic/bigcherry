@@ -70,7 +70,7 @@ Closed and typed: unknown keys, wrong types, duplicate keys, an unsupported `sch
 exist, and a model id that is not the file's one model are refusals naming the file and the YAML path.
 Top level: `schema` (required, 1), `description` (required), `variant-of`, `differs`, `ranks` (required),
 `helpers`, `service` {objective, quality, retention}, `memory` {host-pool-mib, host-kv-mib, host-reserve-mib,
-tail-budget-mib, helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, histogram, histogram-period-s,
+helper-budgets-mib, hard-caps, hard-floors}, `handoff` {heat, histogram, histogram-period-s,
 moe-down-tile, skip-owned, gemv-large-rows, small-rows, max-rows, placement, shm}, `helper` {combine,
 combine-min-rows, combine-threads, cpu, cpu-set-auto, power-save, queue-warm, count, engine-ranks, index},
 `kernels` {all-reduce-wire4, attn-native, dec11, fuse-stage, gemv, gfx12-moe-gemv, moe-ahalf, moe-fp16,
@@ -214,7 +214,6 @@ description`; `model` -> `models.<id>.model`; `ranks` -> `x-bigcherry.ranks`; `t
 | `memory.host_kv_mib` | derived | x-bigcherry `memory.host-kv-mib` (explicit override of a derived value; normally omitted) |
 | `memory.host_pool_mib` | derived | x-bigcherry `memory.host-pool-mib` (explicit override of a derived value; normally omitted) |
 | `memory.host_reserve_mib` | derived | x-bigcherry `memory.host-reserve-mib` (explicit override of a derived value; normally omitted) |
-| `memory.tail_budget_mib` | derived | x-bigcherry `memory.tail-budget-mib` (explicit override of a derived value; normally omitted) |
 | `sampling.default_max_tokens` | policy | native `models.<id>.default-max-tokens` |
 | `sampling.dry_allowed_length` | policy | native `models.<id>.dry-allowed-length` |
 | `sampling.dry_base` | policy | native `models.<id>.dry-base` |

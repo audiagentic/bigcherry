@@ -22,7 +22,7 @@ const std::map<std::string, std::map<std::string, Kind>>& sections() {
         {"memory", {{"host-pool-mib", Kind::integer}, {"host-kv-mib", Kind::host_kv_setting},
                     {"host-system-reserve", Kind::system_reserve},
                     {"kv-tier-verify", Kind::text},
-                    {"host-reserve-mib", Kind::integer}, {"tail-budget-mib", Kind::integer},
+                    {"host-reserve-mib", Kind::integer},
                     {"helper-budgets-mib", Kind::integers}}},
         {"handoff", {{"heat", Kind::text}, {"histogram", Kind::text}, {"histogram-period-s", Kind::integer},
                      {"moe-down-tile", Kind::boolean}, {"skip-owned", Kind::boolean},

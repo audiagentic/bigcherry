@@ -103,9 +103,6 @@ const std::vector<Field>& schema_fields() {
             "calibrated: max(calibration.host_reserve.floor_mib, ceil(calibration.host_reserve.total_fraction_ppm x "
             "MemTotal / 10^6)); a site hard_floors entry may only raise it", "derived", "startup-only",
             0, UINT32_MAX, {}, true);
-        add("memory.tail_budget_mib", "integer", nullptr,
-            "layout tail budget; derive RSC03", "derived", "step-boundary",
-            0, UINT32_MAX, {}, true);
         add("memory.helper_budgets_mib", "integer_array", nullptr,
             "layout per-helper budgets; derive RSC03", "derived", "step-boundary",
             0, UINT32_MAX);
@@ -776,7 +773,6 @@ void check_caps(Json& values, const Json& baseline, const Json& caps, const Json
     for (const auto& [key, cap] : entries) {
         const std::string target = key.substr(std::string("hard_caps.").size());
         if (target != "memory.host_pool_mib" && target != "memory.host_kv_mib" &&
-            target != "memory.tail_budget_mib" &&
             target != "memory.helper_budgets_mib")
             throw std::runtime_error(source + ": unknown cap " + key +
                                      " (allowed: hard_caps.memory.*)");
@@ -1019,7 +1015,7 @@ Json json_schema() {
                  {"properties", Json::object()}};
     Json mem = {{"type", "object"}, {"additionalProperties", false},
                 {"properties", Json::object()}};
-    for (const auto& key : {"host_pool_mib", "host_kv_mib", "tail_budget_mib",
+    for (const auto& key : {"host_pool_mib", "host_kv_mib",
                             "helper_budgets_mib"}) {
         const auto* f = field_for("memory." + std::string(key));
         Json prop = {{"type", f->kind == "integer_array" ? "array" : "integer"}};
@@ -1115,9 +1111,6 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     derived("memory.helper_budgets_mib", budgets,
             "layout " + name + " (" + layout.source + ")" + " (interim; RSC03)",
             Json::array({"layout.name", "facts.gpus"}));
-    derived("memory.tail_budget_mib", layout.tail ? layout.groups.back().budget_mib : 0,
-            "layout " + name + " (" + layout.source + ")" + " (interim; RSC03)",
-            Json::array({"layout.name"}));
     derived("handoff.placement", layout.tail ? "tail" : "roundrobin",
             "layout " + name + " (" + layout.source + ")",
             Json::array({"layout.name"}));
@@ -1287,14 +1280,8 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             }
         }
     }
-    if (layout.tail) {
-        const Json b = value_at(values, "memory.helper_budgets_mib");
-        if (b.empty())
-            throw std::runtime_error("memory.helper_budgets_mib: missing tail helper");
-        put(values, provenance, *field_for("memory.tail_budget_mib"), b.back(),
-            "derived", "final helper tail budget (RSC03 interim)",
-            Json::array({"memory.helper_budgets_mib"}));
-    }
+    if (layout.tail && value_at(values, "memory.helper_budgets_mib").empty())
+        throw std::runtime_error("memory.helper_budgets_mib: missing tail helper");
 
 
     // Preserve authored intent while the engine's measuring start gets only staging enabled.
@@ -1469,11 +1456,6 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             throw std::runtime_error("memory.helper_budgets_mib[" +
                                      std::to_string(i) + "] exceeds detected VRAM minus arch reserve");
     }
-    if (layout.tail &&
-        value_at(values, "memory.tail_budget_mib") != effective_budgets.back())
-        throw std::runtime_error("memory.tail_budget_mib must equal final helper budget");
-    if (!layout.tail && value_at(values, "memory.tail_budget_mib") != 0)
-        throw std::runtime_error("memory.tail_budget_mib must be zero without a tail");
     const uint64_t host_total = facts.at("host").at("mem_total_mib").get<uint64_t>();
     const uint64_t pool = value_at(values, "memory.host_pool_mib").get<uint64_t>();
     if (pool > host_total)
@@ -1494,7 +1476,6 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
                 l.at("helper_cards").get<std::vector<std::string>>()};
     const auto& m = values.at("memory");
     c.memory = {m.at("host_pool_mib"), m.at("host_kv_mib"), m.at("host_reserve_mib"),
-                m.at("tail_budget_mib"),
                 m.at("helper_budgets_mib").get<std::vector<uint64_t>>()};
     const auto& a = values.at("handoff");
     c.handoff = {a.at("shm"), a.value("heat", std::string()), a.value("histogram", std::string()),   // empty: an engine-only layout has none
