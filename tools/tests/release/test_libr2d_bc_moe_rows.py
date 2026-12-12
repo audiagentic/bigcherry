@@ -1,4 +1,4 @@
-"""RUM32 D2-3: the routed-expert GEMM rows libr2d-bc serves for gfx1030 (extra_rows.cpp) are libr4d's descriptors in every field: name (with _bc), operation, family,
+"""RUM32 D2-3: the helper rows libr2d-bc serves for gfx1030 (extra_rows.cpp: routed-expert GEMM, gather, gated quantiser) are libr4d's descriptors in every field: name (with _bc), operation, family,
 text, constraints, hooks and operand shape. Pinned against fixtures/libr4d_libr2d_moe_rows.json (refresh after a pin bump with
 `PYTHONPATH=tools python tools/tests/release/test_libr2d_bc_moe_rows.py --refresh <radiance source tree>`); the owned many-row W4 row rides on the w4a8 row; and, in a built
 plugin, the answers (concurrent, chain) and that the W4 integer-activation forms libr2 omitted are not registered."""
@@ -20,7 +20,8 @@ except ImportError:  # run as a script (--refresh)
 
 BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr2d-bc"
 FIXTURE = Path(__file__).parent / "fixtures" / "libr4d_libr2d_moe_rows.json"
-ROWS = ["moe_gemm_w4a8", "moe_gemm_i8a8"]
+ROWS = ["moe_gemm_w4a8", "moe_gemm_i8a8", "moe_gather_bf16", "gated_had_quant_fp8"]
+CHAINED = ["moe_gemm_w4a8", "moe_gemm_i8a8", "moe_gather_bf16"]   # the gated quantiser is not in libr4d's kChained
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR2D_BC_SO")
@@ -55,9 +56,9 @@ class MoeRows(unittest.TestCase):
     def test_flags_follow_libr4d(self):
         for n in ROWS:
             self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), n)
-        self.assertEqual(sorted(self.fx["chained"]), sorted(ROWS))
+        self.assertEqual(sorted(self.fx["chained"]), sorted(CHAINED))
         text = self.path.read_text(encoding="utf-8")
-        self.assertIn("i < kOwnCount ? 2 : 0", text)   # both rows are in libr4d's kChained
+        self.assertIn("i < kOwnCount - 1 ? 2 : 0", text)   # every row but the last (the quantiser) is in libr4d's kChained
 
     def test_no_w4_integer_activation_rows(self):
         text = self.path.read_text(encoding="utf-8")
@@ -83,7 +84,8 @@ class BuiltPlugin(unittest.TestCase):
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         index = {lib.rad_kernel_at(i)[0].name.decode(): i for i in range(lib.rad_kernel_count())}
         self.assertEqual(len(index), lib.rad_kernel_count(), "row names are unique")
-        want = {"had_quant_act_fp8_bc": (0, 0), "moe_gemm_w4a8_bc": (1, 2), "moe_gemm_i8a8_bc": (1, 2), "moe_gemm_w4a8_rows_bc": (0, 0)}
+        want = {"had_quant_act_fp8_bc": (0, 0), "moe_gemm_w4a8_bc": (1, 2), "moe_gemm_i8a8_bc": (1, 2), "moe_gather_bf16_bc": (1, 2),
+                "gated_had_quant_fp8_bc": (1, 0), "moe_gemm_w4a8_rows_bc": (0, 0)}
         self.assertEqual(set(index), set(want))
         for name, (concurrent, chain) in want.items():
             i = index[name]

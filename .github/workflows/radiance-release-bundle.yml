@@ -14,7 +14,7 @@ name: Radiance release bundle
 #
 # Runs when a bc-radiance-* release is published (release-please makes them with its personal token, so the event fires), and by hand
 # with workflow_dispatch and a tag (a release that has no bundle yet, or a re-run after a failure). A lab install of the first CI
-# bundle (bc-radiance-1170.11.0) launched flashnext-4gpu, the 4-GPU layout with the gfx1030 tail on libr2, before this trigger was on.
+# bundle (bc-radiance-1170.11.0) launched flashnext-4gpu, the 4-GPU layout with the gfx1030 tail on libr2 (since replaced by libr2d-bc and libr2d), before this trigger was on.
 
 on:
   release:

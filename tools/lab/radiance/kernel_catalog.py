@@ -24,7 +24,7 @@ import kbench_sweep as sweep  # noqa: E402
 
 ROWS = re.compile(r"\b(?:M|q|q_len|rows|T)=\d+")
 BAND = {(1, 1): "1", (2, 16): "2-16", (17, 64): "17-64", (65, 1 << 30): "65+"}
-OURS = ("libr3", "libr2", "libr3d-bc", "libr4d-bc", "libr2d-bc", "libbciqr")
+OURS = ("libr3", "libr3d-bc", "libr4d-bc", "libr2d-bc", "libbciqr")
 
 
 def band_of(geometry: str) -> str:

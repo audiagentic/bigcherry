@@ -155,6 +155,102 @@
    "replaces": "0",
    "capabilities": "0",
    "count_matches_array": true
+  },
+  "moe_gather_bf16": {
+   "name": "moe_gather_bf16",
+   "op": "moe_gather",
+   "family": "moe",
+   "computes": "the weighted scatter back to token order, summing a token's slots in ascending slot order",
+   "shape": "any M and n; the inverse permutation is built in scratch rather than searched",
+   "dtypes": "bf16 in and out",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "M",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "n",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "top_k",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "4",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_moe_gather",
+   "scratch": "r4d_rad_moe_gather_scratch",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_moe_gather",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
+  },
+  "gated_had_quant_fp8": {
+   "name": "gated_had_quant_fp8",
+   "op": "gated_had_quant_fp8",
+   "family": "quant",
+   "computes": "a bf16-rounded gated product, FWHT128, and the per-group E4M3 activation quantiser",
+   "shape": "n a multiple of 128; packed gate then up; group 128",
+   "dtypes": "bf16 in, E4M3 codes and f32 scales, with optional unrotated bf16 product",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "n",
+     "RAD_C_DIV",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "group",
+     "RAD_C_EQ",
+     "R4D_I8_GROUP",
+     "0"
+    ],
+    [
+     "dtype",
+     "RAD_C_IN",
+     "0",
+     "bf16"
+    ]
+   ],
+   "n_constraints": "3",
+   "tunables": "0",
+   "n_tunables": "0",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_gated_had_quant_fp8",
+   "scratch": "0",
+   "layout": "0",
+   "relayout": "0",
+   "opd_shape": "r4d_shape_gated_quant_fp8",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
   }
  },
  "stateful_prefixes": [
@@ -174,6 +270,7 @@
  ],
  "chained": [
   "moe_gemm_w4a8",
-  "moe_gemm_i8a8"
+  "moe_gemm_i8a8",
+  "moe_gather_bf16"
  ]
 }

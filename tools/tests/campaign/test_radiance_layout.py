@@ -99,7 +99,7 @@ arch:
     reserve-mib: 2048
     roles: ["engine", "helper"]
   gfx1030:
-    plugins: ["libr2.so"]
+    plugins: ["libr2d-bc.so", "libr2d.so"]
     formats: ["w4nl64"]
     reserve-mib: 1024
     roles: ["helper"]

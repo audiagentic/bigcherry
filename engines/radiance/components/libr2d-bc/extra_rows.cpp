@@ -1,7 +1,7 @@
 // libr2d-bc's routed-expert GEMM rows (RUM32 D2-3): libr4d's unit r4d_moe built for gfx1030 (moe_unit.hip, through shim/r3_compat.h and the owned int8
 // tile r2_i8_tile.h, no rewrite), served from here instead of libr2. Constraints, priority, launchers, scratch hooks and layout hooks are libr4d's; concurrent 1
 // and chain 2 are libr4d's answers (r4d_rows.cpp lists both rows in kChained). Only the rows the gfx1030 helper issues are here: the W4 row (dtype w4nl64a8h, the
-// Flash-Next RDNA2 configurations), the int8 row (IQ8R experts, the Qwen4 helper) and the many-row W4 kernel of this component (r2_w4_rows.hip) over the w4a8 row.
+// Flash-Next RDNA2 configurations), the int8 row (IQ8R experts, the Qwen4 helper) and the many-row W4 kernel of this component (r2_w4_rows.hip) over the w4a8 row. The gather (r4d_moe's) and the gated Hadamard E4M3 quantiser (unit r4d_fused_quant, fused_unit.hip) are the other two rows the helper selects.
 // libr2's E4M3 and mod4 rows (moe_gemm_fp8a8, moe_gemm_w4a8_mod4, moe_gemm_i8a8_mod4) are not here: no helper selection and no shipped config reaches them, so they
 // were not carried over (restore point: the commit that added this file, with the five-row table). tools/tests/release/test_libr2d_bc_moe_rows.py compares the table
 // with libr4d's descriptors.
@@ -21,6 +21,13 @@ const RadConstraint kMoeI8[] = {
     RAD_CGE("top_k", 1), RAD_CEQ("group", 128), RAD_CIN("dtype", "i8a8 i8a8h"), RAD_CIN("a_group", "128 256"),
 };
 
+const RadConstraint kMoeGather[] = {
+    RAD_CGE("M", 1), RAD_CGE("n", 1), RAD_CGE("top_k", 1), RAD_CIN("dtype", "bf16"),
+};
+const RadConstraint kGatedHadQuantFp8[] = {
+    RAD_CDIV("n", R4D_I8_GROUP), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
+};
+
 const RadKernelInfo kRows[] = {
     {"moe_gemm_w4a8_bc", "moe_gemm_q", "moe",
      "grouped FOUR-BIT GEMM: signed I4 in 16-column/64-K fragment tiles, loaded directly into WMMA registers for one-token routing or staged through LDS otherwise; codebook formats keep row-major packed nibbles expanded to E4M3, with the fp8 kernel's WMMA arithmetic",
@@ -35,6 +42,18 @@ const RadKernelInfo kRows[] = {
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeI8, (int)(sizeof(kMoeI8) / sizeof(kMoeI8[0])), nullptr, 0, nullptr,
      nullptr, nullptr, r4d_rad_moe_gemm_i8a8, r4d_rad_moe_gemm_q_scratch, r4d_rad_layout_moe_i8, nullptr,
      r4d_shape_moe_gemm_i8, nullptr, nullptr, 0},
+    {"moe_gather_bf16_bc", "moe_gather", "moe",
+     "the weighted scatter back to token order, summing a token's slots in ascending slot order",
+     "any M and n; the inverse permutation is built in scratch rather than searched",
+     "bf16 in and out",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeGather, (int)(sizeof(kMoeGather) / sizeof(kMoeGather[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     r4d_rad_moe_gather, r4d_rad_moe_gather_scratch, nullptr, nullptr, r4d_shape_moe_gather, nullptr, nullptr, 0},
+    {"gated_had_quant_fp8_bc", "gated_had_quant_fp8", "quant",
+     "a bf16-rounded gated product, FWHT128, and the per-group E4M3 activation quantiser",
+     "n a multiple of 128; packed gate then up; group 128",
+     "bf16 in, E4M3 codes and f32 scales, with optional unrotated bf16 product",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kGatedHadQuantFp8, (int)(sizeof(kGatedHadQuantFp8) / sizeof(kGatedHadQuantFp8[0])), nullptr, 0, nullptr, nullptr, nullptr,
+     r4d_rad_gated_had_quant_fp8, nullptr, nullptr, nullptr, r4d_shape_gated_quant_fp8, nullptr, nullptr, 0},
 };
 constexpr int kOwnCount = (int)(sizeof(kRows) / sizeof(kRows[0]));
 
@@ -47,8 +66,8 @@ const RadKernelInfo* bc_extra_row_at(int i) {
     if (i < kOwnCount) return &kRows[i];
     return i == kOwnCount ? r2_w4::row(&kRows[0]) : nullptr;
 }
-// libr4d's answers: every row of kRows is concurrent; every one chains 2. The owned many-row row answers 0 for both, as it did in libr2.
+// libr4d's answers: every row of kRows is concurrent; the quantiser (last of kRows) chains 0, the others 2. The owned many-row row answers 0 for both, as it did in libr2.
 int bc_extra_row_concurrent(int i) { return i >= 0 && i < kOwnCount ? 1 : 0; }
-int bc_extra_row_chain(int i) { return i >= 0 && i < kOwnCount ? 2 : 0; }
-int bc_extra_op_count() { return 1; }
-const char* bc_extra_op_at(int i) { return i == 0 ? "moe_gemm_q" : nullptr; }
+int bc_extra_row_chain(int i) { return i >= 0 && i < kOwnCount - 1 ? 2 : 0; }
+int bc_extra_op_count() { return 3; }
+const char* bc_extra_op_at(int i) { return i == 0 ? "moe_gemm_q" : i == 1 ? "moe_gather" : i == 2 ? "gated_had_quant_fp8" : nullptr; }
