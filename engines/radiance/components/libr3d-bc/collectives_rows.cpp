@@ -1,6 +1,7 @@
 // libr4d's host-mailbox collective rows (RCS29 collectives). They keep libr4d's NAMES (no _bc suffix) and every all_reduce band cut libr4d's rows make: ranks of different
 // cards (--rank-devices: two gfx1100 ranks here, a gfx1201 rank on libr4d) must issue the same collective kernels, by name, over the same bands, and they meet at one
-// rendezvous by arrival order. The supported two- and three-rank rows retain their native bands.
+// rendezvous by arrival order. ar_twoshot_8rank_exact_host is registered for its cut (numel >= 8193) as much as for itself: without it the gfx1100 ranks make one
+// all-reduce instance fewer than the gfx1201 rank and engine start times out (S13). test_collective_rows_in_libr3d_bc.py pins the whole contract.
 // The ten rows no peer access is needed for, which every served multi-card layout on this host selects (there
 // is no peer-to-peer link): the two-rank ar_gather_2rank_host, ar_oneshot_2rank_exact_host, ar_oneshot_2rank_wht6_host, ar_oneshot_2rank_wht6_lane_host, ar_rmsnorm_had_quant_iq8r_host,
 // ar_hc_write_host and ar_gather_hc_write_host, and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host and ar_twoshot_3rank_exact_host (the 27B tp3 layouts). libr4d derives each from its peer-to-peer row at load (r4d_rows.cpp host_twins: the same operation, kernel, launch, priority and
@@ -58,6 +59,10 @@ const RadConstraint k_ar_oneshot_3rank_exact_host[] = {
 
 const RadConstraint k_ar_twoshot_3rank_exact_host[] = {
     RAD_CEQ("world_size", 3), RAD_CEQ("exact", 1), RAD_CIN("dtype", "bf16 fp16 f16 fp32 f32"), RAD_CGE("numel", 524288 + 1), RAD_CLE("numel", 268435456), RAD_CEQ("device.p2p", 0),
+};
+
+const RadConstraint k_ar_twoshot_8rank_exact_host[] = {
+    RAD_CEQ("world_size", 8), RAD_CEQ("exact", 1), RAD_CIN("dtype", "bf16 fp16 f16 fp32 f32"), RAD_CDIV("numel", 64), RAD_CGE("numel", 8192 + 1), RAD_CLE("numel", 268435456), RAD_CEQ("device.p2p", 0),
 };
 
 const RadKernelInfo kRows[] = {
@@ -121,6 +126,12 @@ const RadKernelInfo kRows[] = {
      "bf16 / fp16 / fp32 payload, fp32 accumulate in ascending rank order, bit-identical across ranks and to ar_oneshot_3rank_exact",
      RAD_DOMAIN_DEVICE, R4D_PRIO_AR_TWOSHOT, k_ar_twoshot_3rank_exact_host, (int)(sizeof(k_ar_twoshot_3rank_exact_host) / sizeof(k_ar_twoshot_3rank_exact_host[0])), tAr, (int)(sizeof(tAr) / sizeof((tAr)[0])), nullptr, r4d_rad_ar_host_init, r4d_rad_ar_fini,
      r4d_rad_ar_twoshot_3rank_exact, nullptr, nullptr, nullptr, r4d_shape_all_reduce, nullptr, nullptr, 0},
+    {"ar_twoshot_8rank_exact_host", "all_reduce", "ar",
+     "all-reduce (sum), reduce-scatter + all-gather through a pinned host-memory mailbox, per-block pipelined handshake",
+     "exactly 8 ranks, no peer access needed; messages above 8192 elements, two hops; shares the wide family's flag/seq/scratch set; message must shard evenly over the ranks; in place; cudagraph-safe",
+     "bf16 / fp16 / fp32 payload, fp32 accumulate in ascending rank order, bit-identical across ranks",
+     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_TWOSHOT, k_ar_twoshot_8rank_exact_host, (int)(sizeof(k_ar_twoshot_8rank_exact_host) / sizeof(k_ar_twoshot_8rank_exact_host[0])), tAr, (int)(sizeof(tAr) / sizeof((tAr)[0])), nullptr, r4d_rad_ar_host_init, r4d_rad_ar_fini,
+     r4d_rad_ar_twoshot_8rank_exact, nullptr, nullptr, nullptr, r4d_shape_all_reduce, nullptr, nullptr, 0},
 };
 
 const char* const kChainedRows[] = {

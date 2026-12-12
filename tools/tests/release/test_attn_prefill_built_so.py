@@ -164,7 +164,7 @@ class BuiltPlugin(unittest.TestCase):
         ar_gather_hc_write_host (libr4d's kChainedHostTwins) and 0 for the rest; every other row of the plugin answers collective 0."""
         fx = json.loads((FX_DIR / "libr4d_collective_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "collectives_rows.cpp"))
-        self.assertEqual(len(names), 10)
+        self.assertEqual(len(names), 11)
         for name in names:  # these rows have libr4d's names
             i, _ = self.rows[name]
             self.assertEqual(self.lib.rad_kernel_collective(i), 1, name)  # libr3's answer; libr4d says 2 (link release) for the two hc_write rows
