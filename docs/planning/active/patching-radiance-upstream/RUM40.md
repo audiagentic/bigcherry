@@ -20,7 +20,7 @@ Radiance 2.6.0 decides which cards may host a tensor-parallel model inside the f
 
 ## Steps
 
-- [ ] 1. Write the proposal as an upstream issue/PR description in our own words (below), with the four decision sites as the motivating cases.
+- [x] 1. Write the proposal as an upstream issue/PR description in our own words (below), with the four decision sites as the motivating cases.
 - [ ] 2. Agree the shape with the extension-points work (RUM plan owner); no building before that work picks it up.
 - [ ] 3. When upstream carries it: implement the answer in a BigCherry plugin (explicit ranks and `cards:` lists admitted, an opt-in for implicit mixed worlds) and retire rad0098.
 
