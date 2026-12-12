@@ -61,3 +61,5 @@ Bit-equal to libr3's row (built from the restore tag once libr3 is removed), ser
 
 - 2026-12-08T09:10:56.654806+00:00 (created-by): Created by bigcherry-2
 - 2026-12-08T09:11:47.917798+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+
+2026-12-13: card window (own-row compare, one gfx1100 card, 27B IQ8R and Flash-Next containers): only the eight logits_gemm_i8_bc cases changed bytes, every other own row is byte-identical, and the fixture is re-recorded. New row against the pre-change libr3d-bc row on the same inputs: relative L2 1.3e-8 to 9.8e-8, largest element 2.1e-7 of the peak, the accepted rounding of 2026-12-08. Against libref both containers pass (worst rel_l2 1.805e-3 and 1.707e-3).
