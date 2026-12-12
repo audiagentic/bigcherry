@@ -2,7 +2,7 @@
 id: RUM29
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-05T22:44:04.295511+00:00'
 breadth: ''
 skill: advanced
@@ -90,3 +90,4 @@ Release protocol: verify_serving_build() checks edition 3 on both sides and equa
 - 2026-12-11T04:05:45.798761+00:00 (updated-by): Updated: section:ledger-events
 - 2026-12-11T04:18:48.651214+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-11T04:19:31.223554+00:00 (updated-by): Updated: section:validation
+- 2026-12-12T13:43:45.279043+00:00 (state-transition): State: pending → completed
