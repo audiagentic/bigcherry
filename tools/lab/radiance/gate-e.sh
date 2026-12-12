@@ -26,6 +26,8 @@
 #
 # Needs: gh (authenticated), agent-lease, curl, the ROCm SDK at $ROCM_PATH (default /opt/rocm-7.2.4) and the model
 # store ($BC_MODEL_ROOT) with the two layouts' models. It deletes only the temp directory it created.
+# The layouts keep their measured plans in $GATE_E_STATE (default $BC_WORK_ROOT/gate-e-state, one directory a layout), so only
+# the first run measures; delete that directory to force a measuring start.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
@@ -110,11 +112,11 @@ BS=$ROOT/releases/$TAG/radiance_home/bin/bc-serve
 cat >"$TMP/start-one.sh" <<'EOF'
 #!/bin/bash
 # start-one.sh LAYOUT OUTDIR: start, wait for running, canary, stop; writes OUTDIR/result (key=value lines)
-cfg=$1; o=$2; mkdir -p "$o"
+cfg=$1; o=$2; mkdir -p "$o" "$STATE/$cfg"
 t0=$(date +%s); state=down
 python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
   --set x-bigcherry.power.profile=stock >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
-"$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$o/wr" \
+"$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
 sp=$!
 for _ in $(seq 1 300); do
@@ -157,7 +159,10 @@ declare -A SECS TPS PPS
 if [ -x "$BS" ]; then
   ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
   BUNDLE_CONFIGS=$ROOT/releases/$TAG/configs
-  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS
+  # the layouts keep their measured plans between releases (one directory a layout), so a start after the first reuses the
+  # last good plan and admission remains the safety net, instead of measuring again every run
+  STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
+  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE
   for cfg in "${LAYOUTS[@]}"; do
     o=$TMP/out-$cfg
     agent-lease acquire gpu --ttl 15m --est 10m --wait --wait-timeout 4h \
