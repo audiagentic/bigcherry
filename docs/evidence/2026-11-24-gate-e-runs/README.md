@@ -2,7 +2,7 @@
 
 Gate E takes a published release, downloads its archive, checksum and receipt, installs it into an isolated root with the ROCm SDK (7.2.4),
 verifies the root, then starts, canaries and stops two production layouts under a short GPU lease: `flashnext-4gpu` and `qwen27b-tp3`.
-The canary is a temperature-0 completion of "The capital of France is" for eight tokens; the expected text begins " Paris". Every release below passed
+The canary is a temperature-0 completion of "The capital of France is" for eight tokens; the expected text begins " Paris". A second 128-token completion of the same prompt is timed and its decode rate (completion tokens over wall seconds) is appended to the result as `decode tok/s`; it is read against the previous row by eye, so a large drop shows without a separate benchmark. A prompt of about a thousand tokens with one generated token is timed the same way for a `prefill tok/s` figure. Every release below passed
 all of it: the archive checksum matched, `bc-release install` and `bc-release verify` both reported `verified`, both layouts reached running, both
 canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 

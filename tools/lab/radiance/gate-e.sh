@@ -26,6 +26,8 @@
 #
 # Needs: gh (authenticated), agent-lease, curl, the ROCm SDK at $ROCM_PATH (default /opt/rocm-7.2.4) and the model
 # store ($BC_MODEL_ROOT) with the two layouts' models. It deletes only the temp directory it created.
+# The layouts keep their measured plans in $GATE_E_STATE (default $BC_WORK_ROOT/gate-e-state, one directory a layout), so only
+# the first run measures; delete that directory to force a measuring start.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
@@ -110,11 +112,11 @@ BS=$ROOT/releases/$TAG/radiance_home/bin/bc-serve
 cat >"$TMP/start-one.sh" <<'EOF'
 #!/bin/bash
 # start-one.sh LAYOUT OUTDIR: start, wait for running, canary, stop; writes OUTDIR/result (key=value lines)
-cfg=$1; o=$2; mkdir -p "$o"
+cfg=$1; o=$2; mkdir -p "$o" "$STATE/$cfg"
 t0=$(date +%s); state=down
 python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
   --set x-bigcherry.power.profile=stock >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
-"$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$o/wr" \
+"$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
 sp=$!
 for _ in $(seq 1 300); do
@@ -125,24 +127,42 @@ for _ in $(seq 1 300); do
 done
 t1=$(date +%s)
 port=$(grep -o '"port": *[0-9]*' "$o/status.json" 2>/dev/null | head -1 | grep -o '[0-9]*$')
-canary=""
+canary=""; tps=""; pps=""
 if [ "$state" = running ] && [ -n "$port" ]; then
   model=$(curl -s -m 30 "http://127.0.0.1:$port/v1/models" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
   canary=$(curl -s -m 180 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' \
     -d '{"model":"'"$model"'","prompt":"The capital of France is","max_tokens":8,"temperature":0}' \
     | grep -o '"text":"[^"]*"' | head -1)
+  # a quick decode-rate sample: 128 tokens at temperature 0, completion tokens over wall seconds (prefill is five tokens)
+  d0=$(date +%s.%N)
+  ntok=$(curl -s -m 300 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' \
+    -d '{"model":"'"$model"'","prompt":"The capital of France is","max_tokens":128,"temperature":0,"ignore_eos":true}' \
+    | grep -o '"completion_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+  d1=$(date +%s.%N)
+  [ -z "$ntok" ] || tps=$(awk -v n="$ntok" -v a="$d0" -v b="$d1" 'BEGIN { if (b > a) printf "%.1f", n / (b - a) }')
+  # and a prefill sample: a prompt of about a thousand tokens (a sentence repeated), one generated token, prompt tokens over wall seconds
+  pr=$(awk 'BEGIN { for (i = 0; i < 90; i++) printf "The quick brown fox %d jumps over the lazy dog near the old river bank. ", i }')
+  p0=$(date +%s.%N)
+  ptok=$(curl -s -m 300 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' \
+    -d '{"model":"'"$model"'","prompt":"'"$pr"'","max_tokens":1,"temperature":0}' \
+    | grep -o '"prompt_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+  p1=$(date +%s.%N)
+  [ -z "$ptok" ] || pps=$(awk -v n="$ptok" -v a="$p0" -v b="$p1" 'BEGIN { if (b > a) printf "%.0f", n / (b - a) }')
 fi
 "$BS" stop --run-dir "$o/run" >"$o/stop.log" 2>&1; stop_rc=$?
 wait "$sp"; serve_rc=$?
-printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" >"$o/result"
+printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\npps=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" "$pps" >"$o/result"
 EOF
 chmod +x "$TMP/start-one.sh"
 
-declare -A SECS
+declare -A SECS TPS PPS
 if [ -x "$BS" ]; then
   ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
   BUNDLE_CONFIGS=$ROOT/releases/$TAG/configs
-  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS
+  # the layouts keep their measured plans between releases (one directory a layout), so a start after the first reuses the
+  # last good plan and admission remains the safety net, instead of measuring again every run
+  STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
+  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE
   for cfg in "${LAYOUTS[@]}"; do
     o=$TMP/out-$cfg
     agent-lease acquire gpu --ttl 15m --est 10m --wait --wait-timeout 4h \
@@ -151,7 +171,7 @@ if [ -x "$BS" ]; then
     r=$o/result
     if [ ! -f "$r" ]; then SECS[$cfg]="-"; continue; fi
     get() { sed -n "s/^$1=//p" "$r" | head -1; }
-    SECS[$cfg]=$(get seconds)
+    SECS[$cfg]=$(get seconds); TPS[$cfg]=$(get tps); PPS[$cfg]=$(get pps)
     [ "$(get state)" = running ] || fail "$cfg: never reached running"
     grep -q 'Paris' <<<"$(get canary)" || fail "$cfg: the canary text lacks Paris ($(get canary))"
     [ "$(get stop)" = 0 ] || fail "$cfg: stop exit code $(get stop)"
@@ -161,7 +181,7 @@ fi
 
 # ---- 4. the result line ----------------------------------------------------------------------------------------------
 if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; echo "${FAILS[*]}")"; fi
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict"
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-q8]:--})"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
 [ ${#FAILS[@]} -eq 0 ]
