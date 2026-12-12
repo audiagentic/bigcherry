@@ -103,8 +103,15 @@ inline bool load_helper_plugins(rad::Registry& registry, const HelperPluginPlan&
         if (p.kind != RAD_PLUGIN_KERNEL) continue;
         any = true;
         if (!claims_no_card(p) && !target_covers_arch(p.build_target, arch)) {
-            if (why) *why = "kernel library " + p.name + " builds for " + p.build_target + ", not " + arch;
-            return false;
+            // A library the configuration names must serve this card. One the registry pulled in through a generic marker (the
+            // importer's shared-kernel build, which may be built for another family) is left out of selection for this card, as
+            // the engine does, and is not a refusal.
+            bool named = false;
+            for (const std::string& n : plan.hierarchy) named = named || n == p.name || n == p.file || n == p.file + ".so";
+            if (named) {
+                if (why) *why = "kernel library " + p.name + " builds for " + p.build_target + ", not " + arch;
+                return false;
+            }
         }
     }
     if (!any) {

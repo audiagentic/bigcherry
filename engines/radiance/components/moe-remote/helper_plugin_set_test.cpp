@@ -114,6 +114,13 @@ int main(int argc, char** argv) {
         { rad::Registry r; assert(!load(r, dir, {"libmock_family.so"}, "gfx1100", &why)); }
         { rad::Registry r; assert(!load(r, dir, {"libmock_b.so", "libmock_other.so"}, "gfx1100", &why)); }   // any provider, not the last
     }
+    // A shared-kernel build the registry pulls in through the generic marker, built for another family, is left out of selection for
+    // this card (the engine does the same); naming it is the refusal above.
+    {
+        const std::string dir = scenario("generic-other", {"mock_a", "mock_gen_other"});
+        { rad::Registry r; assert(load(r, dir, {"libmock_a.so"}, "gfx1100", &why)); }
+        { rad::Registry r; assert(!load(r, dir, {"libmock_a.so", "libmock_gen_other.so"}, "gfx1100", &why)); }
+    }
     // ABI and layout refusal, a library that declines to open, a missing library: the whole set is refused with the reason.
     for (const char* bad : {"mock_badabi", "mock_badlayout", "mock_openfail"}) {
         const std::string dir = scenario(bad, {"mock_a", bad});
