@@ -125,20 +125,27 @@ for _ in $(seq 1 300); do
 done
 t1=$(date +%s)
 port=$(grep -o '"port": *[0-9]*' "$o/status.json" 2>/dev/null | head -1 | grep -o '[0-9]*$')
-canary=""
+canary=""; tps=""
 if [ "$state" = running ] && [ -n "$port" ]; then
   model=$(curl -s -m 30 "http://127.0.0.1:$port/v1/models" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
   canary=$(curl -s -m 180 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' \
     -d '{"model":"'"$model"'","prompt":"The capital of France is","max_tokens":8,"temperature":0}' \
     | grep -o '"text":"[^"]*"' | head -1)
+  # a quick decode-rate sample: 128 tokens at temperature 0, completion tokens over wall seconds (prefill is five tokens)
+  d0=$(date +%s.%N)
+  ntok=$(curl -s -m 300 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' \
+    -d '{"model":"'"$model"'","prompt":"The capital of France is","max_tokens":128,"temperature":0,"ignore_eos":true}' \
+    | grep -o '"completion_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+  d1=$(date +%s.%N)
+  [ -z "$ntok" ] || tps=$(awk -v n="$ntok" -v a="$d0" -v b="$d1" 'BEGIN { if (b > a) printf "%.1f", n / (b - a) }')
 fi
 "$BS" stop --run-dir "$o/run" >"$o/stop.log" 2>&1; stop_rc=$?
 wait "$sp"; serve_rc=$?
-printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" >"$o/result"
+printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" >"$o/result"
 EOF
 chmod +x "$TMP/start-one.sh"
 
-declare -A SECS
+declare -A SECS TPS
 if [ -x "$BS" ]; then
   ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
   BUNDLE_CONFIGS=$ROOT/releases/$TAG/configs
@@ -151,7 +158,7 @@ if [ -x "$BS" ]; then
     r=$o/result
     if [ ! -f "$r" ]; then SECS[$cfg]="-"; continue; fi
     get() { sed -n "s/^$1=//p" "$r" | head -1; }
-    SECS[$cfg]=$(get seconds)
+    SECS[$cfg]=$(get seconds); TPS[$cfg]=$(get tps)
     [ "$(get state)" = running ] || fail "$cfg: never reached running"
     grep -q 'Paris' <<<"$(get canary)" || fail "$cfg: the canary text lacks Paris ($(get canary))"
     [ "$(get stop)" = 0 ] || fail "$cfg: stop exit code $(get stop)"
@@ -161,7 +168,7 @@ fi
 
 # ---- 4. the result line ----------------------------------------------------------------------------------------------
 if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; echo "${FAILS[*]}")"; fi
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict"
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-q8 ${TPS[qwen27b-tp3-q8]:--})"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
 [ ${#FAILS[@]} -eq 0 ]
