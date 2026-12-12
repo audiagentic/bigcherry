@@ -134,6 +134,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.5.0 | 6bfd3c82 | 194 s | 24 s | PASS. Serving host-room recheck after helpers; packed KV formats retired; DeepSeek rows on gfx1100. |
 | 2090.6.3 | 660ba5ad | 189 s | 24 s | PASS. Earlier 2090.6.0-2090.6.2 failed: the three-rank collective pairing row removed (6.0), then the helper refused or configured an imported generic build for another card family (6.1, 6.2); fixed in 6.3. |
 | 2090.6.4 | 7b9f01c9 | 190 s | 24 s | PASS. Typed engine environment bindings reach the engine at exec. |
+| 2090.7.0 | f8116b20 | 198 s | 25 s | PASS. Typed op-oracle diagnostic options (#2730) in bc-serve; the run predates the decode-rate sample, so no decode tok/s. Production moved to this release. |
 
 ## How to read this, and when Gate E need not be run again
 
