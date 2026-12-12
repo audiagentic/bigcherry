@@ -107,7 +107,11 @@ inline bool load_helper_plugins(rad::Registry& registry, const HelperPluginPlan&
             // importer's shared-kernel build, which may be built for another family) is left out of selection for this card, as
             // the engine does, and is not a refusal.
             bool named = false;
-            for (const std::string& n : plan.hierarchy) named = named || n == p.name || n == p.file || n == p.file + ".so";
+            for (std::string n : plan.hierarchy) {   // a name may be spelled with the lib prefix and the .so suffix
+                if (n.size() > 3 && n.compare(n.size() - 3, 3, ".so") == 0) n.resize(n.size() - 3);
+                const std::string bare = n.compare(0, 3, "lib") == 0 ? n.substr(3) : n;
+                named = named || n == p.name || n == p.file || bare == p.name || bare == p.file;
+            }
             if (named) {
                 if (why) *why = "kernel library " + p.name + " builds for " + p.build_target + ", not " + arch;
                 return false;
