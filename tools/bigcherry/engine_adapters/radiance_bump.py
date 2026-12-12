@@ -283,7 +283,7 @@ def compile_checks(
 
 # ---------------------------------------------------------------------------------------------------------- drift
 
-#: the one rewrite script, shared by every component that turns the engine's own sources into another form (libr3, libr2, libr3d-bc: libr4d -> gfx11 forms);
+#: the one rewrite script, shared by every component that turns the engine's own sources into another form (libr3d-bc: libr4d -> gfx11 forms);
 #: a component is a rewriter when it carries a rules file
 REWRITE_SCRIPT = "r3_rewrite.py"
 REWRITE_RULES = "rewrites.txt"

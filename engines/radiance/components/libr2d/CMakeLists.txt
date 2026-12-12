@@ -11,3 +11,7 @@ endif()
 
 set(RAD_GPU_TARGETS gfx1030)
 add_subdirectory("${RADIANCE_SRC}/libr2d" libr2d)
+
+# upstream's shared kernels for this card, which libr2d imports through its generic marker: built for gfx1030 under their own plugin name (the engine build skips this card).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../libgeneric-gfx11/bc_generic.cmake)
+bc_add_generic(libgeneric_gfx1030 "gfx1030")

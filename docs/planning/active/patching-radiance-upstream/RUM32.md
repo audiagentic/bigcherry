@@ -154,6 +154,8 @@ D2-3 window 3 (2026-12-13): the Flash-Next fp8/IQ4R-MoE recording exited 0 but y
 
 D3 DeepSeek reach (2026-12-13, docs/evidence/2026-12-13-rum32-d3-deepseek-reach): the recorded ds41-all fixture reaches 18 libr3d-bc rows; the replay's one failure is stream_gate_add_bf16_bc against libref (rel 0.43), open for the DeepSeek owner. No DeepSeek row is deleted on this evidence.
 
+D2-4 (2026-12-13): libr2 and its libr2_generic output are deleted. archs.yaml gfx1030 lists libr2d-bc.so then libr2d.so (iq2_xxs is no longer an admitted format there: no gfx1030 library has an IQ2 row and no shipped configuration uses it; restore = the commit before this change). libr2d-bc gains the two helper rows libr2 supplied that upstream's libr2d lacks: moe_gather_bf16_bc and gated_had_quant_fp8_bc (libr4d's descriptors, units r4d_moe and r4d_fused_quant; the descriptor test covers both). The fused-quant unit needs gfx12's s_wait_storecnt spelled for gfx10.3: one build-tree literal replacement, fail-closed, the component's only residual rewrite (exit: an upstream guard). libr2d builds upstream's generic kernels for gfx1030 as libgeneric_gfx1030.so (the marker libr2d imports). Qualification is the analysis in this file plus tools/tests/release/test_gfx1030_helper_libraries.py; the gated quantiser, the gather and the W4 rows have no gfx1030 card comparison, and the first served Flash-Next RDNA2 run is their check. The rad0046 patch still lists r4d_moe and r4d_quant_act_fp8; its weight/rotation consumers on gfx11 and gfx12 are unchanged.
+
 ## Change Log
 
 - 2026-12-06T01:03:40.794258+00:00 (created-by): Created by agent

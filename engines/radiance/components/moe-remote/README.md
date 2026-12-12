@@ -20,7 +20,7 @@ Startup timing: each helper logs one `r3_moe_worker: bootstrap_stage_timing {jso
 
 ## W4 many-row prefill
 
-The W4NL64 many-row forms are libr2's `moe_gemm_w4a8_rows` row (`../libr2/r2_w4_rows.hip`), declared over its
-`moe_gemm_w4a8` row with the same schema, layout and relayout. The worker launches it where its card's library has it;
+The W4NL64 many-row forms are libr2d-bc's `moe_gemm_w4a8_rows_bc` row (`../libr2d-bc/r2_w4_rows.hip`), declared over its
+`moe_gemm_w4a8_bc` row with the same schema, layout and relayout. The worker launches it where its card's library has it;
 requests up to `gemv_large_rows` take the decode GEMV. `r3_moe_worker --replay-sweep MODEL FILE...` replays captures in
 one process.

@@ -1,6 +1,6 @@
 name: Radiance build
 
-# Builds the pinned radiance engine and every BigCherry component (libr3d-bc, libr2 for gfx1030, moe-remote, serving, ...) in the
+# Builds the pinned radiance engine and every BigCherry component (libr3d-bc, libr2d-bc and libr2d for gfx1030, moe-remote, serving, ...) in the
 # prebuilt ROCm 7.2.4 build image (.github/docker/radiance-build) on a hosted runner and runs the card-free component tests. No GPU
 # is needed to compile; acceptance and benchmarks stay on the lab host. Called with `bundle_tag` (by radiance-release-bundle.yml) it
 # also packs and verifies the runtime bundle of a release and hands it on as an artifact; the caller attaches it to the release.
@@ -252,7 +252,7 @@ jobs:
       fail-fast: true
       matrix:
         # the engine (with its plugins) and the components; the small components share one runner
-        stage: ["engine", "component:libr3d-bc", "component:libr2,libr2d-bc", "component:bc-iqr", "component:libr3d,libgeneric-gfx11", "component:libr2d", "component:moe-remote,serving,libr4d-bc"]
+        stage: ["engine", "component:libr3d-bc", "component:libr2d-bc,libr2d", "component:bc-iqr", "component:libr3d,libgeneric-gfx11", "component:moe-remote,serving,libr4d-bc"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -280,9 +280,9 @@ jobs:
             radiance-ccache-${{ needs.probe.outputs.pin }}-
             radiance-ccache-
       - name: Build the stage in the ROCm image
-        # measured 2026-12-09 pin bump: engine and libr3d-bc about 27 minutes, libr2 17, the rest 11 or less; a hung compile
+        # measured 2026-12-09 pin bump: engine and libr3d-bc about 27 minutes, libr2d-bc 17, the rest 11 or less; a hung compile
         # fails here, not at the 120 minute job limit. A forced cold run keeps the job limit.
-        timeout-minutes: ${{ inputs.cold && 120 || ((matrix.stage == 'engine' || matrix.stage == 'component:libr3d-bc') && 40 || (matrix.stage == 'component:libr2,libr2d-bc' && 30 || 20)) }}
+        timeout-minutes: ${{ inputs.cold && 120 || ((matrix.stage == 'engine' || matrix.stage == 'component:libr3d-bc') && 40 || (matrix.stage == 'component:libr2d-bc,libr2d' && 30 || 20)) }}
         env:
           BC_LANE_STAGE: ${{ matrix.stage }}
         run: |

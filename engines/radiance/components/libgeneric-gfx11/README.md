@@ -8,7 +8,7 @@ Upstream's shared kernels (libgeneric) built unchanged for gfx1100 as `libgeneri
 ## Outcome
 
 Split out of libr3 (RCS29 S02) so the fallback survives libr3's retirement. With libr3's removal (S14) the file was renamed from
-`libr3_generic.so`, with no alias; the engine finds it by its exported marker, the MoE helper by name beside `libr3d-bc.so`. libr2 reuses `bc_generic.cmake` for its gfx1030 build.
+`libr3_generic.so`, with no alias; the engine finds it by its exported marker, the MoE helper by name beside `libr3d-bc.so`. libr2d reuses `bc_generic.cmake` for its gfx1030 build.
 
 ## Detail
 

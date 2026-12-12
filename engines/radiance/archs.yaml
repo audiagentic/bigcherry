@@ -27,7 +27,7 @@ arch:
     roles: ["engine", "helper"]
   gfx1030:
     description: "RDNA2 (Radeon RX 6900 XT): no matrix instructions; PCIe 3.0 x4 on this host"
-    plugins: ["libr2.so"]
-    formats: ["w4nl64", "iq8r", "iq2_xxs"]
+    plugins: ["libr2d-bc.so", "libr2d.so"]
+    formats: ["w4nl64", "iq8r"]
     reserve-mib: 1024
     roles: ["helper"]

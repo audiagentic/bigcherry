@@ -1,5 +1,5 @@
-# libr2d-bc: BigCherry's gfx1030 library. libr4d-bc's one row (the rotated FP8 activation quantiser) and the routed-expert GEMM rows (extra_rows.cpp:
-# W4, E4M3 and int8 experts, and the owned many-row W4 kernel r2_w4_rows.hip), each over upstream's unit read from RADIANCE_SRC as it stands. The
+# libr2d-bc: BigCherry's gfx1030 library. libr4d-bc's one row (the rotated FP8 activation quantiser) and the helper's other rows (extra_rows.cpp:
+# W4 and int8 experts, the gather, the gated quantiser, and the owned many-row W4 kernel r2_w4_rows.hip), each over upstream's unit read from RADIANCE_SRC as it stands. The
 # units reach gfx10.3 through the shared compatibility header (../../shim), included ahead of them by the compiler (the units are not edited, no
 # build-time rewrite), with the owned tiles in this directory: r3_mma16.h (16x16x16), r2_i8_tile.h (int8 dot4).
 cmake_minimum_required(VERSION 3.21)
@@ -21,26 +21,50 @@ set_source_files_properties(${shared}/had_quant_act_fp8.hip PROPERTIES COMPILE_O
 include(${compat}/r3_groups.cmake)
 r3_read_unit_lines("${RADIANCE_SRC}" unit_lines)
 set(moe_flags "")
+set(fused_flags "")
 foreach(line ${unit_lines})
   r3_unit_fields("${line}" unit flags)
   if(unit STREQUAL "r4d_moe")
     set(moe_flags "${flags}")
     set(moe_found ON)
+  elseif(unit STREQUAL "r4d_fused_quant")
+    set(fused_flags "${flags}")
+    set(fused_found ON)
   endif()
 endforeach()
-if(NOT moe_found)
-  message(FATAL_ERROR "libr2d-bc: libr4d at this revision does not build r4d_moe")
+if(NOT moe_found OR NOT fused_found)
+  message(FATAL_ERROR "libr2d-bc: libr4d at this revision does not build r4d_moe and r4d_fused_quant")
 endif()
 set(moe_unit ${CMAKE_CURRENT_BINARY_DIR}/units/moe_unit.hip)
 file(GENERATE OUTPUT ${moe_unit} CONTENT "#include <r4d_moe.hip>\n")
 set_source_files_properties(${moe_unit} PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h;${moe_flags}")
+set(fused_unit ${CMAKE_CURRENT_BINARY_DIR}/units/fused_unit.hip)
+# The one residual rewrite of this component: upstream's fused all-reduce quantiser spells gfx12's store wait (s_wait_storecnt) in an inline asm, which gfx10.3
+# rejects at compile time (it waits on the same counter with s_waitcnt_vscnt, as gfx11 does). The literal is replaced in a build-tree copy, exactly once and
+# failing the configure if upstream's text no longer has it; the unit is otherwise upstream's. Exit: an upstream guard on the mnemonic (RUM42 list).
+file(READ ${r4d}/r4d_fused_quant.hip fused_text)
+string(FIND "${fused_text}" "s_wait_storecnt 0x0" fused_at)
+string(FIND "${fused_text}" "s_wait_storecnt 0x0" fused_last REVERSE)
+if(fused_at EQUAL -1 OR NOT fused_at EQUAL fused_last)
+  message(FATAL_ERROR "libr2d-bc: r4d_fused_quant.hip at this revision no longer has the one s_wait_storecnt literal this build replaces")
+endif()
+string(REPLACE "s_wait_storecnt 0x0" "s_waitcnt_vscnt null, 0x0" fused_text "${fused_text}")
+# The unit's fused all-reduce forms size their flag array from r4d_ar_max_blocks(), which upstream defines in its all-reduce unit (a header with gfx12-only asm, not includable
+# here); the helper never runs a collective, so only the cap is taken: its number is read from upstream's header, and the configure fails if it is not there.
+file(READ ${r4d}/r4d_ar_oneshot_2rank_wht6.h ar_header)
+string(REGEX MATCH "#define R4D_AR_MAX_BLOCKS ([0-9]+)" ar_match "${ar_header}")
+if(NOT ar_match)
+  message(FATAL_ERROR "libr2d-bc: r4d_ar_oneshot_2rank_wht6.h at this revision no longer defines R4D_AR_MAX_BLOCKS")
+endif()
+file(GENERATE OUTPUT ${fused_unit} CONTENT "${fused_text}\nint r4d_ar_max_blocks(void) { return ${CMAKE_MATCH_1}; }\n")
+set_source_files_properties(${fused_unit} PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h;${fused_flags}")
 # The host side of the unit's rows: libr4d's own layout hooks and operand shapes, compiled from RADIANCE_SRC (its CPU SIMD dispatch objects with them).
 include(${RADIANCE_SRC}/cmake/RadSimdLevels.cmake)
 rad_simd_level_objects(r4d_hsimd ${r4d}/r4d_hsimd_kernels.cpp r4d_simd_objects DEFINE R4D_HSIMD_LEVEL INCLUDES ${r4d})
 rad_add_plugin(libr2d-bc kernels
   SOURCES     ${shared}/registry.cpp ${shared}/shapes.cpp ${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
               ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
-  HIP_SOURCES ${shared}/had_quant_act_fp8.hip ${moe_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
+  HIP_SOURCES ${shared}/had_quant_act_fp8.hip ${moe_unit} ${fused_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS gfx1030
   INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/libquant ${shared} ${tile} ${compat})
 target_compile_definitions(libr2d-bc PRIVATE R2_EXPERIMENTAL_I8=1)
@@ -52,5 +76,5 @@ set_target_properties(libr2d-bc PROPERTIES
 target_compile_definitions(libr2d-bc PRIVATE BC_PLUGIN_NAME="libr2d-bc" BC_PLUGIN_ARCH="gfx1030")
 target_link_libraries(libr2d-bc PRIVATE ${RAD_HIP_RUNTIME})
 target_link_options(libr2d-bc PRIVATE "LINKER:--no-undefined")
-# RUM32: BigCherry's gfx1030 library, listed ahead of libr2 in a helper's libraries while libr2 serves the rows not moved yet (D2-4 deletes it). The
+# RUM32: BigCherry's gfx1030 library, listed ahead of upstream's libr2d in a helper's libraries (libr2 was deleted in D2-4). The
 # rows and sources are libr4d-bc's (../libr4d-bc) and this directory's; only the card and the compatibility layer differ.
