@@ -145,6 +145,8 @@ Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream
 
 D3-2b slice 1: remove the 39 still-registered rows from the D3-0 matrix with graph_bands=0 and helper_configs=[]; skip 12 previously retired candidates. Restore point a39968958a34acf77421377af31091cdcae4d47d. Scope is local commit only, no push, per owner instruction. Release/source tests and CPU compile checks validate this slice; broader RUM32 remains open.
 
+D3-0 recount (2026-12-13, docs/evidence/2026-12-13-rum32-d3-0-recount, card-free): libr3d-bc now registers 123 rows; needed 16, redundant 65 (unchanged), unreached 40, helper-only 2. 49 rows left since 2026-12-11; 38 DeepSeek rows arrived and read as unreached only because shipped_graph_selections.json has no DeepSeek config. The D3-2 list is still the 65 redundant rows, each needing kbench equality and a no-regression timing on a card before deletion; recording a DeepSeek graph selection comes first.
+
 ## Change Log
 
 - 2026-12-06T01:03:40.794258+00:00 (created-by): Created by agent
