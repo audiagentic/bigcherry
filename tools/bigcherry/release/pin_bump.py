@@ -134,6 +134,9 @@ class PinBumpState:
     cpu_smoke_status: str = ""
     #: MEN17: "passed" when `--accept` ran the engine's hardware acceptance against its stored baselines; "" when not asked
     accept_status: str = ""
+    #: RUM46: "passed" once the engine's [[hardware-check]] scripts ran on the candidate lane build (by --accept's acceptance or on their own); an engine
+    #: that declares none leaves it "" and needs none. A bump of an engine with checks does not leave cpu-smoke without it.
+    hardware_checks_status: str = ""
     #: the recipe ``[platform.*]`` the compile gate configures with (``--platform``); "" when the run named none. Saved so
     #: a resumed run builds the same way.
     compile_platform: str = ""
@@ -199,7 +202,7 @@ class PinBumpState:
                 "payload_sha256": self.lane_build_payload_sha256,
             }
             d["cpu_smoke"] = {"status": self.cpu_smoke_status, "build_override": self.cpu_smoke_build_override}
-            d["accept"] = {"status": self.accept_status}
+            d["accept"] = {"status": self.accept_status, "hardware_checks": self.hardware_checks_status}
             d["evidence_gate"] = self.evidence_gate
         return d
 
@@ -290,6 +293,7 @@ class PinBumpState:
             compile_platform=str(compile_state.get("platform", "")),
             cpu_smoke_status=str(cpu_smoke_state.get("status", "")),
             accept_status=str(accept_state.get("status", "")),
+            hardware_checks_status=str(accept_state.get("hardware_checks", "")),
             cpu_smoke_build_override=str(cpu_smoke_state.get("build_override", "")),
             lane_build_status=str(lane_build_state.get("status", "")),
             lane_build_name=str(lane_build_state.get("build", "")),
@@ -1530,6 +1534,57 @@ def run_phase_accept(*, engine: str, out_dir: Path, target_ref: str, vendor_root
         vendor_root, f"pin-bump hardware acceptance: PASSED against stored baselines (evidence {evidence})", phase="cpu-smoke")
 
 
+def _engine_hardware_check_names(engine: str) -> list[str]:
+    from ..core import engines as _engines
+    from ..core import paths as _paths
+
+    return [c.name for c in _engines.load(_paths.REPO_ROOT, engine).hardware_checks]
+
+
+def run_phase_hardware_checks(*, engine: str, out_dir: Path, target_ref: str, vendor_root: Path, state: PinBumpState) -> None:
+    """RUM46: an engine's [[hardware-check]] scripts (radiance: libr3d-bc's own-row compare and the quantiser's numeric check) are not optional: a bump
+    of an engine that declares any runs them on the candidate lane build, with or without --accept (which runs them too, then the baseline entries).
+    No candidate build or no GPU STOPs; a failing check STOPs. An engine without checks passes through."""
+    from ..campaign import acceptance
+    from ..core import engines as _engines
+    from ..core import gpu as _gpu
+    from ..core import paths as _paths
+
+    resume = f"python -m bigcherry --engine {engine} pin-bump {target_ref} --resume"
+    try:
+        layout = _engines.load(_paths.REPO_ROOT, engine)
+    except _engines.EngineError as exc:
+        raise PinBumpStop("cpu-smoke", "HARDWARE_CHECKS_UNRUNNABLE", f"the engine's declaration could not be read: {exc}") from exc
+    names = [c.name for c in layout.hardware_checks]
+    if not names:
+        return
+    if state.lane_build_status != "passed":
+        raise PinBumpStop(
+            "cpu-smoke", "HARDWARE_CHECKS_NEED_BUILD",
+            f"{engine} declares hardware checks ({', '.join(names)}) and they run on the candidate lane build, which this run has none of",
+            recommended_actions=[f"build the lane (leave out --skip-cpu-smoke), then {resume}"])
+    try:
+        _gpu.free_vram_bytes((0,))
+    except _gpu.GpuError as exc:
+        raise PinBumpStop(
+            "cpu-smoke", "ACCEPT_NO_GPU",
+            f"{engine} declares hardware checks ({', '.join(names)}), which need the GPUs; none could be queried: {exc}",
+            recommended_actions=[f"run on the GPU host (python -m bigcherry remote run), then {resume}"]) from exc
+    candidate = acceptance.CandidateRuntime(Path(state.lane_build_dir), state.lane_build_plan_id, state.lane_build_binary_sha256, state.to_sha,
+                                            state.lane_build_payload_sha256)
+    try:
+        passed, results, evidence = acceptance.accept(_paths.REPO_ROOT, layout, names, out_dir, candidate=candidate)
+    except (acceptance.AcceptanceError, _engines.EngineError, FileExistsError) as exc:
+        raise PinBumpStop("cpu-smoke", "HARDWARE_CHECKS_UNRUNNABLE", f"the hardware checks could not run: {exc}",
+                          recommended_actions=[f"fix the declaration or output directory, then {resume}"]) from exc
+    if not passed:
+        raise PinBumpStop(
+            "cpu-smoke", "HARDWARE_CHECKS_FAILED", "an engine hardware check failed on the candidate build",
+            evidence={"failed": [f"{r.name}: {r.error}" for r in results if not r.passed], "evidence": str(evidence)},
+            recommended_actions=[f"read the check's log under {out_dir}; fix it, then {resume}"])
+    _record_release_note(vendor_root, f"pin-bump hardware checks: PASSED ({', '.join(names)}; evidence {evidence})", phase="cpu-smoke")
+
+
 def _append_release_note(vendor_root: Path, note: str) -> None:
     record = releases.record_for_checkout(vendor_root)
     existing = record.notes or ""
@@ -1677,6 +1732,7 @@ def _rewind_compile_if_tree_changed(
     state.lane_build_payload_sha256 = ""
     state.cpu_smoke_status = ""
     state.accept_status = ""
+    state.hardware_checks_status = ""
     return True
 
 
@@ -1793,6 +1849,7 @@ def _rewind_compile_resume_if_inputs_changed(
         state.evidence_gate = {}
         state.cpu_smoke_status = ""
         state.accept_status = ""
+        state.hardware_checks_status = ""
         return True
 
 
@@ -2416,6 +2473,9 @@ def _run_phases(
             if accept and state.accept_status != "passed":
                 run_phase_accept(engine=engine, out_dir=report_dir / "accept", target_ref=target_ref, vendor_root=vendor_root, state=state)
                 state.accept_status = "passed"
+            if state.accept_status != "passed" and state.hardware_checks_status != "passed":
+                run_phase_hardware_checks(engine=engine, out_dir=report_dir / "hardware-checks", target_ref=target_ref, vendor_root=vendor_root, state=state)
+                state.hardware_checks_status = "passed" if _engine_hardware_check_names(engine) else ""
             state.advance(report_dir, "cpu-smoke", "reaudit")
 
         if state.next_phase == "reaudit":
