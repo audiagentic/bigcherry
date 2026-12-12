@@ -243,7 +243,6 @@ jobs:
           tools/tests/release/test_attn_prefill_in_libr3d_bc.py
           tools/tests/release/test_attn_fp8_f16.py
           tools/tests/release/test_i8a8_unit_in_libr3d_bc.py
-          tools/tests/release/test_fp8a8_unit_in_libr3d_bc.py
           tools/tests/release/test_moe_iqr_in_libr3d_bc.py
           tools/tests/release/test_moe_w4i8_in_libr3d_bc.py
           tools/tests/release/test_moe_helper_rows_in_libr3d_bc.py

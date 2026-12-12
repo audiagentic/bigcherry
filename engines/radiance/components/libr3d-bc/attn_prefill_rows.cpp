@@ -11,10 +11,6 @@
 namespace {
 
 // Constraint arrays: libr4d spells them out per row family; the expanded elements are what tools/tests/release/test_attn_prefill_in_libr3d_bc.py compares.
-const RadConstraint kP_i8[] = {
-    RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
-    RAD_CIN("q_dtype", "bf16"), RAD_CIN("kv_dtype", "i8"),
-};
 
 const RadConstraint kP_fp8kv[] = {
     RAD_CEQ("window", 0), RAD_CEQ("head_dim", 256), RAD_CEQ("gqa", 6), RAD_CEQ("block_size", 16), RAD_CEQ("causal", 1),
@@ -42,12 +38,6 @@ const RadConstraint kP_bf16kv[] = {
 };
 
 const RadKernelInfo kRows[] = {
-    {"attn_prefill_h256_gqa6_i8_bc", "attn_paged", "attn",
-     "paged causal attention, query-tiled (prefill / chunked prefill)",
-     "head_dim 256, 6 queries per kv head, paged block 16, varlen",
-     "bf16 query, i8 kv cache (int8 K and V, one f16 scale each per token and head), bf16 out",
-     RAD_DOMAIN_DEVICE, R4D_PRIO_ATTN_PREFILL, kP_i8, (int)(sizeof(kP_i8) / sizeof(kP_i8[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_attn_prefill_h256_i8, r4d_rad_attn_prefill_h256_i8_scratch, nullptr, nullptr, 0, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT},
     {"attn_prefill_h256_gqa6_fp8kv_bc", "attn_paged", "attn",
      "Native E4M3 paged prefill",
      "H256/GQA6/page16",

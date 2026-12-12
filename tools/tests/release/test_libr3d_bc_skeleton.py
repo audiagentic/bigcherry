@@ -92,8 +92,21 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("r3d_i8_gemm::halo_iq8r_tiled", registry)
         self.assertIn("halo_iq8r_m16.priority + 1", registry)
         self.assertIn('row.name = "gemm_nt_q_iq8r_halo_tiled_bc"', registry)
-        self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_fp8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count(); }", registry)
+        self.assertIn("rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_gqa8_row_count() + bc_attn_decode_row_count() + bc_attn_gqa12_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_ds41_row_count(); }", registry)
         self.assertIn("i == 0 ? &kRow : i == 1 ? &kHcReadRow : i == 2 ? &kLogitsI8Row : moved_row_at(i - kOwnRows)", registry)
+
+    def test_unreached_coverage_rows_are_not_registered(self):
+        import json
+        coverage = json.loads((ROOT / "docs/evidence/2026-12-11-rum32-d3-0-coverage/matrix.json").read_text())
+        tables = "\n".join(p.read_text() for p in COMP.glob("*.cpp"))
+        # The coverage matrix reads helper selections from the shipped helper lists; the W4 grouped GEMM is asked for by the recorded
+        # helper starts (test_libr3d_bc_op_schemas: every helper list with libr3 swapped declares what its recordings use), so it stays.
+        recorded_by_helper_starts = {"moe_gemm_w4a8_bc", "moe_gemm_i8a8_mod4_bc", "moe_gemm_w4a8i8_mod4_bc"}
+        for row in coverage["rows"]:
+            if row["row"] in recorded_by_helper_starts:
+                continue
+            if row["graph_bands"] == 0 and row["helper_configs"] == []:
+                self.assertNotIn('"' + row["row"] + '"', tables, row["row"])
 
     def test_wide_row_keeps_upstream_stored_form(self):
         """One weight has one stored form in every band, and the engine refuses a declare that wants two. The wide row keeps upstream
