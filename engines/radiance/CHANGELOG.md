@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.6.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.2...bc-radiance-2090.6.3) (2026-12-12)
+
+
+### Fixes
+
+* **radiance:** the helper configures only the libraries its configuration names ([#2721](https://github.com/audiagentic/bigcherry/issues/2721)) ([b41de64](https://github.com/audiagentic/bigcherry/commit/b41de641c17e3a5666f1a9b9f5fd06e1f7498107))
+
 ## [2090.6.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.1...bc-radiance-2090.6.2) (2026-12-12)
 
 
