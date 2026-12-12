@@ -48,13 +48,13 @@ engine launch record before another card window is spent.
 The typed probe options now reach the engine (trace level, buffer dump lines present). Result for the DeepSeek IQ2 start, two gfx1100 ranks with the
 gfx1201 head and gfx1030 tail helpers:
 
-- Step 0 (the 5-token prefill) answers: the sampled logits are valid (top token 11111 at 23.93, then 2619 at 23.30 and 1613 at 20.96, mean -0.25).
-- Step 1 (the first decode step) and every later step: logits are NaN in all 2048 sampled columns, final_hidden is NaN in all 4096, router_logits NaN in all
-  384, pre_attn, post and comb NaN. expert_ids are valid. The values do not change between steps 1 and 2 (identical hashes).
+- The engine's own sampling line is the reliable reading: step 0 (the 5-token prefill) has valid logits (top token 11111 at 23.93, then 2619 at 23.30 and
+  1613 at 20.96, mean -0.25); step 1 (the first decode step) and step 2 have NaN logits (top tokens print -nan).
+- The buffer dump lines are not a reliable reading of the layer buffers: they are read after the pass, where the arena shares bytes between buffers whose
+  lifetimes do not overlap (the probe's own note), and they show NaN at step 0 too, whose logits were valid. The dumped hashes are identical across
+  steps. This corrects the reading above that the decode graph is non-finite from its first layer: only "prefill valid, decode logits NaN" is shown.
 
-So the prefill graph runs correctly end to end and the decode graph produces NaN from the first layer it reaches. The first layers' buffers are
-already non-finite on the decode step, so the cause is at or before the first attention or the router of the decode step, not in the lm head. The rows
-the decode step uses that the prefill step does not are the decode attention and indexer rows and the compressed-KV update; those are the candidates
-(the gfx1100 ds41 rows of the DeepSeek rows change and the libr3d-bc decode attention rows, against the host-site decode ops listed in the engine
-log). Next, with this probe: dump the first layer's attention output and the compressed-KV buffers on step 1 to name the op, then replay that op's
+So the prefill graph runs correctly end to end and the decode step's logits are NaN. The rows the decode step uses that the prefill step does not
+(decode attention and indexer rows, the compressed-KV update, the helper decode path) are the candidates.
+Next: dump the decode step's buffers in a step where they are persistent (a PERSIST buffer is never shared) or bisect by kernel list (the new gfx1100 ds41 rows removed) to name the op, then replay that op's
 rows with rad-kbench against the reference once a DeepSeek-capable fixture exists.
