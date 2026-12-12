@@ -12,7 +12,7 @@ if(NOT EXISTS "${RADIANCE_SRC}/libr4d/r4d_quant_act_fp8.hip")
 endif()
 set(r4d ${RADIANCE_SRC}/libr4d)
 set(shared ${CMAKE_CURRENT_SOURCE_DIR}/../libr4d-bc)
-set(libr2 ${CMAKE_CURRENT_SOURCE_DIR}/../libr2)   # r3_mma16.h: the gfx10.3 tile, found ahead of libr3's own
+set(tile ${CMAKE_CURRENT_SOURCE_DIR})   # r3_mma16.h: the gfx10.3 tile, this component's own
 set(compat ${CMAKE_CURRENT_SOURCE_DIR}/../../shim)   # r3_compat.h
 
 set_source_files_properties(${shared}/had_quant_act_fp8.hip PROPERTIES COMPILE_OPTIONS "-include;r3_compat.h")
@@ -20,7 +20,7 @@ rad_add_plugin(libr2d-bc kernels
   SOURCES     ${shared}/registry.cpp ${shared}/shapes.cpp
   HIP_SOURCES ${shared}/had_quant_act_fp8.hip
   GPU_TARGETS gfx1030
-  INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${shared} ${libr2} ${compat})
+  INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${shared} ${tile} ${compat})
 set_target_properties(libr2d-bc PROPERTIES
   HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
   CXX_VISIBILITY_PRESET hidden HIP_VISIBILITY_PRESET hidden
