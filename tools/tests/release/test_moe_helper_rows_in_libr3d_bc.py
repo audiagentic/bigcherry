@@ -27,11 +27,12 @@ except ImportError:  # run as a script (--refresh)
 RAD = paths.REPO_ROOT / "engines" / "radiance"
 BC = RAD / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_helper_rows.json"
-ROWS = ['gated_had_quant_fp8']
+ROWS = ["moe_gemm_w4a8", "gated_had_quant_fp8"]
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
 PINS = ("r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile")
 HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR3D_BC_SO")
+FORM_RECEIPTS = Path(__file__).parent / "fixtures" / "libr4d_moe_form_receipts.json"
 
 
 def extract():
@@ -66,7 +67,9 @@ class HelperRows(unittest.TestCase):
 
     def test_row_mutations_are_caught(self):
         text = self.path.read_text(encoding="utf-8")
-        for what, (old, new) in {"operation name": ('"gated_had_quant_fp8", "quant"', '"gated_quant_fp8", "quant"'), "constraint dtype": ('RAD_CIN("dtype", "bf16")', 'RAD_CIN("dtype", "f16")'), "operand shape": ("r4d_shape_gated_quant_fp8", "nullptr")}.items():
+        for what, (old, new) in {"operation name": ('"moe_gemm_q", "moe"', '"moe_gemm_x", "moe"'), "constraint value": ('RAD_CEQ("group", 128)', 'RAD_CEQ("group", 64)'),
+                                 "constraint dtype": ("w5nl64a8h w6nl64a8h", "w5nl64a8h"), "scratch callback": ("r4d_rad_moe_gemm_w4a8_scratch", "nullptr"),
+                                 "layout callback": ("r4d_rad_layout_moe_w4,", "r4d_rad_layout_moe_w4_mod4,"), "operand shape": ("r4d_shape_gated_quant_fp8", "nullptr")}.items():
             self.assertIn(old, text, what)
             with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
                 p = Path(td) / "m.cpp"
@@ -77,8 +80,8 @@ class HelperRows(unittest.TestCase):
     def test_flags_follow_libr4d(self):
         for n in ROWS:
             self.assertFalse(any(n.startswith(p) for p in self.fx["stateful_prefixes"]), n)
-        self.assertEqual(self.fx["chained"], [])
-        self.assertNotIn("bc_moe_helper_chain", self.path.read_text(encoding="utf-8"))
+        self.assertEqual(self.fx["chained"], ["moe_gemm_w4a8"])
+        self.assertIn("return k == &kRows[0] ? 2 : 0;", self.path.read_text(encoding="utf-8"))
 
     @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
@@ -128,7 +131,7 @@ class BuiltPlugin(unittest.TestCase):
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         index = {lib.rad_kernel_at(i)[0].name.decode(): i for i in range(lib.rad_kernel_count())}
         self.assertEqual(len(index), lib.rad_kernel_count(), "row names are unique")
-        for name, chain in (("gated_had_quant_fp8_bc", 0),):
+        for name, chain in (("moe_gemm_w4a8_bc", 2), ("gated_had_quant_fp8_bc", 0)):
             i = index[name]
             self.assertEqual((lib.rad_kernel_concurrent(i), lib.rad_kernel_chain(i), lib.rad_kernel_collective(i)), (1, chain, 0), name)
 
@@ -241,10 +244,11 @@ int main(int argc, char** argv) {
 '''
 
 # (native, fp16, ahalf, probe) -> the form libr3's rewrite selects (mode bits 4..7): 0 upstream, 1 native bf16, 2..7 native f16 (2 + 2 * probe + halves staged).
+FORMS = {(0, 1, 1, 0): 0, (1, 0, 1, 0): 1, **{(1, 1, h, probe): 2 + 2 * probe + h for probe in (0, 1, 2) for h in (0, 1)}}
 RECEIPTS = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_launch_receipts.json"
 # The int8-activation rows libr3d-bc served before this unit took libr3's rewrite: their dispatches must not have changed.
 SERVED = (("moe_gemm_w4a8i8_bc", "w4a8i8"), ("moe_gemm_w4a8i8_bc", "w4a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl64a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl32a8i8h"),
-          )
+          ("moe_gemm_w4a8i8_mod4_bc", "w4a8i8h"), ("moe_gemm_w4a8i8_mod4_bc", "w4nl64a8i8h"))
 SHAPES = ((128, 256), (512, 2048), (2048, 512), (4096, 1024))
 
 
@@ -285,6 +289,22 @@ def receipts(exe, so):
     return {"kernels": names, "cases": out}
 
 
+def form_lines():
+    return [f"moe_gemm_w4a8_bc w4nl64a8h {srt} 8 128 256 8 2 0 1" for srt in (0, 1)]
+
+
+def form_receipts(exe, so):
+    """{"setting ..." / "pins ...": the dispatches}: the helper settings' forms and the two pins' values."""
+    out = {f"setting {setting}": drive(exe, so, form_lines(), setting=setting) for setting in FORMS}
+    lines = cases((("moe_gemm_w4a8_bc", "w4nl64a8h"), ("moe_gemm_w4a8_bc", "w4a8h")))
+    for pins in PIN_VALUES:
+        out[f"pins {pins}"] = drive(exe, so, lines, setting=(1, 1, 1, 0), pins=pins)
+    return out
+
+
+PIN_VALUES = [("x", "x")] + [(f, "x") for f in range(4)] + [("x", t) for t in range(3)]
+
+
 class _Dispatch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -298,6 +318,35 @@ class _Dispatch(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.td.cleanup()
+
+
+class HelperFormsAndPins(_Dispatch):
+    """fixtures/libr4d_moe_form_receipts.json holds what libr3's rows dispatched for these settings and pins (recorded before libr3 left the tree).
+    Re-record only for a deliberate change: `... --record-forms <libr3d-bc.so>`."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.got = json.loads(json.dumps(form_receipts(cls.exe, SO)))
+        cls.want = json.loads(FORM_RECEIPTS.read_text(encoding="utf-8"))
+
+    def test_dispatches_are_as_recorded(self):
+        self.assertEqual(self.got, self.want)
+
+    def test_each_setting_changes_the_dispatched_form(self):
+        for setting, form in FORMS.items():
+            for got in self.got[f"setting {setting}"]:
+                words = got.split()
+                self.assertEqual((words[0], len(words)), ("0", 3), (setting, got))
+                self.assertEqual((int(words[2].split("|")[-1]) >> 4) & 15, form, (setting, got))
+
+    def test_each_pin_value_and_never_called(self):
+        seen = {pins: self.got[f"pins {pins}"] for pins in PIN_VALUES}
+        base = seen[("x", "x")]
+        self.assertEqual(seen[(0, "x")], base)
+        self.assertEqual(seen[("x", 0)], base)
+        for pins in ((1, "x"), (2, "x"), (3, "x"), ("x", 1), ("x", 2)):
+            self.assertNotEqual(seen[pins], base, f"{pins}: the cases do not show this pin's effect")
 
 
 class ServedInt8DispatchesUnchanged(_Dispatch):
@@ -321,6 +370,9 @@ if __name__ == "__main__":
     elif len(sys.argv) == 3 and sys.argv[1] == "--record":
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             RECEIPTS.write_text(json.dumps(receipts(build_driver(td), sys.argv[2]), indent=0) + "\n", encoding="utf-8")
+    elif len(sys.argv) == 3 and sys.argv[1] == "--record-forms":
+        with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
+            FORM_RECEIPTS.write_text(json.dumps(form_receipts(build_driver(td), sys.argv[2]), indent=0) + "\n", encoding="utf-8")
     elif len(sys.argv) == 3 and sys.argv[1] == "--refresh":
         lr.R4D = Path(sys.argv[2]) / "libr4d" / "r4d_rows.cpp"
         lr.SRC = Path(sys.argv[2])

@@ -157,6 +157,7 @@ int bc_collectives_chain(const RadKernelInfo*);
 int bc_moe_helper_row_count();
 const RadKernelInfo* bc_moe_helper_row_at(int);
 int bc_moe_helper_owns(const RadKernelInfo*);
+int bc_moe_helper_chain(const RadKernelInfo*);
 // wfmt_rows.cpp: the MXFP4 GEMM and two quantiser rows the S13 graph audit found selected (RCS29).
 int bc_wfmt_row_count();
 const RadKernelInfo* bc_wfmt_row_at(int);
@@ -243,6 +244,6 @@ extern "C" int rad_kernel_collective(int i) {
 }
 extern "C" int rad_kernel_chain(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return k == &kHcReadRow ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_decode_chain(k) || bc_attn_gqa12_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) || bc_hc_chain(k) || bc_collectives_chain(k) ? 2 : 0;
+    return k == &kHcReadRow ? 2 : bc_moe_helper_chain(k) ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_decode_chain(k) || bc_attn_gqa12_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) || bc_hc_chain(k) || bc_collectives_chain(k) ? 2 : 0;
 }
 #pragma GCC visibility pop
