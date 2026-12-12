@@ -133,6 +133,11 @@ int main(int argc, char** argv) {
         rad::Registry r;
         assert(!load(r, dir, {"libmock_a.so", "libmock_absent.so"}, "gfx1100", &why) && why.find("libmock_absent") != std::string::npos);
     }
+    {   // a library the registry pulled in through a generic marker does not stand in for a named one that is absent
+        const std::string dir = scenario("missing-generic", {"mock_a", "mock_gen"});
+        rad::Registry r;
+        assert(!load(r, dir, {"libmock_a.so", "libmock_absent.so"}, "gfx1100", &why) && why.find("libmock_absent") != std::string::npos);
+    }
     // Cleanup on a partial load: every library that opened is closed again once the registry goes (open and close balance).
     {
         std::remove(g_log.c_str());
