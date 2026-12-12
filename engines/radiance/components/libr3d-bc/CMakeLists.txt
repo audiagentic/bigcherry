@@ -186,6 +186,9 @@ endforeach()
 set(moe_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe.hip)
 # The two MoE form pins are exported for the helper (exports.map): the declarations carry default visibility into the unit's definitions.
 file(GENERATE OUTPUT ${moe_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"bc_moe_native.h\"\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_prefill(int);\nextern \"C\" __attribute__((visibility(\"default\"))) void r4d_moe_gemm_pin_down_tile(int);\n#include \"../r4d-src/r4d_moe.hip\"\n")
+set(logits_i8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/logits_i8.hip)
+# libr4d's int8 lm_head unit (RUM45), no rewrite of it, through the same shim headers as the fp8 units.
+file(GENERATE OUTPUT ${logits_i8_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_logits_gemm_i8.hip\"\n")
 set(moe_iqr_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/moe_iqr.hip)
 file(GENERATE OUTPUT ${moe_iqr_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_moe_iqr.hip\"\n")
 file(GENERATE OUTPUT ${i8a8_wrapper} CONTENT "#include \"bc_gfx11_i8.h\"\n#include \"../r4d-src/r4d_gemm_i8a8.hip\"\n")
@@ -197,7 +200,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/ds41_rows.cpp" ${ds41_ggml_layout} "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_host.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher.hip"
-              "${CMAKE_CURRENT_SOURCE_DIR}/logits_i8.hip"
+              "${logits_i8_wrapper}"
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_read.hip" "${hc_pristine_wrapper}" ${ds41_wrappers} ${collective_units} ${mxfp4_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn8_wrapper}" "${attn12_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo

@@ -1,10 +1,10 @@
 {
 "flashnext": {
 "logits_gemm_i8_bc": {
-"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=1_opd2 7388e480a688e0cf": "b3f4cfb67c53d155fc39c8aaf0111fec",
-"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=2_opd2 2529b43c59557b3b": "d81bdfa8601162e7e01e8a0baca2c53c",
-"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=4_opd2 8daa53670f86dd27": "9861ff9868c87307e32d26f5cf762ce0",
-"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=8_opd2 15c6b690b45debe4": "0d44c87cc9d475dd3e9a13ceee6a0df3"
+"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=1_opd2 7388e480a688e0cf": "f8a9a90535248fdb62c39de45ea0d20c",
+"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=2_opd2 2529b43c59557b3b": "856a0bc3778d7125ae4dcb498aa70186",
+"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=4_opd2 8daa53670f86dd27": "99d19ecbdf6fc0f6a3fc04a4f860d7e2",
+"logits_gemm_n_vocab=248320_n_embd=2560_dtype=bf16_M=8_opd2 15c6b690b45debe4": "0a9df870825c8ae841671ecdc3e2511d"
 }
 },
 "qwen27b-iq8r": {
@@ -325,10 +325,10 @@
 "gemm_nt_q_N=5120_K=6144_group=256_dtype=i8a8h_M=65_opd4 ceec8589826120da": "96dcf8d6f2ef2a7d3cd6eacd84489500"
 },
 "logits_gemm_i8_bc": {
-"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=1_opd2 f02c6da0edf5500d": "f97c5f844cdbf718e41d1296b0c4ae33",
-"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=2_opd2 fd558038aa059846": "ff39a6ca2f5706425ee82d24437a3db4",
-"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=4_opd2 6c745a2e38cbebc7": "5cbebcea4e2807925baa4374c4205cd0",
-"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=8_opd2 5ca41fbe0367b4c1": "8ca9102da4de9ca5c1b5918eb23a5bea"
+"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=1_opd2 f02c6da0edf5500d": "26ab4c052dcf507d1b71d0a54edd8fba",
+"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=2_opd2 fd558038aa059846": "b1051a74d2c309f008e87a22a1d6704a",
+"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=4_opd2 6c745a2e38cbebc7": "c52e5eb250503594cb14fc7f56e1f8c0",
+"logits_gemm_n_vocab=248320_n_embd=5120_dtype=bf16_M=8_opd2 5ca41fbe0367b4c1": "b73065d719c582517f7d94480ac89352"
 }
 },
 "qwen4-iq4r": {

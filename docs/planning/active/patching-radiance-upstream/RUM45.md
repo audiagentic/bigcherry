@@ -19,8 +19,8 @@ priority: P3
 
 ## Steps
 
-- [ ] 1. Move libr4d's `r4d_logits_gemm_i8.hip` row (gfx12 WMMA through the shim, its layout hooks, chain 2) into libr3d-bc and delete the libr3d unit.
-- [ ] 2. Own-row output compare: expect bit-equal, and drop the row's entry from the expected table.
+- [x] 1. (2026-12-13, built for gfx1100; card-free tests pass) Move libr4d's `r4d_logits_gemm_i8.hip` row (gfx12 WMMA through the shim, its layout hooks, chain 2) into libr3d-bc and delete the libr3d unit.
+- [ ] 2. Own-row output compare (one gfx1100 card; the single scripted window): expect bit-equal, and drop the row's entry from the expected table.
 - [ ] 3. Served ABBA on a configuration that selects it (any 27B q8, Flash-Next or Qwen4).
 
 ## Detailed Solution & Technical Design
@@ -53,9 +53,13 @@ Bit-equal to libr3's row (built from the restore tag once libr3 is removed), ser
 
 ## Notes
 
+2026-12-13: step 1 is in place: `logits_gemm_i8_bc` is libr4d's `r4d_logits_gemm_i8.hip` through the shim headers with libr4d's constraints, launcher and layout/relayout/unrelayout hooks, and answers chain 2 as libr4d's row does (the libr3d row answered 0); `logits_i8.hip` and the libr3d unit are gone from the component. The recorded outputs in `fixtures/libr3d_bc_own_rows_outputs.json` still hold the old row's bytes: `own_rows_output_compare.py --record` on one gfx1100 card refreshes them and shows the difference against the old record (expected: rounding at 1e-7 relative).
+
 
 
 ## Change Log
 
 - 2026-12-08T09:10:56.654806+00:00 (created-by): Created by bigcherry-2
 - 2026-12-08T09:11:47.917798+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+
+2026-12-13: card window (own-row compare, one gfx1100 card, 27B IQ8R and Flash-Next containers): only the eight logits_gemm_i8_bc cases changed bytes, every other own row is byte-identical, and the fixture is re-recorded. New row against the pre-change libr3d-bc row on the same inputs: relative L2 1.3e-8 to 9.8e-8, largest element 2.1e-7 of the peak, the accepted rounding of 2026-12-08. Against libref both containers pass (worst rel_l2 1.805e-3 and 1.707e-3).
