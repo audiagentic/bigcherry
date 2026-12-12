@@ -11,11 +11,12 @@ explicit diagnostic helper budgets of the 2090.3.1 diagnostic canary (docs/evide
 | engine up, `/health` | not reached | reached |
 | first request (5-token prompt, one token generated, 0.47 s) | not reached | token generated, request ends `finish=error` |
 
-What failed: the start canary asks for a token's logprobs and the engine answers HTTP 500, "the logprobs of a token it generated could not be
-computed (called in the wrong phase)". The gfx1100 rows added by the DeepSeek rows change (libr3d-bc ds41 groups) are therefore present and ran the
-first prefill and decode step on the ranks; no op is reported missing. The failure is an engine-side logprobs phase error on the DeepSeek
-architecture, not a kernel-row refusal.
+What failed: the start canary sends a plain completion (no logprobs). The engine generated one token in 0.47 s and the request ended `finish=error`;
+the scheduler reports "the logprobs of a token it generated could not be computed (called in the wrong phase)" when the sampled token of the step
+is negative, that is when sampling over the step's logits found no valid token. Read this as invalid logits from the first decode step (a NaN or a
+failed sample), not as a logprobs feature. The helper measuring passes and the engine start show no missing-op refusal, so the 17 ops are served; whether
+the invalid token comes from the new gfx1100 rows, the tail helper's IQ2 rows (libr2) or another path is not yet known, and 2090.3.1 never reached a
+token, so there is no control run.
 
-Not shown: correctness of the generated token against a reference (rad-kbench cannot record a DeepSeek fixture from this container: its declare
-refuses the MXFP4 experts). Next: find why the DeepSeek decode step reports the logprobs phase wrong (owner: RUM22 serving), then repeat the canary
-with a plain completion and compare its text.
+Next (card window, short): the same start with RADIANCE_DUMP_BUF on the logits and first-layer outputs at -vv to find the first non-finite buffer, then
+the same run with the new gfx1100 ds41 rows removed from the kernel list (libr3d-bc replaced by a build without them) as the control.
