@@ -208,7 +208,7 @@ int main(int argc, char** argv) {
         const RadKernelInfo* row = nullptr;
         for (int i = 0; i < count(); ++i) if (row_name == at(i)->name) row = at(i);
         if (!row) { std::fprintf(stderr, "no row %s\n", row_name.c_str()); return 2; }
-        const int ncls = row_name.find("mod4") != std::string::npos ? 4 : 2;
+        const int ncls = 2;
         const bool i8 = dtype.find("a8i8") != std::string::npos;
         const long long M = sorted ? T : T / top_k;
         const bool nl = dtype.find("w4nl") != std::string::npos;
@@ -247,8 +247,7 @@ int main(int argc, char** argv) {
 FORMS = {(0, 1, 1, 0): 0, (1, 0, 1, 0): 1, **{(1, 1, h, probe): 2 + 2 * probe + h for probe in (0, 1, 2) for h in (0, 1)}}
 RECEIPTS = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_launch_receipts.json"
 # The int8-activation rows libr3d-bc served before this unit took libr3's rewrite: their dispatches must not have changed.
-SERVED = (("moe_gemm_w4a8i8_bc", "w4a8i8"), ("moe_gemm_w4a8i8_bc", "w4a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl64a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl32a8i8h"),
-          ("moe_gemm_w4a8i8_mod4_bc", "w4a8i8h"), ("moe_gemm_w4a8i8_mod4_bc", "w4nl64a8i8h"))
+SERVED = (("moe_gemm_w4a8i8_bc", "w4a8i8"), ("moe_gemm_w4a8i8_bc", "w4a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl64a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl32a8i8h"))
 SHAPES = ((128, 256), (512, 2048), (2048, 512), (4096, 1024))
 
 

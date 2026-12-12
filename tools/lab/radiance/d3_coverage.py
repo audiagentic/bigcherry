@@ -33,7 +33,7 @@ def matrix(bc_so, r3d_so):
                 uncovered[band["op"]].add(config)
     for config, names in helpers.items():
         for name, row in rows.items():
-            if row["op"] in names or name in names:
+            if row["op"] in names or name in names or (name.endswith("_bc") and name[:-3] in names):
                 row["helper_configs"].append(config)
     out = []
     for name, row in sorted(rows.items(), key=lambda kv: (kv[1]["op"], kv[0])):
