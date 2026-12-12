@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.7.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.0...bc-radiance-2090.7.1) (2026-12-12)
+
+
+### Fixes
+
+* **radiance:** the helper matches each named kernel library to a loaded one instead of counting them ([#2740](https://github.com/audiagentic/bigcherry/issues/2740)) ([23f95ed](https://github.com/audiagentic/bigcherry/commit/23f95ed11c301f9c9c919f93a238383c0958fe51))
+
 ## [2090.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.4...bc-radiance-2090.7.0) (2026-12-12)
 
 
