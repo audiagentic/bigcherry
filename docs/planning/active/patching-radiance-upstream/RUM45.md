@@ -19,8 +19,8 @@ priority: P3
 
 ## Steps
 
-- [ ] 1. Move libr4d's `r4d_logits_gemm_i8.hip` row (gfx12 WMMA through the shim, its layout hooks, chain 2) into libr3d-bc and delete the libr3d unit.
-- [ ] 2. Own-row output compare: expect bit-equal, and drop the row's entry from the expected table.
+- [x] 1. (2026-12-13, built for gfx1100; card-free tests pass) Move libr4d's `r4d_logits_gemm_i8.hip` row (gfx12 WMMA through the shim, its layout hooks, chain 2) into libr3d-bc and delete the libr3d unit.
+- [ ] 2. Own-row output compare (one gfx1100 card; the single scripted window): expect bit-equal, and drop the row's entry from the expected table.
 - [ ] 3. Served ABBA on a configuration that selects it (any 27B q8, Flash-Next or Qwen4).
 
 ## Detailed Solution & Technical Design
@@ -52,6 +52,8 @@ priority: P3
 Bit-equal to libr3's row (built from the restore tag once libr3 is removed), served text unchanged, decode ms/step not worse.
 
 ## Notes
+
+2026-12-13: step 1 is in place: `logits_gemm_i8_bc` is libr4d's `r4d_logits_gemm_i8.hip` through the shim headers with libr4d's constraints, launcher and layout/relayout/unrelayout hooks, and answers chain 2 as libr4d's row does (the libr3d row answered 0); `logits_i8.hip` and the libr3d unit are gone from the component. The recorded outputs in `fixtures/libr3d_bc_own_rows_outputs.json` still hold the old row's bytes: `own_rows_output_compare.py --record` on one gfx1100 card refreshes them and shows the difference against the old record (expected: rounding at 1e-7 relative).
 
 
 

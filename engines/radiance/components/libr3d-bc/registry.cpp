@@ -70,19 +70,20 @@ constexpr RadKernelInfo hc_row(const char* name, const char* op, RadLaunchFn lau
 }
 const RadKernelInfo kHcReadRow = hc_row("hc_read_e4m3_bc", "hc_read", r4d_rad_hc_read, r4d_shape_hc_read);
 
-// The lm_head projection over an int8 head, upstream's libr3d row: r3d_logits_gemm_i8.hip compiled unchanged (logits_i8.hip) with its own
-// stored-form hooks, listed ahead of libr3 so the head is served from here (RCS29 S08; the libr4d form libr3 built is retired).
+// The lm_head projection over an int8 head: libr4d's row (r4d_logits_gemm_i8.hip through the gfx11 shim headers, logits_i8.hip), with libr4d's own
+// constraints, launcher and stored-form hooks (RUM45; the libr3d row it replaces differed from libr4d's at float rounding, 1e-7 relative). Listed ahead
+// of the generic build so the head is served from here (RCS29 S08).
 const RadConstraint kLogitsI8Constraints[] = { RAD_CDIV("n_embd", 128), RAD_CIN("dtype", "bf16") };
 const RadKernelInfo kLogitsI8Row = {
     "logits_gemm_i8_bc", "logits_gemm", "vocab",
-    "the lm_head projection over an int8 head: C[M, n_vocab] f32 = x[M, n_embd] @ dequant(W)^T, i8 codes and each row's own bf16 scale per 128 columns in the row's tail",
-    "any M, n_embd a multiple of 128 (the group the scales are taken over); the stored row is padded to 16 bytes so the uint4 load stays aligned",
-    "bf16 x, i8 head with a bf16 scale per row per 128 columns stored in the row's tail, F32 LOGITS OUT, fp32 accumulate; upstream libr3d's row and stored form",
+    "the lm_head over an int8 head: each stored row holds its i8 codes and its own scales in its tail; a scalar matvec at M <= 2, a WMMA tile above",
+    "any M, n_embd a multiple of 128",
+    "bf16 x, i8 head with a bf16 scale per ROW per 128 columns stored in the row's tail, F32 LOGITS OUT, fp32 accumulate",
     RAD_DOMAIN_DEVICE, R3D_PRIO_ONLY,
     kLogitsI8Constraints, (int)(sizeof(kLogitsI8Constraints) / sizeof(kLogitsI8Constraints[0])),
     nullptr, 0, nullptr,
-    nullptr, nullptr, r3d_rad_logits_gemm_i8, nullptr, r3d_layout_i8_logits, r3d_relayout_i8_logits,
-    nullptr, nullptr, nullptr, 0,
+    nullptr, nullptr, r4d_rad_logits_gemm_i8, nullptr, r4d_rad_layout_i8_logits, r4d_rad_relayout_i8_logits,
+    nullptr, r4d_rad_unrelayout_i8_logits, nullptr, 0,
 };
 
 }  // namespace
@@ -231,8 +232,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i
 // operands and its scratch): the logits head and the moved rows. The own IQ8R halo tile and hc_read answer 0 as before, since they are served in
 // production already and a change needs its own measurement (S13 checklist: compare every row's concurrent and chain answer with the libr3 row it
 // replaces). Chain: only the rows whose libr4d launch emits chained kernel forms (i8a8_rows.cpp, hc_read_e4m3_bc: Qwen4 decode
-// 253.0 -> 263.8 tok/s with chain 2, text identical, docs/evidence/2026-12-08-rcs29-hc-read-chain); upstream's logits head has none, so it answers 0
-// where libr3's libr4d row answered 2. Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py
+// 253.0 -> 263.8 tok/s with chain 2, text identical, docs/evidence/2026-12-08-rcs29-hc-read-chain); the int8 logits head (libr4d's row, whose launch emits the chained forms) answers 2 as libr4d's row does. Which shipped configurations reach a row is not written in comments: tools/tests/release/test_libr3d_bc_own_rows.py
 // derives it from the served graphs.
 extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
@@ -244,6 +244,6 @@ extern "C" int rad_kernel_collective(int i) {
 }
 extern "C" int rad_kernel_chain(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return k == &kHcReadRow ? 2 : bc_moe_helper_chain(k) ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_decode_chain(k) || bc_attn_gqa12_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) || bc_hc_chain(k) || bc_collectives_chain(k) ? 2 : 0;
+    return k == &kHcReadRow || k == &kLogitsI8Row ? 2 : bc_moe_helper_chain(k) ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_gqa8_chain(k) || bc_attn_decode_chain(k) || bc_attn_gqa12_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) || bc_hc_chain(k) || bc_collectives_chain(k) ? 2 : 0;
 }
 #pragma GCC visibility pop

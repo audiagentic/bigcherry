@@ -51,6 +51,8 @@ The 11-prompt repro passes 25 prompts on the fixed build; the 27B production lay
 
 ## Notes
 
+2026-12-13: the code fix and its card-free test are merged (#2621). Left: the 44K-token and 27B-layout repro runs on a build carrying it, which need a card window.
+
 
 
 ## Change Log

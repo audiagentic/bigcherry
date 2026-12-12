@@ -54,7 +54,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["outputs"], ["kernels/libr3d-bc.so"])
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
-                         ["libr3d/r3d_logits_gemm_i8.hip", "libr3d/r3dh_gemm_i8a8.hip", "libhalo/halo_fp8_layout.cpp",
+                         ["libr4d/r4d_logits_gemm_i8.hip", "libr3d/r3dh_gemm_i8a8.hip", "libhalo/halo_fp8_layout.cpp",
                           "libr3d/r3d_shapes.cpp",
                           "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp",
                           "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",

@@ -18,9 +18,8 @@ class HcReadChain(unittest.TestCase):
     def test_registry_answers_two_for_the_hc_read_row_only_by_identity(self):
         reg = (BC / "registry.cpp").read_text(encoding="utf-8")
         chain = reg.split("rad_kernel_chain")[1]
-        self.assertIn("k == &kHcReadRow ? 2", chain)
+        self.assertIn("k == &kHcReadRow || k == &kLogitsI8Row ? 2", chain)   # libr4d's logits_gemm_i8 is a chain row (RUM45)
         self.assertNotIn("kHadRow", chain)
-        self.assertNotIn("kLogitsI8Row", chain)
 
     @_skip_unless(SO, "no built plugin: set BC_LIBR3D_BC_SO to the built libr3d-bc.so")
     def test_built_plugin_chains_hc_read_and_no_other_hand_registered_row(self):
@@ -32,7 +31,8 @@ class HcReadChain(unittest.TestCase):
         lib.rad_kernel_chain.argtypes = [ctypes.c_int]
         by = {lib.rad_kernel_at(i)[0].name.decode(): lib.rad_kernel_chain(i) for i in range(lib.rad_kernel_count())}
         self.assertEqual(by["hc_read_e4m3_bc"], 2)
-        for n in ("had_quant_act_fp8_bc", "logits_gemm_i8_bc", "gemm_nt_q_iq8r_halo_tiled_bc"):
+        self.assertEqual(by["logits_gemm_i8_bc"], 2)
+        for n in ("had_quant_act_fp8_bc", "gemm_nt_q_iq8r_halo_tiled_bc"):
             self.assertEqual(by[n], 0, n)
 
 
