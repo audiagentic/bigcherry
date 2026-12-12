@@ -42,3 +42,19 @@ replay of the ds41 rows against the reference once a DeepSeek-capable fixture re
 With `x-bigcherry.diagnostics.probe-buffers` and `log-level: trace` in the config (the typed options of #2714), the canary reached the same first-token failure
 and the engine log still carries no buffer lines. Whether the options reach the engine child is not shown by the logs; to be checked from the owner's
 engine launch record before another card window is spent.
+
+## Fifth run, probe prints (2090.6.4)
+
+The typed probe options now reach the engine (trace level, buffer dump lines present). Result for the DeepSeek IQ2 start, two gfx1100 ranks with the
+gfx1201 head and gfx1030 tail helpers:
+
+- Step 0 (the 5-token prefill) answers: the sampled logits are valid (top token 11111 at 23.93, then 2619 at 23.30 and 1613 at 20.96, mean -0.25).
+- Step 1 (the first decode step) and every later step: logits are NaN in all 2048 sampled columns, final_hidden is NaN in all 4096, router_logits NaN in all
+  384, pre_attn, post and comb NaN. expert_ids are valid. The values do not change between steps 1 and 2 (identical hashes).
+
+So the prefill graph runs correctly end to end and the decode graph produces NaN from the first layer it reaches. The first layers' buffers are
+already non-finite on the decode step, so the cause is at or before the first attention or the router of the decode step, not in the lm head. The rows
+the decode step uses that the prefill step does not are the decode attention and indexer rows and the compressed-KV update; those are the candidates
+(the gfx1100 ds41 rows of the DeepSeek rows change and the libr3d-bc decode attention rows, against the host-site decode ops listed in the engine
+log). Next, with this probe: dump the first layer's attention output and the compressed-KV buffers on step 1 to name the op, then replay that op's
+rows with rad-kbench against the reference once a DeepSeek-capable fixture exists.
