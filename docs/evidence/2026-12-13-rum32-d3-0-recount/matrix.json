@@ -1,0 +1,1672 @@
+{
+ "bc_rows": 123,
+ "libr3d_rows": 245,
+ "rows": [
+  {
+   "bands_libr3d_also_covers": 13,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 13,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_gather",
+   "row": "ar_gather_2rank_host"
+  },
+  {
+   "bands_libr3d_also_covers": 40,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 40,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_gather",
+   "row": "ar_gather_3rank_host"
+  },
+  {
+   "bands_libr3d_also_covers": 23,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 23,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_reduce",
+   "row": "ar_oneshot_2rank_exact_host"
+  },
+  {
+   "bands_libr3d_also_covers": 7,
+   "configs": [
+    "qwen27b-2xtx"
+   ],
+   "graph_bands": 7,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_reduce",
+   "row": "ar_oneshot_2rank_wht6_host"
+  },
+  {
+   "bands_libr3d_also_covers": 7,
+   "configs": [
+    "qwen27b-2xtx"
+   ],
+   "graph_bands": 7,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_reduce",
+   "row": "ar_oneshot_2rank_wht6_lane_host"
+  },
+  {
+   "bands_libr3d_also_covers": 110,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 110,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_reduce",
+   "row": "ar_oneshot_3rank_exact_host"
+  },
+  {
+   "bands_libr3d_also_covers": 30,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 30,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_reduce",
+   "row": "ar_twoshot_3rank_exact_host"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "all_reduce",
+   "row": "ar_twoshot_8rank_exact_host"
+  },
+  {
+   "bands_libr3d_also_covers": 3,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 3,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "ar_gather_hc_write",
+   "row": "ar_gather_hc_write_host"
+  },
+  {
+   "bands_libr3d_also_covers": 3,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 3,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "ar_hc_write",
+   "row": "ar_hc_write_host"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "qwen27b-2xtx"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "ar_rmsnorm_had_quant_i8g",
+   "row": "ar_rmsnorm_had_quant_iq8r_host"
+  },
+  {
+   "bands_libr3d_also_covers": 14,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 14,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_dense",
+   "row": "attn_vit_h72_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 1,
+   "configs": [
+    "qwen27b-tp3-long-q8-bf16"
+   ],
+   "graph_bands": 1,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h128_gqa4_bf16kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 10,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 10,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h128_gqa4_fp8kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 1,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h128_gqa8w_i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h256_gqa12_fp8kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 32,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h256_gqa6_b16i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 4,
+   "configs": [
+    "qwen27b-tp3-long-q8-bf16"
+   ],
+   "graph_bands": 4,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h256_gqa6_bf16kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8-fp8"
+   ],
+   "graph_bands": 8,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h256_gqa6_fp8kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_decode_h256_gqa8_bs4_i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 16,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa12_fp8kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 64,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa6_b16i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 8,
+   "configs": [
+    "qwen27b-tp3-long-q8-bf16"
+   ],
+   "graph_bands": 8,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa6_bf16kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8-fp8"
+   ],
+   "graph_bands": 16,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa6_fp8_pv8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8-fp8"
+   ],
+   "graph_bands": 16,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa6_fp8_qk8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8-fp8"
+   ],
+   "graph_bands": 16,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa6_fp8_qk8pv8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8-fp8"
+   ],
+   "graph_bands": 16,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa6_fp8kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 8,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 8,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged",
+   "row": "attn_prefill_h256_gqa8_bs4_i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 1,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 1,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "attn_paged_gate_had_quant",
+   "row": "attn_decode_ghq_h256_gqa8_bs4_i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "attn_paged_gate_quant",
+   "row": "attn_decode_gq_h256_gqa12_fp8kv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "attn_sparse_sink",
+   "row": "ds41_attn_sparse_sink_d512_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "ds41_pack3x3",
+   "row": "ds41_pack3x3_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "ds41_rope_rows",
+   "row": "ds41_rope_rows_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "ds41_span_rows",
+   "row": "ds41_span_rows_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "ds41_vit_rope2d",
+   "row": "ds41_vit_rope2d_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "embed_lookup_ggml",
+   "row": "embed_lookup_ggml_qk256_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "embed_lookup_ggml",
+   "row": "embed_lookup_ggml_qk32_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "embed_lookup_planes",
+   "row": "embed_lookup_planes_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "entry_store",
+   "row": "entry_store_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 6,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 6,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gate_had_quant_i8g",
+   "row": "gate_had_quant_i8g_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 6,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 6,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gate_had_quant_i8g",
+   "row": "gate_had_quant_iq8r_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "gate_quant_fp8",
+   "row": "gate_quant_fp8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [
+    "flashnext-2xtx",
+    "flashnext-4gpu"
+   ],
+   "libr3d_has_op": true,
+   "op": "gated_had_quant_fp8",
+   "row": "gated_had_quant_fp8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 19,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 19,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gated_had_quant_i8g",
+   "row": "gated_had_quant_i8g_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 6,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 6,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gated_had_quant_i8g",
+   "row": "gated_had_quant_iq8r_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gated_quant_fp8",
+   "row": "gated_quant_fp8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 14,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 14,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gdn_chunk_scan",
+   "row": "gdn_chunk_scan_k128_v128_c64_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gdn_conv_recurrent_update",
+   "row": "gdn_conv_recurrent_update_k128_v128_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 12,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 12,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gdn_conv_recurrent_update_had",
+   "row": "gdn_conv_recurrent_update_had_k128_v128_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 14,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 14,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gdn_kkt_solve",
+   "row": "gdn_kkt_solve_k128_c64_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 14,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 14,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gdn_recurrent_update",
+   "row": "gdn_recurrent_update_k128_v128_bf16_fp32state_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 51,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 51,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt",
+   "row": "gemm_bf16_nt_m16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 127,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 127,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt",
+   "row": "gemm_bf16_nt_m64_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 10,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 10,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt",
+   "row": "gemm_bf16_nt_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 98,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 98,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_bias",
+   "row": "gemm_bf16_nt_bias_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "gemm_nt_ggml",
+   "row": "gemm_nt_ggml_qk256_gemv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "gemm_nt_ggml",
+   "row": "gemm_nt_ggml_qk256_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "gemm_nt_ggml",
+   "row": "gemm_nt_ggml_qk32_gemv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "gemm_nt_ggml",
+   "row": "gemm_nt_ggml_qk32_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 104,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-tp3-long-q6",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 104,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_i8a8_nt_m16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 60,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 60,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_i8a8_row_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 129,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-tp3-long-q6",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 129,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_i8a8_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 164,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 164,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_iq8r_nt_m16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 205,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 205,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_iq8r_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 24,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6"
+   ],
+   "graph_bands": 24,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_mxfp4a8_decode_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 12,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6"
+   ],
+   "graph_bands": 12,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_mxfp4a8_gemv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 44,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6"
+   ],
+   "graph_bands": 44,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_mxfp4a8_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 41,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 41,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_nt_q_iq8r_halo_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 41,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 41,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "gemm_nt_q",
+   "row": "gemm_w2a8_nt_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [
+    "flashnext-2xtx",
+    "flashnext-4gpu"
+   ],
+   "libr3d_has_op": true,
+   "op": "had_quant_act_fp8",
+   "row": "had_quant_act_fp8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 54,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 54,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "had_quant_act_i8g",
+   "row": "had_quant_act_i8g_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 6,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 6,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "had_quant_act_i8g",
+   "row": "had_quant_act_iq8r_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 3,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 3,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "hc_enter",
+   "row": "hc_enter_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 6,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 6,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "hc_read",
+   "row": "hc_read_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 1,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 1,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "hc_read",
+   "row": "hc_read_e4m3_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "hc_read",
+   "row": "hc_read_e4m3_general_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 3,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 3,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "hc_write",
+   "row": "hc_write_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 1,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 1,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "hc_write_read",
+   "row": "hc_write_read_e4m3_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "index_candidates",
+   "row": "ds41_index_candidates_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "index_score",
+   "row": "ds41_index_score_d128_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "index_topk",
+   "row": "ds41_index_topk_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 24,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "kv_store",
+   "row": "kv_store_fp8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 8,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "kv_store",
+   "row": "kv_store_page16_b16i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 19,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 19,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "logits_gemm",
+   "row": "logits_gemm_i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "logits_gemm_ggml",
+   "row": "logits_gemm_ggml_qk256_gemv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "logits_gemm_ggml",
+   "row": "logits_gemm_ggml_qk256_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "logits_gemm_ggml",
+   "row": "logits_gemm_ggml_qk32_gemv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "logits_gemm_ggml",
+   "row": "logits_gemm_ggml_qk32_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "mhc_collapse",
+   "row": "mhc_collapse_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "mhc_collapse_rmsnorm",
+   "row": "mhc_collapse_rmsnorm_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "mhc_mix",
+   "row": "mhc_mix_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "mhc_post_collapse_rmsnorm",
+   "row": "mhc_post_collapse_rmsnorm_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 3,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 3,
+   "helper_configs": [
+    "flashnext-2xtx",
+    "flashnext-4gpu"
+   ],
+   "libr3d_has_op": true,
+   "op": "moe_gather",
+   "row": "moe_gather_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 8,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 8,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "moe_gemm",
+   "row": "moe_gemm_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "moe_gemm_ggml",
+   "row": "moe_gemm_ggml_qk256_gemv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "moe_gemm_ggml",
+   "row": "moe_gemm_ggml_qk256_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "moe_gemm_ggml",
+   "row": "moe_gemm_ggml_qk32_gemv_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "moe_gemm_ggml",
+   "row": "moe_gemm_ggml_qk32_tiled_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "moe_gemm_q",
+   "row": "moe_gemm_i8a8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "moe_gemm_q",
+   "row": "moe_gemm_iqr_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [
+    "flashnext-2xtx",
+    "flashnext-4gpu"
+   ],
+   "libr3d_has_op": true,
+   "op": "moe_gemm_q",
+   "row": "moe_gemm_w4a8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 12,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 12,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "moe_gemm_q",
+   "row": "moe_gemm_w4a8i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 11,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 11,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "moe_scatter",
+   "row": "moe_scatter_i32_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "mtp_enter",
+   "row": "mtp_enter_e4m3_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 34,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 34,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "prefetch",
+   "row": "prefetch_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-q6bc",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 8,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "qk_norm_rope_gate_kv_store",
+   "row": "qk_norm_rope_gate_kv_store_page16_b16i8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 3,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 3,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "qsa_score",
+   "row": "qsa_score_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 10,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6"
+   ],
+   "graph_bands": 10,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "quant_act_fp8",
+   "row": "quant_act_fp8_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 2,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700"
+   ],
+   "graph_bands": 2,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "quant_act_i8g",
+   "row": "quant_act_i8g_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "quant_roundtrip",
+   "row": "quant_roundtrip_fp4_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "quant_roundtrip",
+   "row": "quant_roundtrip_fp8_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 5,
+   "configs": [
+    "qwen27b-tp3-long-q4bc",
+    "qwen27b-tp3-long-q6",
+    "qwen27b-tp3-long-q6bc",
+    "qwen27b-tp3-long-q6bc-fp8",
+    "qwen27b-tp3-q6bc"
+   ],
+   "graph_bands": 5,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "rmsnorm_had_quant_i8g",
+   "row": "rmsnorm_had_quant_i8g_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 6,
+   "configs": [
+    "qwen27b-2xtx",
+    "qwen27b-tp3-long-q8",
+    "qwen27b-tp3-long-q8-bf16",
+    "qwen27b-tp3-long-q8-fp8",
+    "qwen27b-tp3-q8",
+    "qwen27b-tp3-q8-capacity"
+   ],
+   "graph_bands": 6,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "rmsnorm_had_quant_i8g",
+   "row": "rmsnorm_had_quant_iq8r_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "rmsnorm_rope_roundtrip",
+   "row": "rmsnorm_rope_roundtrip_fp4_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "rmsnorm_rope_roundtrip",
+   "row": "rmsnorm_rope_roundtrip_fp8_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "rope_rows_roundtrip",
+   "row": "rope_rows_roundtrip_fp4_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "rope_rows_roundtrip",
+   "row": "rope_rows_roundtrip_fp8_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 11,
+   "configs": [
+    "flashnext-tp2xtx",
+    "flashnext-tp2xtx-r9700",
+    "qwen4-tp2-xtx-iq4r"
+   ],
+   "graph_bands": 11,
+   "helper_configs": [],
+   "libr3d_has_op": true,
+   "op": "router_gemm_topk_scatter",
+   "row": "router_gemm_topk_scatter_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "router_scored_topk",
+   "row": "router_scored_topk_f32_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "router_scored_topk_vl",
+   "row": "router_scored_topk_vl_f32_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "softmax_pool",
+   "row": "softmax_pool_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "stream_gate_add",
+   "row": "stream_gate_add_bf16_bc"
+  },
+  {
+   "bands_libr3d_also_covers": 0,
+   "configs": [],
+   "graph_bands": 0,
+   "helper_configs": [],
+   "libr3d_has_op": false,
+   "op": "token_map",
+   "row": "token_map_i32_bc"
+  }
+ ],
+ "uncovered_by_libr3d": {
+  "attn_paged": [
+   "flashnext-tp2xtx",
+   "flashnext-tp2xtx-r9700",
+   "qwen27b-2xtx",
+   "qwen27b-tp3-long-q4bc",
+   "qwen27b-tp3-long-q6",
+   "qwen27b-tp3-long-q6bc",
+   "qwen27b-tp3-long-q6bc-fp8",
+   "qwen27b-tp3-long-q8",
+   "qwen27b-tp3-long-q8-fp8",
+   "qwen27b-tp3-q6bc",
+   "qwen27b-tp3-q8",
+   "qwen27b-tp3-q8-capacity",
+   "qwen4-tp2-xtx-iq4r"
+  ],
+  "attn_paged_gate_quant": [
+   "flashnext-tp2xtx",
+   "flashnext-tp2xtx-r9700"
+  ],
+  "gate_quant_fp8": [
+   "flashnext-tp2xtx",
+   "flashnext-tp2xtx-r9700"
+  ],
+  "had_quant_act_fp8": [
+   "flashnext-tp2xtx",
+   "flashnext-tp2xtx-r9700"
+  ],
+  "kv_store": [
+   "flashnext-tp2xtx",
+   "flashnext-tp2xtx-r9700",
+   "qwen27b-2xtx",
+   "qwen27b-tp3-long-q4bc",
+   "qwen27b-tp3-long-q6",
+   "qwen27b-tp3-long-q6bc",
+   "qwen27b-tp3-long-q6bc-fp8",
+   "qwen27b-tp3-long-q8",
+   "qwen27b-tp3-long-q8-fp8",
+   "qwen27b-tp3-q6bc",
+   "qwen27b-tp3-q8",
+   "qwen27b-tp3-q8-capacity"
+  ],
+  "qk_norm_rope_gate_kv_store": [
+   "qwen27b-2xtx",
+   "qwen27b-tp3-long-q4bc",
+   "qwen27b-tp3-long-q6",
+   "qwen27b-tp3-long-q6bc",
+   "qwen27b-tp3-long-q8",
+   "qwen27b-tp3-q6bc",
+   "qwen27b-tp3-q8",
+   "qwen27b-tp3-q8-capacity"
+  ]
+ }
+}
