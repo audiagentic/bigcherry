@@ -1,0 +1,2 @@
+pairs 1; libr2d-bc only 0; libr2 only 0; cases differing in output or verdict 0; slower than x1.10 0
+  moe_gemm_q moe_gemm_i8a8: 1 cases, libr2d-bc/libr2 time ratio median 0.976, worst 0.976

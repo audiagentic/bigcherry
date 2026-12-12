@@ -147,6 +147,8 @@ D3-2b slice 1: remove the 39 still-registered rows from the D3-0 matrix with gra
 
 D3-0 recount (2026-12-13, docs/evidence/2026-12-13-rum32-d3-0-recount, card-free): libr3d-bc now registers 123 rows; needed 16, redundant 65 (unchanged), unreached 40, helper-only 2. 49 rows left since 2026-12-11; 38 DeepSeek rows arrived and read as unreached only because shipped_graph_selections.json has no DeepSeek config. The D3-2 list is still the 65 redundant rows, each needing kbench equality and a no-regression timing on a card before deletion; recording a DeepSeek graph selection comes first.
 
+D2-3 slice b first card comparison (2026-12-13, docs/evidence/2026-12-13-rum46-had-quant-and-libr2d-bc-window): one of the six rows has a case: moe_gemm_i8a8 identical output and verdict against libr2, time ratio 0.976. moe_gemm_w4a8, moe_gemm_fp8a8, moe_gemm_w4a8_rows_bc and the mod4 forms still need fixtures with those dtypes (the shipped fixtures hold no moe_gemm_q case; the Flash-Next IQ4R-MoE container's recording exceeded 1500 s). libr2 is not deletable until they are covered.
+
 ## Change Log
 
 - 2026-12-06T01:03:40.794258+00:00 (created-by): Created by agent

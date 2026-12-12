@@ -24,7 +24,7 @@ Follow-up to RCS29, not a blocker for the libr3 removal (team lead, 2026-12-08).
 
 - [x] 1. Decide where the hardware check is mandatory (pin bump landing, helper qualification) and make that path fail without it.
 - [x] 2. Add a numeric check against libref for the moved quantiser and transform rows, starting with `had_quant_act_fp8`.
-- [ ] 3. Show it fails on a plugin with a deliberately wrong scale.
+- [x] 3. Show it fails on a plugin with a deliberately wrong scale.
 
 ## Detailed Solution & Technical Design
 
@@ -65,3 +65,5 @@ A pin bump cannot qualify the libr3d-bc rows without the check having run, and a
 2026-12-13: steps 1 and 2 landed card-free. pin-bump runs an engine's [[hardware-check]] scripts after the CPU smoke whether or not --accept is given (run_phase_hardware_checks; status in the run state), and radiance declares a second check, libr3d-bc-had-quant-fp8 (tools/tests/release/had_quant_fp8_numeric.py: codes and scales against libref, bit for bit, over zero, outlier, tiny, tie and alternating-sign groups; --plugin/--row retargets it to libr4d-bc and libr2d-bc). Step 3 (the card run passing on the real plugin and --mutate-scale caught) waits for a window.
 
 2026-12-13 (later): the first card window found libref has no had_quant_act_fp8 row (its had_quant oracles are the int8 forms), so the numeric check holds the row to an independent host oracle in the check itself (float32 Walsh-Hadamard, amax/448 scale, round-to-nearest-even E4M3), unit-tested card-free. Step 3 still needs its card run.
+
+2026-12-13 (card window): step 3 done. had_quant_act_fp8 passes the host-oracle check on libr3d-bc (gfx1100), libr4d-bc (gfx1201) and libr2d-bc (gfx1030), and the wrong-scale mutant (x1.01) is caught: docs/evidence/2026-12-13-rum46-had-quant-and-libr2d-bc-window. What remains of this item is the pin-bump landing check running once on a real bump.
