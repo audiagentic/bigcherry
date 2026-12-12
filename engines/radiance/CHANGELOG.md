@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.6.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.3...bc-radiance-2090.6.4) (2026-12-12)
+
+
+### Fixes
+
+* **radiance:** the typed engine env bindings are in the engine's environment at exec (RADIANCE_LOG is read before the engine applies its admission) ([#2724](https://github.com/audiagentic/bigcherry/issues/2724)) ([0714346](https://github.com/audiagentic/bigcherry/commit/0714346f75fb7ffc28d9174467e23eec99da292c))
+
 ## [2090.6.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.2...bc-radiance-2090.6.3) (2026-12-12)
 
 
