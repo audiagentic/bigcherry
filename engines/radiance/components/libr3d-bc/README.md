@@ -13,7 +13,7 @@ is compiled unchanged, except libr4d's int8 GEMM unit (below), which is built fr
 `n % 128 == 0`) is libr4d's entry from `r4d_quant_act_fp8.hip`, as in libr3: its scales leave the sqrt(128) of the unnormalised transform to the
 stored weight scale. An earlier own launcher over libr3d's kernel divided it out a second time (docs/evidence/2026-12-08-rcs29-had-quant-fp8-scale).
 
-Also registered (RCS29): `hc_read_e4m3_bc`, `logits_gemm_i8_bc` (upstream's int8 head row), and eight
+Also registered (RCS29): `hc_read_e4m3_bc`, `logits_gemm_i8_bc` (upstream's int8 head row), and five
 `gemm_i8a8_*_bc` / `gemm_iq8r_*_bc` rows over libr4d's `r4d_gemm_i8a8` unit with libr4d's own layout hooks
 (`i8a8_rows.cpp`, `i8a8.hip` generated in the build). That unit is built from a copy of libr4d made by
 `engines/radiance/rewrite/r3_rewrite.py` with the block rules in `native/` (12 statement-level blocks in the unit, 2 in the
@@ -21,22 +21,18 @@ prefill header it includes) through the standalone shim `bc_gfx11_compat.h` + `b
 byte-identical to libr3's. The same rules still sit in libr3, which keeps serving the shipped configs until the cutover;
 `test_i8a8_unit_in_libr3d_bc.py` keeps the two copies equal.
 
-`gemm_fp8a8_nt_m16_bc` / `gemm_fp8a8_tiled_bc` serve libr4d's `r4d_gemm_fp8a8` unit (`fp8a8_rows.cpp`, `fp8a8.hip` generated in the build)
-with libr4d's text unchanged: no rewrite block, only the shim (`bc_gfx11_fp8.h` widens E4M3 codes to bf16 for the bf16 WMMA). Its device
-code is byte-identical to libr3's build of the same unit.
-
 `attn_{prefill,decode,decode_gq}_h256_gqa12_fp8kv_bc` (`attn_gqa12_rows.cpp`) serve libr4d's `r4d_attn_paged_h256_gqa12` unit (`units/attn12.hip`) unchanged through the shim: Flash-Next's page-4 E4M3 cache rows (RCS29 S08e).
 
 `attn_vit_h72_bf16_bc`, `quant_act_i8g_bc`, `had_quant_act_i8g_bc` and `had_quant_act_iq8r_bc` (`quant_vit_rows.cpp`) serve libr4d's `r4d_attn_vit_h72_bf16` and `r4d_quant_act_fp8` units (`units/vit.hip`, `units/quant_act.hip`) unchanged through the shim (RCS29 S08e part 2).
 
-`moe_gemm_iqr_bc` / `moe_gemm_iqr_mod4_bc` serve libr4d's `r4d_moe_iqr` unit unchanged (`moe_iqr_rows.cpp`, `moe_iqr.hip`). The unit calls
+`moe_gemm_iqr_bc` serves libr4d's `r4d_moe_iqr` unit unchanged (`moe_iqr_rows.cpp`, `moe_iqr.hip`). The unit calls
 four run-map helpers that libr4d defines inside its MoE unit `r4d_moe.hip`, which is built here too (`units/moe.hip`).
 
-`moe_gemm_w4a8i8_bc` / `moe_gemm_w4a8i8_mod4_bc` (`moe_w4i8_rows.cpp`) are the int8-activation rows of that unit (dtype `w4nl64a8i8h` is what
+`moe_gemm_w4a8i8_bc` and `moe_gemm_i8a8_bc` (`moe_w4i8_rows.cpp`) are the int8-activation rows of that unit (dtype `w4nl64a8i8h` is what
 Flash-Next's routed experts use). The unit is libr4d's text with libr3's rewrite (`native/r4d_moe.hip.rw`): the native E4M3 W4 form the gfx1100 MoE
 helper serves, chosen per launch from the helper or engine settings (`r3_moe_settings.h`), and the allocation extent of the activation tile in shared
 memory, sized for halves (removing it makes Flash-Next's gate_up projections 1.8 to 2.5 percent slower, `docs/evidence/2026-12-07-rcs29-moe-w4i8-ab`).
-The form's helper functions are `shim/bc_moe_native.h`. `moe_gemm_w4a8_bc` and `gated_had_quant_fp8_bc` (`moe_helper_rows.cpp`) are the rows that helper
+The form's helper functions are `shim/bc_moe_native.h`. `gated_had_quant_fp8_bc` (`moe_helper_rows.cpp`) is the row that helper
 selects (`docs/evidence/2026-12-08-rcs29-helper-rows`); the library exports its two form pins and configuration functions.
 `r4d_cfg_gemm` (libr4d defines it in the row table, not built here) is `r4d_cfg.cpp`. Exit: RUM42 steps 1 and 5.
 
@@ -44,8 +40,8 @@ selects (`docs/evidence/2026-12-08-rcs29-helper-rows`); the library exports its 
 configurations select beyond the int8 rows (`docs/evidence/2026-12-08-rcs29-wfmt-rows`). The three MXFP4 units carry libr3's native gfx11 loops (`native/*.rw`,
 `shim/bc_mxfp4_native.h`); the decode row ends at 16 rows as in libr3 (RAD47). Exit: RUM42 step 6.
 
-The twelve `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: int8, E4M3, the opt-in qk8/pv8 forms, k6/v4 layouts, bf16) are the paged-prefill attention rows of libr4d's unit
-`r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`), every cache layout. The unit is libr4d's text with rad0051's gfx11 native implementation
+The five `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: E4M3, the opt-in qk8/pv8 forms and bf16) are the paged-prefill attention rows of libr4d's unit
+`r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`). The unit is libr4d's text with rad0051's gfx11 native implementation
 (`BC_LIBR3_NATIVE`, `O_R3NATIVE`, both defined in `shim/bc_attn_native.h`, owner rad0051; the r3_-named helpers those headers call are
 `shim/bc_gfx11_attn.h`), plus the launch-site blocks of `native/r4d_attn_paged_h256_gqa6.hip.rw`: the native or the original instantiation is chosen
 per launch from the `attn_native` serving setting (`bc_engine_settings_snapshot()`, the plugin's one accessor call). No owned launcher replaces them:
@@ -86,6 +82,8 @@ the engine reference across representative N/K, split_n and TP ranks;
 then validate cold/warm latency, throughput and mixed decode/prefill.
 Until then this row must not be reported as engine-qualified.
 
-The sixteen `attn_*_h256_gqa8_bs4_*_bc` rows (`attn_gqa8_bs4_rows.cpp`: Qwen4's prefill, split-KV decode and the gated decode forms for the bf16, int8, rotated int4 and rotated int6 caches) are libr4d's unit `r4d_attn_paged_h256_gqa8_bs4` built in `units/attn8.hip` through the same shim headers, with no rewrite block (libr3 has none for it). `fuse.cpp` includes libr4d's `r4d_fuse.cpp` unchanged for the gated rows' replace plans; `tAttnSplit` is libr4d's one tunable, owned here and compared field by field. Concurrent 1 for all, chain 2 for the four plain decode rows (libr4d's `kChained`).
+The three `attn_*_h256_gqa8_bs4_i8_bc` rows (`attn_gqa8_bs4_rows.cpp`) retain int8 prefill, decode and gated Hadamard decode. They compile libr4d’s unchanged gqa-8 unit through the shim; chain 2 applies only to plain decode.
 
-The twenty-eight `attn_*` rows of `attn_decode_rows.cpp` (RCS29 S08c) are the gqa-6 page-16 prefill/decode, the gqa-6/-4/-2 split-KV decode and tree decode, the windowed gqa-2 and gqa-8 decode and the gqa-2/gqa-8 query-row rows: libr4d's descriptors field for field, launchers defined by `units/attn.hip` and the four geometry units `units/attn_h128_gqa4.hip`, `attn_h128_gqa2w.hip`, `attn_h128_gqa8w.hip` and `attn_h256_gqa2.hip` (libr4d's text through the shim, no rewrite). `attn_tunables.h` holds libr4d's one tunable for both attention tables. Chain 2 for the 18 rows libr4d's kChained and the KV registry's BC_KV_CHAIN name.
+The seven rows of `attn_decode_rows.cpp` retain gqa-6 page-16 prefill/decode, gqa-6 and gqa-4 E4M3 decode, gqa-6 and gqa-4 bf16 decode and windowed gqa-8 int8 decode. The shared scratch dispatcher still references all four geometry units, so their wrappers remain linked.
+
+RUM32 D3-2b retires the rows no shipped graph or helper reaches; see `docs/design/radiance-libr3-row-disposition.md` for the exact list and restore point.

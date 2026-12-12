@@ -25,11 +25,6 @@ const RadKernelInfo kRows[] = {
      kCompat, kDtypes, RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeIqr, (int)(sizeof(kMoeIqr) / sizeof(kMoeIqr[0])), nullptr, 0, nullptr, nullptr, nullptr,
      r4d_rad_moe_gemm_iqr, r4d_rad_moe_gemm_iqr_scratch, r4d_rad_layout_moe_iqr, r4d_rad_relayout_moe_iqr, nullptr, r4d_rad_unrelayout_moe_iqr,
      nullptr, 0},
-    {"moe_gemm_iqr_mod4_bc", "moe_gemm_q_mod4", "moe",
-     "moe_gemm_iqr over four classes of experts by number mod 4: the same kernel, each run reading its class's table",
-     "as moe_gemm_iqr, every class", "as moe_gemm_iqr", RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, kMoeIqr, (int)(sizeof(kMoeIqr) / sizeof(kMoeIqr[0])), nullptr, 0,
-     nullptr, nullptr, nullptr, r4d_rad_moe_gemm_iqr_mod4, r4d_rad_moe_gemm_iqr_scratch, r4d_rad_layout_moe_iqr_mod4, r4d_rad_relayout_moe_iqr_mod4, nullptr,
-     r4d_rad_unrelayout_moe_iqr_mod4, nullptr, 0},
 };
 
 }  // namespace

@@ -27,7 +27,7 @@ except ImportError:  # run as a script (--refresh)
 BC = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_iqr_rows.json"
 HELPERS = ("r4d_moe_blockmap_cap", "r4d_moe_blockmap_bytes", "r4d_moe_blockmap_emit", "r4d_moe_in_decode_band")
-ROWS = {"moe_gemm_iqr_bc": "moe_gemm_iqr", "moe_gemm_iqr_mod4_bc": "moe_gemm_iqr_mod4"}
+ROWS = {'moe_gemm_iqr_bc': 'moe_gemm_iqr'}
 
 
 def extract():

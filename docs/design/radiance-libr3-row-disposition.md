@@ -112,3 +112,57 @@ and concurrent/chain contracts are compared by the
 `test_moe_w4i8_in_libr3d_bc` test with the refreshed upstream fixture.
 The retired `libr3` library is **not** reintroduced; Qwen4 arm generation
 uses `libbciqr,libr3d-bc,libr3moe,libref` in that order.
+
+## libr3d-bc unreached rows
+
+RUM32 D3-2b slice 1 removes these 39 rows with `graph_bands == 0` and
+`helper_configs == []` in `docs/evidence/2026-12-11-rum32-d3-0-coverage/matrix.json`.
+The other 12 candidates were already retired and are skipped.
+Restore point (commit before this change): `a39968958a34acf77421377af31091cdcae4d47d`.
+
+- `ar_twoshot_8rank_exact_host`
+- `attn_decode_ghq_h256_gqa8_bs4_bf16kv_bc`
+- `attn_decode_ghq_h256_gqa8_bs4_i4r_bc`
+- `attn_decode_ghq_h256_gqa8_bs4_i6r_bc`
+- `attn_decode_gq_h256_gqa8_bs4_bf16kv_bc`
+- `attn_decode_gq_h256_gqa8_bs4_i4r_bc`
+- `attn_decode_gq_h256_gqa8_bs4_i6r_bc`
+- `attn_decode_gq_h256_gqa8_bs4_i8_bc`
+- `attn_decode_h128_gqa2w_bf16kv_bc`
+- `attn_decode_h128_gqa2w_i8_bc`
+- `attn_decode_h128_gqa4_i8_bc`
+- `attn_decode_h128_gqa8w_bf16kv_bc`
+- `attn_decode_h256_gqa2_bf16kv_bc`
+- `attn_decode_h256_gqa2_i8_bc`
+- `attn_decode_h256_gqa6_i8_bc`
+- `attn_decode_h256_gqa8_bs4_bf16kv_bc`
+- `attn_decode_h256_gqa8_bs4_i4r_bc`
+- `attn_decode_h256_gqa8_bs4_i6r_bc`
+- `attn_prefill_h256_gqa6_i8_bc`
+- `attn_prefill_h256_gqa8_bs4_bf16kv_bc`
+- `attn_prefill_h256_gqa8_bs4_i4r_bc`
+- `attn_prefill_h256_gqa8_bs4_i6r_bc`
+- `attn_qrow_decode_h256_gqa2_bf16kv_bc`
+- `attn_qrow_decode_h256_gqa2_i8_bc`
+- `attn_qrow_h128_gqa8_bf16kv_bc`
+- `attn_qrow_h128_gqa8_i8_bc`
+- `attn_qrow_tree_decode_h256_gqa2_bf16kv_bc`
+- `attn_qrow_tree_decode_h256_gqa2_i8_bc`
+- `attn_tree_decode_h256_gqa6_bf16kv_bc`
+- `attn_tree_decode_h256_gqa6_i8_bc`
+- `gemm_fp8a8_nt_m16_bc`
+- `gemm_fp8a8_tiled_bc`
+- `gemm_i8a8_multi_m16_bc`
+- `gemm_i8a8_rb32_tiled_bc`
+- `gemm_i8a8_rb8_tiled_bc`
+- `moe_gemm_i8a8_mod4_bc`
+- `moe_gemm_iqr_mod4_bc`
+- `moe_gemm_w4a8_bc`
+- `moe_gemm_w4a8i8_mod4_bc`
+
+The FP8 GEMM table and its HIP wrapper are removed completely. The four
+attention geometry wrappers remain: upstream’s shared `decode_scratch`
+dispatcher references all four scratch-byte functions even for retained rows.
+The compiled dispatcher has relocations to the h128/gqa2w and h256/gqa2
+functions, so those units are shared dependencies, not exclusive dropped-row
+wrappers. Upstream text is unchanged.

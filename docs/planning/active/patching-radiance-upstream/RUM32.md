@@ -35,8 +35,6 @@ Owner direction 2026-12-06: keep Radiance's kernel libraries native (libr3d for 
 
 ## Detailed Solution & Technical Design
 
-
-
 ### Current pin reconciliation (2026-12-11; main 443ce8ad9; Radiance 2.9.0, ABI 50)
 
 RCS29 S14 (#2490, 9cccc5003) removed libr3; #2500 (a24051c63) removed live comparison and migration checks. The S14 receipt in docs/evidence/2026-12-09-rcs29-s14-removal/README.md accounts for 591 rows (129 moved, 462 dropped), 546 byte-equal cases and eight logits cases within tolerance. Serving gate used greedy equality, not KL. Do not resurrect libr3; use saved fixtures/current same-pin controls/native references.
@@ -140,6 +138,8 @@ Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream
 
 2026-12-07 slice 1 result (docs/evidence/2026-12-07-libr3d-handoff-slice1): listing libr3d before libr3_generic displaces 40 to 49 generic bands per model; on Qwen4 the output is wrong over a stretch of a long document (KLD up to 14.9, top-1 0.918), on Flash-Next decode is 8% slower, and the six rows served by libr3d are slower still on Flash-Next. With the six rows kept in libr3 and libr3d after the generic library the control is reproduced exactly (Qwen4 KLD 1e-7, top-1 1.0; Flash-Next 112.6 against 112-115 tok/s). The libr3d rows that displace generic bands are not identified and not reported upstream because no serving config lists libr3d.
 
+D3-2b slice 1: remove the 39 still-registered rows from the D3-0 matrix with graph_bands=0 and helper_configs=[]; skip 12 previously retired candidates. Restore point a39968958a34acf77421377af31091cdcae4d47d. Scope is local commit only, no push, per owner instruction. Release/source tests and CPU compile checks validate this slice; broader RUM32 remains open.
+
 ## Change Log
 
 - 2026-12-06T01:03:40.794258+00:00 (created-by): Created by agent
@@ -148,3 +148,4 @@ Naming (owner 2026-12-06): BigCherry kernel libraries take the matching upstream
 - 2026-12-06T01:18:07.598339+00:00 (updated-by): Updated: section:steps
 - 2026-12-06T03:23:35.922804+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T13:23:30.219991+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-12T00:44:21.390945+00:00 (updated-by): Updated: section:notes

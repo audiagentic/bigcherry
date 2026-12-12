@@ -24,7 +24,7 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_gqa8_bs4_rows.json"
 KINDS = "bf16kv i8 i4r i6r".split()
-ROWS = [f"attn_{op}_h256_gqa8_bs4_{k}" for k in KINDS for op in ("prefill", "decode", "decode_gq", "decode_ghq")]
+ROWS = ['attn_prefill_h256_gqa8_bs4_i8', 'attn_decode_h256_gqa8_bs4_i8', 'attn_decode_ghq_h256_gqa8_bs4_i8']
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -51,7 +51,7 @@ class Gqa8Rows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 16)
+        self.assertEqual(len(owned), 3)
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_tunable_table_matches_libr4d(self):
@@ -72,12 +72,12 @@ class Gqa8Rows(unittest.TestCase):
             "constraint value": ('RAD_CEQ("gqa", 8)', 'RAD_CEQ("gqa", 7)'),
             "constraint dtype": ('RAD_CIN("kv_dtype", "i8")', 'RAD_CIN("kv_dtype", "i4")'),
             "declared count": ("(int)(sizeof(k_decode_i8) / sizeof(k_decode_i8[0]))", "6"),
-            "declared count form": ("(int)(sizeof(k_decode_i8) / sizeof(k_decode_i8[0]))", "(int)(sizeof(k_decode_i4r) / sizeof(k_decode_i4r[0]))"),
+            "declared count form": ("(int)(sizeof(k_decode_i8) / sizeof(k_decode_i8[0]))", "(int)(sizeof(k_decode_ghq_i8) / sizeof(k_decode_ghq_i8[0]))"),
             "string inner whitespace": ("paged split-KV decode", "paged split-KV  decode"),
             "launch callback": ("r4d_rad_attn_decode_h256_gqa8_bs4_i8,", "r4d_rad_attn_decode_h256_gqa8_bs4_i4r,"),
             "scratch callback": ("r4d_rad_attn_prefill_h256_gqa8_bs4_i8_scratch", "r4d_rad_attn_prefill_h256_gqa8_bs4_scratch"),
-            "operand shape": ("r4d_shape_attn_paged_gate_quant,", "r4d_shape_attn_paged,"),
-            "fusion hook": ("r4d_fuse_attn_paged_gate_quant", "r4d_fuse_attn_paged_gate_had_quant"),
+            "operand shape": ("nullptr, nullptr, nullptr, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT", "nullptr, nullptr, r4d_shape_attn_paged, nullptr, nullptr, RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT"),
+            "fusion hook": ("r4d_fuse_attn_paged_gate_had_quant", "r4d_fuse_attn_paged_gate_quant"),
             "capabilities": ("RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT", "0"),
             "tunable table": ("tAttnSplit, (int)(sizeof(tAttnSplit)", "nullptr, (int)(sizeof(tAttnSplit)"),
         }
