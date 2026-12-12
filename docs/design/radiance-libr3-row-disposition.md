@@ -15,7 +15,7 @@ host-pending (0) or dropped (462).
 A row is dropped on that evidence only, never on a reading of formats or names: `fixtures/shipped_graph_selections.json` holds every band each graph selects from
 libr3 and `fixtures/shipped_helper_selections.json` what the helpers asked for.
 
-Graphed: `flashnext-tp2xtx`, `flashnext-tp2xtx-r9700`, `qwen27b-2xtx`, `qwen27b-tp3-long-q4bc`, `qwen27b-tp3-long-q6`, `qwen27b-tp3-long-q6bc`, `qwen27b-tp3-long-q6bc-fp8`, `qwen27b-tp3-long-q8`, `qwen27b-tp3-long-q8-bf16`, `qwen27b-tp3-long-q8-fp8`, `qwen27b-tp3-q6bc`, `qwen27b-tp3-q8`, `qwen27b-tp3-q8-capacity`, `qwen4-tp2-xtx-iq4r`.
+Graphed: `flashnext-tp2xtx`, `flashnext-tp2xtx-r9700`, `qwen27b-2xtx`, `qwen27b-tp3-long-q8`, `qwen27b-tp3-long-q8-bf16`, `qwen27b-tp3-long-q8-fp8`, `qwen27b-tp3-q8`, `qwen27b-tp3-q8-capacity`, `qwen4-tp2-xtx-iq4r`.
 
 ## Restore point
 
