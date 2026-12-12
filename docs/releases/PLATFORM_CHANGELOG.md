@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.70.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.69.1...bc-platform-2.70.0) (2026-12-12)
+
+
+### New and changed
+
+* **radiance:** typed diagnostics options set the engine's buffer probe and log level (x-bigcherry.diagnostics.probe-buffers, log-level) ([#2714](https://github.com/audiagentic/bigcherry/issues/2714)) ([b55dfb5](https://github.com/audiagentic/bigcherry/commit/b55dfb5fe621847d4fc85692b5e85f61bb343a2c))
+
+
+### Fixes
+
+* **radiance:** restore the 8-rank exact collective row removed with the unreached rows ([#2717](https://github.com/audiagentic/bigcherry/issues/2717)) ([c52c3b4](https://github.com/audiagentic/bigcherry/commit/c52c3b459e31d2fbba6d148600af0714df6fa6ac))
+
 ## [2.69.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.69.0...bc-platform-2.69.1) (2026-12-11)
 
 
