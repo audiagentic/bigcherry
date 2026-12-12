@@ -10,6 +10,7 @@
 #include "worker_plugin_config.h"
 #include "plugin/registry.h"
 #include <cstring>
+#include <dlfcn.h>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,17 @@ inline bool target_covers_arch(const std::string& declared, const std::string& a
 // A library that runs no device code (the host build, the reference library) claims no card.
 inline bool claims_no_card(const rad::Plugin& p) { return p.build_target.empty() || p.build_target == "host" || p.reference; }
 
+// Whether the configuration names this library (a name may carry the lib prefix and the .so suffix), as against one the registry
+// pulled in through a generic marker.
+inline bool names_plugin(const HelperPluginPlan& plan, const rad::Plugin& p) {
+    for (std::string n : plan.hierarchy) {
+        if (n.size() > 3 && n.compare(n.size() - 3, 3, ".so") == 0) n.resize(n.size() - 3);
+        const std::string bare = n.compare(0, 3, "lib") == 0 ? n.substr(3) : n;
+        if (n == p.name || n == p.file || bare == p.name || bare == p.file) return true;
+    }
+    return false;
+}
+
 // Loads the planned libraries into `registry` for card `device` (architecture `arch`; device -1 filters nothing), refusing a set
 // that cannot serve it, and hands each provider the helper configuration, which a library accepts once. On a refusal the loaded
 // set stays in `registry`, whose destructor closes every opened library (rad_plugin_close); the helper then ends, so a library
@@ -106,12 +118,7 @@ inline bool load_helper_plugins(rad::Registry& registry, const HelperPluginPlan&
             // A library the configuration names must serve this card. One the registry pulled in through a generic marker (the
             // importer's shared-kernel build, which may be built for another family) is left out of selection for this card, as
             // the engine does, and is not a refusal.
-            bool named = false;
-            for (std::string n : plan.hierarchy) {   // a name may be spelled with the lib prefix and the .so suffix
-                if (n.size() > 3 && n.compare(n.size() - 3, 3, ".so") == 0) n.resize(n.size() - 3);
-                const std::string bare = n.compare(0, 3, "lib") == 0 ? n.substr(3) : n;
-                named = named || n == p.name || n == p.file || bare == p.name || bare == p.file;
-            }
+            const bool named = names_plugin(plan, p);
             if (named) {
                 if (why) *why = "kernel library " + p.name + " builds for " + p.build_target + ", not " + arch;
                 return false;
@@ -124,6 +131,9 @@ inline bool load_helper_plugins(rad::Registry& registry, const HelperPluginPlan&
     }
     for (const rad::Plugin& p : registry.plugins()) {
         if (p.kind != RAD_PLUGIN_KERNEL) continue;
+        // An imported shared-kernel build may export no helper configuration (the engine's generic builds do not); a library the
+        // configuration names must take it.
+        if (!names_plugin(plan, p) && !dlsym(p.handle, "bc_r4d_configure_helper")) continue;
         if (!configure_plugin(p.handle, settings)) {
             if (why) *why = "kernel library " + p.name + " refused the helper configuration";
             return false;
