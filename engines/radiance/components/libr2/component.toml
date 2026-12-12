@@ -25,8 +25,8 @@ targets = ["r2_w4_rows_contract", "r2_registry_test", "r2_registry_missing", "r2
 # Names crossing the Radiance build/runtime boundary. The core coupling gate
 # checks literals and source inventory; RUM02-07 own the eventual migration.
 [coupling]
-upstream-headers = ["rad_abi.h", "rad_plugin.h", "rad_row_macros.h"]
-upstream-files = ["abi/rad_abi.h", "abi/rad_plugin.h", "cmake/RadSimdLevels.cmake", "kernelcommon/rad_row_macros.h", "libr4d/CMakeLists.txt"]
+upstream-headers = ["rad_abi.h"]
+upstream-files = ["abi/rad_abi.h", "cmake/RadSimdLevels.cmake", "libr4d/CMakeLists.txt"]
 upstream-source-globs = ["libr4d/r4d_*.cpp", "libr4d/r4d_*.hip"]
 patch-provided-files = []
 protocol-flags = []

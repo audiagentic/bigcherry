@@ -12,7 +12,7 @@ endif()
 set(r4d ${RADIANCE_SRC}/libr4d)
 
 rad_add_plugin(libr4d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp"
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp"
   HIP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/had_quant_act_fp8.hip"
   GPU_TARGETS gfx1201
   INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${CMAKE_CURRENT_SOURCE_DIR})

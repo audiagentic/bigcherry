@@ -5,7 +5,7 @@
 
 namespace r2_w4 {
 
-constexpr const char* kRowName = "moe_gemm_w4a8_rows";
+constexpr const char* kRowName = "moe_gemm_w4a8_rows_bc";
 
 // The row over libr4d's moe_gemm_w4a8 row `base`: that row's schema, layout, relayout and scratch, one priority higher,
 // constrained to what the rows kernels do. `base` must outlive it.
