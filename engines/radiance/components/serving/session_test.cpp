@@ -98,12 +98,12 @@ struct Case {
                         throw ss::PlanFailed(status->message);
                 }
             }
-            const fs::path manifest = run / "fake-manifest.json";
+            const fs::path manifest = run / "fake-behaviour.json";
             for (int i = 0; i < helpers; ++i) {
                 const std::string role = "helper" + std::to_string(i);
                 ss::HelperStart h;
                 h.role = role;
-                h.argv = {BC_FAKE_ENGINE, "--manifest", manifest.string(), "--role", role};
+                h.argv = {BC_FAKE_ENGINE, "--behaviour", manifest.string(), "--role", role};
                 h.runtime = {{"RADIANCE_HOME", "/runtime"},
                              {"ROCR_VISIBLE_DEVICES", std::to_string(6 + i)},
                              {"HIP_VISIBLE_DEVICES", "0"}};
@@ -124,7 +124,7 @@ struct Case {
         planned = true;
         Json m = behaviour;
         m["port"] = port;
-        std::ofstream(run / "fake-manifest.json") << m.dump(); // the fake helpers' behaviour
+        std::ofstream(run / "fake-behaviour.json") << m.dump(); // the fake helpers' behaviour
         auto native = bc::test::native_session_inputs(g_host, run / "native", port, behaviour);
         if (!x_bigcherry_sections.empty()) {   // sections the config states under x-bigcherry, beside the fixture's own
             auto& env = native.inputs.native_admission->runtime_overrides;
