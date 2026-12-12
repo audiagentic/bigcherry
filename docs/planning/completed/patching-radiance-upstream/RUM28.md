@@ -2,7 +2,7 @@
 id: RUM28
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-05T20:53:08.094344+00:00'
 breadth: ''
 skill: advanced
@@ -62,3 +62,4 @@ Ruled out (RUM27): kernel selection (same row for all 334 questions), engine ker
 - 2026-12-05T20:53:08.094344+00:00 (created-by): Created by agent
 - 2026-12-05T20:53:23.839226+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria, section:notes
 - 2026-12-05T23:04:11.087652+00:00 (updated-by): Updated: priority='P1', section:notes
+- 2026-12-12T13:56:16.701479+00:00 (state-transition): State: pending → superseded

@@ -2,7 +2,7 @@
 id: RUM18
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deprecated
 created-at: '2026-12-02T02:29:02.840118+00:00'
 breadth: ''
 skill: ''
@@ -57,3 +57,4 @@ Reports filed or consciously dropped, with the links recorded here.
 
 - 2026-12-02T02:29:02.840118+00:00 (created-by): Created by agent
 - 2026-12-02T02:29:44.164472+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-12T13:56:11.641999+00:00 (state-transition): State: pending → deprecated

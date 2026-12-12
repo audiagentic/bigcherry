@@ -2,7 +2,7 @@
 id: RUM30
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-05T23:04:21.527134+00:00'
 breadth: ''
 skill: advanced
@@ -64,3 +64,4 @@ r3_selftest on gfx1100 with the shipped library, before and after.
 - 2026-12-05T23:04:21.527134+00:00 (created-by): Created by agent
 - 2026-12-05T23:04:35.793827+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-05T23:43:21.828415+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-12T13:56:21.772387+00:00 (state-transition): State: pending → superseded
