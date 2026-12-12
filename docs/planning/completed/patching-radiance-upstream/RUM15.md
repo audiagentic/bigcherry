@@ -2,7 +2,7 @@
 id: RUM15
 order: 15
 plan: patching-radiance-upstream
-state: pending
+state: deprecated
 created-at: '2026-11-22T09:17:06.700561+00:00'
 breadth: ''
 skill: advanced
@@ -89,3 +89,4 @@ RV4754: preserve actual IQ8R group256 scale/weight behavior on candidate; affect
 - 2026-11-25T02:49:08.398079+00:00 (updated-by): Updated: section:notes
 - 2026-11-27T15:14:25.199969+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:43:31.962717+00:00 (updated-by): Updated: section:notes
+- 2026-12-12T13:56:37.150766+00:00 (state-transition): State: pending → deprecated

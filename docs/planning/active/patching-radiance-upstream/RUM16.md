@@ -98,6 +98,8 @@ W4 small-row performance is still a gate: docs/evidence/RUM19-native-helper-real
 
 2026-12-07 owner addition: a GPT review at every stage. Each slice gets (a) a GPT review of the brief before implementation when the slice adds owned code or changes a contract, and (b) a GPT review of the finished diff and its evidence before the slice is called done; findings are verified by the lead, fixed or answered in the PR, and recorded in the owning plan. Requests are boxed under 40 minutes, at most two active at once, sessions are reused and never cancelled mid-turn; the slice does not merge-and-move-on until the review result is in.
 
+2026-12-12 owner direction: zero source editing is an aim bounded by what is realistically achievable, not a mandate; an item that cannot reach it without an upstream hook that has not shipped closes with a recorded, evidenced exception. The linked RUM plans are evaluated for validity and may be closed as superseded or deprecated: RUM15, RUM18, RUM24 deprecated (optional or tied to a retired pin or role), RUM28 and RUM30 superseded (the 2.4.1/2.5.0 comparison and the retired libr3 self-test), RUM41 deprecated (rad0100 archived, no consumer), RUM29 and RUM39 completed, RUM49 completed earlier. DeepSeek (RUM22) is deprioritised behind the remaining library, helper and patch work; its target layout spreads weights over VRAM and host RAM with a very small SSD tier. Remaining critical path (GPT closure audit, 2026-12-12): RUM26 D2-2B and RUM25/26 helper execution, RUM32 D2-3/D2-4/D3, RUM42, RUM46, RUM14, RUM21, RUM20, RUM36 only if it does not break Flash-Next, and the four-model qualification.
+
 ## Change Log
 
 - 2026-11-30T04:23:35.473954+00:00 (created-by): Created by agent

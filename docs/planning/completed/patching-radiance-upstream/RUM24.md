@@ -2,7 +2,7 @@
 id: RUM24
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deprecated
 created-at: '2026-12-04T22:11:09.899146+00:00'
 breadth: ''
 skill: ''
@@ -57,3 +57,4 @@ Exact family is available through libr2 without a reachable stub; native declara
 
 - 2026-12-04T22:11:09.899146+00:00 (created-by): Created by agent
 - 2026-12-05T23:43:37.083451+00:00 (updated-by): Updated: section:notes
+- 2026-12-12T13:56:32.062602+00:00 (state-transition): State: pending → deprecated
