@@ -102,6 +102,9 @@ class DeclarationTests(unittest.TestCase):
         # The coverage matrix reads helper selections from the shipped helper lists; the W4 grouped GEMM is asked for by the recorded
         # helper starts (test_libr3d_bc_op_schemas: every helper list with libr3 swapped declares what its recordings use), so it stays.
         recorded_by_helper_starts = {"moe_gemm_w4a8_bc"}
+        # The 8-rank exact all-reduce is no graph's selection but a pairing row: the gfx1100 ranks must issue the same collective instances
+        # as the gfx1201 rank (libr4d's row), or a mixed three-rank start refuses (2090.6.0 failed prod measuring without it).
+        recorded_by_helper_starts.add("ar_twoshot_8rank_exact_host")
         for row in coverage["rows"]:
             if row["row"] in recorded_by_helper_starts:
                 continue

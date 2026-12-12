@@ -120,7 +120,6 @@ RUM32 D3-2b slice 1 removes these 39 rows with `graph_bands == 0` and
 The other 12 candidates were already retired and are skipped.
 Restore point (commit before this change): `a39968958a34acf77421377af31091cdcae4d47d`.
 
-- `ar_twoshot_8rank_exact_host`
 - `attn_decode_ghq_h256_gqa8_bs4_bf16kv_bc`
 - `attn_decode_ghq_h256_gqa8_bs4_i4r_bc`
 - `attn_decode_ghq_h256_gqa8_bs4_i6r_bc`
