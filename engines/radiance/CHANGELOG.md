@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.5.0...bc-radiance-2090.6.0) (2026-12-12)
+
+
+### New and changed
+
+* **radiance:** typed diagnostics options set the engine's buffer probe and log level (x-bigcherry.diagnostics.probe-buffers, log-level) ([#2714](https://github.com/audiagentic/bigcherry/issues/2714)) ([b55dfb5](https://github.com/audiagentic/bigcherry/commit/b55dfb5fe621847d4fc85692b5e85f61bb343a2c))
+
 ## [2090.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.4.0...bc-radiance-2090.5.0) (2026-12-11)
 
 
