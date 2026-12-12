@@ -35,7 +35,7 @@ struct Layout {
     std::vector<std::string> helper_cards;
 };
 struct Memory {
-    uint64_t host_pool_mib = 0, host_kv_mib = 0, host_reserve_mib = 0, tail_budget_mib = 0;
+    uint64_t host_pool_mib = 0, host_kv_mib = 0, host_reserve_mib = 0;
     std::vector<uint64_t> helper_budgets_mib;
 };
 // Shared launcher COMMON fields live outside the exact WorkerConfig struct.
