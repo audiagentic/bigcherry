@@ -29,3 +29,10 @@ first-token failure repeated (a second, identical result in a second window). `r
 the container, which refuses the IQ2 container's MXFP4 experts, and no IQ8R DeepSeek container exists in the model store. The remaining ways to localise
 the first non-finite buffer are a debug-environment pass-through in `bc-serve` for diagnostic runs, or a per-op selftest of the ds41 ggml rows against
 libref; both are card-free to build, one short window to run.
+
+## Third run, trace level
+
+`RADIANCE_LOG=trace` with the same dump list also printed no buffer lines and the same first-token failure repeated. The serving owner builds the engine's
+environment itself, so these variables do not reach it; no further card windows are spent on this path. Localising the invalid first token needs a
+diagnostic option in the serving config that passes the probe settings to the engine (a typed option, not an environment pass-through), or per-op
+replay of the ds41 rows against the reference once a DeepSeek-capable fixture recorder exists.
