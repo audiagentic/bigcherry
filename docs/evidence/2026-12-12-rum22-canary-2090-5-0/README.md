@@ -36,3 +36,9 @@ libref; both are card-free to build, one short window to run.
 environment itself, so these variables do not reach it; no further card windows are spent on this path. Localising the invalid first token needs a
 diagnostic option in the serving config that passes the probe settings to the engine (a typed option, not an environment pass-through), or per-op
 replay of the ds41 rows against the reference once a DeepSeek-capable fixture recorder exists.
+
+## Fourth run, typed probe options (2090.6.3)
+
+With `x-bigcherry.diagnostics.probe-buffers` and `log-level: trace` in the config (the typed options of #2714), the canary reached the same first-token failure
+and the engine log still carries no buffer lines. Whether the options reach the engine child is not shown by the logs; to be checked from the owner's
+engine launch record before another card window is spent.

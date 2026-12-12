@@ -132,6 +132,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.3.0 | 296fe5a3 | 188 s | 26 s | PASS. bc-serve lab-experiment takes an observe-mode epoch cycle. |
 | 2090.3.1 | 52cc64e2 | 204 s | 24 s | PASS. Host restore plan stops before the deepest surviving snapshot. |
 | 2090.5.0 | 6bfd3c82 | 194 s | 24 s | PASS. Serving host-room recheck after helpers; packed KV formats retired; DeepSeek rows on gfx1100. |
+| 2090.6.3 | 660ba5ad | 189 s | 24 s | PASS. Earlier 2090.6.0-2090.6.2 failed: the three-rank collective pairing row removed (6.0), then the helper refused or configured an imported generic build for another card family (6.1, 6.2); fixed in 6.3. |
 
 ## How to read this, and when Gate E need not be run again
 
