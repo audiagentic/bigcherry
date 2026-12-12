@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.71.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.70.0...bc-platform-2.71.0) (2026-12-12)
+
+
+### New and changed
+
+* **radiance:** typed diagnostics options set the engine's op oracle (x-bigcherry.diagnostics.op-oracle, op-oracle-from, op-oracle-max) ([#2730](https://github.com/audiagentic/bigcherry/issues/2730)) ([377eced](https://github.com/audiagentic/bigcherry/commit/377eced39edbe174422baf74b651ee05d252f6c8))
+
 ## [2.70.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.69.1...bc-platform-2.70.0) (2026-12-12)
 
 
