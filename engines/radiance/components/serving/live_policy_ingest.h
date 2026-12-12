@@ -36,11 +36,6 @@ struct LivePolicyTarget {
     LivePolicyProvenance provenance;
 };
 LivePolicyTarget live_policy_target_from_manifest(const std::filesystem::path& manifest);
-// The lab calibration-run entry: checks that the manifest is a lab calibration run, then ingests.
-void ingest_live_policy_log(const std::filesystem::path& log,
-                            const std::filesystem::path& cache,
-                            const std::filesystem::path& manifest,
-                            const std::string& target_store_key);
 // Remove the rows the strict reader refuses (no calibration_inputs or record_schema_version: evidence from before native v1 records) from a
 // calibration store. Returns the plan_cache_key of each row that is, or with apply was, removed. Takes the store's lock,
 // keeps every other byte, validates the result with the strict reader, and replaces the file atomically.

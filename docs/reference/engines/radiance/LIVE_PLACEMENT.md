@@ -69,10 +69,9 @@ measured under other power or helper settings can describe them less accurately.
 `bc-serve serve CONFIG` start reads a complete matching record from the
 calibration store through `derive_manifest_live_policy`, or leaves the
 policy off. `bc-serve explain CONFIG` reports selection without a start.
-The standalone `bc-serve calibration-ingest` command can validate a
-historically captured `RHP16_CALIBRATION_JSON` helper log against its
-original lab-profile calibration manifest and append a record. It does
-not drive workloads or obtain a fresh record.
+The standalone `bc-serve calibration-ingest` command was removed: nothing
+produced the lab manifest and settled helper log it needed. A running
+session stores its own record through the calibration watch.
 
 The old foreground `serve --calibration-run` start and lab launcher were
 removed. The standalone manifest writer still parses `--calibration-run`,

@@ -91,7 +91,7 @@ entry:
   # plan_cache_key, layout, objective, seeded, evidence, the measured fields
   # in live_policy.cpp, optional abort_quiescent_ns, and an optional 'absent'
   # inline table of measurement-name -> explicit unmeasured reason. The lab helper
-  # emits a JSON evidence line; bc-serve calibration-ingest validates and atomically
+  # emits a JSON evidence line; the running bc-serve session validates and atomically
   # appends the TOML record. Partial records never enable production live policy.
 
   # Helper combine threads: the ceiling of the pool that adds every helper's rows on helper 0. bc-serve resolves

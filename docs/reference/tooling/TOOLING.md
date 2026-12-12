@@ -83,7 +83,7 @@ requested. Provenance is not in the key. The store does not activate or
 generate a policy. MRC01 v1 now supports typed selected-calibration and quantity blob references.
 
 Radiance **continues to read and write TOML natively**, without Python at
-runtime: `bc-serve calibration-ingest` writes `[[live_policy_record]]` entries
+runtime: a running `bc-serve` session writes `[[live_policy_record]]` entries
 into `live-policy-calibration.toml` under its native flock/atomic-rename
 contract. Rows declare `record_schema_version = 2`,
 `calibration_kind = "radiance.live_policy"`, `calibration_key_fields`
