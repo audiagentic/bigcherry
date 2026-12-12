@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.0...bc-radiance-2090.6.1) (2026-12-12)
+
+
+### Fixes
+
+* **radiance:** restore the 8-rank exact collective row removed with the unreached rows ([#2717](https://github.com/audiagentic/bigcherry/issues/2717)) ([c52c3b4](https://github.com/audiagentic/bigcherry/commit/c52c3b459e31d2fbba6d148600af0714df6fa6ac))
+
 ## [2090.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.5.0...bc-radiance-2090.6.0) (2026-12-12)
 
 
