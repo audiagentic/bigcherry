@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.6.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.1...bc-radiance-2090.6.2) (2026-12-12)
+
+
+### Fixes
+
+* **radiance:** helper leaves out an imported generic build for another card family ([#2719](https://github.com/audiagentic/bigcherry/issues/2719)) ([f9ee4b6](https://github.com/audiagentic/bigcherry/commit/f9ee4b67473a28062cad984ac9dd8683e4253246))
+
 ## [2090.6.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.6.0...bc-radiance-2090.6.1) (2026-12-12)
 
 
