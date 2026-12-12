@@ -147,6 +147,9 @@ x-bigcherry:
     probe-buffers: "pre_attn,logits"
 ```
 
+To compare each device op against the reference on the shapes a run issues, add `op-oracle: "*"` (or op names)
+with `op-oracle-from` and `op-oracle-max` to bound the issue window; a step takes minutes.
+
 Buffer probes print only at `trace` level. Choose comma-separated buffer names
 declared by your model's graph; each name can optionally end in `:rows` to
 request a row count. After-pass dumps can show reused memory when buffers
