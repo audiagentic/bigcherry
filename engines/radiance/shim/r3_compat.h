@@ -146,7 +146,7 @@ __device__ __forceinline__ unsigned r3_from_lane(unsigned src, unsigned v) {
     return static_cast<unsigned>(__builtin_amdgcn_ds_bpermute(static_cast<int>(src << 2), static_cast<int>(v)));
 }
 
-#include <r3_mma16.h>   // the 16x16x16 tile: WMMA on gfx11 in libr3/, the dot-product form in libr2/ (same name, found first on its include path)
+#include <r3_mma16.h>   // the 16x16x16 tile: WMMA on gfx11 in libr3/, the dot-product form in libr2d-bc/ (same name, found first on its include path)
 
 // A or B: a gfx12 fragment (4 dwords, 8 elements) to the gfx11 fragment (8 dwords, the whole row).
 __device__ __forceinline__ r3_u8 r3_frag_12_to_11(r3_u4 own, unsigned lane) {
