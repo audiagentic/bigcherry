@@ -136,6 +136,7 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 | 2090.6.4 | 7b9f01c9 | 190 s | 24 s | PASS. Typed engine environment bindings reach the engine at exec. |
 | 2090.7.0 | f8116b20 | 198 s | 25 s | PASS. Typed op-oracle diagnostic options (#2730) in bc-serve; the run predates the decode-rate sample, so no decode tok/s. Production moved to this release. |
 | 2090.7.1 | b5f09979 | 201 s | 26 s | PASS. Helper plugin set matches each named library (#2740), libr3d-bc int8 logits head is libr4d's row (#2731). The run used the previous script (the primary checkout had not been updated), so no decode or prefill tok/s and a measuring start; the first run with the persistent plan cache is the next one. Production moved to this release. |
+| 2090.7.6 | 28793f52 | 305 s | 25 s | PASS (second run on stored plans; the first run measured the Flash-Next layout and ran past the gate's 600 s start wait: 606 s, FAIL, no defect). Decode tok/s 136.6 and 214.0, prefill tok/s at about 1k tokens 2744 and 2513. Releases 2090.7.2 to 2090.7.5 were not run: 2090.7.2 and 2090.7.3 broke the Flash-Next gfx1030 helper start (contract fixes #2777, #2779, #2784) and the 27B gfx1100/gfx1201 kernel lists (#2781, #2786); this is the first release carrying all of them. |
 
 ## How to read this, and when Gate E need not be run again
 
