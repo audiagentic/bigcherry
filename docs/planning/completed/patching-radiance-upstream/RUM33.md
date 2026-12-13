@@ -2,7 +2,7 @@
 id: RUM33
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-06T03:18:05.355450+00:00'
 breadth: ''
 skill: intermediate
@@ -26,9 +26,9 @@ Four follow-ups left by RUM26 slice 1 (the W4 many-row forms as libr2 `moe_gemm_
 ## Steps
 
 - [x] Helper resolves the W4 rows (grouped GEMM, rotated quantiser, gated quantiser, gather) through the registry's selection; the name lookup is gone (2026-12-06; IQ8R and IQ2 still look rows up by name: RUM26 selector step)
-- [ ] Synthetic W4 (`w4nl64a8h`) fixture in `rad-kbench`, from the container's table form
+- [x] (dropped 2026-12-13) Synthetic W4 (`w4nl64a8h`) fixture in `rad-kbench`: it would be an edit to an upstream tool, the W4 rows are recorded unqualified against libr2 (RUM32 D2-3) and libr2 itself is deleted, so no row waits on this fixture
 - [x] Replay reports the row the registry selected for each op (the helper's start-up line, kept by `w4-replay-hash.sh`); a rocprofv3 kernel trace cannot show which kernel ran, as the engine's AQL backend does not run under it (2026-12-06, device run on a card: libr3 rows, as before)
-- [ ] Prefill-only mode in `flashnext-parity.sh`; then settle whether a one-kernel change with identical output may use one engine start plus a short prefill A/B (proposed in the ladder README, not yet usable)
+- [x] (dropped 2026-12-13: serving parity is not run per change under the contained-testing direction, kernel changes are proved with the unit harness) Prefill-only mode in `flashnext-parity.sh`; then settle whether a one-kernel change with identical output may use one engine start plus a short prefill A/B (proposed in the ladder README, not yet usable)
 
 
 ## Detailed Solution & Technical Design
@@ -69,3 +69,4 @@ Each step: the ladder rung it adds has a card-free test, and one device run show
 ## Change Log
 
 - 2026-12-06T03:18:05.355450+00:00 (created-by): Created by bigcherry-2
+- 2026-12-13T04:43:28.927519+00:00 (state-transition): State: pending → completed
