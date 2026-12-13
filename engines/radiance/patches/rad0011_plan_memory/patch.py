@@ -79,6 +79,7 @@ bool g_noted = false;
 nlohmann::json g_rank_gpu = nlohmann::json::array();
 bool g_rank_noted = false;
 std::vector<rad::VramFacts> g_rank_facts;
+std::vector<int64_t> g_rank_expert_unit_bytes;
 int64_t g_rank_stage = 0;
 int64_t g_rank_drift = 0;
 std::string g_rank_ngram_placement;
@@ -205,6 +206,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     p.host_pool_mib = cfg.host_pool_mib;
     if (!bc_plan::rank_measure_out().empty()) {
         g_rank_facts = facts;
+        g_rank_expert_unit_bytes.clear();
+        for (const auto& wf : wfs) g_rank_expert_unit_bytes.push_back(wf.expert_unit_max);
         g_rank_stage = vb.stage;
         g_rank_drift = vb.drift;
         g_rank_ngram_placement = rad::table_placement_name(cfg.ngram_resolved);
@@ -233,6 +236,7 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
         const auto bdfs = bc_serving_engine_bdfs();
         if (bdfs.size() != g_rank_facts.size() || rank_cfg.size() != g_rank_facts.size() ||
             actual_rank_devices.size() != g_rank_facts.size() ||
+            g_rank_expert_unit_bytes.size() != g_rank_facts.size() ||
             g_rank_facts.empty()) {
             g_error = "P1 rank/BDF/VRAM g_rank_facts do not match the measured layout";
             return;
@@ -272,10 +276,18 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
                 g_error = "P1 rank demand is missing, overflows or disagrees with fixed VRAM";
                 return;
             }
-            gpu.push_back({{"bdf", bdfs[i]}, {"required_bytes", ledger.required},
-                           {"fixed_bytes", ledger.fixed},
-                           {"claimable_bytes", f.free},
-                           {"evidence", "rad0011 rank_cfg and VramFacts after rank split"}});
+            nlohmann::json row = {{"bdf", bdfs[i]}, {"required_bytes", ledger.required},
+                                  {"fixed_bytes", ledger.fixed}, {"claimable_bytes", f.free},
+                                  {"evidence", "rad0011 rank_cfg and VramFacts after rank split"}};
+            // The current expert allocation is capped by the provisional helper owner map.
+            // Capacity for engine-owned experts is instead this rank's usable budget after
+            // fixed costs and the resolved KV pool. Do not cap it at the expert ceiling.
+            const __int128 expert_room = (__int128)ledger.usable - ledger.fixed -
+                                         (__int128)c.vram_kv_mib * mib;
+            row["expert_plane_bytes"] = static_cast<int64_t>(std::max<__int128>(0, expert_room));
+            // Zero for a dense model: the rank has no routed unit to reserve.
+            row["expert_unit_bytes"] = g_rank_expert_unit_bytes[i];
+            gpu.push_back(std::move(row));
             rooms.push_back(std::move(room));
             ledgers.push_back(ledger);
         }
