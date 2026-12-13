@@ -161,5 +161,5 @@ Arrived, with class from this refresh (verified status: the patch's own recorded
 | `rad0107_gdn_update_scalar_bound` | Scalar anchor bound in the gdn recurrent update | H | RUM43/7 | validated | Upstream correctness/perf fix: offer upstream, delete when its tag carries it |
 | `rad0108_gdn_update_scalar_bound_fused_norm` | Same bound for the fused norm and conv variants | H | RUM43/7 | validated | Same exit as rad0107; both go together |
 
-Tally on the 2.9.0 register: the five new rows are all H, so the serving-core class counts are P 4 / D 0 / H 40 / S 0 (44) before any row-level reverification; the previous P 5 / D 3 / H 35 count minus the closed rows (rad0008 P, rad0022 and rad0031 D) and the rad0100 H, plus the five arrivals. Not yet re-checked against the pin: which of the 35 older H rows upstream has since absorbed; that is the next register pass, run at the next bump.
+Tally on the 2.9.0 register: P 4 / D 1 / H 39 / S 0 (44), from the previous P 5 / D 3 / H 35 by closing rad0008 (P), rad0022 and rad0031 (D) and rad0100 (H) and adding the five H arrivals; the class counts are before any row-level reverification. Not yet re-checked against the pin: which of the 35 older H rows upstream has since absorbed; that is the next register pass, run at the next bump.
 
