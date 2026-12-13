@@ -163,3 +163,8 @@ Arrived, with class from this refresh (verified status: the patch's own recorded
 
 Tally on the 2.9.0 register: P 4 / D 1 / H 39 / S 0 (44), from the previous P 5 / D 3 / H 35 by closing rad0008 (P), rad0022 and rad0031 (D) and rad0100 (H) and adding the five H arrivals; the class counts are before any row-level reverification. Not yet re-checked against the pin: which of the 35 older H rows upstream has since absorbed; that is the next register pass, run at the next bump.
 
+## Audit of uncomposed packages and rad0103 to rad0105 (2026-12-13)
+
+- On-disk packages under `engines/radiance/patches` that no recipe names: ten were empty `__pycache__` shells of packages already in `patches/archive` (rad0003, rad0005, rad0009, rad0013, rad0039, rad0044, rad0045, rad0065, rad0093, rad0100); removed locally, nothing tracked. rad0062 is archived.
+- One real uncomposed package remains: `rad0063_vhead_world_ranks` (vocabulary head cut for any rank count, offline converter tool, status untested). Its three-rank use shipped in November (VTP57); the plan is still pending, so it stays until VTP57 either closes or names a native converter exit.
+- rad0103 and rad0104 (Qwen4 tree admission and attention) are archived (abandoned diagnostics, tree programme deprecated). rad0105 (`candidate_recall`) is tracked and composed only by the opt-in experiment `qwen4-candidate-recall`; it is a diagnostic and not part of any production set.
