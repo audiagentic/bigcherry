@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.7.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.2...bc-radiance-2090.7.3) (2026-12-13)
+
+
+### Fixes
+
+* **radiance:** libr2d-bc declares the quantiser's op schema ([#2777](https://github.com/audiagentic/bigcherry/issues/2777)) ([5c35f05](https://github.com/audiagentic/bigcherry/commit/5c35f05dfd8fa056d24f35cad720ef29c3cb02c4))
+
 ## [2090.7.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.1...bc-radiance-2090.7.2) (2026-12-13)
 
 
