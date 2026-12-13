@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.7.5](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.4...bc-radiance-2090.7.5) (2026-12-13)
+
+
+### Fixes
+
+* **radiance:** list libr3d in every shipped config that names libr3d-bc ([#2781](https://github.com/audiagentic/bigcherry/issues/2781)) ([14902bc](https://github.com/audiagentic/bigcherry/commit/14902bcd90489c0ca5dde9be0848c320fdfbc02e))
+
 ## [2090.7.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.3...bc-radiance-2090.7.4) (2026-12-13)
 
 
