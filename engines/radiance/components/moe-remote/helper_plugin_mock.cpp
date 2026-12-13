@@ -12,6 +12,11 @@
 #include <cstdio>
 #include <cstdlib>
 
+#ifdef MOCK_REJECT_CONFIGURE
+// Exports the configuration entry and refuses every configuration (a library that takes part and says no).
+extern "C" __attribute__((visibility("default"))) int bc_r4d_configure_helper(const BcR4dHelperConfig*) { return -1; }
+#endif
+
 #ifndef MOCK_NAME
 #error "MOCK_NAME"
 #endif
