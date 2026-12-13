@@ -1,6 +1,6 @@
 """RCS23: the overlay's rows against the base's (offline: the declarations; with built libraries: the loaded row tables).
 
-The loaded-library part needs libbciqr.so and the base library: point BC_OVERLAY_TEST_DIR at a directory holding libbciqr.so
+The loaded-library part needs libr4d-bc.so and the base library: point BC_OVERLAY_TEST_DIR at a directory holding libr4d-bc.so
 and libr4d.so (the unit harness's stage directory, or an installed radiance_home/kernels), else it is skipped.
 """
 import ctypes
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from bigcherry.core import paths
 
-COMPONENT = paths.REPO_ROOT / "engines" / "radiance" / "components" / "bc-iqr"
+COMPONENT = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr4d-bc"
 
 
 class Info(ctypes.Structure):
@@ -53,7 +53,7 @@ def choose(hierarchy, op):
 class DeclarationTests(unittest.TestCase):
     def test_origins_overlay_rows_are_the_rows_the_plugin_declares(self):
         origins = tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]
-        source = (COMPONENT / "bc_iqr_plugin.cpp").read_text()
+        source = (COMPONENT / "extra_rows.cpp").read_text()
         declared = re.findall(r'\{\s*"(bc_[a-z0-9_]+)",\s*"([a-z0-9_]+)"', source)
         self.assertEqual(sorted(n for n, _ in declared), sorted(r for u in origins for r in u["overlay-rows"]))
         for unit in origins:
@@ -61,7 +61,7 @@ class DeclarationTests(unittest.TestCase):
             self.assertTrue(all(not name.startswith("bc_") for name in unit["base-rows"]))
 
 
-@unittest.skipUnless(os.environ.get("BC_OVERLAY_TEST_DIR"), "needs built libbciqr.so and the base library (BC_OVERLAY_TEST_DIR)")
+@unittest.skipUnless(os.environ.get("BC_OVERLAY_TEST_DIR"), "needs built libr4d-bc.so and the base library (BC_OVERLAY_TEST_DIR)")
 class LoadedRowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -69,9 +69,9 @@ class LoadedRowTests(unittest.TestCase):
         try:
             # Compare with the complete libr4d row table, not an override subset.
             if not (d / "libr4d.so").is_file():
-                raise unittest.SkipTest("needs libr4d.so beside libbciqr.so for its complete base row table")
+                raise unittest.SkipTest("needs libr4d.so beside libr4d-bc.so for its complete base row table")
             cls.base = rows(d / "libr4d.so")
-            cls.overlay = rows(d / "libbciqr.so")
+            cls.overlay = rows(d / "libr4d-bc.so")
         except OSError as exc:
             raise unittest.SkipTest(f"libraries do not load here: {exc}")
         cls.origins = tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]
@@ -91,8 +91,9 @@ class LoadedRowTests(unittest.TestCase):
 
     def test_the_overlay_shadows_nothing_it_does_not_declare(self):
         declared_ops = {next(b for b in self.base if b["name"] == name)["op"] for u in self.origins for name in u["base-rows"]}
-        self.assertEqual({r["op"] for r in self.overlay}, declared_ops)
-        for r in self.overlay:
+        iqr = [r for r in self.overlay if r["name"].startswith("bc_")]   # the library's other row (the FP8 quantiser) is not an IQR row
+        self.assertEqual({r["op"] for r in iqr}, declared_ops)
+        for r in iqr:
             twin = [b for b in self.base if b["op"] == r["op"] and b["constraints"] == r["constraints"]]
             self.assertTrue(twin, f"{r['name']}: no base row of op {r['op']} with the same constraints (a narrower or wider match shadows)")
             self.assertGreater(r["priority"], max(t["priority"] for t in twin))

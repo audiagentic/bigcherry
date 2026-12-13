@@ -30,7 +30,7 @@ class RuntimeAssetsTests(unittest.TestCase):
         config_dir = self.root / "engines/radiance/configs"
         config_dir.mkdir(parents=True)
         engine_dir = self.root / "engines/radiance"
-        component_names = ("bc-iqr", "libr2d-bc", "libr3d-bc", "moe-remote", "serving")
+        component_names = ("libr4d-bc", "libr2d-bc", "libr3d-bc", "moe-remote", "serving")
         (engine_dir / "engine.toml").write_text(
             'upstream = "https://codeberg.org/StillDeadcode/radiance"\n'
             '[components]\n' +
@@ -124,7 +124,7 @@ class RuntimeAssetsTests(unittest.TestCase):
         self.assertEqual(identity["pinned_version"], "1.17.0")
         self.assertEqual(identity["components"], {
             name: "v1.17.0" for name in
-            ("bc-iqr", "libr2d-bc", "libr3d-bc", "moe-remote", "serving")
+            ("libr4d-bc", "libr2d-bc", "libr3d-bc", "moe-remote", "serving")
         })
         self.assertEqual(asset["built_from"], identity)
 

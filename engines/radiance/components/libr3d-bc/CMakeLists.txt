@@ -17,7 +17,7 @@ foreach(f r4d_hc_bf16.hip r4d_shapes.cpp r4d_fp8_layout.cpp r4d_hc_fp8.h r4d_hsi
     message(FATAL_ERROR "libr3d-bc: -DRADIANCE_SRC lacks libr4d/${f}")
   endif()
 endforeach()
-# bc_gfx11_compat.h (engines/radiance/shim/, shared with bc-iqr) supplies the gfx12 instructions the HC unit uses on gfx11.
+# bc_gfx11_compat.h (engines/radiance/shim/, shared with libr4d-bc) supplies the gfx12 instructions the HC unit uses on gfx11.
 # The E4M3 relayout's hot loop, once per CPU level, picked at run time (the same objects libr4d and libr3 link).
 include("${RADIANCE_SRC}/cmake/RadSimdLevels.cmake")
 rad_simd_level_objects(r4d_hsimd "${r4d}/r4d_hsimd_kernels.cpp" r4d_simd_objects

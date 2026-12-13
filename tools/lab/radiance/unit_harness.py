@@ -553,7 +553,7 @@ DEVICE_CHECK = r"""#ifdef RAD_HAVE_HIP
 """
 
 
-# The owned IQR forms (bc-iqr serves the V4 trunk: the computed trellis, 6 and 7-bit codes). With UH_IQR_OWNED set the
+# The owned IQR forms (libr4d-bc serves the V4 trunk: the computed trellis, 6 and 7-bit codes). With UH_IQR_OWNED set the
 # selftest's `gemm_iqr` case runs only those forms through its GEMM rows and its gated row, so an overlay that owns them is
 # compared on what it serves rather than reported missing on every other form; the gated row hashes its three outputs and
 # takes extra "M:n:K" cases from UH_GATED_CASES (each at both owned widths).

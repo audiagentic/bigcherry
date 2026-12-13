@@ -9,7 +9,7 @@ from bigcherry.release import pin_bump, pin_triage
 
 
 def item(state, reason="", commits=()):
-    return {"component": "bc-iqr", "unit": "r4d_x", "state": state, "reason": reason, "commits": list(commits)}
+    return {"component": "libr4d-bc", "unit": "r4d_x", "state": state, "reason": reason, "commits": list(commits)}
 
 
 class OriginDriftBumpTests(unittest.TestCase):

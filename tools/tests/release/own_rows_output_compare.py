@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 EXPECTED = HERE / "fixtures" / "libr3d_bc_own_rows_expected.json"
 RECORD = HERE / "fixtures" / "libr3d_bc_own_rows_outputs.json"
-LIBS = "libbciqr:libr3d-bc:libr3moe:libref"
+LIBS = "libr4d-bc:libr3d-bc:libr3moe:libref"
 SEED = "rad_case_seed(seed, o.op, (int)b, dom, 0)"
 # rad-kbench snapshots INOUT operands only to fuse or to time; the dump needs their initial contents too
 SNAPSHOT = "if (want_fuse || (bench && !record_only)) {"
