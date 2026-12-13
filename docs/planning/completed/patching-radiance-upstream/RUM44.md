@@ -2,7 +2,7 @@
 id: RUM44
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: deprecated
 created-at: '2026-12-08T01:19:39.029867+00:00'
 breadth: ''
 skill: intermediate
@@ -56,6 +56,9 @@ Either the two units are no longer the floor of a cold lane build, or the item i
 
 ## Notes
 
+2026-12-13: closed, not worth doing. Both source units now build only inside libr3d-bc (libr2 and libr3 are deleted), the CI cache keeps those objects across runs so a cold build is the rare case, and the 2026-12-08 measure was of units that have since moved. Splitting a unit changes the asm of rows for no recurring gain; the cold-build floor is accepted.
+
 ## Change Log
 
 - 2026-12-08T01:19:39.029867+00:00 (created-by): Created by bigcherry-2
+- 2026-12-13T04:13:42.219923+00:00 (state-transition): State: pending → deprecated
