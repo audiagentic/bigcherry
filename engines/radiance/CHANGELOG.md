@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.7.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.1...bc-radiance-2090.7.2) (2026-12-13)
+
+
+### Fixes
+
+* **lab:** unit harness selftest edit anchors follow the pinned selftest ([#2773](https://github.com/audiagentic/bigcherry/issues/2773)) ([e206e6c](https://github.com/audiagentic/bigcherry/commit/e206e6cce2a9d841ecc1c9e89c53582c19ce0482))
+
 ## [2090.7.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.0...bc-radiance-2090.7.1) (2026-12-12)
 
 
