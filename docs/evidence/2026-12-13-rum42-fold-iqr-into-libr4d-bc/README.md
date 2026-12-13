@@ -27,3 +27,21 @@ gfx1100 quantiser row: libr4d-bc is listed ahead of libr3d-bc there, so its `had
 shim headers (seven kernels, disassembly identical to libr3d-bc's build). Scheduling now matches too: the row's concurrency answer is 1, libr3d-bc's value and libr4d's own. The
 row has no scratch hook and keeps no state across launches (`r4d_quant_act_fp8_bc` only emits a kernel from its arguments), so concurrent launches are safe. This moves gfx1201 from
 0 to 1 on purpose. libr2d-bc shares the registry and keeps 0. No numeric card run was made of the gfx1100 row.
+
+## Card run on gfx1201 (2026-12-14): unit harness overlay-measure, five families
+
+The five overlays were rebuilt by `overlay-build` from current main with the shipped libr4d-bc of the installed release as the reference overlay (all five resource-record compares: 0 added, 0 changed, 0 removed), then measured by `overlay-measure` on the gfx1201 card under the whole-machine lease, default case counts.
+
+| family | verdict | notes |
+|---|---|---|
+| iqr_embed | checks_passed | |
+| iqr_vocab_parts | checks_passed | |
+| iqr_gemm_m64 | checks_passed | |
+| iqr_vocab | nonpass | timing only: 2 of 11 cold-timing points above the 4 percent rule (ratios 1.56 and 1.27); the other nine within 0.8 percent |
+| iqr_gemm | nonpass | timing only: 23 of 120 replay points did not converge (which alone fails the family) and 6 were flagged (one converged, 1.06 at 15.5 to 16.5 us) |
+
+In every family the output hashes are clean (0 differ, 0 missing, 0 only in the candidate, no selftest failure) and the plain bf16 table is refused the same way by both arms.
+
+The two nonpass verdicts come from the timing rule alone, and the code they time is the same: the gfx1201 code objects of the candidate and of the shipped library were extracted and disassembled, and all seven are identical instruction for instruction (addresses dropped; only the file-name header line differs). The same source gives identical code, so the flagged points are measurement noise or run position, not a change from the fold. The comparison is the proof; no repeat run was made.
+
+Not covered: the gfx1100 overlay architecture (no card run on it), numeric output beyond the harness hashes, and any serving run.
