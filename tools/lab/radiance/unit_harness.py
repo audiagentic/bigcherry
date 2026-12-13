@@ -1622,7 +1622,7 @@ def stage_overlay_build(args) -> Path:
     diff = diff_records(ref, cand, None)   # what the base has beyond the overlay is not "removed": the overlay owns a part
     state = {"overlay": args.overlay, "arch": args.arch, "plugin": str(staged), "base_stage": str(stage / PLUGIN[args.arch]), "selftest": str(binary), "reference_plugin": str(ref_plugin),
              "reference_is_overlay": bool(args.reference_overlay),
-             "release": (release_dir(args.release).name + " " + so.name if args.reference_overlay else
+             "release": ("reference overlay " + ref_plugin.name + " sha256 " + hashlib.sha256(ref_plugin.read_bytes()).hexdigest() if args.reference_overlay else
                          ref_plugin.parts[-4] if not args.reference else "reference plugin " + str(ref_plugin)), "resources": diff, "kernels_compared": len(cand), "build_seconds": round(time.monotonic() - started, 1)}
     state["artifact_sha256"] = artifact_identity(state)
     (out / "build.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")

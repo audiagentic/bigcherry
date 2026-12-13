@@ -38,3 +38,17 @@ target_link_libraries(libr4d-bc PRIVATE ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME})
 # only the plugin ABI and what the IQR overlay exported before them (exports.map).
 target_link_options(libr4d-bc PRIVATE "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 set_property(TARGET libr4d-bc APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
+
+# The built-plugin test: the row table and hook contract of the BUILT libr4d-bc.so (a declared component test, component.toml [test] targets). The lane's component-tests
+# step runs it with BC_REQUIRE_BUILT=1: a missing artifact or a mismatch fails, and so does a skipped test.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+include(CTest)
+if(BUILD_TESTING)
+  get_filename_component(bc_repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+  add_custom_target(libr4d_bc_built_plugin_tests DEPENDS libr4d-bc)
+  add_test(NAME libr4d_bc_built_plugin_tests
+    COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr4d_bc_built_plugin_tests test_libr4d_bc_built_rows
+    WORKING_DIRECTORY ${bc_repo_root})
+  set_tests_properties(libr4d_bc_built_plugin_tests PROPERTIES ENVIRONMENT
+    "PYTHONPATH=${bc_repo_root}/tools:${bc_repo_root};BC_WORK_ROOT=${CMAKE_BINARY_DIR};BC_REQUIRE_BUILT=1;BC_LIBR4D_BC_SO=$<TARGET_FILE:libr4d-bc>")
+endif()

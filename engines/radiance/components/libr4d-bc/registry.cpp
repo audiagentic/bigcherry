@@ -79,7 +79,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i
 #ifndef BC_QUANT_CONCURRENT
 #define BC_QUANT_CONCURRENT 0
 #endif
-extern "C" int rad_kernel_concurrent(int i) { return i > 0 ? bc_extra_row_concurrent(i - 1) : BC_QUANT_CONCURRENT; }
+extern "C" int rad_kernel_concurrent(int i) { return i == 0 ? BC_QUANT_CONCURRENT : i > 0 ? bc_extra_row_concurrent(i - 1) : 0; }
 extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int i) { return i > 0 ? bc_extra_row_chain(i - 1) : 0; }
 #pragma GCC visibility pop
