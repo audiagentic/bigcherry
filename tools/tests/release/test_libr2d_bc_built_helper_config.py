@@ -31,6 +31,12 @@ class HelperConfig(unittest.TestCase):
         for name in ("bc_r4d_configure_helper", "bc_r4d_helper_config"):
             self.assertTrue(hasattr(lib, name), f"{name} is not exported")
 
+    def test_the_pins_the_helper_resolves_are_exported(self):
+        # r3_moe_worker (moe_remote_gpu.h load_plugin) takes the grouped MoE unit's pins from the first loaded library that exports them
+        lib = ctypes.CDLL(built())
+        for name in ("r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"):
+            self.assertTrue(hasattr(lib, name), f"{name} is not exported")
+
     def test_configure_installs_once_and_validates(self):
         # a fresh process: the setting installs once per library, so each case needs its own load
         script = textwrap.dedent(f"""
