@@ -20,6 +20,8 @@
 # temperature-0 canary ("The capital of France is", eight tokens, the text must contain "Paris"), and a clean stop (stop
 # and serve exit codes 0).
 #
+# The start wait has no fixed cap: it ends when the layout is running or its serve process exits (a first start on a fresh work root measures).
+#
 # Output, one line to stdout (and to --result):
 #   TAG | archive id (first 8) | flashnext-4gpu to running (s) | qwen27b-tp3-q8 to running (s) | PASS or FAIL: reasons
 # the same columns as the Gate E evidence table. Exit 0 only if every check passed.
@@ -119,7 +121,9 @@ python3 "$ARM_YAML" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.ya
 "$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
 sp=$!
-for _ in $(seq 1 300); do
+# wait while the serve process lives: the start ends by reaching running or by the process exiting (its own startup watchdogs
+# bound a stuck start); a first start on a fresh work root measures the layout and takes longer than a start on a stored plan
+while true; do
   kill -0 "$sp" 2>/dev/null || break
   "$BS" status --run-dir "$o/run" --json >"$o/status.json" 2>/dev/null
   if grep -q '"state": *"running"' "$o/status.json" 2>/dev/null; then state=running; break; fi
