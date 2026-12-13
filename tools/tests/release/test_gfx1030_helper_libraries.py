@@ -30,6 +30,15 @@ class Gfx1030(unittest.TestCase):
         asked = set(re.findall(r'select_row\("([a-z0-9_]+)"', text))
         self.assertEqual(asked, set(HELPER_OPS))
 
+    def test_the_plugin_the_helper_plan_names_exports_its_configuration_entry(self):
+        # r3_moe_worker (moe-remote/worker_plugin_config.h) configures every plugin its plan names through bc_r4d_configure_helper and stops without it
+        path = os.environ.get("BC_LIBR2D_BC_SO")
+        if not path or not Path(path).is_file():
+            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but BC_LIBR2D_BC_SO names no built plugin")
+            self.skipTest("set BC_LIBR2D_BC_SO to the built plugin")
+        lib = ctypes.CDLL(path)
+        self.assertTrue(hasattr(lib, "bc_r4d_configure_helper"), "libr2d-bc lacks bc_r4d_configure_helper: the gfx1030 helper cannot start")
+
     def test_every_operation_is_supplied_by_a_listed_library(self):
         homes = {n: os.environ.get(v) for n, v in (("libr2d-bc.so", "BC_LIBR2D_BC_SO"), ("libr2d.so", "BC_LIBR2D_SO"))}
         if not all(homes.values()) or not all(Path(p).is_file() for p in homes.values()):

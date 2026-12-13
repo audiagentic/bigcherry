@@ -63,7 +63,7 @@ include(${RADIANCE_SRC}/cmake/RadSimdLevels.cmake)
 rad_simd_level_objects(r4d_hsimd ${r4d}/r4d_hsimd_kernels.cpp r4d_simd_objects DEFINE R4D_HSIMD_LEVEL INCLUDES ${r4d})
 rad_add_plugin(libr2d-bc kernels
   SOURCES     ${shared}/registry.cpp ${shared}/shapes.cpp ${CMAKE_CURRENT_SOURCE_DIR}/extra_rows.cpp ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows_contract.cpp
-              ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
+              ${r4d}/r4d_layout.cpp ${r4d}/r4d_fp8_layout.cpp ${r4d}/r4d_iqr_layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/r4d_cfg.cpp ${CMAKE_CURRENT_SOURCE_DIR}/../libr3d-bc/helper_config.cpp ${r4d}/r4d_hsimd.cpp ${r4d_simd_objects}
   HIP_SOURCES ${shared}/had_quant_act_fp8.hip ${moe_unit} ${fused_unit} ${CMAKE_CURRENT_SOURCE_DIR}/r2_w4_rows.hip
   GPU_TARGETS gfx1030
   INCLUDES    ${r4d} ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/abi ${RADIANCE_SRC}/libquant ${shared} ${tile} ${compat})
@@ -74,6 +74,8 @@ set_target_properties(libr2d-bc PROPERTIES
   CXX_VISIBILITY_PRESET hidden HIP_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON)
 target_compile_definitions(libr2d-bc PRIVATE BC_PLUGIN_NAME="libr2d-bc" BC_PLUGIN_ARCH="gfx1030")
+# helper_config.cpp is libr3d-bc's unit (libr4d's helper-configuration header, unchanged): the helper (r3_moe_worker) installs its settings through bc_r4d_configure_helper in
+# every plugin the plan names, and libr4d's own units here read them through bc_r4d_helper_config. The two functions are exported by the unit's visibility pragma.
 target_link_libraries(libr2d-bc PRIVATE ${RAD_HIP_RUNTIME})
 target_link_options(libr2d-bc PRIVATE "LINKER:--no-undefined")
 # RUM32: BigCherry's gfx1030 library, listed ahead of upstream's libr2d in a helper's libraries (libr2 was deleted in D2-4). The
