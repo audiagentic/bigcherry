@@ -144,3 +144,22 @@ Recompute all quantities on this branch exact 2.6.0 pin and the same canonical c
 | rad0060_ltx2_tp3_linear_declare | H | RSC35/7 | Native LTX diagnostic architecture admission or archive if unused |
 
 All nine are off the serving-core path today. Their listed exits remain unverified and must be checked before promotion; arch-specific and diagnostic hooks are not presumed plugin-replaceable.
+
+## 2.9.0 refresh (2026-12-13)
+
+The authoritative `serving-core` list is now **44** packages on the 2.9.0 pin. Against the 43-row register above, four left and five arrived; every other row keeps its class and exit.
+
+Left the composed set (archived unchanged under `engines/radiance/patches/archive/`): `rad0008_hc_upmix_rt_sweep` (retired with its unreachable field, #2627), `rad0022_tune_pin` (the tune pin is now a typed launcher export), `rad0031_ts_timeline` (diagnostics, deleted after its consumers were checked) and `rad0100_dflash2_fold_kv_rows` (upstream does the same). Their three D/P rows above are therefore closed, not open.
+
+Arrived, with class from this refresh (verified status: the patch's own recorded state; same-pin selected/issued row, output and rollback proof still required for any removal):
+
+| Patch | Purpose | Class | Owner / step | State | Exit and next verification |
+| --- | --- | :---: | --- | --- | --- |
+| `rad0101_qwen4_whole_expert_split` | Whole-expert split for the Qwen4 layout | H | RUM26/9 | untested | Native per-rank expert ownership declaration; promote or archive after the Qwen4 layout check |
+| `rad0102_native_device_weight_tables` | Device-owned native weight tables | H | RUM20/9 | validated | Native one-time device table claim in the context; then the patch is deleted |
+| `rad0106_moe_route_observer` | Route observer callback beside `layer_needed` | H | RUM19/9 | validated | Already one generic callback in the remote-MoE plugin table; leaves with the remote-MoE seam (rad0002) |
+| `rad0107_gdn_update_scalar_bound` | Scalar anchor bound in the gdn recurrent update | H | RUM43/7 | validated | Upstream correctness/perf fix: offer upstream, delete when its tag carries it |
+| `rad0108_gdn_update_scalar_bound_fused_norm` | Same bound for the fused norm and conv variants | H | RUM43/7 | validated | Same exit as rad0107; both go together |
+
+Tally on the 2.9.0 register: the five new rows are all H, so the serving-core class counts are P 4 / D 0 / H 40 / S 0 (44) before any row-level reverification; the previous P 5 / D 3 / H 35 count minus the closed rows (rad0008 P, rad0022 and rad0031 D) and the rad0100 H, plus the five arrivals. Not yet re-checked against the pin: which of the 35 older H rows upstream has since absorbed; that is the next register pass, run at the next bump.
+
