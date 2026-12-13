@@ -2,7 +2,7 @@
 id: RUM21
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-02T10:54:10.419965+00:00'
 breadth: ''
 skill: advanced
@@ -43,6 +43,8 @@ Use merged #2187 (ab2d54d13, 2041.17.1) as the current prefill component example
 
 Unit harness per moved kernel (resources, output hashes, replay of changed rows), composition of the patch sets, and the existing footprint report for the measures.
 
+
+
 ## Effort & Risk
 
 
@@ -55,6 +57,8 @@ Unit harness per moved kernel (resources, output hashes, replay of changed rows)
 
 Actual recomposed upstream exposure at most 530 anchors/72 files standard and 579/73 union if parity proves eligible; record exceptions rather than infer a saving. No upstream kernel or registry patch kept solely for a BigCherry row; 9 current native .rw (2 libr2 + 7 libr3d-bc; historical baseline 19), plus 2 rewrites.txt files (11 files / 1,028 physical lines total), -> 0 without speed loss. Every remaining core change has a named upstream facility or justified retention. Row, layout, numerical-mode, collective, memory and replay proofs use same-pin A/B, selected and issued rows, with no added framework or release gate.
 
+
+
 ## Notes
 
 2026-12-11 reconciliation (Radiance 2.9.0): older native-shelved and 19-rewrite counts below are historical. Current component trees contain 2 libr2 and 7 libr3d-bc .rw files. RUM32 now owns ordered D2/D3 execution, including generic and private helper dependency removal and row-level acceptance. Count actual remaining rewrite blocks, patch anchors and copied units each slice; do not credit a rename as contraction. rad0046 retirement remains separate, requiring all residual weight/rotation/alignment and activation consumers to qualify.
@@ -64,6 +68,8 @@ Historical work list: docs/evidence/2026-12-06-radiance-extension-review tables 
 2026-12-06 migration design (same folder, migration-design.md): library order in --kernels is absolute, so a moved row needs its library listed in every serving config that needs it; libbcgfx12 was retired; use current -bc names. Where upstream does not export a launch specialisation (rad0054, rad0049, rad0046's rotated quantiser), a move needs an owned launch unit or an upstream hook; do not copy kernel bodies just to drop a patch.
 
 Order for the first moves: (1) serving configs list owned libraries where their rows must win, derived rather than hand-kept; (2) had_quant_act_fp8 rows as the first proof; (3) rad0054 kernel rows; (4) rad0049 page-4 rows.
+
+Superseded 2026-12-13 on the RUM16 reconciliation: collective work moves to VTP36, prefill rows to VTP37, KV work to RSC31/RUM23, helper settings to RUM26, rewrite exits to RUM42.
 
 ## Change Log
 
@@ -75,3 +81,4 @@ Order for the first moves: (1) serving configs list owned libraries where their 
 - 2026-12-05T23:51:09.656509+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T00:45:55.333675+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T13:23:40.829554+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-13T11:29:53.686255+00:00 (state-transition): State: pending → superseded

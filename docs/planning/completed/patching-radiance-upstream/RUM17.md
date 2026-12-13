@@ -2,7 +2,7 @@
 id: RUM17
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-02T02:05:17.091326+00:00'
 breadth: ''
 skill: advanced
@@ -47,6 +47,8 @@ F4 declaration-only: use native rad_tools_declare(..., instances=false) or Build
 
 Mandatory regression models: exact Flash-Next HCBF16 W4NL64 checkpoint used by shipped flashnext-tp2xtx-r9700 YAML (and other existing qualified layouts only as eligible, no forced fourth GPU); Qwen3.6-35B-A3B IQ8R pinned verified 37,625,835,520-byte container. F4 world1 metadata already passed for both; TP2 device declaration/issue and full inference pending. Flash-Next H3 compare optimised legacy helper with native helper on identical owner map, topology, quantisation and power. Qwen H4a compare same-checkpoint native-local versus native-helper, fixed route replay for compute comparison and measured end-to-end cohorts for actual layouts; no legacy IQ8R control exists. Record actual row/chain per GU/down, small decode and prefill, reference and exact parity obligations, memory and latency. No claim Qwen performance based on old FP8 capture; IQ2 H4b follows RUM22. Keep vision/DSpark separate.
 
+
+
 ## Effort & Risk
 
 
@@ -58,6 +60,8 @@ Use native declarations, ABI, row selection, layout/relayout and RCS27 families.
 ## Acceptance Criteria
 
 Per-checkpoint actual capability and native row receipts, local independent oracle before helper claim. IQ8R and IQ2 eligible helper execution uses the shared native graph delivered by RUM19 and maintained by RUM26 and RUM14 materialisation, no custom format-specific runner. Existing W4 numerical/performance baseline preserved. Retired block-FP8 weight execution refused or archived historical evidence, not required to run. Preserve live FP8 KV/activation/scale uses. DeepSeek measured peak pinned/pageable RAM, VRAM, Engram and PCIe budgets; vision/DSpark independent. Unsupported cells blocked, same-checkpoint parity, RCS27/RHP12 gates unchanged; no default changes or live migration hold lifted.
+
+
 
 ## Notes
 
@@ -72,6 +76,8 @@ Second validation: DeepSeek verified.json confirms assembled pinned SHA256/27819
 F5 must regenerate device candidate table from actual matched compiled registry, not infer all gfx11 unsupported from libr3d source alone. Installed libr3 excludes some IQR units for libr4d-bc; libhalo has candidate native IQR rows; neither proves an eligible full routed chain on XTX. Resolve only gaps needed for W4/IQ8R now; no wholesale RCS29 migration. See performance review evidence. World1 declarations are not model execution.
 
 2026-12-06: target set is Qwen3.8-27B, Qwen4-35B, Flash-Next and DeepSeek-V4.1-Flash IQ2 on the installed 2.5.0 release. Record per model: layout, local and remote roles, selected rows, memory fit, output quality, prefill and decode. Reuse measured cells whose contract is unchanged. Qwen4's recorded native-helper start used an experimental build, so it does not yet count.
+
+Superseded 2026-12-13 on the RUM16 reconciliation: model/format/role eligibility is an acceptance criterion of each helper cutover in RUM26, not a second programme.
 
 ## Change Log
 
@@ -109,3 +115,4 @@ F5 must regenerate device candidate table from actual matched compiled registry,
 
 2026-12-04 (lead): offline admission fix rebased onto current main. Planner and worker admission validate every complete expert pair, both encodings and geometry before allocation or ownership; shared native encoding equality is reused and the duplicate worker scan removed (components/serving experts, moe-remote worker_shape). Evidence docs/evidence/2026-12-02-rum17-admission/README.md. No GPU qualification and no new format support; RUM17 stays open.
 - 2026-12-05T23:04:05.893939+00:00 (updated-by): Updated: section:notes
+- 2026-12-13T11:29:42.991038+00:00 (state-transition): State: pending → superseded

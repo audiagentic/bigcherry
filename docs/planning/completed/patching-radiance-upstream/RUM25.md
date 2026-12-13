@@ -2,7 +2,7 @@
 id: RUM25
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-05T00:02:01.219194+00:00'
 breadth: ''
 skill: ''
@@ -52,6 +52,8 @@ The pre-queued small lane needs device-side routing and per-layer table selectio
 
 Every W4 row family has full operation semantics and is selected by native eligibility/costs; 1/2/4/8/16/32/64/256/512+ row cells pass byte/reference replay and actual launch checks on all three cards, within the measured A/A no-slower floor vs the handcrafted helper. No private W4 launch path, invented threshold or engine-visible incomplete row remains. Final Flash-Next Gate E and rollback pass.
 
+
+
 ## Notes
 
 2026-12-05: the slower cells are real. Causes: on gfx1030 the provider row's zero write for dropped rows; on gfx1201 and gfx1030 the down projection only, traced on gfx1201 to the provider kernel's signature (four class structs by value, run-time class choice). A flat two-class signature plus a helper-only skip of the fill leaves gfx1201 within +0.46% (dense row 4 +0.25 to +0.32%, dropped rows 1/2/4 +0.20 to +0.46%), so the no-slower gate is still not met. Decision with the lead: keep the private down path, reroute and delete nothing. Sweep-only W4 rows forms could be deleted with the owner's approval. Evidence: docs/evidence/RUM19-w4-small-row-migration/signature-and-dropped-fill.md.
@@ -60,6 +62,8 @@ Every W4 row family has full operation semantics and is selected by native eligi
 
 2026-12-06: `r3_moe_worker --replay[-sweep]` refuses a multi-helper manifest (`GPU lane preparation failed`); how it was replayed instead: docs/evidence/2026-12-06-rum26-w4-anchor/README.md.
 
+Superseded 2026-12-13 on the RUM16 reconciliation: W4 small-row execution, device-selected weight binding and ordinary row selection are one helper-delivery slice owned by RUM26.
+
 ## Change Log
 
 - 2026-12-04T23:11:09.561001+00:00 (created-by): Created by bigcherry-2
@@ -67,3 +71,4 @@ Every W4 row family has full operation semantics and is selected by native eligi
 - 2026-12-05T08:15:27.083956+00:00 (updated-by): Updated: section:notes
 - 2026-12-05T23:03:45.084585+00:00 (updated-by): Updated: section:notes
 - 2026-12-06T13:23:51.351162+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-13T11:29:48.341064+00:00 (state-transition): State: pending → superseded
