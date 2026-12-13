@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.6...bc-radiance-2090.8.0) (2026-12-13)
+
+
+### New and changed
+
+* **radiance:** rad0011 records each rank's expert plane and routed expert unit (RUM36 facts) ([#2788](https://github.com/audiagentic/bigcherry/issues/2788)) ([1ed7162](https://github.com/audiagentic/bigcherry/commit/1ed7162be56becb071d327e83ac546a1c0f96345))
+
 ## [2090.7.6](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.5...bc-radiance-2090.7.6) (2026-12-13)
 
 
