@@ -1,5 +1,12 @@
 # Changelog
 
+## [2090.7.4](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.3...bc-radiance-2090.7.4) (2026-12-13)
+
+
+### Fixes
+
+* **radiance:** helper skips a library without the config entry if another took it ([#2779](https://github.com/audiagentic/bigcherry/issues/2779)) ([a693144](https://github.com/audiagentic/bigcherry/commit/a6931441c5ed4d6302498609f35dda9d625b6cda))
+
 ## [2090.7.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2090.7.2...bc-radiance-2090.7.3) (2026-12-13)
 
 
