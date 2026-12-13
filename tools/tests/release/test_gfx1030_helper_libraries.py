@@ -38,6 +38,9 @@ class Gfx1030(unittest.TestCase):
             self.skipTest("set BC_LIBR2D_BC_SO to the built plugin")
         lib = ctypes.CDLL(path)
         self.assertTrue(hasattr(lib, "bc_r4d_configure_helper"), "libr2d-bc lacks bc_r4d_configure_helper: the gfx1030 helper cannot start")
+        # and the pins the worker resolves from the first loaded library that exports them (upstream's libr2d, listed last, carries none)
+        for pin in ("r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"):
+            self.assertTrue(hasattr(lib, pin), f"libr2d-bc lacks {pin}: the gfx1030 helper cannot start")
 
     def test_every_operation_is_supplied_by_a_listed_library(self):
         homes = {n: os.environ.get(v) for n, v in (("libr2d-bc.so", "BC_LIBR2D_BC_SO"), ("libr2d.so", "BC_LIBR2D_SO"))}
