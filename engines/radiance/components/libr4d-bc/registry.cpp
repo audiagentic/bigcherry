@@ -74,7 +74,12 @@ extern "C" int rad_kernel_schema_count(void) { return extra_schemas().count; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < extra_schemas().count ? extra_schemas().items[i] : nullptr; }
 extern "C" int rad_kernel_count(void) { return 1 + bc_extra_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) { return i == 0 ? &kRow : i > 0 ? bc_extra_row_at(i - 1) : nullptr; }
-extern "C" int rad_kernel_concurrent(int i) { return i > 0 ? bc_extra_row_concurrent(i - 1) : 0; }
+// The quantiser row keeps no scratch and no state across launches, so it may run concurrently: libr4d's own row says 1 (BC_QUANT_CONCURRENT, set by the
+// component whose row table is meant to match it; the default is the conservative 0).
+#ifndef BC_QUANT_CONCURRENT
+#define BC_QUANT_CONCURRENT 0
+#endif
+extern "C" int rad_kernel_concurrent(int i) { return i > 0 ? bc_extra_row_concurrent(i - 1) : BC_QUANT_CONCURRENT; }
 extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int i) { return i > 0 ? bc_extra_row_chain(i - 1) : 0; }
 #pragma GCC visibility pop

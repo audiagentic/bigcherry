@@ -18,7 +18,13 @@ COMPONENT = paths.REPO_ROOT / "engines" / "radiance" / "components" / "libr4d-bc
 class Info(ctypes.Structure):
     _fields_ = [("name", ctypes.c_char_p), ("op", ctypes.c_char_p), ("family", ctypes.c_char_p), ("computes", ctypes.c_char_p),
                 ("shape", ctypes.c_char_p), ("dtypes", ctypes.c_char_p), ("domain", ctypes.c_int), ("priority", ctypes.c_int),
-                ("constraints", ctypes.c_void_p), ("n_constraints", ctypes.c_int)]
+                ("constraints", ctypes.c_void_p), ("n_constraints", ctypes.c_int),
+                ("tunables", ctypes.c_void_p), ("n_tunables", ctypes.c_int), ("tune_valid", ctypes.c_void_p),
+                ("init", ctypes.c_void_p), ("fini", ctypes.c_void_p), ("launch", ctypes.c_void_p), ("scratch", ctypes.c_void_p),
+                ("layout", ctypes.c_void_p), ("relayout", ctypes.c_void_p), ("opd_shape", ctypes.c_void_p),
+                ("unrelayout", ctypes.c_void_p), ("replaces", ctypes.c_void_p), ("capabilities", ctypes.c_uint64)]
+
+HOOKS = ("tunables", "tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces")
 
 
 class Constraint(ctypes.Structure):
@@ -31,12 +37,22 @@ def rows(path: Path):
     lib.rad_kernel_at.restype = ctypes.POINTER(Info)
     lib.rad_kernel_at.argtypes = [ctypes.c_int]
     out = []
+    # an optional answer a library does not export is 0 (the core's default)
+    answer = {}
+    for fn in ("rad_kernel_concurrent", "rad_kernel_chain"):
+        if hasattr(lib, fn):
+            getattr(lib, fn).argtypes = [ctypes.c_int]
+            answer[fn] = getattr(lib, fn)
     for i in range(lib.rad_kernel_count()):
         r = lib.rad_kernel_at(i).contents
         cons = ctypes.cast(r.constraints, ctypes.POINTER(Constraint)) if r.constraints else None
         out.append({"name": r.name.decode(), "op": r.op.decode(), "priority": r.priority,
                     "constraints": sorted((cons[k].key.decode(), cons[k].op, cons[k].ival, (cons[k].sval or b"").decode())
-                                          for k in range(r.n_constraints)) if cons else [], "order": i})
+                                          for k in range(r.n_constraints)) if cons else [], "order": i,
+                    "domain": r.domain, "n_tunables": r.n_tunables, "capabilities": r.capabilities,
+                    "hooks": {h: bool(getattr(r, h)) for h in HOOKS},
+                    "concurrent": answer["rad_kernel_concurrent"](i) if "rad_kernel_concurrent" in answer else 0,
+                    "chain": answer["rad_kernel_chain"](i) if "rad_kernel_chain" in answer else 0})
     return out
 
 
@@ -97,6 +113,31 @@ class LoadedRowTests(unittest.TestCase):
             twin = [b for b in self.base if b["op"] == r["op"] and b["constraints"] == r["constraints"]]
             self.assertTrue(twin, f"{r['name']}: no base row of op {r['op']} with the same constraints (a narrower or wider match shadows)")
             self.assertGreater(r["priority"], max(t["priority"] for t in twin))
+
+
+# The previous overlay plugin (the release's file before the fold) is the reference for the IQR rows: BC_PREVIOUS_OVERLAY_SO names it, and
+# BC_OVERLAY_TEST_DIR names the directory with the new libr4d-bc.so. A qualification run sets BC_REQUIRE_BUILT=1, which turns a missing
+# input into a failure instead of a skip.
+def _need(var: str) -> str:
+    value = os.environ.get(var)
+    if not value:
+        if os.environ.get("BC_REQUIRE_BUILT"):
+            raise AssertionError(f"{var} is required when BC_REQUIRE_BUILT is set")
+        raise unittest.SkipTest(f"needs {var}")
+    return value
+
+
+class PreviousOverlayTests(unittest.TestCase):
+    def test_the_iqr_rows_match_the_previous_overlay_field_for_field(self):
+        old = rows(Path(_need("BC_PREVIOUS_OVERLAY_SO")))
+        new = [r for r in rows(Path(_need("BC_OVERLAY_TEST_DIR")) / "libr4d-bc.so") if r["name"].startswith("bc_")]
+        self.assertEqual(len(old), 5)
+        strip = lambda r: {k: v for k, v in r.items() if k != "order"}   # order: the quantiser row now comes first
+        self.assertEqual([strip(r) for r in old], [strip(r) for r in new])
+        self.assertEqual([r["name"] for r in old], [r["name"] for r in new])
+        self.assertEqual([r["priority"] for r in new], [60, 70, 90, 80, 70])
+        for r in new:   # scratch, layout, relayout, unrelayout, shape and fuse pointers: present exactly where they were
+            self.assertEqual(r["hooks"], next(o for o in old if o["name"] == r["name"])["hooks"])
 
 
 if __name__ == "__main__":

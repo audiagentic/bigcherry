@@ -17,8 +17,13 @@ rows 1 to 5 of libr4d-bc are field-for-field equal (`tools/tests/release/test_li
 libr2d-bc shares. Exports: the version script is the overlay's own (`rad_*`, `bc_*`, the keyed-cleanup `rad_plugin_freed` among them); the only new dynamic symbols are
 `rad_kernel_chain`, `rad_kernel_collective` (registry.cpp's) and one quantiser template instance.
 
-The device code being identical and the host code unchanged, the output hashes the unit harness compares are the same by construction. The unit harness itself could not be run:
-its selftest edit anchors no longer match the pinned Radiance selftest (`unit_harness.py overlay-build` stops at its first anchor, a state that predates this change).
+What this shows, and what it does not: the device code of the five IQR rows is the same instruction for instruction on both architectures, and the row tables, hooks, concurrency
+and chain answers equal the previous overlay's (`tools/tests/release/test_libr4d_bc_iqr_rows.py::PreviousOverlayTests`, run with `BC_PREVIOUS_OVERLAY_SO` naming the
+previous release's overlay file and `BC_REQUIRE_BUILT=1`, which fails instead of skipping when an input is missing). Output hashes were NOT compared: the unit harness's
+`overlay-build` stops at its first selftest edit anchor, because the pinned Radiance selftest has moved since the harness was written (a separate fix). The harness now takes
+`--reference-overlay-plugin` so a renamed or folded overlay can be compared once the anchors are repaired.
 
-New on gfx1100: libr4d-bc is listed ahead of libr3d-bc there, so its `had_quant_act_fp8_bc` serves where libr3d-bc's row did. The seven quantiser kernels of that row built for gfx1100 here
-have the same disassembly as libr3d-bc's build of the same unit. The row's numeric check on a card (RUM46's host-oracle script, `--plugin libr4d-bc`) is left to the next window.
+gfx1100 quantiser row: libr4d-bc is listed ahead of libr3d-bc there, so its `had_quant_act_fp8_bc` serves where libr3d-bc's did. The row is built for gfx1100 from the same unit and
+shim headers (seven kernels, disassembly identical to libr3d-bc's build). Scheduling now matches too: the row's concurrency answer is 1, libr3d-bc's value and libr4d's own. The
+row has no scratch hook and keeps no state across launches (`r4d_quant_act_fp8_bc` only emits a kernel from its arguments), so concurrent launches are safe. This moves gfx1201 from
+0 to 1 on purpose. libr2d-bc shares the registry and keeps 0. No numeric card run was made of the gfx1100 row.

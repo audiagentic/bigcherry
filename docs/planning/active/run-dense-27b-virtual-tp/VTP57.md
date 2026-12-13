@@ -15,11 +15,11 @@ priority: P1
 
 ## Description
 
-One bc-iqr owner for residual head/trellis decode and prefill (absorbs VTP58 and IQR-specific VTP50). Existing native GEMM, gated single-band, head/embedding and padding-only block skip are delivered; use exact current rank partitions and selected forms. Remaining NT3/4 spill, mixed-block overhead, per-weight decode cost or feasible sharing only when exposed. No new libr3 rewrite or repeat of rejected 64x256/gated17-32 designs. Compare actual IQ8R and IQR on same layout; retain independent quality and resource gates.
+One libr4d-bc owner for residual head/trellis decode and prefill (absorbs VTP58 and IQR-specific VTP50). Existing native GEMM, gated single-band, head/embedding and padding-only block skip are delivered; use exact current rank partitions and selected forms. Remaining NT3/4 spill, mixed-block overhead, per-weight decode cost or feasible sharing only when exposed. No new libr3 rewrite or repeat of rejected 64x256/gated17-32 designs. Compare actual IQ8R and IQR on same layout; retain independent quality and resource gates.
 
 ## Steps
 
-1. Reconcile current owned bc-iqr rows, rank partitions, actual decode/prefill reach and head resources; use existing padding-skip and rank receipts. 2. Profile residual head and trellis costs vs IQ8R, cold/warm and actual serving; consider transpose-free or lower per-weight decode and viable band sharing only on measured opportunity. 3. Validate same-harness baseline, exact byte/resource/geometry checks for changed forms and unaffected controls. 4. Matched serving ABBA and exact first-token rows; record gain or measured rejection, explain remaining gap. RCS27 owns harness coverage, VTP37 shared arithmetic gate.
+1. Reconcile current owned libr4d-bc rows, rank partitions, actual decode/prefill reach and head resources; use existing padding-skip and rank receipts. 2. Profile residual head and trellis costs vs IQ8R, cold/warm and actual serving; consider transpose-free or lower per-weight decode and viable band sharing only on measured opportunity. 3. Validate same-harness baseline, exact byte/resource/geometry checks for changed forms and unaffected controls. 4. Matched serving ABBA and exact first-token rows; record gain or measured rejection, explain remaining gap. RCS27 owns harness coverage, VTP37 shared arithmetic gate.
 
 ## Detailed Solution & Technical Design
 

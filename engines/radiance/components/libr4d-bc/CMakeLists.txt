@@ -32,7 +32,7 @@ rad_add_plugin(libr4d-bc kernels
 target_include_directories(libr4d-bc PRIVATE ${RADIANCE_SRC}/abi)
 # libr4d builds its device code at C++17: the owned copies of its units do the same (contraction is off for every plugin: rad_add_plugin).
 set_target_properties(libr4d-bc PROPERTIES HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON)
-target_compile_definitions(libr4d-bc PRIVATE BC_PLUGIN_NAME="libr4d-bc" BC_PLUGIN_ARCH="gfx1100 gfx1201")
+target_compile_definitions(libr4d-bc PRIVATE BC_PLUGIN_NAME="libr4d-bc" BC_PLUGIN_ARCH="gfx1100 gfx1201" BC_QUANT_CONCURRENT=1)
 target_link_libraries(libr4d-bc PRIVATE ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME})
 # The compiled upstream units define many symbols of their own (r4d_shape_*, r4d_fuse_*, r4d_hsimd_*, the included quantiser's r4d_* entry points): the plugin exports
 # only the plugin ABI and what the IQR overlay exported before them (exports.map).

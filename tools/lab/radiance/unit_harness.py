@@ -1595,6 +1595,8 @@ def stage_overlay_build(args) -> Path:
     started = time.monotonic()
     tree = compose(args.patch or [], Path(args.tree) if args.tree else None, out, args.without or [])
     ref_plugin = Path(args.reference).resolve(strict=True) if args.reference else release_plugin(args.release, args.arch)
+    if args.reference_overlay_plugin and not args.reference_overlay:
+        raise HarnessError("--reference-overlay-plugin needs --reference-overlay")
     if args.reference_overlay and args.reference:
         raise HarnessError("--reference-overlay takes the release's overlay plugin; it excludes --reference")
     # The base the overlay runs over is a minimal build of the same source (one unit; every other row's entry point is a stub, the
@@ -1609,7 +1611,7 @@ def stage_overlay_build(args) -> Path:
     staged = stage / so.name
     shutil.copy2(so, staged)
     if args.reference_overlay:   # the shipped overlay plugin is the reference: both arms run over the same base
-        shipped = release_dir(args.release) / "radiance_home" / "kernels" / so.name
+        shipped = Path(args.reference_overlay_plugin) if args.reference_overlay_plugin else release_dir(args.release) / "radiance_home" / "kernels" / so.name
         if not shipped.is_file():
             raise HarnessError(f"{shipped} is missing")
         (stage / "reference").mkdir(exist_ok=True)
@@ -1832,6 +1834,7 @@ def main(argv: list[str] | None = None) -> int:
     add_build_arguments(ob)
     ob.add_argument("--overlay", required=True, help="an [overlay.*] of unit_families.toml")
     ob.add_argument("--reference-overlay", action="store_true", help="compare against the release's own overlay plugin")
+    ob.add_argument("--reference-overlay-plugin", help="with --reference-overlay: the overlay plugin file to compare against, for when the release names it differently from the overlay's plugin (a renamed or folded overlay)")
     vp = commands.add_parser("vocab-parts", help="a container's vocabulary head partitions, as UH_VOCAB_PARTS (no card)")
     vp.add_argument("container", help="a model container with a vocabulary-weighted head")
     vp.add_argument("--ranks", type=int, required=True)
