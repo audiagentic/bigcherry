@@ -14,8 +14,9 @@ struct EngineRankGpuDemand {
     int64_t required_bytes = 0;
     int64_t fixed_bytes = 0;
     int64_t claimable_bytes = 0;
-    // The engine's expert plane on this rank and the aligned bytes of one routed expert's shard there (RUM36). Both or
-    // neither: a record from before they existed has neither and cannot size an engine reservation.
+    // The engine's expert plane on this rank and the aligned bytes of one routed expert's shard there (RUM36; the unit is 0 for
+    // a dense model, which has none). Both or neither: a record from before they existed has neither and cannot size an
+    // engine reservation.
     std::optional<int64_t> expert_plane_bytes;
     std::optional<int64_t> expert_unit_bytes;
     std::string evidence;

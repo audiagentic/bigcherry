@@ -299,6 +299,15 @@ int main(int argc, char** argv) {
                              {"resident_other_bytes", 0}};
                 check(sv::engine_resident_units(sv::decode_engine_rank_demand(rich, two, "plane fixture")) == 6,
                       "the engine reservation is not the smallest whole-unit count over the ranks");
+                {   // a dense model's receipt carries unit 0 (no routed expert): it decodes and reserves nothing
+                    Json dense = rich;
+                    for (auto& row : dense["gpu"]) { row["expert_plane_bytes"] = 0; row["expert_unit_bytes"] = 0; }
+                    check(sv::engine_resident_units(sv::decode_engine_rank_demand(dense, two, "dense fixture")) == 0,
+                          "a dense receipt (unit 0) was refused or reserved experts");
+                    Json mixed = rich; mixed["gpu"][1]["expert_unit_bytes"] = 0;
+                    check(sv::engine_resident_units(sv::decode_engine_rank_demand(mixed, two, "mixed fixture")) == 0,
+                          "a rank with no routed unit must hold none, so the reservation is 0");
+                }
                 bool refused_plain = false, refused_half = false, refused_over = false;
                 try { (void)sv::engine_resident_units(sv::decode_engine_rank_demand(rank_demand, bdfs, "plain")); }
                 catch (const std::runtime_error& e) { refused_plain = std::string(e.what()).find("remeasure") != std::string::npos; }
