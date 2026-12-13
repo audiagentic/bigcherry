@@ -7,7 +7,7 @@ from pathlib import Path
 from bigcherry.core import components, engines, paths
 
 CONFIGS = paths.REPO_ROOT / "engines" / "radiance" / "configs"
-OVERLAY, BASES = "libbciqr", ("libr3d-bc", "libr4d")
+OVERLAY, BASES = "libr4d-bc", ("libr3d-bc", "libr4d")
 
 
 def kernel_lines():
@@ -40,8 +40,8 @@ class KernelOrderTests(unittest.TestCase):
 
     def test_the_overlay_ships_as_a_kernel_library_of_the_release(self):
         declared = components.load_all(paths.REPO_ROOT, engines.RADIANCE)
-        self.assertIn("bc-iqr", declared)
-        self.assertEqual(list(declared["bc-iqr"].outputs), ["kernels/libbciqr.so"])
+        self.assertIn("libr4d-bc", declared)
+        self.assertEqual(list(declared["libr4d-bc"].outputs), ["kernels/libr4d-bc.so"])
 
 if __name__ == "__main__":
     unittest.main()

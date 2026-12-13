@@ -1,9 +1,9 @@
 # libr4d units that no gfx11 plugin compiles (RCS29). The gfx1100 composition gate (patch/compose_check.py, and the pin bump) fails when a patch
-# affects a unit that is neither compiled by libr3d-bc, bc-iqr, libgeneric-gfx11 or libr3d nor listed here, and when a listed unit is compiled.
+# affects a unit that is neither compiled by libr3d-bc, libr4d-bc, libgeneric-gfx11 or libr3d nor listed here, and when a listed unit is compiled.
 # The dropped rows: docs/design/radiance-libr3-row-disposition.md.
 
 [[group]]
-reason = "BigCherry's own rows serve these ops on gfx11, from owned sources (bc-iqr kernels)"
+reason = "BigCherry's own rows serve these ops on gfx11, from owned sources (libr4d-bc kernels)"
 units = [
     "r4d_gemm_iqr", "r4d_gemm_iqr_p1", "r4d_gemm_iqr_p2", "r4d_gemm_iqr_p3",
 ]

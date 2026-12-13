@@ -553,7 +553,7 @@ DEVICE_CHECK = r"""#ifdef RAD_HAVE_HIP
 """
 
 
-# The owned IQR forms (bc-iqr serves the V4 trunk: the computed trellis, 6 and 7-bit codes). With UH_IQR_OWNED set the
+# The owned IQR forms (libr4d-bc serves the V4 trunk: the computed trellis, 6 and 7-bit codes). With UH_IQR_OWNED set the
 # selftest's `gemm_iqr` case runs only those forms through its GEMM rows and its gated row, so an overlay that owns them is
 # compared on what it serves rather than reported missing on every other form; the gated row hashes its three outputs and
 # takes extra "M:n:K" cases from UH_GATED_CASES (each at both owned widths).
@@ -1595,6 +1595,8 @@ def stage_overlay_build(args) -> Path:
     started = time.monotonic()
     tree = compose(args.patch or [], Path(args.tree) if args.tree else None, out, args.without or [])
     ref_plugin = Path(args.reference).resolve(strict=True) if args.reference else release_plugin(args.release, args.arch)
+    if args.reference_overlay_plugin and not args.reference_overlay:
+        raise HarnessError("--reference-overlay-plugin needs --reference-overlay")
     if args.reference_overlay and args.reference:
         raise HarnessError("--reference-overlay takes the release's overlay plugin; it excludes --reference")
     # The base the overlay runs over is a minimal build of the same source (one unit; every other row's entry point is a stub, the
@@ -1609,7 +1611,7 @@ def stage_overlay_build(args) -> Path:
     staged = stage / so.name
     shutil.copy2(so, staged)
     if args.reference_overlay:   # the shipped overlay plugin is the reference: both arms run over the same base
-        shipped = release_dir(args.release) / "radiance_home" / "kernels" / so.name
+        shipped = Path(args.reference_overlay_plugin) if args.reference_overlay_plugin else release_dir(args.release) / "radiance_home" / "kernels" / so.name
         if not shipped.is_file():
             raise HarnessError(f"{shipped} is missing")
         (stage / "reference").mkdir(exist_ok=True)
@@ -1620,7 +1622,7 @@ def stage_overlay_build(args) -> Path:
     diff = diff_records(ref, cand, None)   # what the base has beyond the overlay is not "removed": the overlay owns a part
     state = {"overlay": args.overlay, "arch": args.arch, "plugin": str(staged), "base_stage": str(stage / PLUGIN[args.arch]), "selftest": str(binary), "reference_plugin": str(ref_plugin),
              "reference_is_overlay": bool(args.reference_overlay),
-             "release": (release_dir(args.release).name + " " + so.name if args.reference_overlay else
+             "release": ("reference overlay " + ref_plugin.name + " sha256 " + hashlib.sha256(ref_plugin.read_bytes()).hexdigest() if args.reference_overlay else
                          ref_plugin.parts[-4] if not args.reference else "reference plugin " + str(ref_plugin)), "resources": diff, "kernels_compared": len(cand), "build_seconds": round(time.monotonic() - started, 1)}
     state["artifact_sha256"] = artifact_identity(state)
     (out / "build.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -1832,6 +1834,7 @@ def main(argv: list[str] | None = None) -> int:
     add_build_arguments(ob)
     ob.add_argument("--overlay", required=True, help="an [overlay.*] of unit_families.toml")
     ob.add_argument("--reference-overlay", action="store_true", help="compare against the release's own overlay plugin")
+    ob.add_argument("--reference-overlay-plugin", help="with --reference-overlay: the overlay plugin file to compare against, for when the release names it differently from the overlay's plugin (a renamed or folded overlay)")
     vp = commands.add_parser("vocab-parts", help="a container's vocabulary head partitions, as UH_VOCAB_PARTS (no card)")
     vp.add_argument("container", help="a model container with a vocabulary-weighted head")
     vp.add_argument("--ranks", type=int, required=True)

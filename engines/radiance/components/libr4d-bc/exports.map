@@ -1,4 +1,4 @@
-LIBBCIQR_1 {
+LIBR4D_BC_1 {
     global:
         rad_*;
         bc_*;

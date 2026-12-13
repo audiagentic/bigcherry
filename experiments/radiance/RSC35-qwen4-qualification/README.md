@@ -377,7 +377,7 @@ baseline. libr2's experimental INT8 path still requires numerical
 qualification. RCS29 owns later family-by-family provider adoption;
 do not turn it into a Qwen4 prerequisite except an actual missing row.
 
-RCS23 overlay components bc-gfx12 and bc-iqr already use rad_add_plugin
+RCS23 overlay components bc-gfx12 and libr4d-bc already use rad_add_plugin
 and public row registration. Reuse that lifecycle, origins, constraints,
 ABI fingerprint and RCS27 unit_harness.py/unit_families.toml plus
 rad-kbench and actual graph/issue evidence. Existing overlays have
@@ -498,7 +498,7 @@ it; native libquant owns INT8 quantisation. For GQA8 page4, examine
 the eight BF16/i8 rows and all matching native hooks, use a narrow
 public plugin overlay if source-matched kernel body/shape/layout/
 scratch/fusion contracts can be carried without private symbol
-coupling. Existing bc-gfx12/bc-iqr lifecycle is precedent, not its
+coupling. Existing bc-gfx12/libr4d-bc lifecycle is precedent, not its
 private dlsym. Retain minimal generic seam where public ABI lacks
 it; no injection of another executor, scheduler, allocator or
 registry. RCS27 planner currently refuses existing origin ambiguity.

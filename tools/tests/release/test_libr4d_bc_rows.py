@@ -37,10 +37,9 @@ class DeclarationTests(unittest.TestCase):
     def test_manifest_and_one_upstream_include(self):
         spec = tomllib.loads((COMP / "component.toml").read_text())
         self.assertEqual(spec["name"], "libr4d-bc")
-        self.assertEqual(spec["targets"], ["gfx1201"])
+        self.assertEqual(spec["targets"], ["gfx1100", "gfx1201"])
         self.assertEqual(spec["outputs"], ["kernels/libr4d-bc.so"])
-        self.assertEqual(spec["coupling"]["upstream-source-globs"],
-                         ["libr4d/r4d_quant_act_fp8.hip", "libr4d/r4d_shapes.cpp"])
+        self.assertLessEqual({"libr4d/r4d_quant_act_fp8.hip", "libr4d/r4d_shapes.cpp"}, set(spec["coupling"]["upstream-source-globs"]))
         native = (COMP / "had_quant_act_fp8.hip").read_text()
         self.assertIn("#include <r4d_quant_act_fp8.hip>", native)
         self.assertIn("return rad_quant_act_fp8(a, stream, true);", native)
@@ -50,7 +49,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertIn("shapes.cpp", cmake)
         self.assertIn("#include <r4d_shapes.cpp>", (COMP / "shapes.cpp").read_text())
         self.assertNotRegex(cmake, r"v\d+\.\d+\.\d+", "a version literal would pin the component to one release")
-        self.assertIn("HIP_VISIBILITY_PRESET hidden", cmake)
+        self.assertIn("--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map", cmake)   # the export boundary: the plugin ABI and the IQR overlay's names only
 
     def test_exact_single_row_contract_matches_rad0046(self):
         registry = (COMP / "registry.cpp").read_text()
@@ -68,7 +67,7 @@ class DeclarationTests(unittest.TestCase):
             self.assertIn(entry, registry)
         self.assertIn("R4D_PRIO_ONLY", registry)
         self.assertIn("r4d_shape_quant_act_fp8", registry)
-        self.assertIn("return 1 + bc_extra_row_count(); }", registry)  # rad_kernel_count: the one row, then a component's extra rows (libr4d-bc has none)
+        self.assertIn("return 1 + bc_extra_row_count(); }", registry)  # rad_kernel_count: the one row, then a component's extra rows (libr4d-bc's are the IQR rows of extra_rows.cpp)
         self.assertIn("return 0; }", registry)  # no separate schemas
 
 
@@ -97,10 +96,12 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 1)
+        self.assertEqual(lib.rad_kernel_count(), 6)   # the quantiser row, then the five IQR rows of extra_rows.cpp
         self.assertEqual(lib.rad_kernel_schema_count(), 0)
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(1))
+        self.assertFalse(lib.rad_kernel_at(6))
+        self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(1, 6)],
+                         [b"bc_embed_lookup_iqr", b"bc_logits_gemm_vocab_iqr", b"bc_gemm_iqr_nt_m64", b"bc_gemm_iqr_gated", b"bc_gemm_iqr_tiled"])
         row = lib.rad_kernel_at(0).contents
         self.assertEqual((row.name, row.op, row.family),
                          (b"had_quant_act_fp8_bc", b"had_quant_act_fp8", b"quant"))

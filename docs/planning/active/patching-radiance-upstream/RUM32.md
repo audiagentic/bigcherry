@@ -44,9 +44,9 @@ RCS29 S14 (#2490, 9cccc5003) removed libr3; #2500 (a24051c63) removed live compa
 |---|---|---|
 | gfx1030 | libr2.so + libr2_generic.so, helper only | native libr2d exists at v2.8/v2.9; libr2d-bc built but not selected |
 | gfx1100 | libr3d-bc + libgeneric_gfx11; stock libr3d built separately | no shipped config or helper selects native libr3d; seven .rw files remain in libr3d-bc |
-| gfx1201 | native libr4d, libbciqr where configured | libr4d-bc built but not selected by helper; qualify remaining overrides |
+| gfx1201 | native libr4d, libr4d-bc where configured | libr4d-bc built but not selected by helper; qualify remaining overrides |
 
-Goal: native primary plus narrowly eligible owned override, not a rename of a full derived library. libbciqr and libr3moe are active separate providers, not the removed libr3; their consolidation is not a prerequisite to RDNA2 retirement.
+Goal: native primary plus narrowly eligible owned override, not a rename of a full derived library. libr4d-bc and libr3moe are active separate providers, not the removed libr3; their consolidation is not a prerequisite to RDNA2 retirement.
 
 ### RDNA2 D2-0: freeze baseline and row disposition (card-free inventory, leased baseline)
 

@@ -50,7 +50,7 @@ class Arch:
     composed_by: tuple[str, ...] = ()
 
 
-ARCHES = {"gfx1100": Arch("gfx1100", ("libr3d-bc", "bc-iqr", "libgeneric-gfx11", "libr3d")), "gfx1201": Arch("gfx1201")}
+ARCHES = {"gfx1100": Arch("gfx1100", ("libr3d-bc", "libr4d-bc", "libgeneric-gfx11", "libr3d")), "gfx1201": Arch("gfx1201")}
 
 
 @dataclass

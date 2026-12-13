@@ -109,7 +109,7 @@ class OriginDriftTests(unittest.TestCase):
 
     def test_the_real_origins_file_names_files_that_exist(self):
         from bigcherry.core import components, engines, paths
-        comp = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["bc-iqr"]
+        comp = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr4d-bc"]
         import tomllib
         for unit in tomllib.loads((comp.root / "origins.toml").read_text())["unit"]:
             self.assertTrue((comp.root / unit["owned-source"]).is_file())

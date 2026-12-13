@@ -111,7 +111,7 @@ class FixtureTests(unittest.TestCase):
         report = self.check(self.base, ["gfx1100"], sorted({f for files in self.by_patch.values() for f in files}))
         self.assertTrue(report.ok, cc.render(report))
         plugins = {c.split()[1].split("/")[0] for c in report.checked}
-        self.assertLessEqual({"libr3d-bc", "bc-iqr"}, plugins, report.checked)
+        self.assertLessEqual({"libr3d-bc", "libr4d-bc"}, plugins, report.checked)
 
     def test_gfx12_compiling_while_no_affected_gfx11_unit_is_selected_fails(self):
         with patch.object(cc, "not_built", return_value={}):

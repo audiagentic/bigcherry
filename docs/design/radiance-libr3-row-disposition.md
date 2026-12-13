@@ -111,7 +111,7 @@ the existing gfx1100 shim. Pinned row/constraint/launcher ABI descriptors
 and concurrent/chain contracts are compared by the
 `test_moe_w4i8_in_libr3d_bc` test with the refreshed upstream fixture.
 The retired `libr3` library is **not** reintroduced; Qwen4 arm generation
-uses `libbciqr,libr3d-bc,libr3moe,libref` in that order.
+uses `libr4d-bc,libr3d-bc,libr3moe,libref` in that order.
 
 ## libr3d-bc unreached rows
 
