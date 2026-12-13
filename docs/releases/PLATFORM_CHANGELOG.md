@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.71.2](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.1...bc-platform-2.71.2) (2026-12-13)
+
+
+### Fixes
+
+* **radiance:** list libr3d in every shipped config that names libr3d-bc ([#2781](https://github.com/audiagentic/bigcherry/issues/2781)) ([14902bc](https://github.com/audiagentic/bigcherry/commit/14902bcd90489c0ca5dde9be0848c320fdfbc02e))
+* **radiance:** the gfx1030 helper resolves its MoE pins from libr2d-bc ([#2784](https://github.com/audiagentic/bigcherry/issues/2784)) ([8b9b263](https://github.com/audiagentic/bigcherry/commit/8b9b263a7d22f7c4ce62b849505a47193fb42ee0))
+
 ## [2.71.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.0...bc-platform-2.71.1) (2026-12-13)
 
 
