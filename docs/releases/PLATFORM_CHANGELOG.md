@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.71.1](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.71.0...bc-platform-2.71.1) (2026-12-13)
+
+
+### Fixes
+
+* **lab:** unit harness selftest edit anchors follow the pinned selftest ([#2773](https://github.com/audiagentic/bigcherry/issues/2773)) ([e206e6c](https://github.com/audiagentic/bigcherry/commit/e206e6cce2a9d841ecc1c9e89c53582c19ce0482))
+* **radiance:** libr2d-bc declares the quantiser's op schema ([#2777](https://github.com/audiagentic/bigcherry/issues/2777)) ([5c35f05](https://github.com/audiagentic/bigcherry/commit/5c35f05dfd8fa056d24f35cad720ef29c3cb02c4))
+
 ## [2.71.0](https://github.com/audiagentic/bigcherry/compare/bc-platform-2.70.0...bc-platform-2.71.0) (2026-12-12)
 
 
