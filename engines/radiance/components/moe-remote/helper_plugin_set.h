@@ -130,15 +130,26 @@ inline bool load_helper_plugins(rad::Registry& registry, const HelperPluginPlan&
         if (why) *why = "no kernel library loaded";
         return false;
     }
+    // Every loaded kernel library that exports the configuration takes it, and one that exports it and refuses is a refusal. A
+    // library with no export is skipped, named or not: an imported shared-kernel build may export none, and upstream's own
+    // library for a card (the unpatched one listed after BigCherry's) cannot. The helper must still be configured, so a plan
+    // that names libraries is refused when none of them took the configuration (a mistyped or stripped library cannot leave it
+    // silently unconfigured).
+    bool names_any = false, named_configured = false;
     for (const rad::Plugin& p : registry.plugins()) {
         if (p.kind != RAD_PLUGIN_KERNEL) continue;
-        // An imported shared-kernel build may export no helper configuration (the engine's generic builds do not); a library the
-        // configuration names must take it.
-        if (!names_plugin(plan, p) && !dlsym(p.handle, "bc_r4d_configure_helper")) continue;
+        const bool named = names_plugin(plan, p);
+        names_any = names_any || named;
+        if (!dlsym(p.handle, "bc_r4d_configure_helper")) continue;
         if (!configure_plugin(p.handle, settings)) {
             if (why) *why = "kernel library " + p.name + " refused the helper configuration";
             return false;
         }
+        named_configured = named_configured || named;
+    }
+    if (names_any && !named_configured) {
+        if (why) *why = "no kernel library the configuration names exports bc_r4d_configure_helper, so the helper settings were not installed";
+        return false;
     }
     return true;
 }
